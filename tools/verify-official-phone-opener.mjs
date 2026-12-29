@@ -17,7 +17,8 @@ function body({owner=true,pending=false,readonly=false,scoped=false,unbound=fals
  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body ${owner?'data-world63-owner-play':''}><div class="frame">${header}<main><div class="world"><canvas id="map" tabindex="0"></canvas></div></main></div>${dialog}<script>
 const $=id=>document.getElementById(id);
 const world63OwnerPlay=${owner},world63ReadOnly=${readonly},world63ScopedPlay=${scoped};
-const cityNames=['隔离城市'];let scopeId=${unbound?'null':"'synthetic-owner'"},read=0,writes=0,refresh=0,clears=0,wait=[],route=['original'];
+const cityNames=['隔离城市'];let scopeId=${unbound?'null':"'synthetic-owner'"},read=0,writes=0,refresh=0,clears=0,wait=[],route=['original'],notice='';
+const tell=s=>{notice=s};
 const button=(label,onclick)=>{const b=document.createElement('button');b.textContent=label;b.onclick=onclick;return b};
 const clearInput=()=>{clears++};
 const online={refresh:()=>{refresh++;return ${pending?'new Promise(r=>wait.push(r))':'Promise.resolve(true)'}}};
@@ -29,8 +30,8 @@ if(world63OwnerPlay)reconcile=installWorld63Phone({
  fetchDesk:async()=>{read++;return {paused:false,atScene:false,revision:1,call:null,reviewQueue:null}}
 });
 ${actualOpener}
-window.test={state:()=>({open:$('streetPhoneDialog').open,read,writes,refresh,clears,route,frame:!!$('streetPhoneFrame'),src:$('streetPhoneFrame')?.getAttribute('src'),status:$('world63PoliceStatus')?.textContent,disabled:[...($('world63PoliceReasons')?.children??[])].every(b=>b.disabled)}),
- resolve:()=>wait.splice(0).forEach(fn=>fn(true)),grant:()=>{scopeId='synthetic-owner';reconcile?.()},lose:()=>{scopeId=null;reconcile?.()}};
+window.test={state:()=>({open:$('streetPhoneDialog').open,read,writes,refresh,clears,route,notice,frame:!!$('streetPhoneFrame'),src:$('streetPhoneFrame')?.getAttribute('src'),status:$('world63PoliceStatus')?.textContent,disabled:[...($('world63PoliceReasons')?.children??[])].every(b=>b.disabled)}),
+ remove:id=>$(id)?.remove(),resolve:()=>wait.splice(0).forEach(fn=>fn(true)),grant:()=>{scopeId='synthetic-owner';reconcile?.()},lose:()=>{scopeId=null;reconcile?.()}};
 </script></body></html>`
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -54,6 +55,8 @@ for(const viewport of [{width:360,height:780},{width:390,height:844}]){
  ['read-only older opener remains disabled without sync or dialog',async()=>{await begin({readonly:true});await p.locator('#streetPhone').tap();const q=await safe();assert.equal(q.open,false);assert.equal(q.read,0);assert.equal(q.refresh,0)}],
  ['scoped older opener remains disabled without sync or dialog',async()=>{await begin({scoped:true});await p.locator('#streetPhone').tap();const q=await safe();assert.equal(q.open,false);assert.equal(q.read,0);assert.equal(q.refresh,0)}],
  ['legacy nonofficial iframe still opens after sync',async()=>{await begin({owner:false,pending:true});await p.locator('#streetPhone').tap();let q=await safe();assert.equal(q.open,false);assert.equal(q.refresh,1);assert.equal(q.frame,true);await p.evaluate(()=>test.resolve());await p.waitForFunction(()=>document.querySelector('#streetPhoneDialog').open);q=await safe();assert.equal(q.src,'/phone?embed=city2d&app=police');assert.equal(q.read,0)}],
+ ['missing official canonical opener shows a safe error without writes',async()=>{await begin();await p.evaluate(()=>test.remove('world63PhoneLink'));await p.locator('#streetPhone').tap();const q=await safe();assert.equal(q.open,false);assert.equal(q.read,0);assert.equal(q.refresh,0);assert.match(q.notice,/接警台暂不可用/)}],
+ ['missing legacy frame shows a safe error without writes',async()=>{await begin({owner:false});await p.evaluate(()=>test.remove('streetPhoneFrame'));await p.locator('#streetPhone').tap();const q=await safe();assert.equal(q.open,false);assert.equal(q.refresh,1);assert.match(q.notice,/随身手机暂不可用/)}],
  ['close and reopen via alternate canonical opener uses same panel',async()=>{await begin();await p.locator('#streetPhone').tap();let q=await safe();assert.equal(q.open,true);await p.getByRole('button',{name:'关闭手机'}).tap();await p.locator('#world63PhoneLink').tap();q=await safe();assert.equal(q.open,true);assert.equal(q.read,2);assert.equal(await p.locator('#world63PolicePanel').count(),1)}]
  ];
  for(const [name,run] of cases){total++;try{await run();pass++;console.log('PASS',viewport.width,name)}catch(e){console.log('FAIL',viewport.width,name,String(e),errors.join(';'))}}
