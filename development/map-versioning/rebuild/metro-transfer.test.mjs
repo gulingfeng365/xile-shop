@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mapFormat,routeMetres} from '../../../site/city2d-map-contract.js';
+import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {compileMetroLine,createRebuildMetro,metroConcourse,transferAction} from '../../../site/city2d-rebuild-metro.js';
 import {createMetroSession} from '../../../site/city2d-rebuild-metro-session.js';
@@ -257,6 +258,45 @@ test('reject one-way bends, shortcuts, loops, excessive lengths and malformed li
   const [a]=network();a.stations[1].transfers[0].via=via;
   assert.throws(()=>compileMetroLine(a));
  }
+});
+
+test('a map amendment and its undo keep the same detour, clock and entrance throughout the transfer',async()=>{
+ const lines=network(),[a,b]=lines,s=a.stations[1],t=b.stations[1];
+ detour(s,t,[[27000,1160],[28200,1160]]);
+ const w=world(lines);
+ w.station(a,a.stations[0]);w.ride(s);
+ const start=w.run(transferAction(b.id,t.id)),{proof}=start.pose;
+ w.advance(proof.startedMs+Math.floor((proof.readyMs-proof.startedMs)/2));
+ const initial=w.read(),anchor=w.issue().anchor;
+ const next={...pin,revision:'transfer-amended',manifestDigest:'b'.repeat(64)};
+ const changes=[{kind:'building',id:'home',layer:'buildings',
+   before:{district:'test',bounds:[0,0,75,144],plots:['home'],streets:['road']},
+   after:{district:'test',bounds:[0,0,75,155],plots:['home'],streets:['road']}}];
+ function snapshot(p,tracks=lines){
+  const ref={id:'test',digest:p.manifestDigest,lines:tracks.map(l=>l.id)};
+  const amendment=p===next?{parent:pin,changes}:null;
+  return {pin:p,ref:()=>ref,manifest:{districts:[ref],amendment},district:async()=>({metro:{lines:tracks}})};
+ }
+ const bad=structuredClone(lines);
+ bad[0].stations[1].transfers[0].via[0][1]++;
+ await assert.rejects(w.host().stageMapChange({previous:snapshot(pin),current:snapshot(next,bad),
+   event:mapUpdate(pin,next,changes)}),/cannot preserve/);
+ assert.deepEqual(w.read(),initial);
+ for(const [old,now] of [[pin,next],[next,pin]]){
+  const seq=w.read().seq;
+  const stage=await w.host().stageMapChange({previous:snapshot(old),current:snapshot(now),
+   event:mapUpdate(old,now,changes)});
+  assert.equal(w.read().reason,'map-update-pending');
+  stage.commit();
+  const state=w.read();
+  assert.equal(state.seq,seq+1);
+  assert.deepEqual(state.pose,{...initial.pose,proof:{...proof,revision:now.revision,manifestDigest:now.manifestDigest}});
+  assert.deepEqual(w.issue().anchor,anchor);
+  assert.equal(w.act({id:'wait',seq}).reason,'out-of-date');
+ }
+ w.advance(proof.readyMs);
+ assert.deepEqual(w.read().pose.point,t.platform);
+ assert.equal(w.read().pose.stage,'platform');
 });
 
 test('asymmetric, missing, wrong-district and physically blocked endpoints cannot grant a change',()=>{

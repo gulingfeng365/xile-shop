@@ -12,16 +12,34 @@ import {createMetroHost} from './metro-host.mjs';
 
 export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
   let {pin}=view,staging=false;
-  const metro=createMetroHost({pin,clock,lines,resolveLine:lines?undefined:(lineId,point)=>{
-    const id=view.districtAt(...point);
-    if(!id)return null;
-    if(isPassage(lineId))return view.cached(id)?.passages?.find(p=>p.id===lineId);
-    if(view.lineDistrict(lineId)!==id)return null;
-    return view.cached(id)?.metro?.lines.find(l=>l.id===lineId);
-  }});
+  // Other visitors can evict a rider's district between requests, even
+  // between an awaited load and its synchronous use. Keep only its public
+  // id while the rider is away and hold the verified object during a call.
+  const riders=new Map(),held=new Map();
+  const retained=id=>held.get(id)?.area;
+  async function acquire(id){
+    const area=retained(id)??view.cached(id)??await view.district(id,pin);
+    if(!area||area.district!==id)throw Error('unverified transit district');
+    const record=held.get(id)??{area,users:0};
+    record.users++;
+    held.set(id,record);
+  }
+  function release(id){
+    const record=held.get(id);
+    if(--record.users===0)held.delete(id);
+  }
+  const metro=createMetroHost({pin,clock,lines,
+    canTransfer:(line,s)=>held.has(line.district)&&positions.canTransfer(retained(line.district),line,s),
+    resolveLine:lines?undefined:(lineId,point)=>{
+      const id=view.districtAt(...point);
+      if(!id)return null;
+      if(isPassage(lineId))return retained(id)?.passages?.find(p=>p.id===lineId);
+      if(view.lineDistrict(lineId)!==id)return null;
+      return retained(id)?.metro?.lines.find(l=>l.id===lineId);
+    }});
   const native=expand(region(simulate(0)),0,()=>{});
   const original=nativeProjection(view).streets(native);
-  const positions=createPoseHost({pin,view,clock,initial,original,
+  const positions=createPoseHost({pin,view,clock,initial,original,retained,
     access:lot=>lot.id===initial.id?units:[],
     canMove:key=>{
       const state=metro.read(key);
@@ -40,7 +58,14 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
       const next=change.current;
       const index=directory&&reviseDoorSearch(directory,change.artifact);
       if(index)expectRevision(index.pin,next.pin);
-      travel=await metro.stageMapChange(change);
+      const staged=[];
+      try{
+        for(const id of new Set(riders.values())){
+          await acquire(id);
+          staged.push(id);
+        }
+        travel=await metro.stageMapChange(change);
+      }finally{for(const id of staged)release(id)}
       foot=await positions.stageMapChange({...change,original:nativeProjection(next).streets(native)});
       for(const id of new Set(guides.values())){
         if(!await guideDestination(next,id,next.pin))throw Error('unresolved destination');
@@ -52,6 +77,18 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     }catch(error){cancel();throw error}
   }
   async function transact(key,action,body){
+    if(action!=='metro'&&(action!=='pose'||body))return dispatch(key,action,body);
+    const id=riders.get(key)??(body?.id==='enter'?positions.read(key)?.district:null);
+    if(!id)return dispatch(key,action,body);
+    await acquire(id);
+    try{
+      const reply=await dispatch(key,action,body);
+      if(reply.ok&&body?.id==='enter')riders.set(key,id);
+      if(reply.ok&&body?.id==='ack'&&reply.settled)riders.delete(key);
+      return reply;
+    }finally{release(id)}
+  }
+  async function dispatch(key,action,body){
     // Search exposes public doors only. Neither the ranking position nor
     // the scope, private home or district can be supplied by the caller.
     if(action==='search'){
@@ -79,17 +116,12 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     if(action!=='metro')return {ok:false,reason:'invalid-action'};
     if(!body)return metro.read(key);
     let ground=positions.read(key);
-    if(body.id==='enter'&&!lines&&ground?.scene==='street'){
-      const area=isPassage(body.lineId)?view.districtAt(...ground.point):view.lineDistrict(body.lineId);
-      if(area&&view.districtAt(...ground.point)===area)await view.district(area,pin);
-    }
     if(body.id==='ack'){
       const reply=metro.read(key),landing=reply.pose;
       if(!reply.ok||landing?.stage!=='outside'||reply.seq!==body.seq||Object.keys(body).length!==2)
         return {ok:false,reason:'ground-unconfirmed'};
       const district=view.districtAt(...landing.point);
-      if(!district)return {ok:false,reason:'unknown-district'};
-      await view.district(district,pin);
+      if(!district||riders.get(key)!==district)return {ok:false,reason:'unknown-district'};
       ground=positions.land(key,landing.point,landing);
     }
     const reply=metro.act(key,body,ground?.scene==='street'?ground.point:null);

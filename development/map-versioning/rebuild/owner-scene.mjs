@@ -119,6 +119,7 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       return view.lineDistrict(id)===district.district?district.metro.lines.find(l=>l.id===id):null;
     }});
     const pose=createPoseHost({pin,view,initial,resumeOnly:!first,original,clock,access,
+      retained:id=>district?.district===id?district:null,
       migrate:()=>owner.migration,validScope:key=>key===scope,canMove:()=>{
         const state=metro.read(actor);
         return state.ok&&!state.pose;
@@ -180,7 +181,7 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
           return reply(200,{ok:false,reason:'ground-unconfirmed'});
         const destination=view.districtAt(...outside.point);
         check(destination);
-        await view.district(destination,pin);
+        district=await view.district(destination,pin);
         ground=pose.land(scope,outside.point,outside);
         check(ground);
       }
