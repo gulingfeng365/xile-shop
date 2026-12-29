@@ -15,7 +15,7 @@ export async function createCurrentPhaseRuntime(env,authority){
  // JS object identity rejection is supplemental, not proof of physical separation.
  const enabled=()=>env.WORLD63_CURRENT_PHASE_MODE==='owner-approved-current-activity-v3'&&env.WORLD63_CURRENT_PHASE_MANIFEST_HASH===pin.manifestHash&&env.WORLD63_CURRENT_PHASE_CLOSURE_HASH===pin.closureHash&&env.WORLD63_CURRENT_PHASE_SOURCE_ROOT===pin.sourceRoot&&typeof env.WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS==='string'&&/^\d{13}$/.test(env.WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS)&&Date.now()<Number(env.WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS)&&input===env.WORLD63_NATIONAL_LIFE_INPUTS&&opening===env.XILE_CURRENT_LIFE_R2&&archive===env.XILE_CURRENT_PHASE_R2&&worldClock===env.WORLD_CLOCK&&!!input&&!!opening&&!!archive&&!!worldClock;
  const readModelClock=createCurrentModelClock({worldClock,enabled},currentModelClockAuthority);
- const host=await createSealedCurrentPhaseHost({input,opening,archive,roster,enabled,readModelClock},currentPhaseHostAuthority);
+ const host=await createSealedCurrentPhaseHost({input,opening,archive,roster,enabled,readModelClock,planCache:env.WORLD63_CURRENT_PHASE_PLAN_CACHE==='validated-v1'},currentPhaseHostAuthority);
  return Object.freeze({continueBatch:host.continueBatch,inspectBatch:host.inspectBatch,sealDistrict:host.sealDistrict,sealNational:host.sealNational,readModelClock});
 }
 
