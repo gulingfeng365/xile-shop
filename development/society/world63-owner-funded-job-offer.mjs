@@ -12,7 +12,7 @@ const K=x=>typeof x==='string'&&/^[-a-zA-Z0-9]{8,64}$/.test(x);
 const R=x=>Number.isInteger(x)&&x>=0&&x<5;
 const fail=code=>({ok:false,code});
 const exact=(a,k)=>a&&Object.keys(a).sort().join(',')===k.split(',').sort().join(',');
-const originalOffer=x=>x?.source===DOMAIN&&K(x.offerId)&&typeof x.owner==='string'&&x.owner.length>0&&N(x.firm)&&R(x.role)&&typeof x.siteId==='string'&&x.siteId.length<=160&&N(x.amount)&&x.amount>0&&x.amount<=10000000&&['original-role-quote-v1','linked-nonpersonal-role-quote-v1'].includes(x.quoteBasis)&&N(x.createdAt)&&N(x.shiftStart)&&N(x.shiftEnd)&&x.createdAt<x.shiftStart&&x.shiftEnd-x.shiftStart===shiftMs;
+const originalOffer=x=>x?.source===DOMAIN&&K(x.offerId)&&typeof x.owner==='string'&&x.owner.length>0&&N(x.firm)&&R(x.role)&&typeof x.siteId==='string'&&x.siteId.length<=160&&N(x.amount)&&x.amount>0&&x.amount<=10000000&&['original-role-quote-v1','linked-nonpersonal-role-quote-v1'].includes(x.quoteBasis)&&['original-firm-cash-v1','linked-operating-cash-v1'].includes(x.cashBasis)&&N(x.createdAt)&&N(x.shiftStart)&&N(x.shiftEnd)&&x.createdAt<x.shiftStart&&x.shiftEnd-x.shiftStart===shiftMs;
 const roleFree=(s,f,role)=>Array.isArray(f.staff)&&new Set(f.staff).size===f.staff.length&&f.staff.every(id=>typeof id==='string'&&s.people?.[id]&&s.people[id].firm===s.firms.indexOf(f)&&R(s.people[id].role)&&s.people[id].role!==role);
 function siteFor(s,i,role){
  const f=s.firms[i]; if(!Array.isArray(f.sites)||!f.sites.length||f.sites.length>128||!N(f.city)||f.city>=towns.length||!N(f.sector)||f.sector>11||typeof f.name!=='string'||!f.name.length)return null;
@@ -54,7 +54,7 @@ export function applyOwnerFundedOffer(s,actor,a,authority,economyPolicy=null){
  if(!Array.isArray(posts)||posts.some(p=>!N(p?.shiftEnd)||p.shiftEnd>s.now))return fail('existing-formal-post-or-unknown');
  let siteId;try{siteId=siteFor(s,a.firm,a.role)}catch{return fail('physical-site-unverified')}
  if(!siteId)return fail('physical-site-unverified');
- const offer={source:DOMAIN,offerId:a.request,owner:actor,firm:a.firm,role:a.role,siteId,amount,quoteBasis:actual.source,createdAt:s.now,shiftStart:a.shiftStart,shiftEnd:a.shiftStart+shiftMs};
+ const offer={source:DOMAIN,offerId:a.request,owner:actor,firm:a.firm,role:a.role,siteId,amount,quoteBasis:actual.source,cashBasis:actual.cashBasis,createdAt:s.now,shiftStart:a.shiftStart,shiftEnd:a.shiftStart+shiftMs};
  f.cash-=amount;f.fundedJobOffer=offer;
  return {ok:true,status:'owner-funded-offer',amount,delta:0,actualVacancy:null,authorizesHire:false,authorizesPay:false};
 }
@@ -77,7 +77,7 @@ export function reconcileOwnerFundedOffers(s,authority,effectiveNow=s.now){
 }
 export function viewOwnerFundedOffer(f,i,actor,now){
  const o=f?.fundedJobOffer;if(!originalOffer(o)||o.firm!==i||f.owner!==o.owner||!N(now)||now>=o.shiftStart||!f.open||f.sealed||!f.hiring)return null;
- const result={source:DOMAIN,role:o.role,siteId:o.siteId,quotePerShift:o.amount,quoteBasis:o.quoteBasis,shiftStart:o.shiftStart,shiftEnd:o.shiftEnd,actualVacancy:null,independentOccupancyVerificationRequired:true,authorizesHire:false,authorizesPay:false};
+ const result={source:DOMAIN,role:o.role,siteId:o.siteId,quotePerShift:o.amount,quoteBasis:o.quoteBasis,cashBasis:o.cashBasis,shiftStart:o.shiftStart,shiftEnd:o.shiftEnd,actualVacancy:null,independentOccupancyVerificationRequired:true,authorizesHire:false,authorizesPay:false};
  return f.owner===actor?{...result,offerId:o.offerId,approvedReservedBudget:o.amount,canCancel:true}:result;
 }
 export function ownerFundedOfferEscrow(s,authority){
@@ -102,6 +102,6 @@ export async function readOwnerFundedOfferEvidence(db,actor,firm,authority){
   if(!originalOffer(o)||o.firm!==firm||o.owner!==actor||s.now>=o.shiftStart||!N(r.receiptVersion)||r.receiptVersion>r.firmRevision||r.receiptWorldMs!==o.createdAt||r.receiptDelta!==0)return null;
   const c=JSON.parse(r.receiptCommand);
   if(!exact(c,'type,op,firm,request,role,shiftStart,quote')||c.quote!==o.amount||c.type!=='jobOffer'||c.op!=='publish'||c.firm!==firm||c.request!==o.offerId||c.role!==o.role||c.shiftStart!==o.shiftStart)return null;
-  return {source:DOMAIN,worldVersion:r.worldVersion,firmRevision:r.firmRevision,offerId:o.offerId,approvedReservedBudget:o.amount,quoteBasis:o.quoteBasis,activeOwnerFundedOffers:1,role:o.role,siteId:o.siteId,shiftStart:o.shiftStart,shiftEnd:o.shiftEnd,actualVacancy:null,authorizesPay:false,requiresIndependentTargetProof:true,writes:0};
+  return {source:DOMAIN,worldVersion:r.worldVersion,firmRevision:r.firmRevision,offerId:o.offerId,approvedReservedBudget:o.amount,quoteBasis:o.quoteBasis,cashBasis:o.cashBasis,activeOwnerFundedOffers:1,role:o.role,siteId:o.siteId,shiftStart:o.shiftStart,shiftEnd:o.shiftEnd,actualVacancy:null,authorizesPay:false,requiresIndependentTargetProof:true,writes:0};
  }catch{return null}
 }
