@@ -269,3 +269,21 @@ test('only the authoritative district delay can hold a new tram ride; in-flight 
   assert.deepEqual(ack.land,leg.origin.street);
   assert.equal(turn.auth.length,0);
 });
+
+test('a verified original departure can finish at the paid station but cannot be picked for new boarding',async()=>{
+  const l=rails.find(r=>r.service==='G101'&&r.direction===1),c=client(l);
+  await c.success(initial,'wait',args(l));
+  const boardedMs=1_020_000,runId='G101/A/1034000';
+  assert.equal((await c.call(boardedMs,'board',{runId})).reason,'wrong-run');
+  const s=c.record();
+  const receipt={id:'offline/test-prior',runId,service:l.service,mode:l.mode,from:l.from,to:l.to,amount:5};
+  const old={...s,seq:s.seq+1,motionMs:boardedMs,worldMs:clock(boardedMs).worldMs,
+    trip:{...s.trip,receipt,runId,boardedMs}};
+  const middle=await c.call(1_234_000,null,{}, {record:old});
+  assert.ok(middle.ok);
+  assert.equal(middle.reply.pose.stage,'ride');
+  assert.equal(middle.reply.pose.run.runId,runId);
+  const arrive=middle.reply.pose.run.alightMs;
+  assert.ok((await c.call(arrive,'alight',{seq:old.seq},{record:old})).ok);
+  assert.equal(c.auth.length,0);
+});
