@@ -13,3 +13,22 @@ export function prepareCurrentBaselineEntries(rows,{expectedPartitions=1291,expe
  if(c?.source!=='formal-committed-processed-clock-v1'||c.ok!==true||c.readyForActualActivities!==true||c.paused!==false||c.worldVersion!==h.baselineWorldVersion||c.processedWorldMs!==h.baselineWorldMs||c.epochId!==h.epochId||c.epochAt!==h.epochAt||!Number.isSafeInteger(c.authoritativeWorldMs)||c.authoritativeWorldMs<c.processedWorldMs||c.authoritativeWorldMs-c.processedWorldMs>300000||rows.some(x=>x.oldClockRevision>c.clockRevision||x.oldClockWorldMs>c.authoritativeWorldMs))throw Error('exact committed/authoritative clock no longer admissible');
  return {...Object.fromEntries(pins.map(k=>[k,h[k]])),baselineClockRevision:c.clockRevision,baselineClockWorldMs:c.authoritativeWorldMs,entries:rows.map(x=>Object.fromEntries(fields.map(k=>[k,x[k]]))),approvedPartitionCount:expectedPartitions,approvedInitializedCount:expectedInitialized};
 }
+
+// Create the Ed25519 approval once, inside the already-authorized private
+// release operation. No private key is exported or passed to the caller.
+// Return only signed scope and public deployment pin to the private packer.
+export async function signCurrentBaselineForPrivateDeployment(base,{scopeId,databaseHash,migrationApprovalReceipt,approvalReceipt,issuedRealMs,expiresRealMs,endWorldMs}={}){
+ const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x),N=Number.isSafeInteger;
+ if(!base||!K(scopeId)||!H(databaseHash)||!K(migrationApprovalReceipt)||!K(approvalReceipt)||!N(issuedRealMs)||!N(expiresRealMs)||expiresRealMs<=issuedRealMs||expiresRealMs-issuedRealMs>21600000||!N(endWorldMs)||endWorldMs<=base.baselineWorldMs||endWorldMs-base.baselineWorldMs>86400000)throw Error('scope approval bounds invalid');
+ const mode='formal-population-current-segment-v1',s={mode,scopeId,databaseHash,migrationApprovalReceipt,approvalReceipt,...base,endWorldMs,issuedRealMs,expiresRealMs,simulationOnly:true,authorizesActualActivity:false,historicalGapPolicy:'not-simulated'};
+ const signedFields=['mode','scopeId','databaseHash','migrationApprovalReceipt','approvalReceipt','epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId','baselineWorldVersion','baselineWorldMs','baselineClockRevision','baselineClockWorldMs','endWorldMs','issuedRealMs','expiresRealMs','simulationOnly','authorizesActualActivity','historicalGapPolicy','approvedPartitionCount','approvedInitializedCount','entries'];
+ const bytes=new TextEncoder().encode(JSON.stringify(signedFields.map(k=>k==='entries'?s.entries.map(e=>fields.map(k=>e[k])):s[k])));
+ const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+ s.scopeDigest=hex(await crypto.subtle.digest('SHA-256',bytes));
+ const key=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+ // Ed25519 public key remains exportable even when the private key is not.
+ const publicKeyHex=hex(await crypto.subtle.exportKey('raw',key.publicKey));
+ s.signatureHex=hex(await crypto.subtle.sign('Ed25519',key.privateKey,bytes));
+ const scopeJson=JSON.stringify(s),deploymentApproval=Object.freeze({mode,verifiedFormalDatabase:true,scopeDigest:s.scopeDigest,databaseHash,publicKeyHex});
+ return {scopeJson,deploymentApproval};
+}
