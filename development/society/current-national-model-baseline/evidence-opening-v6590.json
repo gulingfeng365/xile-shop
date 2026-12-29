@@ -1,0 +1,3026 @@
+{
+  "isolated": true,
+  "elapsedMs": 71423.21751,
+  "rawFilesPersisted": true,
+  "result": {
+    "kind": "national-current-model-opening-manifest-v1",
+    "sourceRoot": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+    "sourceKernel": "163849c9ec42f9432bee7b2a3bc369534042f2f59d55a0e83743c4453eb02f2e",
+    "plannerHash": "4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831",
+    "anchor": [
+      "national-initial-world.formal.v2",
+      1802479753842,
+      6590,
+      1805043030409
+    ],
+    "day": 30,
+    "minute": 961,
+    "complete": true,
+    "modelOnly": true,
+    "formalControlCounts": {
+      "population": 25000000,
+      "modelOnly": 24400000,
+      "initialized": 599999,
+      "initializedCandidate": 585570,
+      "unresolvedInitialized": 14429,
+      "reserved": 1,
+      "partitions": 49291,
+      "ownerPartitions": 1322,
+      "unresolvedPartitions": 31
+    },
+    "actualAttendance": null,
+    "actualWages": null,
+    "actualAssets": null,
+    "streetVisibleCount": null,
+    "formalWrites": 0,
+    "executedEvents": 0,
+    "priorHistoryReplayed": false,
+    "activationReady": false,
+    "entries": [
+      {
+        "district": "YD-BC-01-D01",
+        "sha": "365ffc91f92fdf01887264a052a6fe237bdd584b3e9209e8e411846d8eef719f",
+        "bytes": 809570,
+        "raw": 3555032,
+        "partitions": 814,
+        "people": 415574,
+        "households": 220105,
+        "phaseDigest": "da7be5f45d4946299a087e04910d35832a9f3ff3d7fef3fecbe0f40491b5c4f0"
+      },
+      {
+        "district": "YD-BC-01-D02",
+        "sha": "572070206ad2c660ee770ac50de533d93d3937abb10eb495dde4bf8e2f16e1e0",
+        "bytes": 111359,
+        "raw": 476396,
+        "partitions": 111,
+        "people": 56366,
+        "households": 29795,
+        "phaseDigest": "884fe467c3100c6fff83204f2562945c9112632e3e5730ad957fc5224c6e9411"
+      },
+      {
+        "district": "YD-BC-01-D03",
+        "sha": "29ec819fa1356e8d5da882a2de8de249944d45c5d082ca4ef1a1f0ec37ce8c6a",
+        "bytes": 81642,
+        "raw": 336310,
+        "partitions": 80,
+        "people": 39919,
+        "households": 21036,
+        "phaseDigest": "b2c6a51d0fdfb35949eabde23a2d8c5c03e705607d32526a772f5f5b8de57167"
+      },
+      {
+        "district": "YD-BC-01-D04",
+        "sha": "c55dfd11d57ea14b0274dbbe17593b0af14c9ee2fe0e1bd4ac9c84b4a81f2039",
+        "bytes": 89761,
+        "raw": 367186,
+        "partitions": 86,
+        "people": 43379,
+        "households": 22918,
+        "phaseDigest": "37598f494c1fa66882c8a1dbed833349cf6eb6cc144e0dfa8c57e81e362a6732"
+      },
+      {
+        "district": "YD-BC-01-D05",
+        "sha": "25ff121a6f7ea77669686920b23332a3a7d0606ff45ab03620f48c2732b34817",
+        "bytes": 62161,
+        "raw": 246088,
+        "partitions": 58,
+        "people": 29004,
+        "households": 15383,
+        "phaseDigest": "a43aa495a5d9d18e3a57877ec3e85dc3ddc58c840efca2c7095833b96aadad6f"
+      },
+      {
+        "district": "YD-BC-01-D06",
+        "sha": "acd24442752f40776808f0b29358d5185a50f4b1020a1054d772a6ffcbdfb645",
+        "bytes": 131374,
+        "raw": 559912,
+        "partitions": 129,
+        "people": 65758,
+        "households": 34758,
+        "phaseDigest": "515659e0d411764648d8ace69ee68f3b5bdf2ca941ff4721588352f1816eeada"
+      },
+      {
+        "district": "YD-BC-02-D01",
+        "sha": "0ef5d4f454cac8505c062a10d6fd73e34fab0b84b39c15f169102673a904bbba",
+        "bytes": 115441,
+        "raw": 499168,
+        "partitions": 115,
+        "people": 58270,
+        "households": 30790,
+        "phaseDigest": "762b4a09225cd29ca739b1b2bdf0fcc004411bba132cb41124104f1472ef1571"
+      },
+      {
+        "district": "YD-BC-02-D02",
+        "sha": "0a15123d7d879e2cc0ff8be1863922016d0b6874a64dca75aa692442a9c7dc3a",
+        "bytes": 47661,
+        "raw": 184062,
+        "partitions": 43,
+        "people": 21811,
+        "households": 11495,
+        "phaseDigest": "a9ca2ef7fdc165b2ea5d1d889b1c3768e786db5d730c66928e40201392e4fd98"
+      },
+      {
+        "district": "YD-BC-02-D03",
+        "sha": "5509c883c67841bb429c5cc8040156c18b161c3f068647b6310ee41643d8782c",
+        "bytes": 47016,
+        "raw": 183726,
+        "partitions": 43,
+        "people": 21685,
+        "households": 11511,
+        "phaseDigest": "9bf4ec37cd767c3b1112e9f6df1205a1688f7248c39531bb52788b11c3b507fe"
+      },
+      {
+        "district": "YD-BC-02-D04",
+        "sha": "d53af27c47190d3076eb1bc190861924bd5f53fbcc16e5729615521efdc5d551",
+        "bytes": 45648,
+        "raw": 181368,
+        "partitions": 43,
+        "people": 21520,
+        "households": 11363,
+        "phaseDigest": "cf946ce4827eacad88772984e2e24f3a5330ee3e12ff102d17c3328fed743408"
+      },
+      {
+        "district": "YD-BC-02-D05",
+        "sha": "3ca1351f43aabdb0115a5890a2c405b2aedda2c146bbf88e809cfba078d892b2",
+        "bytes": 36808,
+        "raw": 141816,
+        "partitions": 33,
+        "people": 16714,
+        "households": 8871,
+        "phaseDigest": "83780ecb1c44a79edcc1d19107bbe630a50a31cd1dfea036f92169bf7cef5584"
+      },
+      {
+        "district": "YD-BC-03-D01",
+        "sha": "4811d2bd2e574a37b4b3a6b72dc6e00ae73767a3cba02211b9dcec614715fd02",
+        "bytes": 105810,
+        "raw": 445474,
+        "partitions": 103,
+        "people": 51959,
+        "households": 27503,
+        "phaseDigest": "63d8452ec5906acac4c315a1164a20b55a866fd3b3865eda1a821a78bcbe422e"
+      },
+      {
+        "district": "YD-BC-03-D02",
+        "sha": "e9289a66e07d36e7239b5d778d7d876908563f8daadc0626c1f23ba980ffd49b",
+        "bytes": 39873,
+        "raw": 154338,
+        "partitions": 37,
+        "people": 18207,
+        "households": 9674,
+        "phaseDigest": "8c860506b06b93da639185dcbe614f8a7087ee30f842aa2f6f482b3ef9bb6a3e"
+      },
+      {
+        "district": "YD-BC-03-D03",
+        "sha": "9eb50c57b55ca56e34b4f7e7f8d397c75be67d6c6bc0ec9081bc5d8a2a73084a",
+        "bytes": 43367,
+        "raw": 165492,
+        "partitions": 39,
+        "people": 19498,
+        "households": 10344,
+        "phaseDigest": "dc800da0f43823f29702f87b8f1195e9524598963b029a9ce21c201b472165d2"
+      },
+      {
+        "district": "YD-BC-03-D04",
+        "sha": "38e0a44289408727b172d6d8335c169370756f7dd6e0564a92dc6ae956970b22",
+        "bytes": 31738,
+        "raw": 115870,
+        "partitions": 29,
+        "people": 13673,
+        "households": 7200,
+        "phaseDigest": "716c06d37f07a9522190832bb95e02991a0d00e3338b0590c2ff1e972dd815a1"
+      },
+      {
+        "district": "YD-BC-03-D05",
+        "sha": "c2be098aac6a6fa6252811f5ede420f3df132576491591eb963c217fb6aa6f22",
+        "bytes": 37474,
+        "raw": 141446,
+        "partitions": 33,
+        "people": 16663,
+        "households": 8815,
+        "phaseDigest": "87786ee9f0e5eb34d5c2e426c2efd9460c56e6c7dbf0a803acae5984cf5f3094"
+      },
+      {
+        "district": "YD-BC-04-D01",
+        "sha": "13b168d331e23ffad7f1a37e76b5b5e4c23f81f6eb137f2b1c99d562d4101d22",
+        "bytes": 33895,
+        "raw": 119540,
+        "partitions": 29,
+        "people": 13762,
+        "households": 7329,
+        "phaseDigest": "b4ad3f95ffcad906761f3c11fb87d8dcd9c08611c3e84645d00364f405ee5581"
+      },
+      {
+        "district": "YD-BC-04-D02",
+        "sha": "774a8da0a66978e744dc6db8b18aa75ea75a869c6d2ed71b58617be503c1f499",
+        "bytes": 25064,
+        "raw": 89254,
+        "partitions": 21,
+        "people": 10471,
+        "households": 5538,
+        "phaseDigest": "f8d3dec093c0d8666eef0062d30b3d5be86a294432e08bace70b097d38bd493e"
+      },
+      {
+        "district": "YD-BC-04-D03",
+        "sha": "0b9e187dac142027cb72dd47d7baeae3fab86fb27c67c9b59235998c44d6c434",
+        "bytes": 18855,
+        "raw": 66202,
+        "partitions": 17,
+        "people": 7693,
+        "households": 4098,
+        "phaseDigest": "3f09ac2ff04fe7d486f0e2b0bad9fc32e4c722eb67ae97e04ff8b069e2b8ab38"
+      },
+      {
+        "district": "YD-BC-04-D04",
+        "sha": "d305d4066ecb28a775f573253e7b9136a9e805e09b7e2100552b2ac36adc0a68",
+        "bytes": 19784,
+        "raw": 69180,
+        "partitions": 17,
+        "people": 8074,
+        "households": 4286,
+        "phaseDigest": "836310cc96e2c6ae6a0623e3f5056822c15d65e5a6b6cd468c1a2c342ab698e3"
+      },
+      {
+        "district": "YD-CG-01-D01",
+        "sha": "e209ed08f1f36e0eb3f2f4a8557e254941a8811687936664640e406e1ce764a8",
+        "bytes": 2348534,
+        "raw": 10157922,
+        "partitions": 2320,
+        "people": 1186805,
+        "households": 627892,
+        "phaseDigest": "11c6dcaa8a86883e7a04a38091dbc94fda6e703f6058afd56dcd5fe387e77cab"
+      },
+      {
+        "district": "YD-CG-01-D02",
+        "sha": "b5a6bf1d2c7eebaf3cb0ea2f612f2411b77e90bac3455669f3af837649b142b2",
+        "bytes": 144869,
+        "raw": 632564,
+        "partitions": 148,
+        "people": 74398,
+        "households": 39378,
+        "phaseDigest": "cfb26607beeeb0dfb62cfa10ef2ba97b4afd0f692aedc48b9a06ed93517f178a"
+      },
+      {
+        "district": "YD-CG-01-D03",
+        "sha": "b342eda7bad2e106479e6232c5bb1fbbef12730680f6f9984b7c0d4256bc7a69",
+        "bytes": 156121,
+        "raw": 678806,
+        "partitions": 158,
+        "people": 79779,
+        "households": 42273,
+        "phaseDigest": "2c2b5f716422a70cddd9ee5a7dcc7181e4175f40f3ff17fab78064172bbaedb5"
+      },
+      {
+        "district": "YD-CG-01-D04",
+        "sha": "693cd829ebe6b47098a7c52b39091d715f1112d113b25dc2b32cf12dc900c5ad",
+        "bytes": 126832,
+        "raw": 546900,
+        "partitions": 127,
+        "people": 64322,
+        "households": 34147,
+        "phaseDigest": "ded5ea1b3c0ec4acb0a57d6a15f435b63848defedcf2f92fa461403544f9c46b"
+      },
+      {
+        "district": "YD-CG-01-D05",
+        "sha": "f3ec9fdd798b716867b94cbe61b4c84ea7fa0a078a9d0ff96abdfc06bbd492b6",
+        "bytes": 194646,
+        "raw": 809992,
+        "partitions": 187,
+        "people": 95076,
+        "households": 50442,
+        "phaseDigest": "611e903d7db84faece15a0563185d3a750c482c5f8b210b937edc5fbc38a42bd"
+      },
+      {
+        "district": "YD-CG-01-D06",
+        "sha": "0dbfc34140ebfcab4840a6531d4270ac89387a507a519858f94bc80448ffb1cd",
+        "bytes": 99107,
+        "raw": 419676,
+        "partitions": 99,
+        "people": 49620,
+        "households": 26184,
+        "phaseDigest": "fe57da038b9f0a94561d04ba58b8a7cb6b871cf6666cb7e2fe45446e9c77a822"
+      },
+      {
+        "district": "YD-CG-02-D01",
+        "sha": "ff798f94b9ab7cb837f87327cf309de5673e1ab53933f289c71511ab2300ca0b",
+        "bytes": 704892,
+        "raw": 3006226,
+        "partitions": 685,
+        "people": 350437,
+        "households": 185198,
+        "phaseDigest": "f60f7810b0679f394a9451fdeb82891d7b65860ad36417c3ac263958e5096202"
+      },
+      {
+        "district": "YD-CG-02-D02",
+        "sha": "6a117f099cf3a5dc385fa45d564bd4d9eabb69ced23703c2b0351bae923f84da",
+        "bytes": 92104,
+        "raw": 393542,
+        "partitions": 93,
+        "people": 46519,
+        "households": 24621,
+        "phaseDigest": "3202e260422e5a7836b1565adda312ec17f294e7f7011c2b238284fd21b6eae8"
+      },
+      {
+        "district": "YD-CG-02-D03",
+        "sha": "482edb3b22ea62701d73aa953bd6dcfa629e29752ff354ec654e943037279cfe",
+        "bytes": 80417,
+        "raw": 336036,
+        "partitions": 78,
+        "people": 39790,
+        "households": 21032,
+        "phaseDigest": "b1db655146d428b78c118b9391aae8ab64551688976fa10f3f8fd5cc9e4b0bcf"
+      },
+      {
+        "district": "YD-CG-02-D04",
+        "sha": "720dab6310e10b2df6473f99d01263237909413b9ebe5e92b45190f3bd3ec59c",
+        "bytes": 78516,
+        "raw": 323240,
+        "partitions": 76,
+        "people": 38222,
+        "households": 20217,
+        "phaseDigest": "7209bd96bb978422399435305cc40147dbb7f493e55ca938ebacf29ef56c86d2"
+      },
+      {
+        "district": "YD-CG-02-D05",
+        "sha": "c9ef71cdce37d0bd690fd5bdca044eebf44d0673ae1de330a034051dbd0090f5",
+        "bytes": 90634,
+        "raw": 382076,
+        "partitions": 88,
+        "people": 45032,
+        "households": 23928,
+        "phaseDigest": "16f3bcaa76e1ff9a5bceb2876f43544bba801ade9aaf0735888be9b4887dbe64"
+      },
+      {
+        "district": "YD-CG-03-D01",
+        "sha": "ce95cfdd977de9c03d7a88efd9ba086f41230214fba696d61a920190efb334d4",
+        "bytes": 507224,
+        "raw": 2251760,
+        "partitions": 515,
+        "people": 263426,
+        "households": 139356,
+        "phaseDigest": "78a18a77344d8e15628dbc91f9b0b31a1bb978ec0c2e0a46397f4d27f45b401c"
+      },
+      {
+        "district": "YD-CG-03-D02",
+        "sha": "0074e77bb7242ca3f0c67db75de68010b7703acff7325d850fb9f9307648d5e3",
+        "bytes": 161316,
+        "raw": 688082,
+        "partitions": 160,
+        "people": 81087,
+        "households": 42928,
+        "phaseDigest": "b71fcb00987bdbdba14da30a01cc7f00e91352122d47c33ddfd41bd98339bcbb"
+      },
+      {
+        "district": "YD-CG-03-D03",
+        "sha": "2c441381cf83d42ef557be969d5c5818ef7c6277cd74441e6166e5828fbc3b31",
+        "bytes": 67424,
+        "raw": 282268,
+        "partitions": 66,
+        "people": 33514,
+        "households": 17709,
+        "phaseDigest": "7fecf14678a81b840933a9ffd3016b62a728ae5736ad6ef1865406c7311d454a"
+      },
+      {
+        "district": "YD-CG-03-D04",
+        "sha": "265c5ca3a7a32c88bfcf6780e85e89dbd48bef2783155889eee60044b848e05d",
+        "bytes": 79920,
+        "raw": 336562,
+        "partitions": 80,
+        "people": 39957,
+        "households": 21183,
+        "phaseDigest": "8861ca6c5c6411d0e71b1ebdeecfcfc0a79c3c30a7c984ebcfeb359a54b3df7c"
+      },
+      {
+        "district": "YD-CG-03-D05",
+        "sha": "6e7faf1136cf8f515487024b8962a8a687779200d33d8c433edb04376e7fd724",
+        "bytes": 66297,
+        "raw": 269708,
+        "partitions": 64,
+        "people": 32016,
+        "households": 16906,
+        "phaseDigest": "6dc3341e6824a8cb5bded43893822ff81d4ba4824602cbd589a96280a76c44ee"
+      },
+      {
+        "district": "YD-CG-04-D01",
+        "sha": "f9478de75df28baca995e4dced0f7c32a409e0ca6a68ddf619b8358591636bd5",
+        "bytes": 230053,
+        "raw": 1000030,
+        "partitions": 230,
+        "people": 116877,
+        "households": 61767,
+        "phaseDigest": "170aaf532767b45091e572f53b813da5c18b8932b7986b5d15aaddb6a95d5f46"
+      },
+      {
+        "district": "YD-CG-04-D02",
+        "sha": "34eb797bfff3ccbf1fe92afe5754486501cf69e1a13bc5b16653bd5aa566cc8b",
+        "bytes": 98614,
+        "raw": 430086,
+        "partitions": 101,
+        "people": 50961,
+        "households": 27019,
+        "phaseDigest": "684de48a863b4041f38c947c02643f2de3549422f1d486c315d346117fcc2dff"
+      },
+      {
+        "district": "YD-CG-04-D03",
+        "sha": "3da3c9981cde9e3fab37973e0a94cb5e8594075ee03241c45a4415c5099169ba",
+        "bytes": 78466,
+        "raw": 329896,
+        "partitions": 78,
+        "people": 39116,
+        "households": 20725,
+        "phaseDigest": "59788d1548c46ddf198b675795eeaeedf35b54da2a31ec0f56ad48d3682ef9d2"
+      },
+      {
+        "district": "YD-CG-04-D04",
+        "sha": "0033f91d6aeada4213f5b5af6a436c7ca46d51d8ff345cc1002eb7c8343852d3",
+        "bytes": 66925,
+        "raw": 277868,
+        "partitions": 66,
+        "people": 33046,
+        "households": 17423,
+        "phaseDigest": "202de76ca43a8454f3b4085e086d47e27cfb33a212405547d65ef078fa86c74f"
+      },
+      {
+        "district": "YD-CG-05-D01",
+        "sha": "805434c38f3e9a1f5b3d381dfd2676749ce63fcdef7bfdd8c94e137b9ffd70f8",
+        "bytes": 204517,
+        "raw": 902260,
+        "partitions": 207,
+        "people": 105552,
+        "households": 55836,
+        "phaseDigest": "89e3d2a2f3a018b6f1a78e8bddafbda8302b977ca2a7925ebcc7d0e5c7a0fd87"
+      },
+      {
+        "district": "YD-CG-05-D02",
+        "sha": "07906f02240745cb972f1aabe59edf6d0c87fe92fa36bb2ec020a0799f06ac9c",
+        "bytes": 81717,
+        "raw": 346992,
+        "partitions": 82,
+        "people": 41186,
+        "households": 21796,
+        "phaseDigest": "496cc4b415e5372b51931e5e0bd40544ffe3e7c2fd8b88c33454d049c32f2a88"
+      },
+      {
+        "district": "YD-CG-05-D03",
+        "sha": "1e5ebd0dcedd307632ecc557864fc7e7727975037fc68a7cc7d365cfe2bd297a",
+        "bytes": 64704,
+        "raw": 262196,
+        "partitions": 62,
+        "people": 31034,
+        "households": 16466,
+        "phaseDigest": "b5380d1edd1bbcfe10dab60924851fc2f42076eb9cd56e5e0f06d9679d063e98"
+      },
+      {
+        "district": "YD-CG-05-D04",
+        "sha": "de144299a492cc6dcd4758c161e9a0b86b4b50fd1f5c5a999a052718f0a2f964",
+        "bytes": 46846,
+        "raw": 187100,
+        "partitions": 45,
+        "people": 22228,
+        "households": 11734,
+        "phaseDigest": "ec99ad60ea51b2d512444fbc998c86f7a298da5f022cda23bf1225a90518c640"
+      },
+      {
+        "district": "YD-CG-06-D01",
+        "sha": "c7e1d99858bd7f672eab5be8c861ef39801eac60ebf3faa19d1e57c39d4468f0",
+        "bytes": 74448,
+        "raw": 293848,
+        "partitions": 68,
+        "people": 34296,
+        "households": 18165,
+        "phaseDigest": "0f437aab6e4c20be6d5611091692965bd008fe00996f7dba2abcd1cc421bb96e"
+      },
+      {
+        "district": "YD-CG-06-D02",
+        "sha": "23a6897bc997dae88a388982d72af6f456e0025ff953d23323a4d6307cd6ce34",
+        "bytes": 66596,
+        "raw": 279310,
+        "partitions": 66,
+        "people": 33153,
+        "households": 17546,
+        "phaseDigest": "25d29c690a4df207dc7d8db8348616f23e854263c12e062226644262ed404492"
+      },
+      {
+        "district": "YD-CG-06-D03",
+        "sha": "d344a1dac294077ae1cf0485da5adea88721770c3cbe518d56208e45298e299d",
+        "bytes": 47465,
+        "raw": 189874,
+        "partitions": 46,
+        "people": 22551,
+        "households": 11928,
+        "phaseDigest": "61cd47c40ce0fcc53a423e9a2b920a76665d40196a92147f5b1690f4dc048140"
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "sha": "38b07df90702f8c7f8b2c9664fd277b01e17f98104893950546d78f565651817",
+        "bytes": 1175213,
+        "raw": 5189432,
+        "partitions": 1186,
+        "people": 607094,
+        "households": 321124,
+        "phaseDigest": "e1738b0260a37930e8a35c866b06f3accd812ceb67fb6e8736db9549d0d9231a"
+      },
+      {
+        "district": "YD-FY-01-D02",
+        "sha": "21fa1370968d62959b48156bcfe3be33f5c355b8ebbc718100719f0c44abc865",
+        "bytes": 88393,
+        "raw": 374044,
+        "partitions": 88,
+        "people": 44336,
+        "households": 23491,
+        "phaseDigest": "1b96578da6b6432e12099fc48d114b642a60275a5a5d8f84e7547beba27305b2"
+      },
+      {
+        "district": "YD-FY-01-D03",
+        "sha": "ae56b0a36e694a6baa8a84042e4412bfda639c0bfc2136d6f598980650eac52f",
+        "bytes": 64051,
+        "raw": 260242,
+        "partitions": 62,
+        "people": 30899,
+        "households": 16308,
+        "phaseDigest": "3f05e2801247b3fd22464873e733b21bb4242300e21d8b88900c3aa8c5c4d9d6"
+      },
+      {
+        "district": "YD-FY-01-D04",
+        "sha": "702c25eda86d4695eb8ec0f1286d584bb2e4e9d2c65da5a870f38ee4800354f0",
+        "bytes": 81463,
+        "raw": 339244,
+        "partitions": 80,
+        "people": 40050,
+        "households": 21245,
+        "phaseDigest": "1397396a940040c899a0639da90e3ae31c7a5fdf134666235ebd4da63e44c9b7"
+      },
+      {
+        "district": "YD-FY-01-D05",
+        "sha": "8bb500316b2da3f459dfe1d60f7a1ae34760687456c5a286b4de0d47abacacb6",
+        "bytes": 169673,
+        "raw": 722858,
+        "partitions": 168,
+        "people": 85083,
+        "households": 45018,
+        "phaseDigest": "7fc2105f13f7a4ad58a17bf46ce30fade5b19ff605bfc7f2d8e287abcc7280b4"
+      },
+      {
+        "district": "YD-FY-01-D06",
+        "sha": "c1cf01a44463b4e48a997ac62a440b7a624a4247e75eb2424e97d49956d80231",
+        "bytes": 85971,
+        "raw": 360936,
+        "partitions": 84,
+        "people": 42538,
+        "households": 22582,
+        "phaseDigest": "0211444c5e6095ef02932c80cc4db1e4033709ca67ca19ed9a99bcc5ebb9ee9f"
+      },
+      {
+        "district": "YD-FY-02-D01",
+        "sha": "02b4a83dd69acadcbdc7c4dbe76308297b83392e41f98143f5b1693582244a86",
+        "bytes": 412559,
+        "raw": 1764102,
+        "partitions": 404,
+        "people": 205949,
+        "households": 109039,
+        "phaseDigest": "f6e21475be63bf7a48ff01dc4595c626731cac996e836f11f59fef5ec5fe4457"
+      },
+      {
+        "district": "YD-FY-02-D02",
+        "sha": "5b8cb0875eacbede77eff2343e770df85746b71c16267d953b5fa35efa6fca30",
+        "bytes": 73791,
+        "raw": 310884,
+        "partitions": 74,
+        "people": 36784,
+        "households": 19528,
+        "phaseDigest": "db9957d381a7e6c10c9a4743618adf2c984e39f6064f3f6c801e5396e6ff5002"
+      },
+      {
+        "district": "YD-FY-02-D03",
+        "sha": "3ccdd050eef5533b3826d0f27c5d84fc39fb0a0f1043d8824f09ca3d5ecaef7c",
+        "bytes": 71148,
+        "raw": 300670,
+        "partitions": 70,
+        "people": 35603,
+        "households": 18925,
+        "phaseDigest": "8872d6893a6b32b3c49df30b5a43251d4398469c678182b5ae041bc94013a3e3"
+      },
+      {
+        "district": "YD-FY-02-D04",
+        "sha": "3ae576f8ecd5ce71bcb926c4325d65d322b359a16f240c744eb6a47074180cbc",
+        "bytes": 59437,
+        "raw": 241714,
+        "partitions": 58,
+        "people": 28581,
+        "households": 15189,
+        "phaseDigest": "03e767b91f88c56e0c8752e9adc9124e0293ed1a5bc7a1e5335b111317b5ca1c"
+      },
+      {
+        "district": "YD-FY-02-D05",
+        "sha": "a170c65005dc852aa6ac381b4c6f6df77f929568b7deda84ce33809a99e02db9",
+        "bytes": 67614,
+        "raw": 278626,
+        "partitions": 66,
+        "people": 33083,
+        "households": 17447,
+        "phaseDigest": "6a092f81b188d747e283fffd1b20c907b81a26a058268a910768803ac0798c01"
+      },
+      {
+        "district": "YD-FY-03-D01",
+        "sha": "f537c543acda36d5491a5a9b5e8aa1811199438bb2b4c4be9fa5cda83f616768",
+        "bytes": 178648,
+        "raw": 793484,
+        "partitions": 183,
+        "people": 92600,
+        "households": 49037,
+        "phaseDigest": "d1e2ae69da80ff38a7e70fb39da6d9399ba16671c10762114969879224087582"
+      },
+      {
+        "district": "YD-FY-03-D02",
+        "sha": "e6407a4e20fcb06be242c8b221fb5ab33554059a2017104b97657819c44ef96a",
+        "bytes": 45199,
+        "raw": 177502,
+        "partitions": 43,
+        "people": 21009,
+        "households": 11112,
+        "phaseDigest": "53c9cef82cb2b28cb7f4fec20b5a2047162bdb2085559074c2fce984d0039e57"
+      },
+      {
+        "district": "YD-FY-03-D03",
+        "sha": "00bd276bea6be1e47dd4c653c4d44b5f3e28d2ca83eb219f087291ed5c252327",
+        "bytes": 65435,
+        "raw": 272608,
+        "partitions": 64,
+        "people": 32188,
+        "households": 17223,
+        "phaseDigest": "9f54412e6b605054c5d1b9c99265ceca486f2e5554335f87338edf9ea6b79f04"
+      },
+      {
+        "district": "YD-FY-03-D04",
+        "sha": "5253cd34f42c435164435f0d355b8ca71dbccf9f536996aa4f47b3327d2c867f",
+        "bytes": 52699,
+        "raw": 213072,
+        "partitions": 52,
+        "people": 25222,
+        "households": 13335,
+        "phaseDigest": "16f8cddaf0bee1f71700e067e7b4559afc33f6a58b3bfbfcd7d820898594823d"
+      },
+      {
+        "district": "YD-FY-03-D05",
+        "sha": "5b1888f01824908c725420b7b14e901cc071c5201c55b0cf59827431c81f230b",
+        "bytes": 40700,
+        "raw": 160090,
+        "partitions": 39,
+        "people": 18981,
+        "households": 10000,
+        "phaseDigest": "51792805fb03c5a54ad9feed4c2e17464558ec17e07721b16142755ce99b6e12"
+      },
+      {
+        "district": "YD-FY-04-D01",
+        "sha": "0530bee0ab91429c16c991dc9154ab7406ad62c57db028e0913c4aba804949f0",
+        "bytes": 140926,
+        "raw": 608980,
+        "partitions": 140,
+        "people": 71138,
+        "households": 37605,
+        "phaseDigest": "6937fe30c4c00d7f3fd8e61f5aaf5d754df89872660789ce98241a856e2c9ded"
+      },
+      {
+        "district": "YD-FY-04-D02",
+        "sha": "e9e184d9a4442510c4baab69ecaa88cfb0fb3009435244e2e5c29883a988fcbf",
+        "bytes": 80076,
+        "raw": 337980,
+        "partitions": 80,
+        "people": 40126,
+        "households": 21256,
+        "phaseDigest": "5f9633fdefac8da834541b3348a43b01e3fb3bfb6da698307e2b60216bbff80a"
+      },
+      {
+        "district": "YD-FY-04-D03",
+        "sha": "c8e246fbd07e3a9d9e74784581141e1b6d86e2c8a6e59fb8d2191c5cd5a3652d",
+        "bytes": 67838,
+        "raw": 278294,
+        "partitions": 66,
+        "people": 32935,
+        "households": 17395,
+        "phaseDigest": "cfb4081d17e179ee92c9fece04d39c819ce497978a0c270e4e66d4d66f7e4fbf"
+      },
+      {
+        "district": "YD-FY-04-D04",
+        "sha": "7c91685e9dad624b526a785f8cc1dd0a07ca08b9a6828365424d937f80987a27",
+        "bytes": 53943,
+        "raw": 217794,
+        "partitions": 52,
+        "people": 25801,
+        "households": 13644,
+        "phaseDigest": "74de3a88f93da53c60c4f8fa34f63883a46dbe00b18269df7afc01d0bdcb5576"
+      },
+      {
+        "district": "YD-FY-05-D01",
+        "sha": "ce8a6564ea488ae06511257db847b3d7358f2daf6c364d4adb3eb027b41d0f55",
+        "bytes": 46204,
+        "raw": 173040,
+        "partitions": 41,
+        "people": 20154,
+        "households": 10658,
+        "phaseDigest": "8ebe9988808ec8c5bc585228b46dd609c2a2f9e5f991129db48b52bcb52de830"
+      },
+      {
+        "district": "YD-FY-05-D02",
+        "sha": "44659408b7d578e7dfc6df4e8c39a191b6ae2c2348272ca5de0d950cd3384e2b",
+        "bytes": 31671,
+        "raw": 118728,
+        "partitions": 29,
+        "people": 14056,
+        "households": 7410,
+        "phaseDigest": "59dbe2e9e64d0a429f261337a6b65461615d4e441d4039b4487111a9457be14e"
+      },
+      {
+        "district": "YD-FY-05-D03",
+        "sha": "19309a7fd0b42e16f9a5e98b0e6854c3ec6edda6321ccd6e6880ccc3c85f6087",
+        "bytes": 27187,
+        "raw": 100528,
+        "partitions": 25,
+        "people": 11812,
+        "households": 6295,
+        "phaseDigest": "7fd8c24786fafc495681923f73fab3d83d1911ae1b9b4f4c72d3a674239cd6fa"
+      },
+      {
+        "district": "YD-FY-05-D04",
+        "sha": "0874cd7f2bad4f30062ea59ef16be2476bff32ff6659036783daf1aebbfefeea",
+        "bytes": 31078,
+        "raw": 118336,
+        "partitions": 29,
+        "people": 13978,
+        "households": 7406,
+        "phaseDigest": "6bc56d24d20d4ab46e3c94597afc756896c216b664d4af7d28e8d8fd9c1b4d23"
+      },
+      {
+        "district": "YD-HT-01-D01",
+        "sha": "d39bcd85c80323bf48e5c65399dd0e8d13ea3eb905fea82bc166d51d8c34b395",
+        "bytes": 2334466,
+        "raw": 10017942,
+        "partitions": 2279,
+        "people": 1166441,
+        "households": 617528,
+        "phaseDigest": "e80ecc2ec918d6803df61da0795c5595254e95926a4707c0618fb4774dbcdf52"
+      },
+      {
+        "district": "YD-HT-01-D02",
+        "sha": "a1895d7ddd8ec897c5d6d10ec8acdca682e49ab46e1af856ff131a3b6884bc51",
+        "bytes": 134455,
+        "raw": 584600,
+        "partitions": 136,
+        "people": 69016,
+        "households": 36510,
+        "phaseDigest": "b43d09876f5bcd12160511fbce8713df99cfac71bda95c27e087b8a45a22f95d"
+      },
+      {
+        "district": "YD-HT-01-D03",
+        "sha": "02ebf9fc4ad83c21c404193119eaacb3a2e3fe6f6fb422fc955abc991235b608",
+        "bytes": 167275,
+        "raw": 712466,
+        "partitions": 166,
+        "people": 84031,
+        "households": 44467,
+        "phaseDigest": "236a50e83f8e1428585be3f68b8066678c9d34b6bf8a20fd98058397e46e7dbd"
+      },
+      {
+        "district": "YD-HT-01-D04",
+        "sha": "27773bd9ca06476ff785b2f78fe4443baaaec51f108288c102b9efb01d067bb8",
+        "bytes": 192159,
+        "raw": 826360,
+        "partitions": 191,
+        "people": 97030,
+        "households": 51277,
+        "phaseDigest": "c10bf995b5432271730ce93a3927590062144d31d69c111a02ba8252db18cd11"
+      },
+      {
+        "district": "YD-HT-01-D05",
+        "sha": "467ca3e1c2fad9a7bf3632c13e41de956e824b81ed284a73d3872d776b414f9f",
+        "bytes": 166173,
+        "raw": 713622,
+        "partitions": 166,
+        "people": 83961,
+        "households": 44444,
+        "phaseDigest": "70112992a9dad3358f66fc7a74a593181f4f97bb283b244b1bd739521a1bfdd1"
+      },
+      {
+        "district": "YD-HT-01-D06",
+        "sha": "f85e13d8002d063aa5a2c302e91b6775ef08d49e738f27702cb535b468c453f2",
+        "bytes": 198937,
+        "raw": 845474,
+        "partitions": 195,
+        "people": 99521,
+        "households": 52447,
+        "phaseDigest": "d1dd136cc966c8b2f0768e4ecd89f59c3b8651c6235842fb2997ea9458e03483"
+      },
+      {
+        "district": "YD-HT-02-D01",
+        "sha": "a86cc5d69b3b0bebb97698dff63d5c5ddac95770b932555fb13f75a87b36b19e",
+        "bytes": 659692,
+        "raw": 2835476,
+        "partitions": 648,
+        "people": 331404,
+        "households": 175295,
+        "phaseDigest": "1f07e604f63e6f37243eca524e7ef4093a1af07d2f3a101b1416b12a538cb0b9"
+      },
+      {
+        "district": "YD-HT-02-D02",
+        "sha": "a884c8cc0031ebe24e84a86948a16cc2876a18bd23669dc14a772c3e54c3704b",
+        "bytes": 113809,
+        "raw": 499716,
+        "partitions": 117,
+        "people": 59266,
+        "households": 31398,
+        "phaseDigest": "b3100f1ec75b94e8bde6000aa3aac1f75e0dcb7e370d75722fba89bf11d2467e"
+      },
+      {
+        "district": "YD-HT-02-D03",
+        "sha": "7da95696a1ed1f800034ec437299a2848e21edd9ff72248907065e6b415fc14a",
+        "bytes": 83656,
+        "raw": 358940,
+        "partitions": 84,
+        "people": 42660,
+        "households": 22568,
+        "phaseDigest": "60dfd6c0bf2a77185eb1da62e28a1643a3c75c8f81e7b1fa5a60bec6308c4569"
+      },
+      {
+        "district": "YD-HT-02-D04",
+        "sha": "a2dfcc81bf6f319b096c587246c63d4b0696ecdc6ed5ec679c5fd35f94c146b1",
+        "bytes": 70986,
+        "raw": 300760,
+        "partitions": 72,
+        "people": 35662,
+        "households": 18917,
+        "phaseDigest": "a157ff3b753fd46a77b466fb4e91f69844631235ea887f34c4d6f8f07a1f09db"
+      },
+      {
+        "district": "YD-HT-02-D05",
+        "sha": "963de948539aa412bc35340865a43e6cabcea9305439a3f96cf7661d1cf8e22f",
+        "bytes": 64700,
+        "raw": 261176,
+        "partitions": 62,
+        "people": 31008,
+        "households": 16327,
+        "phaseDigest": "2c46229b6189ca9b3ac85ed229f19b063674e62b1a5782709977a99cdb74e7be"
+      },
+      {
+        "district": "YD-HT-03-D01",
+        "sha": "b29c75d0e5519c577ac069f10edd3e9be8dd1811164f0dca5aec0bd2dfcfb1e6",
+        "bytes": 555363,
+        "raw": 2425078,
+        "partitions": 556,
+        "people": 283653,
+        "households": 150090,
+        "phaseDigest": "7b1f9dddcdb4e811453d249d19381f23cbcfd72a1394c0a6caab473d3f0e52e9"
+      },
+      {
+        "district": "YD-HT-03-D02",
+        "sha": "e11dd1a7297b0118aabb23327ae2400c0f4ce2a4c4a6ef525baf2d4f65465500",
+        "bytes": 84062,
+        "raw": 359644,
+        "partitions": 84,
+        "people": 42678,
+        "households": 22623,
+        "phaseDigest": "2f98216f2c9e1f8951dfdbfa12ce231727ce505f6b0e26b9c66d6a343656840a"
+      },
+      {
+        "district": "YD-HT-03-D03",
+        "sha": "6bd0f7eb2b682ee4038fcf7ac714d287bb30f0ae0d595c35b4bdd53c071b19df",
+        "bytes": 62917,
+        "raw": 255614,
+        "partitions": 60,
+        "people": 30239,
+        "households": 16002,
+        "phaseDigest": "87325162a772422626804965f0646f51dcb41ef9098b787e03f3025cfd92249f"
+      },
+      {
+        "district": "YD-HT-03-D04",
+        "sha": "f27226fcafc207488cef95873869ad95e7e0765a6b4e343ab296fd3e6271e4c8",
+        "bytes": 63224,
+        "raw": 256750,
+        "partitions": 62,
+        "people": 30453,
+        "households": 16078,
+        "phaseDigest": "a0df0db033724442a232cfedbc93e5250732e5a231c9baba6bfb248e1e12914d"
+      },
+      {
+        "district": "YD-HT-03-D05",
+        "sha": "86713fc81f1d3088f32ac513e57ffb61e6aec6e5cd9218d81b4362abff82b26a",
+        "bytes": 67452,
+        "raw": 277394,
+        "partitions": 66,
+        "people": 32977,
+        "households": 17323,
+        "phaseDigest": "f87edfabbd017cc9bb055e7a01c655d290aeffcb917455e291ede7bcae88599c"
+      },
+      {
+        "district": "YD-HT-04-D01",
+        "sha": "0aa9f0728dc5aac4d1efe64f6835f28a70413000598948dada1783ca0c2e079e",
+        "bytes": 202084,
+        "raw": 887330,
+        "partitions": 203,
+        "people": 103663,
+        "households": 54787,
+        "phaseDigest": "7a04da6a3cc44a1aa5254b5a1ec08b7f7968abd3ad52bfc689930587f844ee1e"
+      },
+      {
+        "district": "YD-HT-04-D02",
+        "sha": "f990c70d417125fcef63c82df0cda2baee27fa393eb56bc8a624e1c6b28c1926",
+        "bytes": 94477,
+        "raw": 401640,
+        "partitions": 95,
+        "people": 47662,
+        "households": 25188,
+        "phaseDigest": "b87aabb11a961c56dd2f827be63cefb3f181dd542a06e0069127462a0ca2f31c"
+      },
+      {
+        "district": "YD-HT-04-D03",
+        "sha": "7241c9e78da981ccdbd3a3782d0e1866a096155fd824851dd75e8541d2cdc7d6",
+        "bytes": 90990,
+        "raw": 383644,
+        "partitions": 91,
+        "people": 45566,
+        "households": 24010,
+        "phaseDigest": "6fd52ff3b661c91165f79663e4945fda89c1beb5ebd375cf8c6a609de9eb29c5"
+      },
+      {
+        "district": "YD-HT-04-D04",
+        "sha": "7effad2ecf9a2445083affe4da85765b06d6ea4bfc03afe3de29fbb13a749103",
+        "bytes": 67775,
+        "raw": 279682,
+        "partitions": 66,
+        "people": 33109,
+        "households": 17493,
+        "phaseDigest": "e741a00f7226b5734637806f1c7fffea3f57c7daef932e4c55c97247a36671bd"
+      },
+      {
+        "district": "YD-HT-05-D01",
+        "sha": "78df87bfdbf8c32b627fd7fcdbc28b09c24f0ac2b51bb81644eefb9be0fc1554",
+        "bytes": 166875,
+        "raw": 715054,
+        "partitions": 164,
+        "people": 83461,
+        "households": 44275,
+        "phaseDigest": "1de0061249eb74a66fa7a78197f40636b13bab85927effd7ff32d66d983fbf4e"
+      },
+      {
+        "district": "YD-HT-05-D02",
+        "sha": "dfbfa4ff92e76aeed03ef081004a549be01a60916f4509302f67d1de3ae0b15b",
+        "bytes": 82036,
+        "raw": 351184,
+        "partitions": 82,
+        "people": 41706,
+        "households": 22077,
+        "phaseDigest": "b87c61a0ce3c3eaeb2c586c9f0460f9cd54714e659eb11271e2013d8bbb42457"
+      },
+      {
+        "district": "YD-HT-05-D03",
+        "sha": "2b443474c35dc46fa4d338f819b77ddcdb3d5f59b2d7f81a7583e3dd77aaf17e",
+        "bytes": 77241,
+        "raw": 322330,
+        "partitions": 76,
+        "people": 38271,
+        "households": 20203,
+        "phaseDigest": "2c48d1c8e36e5467c25ac32169159681ca257c3fffa28c39463aa287b1bd8483"
+      },
+      {
+        "district": "YD-HT-05-D04",
+        "sha": "cc76416250241cebe54895095016d64ff30380c1d79c51fcb8113f15012d16ca",
+        "bytes": 55533,
+        "raw": 223740,
+        "partitions": 54,
+        "people": 26562,
+        "households": 14019,
+        "phaseDigest": "a3d6de307fd0fb7af697da61a39b47b1b027a2985e843b1caf4acb448e90553e"
+      },
+      {
+        "district": "YD-HT-06-D01",
+        "sha": "d2fdd567ff168a66258282811a00eba73c5b07e9fa8923a8a4c8ff9b56fa1519",
+        "bytes": 61847,
+        "raw": 237810,
+        "partitions": 56,
+        "people": 27639,
+        "households": 14620,
+        "phaseDigest": "d88326a391b63e9160cf0db9e1b4a0fa38d6fe63773d2b567b47fdffa51f3499"
+      },
+      {
+        "district": "YD-HT-06-D02",
+        "sha": "a92558b7a24a6ef3e63e4c25138e7c913baf99995b13a032e3ff35f2d6651f49",
+        "bytes": 60950,
+        "raw": 250548,
+        "partitions": 60,
+        "people": 29686,
+        "households": 15715,
+        "phaseDigest": "c15e21a33863f28fa083f08c7ba2a47ff05a095643795ca5aa83c04d4992926a"
+      },
+      {
+        "district": "YD-HT-06-D03",
+        "sha": "e8c6e27ae1769a414824c6c28e49f83137f3c857b11b5a012019e6bffaa7fd89",
+        "bytes": 48606,
+        "raw": 191866,
+        "partitions": 46,
+        "people": 22675,
+        "households": 12027,
+        "phaseDigest": "acc53367ae04fe12a866e4fb2d0484caeb31cb11e805d09b409aa9041094cc66"
+      },
+      {
+        "district": "YD-JC-01-D01",
+        "sha": "e22a9e8056185e2e284b743dac68ee72300a6c2c4add374c0f7ffe7a9618d066",
+        "bytes": 1446223,
+        "raw": 6281194,
+        "partitions": 1436,
+        "people": 734741,
+        "households": 388775,
+        "phaseDigest": "3996c3b5d1151f3642d904612b7f09d9a5b5a7d1d594621aeb4486a5f57c5b25"
+      },
+      {
+        "district": "YD-JC-01-D02",
+        "sha": "549085ffba73d95ad1aad655db4a7def473b0c06bb720748a95035a207ccc93b",
+        "bytes": 83794,
+        "raw": 356852,
+        "partitions": 84,
+        "people": 42292,
+        "households": 22341,
+        "phaseDigest": "be47306d33356ce21879632029ad2209b440cb87fd413df52c7dbac67f747e42"
+      },
+      {
+        "district": "YD-JC-01-D03",
+        "sha": "1dd7ab28fef12643bb3d8e6cc57e6eebec7deaa7df73bb675a6bea1fd9cfcd80",
+        "bytes": 85816,
+        "raw": 368606,
+        "partitions": 86,
+        "people": 43715,
+        "households": 23200,
+        "phaseDigest": "46618fa956ee98ee87f84b925a3320f9f2f5a0abad1b7a4628d9787c4ab61d12"
+      },
+      {
+        "district": "YD-JC-01-D04",
+        "sha": "2055eaeb24f56f61cda030b7500c264259c507e3a9efd70b56ba1f0815a14e45",
+        "bytes": 94812,
+        "raw": 400740,
+        "partitions": 95,
+        "people": 47524,
+        "households": 25087,
+        "phaseDigest": "6e51a75fb31275cb039e624139c3149b268863a066f892a8f543cbc2cc925f89"
+      },
+      {
+        "district": "YD-JC-01-D05",
+        "sha": "a7f18e1d3ae021adcc9302da9060bf5fff4b45ba7c23b145cf03caeb666a0913",
+        "bytes": 98152,
+        "raw": 420692,
+        "partitions": 99,
+        "people": 49666,
+        "households": 26317,
+        "phaseDigest": "565a367e0689ff052cd38c0c293a61a6704d1c98d791e85fef225b4d74866b5c"
+      },
+      {
+        "district": "YD-JC-01-D06",
+        "sha": "ff5df5933636e52f2f5d277b0f72721c450ac2770f7bb4c7c41886a44993b475",
+        "bytes": 66088,
+        "raw": 271104,
+        "partitions": 64,
+        "people": 32062,
+        "households": 16992,
+        "phaseDigest": "444099d0d1b0f4ca9aa9d1362bfb08c7915d996dd951016bb6116097a7ea225d"
+      },
+      {
+        "district": "YD-JC-02-D01",
+        "sha": "0891a7a28fd8fae7f5c0e01cca5d7f98633732eec4a63f4bf49326fd694356bc",
+        "bytes": 574426,
+        "raw": 2519322,
+        "partitions": 577,
+        "people": 294411,
+        "households": 155690,
+        "phaseDigest": "cc2b9204d7d1c0cf95d1933104d670f28a791af6965afa53f8ffb44624629709"
+      },
+      {
+        "district": "YD-JC-02-D02",
+        "sha": "8bbdf2165922963102c108d1feb6d22c3777e073e82a9b01996277652abad078",
+        "bytes": 82889,
+        "raw": 352394,
+        "partitions": 82,
+        "people": 41743,
+        "households": 22103,
+        "phaseDigest": "8187b75aa1114a51cb22811c934a369de0fd40976cdf96d79eedaabadcb9c082"
+      },
+      {
+        "district": "YD-JC-02-D03",
+        "sha": "a7bd528388f6581063f73016e5b2f5a34841891c8584d18150e78b6b9768efd4",
+        "bytes": 105883,
+        "raw": 454556,
+        "partitions": 107,
+        "people": 53824,
+        "households": 28471,
+        "phaseDigest": "8ab6f629ae4cca68562ecb58d446f90db03fd76a1a9fc89e3a03ac3fa1139ac6"
+      },
+      {
+        "district": "YD-JC-02-D04",
+        "sha": "697a3367efe814838eafdeb4b1d664c1d68a47d34cbe96450fa686480ddb8128",
+        "bytes": 89088,
+        "raw": 370990,
+        "partitions": 86,
+        "people": 43763,
+        "households": 23180,
+        "phaseDigest": "b8b8f0df054ff1263240a249c67ce1361b97857e9fcdbc502651e814e266fffd"
+      },
+      {
+        "district": "YD-JC-02-D05",
+        "sha": "1d5f2c41a0173cd8846cde66f4bc033281f0fda9a545b84144f6d2d8ed16b1dc",
+        "bytes": 76071,
+        "raw": 307234,
+        "partitions": 72,
+        "people": 36259,
+        "households": 19170,
+        "phaseDigest": "367f521c810db0374f8375ca8f4a90c2a9699e62a334823351a2f60581248029"
+      },
+      {
+        "district": "YD-JC-03-D01",
+        "sha": "344ac28b5f5c3dd79a816b38226fb36406b099a1595135a3d706a93e76f2384d",
+        "bytes": 445515,
+        "raw": 2011382,
+        "partitions": 460,
+        "people": 235123,
+        "households": 124529,
+        "phaseDigest": "02dece4302e58f19aa0846526e9f07eb3fff79c847dd31e579ccb766efeb9d93"
+      },
+      {
+        "district": "YD-JC-03-D02",
+        "sha": "f6084c03d580da17adc4e2d8cccc9b72f0c20c10e831b8b5709b27542611841e",
+        "bytes": 91548,
+        "raw": 388006,
+        "partitions": 91,
+        "people": 46075,
+        "households": 24292,
+        "phaseDigest": "3798de07f89e40aa7f8f297a2e1b6571af56400131a71ca2a374ebd7e8b96003"
+      },
+      {
+        "district": "YD-JC-03-D03",
+        "sha": "880e8f7fdb8d57128d3271dcd7f0fcced7719f83366699b7e83e7d2f1a356f86",
+        "bytes": 117077,
+        "raw": 504500,
+        "partitions": 117,
+        "people": 59516,
+        "households": 31469,
+        "phaseDigest": "fd73cf9f13eb8262c0e6dcb31cc5902788b55b555ff70c942b22e88b33d0654a"
+      },
+      {
+        "district": "YD-JC-03-D04",
+        "sha": "969f7d7e6796f7d8e1f65ce6652b49532dc45c853074d6d9501a339810916308",
+        "bytes": 59582,
+        "raw": 241464,
+        "partitions": 58,
+        "people": 28720,
+        "households": 15091,
+        "phaseDigest": "44284d873d35faa73b713644ea338d16a03388d0e6b37f808ef37c765a5085e9"
+      },
+      {
+        "district": "YD-JC-03-D05",
+        "sha": "7fc0a55590830b401501fdbd91a45f48baec5ad39275d165dd62f4509413bab6",
+        "bytes": 45091,
+        "raw": 174300,
+        "partitions": 41,
+        "people": 20566,
+        "households": 10928,
+        "phaseDigest": "9494e0d3b669b34bd7581ff1b25ac1544832a84774dc0c091a2a9fa52d3abb6a"
+      },
+      {
+        "district": "YD-JC-04-D01",
+        "sha": "2c3804604f2bf464a643a53a71be5227f301017ca5560a5ca5f80efabcc70fdb",
+        "bytes": 175096,
+        "raw": 773910,
+        "partitions": 179,
+        "people": 90385,
+        "households": 47882,
+        "phaseDigest": "1c34e886abfdded110a4325e51588ca227c9a586ea285d7d8db63bfc6e3a80d0"
+      },
+      {
+        "district": "YD-JC-04-D02",
+        "sha": "f409abc388135449686520937e9c8cd7ca4df1a20c659a3ec6a666189e930378",
+        "bytes": 88914,
+        "raw": 383706,
+        "partitions": 91,
+        "people": 45573,
+        "households": 24177,
+        "phaseDigest": "611f6cdcccfb5389996398a85400bc8ad7f61f20ea149c5a11fa916c09eec1db"
+      },
+      {
+        "district": "YD-JC-04-D03",
+        "sha": "933c557bbd890bb4038e16e3399f673194b8c40757d8ac8dacdec1feba4a9020",
+        "bytes": 78839,
+        "raw": 335696,
+        "partitions": 80,
+        "people": 39910,
+        "households": 21049,
+        "phaseDigest": "72151ba94752dbea47a5df3b4ad903fb1f361036369da5a96a2e97660b562850"
+      },
+      {
+        "district": "YD-JC-04-D04",
+        "sha": "ff666bca5ce360f84a62e193397096ab00a1f25f9b23efb3217f611ef4058540",
+        "bytes": 67765,
+        "raw": 287780,
+        "partitions": 68,
+        "people": 34132,
+        "households": 18086,
+        "phaseDigest": "d37b474d5468ecc82dba1e8d83f267ccee3ce1c63557ff7b8022fabfcc036ed9"
+      },
+      {
+        "district": "YD-JC-05-D01",
+        "sha": "59d470e24918102941dc186efc6eb584bcfdec54cb1a2f33c4f648bdba12b7ec",
+        "bytes": 168875,
+        "raw": 745214,
+        "partitions": 172,
+        "people": 86993,
+        "households": 46098,
+        "phaseDigest": "abe636187c2a6eff12e0248e8e888af1f49eb10b0b7db50ba0de0041b44f1f02"
+      },
+      {
+        "district": "YD-JC-05-D02",
+        "sha": "21004d1832877b012230c0a10257dc90011d72174db0845eaa971b2d0b147a7a",
+        "bytes": 66393,
+        "raw": 278798,
+        "partitions": 66,
+        "people": 33097,
+        "households": 17496,
+        "phaseDigest": "645a4ec44f1efb60c60fc0729041ef662176d686a662748e885e4565506e5d29"
+      },
+      {
+        "district": "YD-JC-05-D03",
+        "sha": "69f0bf5779705934c8c013fc6a7bcef480a5731704754f5d590c767218edb138",
+        "bytes": 68053,
+        "raw": 279126,
+        "partitions": 66,
+        "people": 33049,
+        "households": 17521,
+        "phaseDigest": "0b7d3b462e7d1e295d670d1ea47f6e4b9cf6600e926efdf12ea1882c8df3b3a9"
+      },
+      {
+        "district": "YD-JC-05-D04",
+        "sha": "8a521359467a5931a2f3a4ca732ddec4e82c19614345ba553e5e1f5ccff1b31c",
+        "bytes": 54455,
+        "raw": 225702,
+        "partitions": 54,
+        "people": 26861,
+        "households": 14186,
+        "phaseDigest": "34bedd8870b31d747d8145cfbb03b3d6bfb13c18281438abe81a27fcaed2a6d7"
+      },
+      {
+        "district": "YD-JC-06-D01",
+        "sha": "f2ccb58fefb409ec7da953a954cd74d2fd03b8f5fac22cd3967a97312a12c037",
+        "bytes": 54934,
+        "raw": 214580,
+        "partitions": 50,
+        "people": 24900,
+        "households": 13209,
+        "phaseDigest": "f424416c794fcb50e88b41908e988b032923cd168ddd685c37508d082c32f335"
+      },
+      {
+        "district": "YD-JC-06-D02",
+        "sha": "5406a490f7d4e3347622349c7450952b82bda88fe8e2aec36f221d33d1419eca",
+        "bytes": 51495,
+        "raw": 210282,
+        "partitions": 50,
+        "people": 24843,
+        "households": 13203,
+        "phaseDigest": "25a666fa15c4b9249aca9dab2997d4c8e60cdd26f5117da0e1b9bb13074cbb38"
+      },
+      {
+        "district": "YD-JC-06-D03",
+        "sha": "fb1b66ed9c5274685239de1895d43393e0e9b831d01e0cb64ae1c8feaa9d0045",
+        "bytes": 44108,
+        "raw": 171478,
+        "partitions": 41,
+        "people": 20257,
+        "households": 10717,
+        "phaseDigest": "0b617074d56cd19d4cac5901e5bc890a237b801d4cf6abd334fea366616d1946"
+      },
+      {
+        "district": "YD-JH-01-D01",
+        "sha": "43147674e8919643bc0bfcf7d78aa7b7bba85c6aaa0f6e0919aed7d9588abd4d",
+        "bytes": 1834057,
+        "raw": 7936360,
+        "partitions": 1815,
+        "people": 927916,
+        "households": 490788,
+        "phaseDigest": "bf92878590fc10e03d9ce2de306e1f7886cfac3d79b1589f16606e1348904c47"
+      },
+      {
+        "district": "YD-JH-01-D02",
+        "sha": "1d58542ea74cc9189571297d66d243b6076f4e41e56408a44393ffb976251374",
+        "bytes": 138330,
+        "raw": 593812,
+        "partitions": 140,
+        "people": 70302,
+        "households": 37170,
+        "phaseDigest": "0e7ad810cbc8f62df1022b628095d3ad1d26646ab11ca860fc7c2afa81cf0d56"
+      },
+      {
+        "district": "YD-JH-01-D03",
+        "sha": "ddac9801930236d8609be4b659939ac736cc3db2032879c818ddeaf8f246b757",
+        "bytes": 196982,
+        "raw": 827258,
+        "partitions": 191,
+        "people": 97105,
+        "households": 51472,
+        "phaseDigest": "a3592ca72c33da8b89ddd0691f23853b115b88dc4a6e4e4c24e645e2f507a5f2"
+      },
+      {
+        "district": "YD-JH-01-D04",
+        "sha": "cd759ac57e987cd1503a2c71a3866133207b6b1014dc2041383f9adef9a54395",
+        "bytes": 227799,
+        "raw": 954462,
+        "partitions": 221,
+        "people": 112253,
+        "households": 59309,
+        "phaseDigest": "cfb69407328da80989602be472036c9fff19e91458bfce71a85b73bbffe5e746"
+      },
+      {
+        "district": "YD-JH-01-D05",
+        "sha": "8f287dd3b17838fa4ed833aece653fdab79431d9fd4df5692f1d57684b4a8768",
+        "bytes": 184679,
+        "raw": 786330,
+        "partitions": 183,
+        "people": 92445,
+        "households": 49052,
+        "phaseDigest": "30f38d0c5d49fc8cd49ef2df60e9bd1400a333c6af64224cef844a1aa4259427"
+      },
+      {
+        "district": "YD-JH-01-D06",
+        "sha": "4634e8503131e22c0f1d90143ca67001424903cf6370b27184a9c13574069305",
+        "bytes": 101518,
+        "raw": 424186,
+        "partitions": 99,
+        "people": 49979,
+        "households": 26466,
+        "phaseDigest": "348e72a99924c8a28887a0c4e8fc0090ea02ff93791f342c73879dbf761c3a0c"
+      },
+      {
+        "district": "YD-JH-02-D01",
+        "sha": "fb621c2fab92cd8ed5cdb597cd730cc56a348072f4696cf71e2816f2b169ca25",
+        "bytes": 426459,
+        "raw": 1908988,
+        "partitions": 436,
+        "people": 222302,
+        "households": 117661,
+        "phaseDigest": "03e984d71c992117c128eb8dbe335305b4423358798c26c603127e9f97210535"
+      },
+      {
+        "district": "YD-JH-02-D02",
+        "sha": "b482887f2817d7652a2ba6a27a475b25f04af87049e5a055a8ba780fbca2e4f1",
+        "bytes": 80856,
+        "raw": 340404,
+        "partitions": 80,
+        "people": 40286,
+        "households": 21310,
+        "phaseDigest": "4504e7b8c10bd1f25c05c656a25be643564024908a5c66a5f50e4fbfe3358ba9"
+      },
+      {
+        "district": "YD-JH-02-D03",
+        "sha": "418155a88b367bc6b534fa7cb80f03448375bc6d995a7fd27f4141fa85cb673c",
+        "bytes": 123469,
+        "raw": 541526,
+        "partitions": 125,
+        "people": 63631,
+        "households": 33676,
+        "phaseDigest": "35c81fb7b1b92867e6bc7bb22872a98b97eda581f3e7ecb86b2a8fc988be237f"
+      },
+      {
+        "district": "YD-JH-02-D04",
+        "sha": "d8c47a10a99eb9410d3a52fb76640851934e74e95f6ceffa4071c56977146b50",
+        "bytes": 52658,
+        "raw": 215178,
+        "partitions": 52,
+        "people": 25435,
+        "households": 13488,
+        "phaseDigest": "0ea0a9ab754c100ad7b09fb6a1a8dd870ba412a56be37f9c66e263bfe159b1a7"
+      },
+      {
+        "district": "YD-JH-02-D05",
+        "sha": "7de20ad25b0055ddfd9909f091221710e473d1a6fdf1f6224a9322b8b046e8a6",
+        "bytes": 59503,
+        "raw": 239592,
+        "partitions": 58,
+        "people": 28346,
+        "households": 14991,
+        "phaseDigest": "f9085cbd3c79778de0e65a1e5b3ab7436c8dd4adb88fe8659133181588c574df"
+      },
+      {
+        "district": "YD-JH-03-D01",
+        "sha": "87f0ab52057b30b38263b045d86985ecfd09a7b684ed8f535c4f500dc5081fc2",
+        "bytes": 177464,
+        "raw": 795634,
+        "partitions": 183,
+        "people": 93043,
+        "households": 49132,
+        "phaseDigest": "894911d86d0422f1539f6ee92a10d34555db9cf157b65deee829e58f798db3a5"
+      },
+      {
+        "district": "YD-JH-03-D02",
+        "sha": "9f5d8c4bab8897e7e7bca36d3b81d42a765ea358d7f4a8dbb9ce4b4502de3655",
+        "bytes": 71674,
+        "raw": 301416,
+        "partitions": 72,
+        "people": 35688,
+        "households": 18927,
+        "phaseDigest": "3508db0bac9bce3dd2df3931772f962b1bf85a2a4a7497d54c5edf0d06047c16"
+      },
+      {
+        "district": "YD-JH-03-D03",
+        "sha": "934aa43e06b41b2e1676865f65b62de658e4e869c7a3db082044b462f482af7e",
+        "bytes": 72295,
+        "raw": 304430,
+        "partitions": 72,
+        "people": 36105,
+        "households": 19156,
+        "phaseDigest": "8b5bcb691c87102e39479b47f46f627cb74c485712c49506ccc75607df72c879"
+      },
+      {
+        "district": "YD-JH-03-D04",
+        "sha": "4f21ef60fc14db3d30479b13cd31ae982d020487cbfe14f2f38aead3c2dbd823",
+        "bytes": 53039,
+        "raw": 212648,
+        "partitions": 50,
+        "people": 25122,
+        "households": 13334,
+        "phaseDigest": "1000771fcbadacc65acd88dc2f1c16d41d1c1a38d57a9b1f716d270a239167a3"
+      },
+      {
+        "district": "YD-JH-03-D05",
+        "sha": "06a808e0750db34c87c4ae3a5982ba0fcaa26c031f95933e66c2558044fc3ef4",
+        "bytes": 63045,
+        "raw": 254128,
+        "partitions": 60,
+        "people": 30042,
+        "households": 15874,
+        "phaseDigest": "31fbe613c510a05f54e75679d6db10ceb4f7460757ede7f1a9cd434d71a3fe93"
+      },
+      {
+        "district": "YD-JH-04-D01",
+        "sha": "cb743bfd4554e9983c6fd4ce01ec51303ca2edce20a956bae3f5e574ec08ea90",
+        "bytes": 170602,
+        "raw": 740984,
+        "partitions": 170,
+        "people": 86518,
+        "households": 45843,
+        "phaseDigest": "b84061f1c6b33bd4eea0bdf2554aa16836b5e25e129b43f00c217cfb89740ec7"
+      },
+      {
+        "district": "YD-JH-04-D02",
+        "sha": "930eafd592d435f8dcb5974067d7b1f2d92995ba11aeb42da72e55be09b34654",
+        "bytes": 76597,
+        "raw": 328644,
+        "partitions": 78,
+        "people": 39176,
+        "households": 20642,
+        "phaseDigest": "0d2813661f4ecfdb7b9b548374e1088d1a6062cb8132c4da66e55e5685e51eeb"
+      },
+      {
+        "district": "YD-JH-04-D03",
+        "sha": "38295850fa81c505c0162cb188dce68373cd337f2e0de1368208f3b153d04e9a",
+        "bytes": 78671,
+        "raw": 337974,
+        "partitions": 80,
+        "people": 40125,
+        "households": 21243,
+        "phaseDigest": "81aef6a0e0acbb51f157d983ec531012421feed784e790cbb5b2a6fb1bc82721"
+      },
+      {
+        "district": "YD-JH-04-D04",
+        "sha": "47ea6d9c84d9e38e3b1b4b63ab48a504ff9daae7d104740005545e930ad11880",
+        "bytes": 49883,
+        "raw": 204190,
+        "partitions": 50,
+        "people": 24181,
+        "households": 12822,
+        "phaseDigest": "a88108fb68a18e77d10e95c28e09fa75369d88b13d6d9ead1f075ad5d3436346"
+      },
+      {
+        "district": "YD-JH-05-D01",
+        "sha": "8ab71191e12bd8e69bd2f0d29ea6391775117d8b2bfc5db32025005f95e79e6d",
+        "bytes": 54781,
+        "raw": 211920,
+        "partitions": 50,
+        "people": 24578,
+        "households": 13105,
+        "phaseDigest": "5154970933085003583023a34218fb2f057954f79daf164ffdd6dc2924592d49"
+      },
+      {
+        "district": "YD-JH-05-D02",
+        "sha": "cd33bcd672a87be1c9da669f93dcab620c0c6560d4907114902324395e7c4773",
+        "bytes": 30311,
+        "raw": 114554,
+        "partitions": 27,
+        "people": 13519,
+        "households": 7159,
+        "phaseDigest": "f0a9edb4206712418bb285b6de092474dd516a77843eab13fffe1f19dd971cf9"
+      },
+      {
+        "district": "YD-JH-05-D03",
+        "sha": "e6d321990d346cb92b3ab8ab2494626ef83ed55f111cc89c3435cd36edf7e30f",
+        "bytes": 41034,
+        "raw": 160346,
+        "partitions": 39,
+        "people": 18919,
+        "households": 10040,
+        "phaseDigest": "b54b6a6923b6877694edc8416e8f376eed9a27f886cbb3b652e3e65cc81ec259"
+      },
+      {
+        "district": "YD-JH-05-D04",
+        "sha": "add009aca1a357edef53710234cf2f5cf244cd7b8c11ee476d06a7956f6ad86f",
+        "bytes": 29877,
+        "raw": 110216,
+        "partitions": 27,
+        "people": 12984,
+        "households": 6902,
+        "phaseDigest": "b94269de1f084070247dfbb784a1a158d6883c17879ab5c2b851445b09fd99d6"
+      },
+      {
+        "district": "YD-QL-01-D01",
+        "sha": "1736e9e375a7f4229c6599931fc665f04ea0356f3678784a5478869963a7fe3f",
+        "bytes": 1407732,
+        "raw": 6075136,
+        "partitions": 1391,
+        "people": 710952,
+        "households": 375855,
+        "phaseDigest": "a406f160ef93d071424bd2cc64611616f3bdae7c9bfe35113c0b454ce0868955"
+      },
+      {
+        "district": "YD-QL-01-D02",
+        "sha": "dbef644ecc5087983d06d47a8ca98f0e94329603e866559bac7a94a1c00ae24c",
+        "bytes": 119725,
+        "raw": 509328,
+        "partitions": 119,
+        "people": 60268,
+        "households": 31852,
+        "phaseDigest": "ad54ff9b3646e277418df8057f4aa7b3ce5b2507c508180da223e0378c11a297"
+      },
+      {
+        "district": "YD-QL-01-D03",
+        "sha": "006a6b7bf6602f497cc67cea8b4da5ac618cc31528ddd5f4bd6ae7f15e059889",
+        "bytes": 113000,
+        "raw": 490866,
+        "partitions": 115,
+        "people": 58221,
+        "households": 30806,
+        "phaseDigest": "0866b117b0f405e5e0d3d21a83e179c45e6e5a6fe0b331c0c49bf373b3b36371"
+      },
+      {
+        "district": "YD-QL-01-D04",
+        "sha": "e7333c754b06726238811231709727378b3a28ed85ddf91312fd20029f39e937",
+        "bytes": 88872,
+        "raw": 369132,
+        "partitions": 86,
+        "people": 43624,
+        "households": 23094,
+        "phaseDigest": "dc61c8199f26165e04dd17f468a875437479a01f37f19f4e77bd8353b54dc2dc"
+      },
+      {
+        "district": "YD-QL-01-D05",
+        "sha": "ae12d3e9885ce930de4e1ed965810547396607ad7ebe2326c3cd8091447e8440",
+        "bytes": 169215,
+        "raw": 707796,
+        "partitions": 164,
+        "people": 83472,
+        "households": 44120,
+        "phaseDigest": "d418bdb4ae204db5054309a0e9e4887349e801b7d82525110ad094ef5cf99173"
+      },
+      {
+        "district": "YD-QL-01-D06",
+        "sha": "63cec593c1ea2542fdc5957b2493429363c90fd13a1198cc35aa89ab6ea1afec",
+        "bytes": 88433,
+        "raw": 368078,
+        "partitions": 86,
+        "people": 43463,
+        "households": 23043,
+        "phaseDigest": "22503892cecdcd9ed267e4e0688eb340845bdf1bd98858e5a1aab05eee8bc975"
+      },
+      {
+        "district": "YD-QL-02-D01",
+        "sha": "6870b0a8f870317b6a154e4ad4a84320e44f3cebd93b67b5efe3a633ac136248",
+        "bytes": 356293,
+        "raw": 1556858,
+        "partitions": 357,
+        "people": 181767,
+        "households": 96237,
+        "phaseDigest": "abe0c3478039ba7567914379ae779f446b9c1038668bbb703ab9c423fd0c9704"
+      },
+      {
+        "district": "YD-QL-02-D02",
+        "sha": "58240570ed518bda6bc29a99a8d3f4e97078256161c6c2ca54c708a1d9f1aca0",
+        "bytes": 80755,
+        "raw": 328142,
+        "partitions": 78,
+        "people": 38905,
+        "households": 20504,
+        "phaseDigest": "f5942840e85b4e70805d4d0f2a4e83b54f27c66306df0b6377e3fa4d40a0e5ab"
+      },
+      {
+        "district": "YD-QL-02-D03",
+        "sha": "19950d9605aa74db76ed0cdb6e7bf79383fea3f8b4a0650ac33e8760b448f797",
+        "bytes": 70598,
+        "raw": 294670,
+        "partitions": 70,
+        "people": 34957,
+        "households": 18471,
+        "phaseDigest": "ba73e00099e104bf3c7dba3ac8a7c14c4f2e6c97c97f29ae537f20d3ef859b8a"
+      },
+      {
+        "district": "YD-QL-02-D04",
+        "sha": "edf1d9251b52b8f86312d44925cee52f3dcdd8e59c4650f707011aa4018b7c47",
+        "bytes": 111219,
+        "raw": 483576,
+        "partitions": 113,
+        "people": 57012,
+        "households": 30150,
+        "phaseDigest": "4ab29b4263a84b28489dc0be9e01fc93878a43a9ed7905d083ff1b0d06333c24"
+      },
+      {
+        "district": "YD-QL-02-D05",
+        "sha": "6ce66aa1ae6dd3ba7e8cfb4b06a316f524202a1bccbc30613de655898eb1d819",
+        "bytes": 55456,
+        "raw": 230190,
+        "partitions": 56,
+        "people": 27359,
+        "households": 14452,
+        "phaseDigest": "f776986e7c17e58198e580de68847bb1ac8e9d31cefa9be3d062c750036aa74a"
+      },
+      {
+        "district": "YD-QL-03-D01",
+        "sha": "f6ca1c4488446d44acb694340fcaedc1b0e4f847f5be5763c362f596384eafa2",
+        "bytes": 174364,
+        "raw": 759794,
+        "partitions": 174,
+        "people": 88269,
+        "households": 46852,
+        "phaseDigest": "8e63f0d088d11427f610ccd30c7f435ba47fa49a32dbd94bce40614abf2a4b5e"
+      },
+      {
+        "district": "YD-QL-03-D02",
+        "sha": "f2d9049f392af22a897736f189cbcb45bbefee4cd9a401f81acdf2cf6dc5952e",
+        "bytes": 66799,
+        "raw": 275260,
+        "partitions": 66,
+        "people": 32550,
+        "households": 17214,
+        "phaseDigest": "db0a41527f8a250c8f1686d4c6cbb2b7abb3bfe30c5ddc4aca68b6a5c0a5941e"
+      },
+      {
+        "district": "YD-QL-03-D03",
+        "sha": "a58ef2c6dc994a2aca8a48bee240542ebc03fd24428c2dd8644fbca9e5c8a63e",
+        "bytes": 62509,
+        "raw": 253874,
+        "partitions": 60,
+        "people": 29931,
+        "households": 15845,
+        "phaseDigest": "0b61460b8a60898c40433eb89d5c42d70920e28ccc95a2ec6f45d3a6e15fd010"
+      },
+      {
+        "district": "YD-QL-03-D04",
+        "sha": "199e170f2ad3066cfbe4b8c708a02363e8a74ba99fc8aaaf944e6b3fdd072312",
+        "bytes": 56705,
+        "raw": 231030,
+        "partitions": 56,
+        "people": 27347,
+        "households": 14452,
+        "phaseDigest": "81fb0f380d505ee807547b2aa3f32757b741fa2cae221a9ff69446a393fb47cf"
+      },
+      {
+        "district": "YD-QL-03-D05",
+        "sha": "cd95583420c30aa9e85f10d7b402c92388a378801f537e02e1b4862e03b1b5ca",
+        "bytes": 47878,
+        "raw": 186190,
+        "partitions": 43,
+        "people": 21903,
+        "households": 11595,
+        "phaseDigest": "9cedc6682c6af7e8b5da89e73359cb08e1394f635b3d5a88e9719259165a2dcb"
+      },
+      {
+        "district": "YD-QL-04-D01",
+        "sha": "a2927a949564f632e4045655e4b9bab621968a55f040250328d3ad338bae4b32",
+        "bytes": 167493,
+        "raw": 719798,
+        "partitions": 166,
+        "people": 84149,
+        "households": 44422,
+        "phaseDigest": "8c2e880c21bf5a0a3a24a398ed0730b936d9ec3c875b81cac4112991a63e3eec"
+      },
+      {
+        "district": "YD-QL-04-D02",
+        "sha": "d8429ca315a57e546f1a6787d7b2bf2c20631fed51dab0a5311cc3f9d39c833a",
+        "bytes": 57598,
+        "raw": 235406,
+        "partitions": 56,
+        "people": 27851,
+        "households": 14772,
+        "phaseDigest": "b490a4382a9628525c5dfcf81d581b80c0b822fd36b74aeb12828da9342078df"
+      },
+      {
+        "district": "YD-QL-04-D03",
+        "sha": "5c95d9960f7006952ec597354edfcf87c810731d8606c6d16d31660933d8a8cd",
+        "bytes": 54207,
+        "raw": 218664,
+        "partitions": 52,
+        "people": 25858,
+        "households": 13708,
+        "phaseDigest": "313a47ceb598757d2934906010a2086239961dd15cf5040f9f0c7609695f46d2"
+      },
+      {
+        "district": "YD-QL-04-D04",
+        "sha": "8bbf58b1b683d05c1ff0bb1b895f87fd723220549d1a207da4491b28fb2130ed",
+        "bytes": 47963,
+        "raw": 187204,
+        "partitions": 45,
+        "people": 22142,
+        "households": 11715,
+        "phaseDigest": "c6a3a9d4ce312b5e8721896433a7d5f694a51aff321ac938054c4254defa1083"
+      },
+      {
+        "district": "YD-QL-05-D01",
+        "sha": "cd0d95b71698f084f315b49329febc699aad90d5a12863cd13244f29d9748a9b",
+        "bytes": 41124,
+        "raw": 150342,
+        "partitions": 35,
+        "people": 17499,
+        "households": 9240,
+        "phaseDigest": "09935732fa28b8b419eea06fd7f0065b2594a70823e27cabe97c1519327b490e"
+      },
+      {
+        "district": "YD-QL-05-D02",
+        "sha": "cc882c99dfe59565423140b65a1d062c6ea0a33c78b4a6a38c75a730e40cff21",
+        "bytes": 37332,
+        "raw": 147730,
+        "partitions": 35,
+        "people": 17431,
+        "households": 9274,
+        "phaseDigest": "f9b6b012a057b70e11b525329c70ace1e6b80ebc94f0f7d234a2e5dc3553e9e6"
+      },
+      {
+        "district": "YD-QL-05-D03",
+        "sha": "67a222573b9eac670c8dc8def7f9aff1a03ac805a20ed450f6f541001e8ac875",
+        "bytes": 31249,
+        "raw": 118050,
+        "partitions": 29,
+        "people": 13935,
+        "households": 7388,
+        "phaseDigest": "12ff0edb5bf97376a2183bfa7f8960693676613b9b19600da133db6060bad9d4"
+      },
+      {
+        "district": "YD-QL-05-D04",
+        "sha": "24d1facc450def35a03ddcef18dd7c591b88adf3c71f9cdb3f8ebe1153371add",
+        "bytes": 26952,
+        "raw": 94914,
+        "partitions": 23,
+        "people": 11135,
+        "households": 5891,
+        "phaseDigest": "29092a83b589865a5dd25c0454b3dd2b68aba1ae153f4efe0166365db12ae782"
+      },
+      {
+        "district": "YD-SY-01-D01",
+        "sha": "330a4bf3c3db256b2c8f5639dadd4cb9cdb9453b1715e6dc2e29a1d4dc598548",
+        "bytes": 701327,
+        "raw": 3149464,
+        "partitions": 720,
+        "people": 367894,
+        "households": 194647,
+        "phaseDigest": "8c016b7f52124f8c45759f07aa5cebff0a3023faeb763ffb51246f2e85e67135"
+      },
+      {
+        "district": "YD-SY-01-D02",
+        "sha": "68caa40f6449066d816fb09ed326545f7d48e5ff70417de29fc6b361cda21777",
+        "bytes": 82244,
+        "raw": 342066,
+        "partitions": 80,
+        "people": 40539,
+        "households": 21404,
+        "phaseDigest": "ccb0c0374fd668c02a3bb939000d987d2025d08ee880af94f968652e7988d49d"
+      },
+      {
+        "district": "YD-SY-01-D03",
+        "sha": "5d6c8ae173b6200e962282eca681454765b54e2b204bf31e03b10557a204b8fc",
+        "bytes": 90723,
+        "raw": 374354,
+        "partitions": 88,
+        "people": 44275,
+        "households": 23356,
+        "phaseDigest": "181028654589a1124065b7e74859c62698c0616c5625dbb97ee8cd5b34eaf1ac"
+      },
+      {
+        "district": "YD-SY-01-D04",
+        "sha": "496607eefd661bd1dbf3181f875d0093578e4853e025854620d36786f9d51cfc",
+        "bytes": 104075,
+        "raw": 442098,
+        "partitions": 103,
+        "people": 52035,
+        "households": 27533,
+        "phaseDigest": "6c4bd9a901cdb634c700aefbd5033dd4e054a5a251943f363ca1dc8f2b3d5947"
+      },
+      {
+        "district": "YD-SY-01-D05",
+        "sha": "f2ba1ee0ac3209384740a6e8aa43726bbb53dc4eb04c9bc5b7953959eca34721",
+        "bytes": 135784,
+        "raw": 575872,
+        "partitions": 134,
+        "people": 67910,
+        "households": 35821,
+        "phaseDigest": "4cd546369c1b59f7de56aabce23b48838dde262761b5ef7fa8c4fbaf02194ace"
+      },
+      {
+        "district": "YD-SY-01-D06",
+        "sha": "15842d8c063591f754925d06c64a228862ff31f3d29289dd83165e918751909c",
+        "bytes": 56561,
+        "raw": 229646,
+        "partitions": 56,
+        "people": 27347,
+        "households": 14321,
+        "phaseDigest": "dbb508d57cef4da5e77512a8e5b51f9c77222160ee5a3fce1cc8e16af09f267a"
+      },
+      {
+        "district": "YD-SY-02-D01",
+        "sha": "76d75178face2e1a9ec181d94693ec5c6c52f9e26e60870dcbb881a05b739968",
+        "bytes": 326046,
+        "raw": 1427242,
+        "partitions": 328,
+        "people": 166713,
+        "households": 88178,
+        "phaseDigest": "324a55b9876f8b7c5793306b5644dc991a2ccbd48483dfd8b345452a716716da"
+      },
+      {
+        "district": "YD-SY-02-D02",
+        "sha": "45538adf1b2fe817d670471667283b244ab0269ce3b5ee48b393c8966162b45a",
+        "bytes": 59656,
+        "raw": 241626,
+        "partitions": 58,
+        "people": 28621,
+        "households": 15134,
+        "phaseDigest": "48018ebabc48b29cec2b16b6bdcda2d2f2806c87e5353b63a261b63be4070174"
+      },
+      {
+        "district": "YD-SY-02-D03",
+        "sha": "63e7876d4aecf04cfe6e2cd256c9ee6a5001ac35f55b6c643f55e7c55639d969",
+        "bytes": 61272,
+        "raw": 256658,
+        "partitions": 62,
+        "people": 30469,
+        "households": 16146,
+        "phaseDigest": "4729814d0cdb8d1ddae04b4b949214ebbfff60f8fc6065ee891c7c098ea4cfe7"
+      },
+      {
+        "district": "YD-SY-02-D04",
+        "sha": "4b33abb8864c45147a9273f026bcc71bf7a2f9f39574fea531aaf08c608c9ea8",
+        "bytes": 50870,
+        "raw": 202320,
+        "partitions": 48,
+        "people": 23898,
+        "households": 12650,
+        "phaseDigest": "26356ae1cd4102225c8be4c9c42b90e4f7542d3230dd9be1ac4f6ea1d8a344c7"
+      },
+      {
+        "district": "YD-SY-02-D05",
+        "sha": "1f7209e7bb6af9def0f529aebbe2d243e220fc9b38357ccdf0d8d2c514936aae",
+        "bytes": 44101,
+        "raw": 172042,
+        "partitions": 41,
+        "people": 20299,
+        "households": 10768,
+        "phaseDigest": "a8276378d147bc6bc5c8b3d296e533ac6558e323f47e981503a3c7bab5d266e5"
+      },
+      {
+        "district": "YD-SY-03-D01",
+        "sha": "be69c7d6af4d95eafc5f39b026e58b429da6258c3eccd0baf4cf475c6959f546",
+        "bytes": 125130,
+        "raw": 540874,
+        "partitions": 125,
+        "people": 63075,
+        "households": 33432,
+        "phaseDigest": "52979e4a28a11f5ea1153f27d205cde4b9db13484510f3b0ca5aaeaa54c931cc"
+      },
+      {
+        "district": "YD-SY-03-D02",
+        "sha": "f4a31915d2105d45b387fa72e1c26c8e22901e7b3dc4864a2c62eb72d129a2f6",
+        "bytes": 53427,
+        "raw": 219848,
+        "partitions": 52,
+        "people": 26042,
+        "households": 13788,
+        "phaseDigest": "88118f32e4f4e155dc83991fec64c919085bbd8032a81bfbf5aa944d233a5bd8"
+      },
+      {
+        "district": "YD-SY-03-D03",
+        "sha": "947061357d570f56f2459fff8072a9d9a881ad21123a067b3d20d44ac11e9385",
+        "bytes": 57255,
+        "raw": 227272,
+        "partitions": 54,
+        "people": 26864,
+        "households": 14199,
+        "phaseDigest": "be9bdfae04fff8097f6b6bed5930c168110782b511edec948d9c95bf2040bfbb"
+      },
+      {
+        "district": "YD-SY-03-D04",
+        "sha": "b88774194729351c32b6efe86f1986811e51355fc56795852ccdbe02529c6523",
+        "bytes": 54924,
+        "raw": 221882,
+        "partitions": 54,
+        "people": 26199,
+        "households": 13906,
+        "phaseDigest": "6d034adebace0c0d880228dde292ab63dfff7a34d6e7e1437964b507ee9a4d53"
+      },
+      {
+        "district": "YD-SY-03-D05",
+        "sha": "416a671845b3acf9e763b984fc6c557844da60b86b2375f2edcd2ca28d8200dc",
+        "bytes": 38819,
+        "raw": 150628,
+        "partitions": 37,
+        "people": 17820,
+        "households": 9413,
+        "phaseDigest": "41d25fdb911848076815b8f21845724d974da226c2dfb0b360fa19454a6128ea"
+      },
+      {
+        "district": "YD-SY-04-D01",
+        "sha": "ffe8534830aa1e6ded505f14c0b068d783ef2c2ace7aa1a2302570e7d61ecf9a",
+        "bytes": 118207,
+        "raw": 499754,
+        "partitions": 115,
+        "people": 58199,
+        "households": 30925,
+        "phaseDigest": "194cd36cd6d4697c8406b56c488be419bf4bc7b3ec1a0cb9c6002ddea8bb771e"
+      },
+      {
+        "district": "YD-SY-04-D02",
+        "sha": "91c57610dfa5ad50a1197f20d195ab313f50b53e76dd8c7c9b5b9c70227578d8",
+        "bytes": 61630,
+        "raw": 252318,
+        "partitions": 60,
+        "people": 29959,
+        "households": 15855,
+        "phaseDigest": "8eb91c3c55c54ade9ef984f887130fc3e199d348a96b015d530d2d4863fee4da"
+      },
+      {
+        "district": "YD-SY-04-D03",
+        "sha": "5eb04b2ee2cca13a3fe20ef8c4a3ec4e7ee8228c0c21250a661082641994218f",
+        "bytes": 51592,
+        "raw": 210726,
+        "partitions": 50,
+        "people": 25029,
+        "households": 13227,
+        "phaseDigest": "2b72e430578a3afa2da92f84b3535b2d47cb0495c66cc03b135b78a84e722533"
+      },
+      {
+        "district": "YD-SY-04-D04",
+        "sha": "154b003e628760ff46ca1434ac9c1c362cfd1c8f2299c7f430e7f296d13e2a83",
+        "bytes": 36811,
+        "raw": 142318,
+        "partitions": 35,
+        "people": 16813,
+        "households": 8894,
+        "phaseDigest": "230a5a399cdd2dee3ea5e7a5f6e0675e2dc1832e7c429617feb1257d1230548a"
+      },
+      {
+        "district": "YD-SY-05-D01",
+        "sha": "c213937b07096320b7143a6e68b46303a3c31f051a6658bc25906d4cdf75f364",
+        "bytes": 34403,
+        "raw": 125844,
+        "partitions": 29,
+        "people": 14622,
+        "households": 7728,
+        "phaseDigest": "a59c9cb52a6d8a7cac6ca156bbeeb4450c738c9dddef48257322892afda69c48"
+      },
+      {
+        "district": "YD-SY-05-D02",
+        "sha": "5abd6f1e7de591d16a33a9f0f2d3fa2658d6e2feabe935d7324db54af567d792",
+        "bytes": 30748,
+        "raw": 112186,
+        "partitions": 27,
+        "people": 13249,
+        "households": 6977,
+        "phaseDigest": "f2ff63c241035ccdf6db6b57e36f7fbebe5f0cc0c6e2ce0522fc7df066ba5e68"
+      },
+      {
+        "district": "YD-SY-05-D03",
+        "sha": "9212a12a88948f6b6a1251232e6d2ab1c04e8ec549eedec221d6bd30181a6ea8",
+        "bytes": 30643,
+        "raw": 110750,
+        "partitions": 27,
+        "people": 13085,
+        "households": 6871,
+        "phaseDigest": "311f3c994fe6c832b1d55056785af128d8b5447ee4f85ce33d70d9728c09e1f1"
+      },
+      {
+        "district": "YD-SY-05-D04",
+        "sha": "f156cdd4e36032957bd5868cf921d2c386878a8bc7775a0fba2729df8b34027b",
+        "bytes": 21425,
+        "raw": 76872,
+        "partitions": 19,
+        "people": 9044,
+        "households": 4773,
+        "phaseDigest": "7b392f95d71cbc30a95cfa7b9573bd3deba858d0870059635aa8e22de9cd0dee"
+      },
+      {
+        "district": "YD-XL-02-D01",
+        "sha": "77d5aca93d9e0cb67907f23cc3ea72ff4766cd420ad99d26b4411eb62b4527dc",
+        "bytes": 544967,
+        "raw": 2400396,
+        "partitions": 550,
+        "people": 280458,
+        "households": 148499,
+        "phaseDigest": "711a04fa3cfc925fdc0c2a0256c0546f3bc86adbc77840e1d2162c8ff443f341"
+      },
+      {
+        "district": "YD-XL-02-D02",
+        "sha": "e4b68171dd9f584ef45cf6b51caae0fb381adec8d18aeb4ebc5d0130146dbba2",
+        "bytes": 234895,
+        "raw": 1004002,
+        "partitions": 234,
+        "people": 118403,
+        "households": 62685,
+        "phaseDigest": "810c66808fdab42a7b1f8fcda8d65a5359778b66cccea652b12a1a1b208af960"
+      },
+      {
+        "district": "YD-XL-02-D03",
+        "sha": "073527a2bb2909b3f503eeb962bec9eccd5fd832299f1ccffdf680fcc88c4579",
+        "bytes": 112131,
+        "raw": 491504,
+        "partitions": 115,
+        "people": 58196,
+        "households": 30746,
+        "phaseDigest": "617a6aa46826621257d40772ec6421c9567fee6e90f5c5c33958b62800693bd8"
+      },
+      {
+        "district": "YD-XL-02-D04",
+        "sha": "09ce6dac56191b2e2e8e7952cbf63c257876bc0399c4d4bf0836a7e8b600e53a",
+        "bytes": 95133,
+        "raw": 405156,
+        "partitions": 95,
+        "people": 48162,
+        "households": 25433,
+        "phaseDigest": "596215442d53cded56835518ca07619657613e0d40c2fe50768a425121b38b42"
+      },
+      {
+        "district": "YD-XL-02-D05",
+        "sha": "0068dea40d674699a4d2914b904084fb0c7a557bf01c34aff8d222e17b06189b",
+        "bytes": 86585,
+        "raw": 375882,
+        "partitions": 88,
+        "people": 44781,
+        "households": 23651,
+        "phaseDigest": "84590363e3ac506437479b31be60a5adf24f4a72e8d6864750f13bf31f104d90"
+      },
+      {
+        "district": "YD-XL-03-D01",
+        "sha": "d786f76ccf422e4b56ed2c5df79ed2263790c74307ec87e15d7feacbc3bf69a3",
+        "bytes": 597991,
+        "raw": 2596802,
+        "partitions": 595,
+        "people": 303421,
+        "households": 160737,
+        "phaseDigest": "c7549219218bf0d20b66638877f811c29bb2143e7c9f954ab092a9b4a5154c8b"
+      },
+      {
+        "district": "YD-XL-03-D02",
+        "sha": "1e6242781bd3df851c250976c2071121661c6802c31e1fdb8fd11d0119059d99",
+        "bytes": 89680,
+        "raw": 392204,
+        "partitions": 93,
+        "people": 46744,
+        "households": 24671,
+        "phaseDigest": "cb4d7738c79c2960c6ddd82ff945f9729d73aa1b7584d796c271efe104635c57"
+      },
+      {
+        "district": "YD-XL-03-D03",
+        "sha": "c5625e3033e2e0eeda04724b88aac4908589ce3fd762602348b715820f401cc6",
+        "bytes": 90259,
+        "raw": 395310,
+        "partitions": 93,
+        "people": 47027,
+        "households": 24831,
+        "phaseDigest": "c4abe45c221711df584819235ff01e6f9442b7fd0f0d0f6c86ed5aa23c822c4c"
+      },
+      {
+        "district": "YD-XL-03-D04",
+        "sha": "d6963d3bd68d1af078d1dfa39e7dada313467ade70d82eb2b7e5d6c7ebbd9be6",
+        "bytes": 97934,
+        "raw": 424882,
+        "partitions": 101,
+        "people": 50461,
+        "households": 26668,
+        "phaseDigest": "7c1442fb0dee33cf03ba35041e5a561e5a6f51781c5e54ed77ccdd4c22f786e8"
+      },
+      {
+        "district": "YD-XL-03-D05",
+        "sha": "a111e401ff4af8d28223366cd79e133e54ee305c1d0e9677b2b7ee6532c0b4ab",
+        "bytes": 65672,
+        "raw": 272586,
+        "partitions": 64,
+        "people": 32347,
+        "households": 17167,
+        "phaseDigest": "cf5fdc6fbeace635f9f682700e099038b9dc75a6d0613d997dd21bd34761af0e"
+      },
+      {
+        "district": "YD-XL-04-D01",
+        "sha": "0afadd3dd4db392bbeba2b2897babe804ac53b7e98bc6036b35b6442b9c20e53",
+        "bytes": 211277,
+        "raw": 915204,
+        "partitions": 211,
+        "people": 107074,
+        "households": 56493,
+        "phaseDigest": "220c5a98646c5a335cb60254ac6a1267af4a854e3d068d35b6e290a73fa26b94"
+      },
+      {
+        "district": "YD-XL-04-D02",
+        "sha": "c98ef81e90de80b6fd27ffb97fed70f5e437479803ba76d0d35132b809bc6737",
+        "bytes": 89693,
+        "raw": 380646,
+        "partitions": 91,
+        "people": 45157,
+        "households": 23911,
+        "phaseDigest": "0ba72179055a091ed12d978bdeaf09459f554cb0f0618310c7a70e67e111b0ea"
+      },
+      {
+        "district": "YD-XL-04-D03",
+        "sha": "2272d929a26918d458a41d3339e119f3db4653416f7218cfd0043aedfa6dd398",
+        "bytes": 74517,
+        "raw": 315328,
+        "partitions": 74,
+        "people": 37454,
+        "households": 19772,
+        "phaseDigest": "2cddc7f5719ee90fd5e5ca0447f9d586f91884f7db4af8a0118ce3f103879f17"
+      },
+      {
+        "district": "YD-XL-04-D04",
+        "sha": "4b7415e9a9dd9dfc9af4f6f685bb677c58370f0ae6f2a094312b93bdeb873c0c",
+        "bytes": 82124,
+        "raw": 340850,
+        "partitions": 80,
+        "people": 40315,
+        "households": 21314,
+        "phaseDigest": "8f927fc2e1d87eeaaf7e557b6e538cc75c754ec0d0ee057e00463b0b3f8f2360"
+      },
+      {
+        "district": "YD-XL-05-D01",
+        "sha": "165ef5fc05961b0b1e74492e07e5d23c83883b00310962e2f99f242ad099b7f0",
+        "bytes": 218972,
+        "raw": 943964,
+        "partitions": 217,
+        "people": 110294,
+        "households": 58353,
+        "phaseDigest": "142b7440d4b0bed66ee18dbcd7b6b23b6277ac4ab625b0960ec474699cae7cc5"
+      },
+      {
+        "district": "YD-XL-05-D02",
+        "sha": "6aff139a8b8da10bbd1b57db46e1bd438c912c0da62cb0cb6ae835486b324cbb",
+        "bytes": 83414,
+        "raw": 361786,
+        "partitions": 86,
+        "people": 43003,
+        "households": 22723,
+        "phaseDigest": "0a7779aa2e3da86be2a80649f13bff0c91cd65f9c1378871eca4b848ec4fcce7"
+      },
+      {
+        "district": "YD-XL-05-D03",
+        "sha": "bab673fc3c88a98da103efc5724dfb22cc48d4dd764d5945d1355da015edf780",
+        "bytes": 58006,
+        "raw": 237144,
+        "partitions": 56,
+        "people": 28138,
+        "households": 14884,
+        "phaseDigest": "ea011bf771898b887983c7c79fa2bc5a891b22ea4400bb46006195ec9af0fdca"
+      },
+      {
+        "district": "YD-XL-05-D04",
+        "sha": "6b2a6c931a8e1e02ca24c60b5ed1c6073c4390886e8db12d8796d1e545cf948b",
+        "bytes": 59838,
+        "raw": 241810,
+        "partitions": 58,
+        "people": 28565,
+        "households": 15166,
+        "phaseDigest": "b61507a5219c55de258c6f942aad644d725e7db9cb2647fdb55d16f6a86f9fcb"
+      },
+      {
+        "district": "YD-XL-06-D01",
+        "sha": "1cb0576a34b44710df4724f35ead1d6eca0399031c215f1e1f3ce4580e25f1b4",
+        "bytes": 62682,
+        "raw": 241342,
+        "partitions": 56,
+        "people": 28215,
+        "households": 14883,
+        "phaseDigest": "0ce08ff8df8aca5d0565055cc7e482f2b0725834843ef2b7b3234425d73fee9d"
+      },
+      {
+        "district": "YD-XL-06-D02",
+        "sha": "9022d747958bd2ea0649b43b8726b24cd5c4666970c8b9d106f46d2e52706812",
+        "bytes": 57512,
+        "raw": 233934,
+        "partitions": 56,
+        "people": 27883,
+        "households": 14638,
+        "phaseDigest": "fec02ea02638c921334fa039450759517ee7ad416ee210045e903b3831b052d1"
+      },
+      {
+        "district": "YD-XL-06-D03",
+        "sha": "819585f0ddf85416dad25e495f03049d78b40c521dadb95670f5c372813a5970",
+        "bytes": 50197,
+        "raw": 200744,
+        "partitions": 48,
+        "people": 23902,
+        "households": 12550,
+        "phaseDigest": "37cd034125f1e40d1a9a51c8b209e42e3d0de4e9291acb4075cf0e7e68e24e2d"
+      },
+      {
+        "district": "YD-XL-XLC-D05",
+        "sha": "040a0b47d9ab9b0ca207022561e2ca15ecc2df48793fb6fd0f5e62b67a4a5021",
+        "bytes": 273104,
+        "raw": 1154034,
+        "partitions": 268,
+        "people": 136005,
+        "households": 72063,
+        "phaseDigest": "f9e41b4dcd409ed541bc6256779988d1896b5a94a13bd375a00e5c45a4df6bd9"
+      },
+      {
+        "district": "YD-XL-XLC-D06",
+        "sha": "11c5f903674a0109bf5ccab6d2caca7b1732cf09e22a42764944c51a48f78885",
+        "bytes": 240483,
+        "raw": 1022592,
+        "partitions": 238,
+        "people": 120582,
+        "households": 63661,
+        "phaseDigest": "e31b9124c05eec32ccd5aaac5b6d35f292bd8ec02174428a7416831ef4a273f4"
+      },
+      {
+        "district": "YD-XL-XLC-DH",
+        "sha": "d091e37146b53a24489291e5a0e10d7d74a3b2507640a09f49f9c417d61c9ec6",
+        "bytes": 160003,
+        "raw": 683054,
+        "partitions": 158,
+        "people": 80533,
+        "households": 42623,
+        "phaseDigest": "6677f4777b62d74d4cc034ebf6dcc42d5668c65abf13af37ebea8ba02e00537b"
+      },
+      {
+        "district": "YD-XL-XLC-NW",
+        "sha": "6e5a5dc9c32dd38087d3b3a4b470e86c1b9a28c6331519b799aa50a8fb3b1e3c",
+        "bytes": 333286,
+        "raw": 1416600,
+        "partitions": 328,
+        "people": 167196,
+        "households": 88651,
+        "phaseDigest": "e239d342b210587601cdd67de587164938b0fcdf7f5b51a33a7a52ae9e055ebb"
+      },
+      {
+        "district": "YD-XL-XLC-SQ",
+        "sha": "d4e14df10c581894fce0530ae942e5e8dfb2a77b4c6cc72084a01b4d0f65c832",
+        "bytes": 297916,
+        "raw": 1293620,
+        "partitions": 301,
+        "people": 153014,
+        "households": 81041,
+        "phaseDigest": "1e54574e4261be8133977bb4af3cf621da8dd9a5a4186f59bd5c76f8062de088"
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "sha": "b2e6be59794d91432d539a52bbf826a66d3622fdd170514225937d3d56b0a3b5",
+        "bytes": 4677978,
+        "raw": 20050784,
+        "partitions": 4577,
+        "people": 2342670,
+        "households": 1240030,
+        "phaseDigest": "bf27c5a8e1a5e74d8535a837d2925ad591e8fd4809a038b2f1f1b345e52cc044"
+      },
+      {
+        "district": "YD-XL2-01-D01",
+        "sha": "3eac45b87abec264509c629fae5afcd3d5edffa353f5ebaa695b7239e8854083",
+        "bytes": 954783,
+        "raw": 4356686,
+        "partitions": 996,
+        "people": 509501,
+        "households": 269712,
+        "phaseDigest": "0d51860bd3ca4d9381439073fb6840473a5400c21a4c71117f65a5b625925c9e"
+      },
+      {
+        "district": "YD-XL2-01-D02",
+        "sha": "c3c2fabb961e14c3c30a94b8b696539f026a4da3a9a33c3c348824de2f128e4a",
+        "bytes": 194279,
+        "raw": 834698,
+        "partitions": 193,
+        "people": 98099,
+        "households": 51908,
+        "phaseDigest": "c193179c938a83e306d21abf6999afe710b1d75d2ea8841a1ed9ab030d4b95a2"
+      },
+      {
+        "district": "YD-XL2-01-D03",
+        "sha": "0109b3146c10b110c0bc9ecb3d7b640be0efe6904b1008ab180bf0306b5a0441",
+        "bytes": 100756,
+        "raw": 421834,
+        "partitions": 99,
+        "people": 49779,
+        "households": 26284,
+        "phaseDigest": "d4b09df723ef2e3724183e9c46388d6bbeadf39fb1aef45a60a90d8920c8dac6"
+      },
+      {
+        "district": "YD-XL2-01-D04",
+        "sha": "a37f61851a00f2b8160599bccc91c107e0521483eec23ba1a62d07eba759cf05",
+        "bytes": 73250,
+        "raw": 293696,
+        "partitions": 70,
+        "people": 34620,
+        "households": 18327,
+        "phaseDigest": "04a53a9d3f4cdf6e39c3d513c4d81dddee3ff9a14842c27688ba67a70ed393ce"
+      },
+      {
+        "district": "YD-XL2-01-D05",
+        "sha": "d28028ad10f738e753692c53da9917c06defbdd630454f9a658b28cd811b15d0",
+        "bytes": 56323,
+        "raw": 224044,
+        "partitions": 54,
+        "people": 26456,
+        "households": 13998,
+        "phaseDigest": "6071781985e6c36411a2eeb719cfecea86d759e746af2b477889716bc99e289d"
+      },
+      {
+        "district": "YD-XL2-01-D06",
+        "sha": "89c812f03a81dc7589a7826619e6366c7ecf392ac3c619d726b1adadaf05d576",
+        "bytes": 66281,
+        "raw": 267722,
+        "partitions": 64,
+        "people": 31545,
+        "households": 16783,
+        "phaseDigest": "5548cb9e01641e6ec4082f1c4e2a4cdac33e8a9f79fdc967d8e341e3cda73151"
+      },
+      {
+        "district": "YD-XL2-02-D01",
+        "sha": "ad63966979fa8c2061979b5f183290bac52db8de802791cf071cccc8d1be6645",
+        "bytes": 335645,
+        "raw": 1449892,
+        "partitions": 332,
+        "people": 169218,
+        "households": 89673,
+        "phaseDigest": "65e83251ecc787eb2272a502cdb350b6e529046feaaffb80d3deabc1fd1ccc35"
+      },
+      {
+        "district": "YD-XL2-02-D02",
+        "sha": "f45a54c317689702c03741414f806a350b787d66509b01df01f28720bb4094af",
+        "bytes": 72008,
+        "raw": 304138,
+        "partitions": 72,
+        "people": 36157,
+        "households": 19069,
+        "phaseDigest": "44be70b624284c28cc4a9defd5a30c883155aa74811fdf794e7a944959ad2273"
+      },
+      {
+        "district": "YD-XL2-02-D03",
+        "sha": "b261a6cf9d8558fede63356c598f6f4c61b2a28108c0c387679f35aa607a1412",
+        "bytes": 54643,
+        "raw": 222976,
+        "partitions": 54,
+        "people": 26496,
+        "households": 13995,
+        "phaseDigest": "26db6fc4668c4e9e6ad77ee7c89a3e7fc3e8e4db454466c450e049dc9c015ef5"
+      },
+      {
+        "district": "YD-XL2-02-D04",
+        "sha": "acbfc3a08d76cd7cd4f5b3cdd47348a415343c1eed78ccdd6c0817a750699bb3",
+        "bytes": 62865,
+        "raw": 253168,
+        "partitions": 60,
+        "people": 30028,
+        "households": 15861,
+        "phaseDigest": "222f4def265ae30f56c47e8154a51474b2c67e2a0941acaee993d14717541308"
+      },
+      {
+        "district": "YD-XL2-02-D05",
+        "sha": "2f43b48f92eac750acba91eedbd7a98b3f07664d498b238d471a1e917401a32f",
+        "bytes": 39968,
+        "raw": 152998,
+        "partitions": 37,
+        "people": 18101,
+        "households": 9546,
+        "phaseDigest": "159f662a5bc74897c2334299392c4b00138bbbf0c61a52f7616e7356b094b293"
+      },
+      {
+        "district": "YD-XL2-03-D01",
+        "sha": "2008d868f6f3207396e257b2ad1558522e20a5a141a4d691c5e2bf9c6a07d21a",
+        "bytes": 138419,
+        "raw": 602302,
+        "partitions": 140,
+        "people": 70361,
+        "households": 37175,
+        "phaseDigest": "390c3679e76f36f502760838d4908a17d5425ccecde8766d50763547c71fa029"
+      },
+      {
+        "district": "YD-XL2-03-D02",
+        "sha": "dae09f35fe6a2f0ab6dd02956c3d601870fffce207a30dc79104e4a17b9cb4fe",
+        "bytes": 51726,
+        "raw": 207574,
+        "partitions": 50,
+        "people": 24587,
+        "households": 12939,
+        "phaseDigest": "c9ebbf41624999c1d71094baaf070771235b1606a854a3959369a73368ad6ead"
+      },
+      {
+        "district": "YD-XL2-03-D03",
+        "sha": "5ca2fe6d809ece93666adc11594a8ac48a71e9a5b5ff446ffec2455804527939",
+        "bytes": 77172,
+        "raw": 320280,
+        "partitions": 76,
+        "people": 37980,
+        "households": 20098,
+        "phaseDigest": "f5df9e3ed75e99fa48db92bcde596e443aa522d55cf83766d9a3252090e62f23"
+      },
+      {
+        "district": "YD-XL2-03-D04",
+        "sha": "68b6352351acb05238246b9f485036dc57fe302557ce6281c00c4fb2c5028453",
+        "bytes": 42308,
+        "raw": 162050,
+        "partitions": 39,
+        "people": 19155,
+        "households": 10126,
+        "phaseDigest": "039ed44def74bd6ca1bc6f318ae4593070c69961570ae62522b517bae4479f8e"
+      },
+      {
+        "district": "YD-XL2-03-D05",
+        "sha": "fe11a25289fa8859415f52e4685adb747472aa1659e3ac49227618dd5f4dee26",
+        "bytes": 39792,
+        "raw": 152026,
+        "partitions": 37,
+        "people": 17917,
+        "households": 9483,
+        "phaseDigest": "1e4d6ccd3ada178fd2131a5c2ba50a65e5a9405640af71e481f7273e604bcf8a"
+      },
+      {
+        "district": "YD-XL2-04-D01",
+        "sha": "e2ba9ca8c1088f006e1aaf228b8f7b76e7fa2cec2610797f858b1958740822dc",
+        "bytes": 140200,
+        "raw": 607836,
+        "partitions": 140,
+        "people": 70776,
+        "households": 37480,
+        "phaseDigest": "29c757f85b1a7129a7b432b2c639c5539d093ba3add3cc59f68ec186a934d878"
+      },
+      {
+        "district": "YD-XL2-04-D02",
+        "sha": "2c99faf84fdfd8459c0308b029dc432760ff271d9f93adca345acda3bcc46fe7",
+        "bytes": 52165,
+        "raw": 213878,
+        "partitions": 52,
+        "people": 25333,
+        "households": 13385,
+        "phaseDigest": "c8c328d53b2c4ceb57be3bdd9e22ddd31d9f389c37275674219a761557da6885"
+      },
+      {
+        "district": "YD-XL2-04-D03",
+        "sha": "19a94343c77d7f8e56868a39726563c35fd00a006e8dab84bd8be0417e9f694a",
+        "bytes": 52294,
+        "raw": 213002,
+        "partitions": 50,
+        "people": 25121,
+        "households": 13370,
+        "phaseDigest": "030f74dd66a8b85a44a7070d0ba6d50339dbd234728f12b5c2a521d81357745d"
+      },
+      {
+        "district": "YD-XL2-04-D04",
+        "sha": "42ba575b20e7994d9bd92527b17fe3313a2d5213b77c260f12de634a73c23109",
+        "bytes": 40708,
+        "raw": 159184,
+        "partitions": 37,
+        "people": 18770,
+        "households": 9953,
+        "phaseDigest": "e2aca98249550497bbe64af20c3f25887192828356060de1cad22351f52cf6dc"
+      },
+      {
+        "district": "YD-XL2-05-D01",
+        "sha": "51ff8b65decd43c814ee46404230454d6dd7f70b821aa1a6520629a54df5d675",
+        "bytes": 54561,
+        "raw": 207800,
+        "partitions": 50,
+        "people": 24214,
+        "households": 12800,
+        "phaseDigest": "39556a830bba76732ac52cb1f21ad57b28f343182b60ef189649c07b6b646a7e"
+      },
+      {
+        "district": "YD-XL2-05-D02",
+        "sha": "e43764cf2a4e23ca3e38f7b7741858c1c3a3ff30f7c6abbd1aa771364a7cdc01",
+        "bytes": 37510,
+        "raw": 140276,
+        "partitions": 33,
+        "people": 16592,
+        "households": 8717,
+        "phaseDigest": "849534616428a8c1ef1c9980159d13337fb060593d16a01e90c6dbccf8cf9469"
+      },
+      {
+        "district": "YD-XL2-05-D03",
+        "sha": "2224feac39fc72e11aeceb66a30377918364bfec6382797e08ca0381139e01db",
+        "bytes": 34404,
+        "raw": 129216,
+        "partitions": 31,
+        "people": 15244,
+        "households": 8091,
+        "phaseDigest": "1266f04828dd58308cd7511ffd2658932bfc7c4941cff41c4aeff4bd27a7c956"
+      },
+      {
+        "district": "YD-XL2-05-D04",
+        "sha": "3b3775c8b213c44a88a6e260195c901dd6201b7e10cab9cbe27e43c88860ca49",
+        "bytes": 31956,
+        "raw": 118788,
+        "partitions": 29,
+        "people": 13950,
+        "households": 7434,
+        "phaseDigest": "44b8a07d05d0d17b04d95641ffab57c113f17a33573121bd37d9662be375a31a"
+      },
+      {
+        "district": "YD-YJ-01-D01",
+        "sha": "ff792fa23fcc45f2d5cd2216adde4d2a95e69d80e468a27ad8d8c06cfeeec296",
+        "bytes": 1221072,
+        "raw": 5324296,
+        "partitions": 1217,
+        "people": 621952,
+        "households": 329110,
+        "phaseDigest": "7e788efb3d77e51782e5e21703c5809158f98014679df613ff170a42cd99c7d6"
+      },
+      {
+        "district": "YD-YJ-01-D02",
+        "sha": "9cbf4826676ca835191f85a362a66d1e2b8acac5111cc123125fa2a1da6a4a85",
+        "bytes": 97566,
+        "raw": 411872,
+        "partitions": 97,
+        "people": 48606,
+        "households": 25784,
+        "phaseDigest": "843470ef4988089e2e0d064861cc0f383ee6477bce95ab53573e58ddf34d6b12"
+      },
+      {
+        "district": "YD-YJ-01-D03",
+        "sha": "7a70c47b107095734f787f255aca22944bb3debd93c4b4463885eb765db4848b",
+        "bytes": 160642,
+        "raw": 670004,
+        "partitions": 156,
+        "people": 78962,
+        "households": 41748,
+        "phaseDigest": "bb6c83569b79c8c2c0b4f458bf640cb37aa06dfcf0f01c82bc59744584b1242d"
+      },
+      {
+        "district": "YD-YJ-01-D04",
+        "sha": "c678142d525c7519759970373bd14e9d4575bae88e71c9a93e45f4a428f34992",
+        "bytes": 66701,
+        "raw": 273808,
+        "partitions": 64,
+        "people": 32394,
+        "households": 17144,
+        "phaseDigest": "0626e32d69022c2e033dc81c86dad84d502404fa674324a2a3189c7448acbe27"
+      },
+      {
+        "district": "YD-YJ-01-D05",
+        "sha": "4f038cea5c4401de2eaa57f19e533adaa3896ea0d3edf8af7a3ed61d5aa06ad1",
+        "bytes": 54978,
+        "raw": 217822,
+        "partitions": 52,
+        "people": 25707,
+        "households": 13613,
+        "phaseDigest": "6b59a89079ed1a986ab2e4864c3dab611d9d85e0bca23abe6441b8779a43e62a"
+      },
+      {
+        "district": "YD-YJ-01-D06",
+        "sha": "c87f695ca77010de5a6311a32bab6705c643c0d5141e080d9b43e697e3ef0094",
+        "bytes": 88345,
+        "raw": 360146,
+        "partitions": 84,
+        "people": 42379,
+        "households": 22412,
+        "phaseDigest": "0142353c86bbf8d02d1fb5f25ae64cbbfd570cd7bfb344e6c0d543fad0649e2a"
+      },
+      {
+        "district": "YD-YJ-02-D01",
+        "sha": "4afefcb52421f0a5edabe67b996626dc903f9668be40c1ab0b7d64b34eaeee50",
+        "bytes": 356712,
+        "raw": 1581648,
+        "partitions": 361,
+        "people": 184366,
+        "households": 97305,
+        "phaseDigest": "d211051c6033f034e1a6fd469acd040985c01603f091c7ef3dd907072f40b579"
+      },
+      {
+        "district": "YD-YJ-02-D02",
+        "sha": "a71151528d856156405d5176ff493d5f7e608263ea4fe46f3f4e1b40119e85c3",
+        "bytes": 69308,
+        "raw": 290062,
+        "partitions": 68,
+        "people": 34287,
+        "households": 18159,
+        "phaseDigest": "fa264bf811483d8c57d0b0dd7f217f1695b4c2f2d088ba3ae04a1668fcfa4f60"
+      },
+      {
+        "district": "YD-YJ-02-D03",
+        "sha": "4d8f18684e01dba9c0ef97dfbadb37e06fb492c2851cc5f4a02ac90d7c56b99e",
+        "bytes": 74240,
+        "raw": 313242,
+        "partitions": 74,
+        "people": 37065,
+        "households": 19640,
+        "phaseDigest": "4c737d7a4ac2f0f17e40de0bea63757c6dfd9a8de394a73edd1fa988655f1a6b"
+      },
+      {
+        "district": "YD-YJ-02-D04",
+        "sha": "0741f61f8cfbe5458e227703abf6cb8ab0eed70e90e61b6b18b8d53f0c8ba7f5",
+        "bytes": 85004,
+        "raw": 350414,
+        "partitions": 82,
+        "people": 41029,
+        "households": 21754,
+        "phaseDigest": "6849766e410de503aed90c545dc8471754c0e30510beef078649b90aa7863d7a"
+      },
+      {
+        "district": "YD-YJ-02-D05",
+        "sha": "92204bbeae3b4318783bf1bb3981f749bfb62b4fe3a571f3b17a7622c31b70ad",
+        "bytes": 50369,
+        "raw": 197162,
+        "partitions": 48,
+        "people": 23253,
+        "households": 12288,
+        "phaseDigest": "3a31a76a291e65f44229d5b9fe28eb852ba23cedc2da01f0c9d39c18522496bb"
+      },
+      {
+        "district": "YD-YJ-03-D01",
+        "sha": "3d400e0701bab5c9fabb579b0dc19502ec9941b62de8da8301c1157b3afc72f0",
+        "bytes": 146837,
+        "raw": 631378,
+        "partitions": 146,
+        "people": 73691,
+        "households": 39027,
+        "phaseDigest": "bc4b36c6825e35bbce175b62d34ef65ecd6bc7c2297fdccd4bbe13ddb8c18d1d"
+      },
+      {
+        "district": "YD-YJ-03-D02",
+        "sha": "19c0b3486204403f28a586952afce98c43fece45cdd5340ea2019229b00a6685",
+        "bytes": 74366,
+        "raw": 312746,
+        "partitions": 74,
+        "people": 37103,
+        "households": 19608,
+        "phaseDigest": "c78f47305a7b0ddca4de9643d06b01d25813ce2d09a2a60eea53247ca23316db"
+      },
+      {
+        "district": "YD-YJ-03-D03",
+        "sha": "86ae3f992eb84d3d3bbe02fb73d5b97df55a70acf2588d046e17d8879d202b2a",
+        "bytes": 55470,
+        "raw": 223628,
+        "partitions": 54,
+        "people": 26518,
+        "households": 13994,
+        "phaseDigest": "0804ba383fe0aaf72dbd2b5cf6e3f510ea342f444c72acb657dbb5b994a82051"
+      },
+      {
+        "district": "YD-YJ-03-D04",
+        "sha": "f0a1cda0c27aca7cbb549336596049a68f03a8125215635a36c9d651bf56f2a6",
+        "bytes": 37161,
+        "raw": 145916,
+        "partitions": 35,
+        "people": 17292,
+        "households": 9126,
+        "phaseDigest": "989bfcb4a80e22ae079dc0f2b41608618591b55dc281c00a6f17ca2fad0b3f10"
+      },
+      {
+        "district": "YD-YJ-03-D05",
+        "sha": "848f0c8572152c98273daa5bc0730636508ded99b0e45bc3519b779bfc55593b",
+        "bytes": 53716,
+        "raw": 214424,
+        "partitions": 52,
+        "people": 25396,
+        "households": 13370,
+        "phaseDigest": "52e75d782ad04b920c415304ec3d44772e280d68454b1158147ef5aa93c38f78"
+      },
+      {
+        "district": "YD-YJ-04-D01",
+        "sha": "af774411be50cb29a0cf9cee87f3b344537550248749e1021538f5c6df56d28e",
+        "bytes": 164596,
+        "raw": 704094,
+        "partitions": 162,
+        "people": 82331,
+        "households": 43576,
+        "phaseDigest": "45c16c94e42d98c34972dd02fc5258ddbeb0c62617cae737036981d36d35e0f6"
+      },
+      {
+        "district": "YD-YJ-04-D02",
+        "sha": "ada512e08d1287e9c75fda4edc2913db5bc996746615da3c396b1a4322feffea",
+        "bytes": 51099,
+        "raw": 207830,
+        "partitions": 50,
+        "people": 24629,
+        "households": 13059,
+        "phaseDigest": "37e1f3dd3f730ed83e0f8a30976880e98c5621857eb1036f45acd88438eda744"
+      },
+      {
+        "district": "YD-YJ-04-D03",
+        "sha": "25da207b5457d4817222aafa2e1504f18c35e104951d339d617fd35356a71395",
+        "bytes": 48768,
+        "raw": 194834,
+        "partitions": 48,
+        "people": 23097,
+        "households": 12256,
+        "phaseDigest": "130e502c7fa00af4ff0aa65487cf02a68db1bbbd04d4dbfdc35235c782b229b6"
+      },
+      {
+        "district": "YD-YJ-04-D04",
+        "sha": "f1d4784e3ab9be8916681378d59d7aa8249c2ec543c4e4ce22ac19a4fa28870e",
+        "bytes": 43774,
+        "raw": 168706,
+        "partitions": 41,
+        "people": 19943,
+        "households": 10553,
+        "phaseDigest": "851572536ee84686a72ee85d648de20eb2ac5dbb89c5e4fde6a1d71df211022d"
+      },
+      {
+        "district": "YD-YJ-05-D01",
+        "sha": "42459858f2879b50a3fc61889bb18119893c3fe7d0ab2c828cf2fb2fe05ce1ed",
+        "bytes": 48243,
+        "raw": 179670,
+        "partitions": 41,
+        "people": 20837,
+        "households": 11014,
+        "phaseDigest": "4c057f330baa146214121a0ca908db29c4fd50f717ef53c72ec8adf74dd7e40e"
+      },
+      {
+        "district": "YD-YJ-05-D02",
+        "sha": "6b1fbbdcbe597867d2784d2a4f94a033fc11a38d3ac47d3ce8189c1c48e282e0",
+        "bytes": 29192,
+        "raw": 107002,
+        "partitions": 27,
+        "people": 12633,
+        "households": 6654,
+        "phaseDigest": "5b7b8a9d957a2cb62b328ff79db918caaa92725fd756525633979a042a292b8e"
+      },
+      {
+        "district": "YD-YJ-05-D03",
+        "sha": "2d2b8f5cb72e6fe927ce031d5c486218525750a8bfbb3eadeae7498813708748",
+        "bytes": 34028,
+        "raw": 125318,
+        "partitions": 31,
+        "people": 14769,
+        "households": 7797,
+        "phaseDigest": "3fe77cdb05aba9af58e803db0608423ff24f40e95d425010c2f97532ec2cee0f"
+      },
+      {
+        "district": "YD-YJ-05-D04",
+        "sha": "fda495892d280013a868e34ebd8ed9baf939fa1d95d63d1e80347bec907f1468",
+        "bytes": 28047,
+        "raw": 99978,
+        "partitions": 25,
+        "people": 11761,
+        "households": 6195,
+        "phaseDigest": "c03016f765286163a71f320a4080f12d5d7600c9df7615ec4105d989d0ec2acc"
+      },
+      {
+        "district": "YD-YL-01-D01",
+        "sha": "87221760f18e681190729fdb3e9f7222cc34af5ee91ed623a14450f026e48f50",
+        "bytes": 966337,
+        "raw": 4153902,
+        "partitions": 951,
+        "people": 486185,
+        "households": 256895,
+        "phaseDigest": "b8942a284dde80983f80811da93e2ac9f9a7d6475c6c90f309d33f29f1a66ff3"
+      },
+      {
+        "district": "YD-YL-01-D02",
+        "sha": "daf532878021fe05991947e678c5f8a2f765949d97de03235bcee389795c63b8",
+        "bytes": 115578,
+        "raw": 509030,
+        "partitions": 119,
+        "people": 60325,
+        "households": 32033,
+        "phaseDigest": "5a60d25c6f92f322bd3d2abc161c1bf9a9a7af810688274e956935ed5979db5b"
+      },
+      {
+        "district": "YD-YL-01-D03",
+        "sha": "041776566aead3fcc4c1c91292d48faac7e94ab4875339760980f28c7a3bf8a4",
+        "bytes": 94571,
+        "raw": 396746,
+        "partitions": 93,
+        "people": 47065,
+        "households": 24865,
+        "phaseDigest": "2101e6f03126f94523bc83c8167710d3f94f153a4338c490bf07a92d06836f5c"
+      },
+      {
+        "district": "YD-YL-01-D04",
+        "sha": "b7220c0fb6459de5d79dac0b0f2cfde1ee0ac14f6cc5f1d63a2cac388f415445",
+        "bytes": 104804,
+        "raw": 443396,
+        "partitions": 103,
+        "people": 52386,
+        "households": 27706,
+        "phaseDigest": "cfdacd2aafdde398ecf2004ed443d042fe656cdaa7a7bcb25f7c9b15115d5a4c"
+      },
+      {
+        "district": "YD-YL-01-D05",
+        "sha": "161ffd03a12afb3cc1630f21a46c3550f551059dddc07c0a6db51acd41569bef",
+        "bytes": 69131,
+        "raw": 291926,
+        "partitions": 70,
+        "people": 34671,
+        "households": 18325,
+        "phaseDigest": "243b858dbc3279349ba1d5b3cfa83b456104cb775f8a96a7bee143f28bd55d3b"
+      },
+      {
+        "district": "YD-YL-01-D06",
+        "sha": "4d6304aa78b44fa76c6a6a2261b0a1e9cc4660a696ab78c00b4a79bcb1e63463",
+        "bytes": 136622,
+        "raw": 589828,
+        "partitions": 138,
+        "people": 69368,
+        "households": 36688,
+        "phaseDigest": "68a1747bf10a556c11de1df5929fe1f7bd0fcaef877363df44dff81fac8771f7"
+      },
+      {
+        "district": "YD-YL-02-D01",
+        "sha": "4e4320b54a0356568c4fe59d718385d7875dd1f0e8f0587a83e0c07dd1f62537",
+        "bytes": 366728,
+        "raw": 1570486,
+        "partitions": 361,
+        "people": 183605,
+        "households": 96946,
+        "phaseDigest": "35b2018944cb81bcf1cd9f4fc527fbae2dc99138d0577bc0cd7503df6ec66d94"
+      },
+      {
+        "district": "YD-YL-02-D02",
+        "sha": "41adcf1a8ebd99a2f74c1f21668ac0a7ff490bb3628493d49f4aae7e073e9d39",
+        "bytes": 74476,
+        "raw": 310990,
+        "partitions": 74,
+        "people": 36845,
+        "households": 19532,
+        "phaseDigest": "f5905fff3694e01f8de517aa3623341f659bf6e25748688c3768a65f3c969f9b"
+      },
+      {
+        "district": "YD-YL-02-D03",
+        "sha": "4e9b36c516175efd391d05447e6c0be4c753d0747e1f7a8f1f288f550dd9e6a7",
+        "bytes": 53840,
+        "raw": 217386,
+        "partitions": 52,
+        "people": 25707,
+        "households": 13570,
+        "phaseDigest": "c1c97683e18d64214bda60af497945235442a50c8f8e9ab1cd6dcf13c97dc5a0"
+      },
+      {
+        "district": "YD-YL-02-D04",
+        "sha": "99baab16d9735cd5b79557e715ed0ff898f3d48256f7bf9677b55b51d2b478c5",
+        "bytes": 46301,
+        "raw": 178976,
+        "partitions": 43,
+        "people": 21104,
+        "households": 11194,
+        "phaseDigest": "da162b27a480bc0642f9c16376060c026967446a4c981d60af01aa1ac2a0c789"
+      },
+      {
+        "district": "YD-YL-02-D05",
+        "sha": "561cc691b4b0be1b91fc3fae02594e0b0dc09885f7d8bda11ee8481fdad2613d",
+        "bytes": 48925,
+        "raw": 192210,
+        "partitions": 46,
+        "people": 22739,
+        "households": 12001,
+        "phaseDigest": "62e4895015f73146d0b5dbbfa6e45a4e373cadb0284d2e03b2d13d5c51e10794"
+      },
+      {
+        "district": "YD-YL-03-D01",
+        "sha": "c0f4665176f7ab12e143d7853c26b9052dacff7ea82a6e6bb8b748fae79c1794",
+        "bytes": 180703,
+        "raw": 794798,
+        "partitions": 183,
+        "people": 92711,
+        "households": 49136,
+        "phaseDigest": "ee3392b4d41641e62475d657083e774043965d54f799fa173eb9b1005fc2c60f"
+      },
+      {
+        "district": "YD-YL-03-D02",
+        "sha": "a4f5ae5f61bb0d9edc203e573a541af86511aa14e81aa792ad9211f308e0615e",
+        "bytes": 50739,
+        "raw": 199344,
+        "partitions": 48,
+        "people": 23690,
+        "households": 12465,
+        "phaseDigest": "e77778afc182ea390483577b679953dead9a554565d2ecf7b780370fad8f856a"
+      },
+      {
+        "district": "YD-YL-03-D03",
+        "sha": "d0564743008739e333f9dde359fe422f979d3661d229cedce2773d5559f3e51a",
+        "bytes": 46062,
+        "raw": 178528,
+        "partitions": 43,
+        "people": 21096,
+        "households": 11161,
+        "phaseDigest": "876508560158836e78ca0244b1710f723f83684b776328636cc946a3d9f0ac2b"
+      },
+      {
+        "district": "YD-YL-03-D04",
+        "sha": "62025a214db1691fa6f34953ac6a99420721d0668da9d0162ddab17a8afa174c",
+        "bytes": 35327,
+        "raw": 136104,
+        "partitions": 33,
+        "people": 16060,
+        "households": 8500,
+        "phaseDigest": "61ca2dbc02f5e8cda72e0f0e07da31fb6165560707d6c7f80d085bfe186b51a1"
+      },
+      {
+        "district": "YD-YL-03-D05",
+        "sha": "cd07c25b47478b1071dd82b21f92d5044c890fffb7cfe34638b8b3e7d906f38e",
+        "bytes": 37090,
+        "raw": 139522,
+        "partitions": 33,
+        "people": 16443,
+        "households": 8673,
+        "phaseDigest": "a2d2cd6befaad25ae740eb178744181a94c564ca4b735f0e255c391f7550049c"
+      },
+      {
+        "district": "YD-YL-04-D01",
+        "sha": "5b91185b844f0f8d1923227de3ce2a676504090b5e77c50922376b10d02aa308",
+        "bytes": 127691,
+        "raw": 543972,
+        "partitions": 125,
+        "people": 63664,
+        "households": 33583,
+        "phaseDigest": "7a4701fe3797c42021d805153203175ed0507cc2c482353e73690fc0f09371bd"
+      },
+      {
+        "district": "YD-YL-04-D02",
+        "sha": "8945c65a91ca31e62db5beb9373756288142c53d6dab958906d7133f2716240e",
+        "bytes": 59560,
+        "raw": 240228,
+        "partitions": 58,
+        "people": 28452,
+        "households": 15068,
+        "phaseDigest": "345f3a6d8e7aa36f5726f3271bf4a5ba7814fda1b314b2fdfd46c9b55bc8cc57"
+      },
+      {
+        "district": "YD-YL-04-D03",
+        "sha": "f42d08628c53c24337fe7c3d0383be9e66b9eedfcaa804f82ecbd1f6e623ff68",
+        "bytes": 52154,
+        "raw": 208546,
+        "partitions": 50,
+        "people": 24573,
+        "households": 13053,
+        "phaseDigest": "3f74962b594244a9ca0f5a10c8d8af357c814dcf6269260b244d335a159f2c22"
+      },
+      {
+        "district": "YD-YL-04-D04",
+        "sha": "100aa19deef1df66fd9e85d74523067d0940d958e7e155a3864e9d6c4900feda",
+        "bytes": 49798,
+        "raw": 197478,
+        "partitions": 48,
+        "people": 23311,
+        "households": 12384,
+        "phaseDigest": "2d41d6adadf1e7e28cea1cb611ca2b45b36f291bd71954df4a94ac81c547481f"
+      },
+      {
+        "district": "YD-YL-05-D01",
+        "sha": "4da146dfab5d48a447d6d8e925b9568454ccc1b2346a85d8e0cab693c7258861",
+        "bytes": 37890,
+        "raw": 139356,
+        "partitions": 33,
+        "people": 16172,
+        "households": 8586,
+        "phaseDigest": "9bce311465b9caff31ffd96856f5d018fe4e07e2f4257839512e3552fb4eb7a6"
+      },
+      {
+        "district": "YD-YL-05-D02",
+        "sha": "55f8520e42b7556e5f0481948b71fa680f02e847e9898ba39a855f3d0f378a03",
+        "bytes": 30205,
+        "raw": 114086,
+        "partitions": 27,
+        "people": 13463,
+        "households": 7140,
+        "phaseDigest": "17ea866c3ae06da244568352b73c0c916df181759c393ddb9b1b86e8808e6edb"
+      },
+      {
+        "district": "YD-YL-05-D03",
+        "sha": "bbb00716549115a503b16c8339f77cfb0ca56a989d66814b556b45cf5b667597",
+        "bytes": 24976,
+        "raw": 90162,
+        "partitions": 23,
+        "people": 10601,
+        "households": 5613,
+        "phaseDigest": "47b304f54edf8830841143f9e2488a0ebd333ab7fc4a081a4c330ac54fac51ea"
+      },
+      {
+        "district": "YD-YL-05-D04",
+        "sha": "b3894b74db57de8cccd36b20e5b5780ca364f1e48993072529bf8fd305348edb",
+        "bytes": 23251,
+        "raw": 83172,
+        "partitions": 20,
+        "people": 9764,
+        "households": 5170,
+        "phaseDigest": "c8235ec83c553a4646b2bda73a414bbd5ad72b879e4a59875d79951fda360721"
+      }
+    ],
+    "totals": {
+      "population": 25000000,
+      "households": 13227834,
+      "assignedModelPosts": 11791445,
+      "openingModelCash": 2614527483,
+      "openingModelBusinessFunds": 10376471600,
+      "openingModelInventory": 44176433,
+      "compressedBytes": 49893129,
+      "rawBytes": 213107580,
+      "partitions": 49291,
+      "phaseCounts": {
+        "home": 24992618,
+        "plannedOutbound": 0,
+        "plannedWork": 0,
+        "plannedReturn": 7382,
+        "rest": 0,
+        "plannedStudy": 0,
+        "seeking": 0,
+        "retired": 0,
+        "inactive": 0,
+        "unreachable": 0
+      }
+    },
+    "manifestHash": "14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd"
+  }
+}
