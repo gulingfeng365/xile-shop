@@ -1,0 +1,20 @@
+// Independent B30 current source path expansion. Previous B29 static evidence
+// is retained; current expansion only supplements three exact source doors.
+import {createHash} from 'node:crypto';
+const sha=x=>createHash('sha256').update(x).digest('hex'),h=x=>sha(JSON.stringify(x)),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function createCampusBusExpansionContext({summaryJson,expectedSummaryDigest,proofJson,expectedProofDigest,verifyOwnerExpansion}={}){
+ if(typeof summaryJson!=='string'||sha(summaryJson)!==expectedSummaryDigest||typeof proofJson!=='string'||sha(proofJson)!==expectedProofDigest||typeof verifyOwnerExpansion!=='function')throw Error('B expansion public source pins required');
+ const s=JSON.parse(summaryJson),p=JSON.parse(proofJson);
+ if(s.scope!=='current-original-campus-bus-expansion-durable-summary-v1'||p.scope!=='current-original-campus-bus-expansion-durable-new-proofs-v1'||s.totalSources!==1417||s.prior!==5||s.added!==3||s.districts?.length!==296||p.proofs?.length!==s.added||s.sourceSummaryDigest!==p.sourceSummaryDigest||!eq(s.revision,p.revision)||p.sourceOnly!==true||p.candidateOnly!==true||p.formalArrival!==false||p.formalWriteAuthorized!==false||p.actualBoardingPermission!==null||p.actualOperatingTransit!==null||p.actualCampusPlacement!==null||verifyOwnerExpansion({summary:s,proofs:p,expectedSummaryDigest,expectedProofDigest})!==true)throw Error('B expansion verification failed');
+ const rows=new Map(p.proofs.map(r=>[r.sourceBuildingId,r]));if(rows.size!==s.added)throw Error('duplicate B path sources');
+ return Object.freeze({
+  read(q,c,road){
+   if(q.busExpansionProofDigest!==expectedProofDigest||q.revision!==s.revision.sourceRevision||q.campusManifestDigest!==s.revision.dManifestDigest||q.boundaryManifestDigest!==s.revision.manifestDigest||road?.sourceGeneration!=='current-original-registry-refresh-observation'||road.currentRegistryDigest!==s.revision.registryDigest||road.candidateDigest!==c?.digest||road.originalPublicRegistryVerified!==true)return null;
+   const r=rows.get(c.sourceBuildingId);
+   if(!r)return {scope:'original-campus-bus-expansion-no-new-source-proof-v1',sourceBuildingId:c.sourceBuildingId,priorSourceProofRetained:!!road.originalBusMarkerProof,newSourceProof:null,actualBoardingPermission:null,actualOperatingTransit:null,actualCampusPlacement:null,formalWriteAuthorized:false};
+   const p=r.proof,{proofDigest,...body}=p??{},walk=p?.finalMarkerWalk;
+   if(r.sourceEvidenceDigest!==road.sourceEvidenceDigest||r.districtId!==q.districtId||!eq(r.revision,s.revision)||r.formalArrival!==false||r.actualCampusPlacement!==null||r.actualBoardingPermission!==null||r.actualOperatingTransit!==null||r.status!=='original-bounded-corridor-door-marker-static-only'||!hex(proofDigest)||h(body)!==proofDigest||!eq(p.originalSourceDoor?.point,c.sourceContext.originalDoorWorld)||p.originalSourceDoor?.id!==c.sourceBuildingId||p.originalSourceDoor?.districtId!==q.districtId||p.formalArrival!==false||p.actualBoardingPermission!==null||p.actualTravelTime!==null||walk?.stationMarkerOnly!==true||walk?.boardingBerthVerified!==false||walk?.corridorSourceOnly!==true||walk?.originalOffRoadUnmarkedRoadSamples!==0||walk.actualAccessPermission!==null||!hex(walk.pathDigest)||!Number.isFinite(p.staticDistanceMetres))return null;
+   return {scope:'original-campus-bus-expansion-static-source-only-v1',sourceBuildingId:c.sourceBuildingId,newSourceProof:{proofDigest,stationId:p.originalStationMarker.id,staticDistanceMetres:p.staticDistanceMetres,originalTileTraceCount:walk.originalCorridorTileKeys.length,originalOffRoadSamples:walk.originalOffRoadSamples,markedZebraSamples:walk.markedZebraSamples,unmarkedRoadSamples:walk.originalOffRoadUnmarkedRoadSamples,apronRoadSamples:walk.apronRoadSamples,actualBoardingPermission:null,actualTravelTime:null,formalArrival:false},priorSourceProofRetained:false,actualBoardingPermission:null,actualOperatingTransit:null,actualCampusPlacement:null,formalWriteAuthorized:false};
+  }
+ });
+}
