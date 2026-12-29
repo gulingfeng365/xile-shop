@@ -22,14 +22,16 @@ export default {async fetch(r,env){try{
  if(await fingerprint(cat)!==manifest.sourceRoot)throw Error('catalogue root');
  const [epochId,epoch,,opening]=manifest.anchor;
  const clock=async()=>({ok:true,source:'authoritative-anonymous-model-elapsed-v1',epochId,epochAt:epoch,elapsedWorldMs:opening-epoch+18000000,motionMs:1234,clockRevision:2,rate:scenario==='paused'?0:1.5,paused:scenario==='paused',formalWrites:0,clockWrites:0,authorizesPay:false});
- const host=await createCurrentEconomicArchive({archive:env.OUT,manifest,enabled:()=>true,publicationGuard:async()=>scenario!=='deny'&&!(await clock()).paused,bindingProof:{verified:true,modelOnly:true,distinctFromInputAndOpeningAndFormal:true},loadOwner:async(entry,checkpoint)=>{
+ const ops={get:0,put:0};const archive={get:async(...a)=>{ops.get++;return env.OUT.get(...a)},put:async(...a)=>{ops.put++;return env.OUT.put(...a)}};
+ const host=await createCurrentEconomicArchive({archive,manifest,enabled:()=>true,publicationGuard:async()=>scenario!=='deny'&&!(await clock()).paused,bindingProof:{verified:true,modelOnly:true,distinctFromInputAndOpeningAndFormal:true},loadOwner:async(entry,checkpoint)=>{
  const row=rows.find(q=>q.district===entry.district),sourceBytes=await read(row.district+'.json'),compressed=await read(entry.sha+'.gz');
  const v=await verifyCurrentOpening({manifest,entry,row,sourceBytes,compressed,roster,epoch,openingWorldMs:opening});
  const {d}=JSON.parse(new TextDecoder().decode(sourceBytes));d.ordinalFirst=row.ordinalFirst;
  const book=roster.openingRoster(d);Object.assign(book,roster.planWorksites(d,book));
  return createCurrentDistrictEconomy({verifiedOpening:v,book,wage:roster.wage,readModelClock:clock,checkpoint},currentEconomicEventAuthority)
  }},currentEconomicArchiveAuthority);
- return Response.json(args.op==='inspect'?await host.inspectDistrict(args.district):await host.continueDistrict(args));
+ const result=args.op==='inspect'?await host.inspectDistrict(args.district):await host.continueDistrict(args);
+ return Response.json({...result,fixtureArchiveOps:ops});
  }catch(e){return Response.json({error:e.message},{status:422})}}};`;
 const read=p=>readFileSync(join(import.meta.dirname,p),'utf8');
 const modules={'worker.mjs':wrapper,'original.mjs':rawModel.toString('utf8')+'\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior,C1 as wage};',
@@ -43,18 +45,18 @@ try{
  const req=async(args)=>{const r=await mf.dispatchFetch('https://fixture.invalid/economic',{method:'POST',body:JSON.stringify({district:e.district,...args})});return [r.status,await r.json()]};
  let [status,x]=await req({op:'inspect'});assert.equal(status,200);assert.equal(x.sequence,0);
  [status,x]=await req({expectedSequence:0,through:start+hh/2});assert.equal(status,200,JSON.stringify(x));assert.equal(x.sequence,1);
- const firstDigest=x.digest,firstCash=x.closingModelHouseholdCash;
+ const firstDigest=x.digest,firstCash=x.closingModelHouseholdCash,firstOps=x.fixtureArchiveOps;
  [status,x]=await req({expectedSequence:0,through:start+hh/2});assert.equal(status,200);assert(x.replayed);assert.equal(x.digest,firstDigest);assert.equal(x.closingModelHouseholdCash,firstCash);
  [status,x]=await req({expectedSequence:1,through:start+hh,scenario:'deny'});assert.equal(status,422);assert.match(x.error,/publication guard/);
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,1);
  const race=await Promise.all([req({expectedSequence:1,through:start+hh}),req({expectedSequence:1,through:start+hh})]);
  assert(race.every(a=>a[0]===200),JSON.stringify(race));assert(race.some(a=>a[1].ok===true));assert(race.every(a=>a[1].replayed||a[1].sequence===2||a[1].code==='head-conflict'));
- [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);const committed=x;
+ [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);const committed=x,sequenceTwo=await o.list();
  [status,x]=await req({expectedSequence:2,through:start+1.5*hh,scenario:'paused'});assert.equal(status,200);assert(x.frozen&&x.zeroDelta);
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);assert.equal(x.stateDigest,committed.stateDigest);
  const lane='current-model-economic-v1/'+m.manifestHash+'/'+e.district+'/',frame=JSON.parse(await (await o.get(lane+committed.frameManifestSha+'.json')).text());
- const key=lane+frame.parts[0].sha+'.part',b=new Uint8Array(await (await o.get(key)).arrayBuffer());b[0]^=1;await o.put(key,b);
+ const objects=sequenceTwo.objects;const committedSize=frame.bytes,storedSize=objects.reduce((s,x)=>s+x.size,0);const key=lane+frame.parts[0].sha+'.part',b=new Uint8Array(await (await o.get(key)).arrayBuffer());b[0]^=1;await o.put(key,b);
  [status,x]=await req({expectedSequence:2,through:start+1.5*hh});assert.equal(status,422);assert.match(x.error,/frame part digest/);
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);
- console.log(JSON.stringify({tests:10,engine:'Workerd isolated R2 CAS',district:e.district,people:e.people,formalWrites:0,checkpointHead:committed.stateDigest,sequence:2}));
+ console.log(JSON.stringify({tests:10,engine:'Workerd isolated R2 CAS',district:e.district,people:e.people,formalWrites:0,checkpointHead:committed.stateDigest,sequence:2,firstSuccessfulArchiveOps:firstOps,secondWindowConcurrentArchiveOps:race.map(a=>a[1].fixtureArchiveOps),committedFrameBytes:committedSize,committedFrameParts:frame.parts.length,retainedArchiveObjects:objects.length,retainedArchiveBytes:storedSize}));
 }finally{await mf.dispose()}
