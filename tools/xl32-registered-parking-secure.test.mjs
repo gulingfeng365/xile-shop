@@ -17,6 +17,7 @@ import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from '../development/society/world63-vehicle-parking.mjs';
+import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 test('real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
@@ -68,13 +69,27 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  const peer=await fresh(b,{x:q.x+120,y:q.y},false);assert.equal(JSON.stringify(peer).includes('registeredMotion'),false);
  await fresh(a,q);
  const parked=await action(a,as,car,'park');assert.equal(parked.me.caravan.vehicleParking.status,'parked');
+
+ // The source egress comes from the committed original foot head + park
+ // receipt, not from the vehicle centre, local display or a proposed bay.
+ const readEgress=async (override={})=>readRegisteredParkExit(env.XILE_DB,{user:a.id,scope:as,cid:ctx.actorCid,
+  generation:ctx.actorGeneration,epochId:ctx.epochId,epochAt:ctx.epochAt,
+  revision:env.db.prepare("SELECT revision FROM society_entities WHERE kind='people' AND entity_id=?").get(a.id).revision,
+  ...override});
+ const exit=await readEgress();assert.ok(exit,'original server must have committed a new zero-fee park');
+ assert.deepEqual(exit.position,parked.me.caravan.vehicleParking.footHead.position);
+ assert.notDeepEqual(exit.position,[q.x,q.y]);
+ assert.equal(exit.authorizesMapHandoff,false);
+ assert.equal(await readEgress({user:b.id}),null);
+ assert.equal(await readEgress({generation:ctx.actorGeneration+1}),null);
+ assert.equal(await readEgress({scope:bs}),null);
  const foot=parked.me.caravan.vehicleParking.footHead;assert.ok(foot&&foot.seq===0);assert.equal(foot.title,undefined);
  assert.deepEqual(parked.me.caravan.vehicleParking.pose,q);assert.equal((await own(a)).caravan.vehicleInstanceId,originalTitle.vehicleInstanceId);
  assert.equal(parked.account.deposit,ar.account.deposit);
  await fresh(a,{x:foot.position[0]+100,y:foot.position[1]},false);await action(a,as,car,'preparePickup',409);
  await fresh(a,{x:foot.position[0],y:foot.position[1]},false);
  await action(a,as,car,'footStep',409,{expectedSeq:0,direction:'east',x:0});
- const held=await action(a,as,car,'footStep',200,{expectedSeq:0,direction:'hold'});assert.equal(held.me.caravan.vehicleParking.footHead.seq,1);
+ const held=await action(a,as,car,'footStep',200,{expectedSeq:0,direction:'hold'});assert.equal(await readEgress(),null,'an old park must not be handed off after a later foot step');assert.equal(held.me.caravan.vehicleParking.footHead.seq,1);
  await action(a,as,car,'footStep',409,{expectedSeq:0,direction:'east'});
  await fresh(a,{x:foot.position[0],y:foot.position[1]},false);const prep2=await action(a,as,car,'preparePickup');
  await fresh(a,q);const sameCar=await action(a,as,car,'depart',200,{pickupId:prep2.me.caravan.vehicleParking.pickup.id});
