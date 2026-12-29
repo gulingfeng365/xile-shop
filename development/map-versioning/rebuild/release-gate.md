@@ -1,0 +1,67 @@
+# 全国地图的 #32 发布交接
+
+本目录只交付离线制品、核验程序和原持有人可调用的接口。没有接入官网、修改生产绑定或读写玩家数据。**本地核验通过不能启用官网。**
+
+## 已核实的入口与边界
+
+- 候选地图的来源提交是 `dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533`。本地该提交归档的是 R895 独立候选。集成说明中的 R896、历史版本号、旧的模块数和绑定数均不能证明当前官网头。实际版本、完整制品和回退点由 `xile-world63-official` 的 #32 发布持有人读取。
+- 原 `/open-world` 仍由 `world63OwnerEntry` 和 `world63AuthEntry` 鉴权。原 `/world63-assets/` 解析器从路径去掉前缀后读 gzip 资源。新资源只新增 `/national/<revision>/` 下的键。旧键、原页面、签名资源和未改模块保留。签名集合中涉及 junction、residential-units、streets、traffic 的新版源码也只走新版路径。
+- 地图分片继续使用精确候选字节。审批记录在原发布方，不能把 manifest 的 candidate 改成 approved。游戏接收服务端绑定的 `mode="approved"` 和 `reviewedManifestDigest`。它必须等于同一 pin 的 manifestDigest。绑定值公开可读，权限仍由服务端逐次核对。
+- `preview.mjs`、内存版 `scene-host.mjs`、测试身份及试算时钟均不进入 Worker。现有 `xl-map-02-a-activation-handoff.mjs` 的候选评审结论仍只用于候选。原持有人必须另有经验证的正式资格、披露范围、身份、位置、交通和存档能力。
+
+## 生成并复核同一制品
+
+在仓库根目录用 Node 24、Python 3，在环境中指定 `SOURCE` 全国原包、`PIN` 已独立核准的 pin 文件、`OUT` 尚不存在的目录，以及同一版本完整 `verify-bundle.mjs --pin` 和 `compatibility-audit.mjs` 输出的 `GEOMETRY`、`COMPAT`。交接摘要 `DIGEST` 由持有人从准备输出中独立固定，后续验证不能改用待验目录自报的值。
+
+```sh
+export CITY_NATIONAL=1
+BASE=development/map-versioning/rebuild
+node "$BASE/worker-bundle.mjs" prepare "$SOURCE" "$PIN" "$OUT"
+node "$BASE/worker-bundle.mjs" verify "$OUT" "$PIN" "$DIGEST"
+node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT"
+```
+
+第三条只读命令不接收发布者或可执行插件。无官网持有人时应返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。更早失败表示包、独立 pin 或全量报告仍有缺项。该命令没有跳过核验的选项。
+
+- `map/` 包含原始 pin、manifest、目录和 296 区。只有 manifest、目录与区片这 298 个对象可以按 `/world63-map/<revision>/` 下的白名单读取。生产资产持有人须独立准备同源对象存放和可回退路径，不能把整套地图塞进 Worker 的内联资源。新增绑定或扩权须另行审查。此交接只接受原绑定摘要与数量均未变化的情形。
+- `owner-assets.json` 从原 `tools/build-city2d-worker.py --world63-owner-rollout --world63-motion-pilot-assets` 生成。构建器及版本号沿用项目值。只在新版副本中重定向绝对资源引用，相对导入保持原样。工具在独立线程用 Node 模块链接器验证静态导入和导出，不执行模块，并核对动态引用、样式、Three.js 与乡村索引中的逐件摘要。
+- `handoff.json` 最后生成。其原始字节 SHA-256 是 bundleDigest，锁定目录、分片、启动链接、原始资源及 gzip 摘要。仅把审核通过的交接目录和独立摘要交给发布持有人。源代码、构建器或地图修改后重新 prepare 和审核，禁止覆盖旧目录或复用旧授权。已分配的版本化资源目录不能再追加另一批同名资源。
+- `verifyWorkerBundle({root:OUT,expected,bundleDigest})` 返回复核后的交接描述。把 `expected` 设为从独立 pin 文件解析的对象。地图 pin 与 bundleDigest 要一起锁定，地图未变也可能出现脚本变化。
+
+## 原发布方的合成与 HTTP 接口
+
+1. 在原发布方的私有进程中，对完整代码模块调用 `tools/world63-artifact-preservation.mjs` 的 `inspectWorld63Artifact(entries)`。保留独立父制品 manifestSha256。模块参数需为名称、精确字节的成对数组或 Map。只传代码，禁止传账号、生产设置值、Cookie 或签名密钥。
+2. `worker-bundle-artifact.mjs` 的 `appendVersionedAssets({root:OUT,bundle,bundleDigest,entries,expectedParentDigest})` 在副本中追加新键。其返回的 `entries` 和 `proposedDelta` 仅供合成和审查。此步不安装主入口、不更改旧 Worker。新入口与服务端可执行代码须由原持有人接入并重新做最终差异审查，不能把自动生成的差异直接当作批准。
+3. 原持有人在最终 Worker 使用 `worker-bundle-map.mjs` 的 `createReviewedMapAssets({bundle,bundleDigest,origin,readActive,authorize,readAsset,scene})`。它不访问远端。传入固定 HTTPS 官网 origin、原 `authorizeWorld63(request,env)`、只读 `readAsset(已核准路径,env)` 和原持有人的正式 `scene(request,env,context)`。readAsset 返回原始 ArrayBuffer 或 Uint8Array。scene 收到 user、action、pin、bundleDigest 和 releaseDigest，必须用正式角色、代际、权限、时钟、序列和实际路径校验后再提交。仅账号已登录不能证明可进屋、乘车或使用车位。
+4. `readActive(env)` 必须由发布持有人核验当前生效记录，返回 `{status:'verified-active',pin,bundleDigest,releaseDigest}`。releaseDigest 是核实过的当前激活记录摘要。已确认未启用返回 null，取证失败抛错。调用 `map(request,env)` 若返回 null 则沿原 Worker 流程。把原授权入口的响应交给 `page(request,response,env)`，它只为成功的正式页面切换三个启动链接、注入绑定，并只给原 CSP 追加本版同源地图路径。原登录重定向和个性化标记保留。原页面或 CSP 结构不符将阻断。地图路径和四项 scene 请求不能通过 URL 另选制品。
+5. 复核最终所有模块及原始、压缩资源，测实际 Worker 体积、既有路由、浏览器、回退与授权。原 #1250 和 `reviewShadowMapArtifact` 校验原签名 66 项。缺少任何原件、任一旧资源改写、部分区披露、与审核范围不符的模块变动或新绑定都不能在这条路径发布。
+
+## 一次切换与回退
+
+`createReleaseGate({root:OUT,expected,bundleDigest,geometry,compatibility,owner})` 接收两个原始报告 Buffer 和发布持有人的可信进程内接口。禁止接收普通用户请求作为 owner、审批或权利结果。工具没有默认线上实现。下列回调投影现有 #32 资料，不能以本地填表、布尔开关或测试报告代替原始凭证。
+
+| 原持有人回调 | 必须核验的输入和结果 |
+|---|---|
+| `readOfficial(scope)` | 实查脚本名、唯一 100% 生效版本和 worker。worker 提供 version、modules、modulesDigest、bindings、bindingsDigest、routesDigest、assetTreeDigest、signedAssets、signedAssetsDigest、signedAssetsVerified、bundleDigest、pin。旧无绑定地图最后两项均为 null。modulesDigest 取实际制品 manifestSha256，assetTreeDigest 取本项目 `artifact.hash(manifest.assets)`，生产绑定只传原发布系统核对后的全量数量和摘要。 |
+| `readTargets(scope)` | 从原发布方取 rollback、candidate 两套 worker 和可恢复点。核准原版本可回退、候选已独立暂存、同源路由、正式 scene、未改代码和权属恢复。返回 rollbackRestorable、candidateStaged、sameOriginRoutesVerified、sceneOwnerVerified、untouchedCodeVerified、authoritativeSaveRecoveryVerified、sceneOwnerDigest、recoveryDigest。启用前从暂存服务逐件读回 298 个对象，stagedAssets 提供每件的完整同源 path、实际 bytes 和 digest，禁止照抄清单期望值。codeOnly 含 parentEntries、candidateEntries、reviewedDelta、expectedParentMainSha、signedAssetPins，来自原独立审核和实际代码。 |
+| `readRights(scope)` | 以同一 epochId、epochAt、worldVersion、worldMs、geometryDigest 对账全部 296 区，绑定 direction、pin、sourceRevision 和 districtIds。原持有人验证 complete、allPrivateSavesVerified、proceduralReferencesVerified，missingBuildings、unresolved、conflicts 必须全为零。sourceInventoryDigest 和 recoveryInventoryDigest 必须可回查。counts 对 poses、addresses、families、titles、leases、parking 分别给出 inventoryDigest 和相等的 source、verified、mapped、recoverable 数量。仅返回摘要和计数。 |
+| `verifyReview(evidence)` | 使用原审查、授权与 #32 排他发布槽核验此方向和精确 `artifact.hash(evidence)`。只接受 formal-acceptance-verified、queue 32、相符的 direction、scopePinDigest、全部 districtIds、原 map-owner、B、C、D、E、F、rights-holder、H、publisher 的 authorities、有效的 slotDigest 和 receiptDigest。exclusiveSlot、specialReviewVerified、browserAcceptanceVerified、publicationScopeVerified 由各原始记录证明。 |
+| `compareAndSwap({evidence,proof,expected,destination,operationId})` | 仅由现有发布持有人执行。提交点须原子核对当前版本、完整制品、排他槽、权利版本、可恢复点与本方向授权，使用 operationId 持久去重。只切换已批准版本和同一地图，禁止顺带写数据、账户、时钟、生产绑定或票务。返回已核实的 confirmed、operationId、version 后，再由 readOfficial 实查。 |
+
+先执行 `inspect()` 取得只读结果。只有原持有人持有相应授权且审核无误时才调用 `activate()`。两次观察之间的记录变化直接阻断。网络回执丢失、未确认或事后官网头不符均为 `outcome-unconfirmed`，不得自动重发或盲目回退。发布方先按原 operationId 和官网实际版本核清结果。
+
+回退使用 `inspectRollback()` 和 `rollback()`，需核对当前持有的权利恢复能力和独立回退授权。相同进程可用已确认的原精确回退点。重启后需重验同一制品并由 `readConfirmedActivation` 读取已确认的原发布回执，含 `status='verified-confirmed-activation'`、service、bundleDigest、原 operationId 和 pairDigest。pairDigest 由 `artifact.hash({before,after,reviewedDeltaDigest,sceneOwnerDigest,recoveryDigest})` 计算。恢复旧 Worker 后再次实查，存档数据修复须另行获准，禁止恢复整库代替回退。
+
+原 `reviewAddressCoverage` 和 `reviewHolderMigration` 只核对实际提供的源记录。未入目录的程序化住房先由原权利方按验证过的楼栋号补建独立候选，重新跑完整核验和权属对账。两工具的 allPrivateSavesVerified 为 false，不能转换成全国权利确认。官网版本和受影响的实际操作仍须在授权发布之后单独验收。
+
+## 离线回归
+
+```sh
+export WORKER_BUNDLE="$OUT" WORKER_PIN="$PIN" WORKER_DIGEST="$DIGEST"
+export WORKER_GEOMETRY="$GEOMETRY" WORKER_COMPAT="$COMPAT"
+CITY_NATIONAL=1 node --test --test-concurrency=1 \
+  development/map-versioning/rebuild/worker-bundle.test.mjs \
+  development/map-versioning/rebuild/release-gate.test.mjs
+```
+
+测试用 isolated-memory 和隔离数据。历史 signed66 文件只用于取得原路径集合，测试模块及其摘要全部本地生成，不制作或验证真实生产签名。未指定上述输入时只运行合成测试，不能据此认定已验证全国制品。
