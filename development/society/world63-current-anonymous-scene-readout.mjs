@@ -88,11 +88,15 @@ export async function attachCurrentActivitySceneReadout(env,uid,scene,{modelRead
  if(authority!==currentActivitySceneReadAuthority||!scene||scene.ok!==true||scene.available!==true||scene.source!=='formal-npc-visual-viewport-v1'||scene.sceneLayer==='committed'||scene.formalPresence!==false||scene.writes!==0||!S(scene.viewerScope)||!S(scene.viewerCid)||!N(scene.viewerGeneration,1)||!Array.isArray(scene.modelPlans)||scene.modelPlans.length>24||!scene.modelPlans.every(p=>p?.source==='admitted-npc-model-scene-v1'&&p.formalPresence===false&&S(p.registeredCid)&&N(p.registeredGeneration,1)&&N(p.ordinal,1))||!scene.viewport||!validScope({...scene.scope,district:scene.viewport.district}))return scene;
  const q={...scene.scope,district:scene.viewport.district};
  try{
-  let timer;const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),N(timeoutMs,1)?Math.min(timeoutMs,2000):1000)});const result=await Promise.race([Promise.all([
-   includeModel!==true?null:modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured'),
-   readRegisteredOnlineIdentityAggregate(env,q,authority,now()),
-   typeof readPositions==='function'?readPositions(env,uid,scene,authority):null
-  ]),timeout]);clearTimeout(timer);if(!result)return scene;const [model,online,positions]=result;
+  const ms=N(timeoutMs,1)?Math.min(timeoutMs,2000):1000;
+  const bound=async task=>{let timer;try{return await Promise.race([Promise.resolve().then(task).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms)})])}finally{clearTimeout(timer)}};
+  let [model,online,positions]=await Promise.all([
+   includeModel!==true?null:bound(()=>modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured')),
+   bound(()=>readRegisteredOnlineIdentityAggregate(env,q,authority,now())),
+   typeof readPositions==='function'?bound(()=>readPositions(env,uid,scene,authority)):null
+  ]);
+  if(!model&&!online&&!positions)return scene;
+  if(includeModel===true&&!model)model=no('current-activity-read-timed-out');
   return {...scene,currentActivityReadout:{source:'current-activity-scene-readout-v1',district:q.district,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,modelRequested:includeModel===true,model,modelPlanCount:new Set(scene.modelPlans.map(p=>p.registeredCid)).size,registeredOnline:online,verifiedNearbyPositions:positions,actualRendering:null,actualAttendance:null,formalWrites:0}};
  }catch{return scene}
 }
