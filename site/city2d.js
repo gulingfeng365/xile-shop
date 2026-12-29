@@ -8099,7 +8099,57 @@ function canEnterSilver(bus,queue=busWait){
   arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
+// The reviewed map has a real link journey owner. A legacy bus/tram tap
+// is only an intent: never create silverRide or streetTramRide in parallel.
+// Existing local trips already in flight keep their old recovery path.
+let reviewedSurfaceOpening=null;
+function startReviewedSurfaceTransport(intent){
+ if(!rebuilt)return false;
+ if(document.hidden)return false;
+ if(reviewedSurfaceOpening)return true;
+ if(silverRide||streetTramRide||car||cab||cycleRide||coastRide||trainRide||passage||bridgeRide||roadTrip||indoor()||
+    rebuilt.session.scene()!=='street'||rebuilt.session.locked()||rebuilt.active()){
+  tell('请先结束或核对当前正式行程，再选择公共交通。');return true
+ }
+ const scope=society?.visualReturnScope();
+ if(!scope||scope!==rebuilt.session.scope||society.sessionRejected()){tell('当前角色行程尚未核对，请稍后再试。');return true}
+ const trip=autoTrip,leg=trip?.leg;
+ const continueTrip=!!(trip&&!trip.manual&&intent.mode==='bus'&&leg?.line?.route===intent.service&&
+   leg.from===intent.from&&leg.to===intent.to&&trip.scope===scope);
+ const ticket={...intent};reviewedSurfaceOpening=ticket;
+ // Callers such as updateAutoTrip still finish their synchronous wait
+ // state update. Disconnect only the old route's local automation after it.
+ Promise.resolve().then(async()=>{
+  try{
+   if(reviewedSurfaceOpening!==ticket||scope!==society?.visualReturnScope()||document.hidden||
+      silverRide||streetTramRide||car||cab||cycleRide||coastRide||trainRide||passage||bridgeRide||roadTrip||indoor())return;
+   if(autoTrip===trip){autoTrip=null;delete canvas.dataset.autoTrip;}
+   busWait=null;busHud.hidden=true;busLastWalk.hidden=true;
+   closeNavDialogs();stop();clearInput();transitGuide?.cancel();closePerspective();
+   const opened=await rebuilt.publicTransport(ticket,arrival=>{
+    if(!continueTrip||autoTrip||scope!==society?.visualReturnScope()||rebuilt.session.scope!==scope||
+       arrival.mode!=='bus'||arrival.service!==intent.service||arrival.from!==leg.from||arrival.to!==leg.to||
+       !Array.isArray(arrival.point)||Math.hypot(x-arrival.point[0],y-arrival.point[1])>.01||
+       trip.legs?.[trip.index]?.to!==arrival.to||trip.legs[trip.index].from!==arrival.from||trip.legs[trip.index].line?.route!==arrival.service)return;
+    // Only the formal owner acknowledged this exact destination. Continue
+    // the original remaining route from its real, committed new foot.
+    autoTrip={...trip,index:trip.index+1,state:'resume-connector',
+      actualAlight:{name:arrival.to,x:arrival.point[0],y:arrival.point[1]}};
+   });
+   if(!opened)tell('原站点或正式班次暂未核对，人物留在当前已确认位置。请重新选择线路。');
+  }catch{tell('正式公交或电车暂未同步，人物留在当前已确认位置。')}
+  finally{if(reviewedSurfaceOpening===ticket)reviewedSurfaceOpening=null}
+ });
+ return true;
+}
 function enterSilverBus(){
+ if(rebuilt){
+  if(!busWait||silverRide)return false;
+  const automatic=!!(autoTrip&&!autoTrip.manual);
+  return startReviewedSurfaceTransport({mode:'bus',service:busWait.route,from:busWait.from,
+    to:automatic?busWait.to:busWait.line?.throughTo??busWait.to,
+    ...(!automatic&&busWait.line?.throughTo&&busWait.line.throughTo!==busWait.to?{via:busWait.to}:{})});
+ }
  const phase=society?.trafficTime(),bus=silverTraffic(busWait?.route,phase);
  const scope=society?.visualReturnScope();
  if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;
@@ -8422,6 +8472,12 @@ const silverService={
    }
   }
   if(!line||silverRide||!arrivedAtTransitPlatform(routeStop(leg.from),'公交'))return false;
+  if(rebuilt){
+   const automatic=!!(autoTrip&&!autoTrip.manual);
+   return startReviewedSurfaceTransport({mode:'bus',service:line.route,from:leg.from,
+     to:automatic?leg.to:line.throughTo??leg.to,
+     ...(!automatic&&line.throughTo&&line.throughTo!==leg.to?{via:leg.to}:{})});
+  }
   busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg};busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
@@ -11886,6 +11942,7 @@ function installStreetActions(){
   }
   const bus=nearbyBoardableBus();
   if(bus&&typeof enterSilverBus==='function'){
+   if(rebuilt){startReviewedSurfaceTransport({mode:'bus',service:bus.route,from:bus.atStop,to:bus.nextStop});return}
    // Preserve the planned leg identity when a manual tap and an
    // automatic boarding attempt meet at the edge of a door window.
    busWait??={route:bus.route,from:bus.atStop,to:bus.nextStop,line:numberedService({line:{...bus.line,route:bus.route,label:bus.name,name:bus.name}}).line};
@@ -11895,6 +11952,12 @@ function installStreetActions(){
   }
   const tram=nearbyBoardableTram();
   if(tram){
+   if(rebuilt){
+    const tile=world.at(x,y),stop=tile?.avenue?.station,to=tile?.avenue?.stops[stop?.index+tram.dir]?.name;
+    if(stop&&to)startReviewedSurfaceTransport({mode:'tram',siteId:'tram-'+tile.key,from:stop.name,to});
+    else tell('当前正式电车站点尚未核对，请重新选择线路。');
+    return
+   }
    streetTramRide={clock:passengerClock(),dir:tram.dir,x:tram.x,y:tram.y,departure:tram.departure};
    canvas.dataset.passenger='有轨电车';
    tell('已上有轨电车，下一站将自动下车。');
