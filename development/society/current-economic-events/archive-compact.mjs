@@ -16,7 +16,7 @@ async function get(bucket,key,max){
 }
 function parse(x){return JSON.parse(dec.decode(x))}
 async function insertImmutable(bucket,key,bytes,sha){
- let put;try{put=await bucket.put(key,bytes,{onlyIf:{etagDoesNotMatch:'*'}})}catch{}
+ let put;try{put=await bucket.put(key,bytes,{onlyIf:{etagDoesNotMatch:'*'}})}catch(e){if(e?.name==='BudgetExceeded')throw e}
  if(put===null||put===undefined){const old=await get(bucket,key,bytes.length);check(old&&old.bytes.length===bytes.length&&await fingerprint(old.bytes)===sha,'immutable archive object conflict')}
  else check(put.size===bytes.length,'archive write result');
 }
@@ -79,7 +79,7 @@ export async function createCurrentCompactEconomicArchive({archive,manifest,enab
   if(phaseBinding)check(JSON.stringify(await phaseBinding.confirm({ticket:phaseTicket,receipt:r,checkpoint:cp}))===JSON.stringify(phaseProof),'sealed phase scope changed before CAS');
   const head={kind:'current-model-economic-compact-head-v1',modelOnly:true,formalWrites:0,manifestHash,openingSha:row.sha,district:d,sequence:r.sequence,through,stateDigest:r.digest,compactManifestSha:packed.manifest.manifestSha,parent:r.parent,...(phaseBinding?{phaseEnvelopeSha:frameSha,phaseProof}:{}),...(foodPrepared?{foodDigest:foodPrepared.foodRecord.foodDigest,foodBlobSha:foodPrepared.foodRecord.sha,foodAccountStageDigest:foodPrepared.foodRecord.accountStageDigest,modelFoodClearing:r.modelFoodClearing}:{})};
   const cond=before.head?{etagMatches:before.etag}:{etagDoesNotMatch:'*'};
-  let result;try{result=await archive.put(lane+'head.json',json(head),{onlyIf:cond})}catch{}
+  let result;try{result=await archive.put(lane+'head.json',json(head),{onlyIf:cond})}catch(e){if(e?.name==='BudgetExceeded')throw e}
   if(!result){const after=await readHead(d);if(after.head?.sequence===r.sequence&&after.head.stateDigest===r.digest&&after.head.compactManifestSha===packed.manifest.manifestSha&&(!phaseBinding||after.head.phaseEnvelopeSha===frameSha))return {...r,replayed:true};return {ok:false,code:'head-conflict',sequence:after.head?.sequence??0,through:after.head?.through??opening,modelOnly:true,formalWrites:0}}
   let foodFinalizeVerified=null;
   if(foodPrepared){try{const observed=await readHead(d);check(observed.head&&observed.head.phaseEnvelopeSha===head.phaseEnvelopeSha&&observed.head.stateDigest===head.stateDigest,'combined head readback');const done=await foodPrepared.complete(observed.head);foodFinalizeVerified=done?.foodDigest===head.foodDigest}catch{foodFinalizeVerified=false}}
