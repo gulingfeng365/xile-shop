@@ -19,7 +19,7 @@ function owner({funded=true,fail=false}={}){
      const draft={binds:new Map(state.binds),replays:new Map(state.replays)};
      const result=await fn({
        replay:k=>draft.replays.get(k),elapsed:()=>400,
-       managedFirm:(s,f)=>s.principal==='test-only'&&f==='synthetic-cafe'?{id:f,city:3,sealed:false}:null,
+       managedFirm:(s,f)=>[[me.principal,me.role,req.firmId],['another-tenant','another-role','other-shop']].some(([p,r,k])=>s.principal===p&&s.role===r&&f===k)?{id:f,city:3,sealed:false}:null,
        listing:k=>k===listing.id?{...listing}:null,space:()=>space,
        accept:({key,fingerprint,listing:l,firm})=>{
          if(!funded)return {ok:false,reason:'original-owner-declined'};
@@ -51,7 +51,7 @@ test('conflicting offers withdrawn; separate units may share a door',()=>{
  assert.throws(()=>page(Array(129).fill(listing)),RangeError);
 });
 test('stale revision, wrong firm, wrong role and unsupported owner never grant a lease',async()=>{
- const o=owner();for(const args of [[null,me,req],[o,{},req],[o,me,{...req,revision:'r0'}],
+ const o=owner();for(const args of [[null,me,req],[o,{},req],[o,{...me,role:'other-role'},req],[o,me,{...req,revision:'r0'}],
    [o,me,{...req,firmId:'other'}],[o,me,{...req,unitId:'elsewhere'}]]){
     assert.equal((await takeListing(...args)).ok,false);
  }assert.equal(o.state().binds.size,0);
@@ -59,7 +59,7 @@ test('stale revision, wrong firm, wrong role and unsupported owner never grant a
 test('atomic contention, same-intent replay, changed-intent denial and one company binding',async()=>{
  const o=owner();
  const [first,second,third]=await Promise.all([takeListing(o,me,req),
-  takeListing(o,me,{...req,requestId:'command-2'}),takeListing(o,me,req)]);
+  takeListing(o,{principal:'another-tenant',role:'another-role'},{...req,firmId:'other-shop',requestId:'command-2'}),takeListing(o,me,req)]);
  assert.equal(first.ok,true);assert.deepEqual(first,third);assert.equal(second.reason,'occupied');
  assert.equal((await takeListing(o,me,{...req,firmId:'another'})).reason,'request-id-reused');
  assert.equal(o.state().binds.size,1);assert.equal(o.state().replays.size,1);
