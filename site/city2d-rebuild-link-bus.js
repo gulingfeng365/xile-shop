@@ -27,6 +27,15 @@ export function validBusClock(group){
     ids.some(v=>typeof v!=='string'||!v||v.length>160)||new Set(ids).size!==ids.length||
     group.period/ids.length<=busDwellMs+100||ids.length>1&&!tag))return false;
   if((group.fleet??'v-city')!=='v-city'&&!tag)return false;
+  if(group.shortTurn!==undefined){
+    const u=group.shortTurn;
+    if(!u||!tag||ids!==undefined||(group.fleet??'v-city')!=='v-city'||
+      ![u.first,u.end,u.total].every(Number.isSafeInteger)||u.first<0||u.end>u.total||
+      u.end<=u.first||u.end-u.first>=u.total||!(u.formerMs>busDwellMs)||!Number.isFinite(u.formerMs)||
+      typeof u.origin!=='string'||!u.origin||typeof u.terminal!=='string'||!u.terminal||u.origin===u.terminal)return false;
+    if(group.calls&&(group.calls.length!==2*(u.end-u.first)||group.stations?.length!==1+u.end-u.first||
+      group.stations[0]?.name!==u.origin||group.stations.at(-1)?.name!==u.terminal))return false;
+  }
   return r===undefined||!!r&&/^r[0-9a-f]{16}$/.test(r.tag)&&
     Number.isFinite(r.formerMs)&&r.formerMs>0&&Number.isFinite(r.periodMs)&&
     r.periodMs===group.period&&r.periodMs>r.formerMs;
@@ -35,7 +44,7 @@ export function validBusClock(group){
 export function busStationService(group,index){
   const station=group.stations[index],source=busSource(station.siteId);
   const first=group.calls.find(c=>c.from===index);
-  return {source,service:first.service,routeName:first.name,originalTrial:source==='silver'&&group.key==='silver-bus:01',
+  return {source,service:first.service,routeName:first.name+(group.shortTurn?' · 区间':''),originalTrial:source==='silver'&&group.key==='silver-bus:01',
     fleet:group.fleet??'v-city',headwayMs:Math.ceil(group.period/(group.vehicles?.length??1))};
 }
 export const turnDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -82,6 +91,7 @@ function routes(group,siteId){
         source,fleet:fleet.id,capacity:fleet.capacity,
         headwayMs:Math.ceil(group.period/(group.vehicles?.length??1)),
         ...(group.dispatchTag?{dispatchTag:group.dispatchTag}:{}),
+        ...(group.shortTurn?{shortTurn:group.shortTurn}:{}),
         from:stations[from].name,to:stations[c.to].name,service:start.service,
         km:length/pixelsPerKm,travelMs:elapsed-busDwellMs,stops:sections.length,
         offset:start.offset,origin:from,destination:c.to,sections:sections.slice(),

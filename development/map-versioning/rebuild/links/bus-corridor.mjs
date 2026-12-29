@@ -242,7 +242,9 @@ function adjustRoute(source,old,env,{grid,grounds,work,original,limit,measureRet
   }
   return fallback??{reason:'no-clear-route',blocked};
 }
-export async function rerouteRegionalGroup(spec,options,{measureRetime=false,limit=6,trace,extended=false}={}){
+// Only after the full original dispatcher admits the complete duty may
+// individual sections be measured or proposed for a shorter turnback.
+export async function inspectCorridor(spec,options,{measureRetime=false,limit=6,trace,extended=false}={}){
   const {original,groundAt}=options;
   const initial=dispatchRegionalGroup(spec,original);
   if(initial.unavailable)return initial;
@@ -251,12 +253,24 @@ export async function rerouteRegionalGroup(spec,options,{measureRetime=false,lim
   const {routes,work}=initial;
   const context={original,grounds,work,grid:grid(spec,grounds,original),limit,measureRetime,trace};
   const further=extended?{...context,grid:grid(spec,grounds,original,true),limit:Math.max(12,limit),extended:true}:null;
-  const replayed=new Map(),changes=[];
   const sources=spec.runs??[spec];
+  function section(i){
+    const r=routes[i];
+    check(sources[i]?.key===r?.key,'unmatched source');
+    const a=adjustRoute(sources[i],r,boundsFor(spec),context);
+    return further&&!a.route&&a.reason!=='retime'?adjustRoute(sources[i],r,boundsFor(spec),further):a;
+  }
+  return {initial,section};
+}
+export async function rerouteRegionalGroup(spec,options,settings={}){
+  const {original}=options,{measureRetime=false}=settings;
+  const inspected=await inspectCorridor(spec,options,settings);
+  if(inspected.unavailable)return inspected;
+  const {initial,section}=inspected;
+  const replayed=new Map(),changes=[];
   let changedClock=false;
-  for(const [i,r] of routes.entries()){
-    let result=adjustRoute(sources[i],r,boundsFor(spec),context);
-    if(further&&!result.route&&result.reason!=='retime')result=adjustRoute(sources[i],r,boundsFor(spec),further);
+  for(const [i,r] of initial.routes.entries()){
+    const result=section(i);
     if(!result.route)return {unavailable:'clearance',detail:[r.key,result.reason,result.blocked?.find(Boolean)]};
     if(result.reason==='retime')changedClock=true;
     changes.push(...result.changes??[]);

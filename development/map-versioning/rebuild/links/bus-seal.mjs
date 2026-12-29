@@ -97,6 +97,16 @@ export function sealBusRows({pin,rows,source,read,write}){
         /^[0-9a-f]{64}$/.test(q.adjustment.basis),'adjustment '+key);
       stats.rescheduled=(stats.rescheduled??0)+1;
     }else check(q.adjustment===undefined,'missing revised clock '+key);
+    if(g.shortTurn){
+      const {dispatchTag,...base}=g,{shortTurn:span}=g;
+      const certificate=q.shortTurn;
+      check(certificate&&/^[0-9a-f]{64}$/.test(certificate.basis)&&
+        certificate.dispatchTag===dispatchTag&&dispatchTag==='d'+sha(raw(base)).slice(0,16)&&
+        ['origin','terminal','first','end','total','formerMs'].every(k=>certificate[k]===span[k])&&
+        span.end-span.first===services.length,'short turn '+key);
+      stats.shortTurns=(stats.shortTurns??0)+1;
+      stats.suspendedSections=(stats.suspendedSections??0)+span.total-services.length;
+    }else check(!q.shortTurn&&!g.dispatchTag,'missing short turn '+key);
     stats.journeys+=validate(g,services);
     const city=places.get(g.city)??{city:g.city,stops:[]};
     for(const [i,s] of q.stations.entries()){
@@ -105,7 +115,8 @@ export function sealBusRows({pin,rows,source,read,write}){
     }
     places.set(g.city,city);
     routes.push({...checkRef,raw:q.raw,group:key,city:g.city,calls:g.calls.length,stops:g.stations.length,
-      ...(g.retiming?{timetableTag:g.retiming.tag}:{})});
+      ...(g.retiming?{timetableTag:g.retiming.tag}:{}),
+      ...(g.shortTurn?{shortTurn:true,timetableTag:g.dispatchTag}:{})});
     stats.groups++;stats.services+=services.length;stats.calls+=g.calls.length;stats.stops+=g.stations.length;
   }
   check(routes.length>0,'empty directory');

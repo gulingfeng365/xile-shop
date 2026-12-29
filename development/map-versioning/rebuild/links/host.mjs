@@ -191,6 +191,7 @@ async function consultation(body,catalog,options){
     toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
     exitM:destination.access.distanceM,exitMs:destination.access.durationMs,
     canStart:here,run,fare,...(disrupted?{disrupted,travelMs:l.travelMs}:{}),...(l.retiming?{retiming:l.retiming}:{}),
+    ...(l.shortTurn?{shortTurn:l.shortTurn}:{}),
     ...(l.mode==='bus'?{source:l.source,fleet:l.fleet,capacity:l.capacity,headwayMs:l.headwayMs}:{})};
   return {plan,actions:[action('wait',disrupted?'到站台等候恢复':'进站候车',!here||options.clock.paused,{siteId,service,to})]};
 }

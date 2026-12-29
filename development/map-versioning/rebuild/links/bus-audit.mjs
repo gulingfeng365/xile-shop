@@ -72,8 +72,16 @@ async function exercise(o,spec,ref,index,directory,groundAt){
   const g=await directory.group(index.id);
   assert.equal(g.key,spec.key);assert.equal(g.city,ref.city);
   assert.equal(g.vehicleId,g.key===silverRightBus.key?g.key:g.key+':vehicle');
+  let expected=spec;
+  if(g.shortTurn){
+    const {dispatchTag,...base}=g;
+    assert.equal(dispatchTag,'d'+hash(JSON.stringify(base)).slice(0,16));
+    const {first,end,total}=g.shortTurn;
+    assert.equal(spec.runs.length,total);
+    expected={...spec,runs:spec.runs.slice(first,end)};
+  }
   assert.deepEqual(g.calls.map(c=>JSON.stringify([c.service,g.stations[c.from].name,
-    g.stations[c.to].name])).sort(),originalCalls(spec));
+    g.stations[c.to].name])).sort(),originalCalls(expected));
   if(g.retiming){
     const {retiming,...base}=g;
     assert.equal(retiming.tag,'r'+hash(JSON.stringify(base)).slice(0,16));
@@ -83,7 +91,8 @@ async function exercise(o,spec,ref,index,directory,groundAt){
   assert.ok(grounds?.length);
   for(const hit of blockedCalls(g,grounds))assert.equal(hit,null,'new physical conflict '+JSON.stringify(hit));
   const counts={groups:1,stops:g.stations.length,calls:g.calls.length,services:g.calls.length/2,
-    journeys:0,through:0,sections:0,replayed:0,rescheduled:g.retiming?1:0,trials:0};
+    journeys:0,through:0,sections:0,replayed:0,rescheduled:g.retiming?1:0,trials:0,
+    shortTurns:g.shortTurn?1:0,suspendedSections:g.shortTurn?g.shortTurn.total-g.calls.length/2:0};
   const calls=new Set();
   for(const [i,s] of g.stations.entries()){
     assert.ok(await verifyBusStop(o.original,s,groundAt),'invalid curb '+s.siteId);
@@ -135,7 +144,7 @@ export async function auditBusTable(read,busTablePin,{fixture,specs,start=0,end=
     progress?.({i,groups:counts.groups,replayed:counts.replayed,failed:errors.length});
   }
   if(start===0&&end===routes.length&&!errors.length){
-    for(const k of ['groups','stops','calls','services','journeys','rescheduled'])assert.equal(counts[k],stats[k]??0,k);
+    for(const k of ['groups','stops','calls','services','journeys','rescheduled','shortTurns','suspendedSections'])assert.equal(counts[k],stats[k]??0,k);
     assert.equal(counts.replayed,counts.journeys);assert.equal(counts.trials,2);
   }
   return {pin,digest:busTablePin.digest,start,end,total:routes.length,counts,unavailable:stats.unavailable,errors};
