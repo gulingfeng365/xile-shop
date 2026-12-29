@@ -8,6 +8,7 @@ import {linkCall,linkVehicle,linkPose,stationEntry} from '../../../../site/city2
 import {busFleet,busSource,clockTag} from '../../../../site/city2d-rebuild-link-bus.js';
 import {linkCatalog} from './catalog.mjs';
 import {priorStep} from './legacy-step.mjs';
+import {dispatchOf} from './dispatch.mjs';
 
 const format='world63-physical-links-v1';
 const number=motionTime;
@@ -74,7 +75,7 @@ const noTram=()=>({payable:false,notice:labels['tram-suspended']});
 
 // This information is derived from a verified leg and one server clock,
 // never copied from the browser or from a price shown on the previous page.
-function requestOf(l,run){
+function requestOf(l,run,includeDispatch=true){
   const bus=l.mode==='bus',fleet=bus?busFleet(l.fleet):null;
   const source=bus?busSource(l.siteId):l.mode==='tram'?'tram':'rail';
   const originalTrial=source==='silver'&&l.service==='silver-bus:01'||l.mode==='rail'&&l.service==='K102';
@@ -86,6 +87,12 @@ function requestOf(l,run){
   check([operatorData.originCity,operatorData.destinationCity].every(i=>number(i)&&i<63)&&
     token(operatorData.vehicleId)&&number(run.departMs)&&number(run.arriveMs)&&run.arriveMs>run.departMs&&
     (!bus||fleet),'unavailable');
+  if(includeDispatch){
+    const d=dispatchOf(l,run);
+    check(/^[a-zA-Z0-9._:/-]{1,160}$/.test(d.dispatchId)&&token(d.dispatchService)&&
+      number(d.runMetres)&&d.runMetres>0&&number(d.capacity)&&d.capacity>0,'unavailable');
+    Object.assign(operatorData,d);
+  }
   return {mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId,operatorData};
 }
 function quote(tickets,l,run){
@@ -107,7 +114,8 @@ function quote(tickets,l,run){
 // An offer is a stale-price guard only. The wallet still quotes again and
 // independently authorizes the fare in the owner's compare-and-set.
 const offerFor=(state,l,run,fee)=>digest(['link-fare-v1',state.owner,state.pin.manifestDigest,state.seq,
-  requestOf(l,run),fee.amount,fee.currency,fee.free]);
+  // Keep the original v1 ticket payload and field order on the wire.
+  requestOf(l,run,false),fee.amount,fee.currency,fee.free]);
 function receiptFor(r,request){
   return !!r&&token(r.id)&&number(r.amount)&&['runId','mode','service','from','to'].every(k=>r[k]===request[k]);
 }

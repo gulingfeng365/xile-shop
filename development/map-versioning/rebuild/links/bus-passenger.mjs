@@ -17,6 +17,8 @@ export async function replayBusVisit(group,leg,run,options){
   const tickets={quote:()=>mockGrant,authorize:o=>{
     assert.deepEqual(o.operatorData,{source,originCity:group.city,destinationCity:group.city,
       originalTrial:trial,dispatchTag:clockTag(group)??null,fleet:group.fleet??'v-city',capacity:busFleet(group.fleet).capacity,
+      dispatchId:'bus/'+run.vehicleId+'/'+run.cycle+(clockTag(group)?'/'+clockTag(group):''),
+      dispatchService:group.key,runMetres:Math.round(group.calls.reduce((n,c)=>n+c.length,0)/24),
       departMs:run.departMs,arriveMs:run.arriveMs,vehicleId:run.vehicleId});
     assert.equal(o.runId,run.runId);
     assert.equal(o.service,leg.service);

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {linksFixture} from './fixture.mjs';
 import {linkGround} from './net.mjs';
@@ -27,7 +28,7 @@ const ticketChoice=reply=>{
 };
 const args=leg=>({siteId:leg.siteId,service:leg.service,to:leg.to});
 
-function client(leg,point=leg.origin.street){
+function client(leg,point=leg.origin.street,rider=scope){
   const ground={point,scene:'street',pin,seq:41,motionMs:initial-1,district:view.districtAt(...point)};
   const prices=[],auth=[];
   const price=leg.mode==='tram'||leg.mode==='bus'||leg.service==='K102'?0:5;
@@ -41,7 +42,7 @@ function client(leg,point=leg.origin.street){
   let state=null;
   async function call(t,id,fields={},over={}){
     const body=id?{id,seq:state?.seq??0,...fields}:null;
-    const result=await linkStep({...fixture,ground,scope,subject,tick:2,clock:clock(t),nowMs:t,record:state,
+    const result=await linkStep({...fixture,ground,scope:rider,subject,tick:2,clock:clock(t),nowMs:t,record:state,
       body,rights:{vehicle:false},tickets,journeyBusy:false,...over});
     if(result.ok&&result.changed)state=JSON.parse(JSON.stringify(result.state));
     return result;
@@ -87,7 +88,17 @@ test('live actor enters, boards exactly one verified door, rides and walks out i
     const operatorData={originCity,destinationCity,vehicleId:run.vehicleId,departMs:run.departMs,
       arriveMs:run.arriveMs,originalTrial,source:l.mode==='bus'?'silver':l.mode==='tram'?'tram':'rail',
       fleet:l.mode==='bus'?'v-city':null,dispatchTag:null,capacity:l.mode==='bus'?36:null};
-    assert.deepEqual(auth[0],{mode:l.mode,service:l.service,from:l.from,to:l.to,km:l.km,runId:run.runId,operatorData});
+    const ticket={mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId,operatorData};
+    const v1=['link-fare-v1',begin.state.owner,pin.manifestDigest,begin.state.seq,ticket,
+      boarded.reply.receipt.amount,'联邦币',!boarded.reply.receipt.amount];
+    assert.equal(ticketChoice(offered.reply).offer,createHash('sha256').update(JSON.stringify(v1)).digest('hex'));
+    Object.assign(operatorData,{
+      dispatchId:l.mode==='bus'?'bus/'+run.vehicleId+'/'+run.cycle:
+        l.mode==='tram'?run.runId.slice(0,run.runId.lastIndexOf('/')):run.runId,
+      dispatchService:l.mode==='bus'?silver.key:l.service,capacity:l.mode==='bus'?36:l.mode==='tram'?48:384,
+      runMetres:l.mode==='bus'?Math.round(silver.calls.reduce((n,c)=>n+c.length,0)/24):Math.round(l.km*1000)
+    });
+    assert.deepEqual(auth[0],ticket);
     assert.equal(boarded.reply.receipt.amount,l.mode==='tram'||originalTrial?0:5);
     assert.equal(boarded.reply.pose.stage,'board');
     assert.equal((await call(t,'board',{runId:run.runId,seq:1})).reason,'stale-visit');
@@ -286,4 +297,47 @@ test('a verified original departure can finish at the paid station but cannot be
   const arrive=middle.reply.pose.run.alightMs;
   assert.ok((await c.call(arrive,'alight',{seq:old.seq},{record:old})).ok);
   assert.equal(c.auth.length,0);
+});
+
+test('four passengers with three journey lengths and two boarding stops share one physical tram working',async()=>{
+  const stations=tramSites.slice(0,22);
+  async function route(a,b){
+    const from=stations[a],to=stations[b];
+    return tramLeg(original,tramOptions(from.siteId).find(o=>o.to===to.name),groundAt);
+  }
+  for(const direction of [1,-1]){
+    const board=direction===1?0:21;
+    const over=await route(board,board+6*direction);
+    const short=await route(board,board+direction);
+    const next=await route(board+direction,board+4*direction);
+    const riders=[over,over,short,next].map((leg,i)=>({leg,c:client(leg,leg.origin.street,String(i+3).repeat(64))}));
+    for(const {leg,c} of riders)await c.success(initial,'wait',args(leg));
+    const target=await riders[2].c.success(initial+120_000);
+    const first=target.reply.pose.run;
+    const origin=Math.max(initial+120_000,first.openMs);
+    const pickUp=first.alightMs;
+    const offered=new Set();
+    for(const {leg,c} of riders){
+      const at=leg===next?pickUp:origin;
+      const choice=ticketChoice((await c.success(at)).reply);
+      assert.ok(!offered.has(choice.offer));
+      offered.add(choice.offer);
+      await c.success(at,'board',choice);
+    }
+    const requests=riders.map(({c})=>c.auth[0]);
+    assert.equal(new Set(requests.map(r=>r.km)).size,3);
+    assert.equal(new Set(requests.map(r=>r.runId)).size,2);
+    const data=requests.map(r=>r.operatorData);
+    for(const key of ['dispatchId','dispatchService','capacity','runMetres','vehicleId']){
+      assert.equal(new Set(data.map(o=>o[key])).size,1,key);
+    }
+    const [a,,b,c]=data;
+    assert.equal(a.capacity,48);
+    assert.equal(a.runMetres,2205);
+    assert.equal(a.departMs,b.departMs);
+    assert.ok(b.arriveMs<c.departMs&&c.departMs<c.arriveMs&&c.arriveMs<a.arriveMs);
+    const later=client(over);
+    await later.success(origin+100_000,'wait',args(over));
+    assert.notEqual(later.prices.at(-1).operatorData.dispatchId,a.dispatchId);
+  }
 });

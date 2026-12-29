@@ -109,7 +109,11 @@ export function busLeg(group,{siteId,service,to}={}){
   const matches=routes(group,siteId).filter(o=>o.service===service&&o.to===to);
   if(matches.length!==1)return null;
   const r=matches[0],{stations}=group;
+  // Include the whole working, including its return. Rounding the fare
+  // distance of each ticket or adding only boarded sections loses mileage.
+  const runMetres=Math.round(group.calls.reduce((sum,c)=>sum+c.length,0)/metre);
   return {...r,city:group.city,vehicleId:group.vehicleId,period:group.period,
+    duty:{key:group.key,runMetres},
     ...(group.vehicles?{vehicles:group.vehicles}:{}),
     origin:endpoint(stations[r.origin]),destination:endpoint(stations[r.destination]),
     sections:r.sections.map(c=>({...c,from:stations[c.from].name,to:stations[c.to].name,

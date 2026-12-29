@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {busOptions,busLeg,busCall,busVehicle,busDwellMs,busFleet,
   validBusClock,busStationService} from '../../../../site/city2d-rebuild-link-bus.js';
+import {dispatchOf} from './dispatch.mjs';
 import {catalog,extended} from '../../../../site/city2d-catalog.js';
 
 function loop(fleet='v-port'){
@@ -80,4 +81,26 @@ test('dispatch metadata is mandatory for a second vehicle and for a changed body
   const options=busOptions(g,g.stations[0].siteId);
   assert.deepEqual(options.map(o=>o.to),[g.stations[1].name,g.stations[2].name]);
   assert.equal(busLeg(g,options[0]).destination.siteId,g.stations[1].siteId);
+});
+
+test('a complete feeder working is billed once for every slot, service and overlapping ticket',()=>{
+  const group=loop(),all=new Set(),tickets=new Set();
+  const runMetres=Math.round(group.calls.reduce((n,q)=>n+q.length,0)/24);
+  for(let cycle=1;cycle<=3;cycle++)for(const [slot,id] of group.vehicles.entries()){
+    const version='bus/'+id+'/'+cycle+'/'+group.dispatchTag;
+    for(const s of group.stations)for(const choice of busOptions(group,s.siteId)){
+      const leg=busLeg(group,choice);
+      const now=Math.ceil((cycle+slot/group.vehicles.length)*group.period+leg.offset);
+      const run=busCall(leg,now);
+      const dispatch=dispatchOf(leg,run);
+      assert.equal(run.vehicleId,id);
+      assert.deepEqual(dispatch,{dispatchId:version,dispatchService:group.key,runMetres,capacity:16});
+      tickets.add(run.runId);all.add(dispatch.dispatchId);
+    }
+  }
+  assert.equal(all.size,9);
+  assert.equal(tickets.size,36);
+  const l=busLeg(group,busOptions(group,group.stations[0].siteId)[0]),a=busCall(l,100_000);
+  const revised={...l,dispatchTag:'daabbeded01234568'};
+  assert.notEqual(dispatchOf(l,a).dispatchId,dispatchOf(revised,busCall(revised,100_000)).dispatchId);
 });

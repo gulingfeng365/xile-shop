@@ -119,7 +119,8 @@ test('old village door to actual curb, a phased shuttle, replay and honest stree
   assert.equal(grants.length,1);
   assert.deepEqual(grants[0].operatorData,{originCity:city,destinationCity:city,source:'rural',originalTrial:false,
     vehicleId:'test-2',fleet:'v-port',capacity:16,departMs:arrive.departMs,arriveMs:arrive.arriveMs,
-    dispatchTag:g.dispatchTag});
+    dispatchId:'bus/test-2/'+arrive.cycle+'/'+g.dispatchTag,dispatchService:key,
+    runMetres:Math.round(calls.reduce((n,c)=>n+c.length,0)/24),dispatchTag:g.dispatchTag});
   assert.equal((await call(null,{}, {record:{...record,trip:{...record.trip,timetableTag:'d0000000000000000'}}})).reason,
     'recovery');
   ms=Math.floor((arrive.departMs+arrive.arriveMs)/2);
