@@ -4,6 +4,8 @@ import {figure} from './city2d-art.js';
 import {crown} from './city2d-avatar.js';
 import {stationEntry} from './city2d-rebuild-link-visit.js';
 import {clamp01} from './city2d-rebuild-link-motion.js';
+import {busFleet} from './city2d-rebuild-link-bus.js';
+import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
 
 const ink='#10373b',deep='#0b2e34',paper='#fffae9',mint='#8fe2c8',gold='#ffd071';
 const face='"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
@@ -116,22 +118,6 @@ function blueprint(c,v,w,h){
   for(let i=0;i<w;i+=grid)line(c,i,0,i,h,'#d0decf');
   for(let j=0;j<h;j+=grid)line(c,0,j,w,j,'#d0decf');
   const [x,y]=xy(point);
-  if(v.plan?.canStart){
-    const q=v.plan,mid=w/2,qw=Math.min(500,w-32),a=q.run;
-    const y=h*.48,bh=Math.min(h*.84,175);
-    rect(c,mid-qw/2,y-bh/2,qw,bh,ink,14);
-    rect(c,mid-qw/2+14,y-bh/2+10,4,bh-20,gold,2);
-    const left=mid-qw/2+30,right=mid+qw/2-16,height=clamp(bh*.15,12,19);
-    const row=(fraction,key,value,color=paper)=>{
-      text(c,key,left,y+(fraction-.5)*bh,height*.77,mint,qw*.39);
-      text(c,value,right,y+(fraction-.5)*bh,height,color,qw*.49,'right');
-    };
-    row(.19,'进站至站台',duration(q.accessMs));
-    row(.5,'进站后候车约',duration(Math.max(0,a.openMs-q.quotedMs-q.accessMs)),gold);
-    row(.81,'到站后出站',duration(q.exitMs));
-    text(c,'预估时间，进站后核对实际车次',w/2,h*.945,11,ink,w-20,'center');
-    return;
-  }
   if(route){
     for(const [color,thick] of [['#fffef6',8],['#22786a',4]]){
       c.strokeStyle=color;c.lineWidth=thick;c.lineJoin='round';c.beginPath();c.moveTo(x,y);
@@ -405,11 +391,12 @@ function info(v){
       cost:'含进站 '+metres(q.distanceM),note:'沿已核实的街面路径步行至站口，再选择线路进站。'};
   }
   if(v.plan){
-    const a=v.plan,f=a.fare;
+    const a=v.plan,f=a.fare,chart=linkPlanSections(v.path?.route);
     return {mode:a.mode,title:a.from+'  →  '+a.to,sub:serviceTitle(a),top:'乘车 '+duration(a.run.arriveMs-a.run.departMs),
       time:metres(a.km*1000),cost:f.payable?(f.free?'本次免付':'预计 '+f.amount+' 币'):'票务待核',
       note:(v.busy?'正在核对接驳路线':a.canStart?'站口至站台 '+metres(a.accessM)+' · '+duration(a.accessMs):
-        v.path?(v.path.leg?.transfer?v.path.leg.transfer.lineName+' · ':'')+'步行 '+metres(v.path.walkM)+' · 约 '+duration(v.path.durationMs):
+        chart?.rides.length?'到站后确认实际车次。票价仅含本段，地铁另计。':
+        v.path?'步行 '+metres(v.path.walkM)+' · 约 '+duration(v.path.durationMs):
         '尚未核实本站的接驳路径')};
   }
   if(v.station&&v.option){
@@ -438,22 +425,26 @@ export function drawLinkView(c,v){
     const a=info(v),color=hues[a.mode]??'#187668';
     rect(c,0,0,w,h,gradient(c,0,h,ink,deep));
     const titleW=w-pad*2-(a.time?Math.min(133,w*.29):0);
-    text(c,a.sub,pad,top+header*.27,small?12:14,mint,titleW);
-    text(c,a.title,pad,top+header*.68,small?18:23,paper,titleW);
+    const headFont=Math.min(header*.24,small?12:14),titleFont=Math.min(header*.345,small?18:23);
+    const footFont=Math.min(foot*.345,small?15:18),noteFont=Math.min(foot*.245,small?11:13);
+    text(c,a.sub,pad,top+header*.245,headFont,mint,titleW);
+    text(c,a.title,pad,top+header*.685,titleFont,paper,titleW);
     text(c,a.time,w-pad,top+header*.55,small?14:19,gold,w*.3,'right');
     if(bodyH>72&&w>145)clipped(c,0,top+header,w,bodyH,(u,z)=>{
       if(v.page==='visit'&&v.pose){
         if(v.pose.stage==='legacy')legacyDisplay(c,v,u,z);
         else if(['enter','exit','outside'].includes(v.pose.stage))accessView(c,v,u,z);
         else platform(c,v,u,z);
+      }else if(v.page==='plan'||v.page==='station'){
+        drawLinkPlan(c,v,u,z,{rect,text,line,dot,clipped,serviceTitle,hues,busFleet});
       }else blueprint(c,v,u,z);
     });
     line(c,0,top+header,w,top+header,color,3);
     const y=top+room-foot;
     rect(c,0,y,w,foot,deep);
     if(Number.isFinite(a.progress))rect(c,0,y,w*clamp01(a.progress),4,mint);
-    text(c,a.top,pad,y+foot*.37,small?15:18,paper,(w-2*pad)*(a.cost ? .62 : 1));
-    text(c,a.cost,w-pad,y+foot*.37,small?14:17,gold,(w-2*pad)*.38,'right');
-    text(c,a.note,pad,y+foot*.74,small?11:13,'#b2d3cb',w-pad*2);
+    text(c,a.top,pad,y+foot*.31,footFont,paper,(w-2*pad)*(a.cost ? .62 : 1));
+    text(c,a.cost,w-pad,y+foot*.31,footFont,gold,(w-2*pad)*.38,'right');
+    text(c,a.note,pad,y+foot*.735,noteFont,'#b2d3cb',w-pad*2);
   }finally{c.restore()}
 }
