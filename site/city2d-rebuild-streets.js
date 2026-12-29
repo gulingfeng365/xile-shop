@@ -322,5 +322,5 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const n=node(i,j,x,y);
     return clear(n.p)&&!neighbours(n).next().done?n.p:null;
   }
-  return Object.freeze({walk,drive,segment,clear,footCorner,invalidate:()=>edges.clear()});
+  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours,invalidate:()=>edges.clear()});
 }
