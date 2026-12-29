@@ -3,6 +3,7 @@
 // individual checkpoint, household, roster, vehicle title or formal ledger.
 import {lifeNamespace,lifeCalendar,readSealedLifeReport} from './world63-national-life-report.mjs';
 import {fingerprint} from './world63-national-life-checkpoint.mjs';
+import {validLifeProgress} from './world63-national-life-closure.mjs';
 import {GROUPS} from './world63-c38-income-distribution.mjs';
 export const anonymousMobilityReadAuthority=Symbol('private anonymous model mobility read capability');
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -35,7 +36,7 @@ export function createOriginalMobilitySealReader(options,authority){
   !/^national-initial-world\.formal\.v[12]$/.test(options.epochId)||!nat(options.epochAt))return null;
  const {archive,readClock,root,epochId,epochAt}=options;
  const active=()=>options.enabled===true&&options.archive===archive&&options.readClock===readClock&&options.root===root&&options.epochId===epochId&&options.epochAt===epochAt;
- return async function readVerifiedOriginalSeal(q,operator){
+ async function readVerifiedOriginalSeal(q,operator){
   if(operator!==anonymousMobilityReadAuthority||!validQuery(q)||!active()||q.root!==root||q.epochId!==epochId||q.epochAt!==epochAt)return null;
   try{
    const h=await readClock();if(!active()||!sameClock(h,q))return null;
@@ -51,6 +52,21 @@ export function createOriginalMobilitySealReader(options,authority){
    return validAnchor(anchor,q)?Object.freeze(anchor):null
   }catch{return null}
  }
+ // The original report and closure were already verified and are immutable
+ // by their original content hashes. Recheck only the latest small progress
+ // pointer and trusted clock after the independent cache read; do not load
+ // the full 296-district aggregate/closure a second time.
+ async function recheck(q,expected,operator){
+  if(operator!==anonymousMobilityReadAuthority||!validQuery(q)||!validAnchor(expected,q)||!active()||q.root!==root||q.epochId!==epochId||q.epochAt!==epochAt)return false;
+  try{
+   const h=await readClock();if(!active()||!sameClock(h,q))return false;
+   const scope={...h,root},prefix=lifeNamespace(scope,root);if(!prefix)return false;
+   const p=await readFile(archive,prefix+'progress',2048);
+   return active()&&validLifeProgress(p,scope)&&p.day-1===expected.day&&p.closedHash===expected.seal&&p.reportHash===expected.reportHash&&
+    p.worldVersion<=q.worldVersion&&p.processedWorldMs<=q.worldMs&&sameClock(await readClock(),q)&&active()
+  }catch{return false}
+ }
+ return Object.freeze(Object.assign(readVerifiedOriginalSeal,{recheck}))
 }
 const numbers=['people','households','adults','tenureUnknownHouseholds','noCarHouseholds','oneCarHouseholds','twoCarHouseholds','scenarioVehicles','assumedCapitalValue',
  'originalPeriodIncome','originalClosingCash','originalWorked','originalBusLegs','originalWalkLegs','scenarioCarLegsFromExactBus','scenarioCarLegsFromAggregateLongWalk',
@@ -110,10 +126,10 @@ function publicView(v,s,q){
 export function createAnonymousMobilityReader(options,authority){
  if(authority!==anonymousMobilityReadAuthority||options?.enabled!==true||!options.cache?.get||
   typeof options.readVerifiedSeal!=='function'||!sha(options.root))return null;
- const {cache,key,root,readVerifiedSeal}=options;
+ const {cache,key,root,readVerifiedSeal}=options,recheck=options.recheckVerifiedSeal??readVerifiedSeal.recheck;
  if(key?.type!=='secret'||key.extractable||key.algorithm?.name!=='HMAC'||key.algorithm?.hash?.name!=='SHA-256'||
-  key.usages.length!==1||key.usages[0]!=='verify')return null;
- const active=()=>options.enabled===true&&options.cache===cache&&options.key===key&&options.root===root&&options.readVerifiedSeal===readVerifiedSeal;
+  !Array.isArray(key.usages)||key.usages.length!==1||key.usages[0]!=='verify'||typeof recheck!=='function')return null;
+ const active=()=>options.enabled===true&&options.cache===cache&&options.key===key&&options.root===root&&options.readVerifiedSeal===readVerifiedSeal&&(options.recheckVerifiedSeal??readVerifiedSeal.recheck)===recheck;
  return Object.freeze({async read(q,operator){
   if(operator!==anonymousMobilityReadAuthority||!validQuery(q)||!active()||q.root!==root)return null;
   try{
@@ -125,8 +141,7 @@ export function createAnonymousMobilityReader(options,authority){
    const v=envelope.body,{overlayDigest,...body}=v;
    if(!sha(overlayDigest)||await fingerprint(encode(body))!==overlayDigest||
     !await crypto.subtle.verify('HMAC',key,fromHex(envelope.mac),encode(['mobility-cache-envelope-v1',path,v])))return null;
-   const last=await readVerifiedSeal(q,operator);
-   if(!active()||!validAnchor(last,q)||!same(last,s,anchorKeys))return null;
+   if(await recheck(q,s,operator)!==true||!active())return null;
    return publicView(v,s,q)
   }catch{return null}
  }})
