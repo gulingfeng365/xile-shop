@@ -6,6 +6,7 @@ import {metresBetween,samePoint} from '../../../../site/city2d-rebuild-link-moti
 import {silverGroup,verifyBusStop} from './bus.mjs';
 import {silverRightBus} from '../../../../site/city2d-physical-bus.js';
 import {linkGround} from './net.mjs';
+import {busDirectory} from './bus-reader.mjs';
 
 const range=800;
 const busId=id=>id.startsWith('silver-right:')||id.startsWith('regional:');
@@ -25,8 +26,9 @@ function nearSilver(point){
 
 export function linkCatalog(options){
   const {original,view,pin,ground}=options;
-  const groundAt=linkGround(options);
+  const groundAt=linkGround(options),buses=busDirectory(options);
   async function busGroup(id){
+    if(buses)return buses.group(id);
     if(id.startsWith('silver-right:'))return silverGroup(original,groundAt);
     return null;
   }
@@ -92,13 +94,20 @@ export function linkCatalog(options){
       const actual=tramSite(original,s.siteId);
       if(actual)include(stationView(actual,'tram'));
     }
-    if(nearSilver(point)){
+    let busNotice;
+    if(buses){
+      try{
+        for(const s of await buses.nearby(point,range))include(s);
+      }catch{
+        busNotice='公交站点暂未核实，请稍后重试。';
+      }
+    }else if(nearSilver(point)){
       const group=await silverGroup(original,groundAt);
       if(group)for(const s of group.stations)include(busStation(group,s));
     }
     stations.sort((a,b)=>a.lowerM-b.lowerM||a.siteId.localeCompare(b.siteId));
     for(const s of stations)if(s.lowerM<2)s.canStart=await canStart(s.point);
-    return {stations,railway,rangeM:range};
+    return {stations,railway,rangeM:range,...(busNotice?{busNotice}:{})};
   }
   return {groundAt,station,resolve,canStart,nearby};
 }

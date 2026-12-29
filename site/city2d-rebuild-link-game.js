@@ -157,6 +157,7 @@ export function createLinkGame(options){
     const r=await send({id:'nearby'});
     if(!r||!page||journey)return false;
     survey=r;
+    if(r.busNotice)note(r.busNotice);
     if(!survey.stations.length)filter='rail';
     const wanted=typeof preferred==='string'?preferred:nextStation?.siteId;
     choice=[...survey.stations,...survey.railway].find(s=>s.siteId===wanted)??null;
@@ -260,14 +261,14 @@ export function createLinkGame(options){
       if(page==='list'){
         const rows=roster();
         select('kind','交通方式',selectors.map(q=>q[1]),selectors.findIndex(q=>q[0]===filter),i=>{
-          filter=selectors[i][0];choice=null;note('');list();
+          filter=selectors[i][0];choice=null;note(filter==='bus'?survey?.busNotice:'');list();
         },true);
         select('station','乘车站点',rows.length?rows.map(stationTitle):[busy?'正在查找站点':'附近没有此类站点'],
           rows.length?rows.indexOf(choice):0,i=>{choice=rows[i];note('')});
         lineBreak();
         button('inspect','查看路线',inspect,!choice||disabled,true);
         button('interchange','换乘地铁',interchange,disabled);
-        if(!survey&&!busy)button('retry','刷新',()=>open());
+        if((!survey||survey.busNotice)&&!busy)button('retry','刷新',()=>open());
       }else if(page==='station'){
         select('destination','路线与目的站',station.options.map(o=>serviceTitle(o)+' → '+o.to),
           station.options.indexOf(option),i=>{option=station.options[i];note('')});
