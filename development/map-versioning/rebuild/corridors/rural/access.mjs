@@ -11,7 +11,7 @@ import {checked,approved} from '../evidence.mjs';
 import {odDigest,ruralSource} from '../rural-roads.mjs';
 
 export const historyDigest='64e90e4ff8ba82efc86a1200d765498b6f524ef2daed5b5e259214c2ec47f70d';
-export function accessTimes(row,history,shard,view,ground){
+export function accessTimes(row,history,shard,view,ground,pin=approved){
   assert(!row.protect.length&&row.pairs.length===1);
   const [assignment]=row.pairs,[entrance,exit]=row.stops;
   const shop=view.locate(assignment.shop),p=shard.places.find(q=>q.id===assignment.from);
@@ -19,7 +19,7 @@ export function accessTimes(row,history,shard,view,ground){
   assert.equal(homes.length,assignment.homes);
   assert.equal(homes.reduce((n,q)=>n+q.spec.units,0),assignment.units);
   assert(entrance.id===assignment.entry&&exit.id===assignment.exit);
-  const foot=(from,to)=>planFootway({pin:approved,ground,from,to,walkLimitM:1000});
+  const foot=(from,to)=>planFootway({pin,ground,from,to,walkLimitM:1000});
   const there=foot(exit,shop),back=foot(shop,exit);
   const samples=[];
   if(!there||!back)return {line:row.line,reason:'shop-approach'};
