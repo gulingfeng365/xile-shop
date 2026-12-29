@@ -1,0 +1,30 @@
+{
+  "baseline": "668a0d6bc5c7f84b5a5837aae25ee4f7dcf14d731100314ef29b883de44b9edd",
+  "candidate": "068a6a2d22fed7419075d8e716af446a80f013731e8cbf1ab1a40ea2fb2378fe",
+  "bytes": 334354,
+  "inverse": true,
+  "modules": [
+    {
+      "name": "national-life-official-owner.mjs",
+      "sha": "668a0d6bc5c7f84b5a5837aae25ee4f7dcf14d731100314ef29b883de44b9edd"
+    },
+    {
+      "name": "national-life.mjs",
+      "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
+    }
+  ],
+  "newModule": {
+    "name": "world63-national-life-mobility-historical-day1.mjs",
+    "sha": "96ec05ec4473935263b939628130acbf5de943f74fa70c46ad7c130a99b713bd",
+    "bytes": 51728
+  },
+  "unsignedLocalEvidenceSha": "b12429712a46f2b7c84660f3e56519d14c3c5d8dc78bafd7f17e415ec5f42c19",
+  "projectionElapsedMs": 137317,
+  "verifiedOriginalCheckpoints": 296,
+  "tests": {
+    "native": "1/1 actual sealed original day1 fixture",
+    "reads": 4,
+    "productionWrites": 0,
+    "noNewBinding": true
+  }
+}
