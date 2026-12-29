@@ -24,6 +24,7 @@ import {reviewSupplementalAliases,withSupplementalAliases} from './compat-aliase
 import {openCoverageCatalogue} from './compat-coverage.mjs';
 import {migrationReviewAuthority as authority} from './compat-owner.mjs';
 import {reviewHolderMigration} from './compat-holders.mjs';
+import {auditHeldHomes} from './housing-owner.mjs';
 import {housingDesign,legacyProfile} from './housing-design.mjs';
 import {registrationCatalogue,resolveProceduralSource,sourceForAddress} from './sources.mjs';
 
@@ -430,6 +431,20 @@ test('authorized supplemental alias is private, reversible and rechecked against
 test('verified national bundle joins native owners and blocks unindexed private saves',{skip:!root},async t=>{
   const fixtureMap=await fixture(t,{real:true});
   await checkAll(fixtureMap);
+  const {db,options}=fixtureMap,before=db.prepare('SELECT total_changes() n').get().n;
+  assert.equal((await auditHeldHomes(root,options)).reason,'owner-required');
+  assert.equal((await auditHeldHomes(root,{...options,families:null},authority)).reason,'no-verified-households');
+  const measured=await auditHeldHomes(root,options,authority);
+  assert.equal(measured.ok,true,measured.reason);
+  assert.equal(measured.households,1);
+  assert.equal(measured.people,1);
+  assert.equal(measured.beds,fixtureMap.locate(apartment(0).id).spec.bedsPerUnit);
+  assert.ok(measured.roomsVisited>=4&&measured.walkableM2>0&&measured.freeM2>=measured.walkableM2);
+  assert.equal(measured.actualIncome,null);
+  assert.equal(measured.authorizesHousingRights,false);
+  assert.equal(measured.writes,0);
+  assert(!/fixture-|road-|householdId|homeId|#/.test(JSON.stringify(measured)));
+  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
   fixtureMap.oldSave();
   const missing=await fixtureMap.review();
   assert.equal(missing.reason,'supplement-required');
