@@ -6,6 +6,7 @@ import {createNationalMap} from './city2d-map-reader.js';
 import {createRebuildWorld} from './city2d-rebuild-world.js';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {createMetroSession} from './city2d-rebuild-metro-session.js';
+import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -21,7 +22,11 @@ function append(steps,a,b){
 
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
-  if(!['managed-memory','approved'].includes(mode)||mode==='managed-memory'&&location.hostname!=='127.0.0.1')
+  // The owner binds a reviewed digest to this response after verifying the
+  // exact sealed candidate. Never rewrite the manifest to indicate approval.
+  const managed=mode==='managed-memory'&&location.hostname==='127.0.0.1';
+  const reviewed=mode==='approved'&&binding.reviewedManifestDigest===pin.manifestDigest;
+  if(!managed&&!reviewed)
     throw Error('untrusted national map binding');
   const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';
   async function read(path){
@@ -40,11 +45,12 @@ export async function openRebuildSession(binding) {
     return res.json();
   }
   const [map,initial,trip]=await Promise.all([
-    createNationalMap({pin,read,acceptCandidate:mode==='managed-memory',limit:12}),exchange('pose'),exchange('metro')
+    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose'),exchange('metro')
   ]);
   if(!initial.ok||!trip.ok||!/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
   const scope=initial.scope,world=createRebuildWorld(map);
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
+  let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
   function verified(reply){
     const {pose:p}=reply;
@@ -84,6 +90,57 @@ export async function openRebuildSession(binding) {
   }
   await restore(initial);
   await attachMetro(trip);
+
+  async function search(term) {
+    if(typeof term!=='string'||!term.trim()||term.length>80)return [];
+    const result=await exchange('search',{term});
+    expectRevision(result.pin,map.pin());
+    if(!result.ok||!Array.isArray(result.rows)||result.rows.length>12||
+       result.rows.some(r=>!r||!point(r.point)||typeof r.name!=='string'||!r.district||
+        map.view().districtFor(r.id)!==r.district))throw Error('invalid map search');
+    return result.rows;
+  }
+  async function bookmark(door) {
+    const result=await exchange('guide',{door});
+    if(!result.ok||result.door!==door)throw Error('invalid guide');
+    expectRevision(result.pin,map.pin());
+    guide=door;
+  }
+  async function confirm() {
+    if(!floor||locked||fault||!await flush())return null;
+    const reply=await exchange('pose'),p=verified(reply);
+    if(!reply.ok||p.seq!==saved.seq||p.scene!=='indoor'||p.door!==lot?.id||
+       !same(p.point,position)||locked||fault)return null;
+    return {scope,pose:p,units:reply.units??[]};
+  }
+  const destination=id=>guideDestination(map.view(),id,pin);
+  async function directions(id,{transit=true}={}) {
+    if(locked||fault||floor||metro.pose()||!map.view().districtFor(stationDoor(id)??id))return null;
+    const start=[...street],to=await destination(id);
+    if(!to)return null;
+    let route=null;
+    // A destination search can load a remote shard but must never replace
+    // the resident terrain or authorize a move at the far end of the trip.
+    if(world.districtIds().includes(to.district)){
+      const ground=world.ground(),from={id:'pedestrian',name:'当前位置',point:start};
+      if(transit){
+        if(world.area().metro.lines.some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));
+        else if(!await metro.sync())return null;
+        const pair=world.area().metro.terminals.find(q=>
+          (to.station===q.id&&same(world.door('hall/'+q.id)?.point,start))||
+          (to.id===q.id&&same(q.point,start)));
+        route=metro.plan({from,to,ground,walkLimitM:800-(pair?.indoorM??0)});
+      }
+      if(!route){
+        const walk=ground.walk(start,to.point,{limit:to.station?24000:6000});
+        if(walk)route={mode:'walk',distanceM:walk.distanceM,walkM:walk.distanceM,
+          legs:[{kind:'walk',...walk}]};
+      }
+    }
+    if(locked||fault||floor||metro.pose()||!same(street,start))return null;
+    expectRevision(pin,map.pin());
+    return {start,to,route};
+  }
 
   function mark(p) {
     if(locked||fault||metro.pose()||!point(p)||same(position,p))return;
@@ -174,9 +231,9 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,transition,
+    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,guide:()=>guide,
     listen(fn){onChange=fn},
     fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
-    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>landing||metro.pose()?'metro':floor?'floor':'street'
+    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':'street'
   });
 }

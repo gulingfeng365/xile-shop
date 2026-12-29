@@ -3,7 +3,7 @@
 // Serial ranges replace millions of strings. Reconstruct shortlisted blocks
 // with the same readBlock that the street uses, including half-unit positions.
 import {across,deep,national,streetTop} from '../../../site/city2d-grid.js';
-import {buildingPrefix,requirePin} from '../../../site/city2d-map-contract.js';
+import {buildingPrefix,requirePin,sameRevision} from '../../../site/city2d-map-contract.js';
 import {streetX,streetY} from '../../../site/city2d-rebuild-block.js';
 import {checkDistrictHeader,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {territories} from '../../../site/city2d-territories.js';
@@ -170,17 +170,42 @@ function closest(limit,point) {
   return {accepts,add,results:()=>rows.map(r=>expose(r.place,r.lot))};
 }
 
+// The public lookup object stays read-only. A validated host can reuse
+// immutable tables across one exact parent/child revision in either direction.
+const packed=new WeakMap();
+export function reviseDoorSearch(previous,artifact) {
+  const stored=packed.get(previous),parent=artifact.manifest.amendment?.parent;
+  requireIndex(stored&&((parent&&sameRevision(parent,previous.pin))||
+    (stored.parent&&sameRevision(stored.parent,artifact.pin))));
+  return index(artifact,stored);
+}
+
 export function createDoorSearch(artifact) {
+  return index(artifact);
+}
+
+function index(artifact,prior) {
   const pin=Object.freeze({...requirePin(artifact.pin)}),{manifest}=artifact;
   requireIndex(national&&pin.revision===manifest.revision&&manifest.districts.length===296);
-  const old=new Map(),prefixes=new Map(),styles=new Map(),byDistrict=new Map();
+  const old=new Map(prior?.old),prefixes=new Map(prior?.prefixes),styles=new Map(prior?.styles),byDistrict=new Map();
+  const digests=new Map(manifest.districts.map(d=>[d.id,d.digest]));
+  const directory=artifact.directory();
+  if(prior){
+    requireIndex(manifest.directory?.digest&&prior.directoryDigest===manifest.directory.digest);
+    // Only declared land edits are eligible. A changed door directory
+    // requires a new address / ownership reconciliation, not a local swap.
+    for(const d of directory)if(digests.get(d.id)!==prior.digests.get(d.id)){
+      for(const id of d.doors)old.delete(id);
+      for(const id of d.places)prefixes.delete(buildingPrefix(id));
+    }
+  }
   let bytes=0;
   for(const ref of manifest.districts){
-    const entry=pack(artifact.district(ref.id),ref,styles,old,prefixes);
+    const reuse=prior&&ref.digest&&ref.digest===prior.digests.get(ref.id);
+    const entry=reuse?prior.byDistrict.get(ref.id):pack(artifact.district(ref.id),ref,styles,old,prefixes);
     byDistrict.set(entry.id,entry);bytes+=entry.bytes;
   }
   const all=[...byDistrict.values()],categories=[...styles.values()];
-  const directory=artifact.directory();
   requireIndex(byDistrict.size===296&&directory.length===296&&new Set(directory.map(d=>d.id)).size===296);
   for(const d of directory){
     const current=byDistrict.get(d.id);
@@ -284,5 +309,8 @@ export function createDoorSearch(artifact) {
     }
     return best.results();
   }
-  return Object.freeze({pin,info:()=>info,search});
+  const result=Object.freeze({pin,info:()=>info,search});
+  packed.set(result,{old,prefixes,styles,byDistrict,digests,
+    parent:manifest.amendment?.parent,directoryDigest:manifest.directory?.digest});
+  return result;
 }

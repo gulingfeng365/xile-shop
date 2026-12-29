@@ -3,25 +3,72 @@
 // cannot send a position with a metro action or choose a different actor.
 import {expand} from '../../../site/city2d-roam.js';
 import {region,simulate} from '../../../site/city2d-region.js';
+import {nativeProjection,guideDestination} from '../../../site/city2d-rebuild-native.js';
+import {expectRevision} from '../../../site/city2d-map-contract.js';
+import {reviseDoorSearch} from './door-search.mjs';
 import {createPoseHost} from './pose-host.mjs';
 import {createMetroHost} from './metro-host.mjs';
 
-export function sceneHost({view,initial,lines,clock,scope,units}) {
-  const {pin}=view;
+export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
+  let {pin}=view,staging=false;
   const metro=createMetroHost({pin,clock,lines});
-  const original=expand(region(simulate(0)),0,()=>{});
+  const native=expand(region(simulate(0)),0,()=>{});
+  const original=nativeProjection(view).streets(native);
   const positions=createPoseHost({pin,view,clock,initial,original,
     access:lot=>lot.id===initial.id?units:[],
     canMove:key=>{
       const state=metro.read(key);
       return state.ok&&!state.pose;
     }});
-  const pending=new Map();
+  const pending=new Map(),guides=new Map();
+  async function stageMapChange(change) {
+    if(staging||pending.size)throw Error('scene update busy');
+    expectRevision(pin,change.previous.pin);
+    staging=true;
+    let travel,foot;
+    function cancel(){
+      foot?.cancel();travel?.cancel();staging=false;
+    }
+    try{
+      const next=change.current;
+      const index=directory&&reviseDoorSearch(directory,change.artifact);
+      if(index)expectRevision(index.pin,next.pin);
+      travel=await metro.stageMapChange(change);
+      foot=await positions.stageMapChange({...change,original:nativeProjection(next).streets(native)});
+      for(const id of new Set(guides.values())){
+        if(!await guideDestination(next,id,next.pin))throw Error('unresolved destination');
+      }
+      return {cancel,commit(){
+        travel.commit();foot.commit();
+        view=next;pin=next.pin;directory=index;staging=false;
+      }};
+    }catch(error){cancel();throw error}
+  }
   async function transact(key,action,body){
+    // Search exposes public doors only. Neither the ranking position nor
+    // the scope, private home or district can be supplied by the caller.
+    if(action==='search'){
+      if(!directory||!body||Object.keys(body).length!==1||typeof body.term!=='string'||body.term.length>80)
+        return {ok:false,reason:'invalid-search'};
+      const p=positions.read(key);
+      const point=p.scene==='street'?p.point:(await view.locate(p.door,pin))?.point;
+      if(!point)return {ok:false,reason:'unavailable-position'};
+      return {ok:true,pin,rows:directory.search(body.term,{point,limit:12})};
+    }
+    if(action==='guide'){
+      // A guide is a bookmark, with no right to board or move. Persist
+      // only its permanent destination, never client coordinates or timing.
+      if(!body||Object.keys(body).length!==1||!(body.door===null||
+          typeof body.door==='string'&&body.door.length<=256&&await guideDestination(view,body.door,pin)))
+        return {ok:false,reason:'invalid-guide'};
+      if(body.door)guides.set(key,body.door);else guides.delete(key);
+      return {ok:true,pin,door:guides.get(key)??null};
+    }
     if(action==='pose'){
       const outcome=body?await positions.move(key,body):{pose:positions.read(key),ok:true};
-      return {...outcome,scope:key,units:outcome.pose?.door===initial.id?units:[]};
+      return {...outcome,scope:key,guide:guides.get(key)??null,units:outcome.pose?.door===initial.id?units:[]};
     }
+    if(action!=='metro')return {ok:false,reason:'invalid-action'};
     if(!body)return metro.read(key);
     let ground=positions.read(key);
     if(body.id==='ack'){
@@ -31,12 +78,12 @@ export function sceneHost({view,initial,lines,clock,scope,units}) {
       const district=view.districtAt(...landing.point);
       if(!district)return {ok:false,reason:'unknown-district'};
       await view.district(district,pin);
-      ground=positions.land(key,landing.point);
+      ground=positions.land(key,landing.point,landing);
     }
     const reply=metro.act(key,body,ground?.scene==='street'?ground.point:null);
     return reply;
   }
-  return async function serveScene(req,res,action){
+  async function serveScene(req,res,action){
     const send=(status,body)=>{
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store'});
       res.end(JSON.stringify(body));
@@ -60,11 +107,14 @@ export function sceneHost({view,initial,lines,clock,scope,units}) {
       catch{return send(400,{ok:false})}
       if(!body||typeof body!=='object'||Array.isArray(body))return send(400,{ok:false});
     }
+    if(staging)return send(503,{ok:false,reason:'map-update-pending'});
+    if(req.headers['if-match']!=='"'+pin.manifestDigest+'"')return send(412,{ok:false});
     const last=pending.get(key)??Promise.resolve();
     const next=last.catch(()=>{}).then(()=>transact(key,action,body));
     pending.set(key,next);
     try{send(200,await next)}
     catch{send(503,{ok:false,reason:'scene-unavailable'})}
     finally{if(pending.get(key)===next)pending.delete(key)}
-  };
+  }
+  return Object.assign(serveScene,{stageMapChange});
 }

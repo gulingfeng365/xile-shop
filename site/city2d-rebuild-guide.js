@@ -1,0 +1,149 @@
+// Navigation preferences are reversible. Search hits and bookmarks are
+// references only. Re-read geometry under the active pin before each leg.
+import {metre} from './city2d-grid.js';
+import {hallId,hallName,stationId} from './city2d-rebuild-native.js';
+
+const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
+const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+export const walkLabel=m=>m>=1000?(m/1000).toFixed(1)+' 公里':Math.ceil(m)+' 米';
+export const publicTitle=lot=>hallId(lot.id)===lot.id?lot.name:hallName(lot);
+export function finderDoor(row) {
+  return {key:'door:'+hallId(row.id),measured:row.id,name:publicTitle(row),
+    near:[...row.point,publicTitle(row)],detail:row.settlementName+' · '+(row.kind==='housing'?'住宅入口':'公共入口')};
+}
+
+// Surface directions come from the selected entrance, including secondary
+// exits. Never swap to a closer-looking shaft on the wrong side of a road.
+export function firstLeg(plan) {
+  const {start,to,route}=plan;
+  if(!route)return null;
+  const foot=route.legs[0],points=foot.points;
+  const transfer=route.legs.find(q=>q.kind==='ride');
+  const next=transfer?route.legs.find(q=>q.kind==='enter').points[0]:to.point;
+  if(!same(start,points[0])||!same(next,points.at(-1)))throw Error('disconnected door plan');
+  const message=transfer?
+    transfer.lineName+' → '+transfer.toName+' · 步行 '+walkLabel(route.walkM)+
+      ' · 含候车约 '+Math.ceil(route.durationMs/60000)+' 分钟':
+    '步行到'+publicTitle(to)+' · '+walkLabel(route.distanceM);
+  return {id:transfer?route.entry.exitId:to.station??hallId(to.id),points,transfer,message};
+}
+export function connectionFrom(area,point) {
+  const block=area.at(...point);
+  for(const t of area.metro.terminals){
+    const fromHall=block?.lots.some(b=>b.id===t.id&&length(b.point,point)<=29);
+    if(!fromHall&&length(t.point,point)>29)continue;
+    const label=fromHall?'原站检票口':t.mode==='航空'?'城市候机厅':'城市候车厅';
+    return {destination:fromHall?stationId(t.id):t.id,label:(t.line?'乘地铁去':'步行去')+label};
+  }
+  if(!block?.extension)return null;
+  const lot=block.lots.find(l=>length(l.point,point)<=29);
+  if(!lot)return null;
+  const link=area.metro.access.find(l=>l.settlement===lot.settlementId);
+  return link?{...link,from:lot.id}:null;
+}
+
+export function reachableGate(world,point,preferred=null) {
+  let best=null;
+  const gates=world.area().metro.gates;
+  const candidates=preferred&&gates.has(preferred)?[gates.get(preferred)]:gates.values();
+  for(const gate of candidates){
+    const d=length(point,gate.entry.point)/metre;
+    if(d>800||best&&d>=best.distanceM)continue;
+    const arrived=d*metre<=16&&world.ground().clear(point,gate.entry.point);
+    const route=arrived?null:world.walk(point,gate.entry.point,{limit:6000});
+    if(!arrived&&(!route||route.distanceM>800))continue;
+    const distanceM=arrived?d:route.distanceM;
+    if(!best||distanceM<best.distanceM)best={gate,arrived,distanceM,route};
+  }
+  return best;
+}
+
+export function createDoorGuide(session,ui) {
+  const {world}=session;
+  let target=null,plannedGate=null,computing=false,serial=0;
+  const pending=()=>computing;
+  function nearDoor(point) {
+    return target&&length(target.point,point)<=1;
+  }
+  async function resume(){
+    const id=session.guide();
+    if(!id)return;
+    const job=++serial;
+    try{
+      const to=await session.destination(id);
+      if(serial===job&&session.guide()===id&&to)target=to;
+    }catch{ui.tell('暂时无法核对目的地，已保留原行程。')}
+  }
+  async function cancel(){
+    if(computing)return;
+    const job=++serial;
+    computing=true;
+    try{
+      if(session.guide())await session.bookmark(null);
+      if(serial!==job)return;
+      target=null;plannedGate=null;
+      ui.stopGuide();
+    }catch{ui.tell('未能取消目的地，请重新连接。')}
+    finally{computing=false}
+  }
+  async function begin(id,mode='autoPublicTrip',current=()=>true) {
+    if(computing||!current()||!ui.available(mode)||session.locked()||session.scene()!=='street')return false;
+    const job=++serial;
+    computing=true;
+    try{
+      const point=ui.point();
+      session.mark(point);
+      const direct=mode==='navigate'||mode==='motorwayMode';
+      const plan=direct?{to:await session.destination(id),start:point}:
+        await session.directions(id,{transit:mode==='autoPublicTrip'});
+      const ready=()=>current()&&job===serial&&!session.locked()&&session.scene()==='street'&&same(point,ui.point());
+      if(!plan?.to||!ready())return false;
+      const leg=firstLeg(plan);
+      if(leg?.transfer&&!ui.railEnabled())return false;
+      if(!direct&&!leg)return false;
+      if(leg?.transfer){
+        const gate=world.area().metro.gates.get(leg.id);
+        if(!gate||!same(gate.entry.point,leg.points.at(-1)))return false;
+      }
+      if(!direct)await session.bookmark(plan.to.id);
+      else if(session.guide())await session.bookmark(null);
+      if(!ready())return false;
+      ui.close();
+      target=direct?null:plan.to;
+      plannedGate=leg?.transfer?leg.id:null;
+      if(direct)ui.compass(publicTitle(plan.to),plan.to.point);
+      else{
+        world.at(...leg.points.at(-1));
+        ui.follow(leg);
+      }
+      return true;
+    }catch{return false}
+    finally{computing=false}
+  }
+  // Wait for an explicit tap to continue after leaving a train. Alighting,
+  // switching entrances and stopping never trigger another paid action.
+  function stage(point) {
+    if(target&&nearDoor(point))return {arrived:true,id:target.id,label:'到达 · '+publicTitle(target)};
+    if(target)return {id:target.id,label:'继续前往 '+publicTitle(target)};
+    const link=connectionFrom(world.area(),point);
+    return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;
+  }
+  function exited(){plannedGate=null}
+  function exitSuggestion(p){
+    if(!target||p?.stage!=='platform')return null;
+    const gate=world.area().metro.gates.get(p.stationId);
+    if(!gate?.station.exits?.length)return null;
+    let best=null;
+    for(const e of [gate.station,...gate.station.exits]){
+      if(length(e.point,target.point)>800*metre)continue;
+      const path=world.walk(e.point,target.point,{limit:6000});
+      if(!path)continue;
+      const gallery=e.access.slice(1).reduce((m,a,n)=>m+length(a,e.access[n])/metre,0);
+      const d=path.distanceM+gallery;
+      if(d<=800&&(!best||d<best.d))best={d,id:e.id===p.stationId?'exit':'exit:'+e.id};
+    }
+    return best?.id??null;
+  }
+  return Object.freeze({begin,resume,cancel,stage,exited,exitSuggestion,pending,
+    goal:()=>target,preferred:()=>plannedGate});
+}

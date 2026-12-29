@@ -1,10 +1,15 @@
 // One process, one trusted snapshot. HTTP authentication supplies the scope.
 // A pose packet contains a path, never permission, transit proof or a clock.
 // No production save, building, tenancy, fare or vehicle data is modified.
+import {isDeepStrictEqual as equal} from 'node:util';
 import {across,deep,metre,streetRow,streetTop} from '../../../site/city2d-grid.js';
-import {expectRevision,requirePin,verifyLot} from '../../../site/city2d-map-contract.js';
+import {expectRevision,requirePin,sameRevision,verifyLot} from '../../../site/city2d-map-contract.js';
+import {mapUpdate} from '../../../site/city2d-map-updates.js';
+import {contains} from '../../../site/city2d-rebuild-block.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 
@@ -35,8 +40,8 @@ function pathLength(path) {
 // the original owner. It may restore an untouched scope once, via recover.
 export function createPoseHost({pin,view,initial,clock,access=()=>[],original=null,readPin=()=>view.pin,
   validScope=defaultScope,maxSpeed=speedLimit,canMove=()=>true,migrate}={}) {
-  const bound=Object.freeze({...requirePin(pin)});
-  const records=new Map(),busy=new Set(),grounds=new WeakMap();
+  let bound=Object.freeze({...requirePin(pin)}),records=new Map(),grounds=new WeakMap(),transition=null;
+  const busy=new Set();
   const topology=()=>original?.busGroundRevision?.();
   function checkMap() {
     try{expectRevision(view.pin,bound);expectRevision(readPin(),bound)}
@@ -44,7 +49,8 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   }
   checkMap();
   verifyLot(initial);
-  const start=copy(initial.point),area=initial.district;
+  const initialId=initial.id,area=initial.district;
+  let start=copy(initial.point);
   const first=view.cached(area)?.locate(initial.id);
   check(first && same(first.point,start) && view.districtFor(initial.id)===area &&
     view.districtAt(...start)===area && blockClear(view.cached(area).at(...start),start),'invalid-initial-door');
@@ -66,17 +72,21 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     check(Array.isArray(allowed),'access-unavailable');
     return createFloorVisit({lot,level,visibleUnits:allowed,point:position});
   }
-  function store(scope,old,t,credit,position,district,lot=null,level=null) {
+  function prepare(pin,old,t,credit,position,district,lot=null,level=null) {
     const seq=old?old.pose.seq+1:0;
     check(Number.isSafeInteger(seq) && point(position) && district && (!lot ||
       (lot.district===district && Number.isSafeInteger(level) && level>=1 && level<=lot.spec.levels)),'invalid-pose');
-    const pose=Object.freeze({pin:bound,seq,motionMs:t.ms,scene:lot?'indoor':'street',district,
+    const pose=Object.freeze({pin,seq,motionMs:t.ms,scene:lot?'indoor':'street',district,
       point:copy(position),...(lot?{door:lot.id,level}:{})});
-    records.set(scope,{pose,credit,revision:t.revision,lot});
-    return pose;
+    return {pose,credit,revision:t.revision,lot};
+  }
+  function store(scope,...args) {
+    const row=prepare(bound,...args);
+    records.set(scope,row);
+    return row.pose;
   }
   function read(scope) {
-    if(!valid(scope))return null;
+    if(transition||!valid(scope))return null;
     try {
       checkMap();
       const r=records.get(scope);
@@ -93,11 +103,11 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return r.pose;
     }catch{return null}
   }
-  function ground(district) {
-    const revision=topology(),cached=grounds.get(district);
+  function ground(district,source=original,cache=grounds) {
+    const revision=source?.busGroundRevision?.(),cached=cache.get(district);
     if(cached && cached.revision===revision)return cached.network;
-    const network=streetGround(district,original);
-    grounds.set(district,{revision,network});
+    const network=streetGround(district,source);
+    cache.set(district,{revision,network});
     return network;
   }
   async function street(path) {
@@ -134,6 +144,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     return Math.max(0,Math.min(jitterMs,available-used));
   }
   async function transact(scope,op) {
+    if(transition)return {ok:false,reason:'map-update-pending',pose:null};
     if(!valid(scope))return {ok:false,reason:'invalid-scope',pose:null};
     if(busy.has(scope))return {ok:false,reason:'move-pending',pose:read(scope)};
     busy.add(scope);
@@ -216,18 +227,45 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
 
   // Called only by the server after a completed exit proof. A client cannot
   // supply this endpoint through move or choose a nearby 'close enough' bay.
-  function land(scope,p) {
-    if(!valid(scope) || !point(p))return null;
+  function land(scope,p,receipt) {
+    if(transition || !valid(scope) || !point(p))return null;
     try {
       checkMap();
       const old=records.get(scope),t=time(true);
       if(!old || old.lot || t.ms<old.pose.motionMs || t.revision<old.revision)return null;
       const id=view.districtAt(...p),district=id && view.cached(id),block=district?.at(...p);
-      const gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
-      if(!gate || !blockClear(block,p))return null;
-      const official=district.metro?.lines.some(l=>l.stations.some(s=>[s,...s.exits??[]]
-        .some(entry=>entry.id===gate.id && entry.plotId===gate.plotId && same(entry.point,p))));
-      if(!official)return null;
+      if(!district?.metro||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
+         !point(receipt.point)||!same(receipt.point,p)))return null;
+      const lines=district.metro.lines;
+      let gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
+      if(gate){
+        if(!blockClear(block,p)||!lines.some(l=>(!receipt||l.id===receipt.lineId)&&l.stations.some(s=>
+            (!receipt||s.id===receipt.stationId)&&[s,...s.exits??[]].some(entry=>
+              entry.id===gate.id&&entry.plotId===gate.plotId&&same(entry.point,p)&&
+              (!receipt||receipt.exitId===entry.id)))))return null;
+      }else if(receipt?.lineId?.startsWith('xlu-')){
+        // Shared city lobbies have separate platforms. A nearby platform
+        // or a second line with the same coordinates is not an exit proof.
+        gate=cityEntrance(district,receipt.lineId,receipt.stationId);
+        if(!gate||receipt.exitId!==gate.id||!same(gate.point,p)||!block||!blockClear(block,p))return null;
+      }else{
+        // These shafts are inside existing buildings, not on a pavement
+        // bay. Require the host's precise line / station receipt and verify
+        // the original transport owner or the measured city hall again.
+        const terminal=district.metro.terminals?.find(t=>t.line&&t.line===receipt?.lineId);
+        if(!terminal)return null;
+        const line=lines.find(l=>l.id===terminal.line);
+        gate=line?.stations.find(s=>s.id===receipt.stationId&&s.id===receipt.exitId&&
+          s.district===id&&s.plotId===terminal.id&&same(s.point,p));
+        if(!gate)return null;
+        if(same(terminal.point,p)){
+          const t=originalTerminal(original,terminal.id);
+          if(!t||t.district!==id||!same(t.point,p)||!ground(district).clear(p,p,8))return null;
+        }else{
+          const hall=district.locate(terminal.id);
+          if(!hall?.spec.cityHall||!same(hall.point,p)||!block||!blockClear(block,p))return null;
+        }
+      }
       checkMap();
       return store(scope,old,t,0,gate.point,id);
     }catch{return null}
@@ -261,5 +299,142 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return {credit:0,position,district:lot.district,lot,level:p.floor};
     });
   }
-  return Object.freeze({read,move,land,exportPose,recover});
+  // Recompute an authorized target inside the same enclosure. Coordinates
+  // are reusable only when the design is identical. A former bedroom may
+  // have become another flat, a wall or a locked enclosure in the child.
+  function reenter(scope,old,lot) {
+    const {level,point:p}=old.pose;
+    const from=visit(scope,old.lot,level,p);
+    if(!from||level>lot.spec.levels)return null;
+    if(equal(old.lot.spec,lot.spec))return visit(scope,lot,level,p)?p:null;
+    const to=visit(scope,lot,level);
+    if(!to)return null;
+    const a=from.pose().plan,b=to.pose().plan;
+    const inside=r=>contains(r.rect,...p);
+    const rooms=a.rooms.filter(inside);
+    let target;
+    if(rooms.length===1){
+      const r=rooms[0];
+      const fit=b.rooms.filter(q=>q.id===r.id&&q.kind===r.kind&&q.unit===r.unit&&q.slot===r.slot);
+      if(fit.length===1)target=fit[0].point;
+    }else if(!rooms.length){
+      const unit=a.units?.find(inside);
+      if(unit)target=b.units?.find(q=>q.room===unit.room&&q.slot===unit.slot)?.entry;
+      else if(a.auxCore&&same(p,a.auxCore))target=b.auxCore;
+      else if(a.core&&same(p,a.core))target=b.core;
+      else target=level===1?b.entry:b.core;
+    }
+    return point(target)&&to.planTo(...target)&&visit(scope,lot,level,target)?target:null;
+  }
+
+  // Only createNationalMap supplies these two verified snapshots. Staging
+  // blocks all mutations (including implicit starts, revocations and metro
+  // handoffs) until both owners can commit, or either owner cancels.
+  async function stageMapChange({previous,current,event,original:nextOriginal=original}={}) {
+    check(!transition,'map-update-pending');
+    check(!busy.size,'move-pending');
+    checkMap();
+    check(previous===view&&event?.type==='map.changed'&&event.districts?.length,'unexpected-map-change');
+    const next=Object.freeze({...requirePin(current.pin)});
+    expectRevision(event.previous,bound);
+    expectRevision(event.current,next);
+    const add=current.manifest.amendment,undo=previous.manifest.amendment;
+    const changes=add&&sameRevision(add.parent,bound)?add.changes:
+      undo&&sameRevision(undo.parent,next)?undo.changes.map(c=>({...c,before:c.after,after:c.before})):null;
+    check(changes&&equal(mapUpdate(bound,next,changes),event),'unexpected-map-change');
+    const token=transition={};
+    const cancel=()=>{if(transition===token)transition=null};
+    try {
+      const begun=time(),before=topology(),after=nextOriginal?.busGroundRevision?.();
+      const nextGrounds=new WeakMap(),targets=new Map(),rows=new Map();
+      function validGround(snapshot,district,p,network) {
+        check(point(p)&&snapshot.districtAt(...p)===district.district,'wrong-district');
+        const cell=network.lookup(Math.floor(p[0]/840),streetRow(p[1]));
+        check((cell.changed||cell.tile)&&network.clear(p,p,8),'blocked-street');
+      }
+      function remapDoor(from,to,id,network,updated) {
+        const a=from.locate(id),b=to.locate(id);
+        check(a?.id===id&&b?.id===id&&a.district===from.district&&b.district===a.district&&
+          previous.districtFor(id)===a.district&&current.districtFor(id)===b.district&&
+          a.spec.kind===b.spec.kind&&a.spec.use===b.spec.use,'changed-door');
+        verifyLot(a);verifyLot(b);
+        validGround(previous,from,a.point,network);
+        validGround(current,to,b.point,updated);
+        return {a,b};
+      }
+      function gates(district,p) {
+        const list=[];
+        for(const line of district.metro?.lines??[])for(const station of line.stations){
+          for(const gate of [station,...station.exits??[]])if(same(gate.point,p))
+            list.push([line.id,station.id,gate.id,gate.plotId]);
+        }
+        return list;
+      }
+      // Group by district so the two bounded caches need not retain the
+      // entire country. A staged record holds only its lot or street point.
+      const groups=new Map([[area,[]]]);
+      for(const entry of records){
+        const id=entry[1].pose.district;
+        if(!groups.has(id))groups.set(id,[]);
+        groups.get(id).push(entry);
+      }
+      let nextStart;
+      for(const [id,group] of groups){
+        const from=await previous.district(id,bound),to=await current.district(id,next);
+        check(from.district===id&&to.district===id,'wrong-district');
+        const network=ground(from),updated=ground(to,nextOriginal,nextGrounds);
+        const door=key=>remapDoor(from,to,key,network,updated);
+        if(id===area){
+          const {a,b}=door(initialId);
+          check(same(start,a.point),'invalid-initial-door');
+          nextStart=copy(b.point);
+        }
+        for(const [scope,old] of group){
+          const {pose}=old;
+          expectRevision(pose.pin,bound);
+          if(old.lot){
+            const {a,b}=door(pose.door);
+            check(equal(a,old.lot),'changed-source-lot');
+            targets.set(scope,{old,lot:b});
+            continue;
+          }
+          const p=pose.point;
+          validGround(previous,from,p,network);
+          const stations=gates(from,p);
+          const lots=from.at(...p)?.lots.filter(q=>same(q.point,p))??[];
+          check(lots.length<=1,'ambiguous-door');
+          let position=p;
+          if(!stations.length&&lots.length){
+            // Bind only an exact verified doorstep. A nearby walker keeps
+            // their street coordinate, even if a facade changed direction.
+            const {a,b}=door(lots[0].id);
+            check(same(a.point,p),'changed-source-door');
+            position=b.point;
+          }
+          check(equal(stations,gates(to,position)),'changed-station');
+          validGround(current,to,position,updated);
+          targets.set(scope,{old,position});
+        }
+      }
+      // No await between the final permission checks and the returned token.
+      const t=time();
+      check(t.revision===begun.revision&&t.ms>=begun.ms,'clock-changed');
+      for(const [scope,{old,lot,position}] of targets){
+        check(valid(scope)&&t.ms>=old.pose.motionMs&&t.revision>=old.revision,'stale-pose');
+        const indoor=lot&&reenter(scope,old,lot);
+        rows.set(scope,prepare(next,old,t,0,indoor??lot?.point??position,old.pose.district,
+          indoor?lot:null,indoor?old.pose.level:null));
+      }
+      checkMap();
+      expectRevision(current.pin,next);
+      check(before===topology()&&after===nextOriginal?.busGroundRevision?.(),'ground-changed');
+      function commit() {
+        if(transition!==token)return;
+        bound=next;view=current;original=nextOriginal;start=nextStart;
+        records=rows;grounds=nextGrounds;transition=null;
+      }
+      return Object.freeze({commit,cancel});
+    }catch(error){cancel();throw error}
+  }
+  return Object.freeze({read,move,land,exportPose,recover,stageMapChange});
 }

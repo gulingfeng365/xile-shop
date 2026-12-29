@@ -53,6 +53,7 @@ export function sumDistricts(rows) {
     s.officeWorkstations<s.officeDemand||s.mallCustomerPlaces<s.mallDemand||
     ((r.metroDoors??0)+(r.walkDoors??0)!==r.extraBuildings)||
     (r.terminalDoors!=null&&(r.terminalDoors!==30||r.terminalDoors!==r.terminalWalkDoors+r.terminalMetroDoors))||
+    (r.cityMetroPlanned!=null&&(r.cityMetroPlanned!==350||r.cityMetroStations!==r.cityMetroPlanned))||
     ((r.stationLifts??0)<2*(r.metroLines??0)))
       throw Error('partial or inconsistent national map');
   return summary;

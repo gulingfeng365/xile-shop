@@ -1,0 +1,215 @@
+// CITY_NATIONAL=1 REVISE_ROOT=SEALED_DIRECTORY node development/map-versioning/rebuild/pose-host-update.test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {mapFormat,newBuildingId} from '../../../site/city2d-map-contract.js';
+import {createNationalMap} from '../../../site/city2d-map-reader.js';
+import {mapUpdate} from '../../../site/city2d-map-updates.js';
+import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
+import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
+import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
+import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
+import {housingDesign} from './housing-design.mjs';
+import {createPoseHost} from './pose-host.mjs';
+import {revise} from './revise.mjs';
+
+const pin={...mapFormat,revision:'old',manifestDigest:'a'.repeat(64)};
+const child={...mapFormat,revision:'new',manifestDigest:'b'.repeat(64)};
+const district='YD-BC-02-D01',place='YD-BC-02/village/0005',door=newBuildingId(place,1);
+const [indoor,street,revoked,nearby,fresh]='12345'.split('').map(n=>n.repeat(64));
+const side={district,bounds:[7569660,7272440,2520,2160],plots:[door],streets:['street']};
+const changes=[{kind:'building',id:door,layer:'buildings',before:side,after:side}];
+const spec=grade=>housingDesign({type:'detached',perFloor:1,levels:2,householdSize:3,grade});
+function snapshot(p,{station=false,axis=0,design=spec(2)}={}) {
+  const block=[9011,10100,3,3,axis,[0,0],[0,0],1];
+  const base={id:place,name:'示例村',highWater:4,blocks:[block]};
+  const raw={format:mapFormat,district,city:'YD-BC-02',state:'YD-BC',specs:[design],legacy:[],places:[base]};
+  if(station){
+    block.push(0,[0,'station','示例站']);
+    raw.metro={links:[],lines:[{id:'line',stations:readBlock(raw,base,block).stations}]};
+  }
+  const data=openDistrict(raw);
+  const view={pin:p,manifest:p===child?{amendment:{parent:pin,changes}}:{},
+    cached:code=>code===district?data:null,districtFor:id=>data.locate(id)?district:null,
+    districtAt:(x,y)=>data.at(x,y)?district:null,district:async()=>data,locate:async id=>data.locate(id)};
+  return {view,data,initial:data.locate(door),gate:raw.metro?.lines[0].stations[0]};
+}
+function update(a,b) {
+  return {previous:a.view,current:b.view,event:mapUpdate(a.view.pin,b.view.pin,changes)};
+}
+function session({view,initial}) {
+  const t={revision:1,motionMs:0,paused:false};
+  const authorized=new Set([indoor,revoked]);
+  const host=createPoseHost({view,pin:view.pin,initial,clock:()=>t,access:(lot,key)=>authorized.has(key)?['101']:[]});
+  async function send(key,body) {
+    const {pin,seq}=host.read(key);
+    t.motionMs+=3000;
+    const reply=await host.move(key,{pin,seq,...body});
+    assert(reply.ok,reply.reason);
+    return reply.pose;
+  }
+  async function walkToRoom(key,lot) {
+    await send(key,{action:'enter',door:lot.id});
+    async function go(floor,target) {
+      const start=host.read(key).point;
+      const visit=createFloorVisit({lot,level:floor,visibleUnits:['101'],point:start});
+      const route=visit.planTo(...target);
+      assert(route);
+      for(const point of route.slice(1))await send(key,{points:[point]});
+    }
+    await go(1,housingFloor(lot.spec,1).core);
+    await send(key,{action:'level',level:2});
+    const room=housingFloor(lot.spec,2).rooms.find(r=>r.id==='101/bedroom1');
+    await go(2,room.point);
+    assert.deepEqual(host.read(key).point,room.point);
+  }
+  return {host,send,t,authorized,walkToRoom};
+}
+function validRoom(pose,lot) {
+  assert.equal(pose.scene,'indoor');
+  assert.equal(pose.door,lot.id);
+  assert.equal(pose.level,2);
+  const floor=housingFloor(lot.spec,2);
+  assert.deepEqual(pose.point,floor.rooms.find(r=>r.id==='101/bedroom1').point);
+  assert(floorClear(lot.spec,floor,pose.point));
+}
+
+test('staged swap preserves exact door, same duplex room and clear feet, but revoked occupants return outside',async()=>{
+  const a=snapshot(pin),b=snapshot(child,{axis:1,design:spec(3)});
+  const {host,send,authorized,walkToRoom}=session(a);
+  const waiting=host.read(street);
+  await walkToRoom(indoor,a.initial);
+  await send(revoked,{action:'enter',door});
+  const p=[a.initial.point[0]+1,a.initial.point[1]];
+  await send(nearby,{points:[p]});
+  const old=host.read(indoor);
+  authorized.delete(revoked);
+  const stage=await host.stageMapChange(update(a,b));
+  assert.equal(host.read(street),null);
+  assert.equal(host.exportPose(indoor),null);
+  assert.equal(host.land(street,a.initial.point),null);
+  assert.equal((await host.move(indoor,{})).reason,'map-update-pending');
+  assert.equal((await host.recover(fresh)).reason,'map-update-pending');
+  await assert.rejects(host.stageMapChange(update(a,b)),/map-update-pending/);
+  stage.commit();
+  stage.commit();stage.cancel();
+  assert.deepEqual(host.read(street).point,b.initial.point);
+  assert.notDeepEqual(waiting.point,b.initial.point);
+  assert.deepEqual(host.read(fresh).point,b.initial.point);
+  assert.equal(host.read(fresh).seq,0);
+  assert.deepEqual(host.read(nearby).point,p);
+  assert.equal(host.read(revoked).scene,'street');
+  assert.deepEqual(host.read(revoked).point,b.initial.point);
+  validRoom(host.read(indoor),b.initial);
+  assert.notDeepEqual(host.read(indoor).point,old.point);
+  assert.equal(host.exportPose(indoor).mapManifestDigest,child.manifestDigest);
+  const fields={pin:child,seq:waiting.seq,points:[b.initial.point]};
+  assert.equal((await host.move(street,fields)).reason,'stale-pose');
+  assert.equal((await host.move(street,{...fields,pin,seq:waiting.seq+1})).reason,'stale-map-revision');
+  assert.equal(host.read(indoor).seq,old.seq+1);
+  await send(street,{points:[b.initial.sidewalk]});
+  const undo=await host.stageMapChange(update(b,a));
+  undo.commit();
+  validRoom(host.read(indoor),a.initial);
+  assert.deepEqual(host.read(indoor).pin,pin);
+  assert.equal(host.read(indoor).seq,old.seq+2);
+  assert.equal((await host.move(indoor,{pin,seq:old.seq,points:[old.point]})).reason,'stale-pose');
+});
+
+test('station feet cannot follow a moved station or be overwritten by a cancelled update',async()=>{
+  const a=snapshot(pin,{station:true}),b=snapshot(child,{station:true}),moved=snapshot(child,{station:true,axis:1});
+  const {host}=session(a);
+  host.read(street);
+  const p=host.land(street,a.gate.point);
+  assert(p);
+  const change=update(a,b);
+  const cancelled=await host.stageMapChange(change);
+  assert.equal(host.land(street,a.gate.point),null);
+  cancelled.cancel();cancelled.commit();
+  assert.equal(host.read(street),p);
+  await assert.rejects(host.stageMapChange({...change,event:{...change.event,districts:[]}}),/unexpected-map-change/);
+  await assert.rejects(host.stageMapChange(update(a,moved)),/changed-station/);
+  assert.equal(host.read(street),p);
+  const live=await host.stageMapChange(change);
+  live.commit();
+  assert.deepEqual(host.read(street).point,a.gate.point);
+  assert.equal(host.read(street).seq,p.seq+1);
+});
+
+test('pending input, unverified shards or walls at a street point block the swap without a partial write',async()=>{
+  const a=snapshot(pin),b=snapshot(child,{axis:1,design:spec(3)});
+  const {host,send,t}=session(a);
+  host.read(street);
+  const original=a.view.district;
+  let wake;
+  a.view.district=async()=>{await new Promise(r=>{wake=r});return original()};
+  const pending=send(street,{points:[a.initial.sidewalk]});
+  await assert.rejects(host.stageMapChange(update(a,b)),/move-pending/);
+  wake();await pending;a.view.district=original;
+  const before=host.read(street);
+  const next=b.view.district;
+  b.view.district=async()=>{throw Error('unavailable')};
+  await assert.rejects(host.stageMapChange(update(a,b)),/unavailable/);
+  assert.equal(host.read(street),before);
+  b.view.district=async()=>{t.revision++;return next()};
+  await assert.rejects(host.stageMapChange(update(a,b)),/clock-changed/);
+  b.view.district=next;
+  const [x,y,w,h]=b.initial.rect;
+  const behind=[x+w/2,y+h/2];
+  assert(!blockClear(b.data.at(...behind),behind));
+  await send(street,{points:[[behind[0],a.initial.sidewalk[1]]]});
+  await send(street,{points:[behind]});
+  const blocked=host.read(street);
+  await assert.rejects(host.stageMapChange(update(a,b)),/blocked-street/);
+  assert.equal(host.read(street),blocked);
+  assert.deepEqual(host.read(fresh).point,a.initial.point);
+});
+
+const root=process.env.REVISE_ROOT;
+test('real map reader stages a sealed child and restores its parent for residents and waiting pedestrians',
+  {skip:!root},async t=>{
+    const temp=await mkdtemp(join(tmpdir(),'xl-map-pose-change-'));
+    t.after(()=>rm(temp,{recursive:true,force:true}));
+    const readFrom=dir=>path=>readFile(join(dir,path));
+    const read=readFrom(root),expected=JSON.parse(await read('pin.json'));
+    const id='road-597308753',output=join(temp,'amendment');
+    const enlarged=housingDesign({type:'detached',perFloor:1,levels:2,householdSize:4,bedsPerUnit:6,grade:3});
+    const result=revise({root,expected,output,edits:[{id,district,spec:enlarged,facing:'S'}]});
+    let host,refuse=true;
+    const map=await createNationalMap({read,pin:expected,acceptCandidate:true,stageMapChange:async change=>{
+      const stage=await host.stageMapChange(change);
+      assert.equal(host.read(indoor),null);
+      if(refuse){stage.cancel();throw Error('other owner refused')}
+      return stage;
+    }});
+    const initial=await map.locate(id),s=session({initial,view:map.view()});
+    host=s.host;
+    const old=host.read(street);
+    await s.walkToRoom(indoor,initial);
+    const original=host.read(indoor),snapshots=[];
+    map.subscribe('scene',()=>snapshots.push([map.pin(),host.read(indoor),host.read(street)]));
+    const apply=()=>map.replace({read:readFrom(output),pin:result.pin},result.changes,expected);
+    await assert.rejects(apply(),/other owner refused/);
+    assert.deepEqual(map.pin(),expected);
+    assert.equal(host.read(indoor),original);
+    assert.equal(host.read(street),old);
+    refuse=false;
+    await apply();
+    const lot=await map.locate(id);
+    assert.notDeepEqual(initial.point,lot.point);
+    assert.deepEqual(host.read(street).point,lot.point);
+    validRoom(host.read(indoor),lot);
+    assert.notDeepEqual(host.read(indoor).point,original.point);
+    assert.equal(host.read(indoor).seq,original.seq+1);
+    const undo=result.changes.map(c=>({...c,before:c.after,after:c.before}));
+    await map.replace({read,pin:expected},undo,result.pin);
+    validRoom(host.read(indoor),initial);
+    assert.deepEqual(host.read(street).point,initial.point);
+    assert.equal(host.read(street).seq,old.seq+2);
+    assert.equal(snapshots.length,2);
+    for(const [pin,inside,outside] of snapshots){
+      assert.deepEqual(inside.pin,pin);assert.deepEqual(outside.pin,pin);
+    }
+  });

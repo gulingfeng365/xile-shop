@@ -12,6 +12,7 @@ import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
 import {siteConstraints} from './land.mjs';
 import {planDistrict} from './placement.mjs';
 import {planMetro,metroLine} from './metro-plan.mjs';
+import {planCityMetro} from './metro-city.mjs';
 import {planTerminals} from './transit-terminal.mjs';
 import {prepareDirectory,put,hash,districtPath,seal} from './artifact.mjs';
 
@@ -51,6 +52,7 @@ if(!isMainThread&&workerData?.nationalBuild){
     const {shard,summary}=planDistrict(input,constraints);
     planMetro({shard,summary},input,constraints);
     planTerminals({shard,summary},metroLine);
+    planCityMetro({shard,summary},input,constraints);
     const {district:id,state,city}=shard;
     const ref=put(districtPath(workerData.root,id),shard);
     // Housing mix stays in the district reconciliation report. The public

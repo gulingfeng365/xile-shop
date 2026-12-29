@@ -8,6 +8,7 @@ import {streetGround} from './city2d-rebuild-ground.js';
 import {drawRebuildExterior} from './city2d-rebuild-exterior.js';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
+import {nativeProjection,hallId,hallName} from './city2d-rebuild-native.js';
 
 const extents=districtScenePolygons.map(([id,,type,coords])=>{
   const parts=type==='Polygon'?[coords]:coords;
@@ -31,7 +32,7 @@ export function districtWindow(x,y) {
   return extents.filter(p=>p.boxes.some(b=>overlaps(b,rect))).map(p=>p.id).sort();
 }
 function combine(districts) {
-  const gates=new Map(),links=[],lines=[];
+  const gates=new Map(),links=[],lines=[],access=[],terminals=[];
   for(const view of districts){
     for(const line of view.metro?.lines??[]){
       lines.push(line);
@@ -39,6 +40,8 @@ function combine(districts) {
         gates.set(entry.id,{stationId:station.id,lineId:line.id,exitId:entry.id,line,station,entry});
     }
     links.push(...(view.metro?.links??[]));
+    access.push(...(view.metro?.access??[]));
+    terminals.push(...(view.metro?.terminals??[]));
   }
   return Object.freeze({
     at(x,y){
@@ -46,7 +49,7 @@ function combine(districts) {
       return null;
     },
     around:box=>districts.flatMap(d=>d.around(box)),
-    metro:{gates,links,lines}
+    metro:{gates,links,lines,access,terminals}
   });
 }
 function nativeLot(b,x,y,city) {
@@ -57,7 +60,8 @@ function nativeLot(b,x,y,city) {
   for(const c of b.id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
   const home=s.kind==='housing',units=[];
   if(home)for(let l=1;l<=s.levels;l++)units.push(...housingSlots(s,l));
-  return {...source,id:source.lotId??seed,plotId:b.id,name:b.name,city:source.city??city,
+  return {...source,id:source.lotId??seed,plotId:hallId(b.id),
+    name:hallId(b.id)===b.id?b.name:hallName(b),city:source.city??city,
     u:u-x+w/2,v:v-y+h,w,h,depth:h,footprint:h,levels:s.levels,facing:b.facing,
     variant:source.variant??seed%4,zone:'urban',use:s.use,
     ...(home?{units:s.units,residentialFloors:s.levels,measuredUnits:units}:{}),
@@ -115,7 +119,7 @@ export function measuredTile(ground,area,i,j) {
       if(!within(bounds,b.point))continue;
       const lot=nativeLot(b,x,y,city);
       lots.push(lot);
-      stops[b.id]=[...b.point,b.name,b.spec.kind==='housing'?'进入住宅':'进入'+b.name,[...b.rect]];
+      stops[lot.plotId]=[...b.point,lot.name,b.spec.kind==='housing'?'进入住宅':'进入'+lot.name,[...b.rect]];
     }
     for(const e of block.stations??[]){
       solid(e.rect,'lift');
@@ -139,6 +143,7 @@ export function measuredTile(ground,area,i,j) {
 }
 
 export function createRebuildWorld(map,{maxTiles=144}={}) {
+  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id)});
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
@@ -157,8 +162,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   }
   function install(next,add) {
     if(world)for(const tile of tiles.values())remove(tile);
-    world=next;register=add;
-    native={at:next.at};
+    native=projection.streets(next);
+    world=Object.assign(Object.create(next),{venues:projection.venues(next.venues)});
+    register=add;
     reset();
     world.at=at;
     return world;
@@ -206,7 +212,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return job;
   }
   map.subscribe('scene',event=>{
-    generation++;requested=null;
+    generation++;requested=null;projection.invalidate();
     if(!active.some(view=>event.districts.some(d=>d.district===view.district))){
       rev=event.current;
       return;
@@ -223,7 +229,8 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   return Object.freeze({
     install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
     districtIds:()=>active.map(a=>a.district),ground:()=>ground,area:()=>area,
-    door:id=>doors.get(id)??null,gate:id=>gates.get(id)??null,
+    project:projection.project,retired:projection.retired,
+    door:id=>doors.get(id)??null,gate:id=>gates.get(id)??area?.metro.gates.get(id)??null,
     nearby:([x,y],radius=600)=>{
       const rows=[];
       for(const block of area.around([x-radius,y-radius,2*radius,2*radius])){

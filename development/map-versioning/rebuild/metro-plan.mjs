@@ -7,6 +7,7 @@ import {streetRect,verge,overlaps} from '../../../site/city2d-rebuild-block.js';
 import {createStreetNetwork,streetId} from '../../../site/city2d-rebuild-streets.js';
 import {openDistrict,readBlock,stationLift} from '../../../site/city2d-rebuild-district.js';
 import {surface} from './land.mjs';
+import {auditCityMetro} from './metro-city.mjs';
 import {auditTerminals} from './transit-terminal.mjs';
 
 export const walkLimitM=800;
@@ -162,7 +163,7 @@ function auditExtensions(shard) {
   const view=openDistrict(shard),{metro}=shard;
   const ids=new Set(metro.links.map(e=>streetId(...e)));
   const network=createStreetNetwork({...view,external:(...edge)=>ids.has(streetId(...edge))});
-  const stats={lines:metro.lines.filter(l=>!l.id.startsWith('xlt-')).length,lifts:0,trackM:0,walkDoors:0,metroDoors:0,maxWalkM:0};
+  const stats={lines:metro.lines.filter(l=>l.id.startsWith('xlm-')).length,lifts:0,trackM:0,walkDoors:0,metroDoors:0,maxWalkM:0};
   const sites=new Set();
   function verify(a,b){
     const path=network.walk(a,b,{limit:6000});
@@ -208,9 +209,13 @@ function auditExtensions(shard) {
   return stats;
 }
 
-export function auditMetro(shard) {
+export function auditMetro(shard,input,constraints) {
   const stats=auditExtensions(shard),terminals=auditTerminals(shard,metroLine);
   stats.lines+=terminals.lines;stats.lifts+=terminals.lifts;stats.trackM+=terminals.trackM;
+  const city=auditCityMetro(shard,input,constraints);
+  stats.lines+=city.lines;stats.lifts+=city.lifts;stats.trackM+=city.trackM;
+  stats.cityCounts=city.planned?{cityMetroStations:city.stations,
+    cityMetroTransfers:city.transfers,cityMetroPlanned:city.planned}:{};
   stats.terminalCounts=terminals.doors?{terminalDoors:terminals.doors,
     terminalMetroDoors:terminals.metroDoors,terminalWalkDoors:terminals.walkDoors}:{};
   return stats;

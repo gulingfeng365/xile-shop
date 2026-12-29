@@ -6,6 +6,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {readArtifact} from './artifact.mjs';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
+import {hallId} from '../../../site/city2d-rebuild-native.js';
 import {metre} from '../../../site/city2d-grid.js';
 
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -14,6 +15,8 @@ if(!root||!/^http:\/\/127\.0\.0\.1:\d+$/.test(CITY_URL))throw Error('managed pre
 const artifact=readArtifact(root);
 const mobile=process.argv.includes('--mobile'),ride=process.argv.includes('--ride');
 const noCamera=process.argv.includes('--no-camera'),smoke=process.argv.includes('--smoke');
+const finder=process.argv.includes('--finder'),guided=process.argv.includes('--guided');
+const counter=process.argv.includes('--counter'),changeFloor=process.argv.includes('--stairs');
 const name=mobile?'phone':'desktop';
 const browser=await chromium.launch({headless:true,...(CHROMIUM_PATH?{executablePath:CHROMIUM_PATH}:{}),
   args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -33,7 +36,7 @@ page.on('response',async res=>{
   if(path.includes('/scene/')&&res.request().method()==='POST'){
     try{
       const out=await res.json(),req=res.request().postDataJSON();
-      const act=req.action??req.id;
+      const act=req.action??req.id??path.split('/').at(-1);
       if(!out.ok)errors(act+' '+out.reason);
       if(act!=='move')status('host '+act+' '+(out.pose?.scene??out.pose?.stage??'settled'));
       events.push(act);
@@ -66,7 +69,9 @@ try{
   assert.ok(file);
   const districts=requests.filter(r=>r.includes('/world63-map/')&&r.includes('/districts/'))
     .map(r=>openDistrict(artifact.district(r.split('/').at(-1).split('.')[0])));
-  const district=districts.find(d=>d.locate(foot.near)),lot=district.locate(foot.near);
+  const key=foot.near.replace(/^hall\//,'');
+  const district=districts.find(d=>d.locate(key)),lot=district.locate(key);
+  assert.equal(hallId(lot.id),foot.near);
   assert.ok(Math.hypot(foot.x-lot.point[0],foot.y-lot.point[1])<1);
   const three=()=>requests.filter(p=>/three-walk|interior3d|city2d-perspective/.test(p));
   assert.deepEqual(three(),[]);
@@ -99,17 +104,80 @@ try{
   await wait('[data-map-scene="floor"][data-map-level="1"]');
   assert.equal((await state()).door,lot.id);
   status('restored room');
+  if(counter){
+    const panel=page.locator('#placeNote[open]');
+    await click(action('counter-guide'));
+    await panel.waitFor({state:'visible'});
+    assert.match(await panel.locator('#title').innerText(),/楼层导览/);
+    await shot('guide');
+    const choice=panel.locator('#rides button').filter({hasText:/^去/}).first();
+    const room=(await choice.innerText()).slice(1);
+    await click(choice);
+    await action('counter-open').waitFor({state:'visible',timeout:60000});
+    await click(action('counter-open'));
+    await panel.waitFor({state:'visible'});
+    assert.ok((await panel.locator('#title').innerText()).includes(room));
+    await shot('counter');
+    const names=await panel.locator('#rides button').allTextContents();
+    status('verified service '+room+' '+names.slice(0,4).join(' / '));
+    await click(panel.locator('form button'));
+    await click(action('go-exit'));
+    await action('exit').waitFor({state:'visible',timeout:60000});
+  }
+  if(changeFloor){
+    assert(lot.spec.levels>=2);
+    await click(action('go-stairs'));
+    await action('level-2').waitFor({state:'visible',timeout:60000});
+    await click(action('level-2'));
+    await wait('[data-map-level="2"]');
+    await shot('upper');
+    await reload();
+    await wait('[data-map-level="2"]');
+    await click(action('level-1'));
+    await wait('[data-map-level="1"]');
+    await click(action('go-exit'));
+    await action('exit').waitFor({state:'visible',timeout:60000});
+    status('returned by stairs');
+  }
   await click(action('exit'));
   await wait('[data-map-scene="street"]');
   const out=await state();
   assert.deepEqual([out.x,out.y],[foot.x,foot.y]);
+  const access=district.metro?.access?.find(q=>q.settlement===lot.settlementId);
+  let destinationLot;
+  if(finder){
+    await click(page.locator('#trip'));
+    const box=page.locator('#findMapDestination');
+    await box.waitFor({state:'visible'});
+    const row=id=>page.locator('button[data-destination="door:'+hallId(id)+'"]');
+    await box.fill('喜乐城市政厅');
+    const civic=row('district-0-0');
+    await civic.waitFor({state:'visible'});
+    await shot('search');
+    await box.fill('101室');
+    await civic.waitFor({state:'hidden'});
+    destinationLot=district.locate(access?.destination??lot.id);
+    await box.fill(destinationLot.id);
+    const picked=row(destinationLot.id);
+    await picked.waitFor({state:'visible'});
+    assert.ok((await picked.innerText()).includes(destinationLot.name));
+    await shot('finder');
+    await click(picked);
+    await page.locator('#travel').waitFor({state:'hidden'});
+    status('selected measured route '+destinationLot.name);
+  }
   if(!smoke){
-    const line=district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id));
+    const line=district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id)&&!l.id.startsWith('xlu-'));
     assert.ok(line);
-    const origin=line.stations.find(s=>s.plotId===lot.id),destination=line.stations.find(s=>s!==origin);
-    await click(page.locator('#xlMapStation'));
-    await wait('[data-route="walking"]');
-    await wait('[data-route="idle"][data-near="'+origin.id+'"]',60000);
+    const terminal=line.id.startsWith('xlt-');
+    const origin=line.stations.find(s=>s.plotId===lot.id&&(!terminal||s.id.endsWith('-hall')));
+    const destination=line.stations.find(s=>s!==origin);
+    if(guided&&!finder)await click(page.locator('#xlMapConnection'));
+    if(!terminal){
+      if(!finder&&!guided)await click(page.locator('#xlMapStation'));
+      await wait('[data-route="walking"]');
+      await wait('[data-route="idle"][data-near="'+origin.id+'"]',60000);
+    }else if(guided)await action('cancel-guide').waitFor({state:'visible'});
     const reached=await state();
     assert.ok(Math.hypot(reached.x-origin.point[0],reached.y-origin.point[1])<1);
     status('walked '+Math.round(Math.hypot(out.x-reached.x,out.y-reached.y)/metre)+'m displacement to '+origin.name);
@@ -151,10 +219,27 @@ try{
     await reload();
     assert.deepEqual([(await state()).x,(await state()).y],[arrived.x,arrived.y]);
     status('verified landing and reload '+target.name);
+    if((finder||guided)&&ride){
+      const follow=page.locator('#xlMapConnection');
+      await follow.waitFor({state:'visible'});
+      if(terminal){
+        await page.getByText('到达 · '+destinationLotName(),{exact:true}).waitFor();
+        function destinationLotName(){return district.metro.terminals.find(t=>t.id===lot.id).name}
+      }else{
+        destinationLot??=district.locate(access.destination);
+        await page.waitForFunction(id=>document.querySelector('#xlMapConnection')?.textContent?.includes(id),destinationLot.name);
+        await click(follow);
+        await wait('[data-route="idle"][data-near="'+hallId(destinationLot.id)+'"]',150000);
+        const final=await state();
+        assert.ok(Math.hypot(final.x-destinationLot.point[0],final.y-destinationLot.point[1])<1);
+        status('walked to verified destination '+destinationLot.name);
+      }
+      await shot('destination');
+    }
   }
   assert.deepEqual(problems,[]);
   assert.ok(!await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('xile.world63.visual-return.'))));
-  status(JSON.stringify({ok:true,name,ride,smoke,actions:events.filter(e=>e!=='move'),requests:requests.length}));
+  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,actions:events.filter(e=>e!=='move'),requests:requests.length}));
 }catch(e){
   console.warn(await state().catch(()=>null),await page.locator('body').innerText({timeout:3000}).then(s=>s.slice(-330)).catch(()=>''));
   await shot('failure').catch(()=>{});

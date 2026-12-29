@@ -1,3 +1,4 @@
+import {hallId} from './city2d-rebuild-native.js';
 // Rebuilt rooms are physical locations. Only the original venue registry
 // can designate a school, business, institution or service post. Never set
 // the legacy locationId, room, counter presence, ownership or customer data.
@@ -84,7 +85,7 @@ function location(visit,pose) {
 }
 function sameVenue(venue,b){
   const q=venue?.measured;
-  return venue?.plotId===b.id&&q?.id===b.id&&q.district===b.district&&q.spec?.type===b.spec.type&&
+  return venue?.plotId===hallId(b.id)&&q?.id===b.id&&q.district===b.district&&q.spec?.type===b.spec.type&&
     q.spec.levels===b.spec.levels&&pointEqual(q.point,b.point)&&venue.use===b.spec.use&&
     !venue.closed&&!venue.site&&['city','sector','schoolIndex','officeCode','branch'].every(key=>
       b.source?.[key]==null||venue[key]===b.source[key]);

@@ -59,3 +59,22 @@ test('a city lounge preserves its footprint, elevator and waiting capacity witho
     assert.equal(designService(type,s),s);
   }
 });
+
+test('retiring neighbouring plots retains the tapered road and original crossing at station footways',async()=>{
+  const {nativeProjection}=await import('../../../site/city2d-rebuild-native.js');
+  const {originY}=await import('../../../site/city2d-region.js');
+  const {pedestrianRoadPlace}=await import('../../../site/city2d-streets.js');
+  const projection=nativeProjection({isLegacy:()=>true}),world=projection.streets(native);
+  let checked=0;
+  for (const t of terminals) {
+    assert.deepEqual(originalTerminal(world,idOf(t)),originalTerminal(native,idOf(t)));
+    const x=(t.i+1)*840,y=originY(t.j)+360;
+    const tile=native.at(x,y),projected=world.at(x,y);
+    if (!tile.fourLane||tile===projected) continue;
+    assert.equal(typeof projected.streetSection,'function');
+    assert.equal(projected.streetSection,tile.streetSection);
+    assert.equal(pedestrianRoadPlace(projected,x,y),pedestrianRoadPlace(tile,x,y));
+    checked++;
+  }
+  assert.ok(checked>0);
+});

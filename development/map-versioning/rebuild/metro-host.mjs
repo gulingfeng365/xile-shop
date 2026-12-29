@@ -6,6 +6,7 @@ import {clockAnchorAccepted,readPublicClock} from '../../../site/city2d-world-ca
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {compileMetroLine,createRebuildMetro} from '../../../site/city2d-rebuild-metro.js';
 import {createMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
+import {confirmMetroChange,rebindMetroVisit} from './metro-revision.mjs';
 
 const freeze=Object.freeze;
 const deny=reason=>freeze({ok:false,reason});
@@ -34,9 +35,11 @@ function action(request) {
     (/^(?:wait|board|alight|exit|ack)$/.test(request.id)||/^(?:choose|exit):.+$/.test(request.id));
 }
 
-export function createMetroHost({pin,currentPin=()=>pin,lines,clock}) {
-  const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);
-  const roster=[...lines].map(compileMetroLine),active=new Map();
+export function createMetroHost({pin,currentPin,lines,clock}) {
+  let fixed=freeze({...requirePin(pin)}),active=new Map(),transition=null;
+  currentPin??=()=>fixed;
+  const check=()=>expectRevision(currentPin(),fixed);
+  const roster=[...lines].map(compileMetroLine);
   if (new Set(roster.map(l=>l.id)).size!==roster.length) throw Error('duplicate metro line');
   let previous=null;
   check();
@@ -52,6 +55,7 @@ export function createMetroHost({pin,currentPin=()=>pin,lines,clock}) {
     return freeze({protocol,revision,worldMs,motionMs,rate,paused});
   }
   function query(scope,request,verifiedFoot,write) {
+    if(transition)return deny('map-update-pending');
     let key;
     try { key=subject(scope); } catch { return deny('scope-required'); }
     if (write) {
@@ -84,7 +88,7 @@ export function createMetroHost({pin,currentPin=()=>pin,lines,clock}) {
         const end=row.visit?.step();
         if (end?.stage!=='outside'||!point(verifiedFoot)||
             verifiedFoot.some((x,k)=>x!==end.point[k])) return deny('ground-unconfirmed');
-        row.visit=null;
+        row.visit=null;row.exit=null;
         row.settled=true;
       } else if (!row.visit?.act(id)) return deny('action-unavailable');
       row.seq++;
@@ -93,10 +97,43 @@ export function createMetroHost({pin,currentPin=()=>pin,lines,clock}) {
     const pose=row.visit?.step()??null;
     if (pose?.blocked&&pose.blocked!=='paused') return deny(pose.blocked);
     const saved=row.visit?.save()??null;
+    if(saved?.stage==='exit')row.exit=saved;
     const actions=freeze((row.visit?.actions()??[]).map(freeze));
     try { check(); } catch { return deny('map-unavailable'); }
     return freeze({ok:true,pin:fixed,clock:tick,seq:row.seq,settled:row.settled,saved,pose,actions});
   }
-  return freeze({read:scope=>query(scope,null,null,false),
+  // A map switch stages every live visit before exposing the new pointer.
+  // Rejected preparations leave the original owner, clock and receipts live.
+  // The hook is internal to createNationalMap. It is never an HTTP action.
+  async function stageMapChange(change) {
+    check();
+    expectRevision(change.previous.pin,fixed);
+    if(transition)throw Error('map update already pending');
+    const token=transition={},next=freeze({...requirePin(change.current.pin)});
+    const rows=new Map(),livePin=()=>transition===token?next:currentPin();
+    const cancel=()=>{if(transition===token)transition=null};
+    try{
+      await confirmMetroChange(change,roster);
+      const tick=sample();
+      if(!tick||tick.paused)throw Error('no running metro clock');
+      for(const [key,old] of active){
+        const row={seq:old.seq+1,settled:old.settled,visit:null,clock:tick};
+        if(old.visit){
+          const source=old.visit.save()??old.exit;
+          const migrated=await rebindMetroVisit({source,lines:roster,previous:fixed,current:next,row,livePin});
+          Object.assign(row,migrated);
+        }
+        rows.set(key,row);
+      }
+      check();
+      const commit=()=>{
+        if(transition!==token)throw Error('map update cancelled');
+        check();
+        fixed=next;active=rows;transition=null;
+      };
+      return freeze({commit,cancel});
+    }catch(error){cancel();throw error}
+  }
+  return freeze({stageMapChange,read:scope=>query(scope,null,null,false),
     act:(scope,request,verifiedFoot)=>query(scope,request,verifiedFoot,true)});
 }

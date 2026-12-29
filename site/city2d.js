@@ -379,7 +379,7 @@ const near=()=>{
 };
 function target(){
   if(indoor())return inStore()?'desk':'service';
-  if(!world.at(x,y).key)return 'shop';
+  if(!rebuilt&&!world.at(x,y).key)return 'shop';
   return near()||Object.keys(local())[0]
 }
 const back=cityBackdrops();
@@ -444,6 +444,11 @@ function plan(k,tx,ty){
   if(paused()||bridgeRide)return;
   if(cycleRide){tell('请停稳下车，再步行。');return}
   if(watching)autoWalk=false;
+  if(rebuilt&&k&&!indoor()&&!pois()[k]){
+   if(rebuilt.measuredKey('door:'+k))openDestinationFinder(null,k);
+   else tell('入口已经更改，请在找地点中重新选择。');
+   return
+  }
   if(k)[tx,ty]=pois()[k];
   if(rebuilt&&k&&!car&&!indoor()&&(rebuilt.world.door(k)||rebuilt.world.gate(k))){
    const route=rebuilt.world.walk([x,y],[tx,ty],{limit:4200});
@@ -477,10 +482,14 @@ const favorites=['plot-ginkgo-124','plot-ginkgo-003','plot-ginkgo-004','plot-gin
 function rebuild(){
   if(car){setCar(false);if(car)return}city=simulate(0);world=region(city);cache.clear();grounds.clear();
   for(const k of Object.keys(street))delete street[k];
-  Object.assign(street,oldStreet);world.at(coreX,coreY).stops=world63OwnerPlay?{...oldStreet}:oldStreet;
+  const originalCore=world.at(coreX,coreY);
+  originalCore.stops=world63OwnerPlay?{...oldStreet}:oldStreet;
+  if(rebuilt)register(originalCore,true);
+  else Object.assign(street,oldStreet);
   function register(tile,add){
+    if(rebuilt)tile=rebuilt.world.project(tile);
     for(const [id,point] of Object.entries(tile.stops)){
-      if(rebuilt&&!tile.rebuild&&rebuilt.world.door(id))continue;
+      if(rebuilt&&!tile.rebuild&&rebuilt.measuredKey('door:'+id))continue;
       if(!add){cache.delete(tile.key);grounds.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
       street[id]=point;
       locNames[id]=id==='入口'?'湖畔公园':point[2];
@@ -498,7 +507,7 @@ function rebuild(){
    }
   }
   world.syncFronts(companyList);applyMeetings();
-  if(rebuilt)rebuilt.world.install(world,register);
+  if(rebuilt)world=rebuilt.world.install(world,register);
   world.at(x,y);
   lastPaint='';
 }
@@ -945,7 +954,11 @@ function refresh(){
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&fieldCaption(tile))||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
   $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
   $('routeIntro').textContent=walkingRouteHint({official:world63OwnerPlay,marker:waypoint,pathLength:path.length,namedPath:nav,localHint:guideLines[point]});
-  $('guide').disabled=false;
+  $('guide').disabled=!!rebuilt&&!point&&!canStopGuide&&!path.length;
+  if(rebuilt&&!point&&!guiding&&!path.length){
+   $('step').textContent='街道';$('routeMode').textContent='';
+   $('routeIntro').textContent='点地图步行，或在找地点中选择入口。';
+  }
   $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
   const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
@@ -3433,7 +3446,7 @@ function draw(t){
   }
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
-  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
+  const registeredScene=formalLocalScene.update({active:!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
    actorScope:society?.visualReturnScope(),readScope:data?.visualReturnScope,cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),processedMs:data?.now,x,y,viewportWidth:canvas.clientWidth,viewportHeight:canvas.clientHeight,topology:world.busGroundRevision?.()});
   let formalVisualCount=0,formalAppendVisualCount=0,formalCommittedVisualCount=0;
   for(const q of registeredScene){
@@ -3451,7 +3464,7 @@ function draw(t){
    }});
   }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
-  const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
+  const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
@@ -10215,8 +10228,19 @@ function installDestinationSearch(){
   if(next===busLookup&&!servicesChanged)return;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
+ let measured=[],searchWait=0,awaiting=false,failed=false;
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
+  if(rebuilt&&entry.measured){
+   const request=serial,mode=formalFinderMode($);
+   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode;
+   if(!mode||!allowedFormalFinderRoad())return;
+   count.textContent='正在核对入口、街道和班次…';
+   void rebuilt.navigate(entry.measured,mode,current).then(ok=>{
+    if(!ok&&current())count.textContent='未找到可以走通的行程。可改选方向指引，或先前往附近公交站。';
+   });
+   return;
+  }
   if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
    if(!$('travel').open)return;
    const current=matched.find(q=>q.key===entry.key&&q.ruralVisitPhysical);
@@ -10285,12 +10309,24 @@ function installDestinationSearch(){
   if(route){
    const index=new Map(catalogue.map(q=>[q.key,q]));
    matched=[...new Set(route.stops.map(s=>s.name))].map(name=>index.get('bus:'+name)).filter(Boolean)
-  }else matched=distinguishMapDoors(searchDestinations([...catalogue,...generated.values()],term,at),at);
+  }else{
+   const native=searchDestinations([...catalogue,...generated.values()],term,at,{limit:rebuilt?24:12});
+   // Never send an indexed address to a former frontage. Preserve the
+   // distinct original transport station, named services and line results.
+   if(rebuilt){
+    const known=new Set(measured.map(q=>q.key));
+    const legacy=native.filter(q=>!known.has(q.key)&&!rebuilt.measuredKey(q.key));
+    const exact=legacy.filter(q=>destinationSearchTerm(q.name)===destinationSearchTerm(term));
+    matched=distinguishMapDoors([...exact,...measured,...legacy.filter(q=>!exact.includes(q))].slice(0,16),at);
+   }else matched=distinguishMapDoors(native,at);
+  }
+  searching=searching||awaiting;
   count.textContent=matched.length?(indoorFinderReadOnly()?'室内可查看搜索结果':'选择地点查看路线')+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
    searching?(at?'正在核对附近街区已有地点…':'正在按名称核对已登记地点…'):
    at?'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。':'没有匹配的已登记地点。当前位置未核对到室外入口，未使用附近搜索。';
+  if(failed&&!matched.length)count.textContent='全国门牌查询未完成，请稍后再试。';
   if(route&&matched.length){
    const summary=route.metres?{metres:route.metres,count:route.stops.length/2-1}:apricotLocal.journey?.(world,route.legs[0].key,route.hub,route.stops.at(-1).name);
    if(summary)count.textContent=cityNames[route.city]+' '+route.name+' · 单程 '+(summary.metres/1000).toFixed(2)+' 公里 · '+(summary.count+1)+' 站'+(route.id?' · 先列东行，再列西行':'')
@@ -10301,6 +10337,19 @@ function installDestinationSearch(){
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
   const line=numberedQuery(normalized);
+  clearTimeout(searchWait);measured=[];failed=false;
+  awaiting=!!(rebuilt&&term&&!line);
+  if(awaiting)searchWait=setTimeout(async()=>{
+   const current=()=>job===serial&&$('travel').open;
+   if(!current())return;
+   try{
+    const rows=await rebuilt.search(term);
+    if(current())measured=rows;
+   }catch{if(current())failed=true}
+   finally{
+    if(current()){awaiting=false;renderMatches(term,false)}
+   }
+  },150);
   finderLine=cross?(line??cross.lookup(term.replace(/站牌$/u,''))):null;
   const lookup=line?destinationSearchTerm(cityNames[line.city]+line.query):normalized;
   regionalBus.requestFinder(world,lookup);requestCampusFinder(lookup);
@@ -10671,7 +10720,7 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
   }
  }
 }
-function openDestinationFinder(shortcut=null){
+function openDestinationFinder(shortcut=null,doorSearch=''){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
   if($('roadGuide')?.parentElement.open)fillRoadGuide();
@@ -10745,6 +10794,7 @@ function openDestinationFinder(shortcut=null){
    if(birthEntry)saved.append(button('出生住宅 · '+birthEntry.name,()=>selectFormalDestination(birthEntry.name,birthEntry.point())));
    if(book.home){
     const choice=button('我的住所 · '+book.home.name,()=>{
+     if(rebuilt&&book.home.door&&rebuilt.measuredKey('door:'+book.home.door)){resetDestinationSearch(book.home.door);return}
      const current=resolveMapAccess(book.home.name,[book.home.x,book.home.y]);
      if(current)selectFormalDestination(current.name,current.point);
      else $('tripIntro').textContent='暂未核对到住所入口，请改用地图选点。'
@@ -10753,6 +10803,10 @@ function openDestinationFinder(shortcut=null){
    }
    for(const id of new Set([...Object.keys(oldStreet),...favorites])){
     if((book.home||birthEntry)&&id==='home')continue;
+    if(rebuilt?.measuredKey('door:'+id)){
+     const label=oldStreet[id]?.[2]||locNames[id]||id;
+     saved.append(button(label,()=>resetDestinationSearch(id)));continue;
+    }
     const choice=destinationShortcut(id);if(choice)saved.append(choice)
    }
    $('lines').prepend(familiar,shortcuts,saved);
@@ -10765,6 +10819,7 @@ function openDestinationFinder(shortcut=null){
       const current=development[q.id];
       const name=current?.phase==='open'?builds[current.kind].name:current?.phase==='vacant'?'已清场':current?'施工中':q.name.slice(2);
       return button(q.name.slice(0,2)+name,()=>{
+       if(rebuilt?.measuredKey('door:'+q.id)){resetDestinationSearch(q.id);return}
        $('travel').close();
        if(world63OwnerPlay){
         world.at(q.i*width,originY(q.j));selectFormalDestination(name,street[q.id])
@@ -10775,6 +10830,7 @@ function openDestinationFinder(shortcut=null){
     });
     const federal=document.createElement('h3');federal.textContent='喜乐城 · 联邦大道';
     park.after(federal,...landmarks.map(q=>button(q.name,()=>{
+     if(rebuilt?.measuredKey('door:'+q.id)){resetDestinationSearch(q.id);return}
      $('travel').close();
      if(world63OwnerPlay){
       world.at(q.i*width,originY(q.j));selectFormalDestination(q.name,street[q.id])
@@ -10795,7 +10851,7 @@ function openDestinationFinder(shortcut=null){
   if(friend)$('lines').append(button('与'+friend.name+'道别',()=>{friend=null;trail=[];ledger();$('travel').close()}));
   if(book.race)$('record').textContent+=' · 车赛 '+book.race+' 秒';
   if(!finder.open)finder.showModal();
-  const searchTerm=resumePick?.term??'';
+  const searchTerm=doorSearch||resumePick?.term||'';
   setTimeout(()=>{
    try{resetDestinationSearch?.(searchTerm)}catch{/* Keep the finder closable even if a catalogue refresh fails. */}
   },0);
@@ -10959,6 +11015,31 @@ function holdRebuildFrame(message){
 }
 if(rebuilt)rebuilt.bind({
  viewport:worldViewport,canvas,ctx,tell,point:()=>[x,y],go:id=>plan(id),
+ counter:{
+   identity:()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null,
+   venue:id=>world.venues.get(id),modal,button,clearInput,dialogAt,directoryPanel,
+   society:(...args)=>society.open(...args),
+   retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,society.tradeSnapshot(),shopDoorNotice),
+   library:(lot,index,current)=>{if(current())libraryPanel({lot,index,modal,button,society,online})}
+ },
+ walking:()=>path.length>0,
+ available:mode=>!indoor()&&!cab&&!cycleRide&&!passage&&!silverRide&&!bridgeRide&&!coastRide&&!roadTrip&&
+   (!car||mode==='navigate'||mode==='motorwayMode')&&(!paused()||$('travel').open),
+ railEnabled:()=>!$('travel').open||!!document.querySelector('#publicModeFilters input[value="地铁"]:checked:enabled'),
+ find:id=>openDestinationFinder(null,id),
+ close:()=>{
+   if($('travel').open)$('travel').close();
+   if(autoTrip)cancelAutoTrip();
+   transitGuide?.cancel();setWaypoint(null);clearInput();stop();
+ },
+ follow:({id,points,message})=>{
+   path=points.slice(1);nav=path.length&&street[id]?id:'';
+   canvas.dataset.destinationClickAt=String(performance.now());
+   refresh();tell(message);
+ },
+ stopGuide:()=>{stop();setWaypoint(null);tell('已取消目的地。')},
+ compass:(name,[x,y])=>{setWaypoint({name,x,y});tell('已标出入口方向。')},
+
  invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
  hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
  appearance:()=>({shirt:['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4],
