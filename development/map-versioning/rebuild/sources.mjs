@@ -211,6 +211,18 @@ export function resolveProceduralSource(map,id) {
   return building(tile,lot);
 }
 
+// Support both the dwelling identifier and the private-layout floor key.
+// A floor key alone is not evidence of any particular room or occupant.
+export function sourceForAddress(map,address,byId=new Map()) {
+  if (typeof address !== 'string') return null;
+  const m = /^([a-z]+(?:-[a-z0-9]+)*)(?:#([1-9]\d{0,2}0[1-4])|:([1-9]\d{0,2}))?$/.exec(address);
+  if (!m) return null;
+  const source = byId.get(m[1]) ?? resolveProceduralSource(map,m[1]);
+  if (!source || m[2] && !source.keys?.includes(address) ||
+      m[3] && +m[3] > Math.max(source.levels ?? 0,source.accessibleLevels ?? 0)) return null;
+  return source;
+}
+
 export async function collectSources({extraAddresses=[],map=expand(region(simulate(0)),0,()=>{})}={}) {
   if (!national || metre !== 24) throw Error('CITY_NATIONAL=1 required');
   const startRevision = map.busGroundRevision?.();
@@ -278,9 +290,8 @@ export async function collectSources({extraAddresses=[],map=expand(region(simula
   }
   const beforeExtra = byId.size;
   for (const address of extraAddresses) {
-    if (typeof address !== 'string') throw Error('expected address key');
-    const id = address.split('#',1)[0], source = byId.get(id) ?? resolveProceduralSource(map,id);
-    if (!source || address !== id && !source.keys?.includes(address)) throw Error('unknown existing address');
+    const source = sourceForAddress(map,address,byId);
+    if (!source) throw Error('unknown existing address');
     add(source);
   }
   if (map.busGroundRevision?.() !== startRevision) throw Error('original topology changed during survey');
