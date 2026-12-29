@@ -6,6 +6,8 @@ import {ANON_STREET_CAPS as caps,anonymousCurrentStreetAuthority as authority,
  createCurrentAnonymousStreetReader,readAnonymousStreetOrdinalCandidates,
  filterMaterializedAnonymousStreet} from '../../../society/world63-current-anonymous-street-reader.mjs';
 import {streetGeometry} from './geometry.mjs';
+import {isRetailStore,serviceFloor} from '../../../../site/city2d-rebuild-services.js';
+import {floorClear} from '../../../../site/city2d-rebuild-physics.js';
 
 const cities=new Map(populationIndexInfo().districts.map(r=>[r.district,r.city]));
 const modeOK=m=>m==='historical-v1'||m==='live-v1';
@@ -16,19 +18,30 @@ const canRead=env=>env.WORLD63_ANONYMOUS_STREET_PROJECTION==='owner-approved-rea
 const sameLife=(a,b)=>a.scope===b.scope&&['cid','generation','epochId','epochAt'].every(k=>a.subject[k]===b.subject[k]);
 const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=420;
 const denied=reason=>({ok:false,reason,modelOnly:true,formalPresence:false,formalWrites:0,plans:[]});
-function observe(actor,context,view){
+async function observe(actor,context,view,mode){
  const p=actor?.record?.ground?.pose,r=actor?.record;
- if(actor?.verified!==true||actor.scope!==context.ownerScope||!p||p.scene!=='street'||
+ if(actor?.verified!==true||actor.scope!==context.ownerScope||!p||!['street','indoor'].includes(p.scene)||
     actor.version<1||actor.mobility?.legacy?.active||actor.mobility?.rights?.vehicle||
     r.transit?.saved||r.air?.trip||r.link?.trip||r.scope!==actor.scope||
     !r.subject||!['cid','generation','epochId','epochAt'].every(k=>r.subject[k]===actor.subject[k])||
     r.pin?.manifestDigest!==view.pin.manifestDigest||p.pin?.manifestDigest!==view.pin.manifestDigest||
-    !cities.has(p.district)||p.district!==view.districtAt(...p.point))return null;
- return {room:'street',district:p.district,city:cities.get(p.district),position:p.point.slice()};
+    !cities.has(p.district)||!Array.isArray(p.point)||p.point.length!==2||!p.point.every(Number.isFinite))return null;
+ const city=cities.get(p.district);
+ if(p.scene==='street')return p.district===view.districtAt(...p.point)?{room:'street',district:p.district,city,position:p.point.slice(),surface:'street'}:null;
+ // An authenticated current ground-floor retail visit is the ONLY indoor
+ // observation scope. Never accept an arbitrary door or expose room coords.
+ if(mode!=='live-v1'||p.level!==1||typeof p.door!=='string')return null;
+ const lot=await view.locate(p.door,view.pin);
+ if(lot?.id!==p.door||lot.district!==p.district||!isRetailStore(lot.spec)||p.district!==view.districtAt(...lot.point)||
+    !floorClear(lot.spec,serviceFloor(lot.spec,1),p.point))return null;
+ // Use the measured public entrance for the anonymous street geometry
+ // reader. This is a search anchor, NOT the authenticated actor's position.
+ return {room:'street',district:p.district,city,position:lot.point.slice(),surface:'retail-floor',venue:lot.id};
+ 
 }
 export async function readStreetProjection({env,context,body,owner,view,original,recheck}){
  if(!modeOK(body?.mode)||Object.keys(body).length!==1||!canRead(env))return denied('not-enabled');
- const enabled=()=>canRead(env),observer=observe(owner,context,view);
+ const enabled=()=>canRead(env),observer=await observe(owner,context,view,body.mode);
  if(!observer)return denied('street-required');
  const {mode}=body,{district,position}=observer,pin=view.pin;
  const topologyRevision=parseInt(pin.manifestDigest.slice(0,13),16);
@@ -37,7 +50,7 @@ export async function readStreetProjection({env,context,body,owner,view,original
  const deadline=Date.now()+5500;
  const current=await view.district(district,pin);
  const geometry=streetGeometry(current,position,original);
- const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled});
+ const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true});
  let timer,scene;
  try{
   scene=await Promise.race([reader.read({scope,mode,observer,geometry,deadline},authority),
@@ -55,19 +68,30 @@ export async function readStreetProjection({env,context,body,owner,view,original
   omit=rows.results.map(r=>r.ordinal);
  }
  const publicScene=filterMaterializedAnonymousStreet(scene,omit,authority);
- const latest=await recheck(),last=observe(latest,context,view);
- if(!publicScene||!last||!sameLife(owner,latest)||last.district!==district||!near(last.position,position)||
+ const latest=await recheck(),last=await observe(latest,context,view,mode);
+ if(!publicScene||!last||!sameLife(owner,latest)||last.district!==district||last.surface!==observer.surface||last.venue!==observer.venue||!near(last.position,position)||
     latest.worldVersion<scope.worldVersion||latest.version<owner.version||latest.clock.worldMs<scope.worldMs||
     latest.releaseDigest!==owner.releaseDigest||view.pin.manifestDigest!==pin.manifestDigest||!enabled())
   return denied('viewer-changed');
  const {worldMs,rate,paused}=latest.clock;
- const reply={...publicScene,ok:true,viewerScope:latest.scope,pin,worldMs,rate,paused,viewport:position};
+ const reply={...publicScene,ok:true,viewerScope:latest.scope,pin,worldMs,rate,paused,viewport:position,
+  surface:observer.surface,...(observer.venue?{venue:observer.venue}:{})};
+ if(observer.surface==='retail-floor'){
+  reply.retailStays=(publicScene.retailStays??[]).filter(p=>p.venue===observer.venue);
+  reply.plans=publicScene.plans.filter(p=>p.intent==='shopping'&&p.destination?.venue===observer.venue&&p.retailWindow);
+ }else delete reply.retailStays;
  if(publicScene.available){
   reply.lagWorldMs=worldMs-publicScene.sealAsOfWorldMs;
   if(mode==='live-v1'&&reply.lagWorldMs>caps.liveLagMs)
-   return {...reply,available:false,reason:'sealed-model-stale',plans:[]};
-  reply.plans=publicScene.plans.filter(p=>mode==='historical-v1'||worldMs>=p.startWorldMs&&worldMs<p.endWorldMs);
-  if(!reply.plans.length)reply.reason='no-verified-local-travel-path';
+   return {...reply,available:false,reason:'sealed-model-stale',plans:[],retailStays:[]};
+  if(observer.surface==='retail-floor'){
+   reply.plans=reply.plans.filter(p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs);
+   reply.retailStays=reply.retailStays.filter(p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs);
+   reply.reason=reply.plans.length||reply.retailStays.length?'verified-model-retail-window':'no-verified-model-retail-window';
+  }else{
+   reply.plans=reply.plans.filter(p=>mode==='historical-v1'||worldMs>=p.startWorldMs&&worldMs<p.endWorldMs);
+   if(!reply.plans.length)reply.reason='no-verified-local-travel-path';
+  }
  }
  return reply;
 }
