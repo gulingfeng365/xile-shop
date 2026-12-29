@@ -1,6 +1,7 @@
 // Read-only geometry and continuity for an accepted trip. The transport
 // owner still controls admission, seats, ticketing, clocks and arrivals.
 import {blockKey,coreI,coreJ,metre} from './city2d-grid.js';
+export {originalTerminal,originalTerminalGate} from './city2d-rebuild-transit-station.js';
 import {expectRevision,requirePin,routeMetres,verifyLot} from './city2d-map-contract.js';
 import {fromFloor} from './city2d-rebuild-block.js';
 import {floorClear} from './city2d-rebuild-physics.js';
