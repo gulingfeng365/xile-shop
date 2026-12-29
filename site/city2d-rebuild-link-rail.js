@@ -68,17 +68,24 @@ export function railLeg(original,{siteId,service,to}={}){
 // G102 and K102 share one pair of running tracks. Reserve a gap behind
 // K102 large enough for its extra 549 s of running time. A complete cycle
 // leaves 81 s between K102’s arrival and the next high-speed arrival.
-function timetable(leg){
-  const reverse=leg.direction<0?120:0;
+// First departures in motion seconds, ordered by the measured alignment's
+// forward then reverse direction. Other lines retain five-minute spacing.
+// The 1,200-second repetition is checked over all crossing approaches,
+// including the 200 m occupied by each eight-car set (links/rail-slots).
+const origins={
+  G101:[182,178],G121:[32,323],G113:[120,91],G134:[208,98],G145:[245,175],
+  G156:[82,125],G167:[183,239],G178:[156,76],G189:[193,97]
+};
+function timetable(leg,former){
+  const reverse=leg.direction<0?(former?120:150):0;
   if(leg.axis==='G102')return {period:1200000,
     slots:(leg.mode==='rail'?[630]:[60,300,540]).map(t=>(t+reverse)*ms)};
-  const start=60+((services.findIndex(l=>l.name===leg.service)*37+reverse)%200);
+  const start=former?60+((services.findIndex(l=>l.name===leg.service)*37+reverse)%200):
+    origins[leg.service]?.[leg.direction<0?1:0];
   return {period:300000,slots:[start*ms]};
 }
-
-export function railCall(leg,nowMs){
-  if(!motionTime(nowMs)||!leg||!index.has(leg.service))return null;
-  const {period,slots}=timetable(leg);
+function departure(leg,nowMs,former){
+  const {period,slots}=timetable(leg,former);
   const earliest=nowMs+closing+pad;
   const departMs=Math.min(...slots.map(s=>s+Math.max(0,Math.ceil((earliest-s)/period))*period));
   const arriveMs=departMs+leg.travelMs;
@@ -87,6 +94,15 @@ export function railCall(leg,nowMs){
   return {runId,vehicleId:runId,dockMs:departMs-dwell,openMs:departMs-dwell+opening,
     boardUntilMs:departMs-closing-pad,departMs,arriveMs,alightMs:arriveMs+opening,
     alightUntilMs:arriveMs+dwell-closing-pad,clearMs:arriveMs+dwell};
+}
+// Previous slots only restore an already admitted passenger. Never pass
+// the run requested by a caller to this fallback for a new admission.
+export function railCall(leg,nowMs,admitted=null){
+  if(!motionTime(nowMs)||!leg||!index.has(leg.service))return null;
+  const current=departure(leg,nowMs,false);
+  if(admitted===null||current?.runId===admitted)return current;
+  const prior=departure(leg,nowMs,true);
+  return prior?.runId===admitted?prior:null;
 }
 export function railVehicle(leg,run,nowMs){
   if(!run||!motionTime(nowMs)||nowMs<run.dockMs||nowMs>=run.clearMs)return null;

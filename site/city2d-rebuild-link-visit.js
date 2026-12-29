@@ -6,9 +6,9 @@ import {tramCall,tramVehicle,renderTramVehicle} from './city2d-rebuild-link-tram
 import {busCall,busVehicle} from './city2d-rebuild-link-bus.js';
 import {priorPose} from './city2d-rebuild-link-legacy.js';
 
-export function linkCall(leg,t){
+export function linkCall(leg,t,admitted=null){
   switch(leg?.mode){
-    case 'rail':case 'hsr':return railCall(leg,t);
+    case 'rail':case 'hsr':return railCall(leg,t,admitted);
     case 'tram':return tramCall(leg,t);
     case 'bus':return busCall(leg,t);
     default:return null;
@@ -64,7 +64,7 @@ export function linkPose(leg,visit,nowMs,original){
     return {...base,point:leg.origin.platform,stage:'wait',vehicle:null,run:null,disrupted:true,
       status:'电车临时停运',stageEndsMs:null};
   }
-  const run=linkCall(leg,paid?visit.boardedMs:Math.max(nowMs,ready));
+  const run=linkCall(leg,paid?visit.boardedMs:Math.max(nowMs,ready),paid?visit.runId:null);
   if(!run||paid&&run.runId!==visit.runId)return null;
   base.run=run;
   if(nowMs<ready)return {...base,...linkWalker(enter,nowMs-entered),stage:'enter',

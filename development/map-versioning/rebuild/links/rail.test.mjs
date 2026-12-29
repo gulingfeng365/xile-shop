@@ -115,3 +115,14 @@ test('K102 and G102 share each directional track without overtaking or touching 
     }
   }
 });
+
+test('a previous departure is restorable only by the precise admitted run and boarding time',()=>{
+  const leg=legs.find(l=>l.service==='G101'&&l.direction===1);
+  const admitted='G101/A/134000',now=120000;
+  assert.equal(railCall(leg,now).runId,'G101/A/182000');
+  assert.equal(railCall(leg,now,admitted).runId,admitted);
+  assert.equal(railCall(leg,now,'G101/B/134000'),null);
+  assert.equal(railCall(leg,140000,admitted),null);
+  assert.equal(railVehicle(leg,railCall(leg,now,admitted),now).canBoard,true);
+  assert.equal(railVehicle(leg,railCall(leg,now),now),null);
+});

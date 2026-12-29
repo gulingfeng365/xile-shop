@@ -136,7 +136,7 @@ function verifyHistory(s,l,visit,original){
   }
   check(valid(visit.boardedMs)&&visit.cancelMs==null&&
     visit.boardedMs>=visit.enteredMs+stationEntry(l,visit).durationMs,'recovery');
-  const run=linkCall(l,visit.boardedMs);
+  const run=linkCall(l,visit.boardedMs,visit.runId);
   check(run&&run.runId===visit.runId&&linkVehicle(l,run,visit.boardedMs,original)?.canBoard&&
     receiptFor(visit.receipt,requestOf(l,run)),'recovery');
   if(visit.alightedMs!=null)check(valid(visit.alightedMs)&&
