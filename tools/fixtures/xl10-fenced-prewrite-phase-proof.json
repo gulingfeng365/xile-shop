@@ -1,0 +1,120 @@
+{
+  "type": "exact-source-JS-VM-fault-injection",
+  "baseActiveSHA": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e",
+  "tokenFencedSHA": "df3e9f1ed30279b2f0d6c7b81d32a9811742d068a7eeb90fb28ed5492a0c8199",
+  "candidateSHA": "1a7d0d3075457bdeb28a5c8b5a11fcdf031058d78a9e3dc4d4984bd13389e170",
+  "proof": [
+    {
+      "variant": "original",
+      "mode": "before-partition",
+      "submitted": 0,
+      "readback": 0,
+      "code": "activity-wave-unavailable",
+      "new": 0,
+      "phase": null
+    },
+    {
+      "variant": "original",
+      "mode": "statement-build",
+      "submitted": 0,
+      "readback": 1,
+      "code": "activity-wave-write-unconfirmed",
+      "new": null,
+      "phase": null
+    },
+    {
+      "variant": "original",
+      "mode": "attempt-throws",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-write-unconfirmed",
+      "new": null,
+      "phase": null
+    },
+    {
+      "variant": "original",
+      "mode": "normal",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-committed",
+      "new": 1,
+      "phase": null
+    },
+    {
+      "variant": "original",
+      "mode": "ordinary-before",
+      "submitted": 0,
+      "readback": 0,
+      "code": "activity-wave-unavailable",
+      "new": 0,
+      "phase": null
+    },
+    {
+      "variant": "original",
+      "mode": "readback-throws",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-write-unconfirmed",
+      "new": null,
+      "phase": null
+    },
+    {
+      "variant": "candidate",
+      "mode": "before-partition",
+      "submitted": 0,
+      "readback": 0,
+      "code": "activity-wave-fenced-prewrite-unavailable",
+      "new": 0,
+      "phase": "before-tick-submit"
+    },
+    {
+      "variant": "candidate",
+      "mode": "statement-build",
+      "submitted": 0,
+      "readback": 0,
+      "code": "activity-wave-fenced-prewrite-unavailable",
+      "new": 0,
+      "phase": "before-tick-submit"
+    },
+    {
+      "variant": "candidate",
+      "mode": "attempt-throws",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-write-unconfirmed",
+      "new": null,
+      "phase": "submitted-status-unknown"
+    },
+    {
+      "variant": "candidate",
+      "mode": "normal",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-committed",
+      "new": 1,
+      "phase": null
+    },
+    {
+      "variant": "candidate",
+      "mode": "ordinary-before",
+      "submitted": 0,
+      "readback": 0,
+      "code": "activity-wave-unavailable",
+      "new": 0,
+      "phase": null
+    },
+    {
+      "variant": "candidate",
+      "mode": "readback-throws",
+      "submitted": 1,
+      "readback": 1,
+      "code": "activity-wave-write-unconfirmed",
+      "new": null,
+      "phase": "submitted-status-unknown"
+    }
+  ],
+  "sourceInverseVerified": true,
+  "noProductionCalls": true,
+  "priorUnknownClaimsNeverReclassified": true,
+  "actualCauseNotObserved": true
+}
