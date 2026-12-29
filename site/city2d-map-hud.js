@@ -98,10 +98,13 @@ export function syncStickViewport({world, stick, frame, doc, win, compact = fals
  return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
 }
 
-export function installStickViewportSync({world, stick, frame, doc, win, compactMedia} = {}) {
+export function installStickViewportSync({world, stick, frame, doc, win, compactMedia, afterSync} = {}) {
  if (!world || !stick || !doc) return {sync() { return null; }, expanded() { return false; }};
  const compact = () => !!compactMedia?.matches;
- const sync = () => syncStickViewport({world, stick, frame, doc, win, compact: compact()});
+ const sync = () => {
+  const result=syncStickViewport({world, stick, frame, doc, win, compact: compact()});
+  afterSync?.(result);return result
+ };
  const onChange = () => sync();
  doc.addEventListener?.('fullscreenchange', onChange);
  win?.addEventListener?.('resize', onChange);
