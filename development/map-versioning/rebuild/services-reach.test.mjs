@@ -4,7 +4,7 @@ import {metre} from '../../../site/city2d-grid.js';
 import {readBlock,sideLift} from '../../../site/city2d-rebuild-district.js';
 import {passageGeometry} from '../../../site/city2d-rebuild-passage.js';
 import {createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
-import {passageWalks} from './services-connections.mjs';
+import {passageWalks} from './services-passages.mjs';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {metroLine} from './metro-plan.mjs';
 import {districtIndex} from './settlement-audit.mjs';

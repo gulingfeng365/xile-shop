@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {hash} from './artifact.mjs';
+import {passageWalks} from './services-passages.mjs';
 import {metre,streetRow} from '../../../site/city2d-grid.js';
 import {newBuildingId,routeMetres} from '../../../site/city2d-map-contract.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
@@ -101,9 +102,15 @@ export function shoppingAssignments(shard,input,rows){
       if(!fail.size)return;
       left=left.filter(h=>fail.has(h.id));
     }
-    const checked=verifyWalkLimit(original(),left,[gate],{water});
-    assert.equal(checked.recovered.length,left.length,
-      'no measured shopping approach '+(checked.unresolved[0]?.[0]??homes[0].id)+' → '+gate.id);
+    // A shop served by an existing line can become reachable through
+    // a new grade separation. Count every vertical and horizontal leg.
+    const via=passageWalks(built,water,left,[gate],shard.passages);
+    left=left.filter(h=>!via.has(h.id));
+    if(!left.length)return;
+    const fail=new Set(verifyWalkLimit(original(),left,[gate],{water}).unresolved.map(q=>q[0]));
+    if(!fail.size)return;
+    const through=passageWalks(original(),water,left.filter(h=>fail.has(h.id)),[gate],shard.passages);
+    for(const id of fail)assert.ok(through.has(id),'no measured shopping approach '+id+' → '+gate.id);
   }
   for(const [place,service,runs,old] of rows){
     const ids=[];
