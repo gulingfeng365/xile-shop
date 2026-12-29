@@ -116,7 +116,7 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cacheSize=4096}={}) {
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,cacheSize=4096}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
     throw Error('missing street geometry');
   const edges=new Map();
@@ -189,7 +189,15 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       turns:moves,restrictions:[...rules]});
   }
   function node(i,j,x,y) {
-    return {i,j,x,y,key:accessKey(i,j,x,y),p:[streetX(i)+walkLine*x,streetY(j)+walkLine*y]};
+    const p=cornerPoint?.(i,j,x,y)??[streetX(i)+walkLine*x,streetY(j)+walkLine*y];
+    return {i,j,x,y,key:accessKey(i,j,x,y),p};
+  }
+  function link(a,b,id){
+    if(clear(a.p,b.p))return {node:b,path:[a.p,b.p],id};
+    const path=walkEdge?.(a,b,clear);
+    if(path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
+       path.every((p,k)=>!k||clear(path[k-1],p)))return {node:b,path,id};
+    return null;
   }
   function* neighbours(n) {
     const {i,j,x,y,p}=n;
@@ -198,14 +206,20 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const dx=axis?0:x,dy=axis?y:0;
       const a=along[axis],across=along[1-axis];
       const other=node(i+dx,j+dy,axis?x:-x,axis?-y:y);
-      if(!restriction(a,'walk')&&clear(p,other.p))yield {node:other,path:[p,other.p],id:a.id};
+      if(!restriction(a,'walk')){
+        const path=link(n,other,a.id);
+        if(path)yield path;
+      }
       const next=node(i,j,axis?x:-x,axis?-y:y);
       // Across a side street both kerbs must have an apron. Across a former
       // junction in a continuous block the same sidewalk runs through.
       const crossing=across&&!restriction(across,'walk')&&!across.rules.includes('no-crossing')&&
         across.cross.includes((axis?x:y)>0?walkLine:across.length-walkLine);
       const through=!across&&!restriction(a,'walk')&&!restriction(edgeAt(i,j,axis?(y>0?3:1):(x>0?2:0)),'walk');
-      if((crossing||through)&&clear(p,next.p))yield {node:next,path:[p,next.p],id:crossing?across.id:a.id};
+      if(crossing||through){
+        const path=link(n,next,crossing?across.id:a.id);
+        if(path)yield path;
+      }
     }
   }
 
@@ -238,6 +252,9 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     return out;
   }
   function walk(from,to,{limit}={}){
+    if(point(from)&&point(to)&&hit(from,to)){
+      return clear(from)?result('walk',[{path:[from]}]):null;
+    }
     const a=anchors(from),b=anchors(to);
     if(!a.length||!b.length)return null;
     let direct=null;

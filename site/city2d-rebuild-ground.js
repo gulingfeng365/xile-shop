@@ -1,0 +1,138 @@
+// Connections to unchanged streets are tested against the pre-existing
+// junctions, crosswalks, bridge decks, walls and verge objects. A missing
+// district or a failed terrain sample never authorizes travel.
+import {streetRow,streetTop,streetInset,blockKey} from './city2d-grid.js';
+import {streetX,streetY} from './city2d-rebuild-block.js';
+import {terrainClear} from './city2d-rebuild-physics.js';
+import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
+import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
+  boulevardSideZebraY,boulevardZebraOffset} from './city2d-streets.js';
+import {section} from './city2d-corridors.js';
+
+export function streetGround(view,original=null) {
+  const shared=new Set(view.metro?.links?.map(e=>streetId(...e))??[]);
+  const ties=new Set();
+  for(const [i,j,axis] of view.metro?.links??[]){
+    ties.add(blockKey(i,j));ties.add(blockKey(i+1-axis,j+axis));
+  }
+  const cache=new Map();
+  function lookup(i,j){
+    const key=blockKey(i,j);
+    if(cache.has(key))return cache.get(key);
+    const x=i*840,y=streetTop(j),h=560+streetInset(j),bounds=[x,y,840,h];
+    const blocks=view.around(bounds);
+    const changed=blocks.length>0||ties.has(key);
+    const tile=!changed&&original?original.at(x+420,streetY(j)):null;
+    let terrain;
+    if(tile){
+      const solids=[];
+      const box=([a,b,w,d,kind])=>{
+        if(kind==='bus-sign'){a+=20;b+=40;w=6;d=4}
+        if(w>0&&d>0)solids.push({rect:[a+x,b+y,w,d]});
+      };
+      for(const b of tile.boxes??[])box(b);
+      for(const lamp of tile.streetLights??[])box(lamp.base);
+      const [cx,cy,rx,ry]=tile.water??[];
+      const water=tile.water?[{ellipse:[x+cx,y+cy,rx,ry]}]:[];
+      terrain={solids,water};
+    }
+    const info={bounds,blocks,changed,tile,terrain};
+    if(cache.size>=512)cache.delete(cache.keys().next().value);
+    cache.set(key,info);
+    return info;
+  }
+  function roadEnd(i,j,axis,sign){
+    const {changed,tile}=lookup(i,j);
+    if(changed)return true;
+    if(!tile||tile.lake||tile.network?.tunnel||tile.roadWorks||axis===1&&tile.avenue?.bridge)return false;
+    const x=streetX(i),y=streetY(j);
+    // An original road must continue to the tile edge. A pedestrian-only
+    // plaza, a closed arm and a canal cannot become a through service.
+    const delta=sign<0?(axis?streetTop(j)-y:-420):(axis?streetTop(j+1)-y:420);
+    for(let n=1;n<=4;n++){
+      const offset=(delta-sign)*n/4;
+      if(!axis&&tile.avenue){
+        const {mid,half}=section(tile.avenue,420+offset);
+        if(!onRoad(tile,x+offset,tile.y+mid+half-36))return false;
+      }else if(!onRoad(tile,x+offset*(1-axis),y+offset*axis))return false;
+    }
+    return true;
+  }
+  function external(i,j,axis) {
+    if(shared.has(streetId(i,j,axis)))return true;
+    return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
+  }
+  function groundClear(a,b,r) {
+    const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
+    const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
+    // Only existing junctions need the extra test. Generated slabs, their
+    // station cages and prescribed crossing locations are tested by the graph.
+    if(!original)return true;
+    for(let j=fromJ;j<=toJ;j++)for(let i=fromI;i<=toI;i++){
+      const {changed,tile,terrain,bounds}=lookup(i,j);
+      if(changed)continue;
+      if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;
+      if(r>8)continue;
+      const [x,y,w,h]=bounds;
+      // A walker may traverse a native road only on the painted crossing.
+      // The small unpainted lip is bounded to the edges of a zebra stripe.
+      const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/8));
+      let zebra=0,road=0;
+      for(let k=0;k<=n;k++){
+        const u=a[0]+(b[0]-a[0])*k/n,v=a[1]+(b[1]-a[1])*k/n;
+        if(u<x||u>=x+w||v<y||v>=y+h)continue;
+        const kind=pedestrianRoadPlace(tile,u,v);
+        if(kind==='zebra')zebra++;
+        if(kind==='road')road++;
+      }
+      if(road&&(!zebra||road>Math.min(3,Math.ceil(zebra*.18))))return false;
+    }
+    return true;
+  }
+  function cornerPoint(i,j,x,y){
+    if(!original)return null;
+    const {tile}=lookup(i,j);
+    if(!tile)return null;
+    if(tile.avenue)return [tile.x+420+x*boulevardZebraOffset(tile),
+      tile.y+boulevardSideZebraY(tile.avenue,y)-(tile.avenue.tram?16*y:0)];
+    const d=tile.fourLane?166:streetZebraOffset;
+    const v=streetY(j)+d*y;
+    return [tile.x+(tile.fourLane?420:roadCenter(tile,v-tile.y))+d*x,v];
+  }
+  function walkEdge(a,b,clear){
+    const p=a.p,q=b.p;
+    if(!original||a.i===b.i&&a.j===b.j)return null;
+    const horizontal=a.i!==b.i;
+    const mid=horizontal?(Math.max(a.i,b.i)*840):streetTop(Math.max(a.j,b.j));
+    const step=horizontal?Math.sign(q[0]-p[0]):Math.sign(q[1]-p[1]);
+    for(const w of [0,48,96,144]){
+      const u=horizontal?[mid-step*w,p[1]]:[p[0],mid-step*w];
+      const v=horizontal?[mid+step*w,q[1]]:[q[0],mid+step*w];
+      if(clear(p,u)&&clear(u,v)&&clear(v,q))return [p,u,v,q];
+    }
+    if(!horizontal&&(lookup(a.i,a.j).tile?.avenue||lookup(b.i,b.j).tile?.avenue)){
+      // Existing arterial corner plots can reach the tile boundary. Locate
+      // the actual slot between their wall and the side street, then follow
+      // the taper on the adjoining tile. Every segment is still swept.
+      const first=!!lookup(a.i,a.j).tile?.avenue;
+      const start=first?p:q,end=first?q:p,sign=first?step:-step;
+      for(const dx of [80,84,76,92,96,74,102,110]){
+        const x=streetX(a.i)+a.x*dx;
+        const turn=[x,start[1]],seam=[x,mid-sign];
+        if(!clear(start,turn)||!clear(turn,seam))continue;
+        for(const dy of [0,12,42,84,144]){
+          const back=[end[0],mid+sign*dy];
+          if(clear(seam,back)&&clear(back,end)){
+            const path=[start,turn,seam,back,end];
+            return first?path:path.reverse();
+          }
+        }
+      }
+    }
+    return null;
+  }
+  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge});
+  return Object.freeze({...network,lookup,external,
+    invalidate(){cache.clear();network.invalidate()}
+  });
+}
