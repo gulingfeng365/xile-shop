@@ -4195,6 +4195,32 @@ function greet(p){
 }
 // A long press disambiguates overlapping roofs without flattening the skyline.
 let parcelPress,pickingDestination=false,mapPickSearch=null,mapPickPress=null;
+// A native click is still generated after a short touch or mouse drag. Track
+// that pointer independently of the long-press menu and the pinch timer.
+// Only ordinary navigation/selection consumes this guard.
+let ordinaryMapPress=null,ordinaryMapRelease=null;
+canvas.addEventListener('pointerdown',e=>{
+ if(e.isPrimary&&e.button===0){
+  ordinaryMapPress={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};
+  ordinaryMapRelease=null
+ }else if(ordinaryMapPress&&e.pointerType==='touch')ordinaryMapPress.dragged=true
+});
+const ordinaryMapMoved=e=>ordinaryMapPress?.id===e.pointerId&&
+ Math.hypot(e.clientX-ordinaryMapPress.x,e.clientY-ordinaryMapPress.y)>9;
+canvas.addEventListener('pointermove',e=>{if(ordinaryMapMoved(e))ordinaryMapPress.dragged=true});
+function finishOrdinaryMapPress(e,cancelled=false){
+ if(ordinaryMapPress?.id!==e.pointerId)return;
+ ordinaryMapRelease={id:e.pointerId,blocked:cancelled||ordinaryMapPress.dragged||ordinaryMapMoved(e)};
+ ordinaryMapPress=null
+}
+canvas.addEventListener('pointerup',e=>finishOrdinaryMapPress(e));
+for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>finishOrdinaryMapPress(e,true));
+function ordinaryMapTapAllowed(e){
+ // An accessibility/programmatic click is not a dragged pointer.
+ if(e.detail===0)return true;
+ const release=ordinaryMapRelease;
+ return !release||!release.blocked||e.pointerId>0&&e.pointerId!==release.id
+}
 function restoreMapPickStatus(pick){
  const status=$('status');
  if(pick&&status.textContent===pick.hint)status.textContent=pick.priorStatus;
@@ -4233,6 +4259,8 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
+  const ordinaryTap=ordinaryMapTapAllowed(e);
+  if(!ordinaryTap&&rebuilt?.inside())return;
   if(rebuilt?.canvasClick(e))return;
   if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
      flatTrainCabin()&&cam.a!==angle())return;
@@ -4240,13 +4268,13 @@ canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(rebuilt&&!indoor()&&!pickingDestination){
    const id=rebuilt.hit(a,b);
-   if(id)return near()===id&&!path.length?interact():plan(id);
+   if(id){if(!ordinaryTap)return;return near()===id&&!path.length?interact():plan(id)}
   }
   if(pickingDestination){
    // Closing Finder can expose the map while an old touch is still held.
    // A map choice must start on this canvas after the picker was armed.
    const pressed=mapPickPress;mapPickPress=null;
-   if(pressed===null||(e.pointerId>0&&e.pointerId!==pressed))return;
+   if(!ordinaryTap||pressed===null||(e.pointerId>0&&e.pointerId!==pressed))return;
    if(!canPlanAtFeet())return;
    const tile=world.at(a,b);
    if(!tile){tell('这个点不在可导航地图上，请换一个地点。');return}
@@ -4265,6 +4293,7 @@ canvas.onclick=e=>{
   }
   if(armory.holdingCombat?.()||armory.mapTapIntent?.()==='aim'){armory.choose([a,b]);if(a>=x)dir=1;else dir=-1;return}
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
+  if(!ordinaryTap)return;
   let person,closest=Infinity;
   for(const p of crowd.filter(interactiveNpc)){
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);
