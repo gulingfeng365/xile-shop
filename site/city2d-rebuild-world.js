@@ -33,7 +33,9 @@ export function districtWindow(x,y) {
 }
 function combine(districts) {
   const gates=new Map(),links=[],lines=[],access=[],terminals=[];
+  const footways={roads:[],bridges:[],transfers:[]};
   for(const view of districts){
+    if(view.footways)for(const k of Object.keys(footways))footways[k].push(...view.footways[k]);
     for(const line of view.metro?.lines??[]){
       lines.push(line);
       for(const station of line.stations)for(const entry of [station,...(station.exits??[])])
@@ -49,7 +51,7 @@ function combine(districts) {
       return null;
     },
     around:box=>districts.flatMap(d=>d.around(box)),
-    metro:{gates,links,lines,access,terminals}
+    metro:{gates,links,lines,access,terminals},footways
   });
 }
 function nativeLot(b,x,y,city) {
@@ -96,7 +98,7 @@ function streets(ground,i,j,bounds){
 // A street door lives in exactly one tile. A wall, wide building or bay
 // intersecting a seam supplies collision information on BOTH sides.
 export function measuredTile(ground,area,i,j) {
-  const {bounds,changed}=ground.lookup(i,j);
+  const {bounds,changed,bridgeSolids=[]}=ground.lookup(i,j);
   if(!changed)return null;
   const [x,y]=bounds,key=blockKey(i,j),streetsAt=streets(ground,i,j,bounds);
   const blocks=area.around(expanded(bounds,204));
@@ -105,6 +107,7 @@ export function measuredTile(ground,area,i,j) {
   function solid(rect,kind){
     if(overlaps(bounds,rect,8))boxes.push([rect[0]-x,rect[1]-y,rect[2],rect[3],kind]);
   }
+  for(const rect of bridgeSolids)solid(rect,'bridge-bank');
   for(const block of blocks){
     for(const b of block.lots){
       solid(b.rect,'building');

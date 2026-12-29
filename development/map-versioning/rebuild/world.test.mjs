@@ -15,6 +15,8 @@ import {flows} from '../../../site/city2d-traffic.js';
 import {metre,coreX,coreY} from '../../../site/city2d-grid.js';
 import {hallId,nativeProjection} from '../../../site/city2d-rebuild-native.js';
 import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
+import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
+import {interchange,reachableGate} from '../../../site/city2d-rebuild-guide.js';
 
 const root=process.env.REVISE_ROOT;
 const live={skip:!root};
@@ -52,7 +54,15 @@ test('all remote entrances use one physical street, parcel, perspective volume, 
         }
         assert.ok(tile.rebuild);
         assert.equal(streets.gate(stop.id).stationId,station.id);
-        assert.deepEqual(poi.get(stop.id).slice(0,2),stop.point);
+        if(line.id.startsWith('xlu-')){
+          const hub=district.metro.city.stations.find(h=>h.id===station.hub);
+          assert.deepEqual(cityEntrance(district,line.id,station.id),station);
+          assert.deepEqual(poi.get(hallId(stop.plotId)).slice(0,2),stop.point);
+          const near=reachableGate(streets,stop.point,stop.id);
+          assert.ok(near.arrived);
+          assert.equal(near.gate.lineId,line.id);
+          assert.deepEqual(interchange(streets,near.gate).map(g=>g.lineId).sort(),[...hub.lines].sort());
+        }else assert.deepEqual(poi.get(stop.id).slice(0,2),stop.point);
         assert.equal(blocker('street',...stop.point,world,true),undefined);
         assert.ok(blocker('street',...stop.shaft,world,true));
         const street=[streetX(block.i),streetY(block.j)];

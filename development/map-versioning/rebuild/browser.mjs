@@ -17,6 +17,7 @@ const mobile=process.argv.includes('--mobile'),ride=process.argv.includes('--rid
 const noCamera=process.argv.includes('--no-camera'),smoke=process.argv.includes('--smoke');
 const finder=process.argv.includes('--finder'),guided=process.argv.includes('--guided');
 const counter=process.argv.includes('--counter'),changeFloor=process.argv.includes('--stairs');
+const city=process.argv.includes('--city');
 const name=mobile?'phone':'desktop';
 const browser=await chromium.launch({headless:true,...(CHROMIUM_PATH?{executablePath:CHROMIUM_PATH}:{}),
   args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -167,13 +168,24 @@ try{
     status('selected measured route '+destinationLot.name);
   }
   if(!smoke){
-    const line=district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id)&&!l.id.startsWith('xlu-'));
+    const hub=district.metro.city?.stations.find(h=>h.plotId===lot.id);
+    const line=city?district.metro.lines.find(l=>l.id===hub?.lines[1]):
+      district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id)&&!l.id.startsWith('xlu-'));
     assert.ok(line);
     const terminal=line.id.startsWith('xlt-');
     const origin=line.stations.find(s=>s.plotId===lot.id&&(!terminal||s.id.endsWith('-hall')));
-    const destination=line.stations.find(s=>s!==origin);
+    const destination=city?line.stations.find((s,i)=>i&&i<line.stations.length-1&&
+      Math.hypot(...s.platform.map((v,k)=>v-origin.platform[k]))>metre*900):line.stations.find(s=>s!==origin);
+    assert.ok(destination);
     if(guided&&!finder)await click(page.locator('#xlMapConnection'));
-    if(!terminal){
+    if(city){
+      const chooser=page.locator('#xlMapLines');
+      await chooser.waitFor({state:'visible'});
+      assert.equal(await chooser.locator('option').count(),hub.lines.length);
+      await chooser.selectOption(origin.id);
+      assert.equal(await chooser.inputValue(),origin.id);
+      await shot('interchange');
+    }else if(!terminal){
       if(!finder&&!guided)await click(page.locator('#xlMapStation'));
       await wait('[data-route="walking"]');
       await wait('[data-route="idle"][data-near="'+origin.id+'"]',60000);
@@ -184,7 +196,21 @@ try{
     await click(page.locator('#xlMapStation'));
     await wait('[data-metro-stage="enter"]');
     await shot('lift');
-    await wait('[data-metro-stage="platform"]',100000);
+    await wait('[data-metro-stage="platform"]',330000);
+    if(city){
+      const choices=page.locator('#xlMapStops');
+      assert.equal((await state()).station,origin.id);
+      await choices.waitFor({state:'visible'});
+      assert.equal(await choices.locator('option').count(),line.stations.length-1);
+      await choices.selectOption('choose:'+destination.id);
+      await page.waitForFunction(name=>document.querySelector('[data-map-action="wait"]')?.textContent.includes(name),
+        destination.name);
+      await shot('selected');
+      await reload();
+      await wait('[data-metro-stage="platform"]');
+      assert.equal(await choices.inputValue(),'choose:'+destination.id);
+      status('resumed selected stop '+destination.name);
+    }
     await click(action('wait'));
     await action('board').waitFor({state:'visible'});
     await shot('platform');
@@ -212,7 +238,7 @@ try{
     }
     await click(action('exit'));
     await wait('[data-metro-stage="exit"]');
-    await wait('[data-map-scene="street"]',110000);
+    await wait('[data-map-scene="street"]',330000);
     const arrived=await state(),target=ride?destination:origin;
     assert.ok(Math.hypot(arrived.x-target.point[0],arrived.y-target.point[1])<1);
     await shot('landing');
@@ -239,7 +265,7 @@ try{
   }
   assert.deepEqual(problems,[]);
   assert.ok(!await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('xile.world63.visual-return.'))));
-  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,actions:events.filter(e=>e!=='move'),requests:requests.length}));
+  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,city,actions:events.filter(e=>e!=='move'),requests:requests.length}));
 }catch(e){
   console.warn(await state().catch(()=>null),await page.locator('body').innerText({timeout:3000}).then(s=>s.slice(-330)).catch(()=>''));
   await shot('failure').catch(()=>{});

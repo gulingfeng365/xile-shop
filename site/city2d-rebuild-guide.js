@@ -45,10 +45,19 @@ export function connectionFrom(area,point) {
 export function reachableGate(world,point,preferred=null) {
   let best=null;
   const gates=world.area().metro.gates;
-  const candidates=preferred&&gates.has(preferred)?[gates.get(preferred)]:gates.values();
-  for(const gate of candidates){
+  // Solve the nearest candidates first. Two platforms sharing one surveyed
+  // entrance need only one walk, even in the centre of a large city.
+  const pool=preferred&&gates.has(preferred)?[gates.get(preferred)]:gates.values();
+  const candidates=[],seen=new Set();
+  for(const gate of pool){
+    const key=gate.station.hub??gate.exitId;
+    if(seen.has(key))continue;
+    seen.add(key);
     const d=length(point,gate.entry.point)/metre;
-    if(d>800||best&&d>=best.distanceM)continue;
+    if(d<=800)candidates.push({d,gate});
+  }
+  for(const {d,gate} of candidates.sort((a,b)=>a.d-b.d)){
+    if(best&&d>=best.distanceM)break;
     const arrived=d*metre<=16&&world.ground().clear(point,gate.entry.point);
     const route=arrived?null:world.walk(point,gate.entry.point,{limit:6000});
     if(!arrived&&(!route||route.distanceM>800))continue;
@@ -58,9 +67,17 @@ export function reachableGate(world,point,preferred=null) {
   return best;
 }
 
+export function interchange(world,gate) {
+  if(!gate)return [];
+  const hub=gate.station.hub;
+  if(!hub)return [gate];
+  return [...world.area().metro.gates.values()].filter(g=>g.station.hub===hub&&
+    g.entry.plotId===gate.entry.plotId&&same(g.entry.point,gate.entry.point));
+}
+
 export function createDoorGuide(session,ui) {
   const {world}=session;
-  let target=null,plannedGate=null,computing=false,serial=0;
+  let target=null,plannedGate=null,ride=null,computing=false,serial=0;
   const pending=()=>computing;
   function nearDoor(point) {
     return target&&length(target.point,point)<=1;
@@ -71,7 +88,16 @@ export function createDoorGuide(session,ui) {
     const job=++serial;
     try{
       const to=await session.destination(id);
-      if(serial===job&&session.guide()===id&&to)target=to;
+      if(serial!==job||session.guide()!==id||!to)return;
+      target=to;
+      // The persisted trip is authoritative. Reconstruct only the hint
+      // using today's stops, never a saved coordinate or boarding command.
+      const p=session.metro().pose();
+      if(p&&['enter','platform'].includes(p.stage)&&world.gate(p.stationId)?.station.hub){
+        const route=session.metro().plan({from:{id:'pedestrian',point:session.street()},
+          to,ground:world.ground(),walkLimitM:800});
+        ride=route?.legs.find(q=>q.kind==='ride')??null;
+      }
     }catch{ui.tell('暂时无法核对目的地，已保留原行程。')}
   }
   async function cancel(){
@@ -81,7 +107,7 @@ export function createDoorGuide(session,ui) {
     try{
       if(session.guide())await session.bookmark(null);
       if(serial!==job)return;
-      target=null;plannedGate=null;
+      target=null;plannedGate=null;ride=null;
       ui.stopGuide();
     }catch{ui.tell('未能取消目的地，请重新连接。')}
     finally{computing=false}
@@ -111,6 +137,7 @@ export function createDoorGuide(session,ui) {
       ui.close();
       target=direct?null:plan.to;
       plannedGate=leg?.transfer?leg.id:null;
+      ride=leg?.transfer??null;
       if(direct)ui.compass(publicTitle(plan.to),plan.to.point);
       else{
         world.at(...leg.points.at(-1));
@@ -128,7 +155,10 @@ export function createDoorGuide(session,ui) {
     const link=connectionFrom(world.area(),point);
     return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;
   }
-  function exited(){plannedGate=null}
+  function exited(){plannedGate=null;ride=null}
+  function suggestedStop(p){
+    return p?.stage==='platform'&&ride?.lineId===p.lineId&&ride?.from===p.stationId?ride.to:null;
+  }
   function exitSuggestion(p){
     if(!target||p?.stage!=='platform')return null;
     const gate=world.area().metro.gates.get(p.stationId);
@@ -144,6 +174,6 @@ export function createDoorGuide(session,ui) {
     }
     return best?.id??null;
   }
-  return Object.freeze({begin,resume,cancel,stage,exited,exitSuggestion,pending,
+  return Object.freeze({begin,resume,cancel,stage,exited,exitSuggestion,suggestedStop,pending,
     goal:()=>target,preferred:()=>plannedGate});
 }

@@ -131,7 +131,7 @@ export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
   function at(x,y) {
     return around([x,y,0,0]).find(b=>contains(b.envelope,x,y))??null;
   }
-  return Object.freeze({district:shard.district,around,at,locate,metro:shard.metro??null,
+  return Object.freeze({district:shard.district,around,at,locate,metro:shard.metro??null,footways:shard.footways??null,
     info:()=>({blocksCached:cache.size,buckets:buckets.size,legacy:legacy.size}),
     *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}
   });
