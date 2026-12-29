@@ -9852,24 +9852,56 @@ function tileDestinationEntries(tile){
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>publicDoorPoint(destinationTile(i,j),key)}));
 }
+// Verify the exact already-migrated birth door against the current map
+// before using it as a public navigation target. A birth record is not a
+// title, tenancy, key, settlement or permission to enter a room.
+async function mappedBirthDoor(session,birth,current,loadSlots=()=>import('./city2d-rebuild-housing.js')){
+ if(!current()||!Number.isSafeInteger(birth.floor)||birth.floor<1||
+    birth.home!==(birth.room==null?birth.door:birth.door+'#'+birth.room))return null;
+ const pin=session.pin,map=session.map,district=map.view().districtFor(birth.door);
+ if(!district)return null;
+ try{
+  const [lot,{housingSlots}]=await Promise.all([session.destination(birth.door),loadSlots()]);
+  const now=map.pin();
+  if(!current()||now.revision!==pin.revision||now.manifestDigest!==pin.manifestDigest||now.minor!==pin.minor||
+     map.view().districtFor(birth.door)!==district||lot?.id!==birth.door||lot.district!==district||
+     lot.spec?.kind!=='housing'||lot.spec.use!=='residential'||!Array.isArray(lot.point)||lot.point.length!==2||
+     !lot.point.every(Number.isFinite)||birth.floor>lot.spec.levels)return null;
+  return housingSlots(lot.spec,birth.floor).some(s=>s.room===birth.room)?lot:null;
+ }catch{return null}
+}
 // Birth registration is a personal landmark, never a tenancy or entry grant.
 function birthLandmark(){
  if(!world63OwnerPlay||!visualScope||society?.sessionRejected()||society?.visualReturnScope()!==visualScope)return null;
  const me=society.tradeSnapshot()?.me,b=me?.birthHome;
+
  if(!b||!b.home||!b.door||!Number.isSafeInteger(b.x)||!Number.isSafeInteger(b.y))return null;
+ const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
+ const current=()=>{
+  if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return false;
+  const latest=society.tradeSnapshot()?.me?.birthHome;
+  return latest?.home===home&&latest.door===door&&latest.room===room&&latest.floor===floor&&latest.x===u&&latest.y===v;
+ };
+ const aliases=['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])];
+ // The authoritative old door may have moved kilometres away, or be in
+ // an unloaded district. Do not probe the old street coordinate or move
+ // the scene just to build a shortcut. Resolve the real door on selection.
+ if(rebuilt&&rebuilt.measuredKey('door:'+door)){
+  const birth={x:u,y:v,door,home,floor,room},lot=world.venues.get(door);
+  const known=lot?.measured?.id===door&&[...residentialUnits(lot)].some(q=>q.home===home&&q.floor===floor&&q.room===room);
+  return {key:'birth:entrance',doorKey:'door:'+door,name:known?lot.name:'出生住宅',
+   near:known?[...lot.measured.point]:null,detail:'我的出生住宅 · 选择时核对正式楼栋入口',aliases,
+   measured:door,current,point:()=>null,resolveMeasured:()=>mappedBirthDoor(rebuilt.session,birth,current)};
+ }
  // Registration stores a safe sidewalk spawn 24–40 units away.
  // Navigation must end at the actual interactable frontage.
  const tile=world.at(b.x,b.y),entry=tile?.stops?.[b.door];
  if(!Number.isFinite(entry?.[0])||!Number.isFinite(entry[1]))return null;
  const lot=tile.lots?.find(l=>l.plotId===b.door);
  if(!lot?.name||![...residentialUnits(lot)].some(u=>u.home===b.home&&u.floor===b.floor&&u.room===b.room))return null;
- const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
- return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:entry.slice(0,2),detail:'我的出生住宅 · 楼栋入口',
-  aliases:['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])],
+ return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:entry.slice(0,2),detail:'我的出生住宅 · 楼栋入口',aliases,
   point:()=>{
-   if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return null;
-   const latest=society.tradeSnapshot()?.me?.birthHome;
-   if(latest?.home!==home||latest.door!==door||latest.room!==room||latest.floor!==floor||latest.x!==u||latest.y!==v)return null;
+   if(!current())return null;
    const block=world.at(u,v),front=block?.stops?.[door];
    if(!front||front[0]!==entry[0]||front[1]!==entry[1])return null;
    const fresh=block.lots?.find(l=>l.plotId===door);
@@ -10304,12 +10336,19 @@ function installDestinationSearch(){
   if(blockIndoorFinderRoute())return;
   if(rebuilt&&entry.measured){
    const request=serial,mode=formalFinderMode($);
-   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode;
-   if(!mode||!allowedFormalFinderRoad())return;
+   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode&&(!entry.current||entry.current());
+   if(!mode||!allowedFormalFinderRoad()||!current())return;
    count.textContent='正在核对入口、街道和班次…';
-   void rebuilt.navigate(entry.measured,mode,current).then(ok=>{
+   const navigate=()=>rebuilt.navigate(entry.measured,mode,current).then(ok=>{
     if(!ok&&current())count.textContent='未找到可以走通的行程。可改选方向指引，或先前往附近公交站。';
    });
+   if(entry.resolveMeasured){
+    void entry.resolveMeasured().then(lot=>{
+     if(!current())return;
+     if(!lot){count.textContent='尚未核对出生住宅的原门牌及房号，请稍后重试。';return}
+     return navigate();
+    }).catch(()=>{if(current())count.textContent='出生住宅入口暂时无法核对。'});
+   }else void navigate();
    return;
   }
   if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
@@ -10862,7 +10901,10 @@ function openDestinationFinder(shortcut=null,doorSearch=''){
    saved.id='destinationSaved';
    savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
    const birthEntry=birthLandmark();
-   if(birthEntry)saved.append(button('出生住宅 · '+birthEntry.name,()=>selectFormalDestination(birthEntry.name,birthEntry.point())));
+   if(birthEntry)saved.append(button(birthEntry.measured&&birthEntry.name==='出生住宅'?'出生住宅':('出生住宅 · '+birthEntry.name),()=>{
+    if(birthEntry.measured){if(birthEntry.current())resetDestinationSearch('出生住宅');return}
+    selectFormalDestination(birthEntry.name,birthEntry.point());
+   }));
    if(book.home){
     const choice=button('我的住所 · '+book.home.name,()=>{
      if(rebuilt&&book.home.door&&rebuilt.measuredKey('door:'+book.home.door)){resetDestinationSearch(book.home.door);return}
