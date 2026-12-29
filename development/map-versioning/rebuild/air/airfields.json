@@ -1,0 +1,393 @@
+{
+  "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "airports": 20,
+  "airways": 27,
+  "bays": 54,
+  "busRegions": 12350,
+  "deepestM": 102,
+  "tunnelCoverM": 120,
+  "expressM": 218256,
+  "crossDistrict": 3,
+  "samples": [
+    {
+      "city": 0,
+      "name": "喜乐银杏机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 19,
+      "liftM": [
+        192,
+        177
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 17083,
+      "supports": 372,
+      "spanRadiusM": 18,
+      "directWalks": 0
+    },
+    {
+      "city": 1,
+      "name": "云埠海湾机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 6,
+      "liftM": [
+        149,
+        159
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 11268,
+      "supports": 90,
+      "spanRadiusM": 38,
+      "directWalks": 0
+    },
+    {
+      "city": 2,
+      "name": "松泽林溪机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 5,
+      "liftM": [
+        136,
+        156
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 8108,
+      "supports": 93,
+      "spanRadiusM": 24,
+      "directWalks": 0
+    },
+    {
+      "city": 3,
+      "name": "澄岭机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 2,
+      "liftM": [
+        136,
+        172
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 7342,
+      "supports": 62,
+      "spanRadiusM": 38,
+      "directWalks": 0
+    },
+    {
+      "city": 4,
+      "name": "明渠机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 2,
+      "liftM": [
+        136,
+        156
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 7176,
+      "supports": 93,
+      "spanRadiusM": 30,
+      "directWalks": 0
+    },
+    {
+      "city": 5,
+      "name": "麦塘机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 2,
+      "liftM": [
+        145,
+        158
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 5830,
+      "supports": 374,
+      "spanRadiusM": 17,
+      "directWalks": 0
+    },
+    {
+      "city": 6,
+      "name": "海棠机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 2,
+      "liftM": [
+        141,
+        165
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 14252,
+      "supports": 372,
+      "spanRadiusM": 22,
+      "directWalks": 0
+    },
+    {
+      "city": 7,
+      "name": "锦湾机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 2,
+      "liftM": [
+        136,
+        156
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 9262,
+      "supports": 368,
+      "spanRadiusM": 24,
+      "directWalks": 0
+    },
+    {
+      "city": 8,
+      "name": "鹭港机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 2,
+      "liftM": [
+        152,
+        156
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 8171,
+      "supports": 62,
+      "spanRadiusM": 36,
+      "directWalks": 0
+    },
+    {
+      "city": 9,
+      "name": "潮田机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 2,
+      "liftM": [
+        152,
+        156
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 7428,
+      "supports": 93,
+      "spanRadiusM": 26,
+      "directWalks": 0
+    },
+    {
+      "city": 12,
+      "name": "青岚机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": -50,
+      "lengthM": 1000,
+      "tiles": 117,
+      "bays": 1,
+      "liftM": [
+        137,
+        167
+      ],
+      "deckRiseM": 26,
+      "tunnelM": 12789,
+      "supports": 352,
+      "spanRadiusM": 18,
+      "directWalks": 0
+    },
+    {
+      "city": 17,
+      "name": "云岭机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 1,
+      "liftM": [
+        142,
+        191
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 11913,
+      "supports": 90,
+      "spanRadiusM": 38,
+      "directWalks": 0
+    },
+    {
+      "city": 22,
+      "name": "镜湖机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 1,
+      "liftM": [
+        148,
+        157
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 13883,
+      "supports": 392,
+      "spanRadiusM": 23,
+      "directWalks": 0
+    },
+    {
+      "city": 27,
+      "name": "霁川机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 120,
+      "bays": 1,
+      "liftM": [
+        140,
+        165
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 12637,
+      "supports": 350,
+      "spanRadiusM": 25,
+      "directWalks": 0
+    },
+    {
+      "city": 33,
+      "name": "北辰机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 1,
+      "liftM": [
+        250,
+        282
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 10805,
+      "supports": 93,
+      "spanRadiusM": 25,
+      "directWalks": 0
+    },
+    {
+      "city": 37,
+      "name": "松野机场",
+      "designation": "27",
+      "grade": 0.12,
+      "shiftM": 150,
+      "lengthM": 950,
+      "tiles": 120,
+      "bays": 1,
+      "liftM": [
+        219,
+        163
+      ],
+      "deckRiseM": 22,
+      "tunnelM": 11070,
+      "supports": 87,
+      "spanRadiusM": 36,
+      "directWalks": 0
+    },
+    {
+      "city": 42,
+      "name": "枫原机场",
+      "designation": "27",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 1,
+      "liftM": [
+        148,
+        174
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 12791,
+      "supports": 90,
+      "spanRadiusM": 35,
+      "directWalks": 0
+    },
+    {
+      "city": 47,
+      "name": "远岬机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 124,
+      "bays": 1,
+      "liftM": [
+        194,
+        161
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 10850,
+      "supports": 372,
+      "spanRadiusM": 18,
+      "directWalks": 0
+    },
+    {
+      "city": 52,
+      "name": "晨港机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 1,
+      "liftM": [
+        145,
+        174
+      ],
+      "deckRiseM": 36,
+      "tunnelM": 13970,
+      "supports": 62,
+      "spanRadiusM": 35,
+      "directWalks": 0
+    },
+    {
+      "city": 58,
+      "name": "西陇机场",
+      "designation": "09",
+      "grade": 0.085,
+      "shiftM": 0,
+      "lengthM": 1000,
+      "tiles": 128,
+      "bays": 1,
+      "liftM": [
+        143,
+        161
+      ],
+      "deckRiseM": 20,
+      "tunnelM": 11628,
+      "supports": 378,
+      "spanRadiusM": 19,
+      "directWalks": 0
+    }
+  ]
+}
