@@ -315,9 +315,21 @@ export function boulevardZebraOffset(tile){
 }
 export function pedestrianRoadPlace(tile,x,y){
  if(tile?.rebuild)return tile.rebuild.place(x,y);
- if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
+ if(!tile||tile.lake||![x,y].every(Number.isFinite))return null;
+ const u=x-tile.x,v=y-tile.y;
+ if(tile.network?.tunnel){
+  // This plot contains an upper express carriageway and the approaches
+  // to the lower spine. Only the actual lower deck is a separate level;
+  // the upper traffic must still recognise a pedestrian on its asphalt.
+  // roadDetails replaces the old boulevard stripes: no zebra is granted.
+  if(!tile.avenue||tile.avenue.tram||!tile.network.spine)return null;
+  const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
+  const upper=side<=half&&side>8*mix;
+  const approach=Math.abs(v-rail.mid)>=express.half&&Math.abs(u-420)<spineHalf(tile,v);
+  return upper||approach||onRamp(tile,u,v)?'road':null;
+ }
  if(coastCrossingAt(tile,x,y)&&onRoad(tile,x,y))return 'zebra';
- const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
+ const {cx,cy,rural,walk}=layout(tile);
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
   if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
