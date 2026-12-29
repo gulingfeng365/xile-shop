@@ -7,6 +7,7 @@ import {openCommerce} from '../mobility/account.mjs';
 import {travelOffers} from '../mobility/travel-offers.mjs';
 import {housingAccess} from '../../../society/home-market.mjs';
 import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
+import {hasCoastPilot} from '../../../society/world63-coast-pilot-gate.mjs';
 import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {housingSlots} from '../../../../site/city2d-rebuild-housing.js';
@@ -136,6 +137,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     legacy,record,view,original,pin});
    if(unclaimed)legacy.unclaimedArrival=unclaimed;
   }
+  const coastPilot=(context.action==='link'||context.action==='pose'&&record?.link?.trip?.siteId?.startsWith('coast-ferry:'))&&await hasCoastPilot(env,user,clock);
   const commerce=transport&&row.commerce?await openCommerce({db,key,user,subject,clock,record,
    action:context.action,version,rights,ground:record?.ground?.pose}):null;
   const claim=residence(row);
@@ -156,7 +158,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);
     return currentPark;
    },verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,worldVersion:row.worldVersion,visibleUnits,...initial,
-   mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
+   mobility:{tick:row.tick,rights,legacy,coastPilot,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
     commerce,airServices:commerce?.airServices},
    async destinationKey(term){
     const q=term.trim().toLowerCase();

@@ -1,0 +1,103 @@
+{
+  "manifest": {
+    "city2d-coast-ferry.js": {
+      "old": "ea584789c082901cd30ccdda9c9b93884ef00f5e73af61e0518de6be8e5348be",
+      "next": "a5d680b1ed9ee270d61f2d2d0daa57734ca3617e8a19acb4d7e11daf1e94cbfe",
+      "hunks": 2,
+      "added": true,
+      "sourceNormalized": "57653e2db0888c81fd59e583b9b3a6ae410a5eac25fb75661af961ac3ef74ad8",
+      "sourceAligned": true
+    },
+    "city2d-coast-port-access.js": {
+      "old": null,
+      "next": "93c98628240dcbc05cad9eb63cb591a02e0bd4a0032fbabe8f5aa710e8447b36",
+      "hunks": 0,
+      "added": true,
+      "sourceNormalized": "07ff80a4e087a3bddacd578fb14a0d183b2f574385d2d43df9f18c2e58e4d8cf",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-ground.js": {
+      "old": "4b024a6a9bd3ee461386be0cdddb5c95af7ab926657df8b64553e858e04dfb5e",
+      "next": "479fc7fe2aa0c4aeb33eaee15de944527fce18ce59abbf4c8abb33c9ef98ddf3",
+      "hunks": 3,
+      "added": false,
+      "sourceNormalized": "5379323a2aee437642e1c58687e6a0295e0a2efdbf07c9010caef22dcf31bbf8",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-link-ferry.js": {
+      "old": null,
+      "next": "6dfb7c477988fb5778d99fb101959756d6d663a29799799b793854de117ca1d0",
+      "hunks": 0,
+      "added": true,
+      "sourceNormalized": "48b651d17a7458482089a5a35e4fe5dcf0e34931355ec418b0fc93bd84bac5af",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-link-game.js": {
+      "old": "4ee9447b77950f7451bd6c9c1ec913ac3666fef564b7ec5b1cd5b0a343303424",
+      "next": "151c17d8870c43674f2c83771e3a0784fc08b15b64daa70ff0f46719680d4600",
+      "hunks": 4,
+      "added": false,
+      "sourceNormalized": "58a83355e01144a80f33c1f2e4023d81c9dc433ea2eea77c1d258d4ec7d3686e",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-link-plan.js": {
+      "old": "9437fc9d08fd5558697f96246eba333a952e1e6c113b16202928f7d65276dd5d",
+      "next": "4974741e1613b5550e2eb3157f159833cf20ce989c90e7409e1a299ca775691e",
+      "hunks": 2,
+      "added": false,
+      "sourceNormalized": "3b461fb6b4f1e6e1e8a910292004cb72e5263075e0a53833f0f31a439e6c6514",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-link-view.js": {
+      "old": "752b11c62a989bfa857d3e88ef0106c4681f511e6c5545dce7ffd60f927903e9",
+      "next": "9a6df7436727015994e167da05e6f5d9cf999524e8a61e27675192552858bb19",
+      "hunks": 4,
+      "added": false,
+      "sourceNormalized": "bd413f43cb0e8abbe1646b068437e0ad7d5283e52c2cb71ace389cf6429919fa",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-link-visit.js": {
+      "old": "0260be44347902c03617df3e25792ae8b954a57d3a23aeeac0467c5dac0381a1",
+      "next": "8c7fe10ca937ca6fdd50c45b5f7cb011a9dc9a24235ec2db51e904c8a1cfeae8",
+      "hunks": 4,
+      "added": false,
+      "sourceNormalized": "eb5c402595d6c1716388663eeb9b622098ce8d92e972f8972ab640cc165a6468",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-streets.js": {
+      "old": "ceec8b56e9d7cdb0e419e3a4d4b9cce183a077429a8755a740ec0cc0543de3c7",
+      "next": "5200226f288d7db9d7891a2f675609343d0b145d1d64f99fe4893a183bf5af79",
+      "hunks": 3,
+      "added": false,
+      "sourceNormalized": "5af0a3dd4d1c2b6a82b09a08deb4884833137ac72a85b337c23350d74ed2b64f",
+      "sourceAligned": true
+    },
+    "city2d-rebuild-world.js": {
+      "old": "4d46a9e9234b446c7df7ce894022f7098500d4c29e8c765c6695d63c8597143b",
+      "next": "c479d8d40e905248b021ff70d258b79e34b9ee65c185168ff4db7c90a84fb3ce",
+      "hunks": 1,
+      "added": false,
+      "sourceNormalized": "b07f115b73e738125f201080a872f84fbd4952ad8e7e6199b0e5e14ba4132cd4",
+      "sourceAligned": true
+    },
+    "city2d-streets.js": {
+      "old": "ab3a98a26e88e4cf5758cb31ef6b40df50f6811042df83f51d6a3bd839d95cd2",
+      "next": "eb9494391522ec2d8b0b96c12b341140bb6dc42af0e0043ca5761a3347faacaf",
+      "hunks": 4,
+      "added": false,
+      "sourceNormalized": "29fdda7a0dbe48d9d6d350f3186df9b0c08ca87a4d1b32fa75b56eef3cf6cf25",
+      "sourceAligned": true
+    },
+    "city2d.js": {
+      "old": "665120f70de95c4d9cb2eb65ac56e0a22e930fc69eaab249de3c1193fb1ad3a8",
+      "next": "81a8f2bfe5de8050037fe897a9c0b1c9c2c7d3e334aad658082f365c12bd1edc",
+      "hunks": 6,
+      "added": false,
+      "sourceNormalized": "8e98928a9dfd454aa9b032d2bf4adcca61dcedd8eced19580a4c581c8fe085f7",
+      "sourceAligned": false
+    }
+  },
+  "origin": "7d25e36c57db3766453f404e8e0803a85677319f9eff431156da10455fef99a5",
+  "digest": "584a5c1f4faa0823ce164625e8fd54465e4ddf91e805c8b633937fdd4d65ca4b",
+  "inverse": true
+}

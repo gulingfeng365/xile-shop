@@ -2,14 +2,15 @@
 // junctions, crosswalks, bridge decks, walls and verge objects. A missing
 // district or a failed terrain sample never authorizes travel.
 import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
-import {streetX,streetY} from './city2d-rebuild-block.js';
+import {streetX,streetY,lane} from './city2d-rebuild-block.js';
 import {terrainClear} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
-  boulevardSideZebraY,boulevardZebraOffset} from './city2d-streets.js';
+  boulevardSideZebraY,boulevardZebraOffset,throughLane} from './city2d-streets.js';
 import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
+import {coastPortFootway,coastCrossingTile} from './city2d-coast-port-access.js';
 
 export function streetGround(view,original=null) {
   const local=settlementStreets(view.footways);
@@ -227,16 +228,68 @@ export function streetGround(view,original=null) {
     }
     return null;
   }
+  // Directed centreline of the actual retained road. The measured grid
+  // uses ±36, but a retained boulevard tapers and a rural lane can bend.
+  // Its true paint, moving traffic and manual steering use these same
+  // helpers. Do not route a replacement street through a legacy median.
+  function driveLanePoint(p,dir){
+    const [x,y]=p,axis=dir%2,d=dir<2?1:-1;
+    const {changed,tile}=lookup(Math.floor(x/840),streetRow(y));
+    if(changed||!tile)return p;
+    if(!axis&&tile.avenue)return [x,tile.y+throughLane(tile,x-tile.x,d)];
+    if(axis&&tile.place?.bend&&!tile.avenue)
+      return [tile.x+roadCenter(tile,y-tile.y)-d*lane/2,y];
+    return p;
+  }
+  function driveLaneLine(a,b,dir){
+    const dynamic=p=>{
+      const {changed,tile}=lookup(Math.floor(p[0]/840),streetRow(p[1]));
+      return !changed&&(dir%2?tile?.place?.bend&&!tile.avenue:tile?.avenue);
+    };
+    // An edge runs between two adjoining junctions; its straight lane is
+    // already valid when neither end lies in a curved retained street.
+    if(!dynamic(a)&&!dynamic(b))return [a,b];
+    const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12));
+    return Array.from({length:count+1},(_,k)=>driveLanePoint([
+      a[0]+(b[0]-a[0])*k/count,a[1]+(b[1]-a[1])*k/count],dir));
+  }
+  function drivePavement(a,b){
+    if(!original)return true;
+    // Check actual native paint as well as the original solid/water sweep.
+    // The measured graph owns replacement pavement; this is not a new
+    // shortcut permit and does not change walking or bridge clearance.
+    const i0=Math.floor(Math.min(a[0],b[0])/840),i1=Math.floor(Math.max(a[0],b[0])/840),
+      j0=streetRow(Math.min(a[1],b[1])),j1=streetRow(Math.max(a[1],b[1]));
+    let native=false;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!lookup(i,j).changed)native=true;
+    if(!native)return true;
+    const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6));
+    for(let k=0;k<=count;k++){
+      const x=a[0]+(b[0]-a[0])*k/count,y=a[1]+(b[1]-a[1])*k/count;
+      const {changed,tile}=lookup(Math.floor(x/840),streetRow(y));
+      if(!changed&&!onRoad(tile,x,y))return false;
+    }
+    return true;
+  }
   const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));
   function footways(p){
+    const port=coastPortFootway(p);
+    if(port){
+      // Resolve only when the signed coastal district is actually loaded;
+      // the original native port tile must still exist and be unchanged.
+      if(view.district!=='YD-CG-03-D01'&&!view.districts?.has('YD-CG-03-D01'))return [];
+      const {stop}=port,info=lookup(Math.floor(stop.x/840),streetRow(stop.landY));
+      if(info.changed||coastCrossingTile(info.tile)!==stop)return [];
+      return [{corner:port.corner,path:port.path}];
+    }
     const t=entries.get(p.join(','));
     if(!t)return null;
     const {tile}=lookup(t.i,t.j),marker=tile?.stops?.[t.id];
     if(!marker||tile.terminal?.name!==t.name||marker[0]!==p[0]||marker[1]!==p[1])return [];
     return t.anchors;
   }
-  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,
-    footways:entries.size?footways:null});
+  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,driveLanePoint,driveLaneLine,drivePavement,
+    footways});
   function segment(i,j,axis){
     const road=network.segment(i,j,axis);
     const extra=road&&local.roads.get(road.id);

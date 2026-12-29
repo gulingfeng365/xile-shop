@@ -62,6 +62,7 @@ export function combineRebuildDistricts(districts) {
     terminals.push(...(view.metro?.terminals??[]));
   }
   return Object.freeze({
+    districts:new Set(districts.map(view=>view.district)),
     at(x,y){
       for(const district of districts){const b=district.at(x,y);if(b)return b}
       return null;

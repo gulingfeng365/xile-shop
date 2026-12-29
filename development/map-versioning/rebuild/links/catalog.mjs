@@ -8,6 +8,7 @@ import {silverRightBus} from '../../../../site/city2d-physical-bus.js';
 import {linkGround} from './net.mjs';
 import {busDirectory} from './bus-reader.mjs';
 import {ruralDirectory,verifyRuralStop} from '../corridors/rural/reader.mjs';
+import {ferryCatalog,isFerrySite} from './ferry-owner.mjs';
 
 const range=800;
 const ruralId=id=>id.startsWith('rural:');
@@ -37,7 +38,7 @@ function nearSilver(point){
 
 export function linkCatalog(options){
   const {original,view,pin,ground}=options;
-  const groundAt=linkGround(options),buses=busDirectory(options);
+  const groundAt=linkGround(options),buses=busDirectory(options),ferries=ferryCatalog(options,groundAt);
   async function busGroup(id){
     if(ruralId(id))return ruralDirectory(options)?.group(id)??null;
     if(buses)return buses.group(id);
@@ -58,6 +59,7 @@ export function linkCatalog(options){
       view.districtAt(...p)===ground.district&&(await groundAt(p))?.clear(ground.point,p)===true;
   }
   async function station(id){
+    if(isFerrySite(id))return ferries.station(id);
     if(byRail.has(id)){
       const s=railSite(original,id);
       if(!await validRail(s))return null;
@@ -78,6 +80,7 @@ export function linkCatalog(options){
   }
   async function resolve(request){
     const id=request.siteId;
+    if(isFerrySite(id))return ferries.resolve(request);
     if(byRail.has(id)){
       const l=railLeg(original,request);
       if(!l||!await validRail(railSite(original,id))||!await validRail(railSite(original,l.destination.siteId)))return null;
@@ -128,6 +131,7 @@ export function linkCatalog(options){
     }catch{
       busNotice=(busNotice??'')+'乡村接驳站点暂未核实。';
     }
+    for(const s of await ferries.nearby(point,range))include(s);
     stations.sort((a,b)=>a.lowerM-b.lowerM||a.siteId.localeCompare(b.siteId));
     for(const s of stations)if(s.lowerM<2)s.canStart=await canStart(s.point);
     return {stations,railway,rangeM:range,...(busNotice?{busNotice}:{})};

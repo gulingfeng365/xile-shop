@@ -11,6 +11,7 @@ import {tableContext,heldTable} from './tables.mjs';
 import {priorStep} from './legacy-step.mjs';
 import {dispatchOf} from './dispatch.mjs';
 import {railConnection,railHint} from './rail-plan.mjs';
+import {ferryFare,ferryReceipt} from './ferry-owner.mjs';
 
 const format='world63-physical-links-v1';
 const number=motionTime;
@@ -100,7 +101,8 @@ function requestOf(l,run,includeDispatch=true){
   }
   return {mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId,operatorData};
 }
-function quote(tickets,l,run){
+function quote(tickets,l,run,coastPilot){
+  if(l.mode==='ferry')return ferryFare(coastPilot);
   try{
     const request=requestOf(l,run),trial=request.operatorData.originalTrial;
     const q=tickets?.quote?.(request);
@@ -120,7 +122,7 @@ function quote(tickets,l,run){
 // independently authorizes the fare in the owner's compare-and-set.
 const offerFor=(state,l,run,fee)=>digest(['link-fare-v1',state.owner,state.pin.manifestDigest,state.seq,
   // Keep the original v1 ticket payload and field order on the wire.
-  requestOf(l,run,false),fee.amount,fee.currency,fee.free]);
+  l.mode==='ferry'?{mode:l.mode,runId:run.runId,service:l.service,from:l.from,to:l.to}:requestOf(l,run,false),fee.amount,fee.currency,fee.free]);
 function receiptFor(r,request){
   return !!r&&token(r.id)&&number(r.amount)&&['runId','mode','service','from','to'].every(k=>r[k]===request[k]);
 }
@@ -139,7 +141,7 @@ function checkAnchor(visit,ground){
   check(ground.scene==='street'&&visit.anchorSeq===ground.seq&&visit.district===ground.district&&
     samePoint(ground.point,visit.start),'recovery');
 }
-function verifyHistory(s,l,visit,original){
+async function verifyHistory(s,l,visit,original){
   const valid=x=>number(x)&&x>=visit.enteredMs&&x<=s.motionMs;
   check(number(visit.enteredMs)&&visit.enteredMs<=s.motionMs&&
     (visit.cancelMs==null||valid(visit.cancelMs)),'recovery');
@@ -151,7 +153,8 @@ function verifyHistory(s,l,visit,original){
     visit.boardedMs>=visit.enteredMs+stationEntry(l,visit).durationMs,'recovery');
   const run=linkCall(l,visit.boardedMs,visit.runId);
   check(run&&run.runId===visit.runId&&linkVehicle(l,run,visit.boardedMs,original)?.canBoard&&
-    receiptFor(visit.receipt,requestOf(l,run)),'recovery');
+    (l.mode==='ferry'?!!visit.receipt&&JSON.stringify(visit.receipt)===JSON.stringify(await ferryReceipt({owner:s.owner,pin:s.pin,trip:visit,leg:l,run,boardedMs:visit.boardedMs})):
+    receiptFor(visit.receipt,requestOf(l,run))),'recovery');
   if(visit.alightedMs!=null)check(valid(visit.alightedMs)&&
     linkVehicle(l,run,visit.alightedMs,original)?.canAlight,'recovery');
   if(visit.exitMs!=null)check(valid(visit.exitMs)&&
@@ -166,7 +169,7 @@ async function current(leg,trip,pose,options,state,archived=false){
   const actions=[],{stage,vehicle,run}=pose;
   let fare;
   if(stage==='wait'||stage==='enter'){
-    fare=retired?{payable:false,notice:labels['retired-run']}:disrupted?noTram():quote(tickets,leg,run);
+    fare=retired?{payable:false,notice:labels['retired-run']}:disrupted?noTram():quote(tickets,leg,run,options.coastPilot);
     if(stage==='wait'&&!disrupted&&!retired){
       const offer=fare.payable?await offerFor(state,leg,run,fare):null;
       actions.push(action('board',fare.payable?'上车 · '+(fare.free?'免付':fare.amount+' 币'):'票务待确认',
@@ -220,7 +223,7 @@ async function consultation(body,catalog,options){
   const disrupted=suspended(l,options);
   const run=disrupted?null:linkCall(l,options.nowMs+access.durationMs);
   check(disrupted||run,'unavailable');
-  const fare=disrupted?noTram():quote(options.tickets,l,run);
+  const fare=disrupted?noTram():quote(options.tickets,l,run,options.coastPilot);
   const {mode,label,from,to,siteId,service,km,name,stops,origin,destination}=l;
   const plan={mode,label,from,to,siteId,service,km,name,stops,fromPoint:origin.street,
     toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
@@ -267,8 +270,9 @@ export async function linkStep(options){
         record.trip.receipt?.service===record.trip.service&&record.trip.receipt?.mode==='bus','recovery');
     }
     const catalog=linkCatalog(table.options);
+    let ferryCompleted=record?.ferryCompleted??null;
     const save=async (trip,nextRail=null)=>writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
-      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip,...(nextRail?{nextRail}:{})}:record;
+      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip,...(nextRail?{nextRail}:{}),...(ferryCompleted?{ferryCompleted}:{})}:record;
     if(prior){
       check(!record?.trip||record.trip.legacy,'busy');
       if(record?.trip)checkAnchor(record.trip,ground);
@@ -300,6 +304,7 @@ export async function linkStep(options){
       if(linked)check(railHint(body.siteId,body.destination),'unavailable');
       leg=await catalog.resolve(body);
       check(leg,'unavailable');
+      if(leg.mode==='ferry')check(options.coastPilot===true,'unavailable');
       check(await catalog.canStart(leg.origin.street),'not-here');
       const {siteId,service,to}=leg;
       if(linked){
@@ -308,13 +313,13 @@ export async function linkStep(options){
         check(first?.service===service&&first.to===to,'rail-changed');
       }
       trip={siteId,service,to,...heldTable(options,siteId),...(linked?{destination:body.destination}:{}),enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
-        ...(clockTag(leg)?{timetableTag:clockTag(leg)}:{})};
+        ...(clockTag(leg)?{timetableTag:clockTag(leg)}:{}),...(leg.mode==='ferry'?{ferryTag:leg.ferryTag}:{})};
     }else{
       check(trip,'invalid-phase');
       checkAnchor(trip,ground);
       leg=await catalog.resolve(trip);
-      check(leg&&clockTag(leg)===trip.timetableTag&&await catalog.canStart(leg.origin.street),'recovery');
-      verifyHistory(record,leg,trip,original);
+      check(leg&&clockTag(leg)===trip.timetableTag&&(leg.mode!=='ferry'||leg.ferryTag===trip.ferryTag)&&await catalog.canStart(leg.origin.street),'recovery');
+      await verifyHistory(record,leg,trip,original);
       pose=linkPose(leg,trip,nowMs,original);
       check(pose,'recovery');
       const {stage,vehicle,run}=pose;
@@ -327,12 +332,13 @@ export async function linkStep(options){
         check(body.runId===run.runId,'wrong-run');
         check(vehicle?.canBoard&&vehicle.runId===run.runId&&vehicle.vehicleId===run.vehicleId,'closed');
         check(catalog.groundAt.stable(),'unavailable');
-        const fee=quote(tickets,leg,run);
+        const fee=quote(tickets,leg,run,options.coastPilot);
         check(fee.payable,fee.notice===labels['fare-changed']?'fare-changed':'no-payment');
         if(own(body,'offer')||!fee.free)
           check(body.offer===await offerFor(record,leg,run,fee),'fare-changed');
         check(catalog.groundAt.stable(),'unavailable');
-        const receipt=admit(tickets,leg,run,fee);
+        const receipt=leg.mode==='ferry'?await ferryReceipt({owner:record.owner,pin,trip,leg,run,boardedMs:nowMs}):admit(tickets,leg,run,fee);
+        check(receipt,'bad-receipt');
         trip={...trip,boardedMs:nowMs,runId:run.runId,receipt};
       }else if(id==='alight'){
         check(stage==='ride'&&vehicle?.canAlight,'closed');
@@ -345,7 +351,11 @@ export async function linkStep(options){
         const end=trip.cancelMs!=null?trip.start:leg.destination.street;
         check(samePoint(end,pose.point)&&(await catalog.groundAt(end))?.clear(end),'unavailable');
         land=[...end];
-        if(trip.cancelMs==null)nextRail=railHint(leg.destination.siteId,trip.destination);
+        if(trip.cancelMs==null){
+          nextRail=railHint(leg.destination.siteId,trip.destination);
+          if(leg.mode==='ferry')ferryCompleted={receipt:trip.receipt,anchorSeq:ground.seq,landingSeq:ground.seq+1,
+            boardedMs:trip.boardedMs,alightedMs:pose.alightedMs,settledMs:nowMs,point:[...end],pin:pin.manifestDigest};
+        }
         trip=null;
       }
     }

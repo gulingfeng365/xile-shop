@@ -1,0 +1,16 @@
+{
+  "before": "d7bf0931923a161c2cc74a6c57ba4d2ae975c65292e414735ca3487d209813d5",
+  "after": "62b328835f2e68902814e7d8e8451b011af47f1b055e5f0abd5ce08692174f92",
+  "gzip": "1ea39d51c86c283bf972be6831c7ce6af13772a971e96259d4268c65143c0d05",
+  "oldBytes": 2146144,
+  "newBytes": 2162331,
+  "deltaBytes": 136733,
+  "ops": 15959,
+  "expanded": 271352,
+  "water": {
+    "sha256": "3b44ea67fc558b6fe7e75b45a10f67d5150bb42d18edd06c69362201f4eb26c4",
+    "bytes": 442310,
+    "gzipSha256": "68b60ff38d8660586bb83ac66ef4545cc8347c166ce24b31a1854ce439745459",
+    "gzipBytes": 143758
+  }
+}

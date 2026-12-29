@@ -2,6 +2,7 @@ import {localLane,national,streetTrafficPace} from './city2d-grid.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
+import {coastCrossingAt,paintCoastCrossings} from './city2d-coast-port-access.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 3 m lanes. Stop bars always
 // precede the zebra crossing on the approaching lane.
@@ -315,6 +316,7 @@ export function boulevardZebraOffset(tile){
 export function pedestrianRoadPlace(tile,x,y){
  if(tile?.rebuild)return tile.rebuild.place(x,y);
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
+ if(coastCrossingAt(tile,x,y)&&onRoad(tile,x,y))return 'zebra';
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
@@ -425,7 +427,7 @@ export function streetSurface(c,block={}){
  if(block.fourLane)return districtStreet(c,block);
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
-  farmJunction(c,block,cy,end);return
+  farmJunction(c,block,cy,end);paintCoastCrossings(c,block,onRoad);return
  }
  const bend=cx-420;
  c.save();c.lineCap='butt';c.lineJoin='round';
@@ -547,7 +549,7 @@ export function streetSurface(c,block={}){
    c.fillText('施工',x,cy+83)
   }
  }
- c.restore()
+ c.restore();paintCoastCrossings(c,block,onRoad)
 }
 // Shared road reference used by the painted stop bar, the patrol, and traffic.
 export function roadSignalGround(tile,geometry=layout(tile)){
