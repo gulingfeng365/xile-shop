@@ -1404,3 +1404,84 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
   display:none
  }
 }
+
+/* Ordinary portrait touch HUD: keep the location/route, job, vitals and
+   stamina in a compact non-overlapping stack. The old fixed offsets had
+   conflicting specificity when a task and a route were both active. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying){
+  --left-bearing-top:38px;
+  --left-task-top:38px;
+  --left-vitals-top:var(--left-task-top);
+  --left-vitals-row-height:19px;
+  --left-passive-top:var(--left-vitals-top);
+  --left-stamina-top:var(--left-passive-top);
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #bearing:not([hidden])){
+  --left-task-top:86px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #bearing[data-walking]:not([hidden])){
+  --left-bearing-top:8px;--left-task-top:56px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #task:not([hidden])){
+  --left-vitals-top:calc(var(--left-task-top) + 48px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition:not([hidden]) > label:not([hidden]) ~ label:not([hidden])){
+  --left-vitals-row-height:32px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition:not([hidden]) > label:not([hidden]) ~ label:not([hidden]) ~ label:not([hidden])){
+  --left-vitals-row-height:45px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition:not([hidden])){
+  --left-stamina-top:calc(var(--left-passive-top) + var(--left-vitals-row-height) + 4px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #bearing:not([hidden]){
+  top:var(--left-bearing-top)!important;left:8px;right:auto;max-width:min(64%,248px);
+  white-space:nowrap;min-height:44px;height:44px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) #bearingCopy{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #task:not([hidden]){
+  top:var(--left-task-top);left:8px;min-height:44px;height:44px;
+  max-width:min(64%,248px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:4px 8px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #world63Condition:not([hidden]){
+  top:var(--left-passive-top)!important;left:8px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #breath:not([hidden]){
+  top:var(--left-stamina-top);left:8px;padding:3px 6px;border-radius:7px;font-size:11px;line-height:13px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #breath meter{
+  height:9px
+ }
+ /* The explicitly opened camera panel occupies the right side until closed.
+    Keep both actionable labels tappable on its left; passive values use one
+    compact row below the panel without obscuring the camera hit targets. */
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying){
+  --left-passive-top:max(var(--left-vitals-top),196px);
+  --left-stamina-top:var(--left-passive-top)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #bearing:not([hidden]):not([data-walking]),
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #task:not([hidden]){
+  max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition:not([hidden])) > #breath:not([hidden]){
+  left:180px;max-width:calc(100% - 188px);top:var(--left-passive-top)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #world63Condition:not([hidden]){
+  max-width:168px;padding:2px 4px;font-size:11px;line-height:12px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #world63Condition label:not([hidden]){
+  flex-wrap:wrap;white-space:normal;min-height:12px
+ }
+ /* An injury label needs a little extra width; give it the free row instead
+    of wrapping over the left stick on short phones. Stamina stays to the right. */
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition [data-scene-injury]:not([hidden])) > #world63Condition:not([hidden]){
+  max-width:calc(100% - 16px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #breath:not([hidden]){
+  top:calc(var(--left-passive-top) + 44px)
+ }
+
+}
