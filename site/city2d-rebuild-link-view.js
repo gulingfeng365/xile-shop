@@ -20,7 +20,7 @@ export function duration(ms){
   return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒';
 }
 export const stationTitle=s=>modes[s.kind]+' · '+s.name+(s.canStart?' · 在此':s.lowerM!=null?' · 直线 '+metres(s.lowerM):'');
-export const serviceTitle=l=>l.mode==='bus'?l.name:l.mode==='rail'?'普铁 '+l.service:
+export const serviceTitle=l=>l.mode==='bus'?l.name+(l.retiming?' · 绕行':''):l.mode==='rail'?'普铁 '+l.service:
   l.mode==='hsr'?'高铁 '+l.service:l.service;
 
 function rect(c,x,y,w,h,fill,r=0){
@@ -412,7 +412,8 @@ function info(v){
     const s=v.station,a=v.option;
     return {mode:a.mode,title:s.name+'  →  '+a.to,sub:serviceTitle(a),top:'选择目的站',
       time:metres(a.km*1000),cost:a.stops?'乘坐 '+a.stops+' 站':'直达',
-      note:a.mode==='rail'?'从普铁检票口进入，使用独立班次。':'查看真实进站路径、班次和应付票价。'};
+      note:a.retiming?'绕行后班距 '+duration(a.retiming.periodMs)+'，原班距 '+duration(a.retiming.formerMs):
+        a.mode==='rail'?'从普铁检票口进入，使用独立班次。':'查看真实进站路径、班次和应付票价。'};
   }
   const name=v.choice?.name;
   return {mode:v.choice?.kind,title:name??'公共交通',sub:name?'乘车站点':'选站与换乘',

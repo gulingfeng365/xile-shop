@@ -4,6 +4,7 @@
 import {expectRevision} from '../../../../site/city2d-map-contract.js';
 import {isLinkPoint,metresBetween} from '../../../../site/city2d-rebuild-link-motion.js';
 import {busTablePin as sealed} from './bus-pin.mjs';
+import {validBusClock} from '../../../../site/city2d-rebuild-link-bus.js';
 
 export const busFormat='world63-bus-table-v1';
 export const busRoot='links/bus-map/';
@@ -84,7 +85,8 @@ export function busDirectory({read,view,pin,busTablePin=sealed}){
     if(!ref)return null;
     if(state.bus?.digest!==ref.digest){
       const data=await inflate(await verified(read,ref),ref.raw);
-      check(data.key===key&&data.city===ref.city&&data.stations?.length===ref.stops&&
+      check(data.key===key&&data.city===ref.city&&validBusClock(data)&&data.retiming?.tag===ref.timetableTag&&
+        data.stations?.length===ref.stops&&
         data.calls?.length===ref.calls&&data.stations.every(s=>s.siteId===busSiteId(key,s.name)));
       state.bus={digest:ref.digest,data};
     }

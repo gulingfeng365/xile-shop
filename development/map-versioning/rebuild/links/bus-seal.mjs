@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {requirePin} from '../../../../site/city2d-map-contract.js';
 import {isLinkPoint} from '../../../../site/city2d-rebuild-link-motion.js';
-import {busOptions,busLeg,busCall,busVehicle,busDwellMs} from '../../../../site/city2d-rebuild-link-bus.js';
+import {busOptions,busLeg,busCall,busVehicle,busDwellMs,validBusClock} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busFormat,busRoot,busManifest,busSiteId} from './bus-reader.mjs';
 
 export const busReview='world63-signed-lanes-v2';
@@ -88,10 +88,20 @@ export function sealBusRows({pin,rows,source,read,write}){
     const g=from(json);
     check(key===g.key&&q.city===g.city&&JSON.stringify(g.stations.map(s=>[s.siteId,s.name,...s.street]))===
       JSON.stringify(q.stations),'curbs '+key);
+    check(validBusClock(g),'clock '+key);
+    if(g.retiming){
+      const {retiming,...base}=g;
+      const tag='r'+sha(raw(base)).slice(0,16);
+      check(retiming.tag===tag&&q.adjustment?.tag===tag&&q.adjustment.reason==='signed-clearance'&&
+        q.adjustment.formerMs===retiming.formerMs&&q.adjustment.periodMs===g.period&&
+        /^[0-9a-f]{64}$/.test(q.adjustment.basis),'adjustment '+key);
+      stats.rescheduled=(stats.rescheduled??0)+1;
+    }else check(q.adjustment===undefined,'missing revised clock '+key);
     stats.journeys+=validate(g,services);
     const city=places.get(g.city)??{city:g.city,stops:[]};
     city.stops.push(...q.stations);places.set(g.city,city);
-    routes.push({...checkRef,raw:q.raw,group:key,city:g.city,calls:g.calls.length,stops:g.stations.length});
+    routes.push({...checkRef,raw:q.raw,group:key,city:g.city,calls:g.calls.length,stops:g.stations.length,
+      ...(g.retiming?{timetableTag:g.retiming.tag}:{})});
     stats.groups++;stats.services+=services.length;stats.calls+=g.calls.length;stats.stops+=g.stations.length;
   }
   check(routes.length>0,'empty directory');

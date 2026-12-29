@@ -4,6 +4,14 @@ import {pixelsPerKm,metre} from './city2d-grid.js';
 import {clamp01,linkWalk,metresBetween,motionTime} from './city2d-rebuild-link-motion.js';
 
 const approachMs=350;
+// Revised dispatches have an independent ticket namespace even at a
+// coincident clock time. Legacy identifiers retain their original spelling.
+export function validBusClock(group){
+  const r=group?.retiming;
+  return r===undefined||!!r&&/^r[0-9a-f]{16}$/.test(r.tag)&&
+    Number.isFinite(r.formerMs)&&r.formerMs>0&&Number.isFinite(r.periodMs)&&
+    r.periodMs===group.period&&r.periodMs>r.formerMs;
+}
 export const busDwellMs=9000;
 export const turnDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
@@ -26,6 +34,7 @@ function endpoint(s){
   return {...s,platform:s.street,access:linkWalk([s.street])};
 }
 function routes(group,siteId){
+  if(!validBusClock(group))return [];
   const {calls,stations}=group;
   const from=stations.findIndex(s=>s.siteId===siteId);
   if(from<0)return [];
@@ -46,7 +55,8 @@ function routes(group,siteId){
       options.push({siteId,mode:'bus',label:'公交',name:start.name,
         from:stations[from].name,to:stations[c.to].name,service:start.service,
         km:length/pixelsPerKm,travelMs:elapsed-busDwellMs,stops:sections.length,
-        offset:start.offset,origin:from,destination:c.to,sections:sections.slice()});
+        offset:start.offset,origin:from,destination:c.to,sections:sections.slice(),
+        ...(group.retiming?{retiming:group.retiming}:{})});
     }
   }
   return options;
@@ -68,14 +78,16 @@ export function busLeg(group,{siteId,service,to}={}){
 
 const deadline=s=>busDwellMs-approachMs-25-Math.ceil(metresBetween(s.platform,s.door)*1000/1.4);
 export function busCall(leg,nowMs){
-  if(leg?.mode!=='bus'||!motionTime(nowMs)||!(leg.period>0))return null;
+  if(leg?.mode!=='bus'||!motionTime(nowMs)||!(leg.period>0)||!validBusClock(leg))return null;
   const a=deadline(leg.origin),b=deadline(leg.destination);
   if(Math.min(a,b)<=approachMs)return null;
   const cycle=Math.max(0,Math.ceil((nowMs-leg.offset-a)/leg.period));
   const phase=cycle*leg.period+leg.offset,arrival=phase+busDwellMs+leg.travelMs;
   const dockMs=Math.ceil(phase),arriveMs=Math.ceil(arrival);
   if(!motionTime(dockMs)||!motionTime(arriveMs+busDwellMs))return null;
-  return {vehicleId:leg.vehicleId,runId:leg.service+'/'+dockMs,phase,cycle,
+  const runId=leg.service+'/'+dockMs+(leg.retiming?'/'+leg.retiming.tag:'');
+  if(!/^[a-zA-Z0-9._:/-]{1,160}$/.test(runId))return null;
+  return {vehicleId:leg.vehicleId,runId,phase,cycle,
     dockMs,openMs:dockMs+approachMs,boardUntilMs:Math.floor(phase+a),
     departMs:dockMs+busDwellMs,arriveMs,alightMs:arriveMs+approachMs,
     alightUntilMs:Math.floor(arrival+b),clearMs:arriveMs+busDwellMs};

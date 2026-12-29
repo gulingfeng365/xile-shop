@@ -155,7 +155,7 @@ async function consultation(body,catalog,options){
   const plan={mode,label,from,to,siteId,service,km,name,stops,fromPoint:origin.street,
     toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
     exitM:destination.access.distanceM,exitMs:destination.access.durationMs,
-    canStart:here,run,fare};
+    canStart:here,run,fare,...(l.retiming?{retiming:l.retiming}:{})};
   return {plan,actions:[action('wait','进站候车',!here||options.clock.paused,{siteId,service,to})]};
 }
 
@@ -214,12 +214,13 @@ export async function linkStep(options){
       check(leg,'unavailable');
       check(await catalog.canStart(leg.origin.street),'not-here');
       const {siteId,service,to}=leg;
-      trip={siteId,service,to,enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district};
+      trip={siteId,service,to,enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
+        ...(leg.retiming?{timetableTag:leg.retiming.tag}:{})};
     }else{
       check(trip,'invalid-phase');
       checkAnchor(trip,ground);
       leg=await catalog.resolve(trip);
-      check(leg&&await catalog.canStart(leg.origin.street),'recovery');
+      check(leg&&leg.retiming?.tag===trip.timetableTag&&await catalog.canStart(leg.origin.street),'recovery');
       verifyHistory(record,leg,trip,original);
       pose=linkPose(leg,trip,nowMs,original);
       check(pose,'recovery');
