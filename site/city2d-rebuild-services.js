@@ -160,6 +160,13 @@ const profiles = {
   ],2)
 };
 
+// Original zoning is preserved for address compatibility. Only a public
+// sales programme can be a shopping destination. Guest beds are not shops.
+export function isRetailStore(spec){
+  return spec?.kind==='service' && spec.use==='retail' && spec.type!=='lodging' &&
+    Object.hasOwn(profiles,spec.type) && profiles[spec.type].use==='retail';
+}
+
 export const serviceTypes = Object.freeze(Object.keys(profiles));
 
 export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false} = {}) {

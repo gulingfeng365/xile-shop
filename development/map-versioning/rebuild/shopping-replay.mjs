@@ -4,6 +4,8 @@
 // last mile. Replay every reused route and a long approach for each new
 // service by default. Pass "all" to replay every local member as well.
 import assert from 'node:assert/strict';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
+import {surveyStoreId} from './shopping-targets.mjs';
 import {readArtifact} from './artifact.mjs';
 import {accessMetres,itineraryWorld,replay} from './itinerary-audit.mjs';
 import {surveyTiles} from './settlement-audit.mjs';
@@ -28,7 +30,9 @@ export function replayShopping(root,mode='routes',prior=null){
     const newDoors=new Set();
     for(const [id,k] of doors){
       if(previous.has(id)){
-        assert.deepEqual(routes[k],earlier.routes[previous.get(id)],'reassigned shopping directions '+id);
+        const old=earlier.routes[previous.get(id)];
+        const expected=[...old.slice(0,3),surveyStoreId(ref.id,old[3])];
+        assert.deepEqual(routes[k],expected,'reassigned shopping directions '+id);
         previous.delete(id);
       }else if(before)newDoors.add(id);
     }
@@ -42,7 +46,7 @@ export function replayShopping(root,mode='routes',prior=null){
     for(const [i,[lineId,entry,exit,goal]] of routes.entries()){
       const line=compileMetroLine(lines.get(lineId)),store=view.locate(goal);
       const gate=line.stations.flatMap(s=>[s,...s.exits]).find(e=>e.id===entry);
-      assert.ok(gate&&store?.spec.use==='retail');
+      assert.ok(gate&&isRetailStore(store?.spec));
       const metro=createRebuildMetro({pin,lines:[line],clock});
       const homes=members.get(i).map(([id])=>view.locate(id));
       const reused=!line.id.startsWith('xlr-');

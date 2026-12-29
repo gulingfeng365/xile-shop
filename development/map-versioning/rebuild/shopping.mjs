@@ -2,6 +2,7 @@
 // distinct stops and a real retail door. It never grants a ride or opens a
 // business. Rural settlements already have a dedicated regional record.
 import assert from 'node:assert/strict';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {hash} from './artifact.mjs';
@@ -134,7 +135,7 @@ export function shoppingAssignments(shard,input,rows){
     }
     assert.ok(Array.isArray(tuple)&&tuple.length===4);
     const [lineId,entryId,exitId,shopId]=tuple,line=lines.get(lineId),shop=view.locate(shopId);
-    assert.ok(line?.district===district&&shop?.district===district&&shop.spec.kind==='service'&&shop.spec.use==='retail',
+    assert.ok(line?.district===district&&shop?.district===district&&isRetailStore(shop.spec),
       'unverified shopping service '+shopId);
     const entry=entrance(line,entryId,view),exit=entrance(line,exitId,view);
     assert.notEqual(entry.stop,exit.stop);

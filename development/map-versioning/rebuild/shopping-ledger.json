@@ -1,4 +1,4 @@
-{"format":1,"bases":[{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-01d8bea03c29def0a16893cb","manifestDigest":"b73f9d63ed56aed95120d67af80feac98b07ecffae19fcb1182c412a82027cb9"},{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-815e13e8caff2d584a2f32fc","manifestDigest":"ea4b8e4e58fb947db3044ef33c29d6b730dfd11c99ad4fe9bdbb7f79d97f416d"},{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-5d98f32206e2947b77d5740d","manifestDigest":"4914d067fbb076aca9c98e1caea7e1dbff0508e6d9431d73acc46b2b64ec2496"}],"homes":53043,"digest":"80a3a708ade4cadb31ba577b14407b96cb6ee5b0d008a8a222df0d51862b3c1b","districts":{
+{"format":1,"bases":[{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-01d8bea03c29def0a16893cb","manifestDigest":"b73f9d63ed56aed95120d67af80feac98b07ecffae19fcb1182c412a82027cb9"},{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-815e13e8caff2d584a2f32fc","manifestDigest":"ea4b8e4e58fb947db3044ef33c29d6b730dfd11c99ad4fe9bdbb7f79d97f416d"},{"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-5d98f32206e2947b77d5740d","manifestDigest":"4914d067fbb076aca9c98e1caea7e1dbff0508e6d9431d73acc46b2b64ec2496"}],"homes":53068,"digest":"f6aba3b75c3d308a25fb13e63f76287b005d732d596dd6313ae118c78a8ff4ad","districts":{
 "YD-BC-01-D01":[
 ["YD-BC-01/main/0001","xlb-yd-bc-01-main-0001-fnl",[20284,1,20289,2,20544,2],[]],
 ["YD-BC-01/main/0001","xlb-yd-bc-01-main-0001-fq1",[17649,2,17652,1,17967,1,18680,1,18926,6,18933,2,19325,5,19332,2,20106,8,20371,11,20683,9,20957,2],[]],
@@ -1052,14 +1052,14 @@
 ["YD-XL-05/main/0001","xlb-yd-xl-05-main-0001-8ro",[11362,6],[]]
 ],
 "YD-XL-05-D03":[
-["YD-XL-05/village/0122","xlb-yd-xl-05-village-0122-5a",[90,1,124,5,132,6,187,10,204,7,220,2,226,6,266,6,309,16,359,6,371,5],[]]
+["YD-XL-05/village/0122","xlb-yd-xl-05-village-0122-5a",[63,2,90,3,104,1,124,7,132,8,187,10,204,8,220,3,226,6,266,6,309,16,359,6,371,5],[]]
 ],
 "YD-XL-05-D04":[
 ["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-1o",[3,5,12,5,19,1,24,1,37,2,56,8,119,3,128,1],[]],
-["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-27",[2,1,8,4,31,1,40,4,45,5,52,4,77,6,116,1,133,1,163,2,167,8,177,2,228,6,284,2,350,12,364,1],[]],
+["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-27",[2,1,8,4,31,3,40,10,52,4,77,6,116,2,133,1,163,2,167,8,176,3,228,6,284,2,299,2,350,12,363,2],[]],
 ["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-57",[17,2,22,2,25,3,69,1,83,14,122,3,139,6,187,6,199,8,212,1,234,8,264,6,308,1,311,1,332,4,371,14,397,6,419,8],[]],
 ["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-7s",[20,2,50,2,64,5,131,2,134,5,149,8,165,2,207,5,242,8,278,6,286,1,320,12,391,6,403,8,427,1],[]],
-["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-8e",[129,2,179,8,226,2,302,6,309,2,312,2,349,1,366,5,411,8],[]],
+["YD-XL-05/dispersed/0011","xlb-yd-xl-05-dispersed-0011-8e",[39,1,129,2,179,8,224,4,302,6,309,2,312,2,347,3,365,6,411,8],[]],
 ["YD-XL-05/town/0017","xlb-yd-xl-05-town-0017-a5",[307,1,310,1,315,4,356,2,361,5],[]]
 ],
 "YD-XL-06-D01":[
@@ -1161,7 +1161,7 @@
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l2","xlu-yd-xl-xlc-main-0001-l2-s6","xlu-yd-xl-xlc-main-0001-l2-s5","plot-ginkgo-3200"],[1960,7,2162,2,2356,4,2361,3,2561,8,2777,1,2802,8,2994,2,2998,2,3057,1,3235,2],[]],
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l3","xlu-yd-xl-xlc-main-0001-l3-s7","xlu-yd-xl-xlc-main-0001-l3-s8","road-964293799"],[3477,1],[]],
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l3","xlu-yd-xl-xlc-main-0001-l3-s8","xlu-yd-xl-xlc-main-0001-l3-s7","plot-ginkgo-1832"],[2875,1,2878,1,2945,8,3459,1,3546,2,3549,1,3651,1,3653,2,3800,1,3804,2],[]],
-["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l3","xlu-yd-xl-xlc-main-0001-l3-s9","xlu-yd-xl-xlc-main-0001-l3-s10","road-972792490"],[3007,3,3013,1,3584,2,3732,2,3884,1,4038,1,4425,1,4564,1],[]],
+["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l3","xlu-yd-xl-xlc-main-0001-l3-s9","xlu-yd-xl-xlc-main-0001-l3-s10","road-968959560"],[3007,3,3013,1,3584,2,3732,2,3884,1,4038,1,4425,1,4564,1],[]],
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l6","xlu-yd-xl-xlc-main-0001-l6-s10","xlu-yd-xl-xlc-main-0001-l6-s11","xlb-yd-xl-xlc-main-0001-bpy"],[3655,1,3806,1,4313,5,4479,2],[]],
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l6","xlu-yd-xl-xlc-main-0001-l6-s6","xlu-yd-xl-xlc-main-0001-l6-s5","xlb-yd-xl-xlc-main-0001-7u1"],[1724,1,1879,1,1973,1,2093,2,2111,1,2147,5,2212,5,2325,3,2329,1,2417,5,2548,7,2573,4,2580,1,2620,4,2625,3,2674,8,2683,5,2822,1,2824,3,2926,4,2931,1,3071,8,3179,1,3197,8,3245,1,3248,2,3359,2,3362,1,3400,2,3478,7,3625,5,3828,1,4145,1,4150,1,4282,1],[]],
 ["YD-XL-XLC/main/0001",["xlu-yd-xl-xlc-main-0001-l6","xlu-yd-xl-xlc-main-0001-l6-s7","xlu-yd-xl-xlc-main-0001-l6-s8","road-939715197"],[1141,1,1249,1,1251,1,1297,3,1408,2,1480,4,1555,5,1608,5,1698,1,1700,4,1755,8,1791,4,1878,1,1880,3,1974,7,2107,4,2153,7],[]],

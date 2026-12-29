@@ -3,6 +3,7 @@ import test from 'node:test';
 import {mapFormat,newBuildingId} from '../../../site/city2d-map-contract.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {metroLine} from './metro-plan.mjs';
+import {surveyStoreId} from './shopping-targets.mjs';
 import {compressDoors} from './shopping-survey.mjs';
 import {shoppingAssignments,applyShopping,auditShopping} from './shopping.mjs';
 
@@ -40,6 +41,21 @@ test('each local assignment requires real homes, two distinct stops and an acces
   regional.targetDoor=door(4).id;
   rows[0][2]=[1,3];
   assert.throws(apply,/no measured shopping approach/);
+});
+
+test('legacy lodging targets are corrected only in the original district and rejected by both assignment paths',()=>{
+  for(const [district,old,store] of [['YD-XL-05-D03','road-1183247866','road-1183247865'],
+    ['YD-XL-05-D04','road-1086767938','road-1086767937'],['YD-XL-XLC-YX','road-972792490','road-968959560']]){
+    assert.equal(surveyStoreId(district,old),store);
+    assert.equal(surveyStoreId(district,store),store);
+    assert.equal(surveyStoreId('elsewhere',old),old);
+  }
+  const {shard,rows,door,line}=sample();
+  shard.specs[1].type='lodging';
+  assert.throws(()=>shoppingAssignments(shard,{},rows),/unverified shopping service/);
+  shard.metro.regional=[];
+  rows[0][1]=[line.id,'from','to',door(4).id];
+  assert.throws(()=>shoppingAssignments(shard,{},rows),/unverified shopping service/);
 });
 
 test('the public audit rejects injected routes and omitted district tables',()=>{
