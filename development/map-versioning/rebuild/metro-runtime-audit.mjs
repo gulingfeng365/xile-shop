@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import {readArtifact} from './artifact.mjs';
 import {auditMetro} from './metro-plan.mjs';
+import {createMetroHost} from './metro-host.mjs';
+import {createMetroSession} from '../../../site/city2d-rebuild-metro-session.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {createMetroVisit,resumeMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
@@ -125,10 +127,52 @@ async function visit(pin,line,from,to,entry,exit,d) {
   return restores;
 }
 
+// Round-trip the public protocol through JSON as well. Ground authority
+// lives outside the request, even in this isolated synthetic actor test.
+async function hostedVisit(pin,line,from,to,entry,exit,d) {
+  let foot=entry.point;
+  const lines=[line],key='offline-metro-audit';
+  const t={protocol:railMotionProtocol,revision:1,rate:50,paused:false,motionMs:0};
+  const clock=()=>({...t,worldMs:t.motionMs*t.rate});
+  const host=createMetroHost({pin,lines,clock});
+  const wire=data=>JSON.parse(JSON.stringify(data));
+  const client=()=>createMetroSession({pin,lines,clock,read:()=>wire(host.read(key)),
+    act:request=>wire(host.act(key,wire(request),foot))});
+  const plan=createRebuildMetro({pin,lines,clock}).access(line.id,from.id,entry.id);
+  t.motionMs=d.dueMs-plan.durationMs;
+  let session=client();
+  assert.ok(await session.sync());
+  assert.ok(await session.enter({lineId:line.id,stationId:from.id,exitId:entry.id}));
+  t.motionMs=d.dueMs;
+  assert.equal(session.step().stage,'platform');
+  assert.ok(await session.act('wait'));
+  t.motionMs=d.openMs;
+  assert.equal(session.step().status,'ready-to-board');
+  assert.ok(await session.act('board'));
+  t.motionMs=d.departMs+Math.floor(d.rideMs/2);
+  session=client();
+  assert.ok(await session.sync());
+  assert.equal(session.pose().trip.vehicleId,d.vehicleId);
+  t.motionMs=d.arriveMs+500;
+  assert.equal(session.step().status,'ready-to-alight');
+  assert.ok(await session.act('alight'));
+  assert.ok(await session.act(exit.id===to.id?'exit':'exit:'+exit.id));
+  t.motionMs=session.pose().proof.readyMs;
+  assert.ok(await session.sync());
+  assert.equal(session.pose().stage,'outside');
+  assert.deepEqual(session.pose().point,exit.point);
+  foot=exit.point;
+  assert.ok(await session.acknowledge());
+  session=client();
+  assert.ok(await session.sync());
+  assert.equal(session.pose(),null);
+  assert.ok(session.settled());
+}
+
 export async function auditMetroRuntime(root) {
   const artifact=readArtifact(root),{pin}=artifact;
   const totals=artifact.manifest.summary.streets;
-  const stats={lines:0,stations:0,entrances:0,galleries:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,
+  const stats={lines:0,stations:0,entrances:0,galleries:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,hostedVisits:0,
     metroDoors:0,walkDoors:0,maxAccessM:0,trackM:0,minHeadwayMs:Infinity,maxHeadwayMs:0,
     minRideMs:Infinity,maxRideMs:0,livePassengers:null,admissions:null};
   const runs=new Set(),vehicles=new Set(),stations=new Set();
@@ -171,6 +215,8 @@ export async function auditMetroRuntime(root) {
             await journey(pin,line,from,to,a,b,d);
             stats.visitRestores+=await visit(pin,line,from,to,a,b,d);
             stats.resumedTrips++;
+            await hostedVisit(pin,line,from,to,a,b,d);
+            stats.hostedVisits++;
           }
           served.add(d.vehicleId);
           runs.add(d.runId);
