@@ -21,13 +21,14 @@ const origin='http://'+host;
 async function memoryGame({lineId,directory}={}) {
   const read=path=>readFile(join(root,path)),pin=JSON.parse(await read('pin.json'));
   const view=await openMapSnapshot({pin,read,acceptCandidate:true}),lines=[];
-  for(const d of view.manifest.districts)if(d.lines.length)lines.push(...(await view.district(d.id)).metro.lines);
+  for(const d of view.manifest.districts)if(lineId?d.lines.includes(lineId):d.lines.some(l=>l.startsWith('xlm-')))
+    lines.push(...(await view.district(d.id)).metro.lines.filter(l=>l.id===lineId||l.id.startsWith('xlm-')));
   const route=lineId?lines.find(l=>l.id===lineId):lines.reduce((a,b)=>a.lengthM>b.lengthM?a:b),station=route.stations.at(-1);
   const initial=await view.locate(station.plotId);
   const units=initial.spec.kind==='housing'?[housingSlots(initial.spec,1)[0]?.room??'home']:[];
   let now=72000;
   const clock=()=>({motionMs:now,worldMs:50*now,rate:50,revision:1,paused:false,protocol:'world63-dual-phase-v1'});
-  const serve=sceneHost({view,initial,lines,clock,units,directory,scope:req=>req.authenticated});
+  const serve=sceneHost({view,initial,clock,units,directory,scope:req=>req.authenticated});
   const match='"'+pin.manifestDigest+'"';
   async function request(action,{body,scope=visitor,method=body?'POST':'GET',headers={},raw}={}) {
     const req=Readable.from(method==='POST'?[Buffer.from(raw??JSON.stringify(body))]:[]);

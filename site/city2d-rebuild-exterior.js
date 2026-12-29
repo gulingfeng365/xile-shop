@@ -1,5 +1,7 @@
 // Static artwork only. Roadway, sidewalk, slots and every frontage follow the
 // measured map. The host owns moving actors, vehicle occupancy and projection.
+import {clip} from './city2d-rebuild-physics.js';
+import {channelHalf} from './city2d-rebuild-links.js';
 import {metre} from './city2d-grid.js';
 import {directions,lane,parkingDepth,pavement,walkLine,overlaps} from './city2d-rebuild-block.js';
 
@@ -85,6 +87,54 @@ function slot(c,[x,y,w,h],marked) {
   }
 }
 
+// The axis is global. Clip before issuing draw calls so a province-length
+// river never creates a province-length canvas, and keep ripple phase fixed
+// at tile seams. Decks and pavement are drawn over this layer.
+function channels(c,bounds,segments,local) {
+  const seen=new Set();
+  for(const {bridge} of segments)if(bridge){
+    const [a,b]=bridge.channel,key=bridge.channel.join('/');
+    if(seen.has(key))continue;
+    seen.add(key);
+    const interval=clip(bounds,a,b,channelHalf+metre);
+    if(!interval)continue;
+    const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+    const first=interval[0]*length,total=(interval[1]-interval[0])*length;
+    const x=dx/length,y=dy/length;
+    c.save();
+    c.transform(x,y,-y,x,...local([a[0]+first*x,a[1]+first*y]));
+    for(const [extra,color] of [[17,'#87a66f'],[10,'#b7b98b'],[4,'#c9d3ae'],[0,'#589ba9'],[-6,'#68b3ba']])
+      rect(c,color,0,-channelHalf-extra,total,2*(channelHalf+extra));
+    for(let phase=Math.floor(first/52)*52;phase<first+total;phase+=52){
+      const k=phase/52,side=(k*193%63)-31;
+      rect(c,'#d0f6ec91',phase-first,side,14+k%15,2,1);
+      rect(c,'#4b89944d',phase-first+14,-side,11+k%12,2,1);
+    }
+    c.restore();
+  }
+}
+
+function parapet(c,bridge,length){
+  for(const side of [-1,1]){
+    const y=side*(walkLine+pavement/2-3),x=walkLine+pavement/2;
+    rect(c,'#29484a60',x+3,y+3,length-2*x,7,2);
+    rect(c,'#466163',x,y-3,length-2*x,6);
+    rect(c,'#e0dfc8',x,y-3,length-2*x,1.5);
+    const count=Math.max(2,Math.floor((length-2*x)/48));
+    for(let k=0;k<=count;k++){
+      const p=x+k*(length-2*x)/count;
+      rect(c,'#304c53',p-4,y-5,8,10,1);
+      rect(c,'#dddcc9',p-3,y-5,6,6,1);
+    }
+    for(const u of [x+15,length-x-15]){
+      rect(c,'#263f45',u-9,side*104-12,18,24,2);
+      rect(c,'#f4ca62',u-6,side*104-9,12,6,1);
+    }
+  }
+  rect(c,'#315d63',length/2-65,-115,130,25,4);
+  label(c,bridge.water+'桥',length/2,-102,13,120);
+}
+
 function roads(c,segments,local) {
   const joints=new Map(),edges=[];
   for(const s of segments) {
@@ -163,6 +213,7 @@ function roads(c,segments,local) {
       }
       c.restore();
     }
+    if(s.bridge)each(()=>parapet(c,s.bridge,length));
     if(s.restrictions.includes('no-crossing'))continue;
     for(const r of s.crossings) {
       const [x,y,w,h]=local(r),vertical=h>w;
@@ -439,6 +490,7 @@ export function drawRebuildExterior(c,{blocks,segments,bounds,flat=false}) {
   try {
     c.translate(ox,oy);c.beginPath();c.rect(0,0,width,height);c.clip();
     ground(c,bounds);
+    channels(c,bounds,visible,local);
     for(const lot of lots)if(touches(lot.parcel)) {
       const [x,y,w,h]=local(lot.parcel);
       rect(c,lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',x+2,y+2,w-4,h-4);

@@ -67,7 +67,9 @@ def audit(root):
     water = geo.union_all(wet)
     geo.prepare(water)
     seen, allocated = set(), set()
-    tracks = []
+    tracks, shafts = [], []
+    crossings = {f['origin'] for f in read(WORLD / 'rural-links.json') if f['mode'] == '渡轮'}
+    undersea = 0
     nblocks = buildings = extension_blocks = extension_buildings = 0
     hectares = extension_hectares = farthest = 0.
     for ref in manifest['districts']:
@@ -106,20 +108,29 @@ def audit(root):
         geo.prepare(district)
         check(geo.contains_properly(district, tiles).all(), 'district seam encroachment ' + code)
         for line in data.get('metro', {}).get('lines', []):
-            alignments = [geo.LineString(np.array(line[k]) / KM) for k in ('track', 'returnTrack')]
+            alignments = [geo.LineString(np.array(line[k]) / KM)
+                          for k in ('track', 'returnTrack') if line[k] is not None]
             reserve = geo.union_all(alignments).buffer(.004)
-            check(all(g.is_simple for g in alignments) and geo.contains_properly(district, reserve),
-                  'station alignment or district seam ' + code)
             depth = line['stations'][0]['depthM']
-            check(depth in (18, 30, 42) and all(s['depthM'] == depth for s in line['stations']),
+            check(all(g.is_simple for g in alignments), 'self-intersecting track ' + line['id'])
+            if line.get('undersea'):
+                row = next(q for q in data['metro']['regional'] if q['line'] == line['id'])
+                check(row['settlement'] in crossings and depth >= 54, 'missing island survey')
+                check(all(g.disjoint(reserve) for k, g in boundaries.items() if k != code),
+                      'undersea connection crosses another district')
+                undersea += 1
+            else:
+                check(geo.contains_properly(district, reserve), 'track crosses a district seam ' + line['id'])
+            check(depth in range(18, 103, 12) and all(s['depthM'] == depth for s in line['stations']),
                   'inconsistent platform depth')
-            check(not any(abs(depth - d) < 12 and reserve.intersects(g) for d, g in tracks),
-                  'intersecting track reservations at the same depth')
-            tracks.append((depth, reserve))
+            tracks.append((depth, reserve, line['id']))
             for station in line['stations']:
                 for entry in [station, *station.get('exits', [])]:
                     corridor = geo.LineString(np.array(entry['access']) / KM).buffer(.0015)
                     check(geo.contains_properly(district, corridor), 'access outside district')
+                    if line['id'].startswith('xlr-'):
+                        x, y, w, h = np.array(entry['rect']) / KM
+                        shafts.append((depth, geo.box(x, y, x + w, y + h), line['id']))
         check(geo.disjoint(water, rectangles).all(), 'water encroachment ' + code)
         expansion = np.array(ext)
         ordinary = ~expansion
@@ -144,8 +155,19 @@ def audit(root):
           abs(s['landM2'] - hectares * 10000) < .1 and
           abs(s['extraAreaM2'] - extension_hectares * 10000) < .1, 'unreconciled totals')
     check(len(tracks) == s.get('metroLines', 0), 'missing rail alignments')
+    check(undersea == s.get('underseaLines', 0), 'island crossing total')
+    index = geo.STRtree([g for _, g, _ in tracks])
+    for d, g, name in tracks:
+        for i in index.query(g, predicate='intersects'):
+            z, _, other = tracks[i]
+            check(name == other or abs(d - z) >= 12, 'track conflict ' + name + ' / ' + other)
+    for d, g, name in shafts:
+        for i in index.query(g, predicate='intersects'):
+            z, _, other = tracks[i]
+            check(name == other or z > d, 'shaft conflict ' + name + ' / ' + other)
     return dict(revision=pin['revision'], districts=len(seen), settlements=len(allocated), blocks=nblocks,
-                protectedMetroAlignments=len(tracks),
+                protectedMetroAlignments=len(tracks), checkedRegionalShafts=len(shafts),
+                underseaAlignments=undersea,
                 buildings=buildings, hectares=round(hectares, 6), extensionBlocks=extension_blocks,
                 extensionBuildings=extension_buildings, extensionHectares=round(extension_hectares, 6),
                 farthestExtensionKm=round(farthest, 4))

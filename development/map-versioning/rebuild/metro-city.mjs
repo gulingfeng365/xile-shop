@@ -131,7 +131,7 @@ function solve(shard,input,constraints,model){
   const {candidates,near,source,centre}=model,{lines,horizontal,vertical,prefix}=trunk(model);
   const district=surface(input.boundary),view=openDistrict(shard);
   const network=createStreetNetwork(view),used=new Set(),served=new Set(),all=[];
-  const existing=(shard.metro?.lines??[]).filter(l=>!l.id.startsWith('xlu-'));
+  const existing=(shard.metro?.lines??[]).filter(l=>!l.id.startsWith('xlu-')&&!l.id.startsWith('xlr-'));
   function clearShaft(p){
     for(const l of lines)if(Math.abs(p[1-l.axis]-l.offset)<10*m)return false;
     for(const l of existing){

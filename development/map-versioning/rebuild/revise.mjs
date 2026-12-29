@@ -195,7 +195,7 @@ function measure(shard,inputs) {
   if(shard.metro){
     const m=auditMetro(shard,inputs,inputs.constraints);
     assert(m.metroDoors+m.walkDoors===streets.extraBuildings,'unserved extension buildings');
-    Object.assign(streets,{...m.terminalCounts,...m.cityCounts,metroLines:m.lines,stationLifts:m.lifts,railLengthM:m.trackM,
+    Object.assign(streets,{...m.terminalCounts,...m.cityCounts,...m.regionalCounts,metroLines:m.lines,stationLifts:m.lifts,railLengthM:m.trackM,
       feederLinks:shard.metro.links.length,metroDoors:m.metroDoors,walkDoors:m.walkDoors});
   }else assert(!streets.extraBlocks,'missing extension transit evidence');
   return {housing,services,streets};

@@ -14,7 +14,7 @@ function valid(condition) {
 // For unchanged districts retain the very same compiled tracks. Compare all
 // stations, approaches, timetables and rolling stock in changed districts.
 // An operational reroute needs its own approved new timetable and cutover.
-export async function confirmMetroChange({previous,current,event},roster) {
+export async function confirmMetroChange({previous,current,event},roster,{onDemand=false}={}) {
   expectRevision(previous.pin,event.previous);
   expectRevision(current.pin,event.current);
   const add=current.manifest.amendment,undo=previous.manifest.amendment;
@@ -29,7 +29,7 @@ export async function confirmMetroChange({previous,current,event},roster) {
     const old=previous.ref(ref.id);
     valid(old&&same(old.lines,ref.lines));
     for(const id of ref.lines) {
-      valid(!lines.has(id)&&known.get(id)?.district===ref.id);
+      valid(!lines.has(id)&&(onDemand&&!known.has(id)||known.get(id)?.district===ref.id));
       lines.add(id);
     }
     if(old.digest===ref.digest)continue;
@@ -37,9 +37,10 @@ export async function confirmMetroChange({previous,current,event},roster) {
     if(!ref.lines.length)continue;
     const [a,b]=await Promise.all([previous.district(ref.id,previous.pin),current.district(ref.id,current.pin)]);
     valid(same(a.metro?.lines,b.metro?.lines)&&same(a.metro?.lines?.map(l=>l.id),ref.lines));
-    for(const l of a.metro.lines)valid(same(compileMetroLine(l),known.get(l.id)));
+    for(const l of a.metro.lines)if(known.has(l.id))valid(same(compileMetroLine(l),known.get(l.id)));
   }
-  valid(lines.size===known.size&&previous.manifest.districts.length===current.manifest.districts.length);
+  valid((onDemand?[...known.keys()].every(id=>lines.has(id)):lines.size===known.size)&&
+    previous.manifest.districts.length===current.manifest.districts.length);
 }
 
 export async function rebindMetroVisit({source,lines,previous,current,row,livePin}) {

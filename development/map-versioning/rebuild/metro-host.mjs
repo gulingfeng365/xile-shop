@@ -35,12 +35,14 @@ function action(request) {
     (/^(?:wait|board|alight|exit|ack)$/.test(request.id)||/^(?:choose|exit):.+$/.test(request.id));
 }
 
-export function createMetroHost({pin,currentPin,lines,clock}) {
+export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
   let fixed=freeze({...requirePin(pin)}),active=new Map(),transition=null;
   currentPin??=()=>fixed;
   const check=()=>expectRevision(currentPin(),fixed);
   const roster=[...lines].map(compileMetroLine);
-  if (new Set(roster.map(l=>l.id)).size!==roster.length) throw Error('duplicate metro line');
+  const compiled=new Map(roster.map(l=>[l.id,l]));
+  if(compiled.size!==roster.length)throw Error('duplicate metro line');
+  if(resolveLine&&(compiled.size||typeof resolveLine!=='function'))throw Error('multiple metro owners');
   let previous=null;
   check();
 
@@ -76,11 +78,20 @@ export function createMetroHost({pin,currentPin,lines,clock}) {
       if (id==='enter') {
         if (row.visit) return deny('visit-pending');
         if (!point(verifiedFoot)) return deny('foot-required');
-        const metro=createRebuildMetro({pin:fixed,currentPin,lines:roster,clock:()=>row.clock});
         const {lineId,stationId,exitId}=request;
+        // Pin just this rider's authenticated district line. A browser
+        // cannot provide geometry, a timetable or a resident district.
+        let line=compiled.get(lineId);
+        if(resolveLine){
+          const source=resolveLine(lineId,verifiedFoot);
+          if(source?.id!==lineId)return deny('invalid-entrance');
+          line=compileMetroLine(source);
+        }
+        if(!line)return deny('invalid-entrance');
+        const metro=createRebuildMetro({pin:fixed,currentPin,lines:[line],clock:()=>row.clock});
         const visit=createMetroVisit({metro,lineId,stationId,exitId,point:[...verifiedFoot]});
         if (!visit) return deny('invalid-entrance');
-        row.visit=visit;
+        row.visit=visit;row.line=line;
         row.settled=false;
       } else if (id==='ack') {
         // Read the *committed* foot from the ground owner after handoff.
@@ -88,7 +99,7 @@ export function createMetroHost({pin,currentPin,lines,clock}) {
         const end=row.visit?.step();
         if (end?.stage!=='outside'||!point(verifiedFoot)||
             verifiedFoot.some((x,k)=>x!==end.point[k])) return deny('ground-unconfirmed');
-        row.visit=null;row.exit=null;
+        row.visit=null;row.exit=null;row.line=null;
         row.settled=true;
       } else if (!row.visit?.act(id)) return deny('action-unavailable');
       row.seq++;
@@ -113,15 +124,16 @@ export function createMetroHost({pin,currentPin,lines,clock}) {
     const rows=new Map(),livePin=()=>transition===token?next:currentPin();
     const cancel=()=>{if(transition===token)transition=null};
     try{
-      await confirmMetroChange(change,roster);
+      const serving=resolveLine?[...new Set([...active.values()].map(r=>r.line).filter(Boolean))]:roster;
+      await confirmMetroChange(change,serving,{onDemand:!!resolveLine});
       const tick=sample();
       if(!tick||tick.paused)throw Error('no running metro clock');
       for(const [key,old] of active){
         const row={seq:old.seq+1,settled:old.settled,visit:null,clock:tick};
         if(old.visit){
           const source=old.visit.save()??old.exit;
-          const migrated=await rebindMetroVisit({source,lines:roster,previous:fixed,current:next,row,livePin});
-          Object.assign(row,migrated);
+          const migrated=await rebindMetroVisit({source,lines:[old.line],previous:fixed,current:next,row,livePin});
+          Object.assign(row,migrated,{line:old.line});
         }
         rows.set(key,row);
       }

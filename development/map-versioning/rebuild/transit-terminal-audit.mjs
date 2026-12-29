@@ -20,12 +20,14 @@ const startMs=17982110634;
 
 export function terminalJourneys({pin,shards,world}){
   const routes=[],seen=new Set(),served=new Set();
-  const lines=shards.flatMap(s=>s.metro.lines.map(compileMetroLine));
+  let terminalLines=0;
   const clock=()=>({protocol:railMotionProtocol,paused:false,revision:1,rate:50,motionMs:startMs,worldMs:startMs*50});
-  const metro=createRebuildMetro({pin,clock,lines});
   const summary={terminals:0,walk:0,metro:0,verifiedDirections:0,metroTrips:0,maxGateShiftM:0,
     maxHallOffsetM:0,maxFootRouteM:0,maxActualWalkingM:0,maxShuttleWalkingM:0,maxWaitMs:0};
   for(const shard of shards){
+    const lines=shard.metro.lines.map(compileMetroLine);
+    const metro=createRebuildMetro({pin,clock,lines});
+    terminalLines+=lines.filter(l=>l.id.startsWith('xlt-')).length;
     const view=openDistrict(shard),ground=streetGround(view,world);
     for(const record of shard.metro.terminals??[]){
       const {id}=record,lot=view.locate(id),hall=terminalHall(lot),station=originalTerminal(world,id);
@@ -88,13 +90,13 @@ export function terminalJourneys({pin,shards,world}){
   assert.equal(summary.terminals,terminals.length);
   assert.equal(summary.verifiedDirections,2*summary.terminals);
   assert.equal(summary.metroTrips,2*summary.metro);
-  assert.equal(served.size,lines.filter(l=>l.id.startsWith('xlt-')).length);
+  assert.equal(served.size,terminalLines);
   return {pin,mode:'offline-candidate',startMs,summary,routes};
 }
 
 export function auditTerminalJourneys(root,output){
   const artifact=readArtifact(root),{pin}=artifact;
-  const shards=artifact.manifest.districts.filter(r=>r.summary.streets.terminalDoors||r.lines.length)
+  const shards=artifact.manifest.districts.filter(r=>r.summary.streets.terminalDoors||r.lines.some(id=>id.startsWith('xlt-')))
     .map(row=>artifact.district(row.id));
   const data=terminalJourneys({pin,shards,world:itineraryWorld(artifact)}),totals=artifact.manifest.summary.streets;
   assert.equal(data.summary.terminals,totals.terminalDoors);
