@@ -1,5 +1,5 @@
-import {across,deep,streetRow} from './city2d-grid.js';
-import {layoutBlock,streetRect,contains,overlaps,directions,lane,parkingDepth,walkLine} from './city2d-rebuild-block.js';
+import {metre,across,deep,streetRow} from './city2d-grid.js';
+import {layoutBlock,streetRect,contains,overlaps,directions,lane,parkingDepth,parkingLength,walkLine,verge} from './city2d-rebuild-block.js';
 import {mapFormat,buildingPrefix,requireId,verifySpec} from './city2d-map-contract.js';
 
 const homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};
@@ -14,6 +14,32 @@ export function stationLift(lot,id,name){
   const point=[shaft[0]-dx*offset,shaft[1]-dy*offset];
   return {id:requireId(id),name:requireId(name),district:lot.district,plotId:lot.id,
     point,shaft,rect:[x+6,y+6,w-12,h-12],facing:lot.facing};
+}
+
+// A block has two rows of frontages. Its perpendicular edges have a public
+// curb strip of the same depth but no numbered bays. A lift can use this
+// strip without moving or deleting the parking of any old or new address.
+export function sideLift(block,lot,id,name){
+  const [x,y,w,h]=block.envelope,[u,v]=lot.point;
+  const face=block.vertical?(v-y<h/2?'N':'S'):(u-x<w/2?'W':'E');
+  const origin=block.vertical?x:y,span=block.vertical?w:h;
+  // Several plots on a long row project to the same corner. Number them
+  // from that corner inwards so each can serve a separate lift. Keep the
+  // numbering independent of the reservation order and of later edits.
+  const along=b=>block.vertical?b.point[1]-y:b.point[0]-x;
+  const near=face==='N'||face==='W';
+  const rank=block.lots.filter(b=>b.facing===lot.facing&&
+    (near?along(b)<along(lot):along(b)>along(lot))).length;
+  const inset=verge+6+parkingLength/2+rank*9*metre;
+  const mid=origin+((block.vertical?u-x:v-y)<span/2?inset:span-inset);
+  const a=Math.max(origin+verge+6,Math.min(mid-parkingLength/2,origin+span-verge-parkingLength-6));
+  const bay=block.vertical?[a,face==='N'?y+lane:y+h-lane-parkingDepth,parkingLength,parkingDepth]:
+    [face==='W'?x+lane:x+w-lane-parkingDepth,a,parkingDepth,parkingLength];
+  const lift=stationLift({id:lot.id,district:lot.district,bays:[bay],facing:face},id,name);
+  const protectedAreas=[...block.roads,...block.walks,...block.aprons,...block.crossings,
+    ...block.lots.flatMap(b=>[b.rect,b.approach,...b.bays])];
+  if(protectedAreas.some(r=>overlaps(r,lift.rect)))throw Error('occupied station shoulder');
+  return lift;
 }
 
 // A block has two facing rows. Its starting serial is persisted separately
@@ -38,10 +64,16 @@ export function readBlock(shard,place,record) {
   }
   const block=layoutBlock(streetRect(i,j,nx,ny),axis===1,rowA.map(read),rowB.map(read));
   if(record[9]){
-    const [slot,id,name]=record[9],lot=block.lots[slot];
-    if(!integer(slot)||!lot||lot.bays.length<2)throw Error('invalid station frontage');
-    block.stations=[stationLift(lot,id,name)];
-    lot.bays.pop();
+    const list=Array.isArray(record[9][0])?record[9]:[record[9]];
+    block.stations=[];
+    for(const row of list){
+      const [slot,id,name]=row,lot=block.lots[slot<0?-slot-1:slot];
+      if(row.length!==3||!integer(slot)||!lot||slot>=0&&lot.bays.length<2)throw Error('invalid station frontage');
+      const gate=slot<0?sideLift(block,lot,id,name):stationLift(lot,id,name);
+      if(block.stations.some(s=>s.id===id||overlaps(s.rect,gate.rect,8)))throw Error('conflicting lifts');
+      block.stations.push(gate);
+      if(slot>=0)lot.bays.pop();
+    }
   }
   return {...block,i,j,nx,ny,first,end:serial,extension:record[8]===1};
 }

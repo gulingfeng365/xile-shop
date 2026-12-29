@@ -12,7 +12,7 @@ import {releasedWorld63Floor,inspectWorld63Artifact,diffWorld63Artifacts}
 import paths from '../../../tools/fixtures/r849-prestatic-nine-pr-proof.json' with {type:'json'};
 import {hash,sha,put} from './artifact.mjs';
 import {appendVersionedAssets,reviewWorkerArtifacts} from './worker-bundle-artifact.mjs';
-import {createReleaseGate} from './release-gate.mjs';
+import {createReleaseGate,verifyRetiredParking} from './release-gate.mjs';
 
 const zip=s=>gzipSync(s).toString('base64');
 const signed=paths.proof.signed66.assets.map(x=>x.path);
@@ -72,9 +72,27 @@ test('an incomplete package never reaches the owner',async()=>{
   assert.equal((await gate.rollback()).reason,'confirmed-activation-required');
 });
 
+test('the slot owner verifies every actual loss at the same inventory head, with no extra requirement for intact bays',()=>{
+  const basePin={revision:'survey'},inventoryDigest=sha('isolated parking');
+  const regional={basePin,retiredParking:2,retiredParkingDigest:sha('isolated retired parking')};
+  const counts={parking:{inventoryDigest}};
+  const p={basePin,bayDigest:regional.retiredParkingDigest,inventoryDigest,held:0,occupied:0,
+    unresolved:0,verified:2,verificationDigest:sha('isolated vacancy')};
+  const check=value=>verifyRetiredParking({counts,retiredParking:value},regional);
+  assert.equal(verifyRetiredParking(null),null);
+  assert.equal(verifyRetiredParking(null,{retiredParking:0}),null);
+  assert.deepEqual(check(p),p);
+  assert.throws(()=>check(),/unverified-retired-parking/);
+  for(const patch of [{verified:1},{held:1},{occupied:1},{unresolved:1},{verificationDigest:null},
+    {basePin:null},{inventoryDigest:sha('different')},{bayDigest:sha('different')}]){
+    assert.throws(()=>check({...p,...patch}),/unverified-retired-parking/);
+  }
+});
+
 const root=process.env.WORKER_BUNDLE;
 const files=root&&{
   root,expected:JSON.parse(readFileSync(process.env.WORKER_PIN)),bundleDigest:process.env.WORKER_DIGEST,
+  regionalBase:process.env.REGIONAL_BASE,
   geometry:readFileSync(process.env.WORKER_GEOMETRY),compatibility:readFileSync(process.env.WORKER_COMPAT)
 };
 const enabled={skip:!root};
@@ -99,7 +117,10 @@ async function isolation(){
   const owner={
     readOfficial:()=>({service:'isolated-memory',versions:[{version_id:live.version,percentage:100}],worker:live}),
     readTargets:()=>targets,
-    readRights:({direction,districtIds,pin,sourceRevision})=>({
+    readRights:({direction,districtIds,pin,sourceRevision,regional})=>({
+      ...(regional?.retiredParking?{retiredParking:{basePin:regional.basePin,bayDigest:regional.retiredParkingDigest,
+        verified:regional.retiredParking,held:0,occupied:0,unresolved:0,inventoryDigest:sha('test parking'),
+        verificationDigest:sha('isolated vacancy')}}:{}),
       direction,complete:true,allPrivateSavesVerified:true,pin,sourceRevision,districtIds,
       missingBuildings:0,conflicts:0,unresolved:0,proceduralReferencesVerified:true,epochId:'isolated',
       epochAt:123,worldVersion:4,worldMs:8520,geometryDigest:sha('isolated streets'),

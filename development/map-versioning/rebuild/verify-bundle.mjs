@@ -19,6 +19,8 @@ import {planHousing} from './housing.mjs';
 import {designService,planServices} from './services.mjs';
 import {collectSources} from './sources.mjs';
 import {landIndex,siteConstraints,surface} from './land.mjs';
+import {auditSettlementLinks} from './settlement-plan.mjs';
+import {regionalBaseline,reviewRegionalDistrict} from './compat-ledger.mjs';
 import {regionalBook} from './regional.mjs';
 import {auditMetro,metroLine} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
@@ -374,7 +376,7 @@ function verifyDistrict(shard,ref,input,ctx) {
   const names=settlements.slice().sort((a,b)=>compare(a.id,b.id));
   const plan=programmes(input,land);
   ensure(hash(shard)===ref.digest && same(shard.format,mapFormat) && shard.places.length===names.length &&
-    fields(shard,['format','district','city','state','legacy','specs','places',...(shard.metro?['metro']:[])]),
+    fields(shard,['format','district','city','state','legacy','specs','places',...(shard.metro?['metro']:[]),...(shard.footways?['footways']:[])]),
     'district shape or digest differs');
   const designs=new Map(),stock=new Map();
   for(const spec of shard.specs){
@@ -396,7 +398,8 @@ function verifyDistrict(shard,ref,input,ctx) {
     for(const r of place.blocks){
       const [i,j,w,h,,a,b,first,extra,station]=r;
       ensure(first===serial+1 && (r.length===8 || r.length===9 && extra===1 ||
-        r.length===10 && [0,1].includes(extra) && Array.isArray(station) && station.length===3),
+        r.length===10 && [0,1].includes(extra) && Array.isArray(station) &&
+          (Array.isArray(station[0])?station.length>1&&station.every(r=>Array.isArray(r)&&r.length===3):station.length===3)),
         'unexpected street block encoding');
       const scope=extra?expansion:land.shapes.get(place.id);
       ensure(scope && land.eligible(scope,i,j,w,h),'administrative, water, transport or settlement encroachment');
@@ -449,15 +452,17 @@ function verifyDistrict(shard,ref,input,ctx) {
     ensure(place.highWater===serial && !oldStock.size && [...newStock.values()].every(n=>n===0),
       'unfulfilled settlement programme or serial ledger');
   }
+  Object.assign(stats,auditSettlementLinks(shard,input,constraints));
   stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints,regional:input.regional});
   return reconcile(plan,stock,stats,ref,interiors,counts);
 }
 
-export async function verifyBundle(root,{expectedPin,parents=[],progress}={}) {
+export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoot}={}) {
   ensure(national && metre===24 && root,'use CITY_NATIONAL=1 and a sealed national bundle');
   const {artifact,directory}=verifyDirectory(root,expectedPin);
   const {pin,manifest}=artifact;
   const chain=lineage(root,artifact,parents);
+  const baseline=baseRoot?regionalBaseline(baseRoot):null;
   const {list,constraints}=await inputs(artifact,directory);
   const counts=newCounts();
   const ctx={...chain,constraints,counts,interiors:new Map(),occupy:occupiedCells()};
@@ -465,7 +470,13 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress}={}) {
   for(const [n,ref] of manifest.districts.entries()){
     expectRevision(readPin(root),pin);
     try {
-      rows.push(verifyDistrict(artifact.district(ref.id),ref,list[n],ctx));
+      const current=artifact.district(ref.id);
+      if(baseline){
+        const initial=chain.original===artifact?current:chain.original.district(ref.id);
+        const r=reviewRegionalDistrict(baseline(ref.id),initial,regionalBook(ref.id));
+        ensure(!r.retiredParking.length,'changed parking during network build');
+      }
+      rows.push(verifyDistrict(current,ref,list[n],ctx));
     }catch(error){throw Error(ref.id+' '+error.message,{cause:error})}
     progress?.(n+1,counts.parcels);
     expectRevision(readPin(root),pin);
@@ -488,7 +499,7 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress}={}) {
     'district changed during verification '+ref.id);
   expectRevision(readPin(root),pin);
   const {parcelArea,footprintArea,parkingArea,...objects}=counts;
-  return {ok:true,pin,externalPinMatched:!!expectedPin,verifiedParentRevisions:parents.length,
+  return {ok:true,pin,baselineVerified:!!baseline,externalPinMatched:!!expectedPin,verifiedParentRevisions:parents.length,
     unitsPerMetre:metre,districts:rows.length,cities:physical.cities,states:physical.states,
     settlements:physical.settlements,templates:ctx.interiors.size,blocks:streets.blocks,...objects,
     areaM2:{streetBlocks:streets.landM2,parcels:parcelArea/metre**2,footprints:footprintArea/metre**2,
@@ -502,14 +513,15 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress}={}) {
 
 if(import.meta.main){
   const [root,...args]=process.argv.slice(2),parents=[];
-  let expectedPin;
+  let expectedPin,baseRoot;
   while(args.length){
     const option=args.shift(),value=args.shift();
     if(option==='--parent' && value)parents.push(value);
+    else if(option==='--base'&&value&&!baseRoot)baseRoot=value;
     else if(option==='--pin' && value && !expectedPin)expectedPin=requirePin(JSON.parse(readFileSync(value)));
-    else throw Error('expected a bundle, optional --pin FILE and optional --parent DIR');
+    else throw Error('expected a bundle, optional --pin FILE, --base DIR and --parent DIR');
   }
-  const report=await verifyBundle(root,{expectedPin,parents,progress:(n,total)=>{
+  const report=await verifyBundle(root,{expectedPin,parents,baseRoot,progress:(n,total)=>{
     if(n===1 || n%25===0 || n===296)console.error(n+' / 296 districts, '+total+' buildings');
   }});
   console.log(JSON.stringify(report,null,2));

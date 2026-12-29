@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {metre as m,national} from '../../../site/city2d-grid.js';
-import {openDistrict,stationLift} from '../../../site/city2d-rebuild-district.js';
+import {openDistrict,sideLift} from '../../../site/city2d-rebuild-district.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {readArtifact} from './artifact.mjs';
 import {nationalIndex} from './build.mjs';
@@ -16,27 +16,51 @@ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/m;
 const key=b=>b.i+','+b.j;
 const order=(a,b)=>a.cost-b.cost||(a.lot.id<b.lot.id?-1:a.lot.id>b.lot.id?1:0);
 
-// Keep one free sidewalk lift per block, preserve every old bay and avoid
+// Stand on the unnumbered side curb, preserve every parking bay and avoid
 // another traveller's door. Prefer the closest available frontage with a
 // measured path in both directions. Never infer a path from a radius.
-function* choices(view,ground,used,door,id,name){
-  const seen=new Set(),[x,y]=door.point;
+export function* choices(view,ground,used,door,id,name,cap=775){
+  const seen=new Set(),sites=new Set(),[x,y]=door.point;
+  let nearby;
+  function connected(p){
+    if(!nearby){
+      // A failed direct search can indicate an entire disconnected block.
+      // Traverse each reachable corner once within the walk radius before
+      // paying for another independent shortest-path query.
+      const todo=ground.anchors(door.point).map(a=>a.node);
+      nearby=new Set(todo.map(a=>a.key));
+      while(todo.length){
+        const current=todo.pop();
+        for(const {node} of ground.neighbours(current)){
+          if(nearby.has(node.key)||distance(node.p,door.point)>cap+180)continue;
+          nearby.add(node.key);todo.push(node);
+        }
+      }
+    }
+    return ground.anchors(p).some(a=>nearby.has(a.node.key));
+  }
   for(const radius of [35,100,260,550,750]){
-    const r=m*radius,list=[];
+    const r=m*Math.min(radius,cap),list=[];
     for(const b of view.around([x-r,y-r,2*r,2*r])){
       const k=key(b);
-      if(used.has(k)||seen.has(k)||b.stations?.length)continue;
+      if(seen.has(k))continue;
       seen.add(k);
       for(const lot of b.lots){
-        if(lot.bays.length<2||lot.settlementId!==door.settlementId||!lot.id.startsWith('xlb-'))continue;
-        const lift=stationLift(lot,id,name),cost=distance(lift.point,door.point);
-        list.push({lot,lift,k,cost});
+        if(lot.settlementId!==door.settlementId)continue;
+        const lift=sideLift(b,lot,id,name),cost=distance(lift.point,door.point);
+        const slot=lift.shaft.join(',');
+        if(cost>cap||used.has(slot)||sites.has(slot))continue;
+        sites.add(slot);
+        list.push({lot,lift,k:slot,cost});
       }
     }
     for(const site of list.sort(order)){
-      const walk=walkBoth(ground,site.lift.point,door.point,775);
+      if(nearby&&!connected(site.lift.point))continue;
+      const walk=walkBoth(ground,site.lift.point,door.point,cap);
+      if(walk==null&&!nearby)connected(site.lift.point);
       if(walk!=null)yield {...site,walk};
     }
+    if(radius>=cap)break;
   }
 }
 export function surveyRegional(shard,boundary,demands,{onError}={}){
@@ -51,7 +75,10 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     assert(a,source);
     if(walk)return [kind,source,goals[0]];
     const id=branchId(kind,a);
-    const starts=choices(view,ground,used,a,id+'-from',stationName(names.get(a.settlementId)));
+    // Reserve enough time and distance for the longest certified end of
+    // this catchment, including the deepest possible lift and hall.
+    const cap=kind==='local'?Math.floor(690-(req.maxWalkM??500)):260;
+    const starts=choices(view,ground,used,a,id+'-from',stationName(names.get(a.settlementId),0,kind==='local'?source:null),cap);
     const origins=[];
     for(const goal of goals){
       const b=view.locate(goal);
@@ -61,12 +88,14 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
       const targets=[];
       // Expand the product one row and column at a time. Exhaust small
       // communities, but put a deterministic cap on dense downtown searches.
-      for(let n=0;n<40;n++){
+      for(let n=0;n<144;n++){
         if(!origins[n]){
           const p=starts.next().value;
           if(p)origins.push(p);
+          if(!origins.length)return null;
         }
         const q=ends.next().value;
+        if(!q&&!targets.length)break;
         if(q)targets.push(q);
         if(!q&&!origins[n])break;
         for(let i=0;i<=n;i++)for(const [p,q] of [[origins[i],targets[n]],...(i===n?[]:[[origins[n],targets[i]]])]){
@@ -84,6 +113,7 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     return null;
   }
   for(const req of demands){
+    if(process.env.TRACE_ROUTES)console.error('survey',req.district,req.sourceDoor);
     const row=plan(req);
     if(!row){
       if(!onError)throw Error('no reserved approach '+req.sourceDoor);
@@ -105,10 +135,10 @@ export function ruralRequests(checked){
       walk:!!r.direct,marine:r.feeder.mode==='渡轮'};
   });
 }
-export function formatLedger({format,basePin,districts}){
+export function formatLedger({format,basePin,baseDigests,districts}){
   const body=Object.entries(districts).map(([id,rows])=>
     JSON.stringify(id)+':[\n'+rows.map(r=>JSON.stringify(r)).join(',\n')+'\n]');
-  return '{"format":'+format+',"basePin":'+JSON.stringify(basePin)+',"districts":{\n'+body.join(',\n')+'\n}}\n';
+  return '{"format":'+format+',"basePin":'+JSON.stringify(basePin)+',"baseDigests":'+JSON.stringify(baseDigests)+',"districts":{\n'+body.join(',\n')+'\n}}\n';
 }
 export function writeRegionalSurvey(root,checked,output,more=[]){
   const a=readArtifact(root);
@@ -129,11 +159,28 @@ export function writeRegionalSurvey(root,checked,output,more=[]){
   }
   assert.equal(done,byDistrict.size);
   assert.equal(failures.length,0,'unassigned regional routes');
-  const data={format:1,basePin:a.pin,districts:ledger};
+  const baseDigests=Object.fromEntries(a.manifest.districts.map(s=>[s.id,s.digest]));
+  const data={format:2,basePin:a.pin,baseDigests,districts:ledger};
   writeFileSync(output,formatLedger(data),{flag:'wx'});
   return {targets,levels,districts:done};
 }
+export function localRequests(requests,groups){
+  const rows=file=>readFileSync(file,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  const members=new Map(rows(groups).filter(g=>g.sourceDoor&&!g.reason).map(g=>[g.sourceDoor,g]));
+  const more=rows(requests);
+  assert.equal(more.length,members.size);
+  for(const req of more){
+    const g=members.get(req.sourceDoor);
+    assert(req.kind==='local'&&g&&g.district===req.district&&g.maxWalkM>=0&&g.maxWalkM<=500);
+    req.maxWalkM=g.maxWalkM;
+    members.delete(req.sourceDoor);
+  }
+  return more;
+}
 if(import.meta.main){
-  assert.ok(national&&process.argv.length===5,'expected pre-regional root, checked rural rows and output');
-  console.log(JSON.stringify(writeRegionalSurvey(...process.argv.slice(2))));
+  const [root,checked,output,...local]=process.argv.slice(2);
+  assert.ok(national&&output&&local.length%2===0,'expected pre-regional root, checked rural rows, output, optional pairs of local requests and memberships');
+  const more=[];
+  while(local.length)more.push(...localRequests(local.shift(),local.shift()));
+  console.log(JSON.stringify(writeRegionalSurvey(root,checked,output,more)));
 }

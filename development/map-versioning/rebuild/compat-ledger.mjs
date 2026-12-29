@@ -11,7 +11,7 @@ const check=(condition,message)=>{if(!condition)throw Error(message)};
 const loadBook=()=>JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
 
 export function regionalBaseline(root,book=loadBook()) {
-  check(root&&book?.format===1&&Object.keys(book.districts).length===296,'regional baseline required');
+  check(root&&[1,2].includes(book?.format)&&Object.keys(book.districts).length===296,'regional baseline required');
   const base=readArtifact(root,requirePin(book.basePin));
   const districts=base.manifest.districts;
   check(districts.length===296&&districts.every(d=>Array.isArray(book.districts[d.id]))&&
