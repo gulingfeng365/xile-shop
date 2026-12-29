@@ -1485,3 +1485,12 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
  }
 
 }
+
+/* Direct ordinary walking may not own the visible bearing/cancel marker.
+   Reuse the existing stop control in place of the disabled action button. */
+body[data-world63-owner-play] #play .act > #guide[data-map-walk-stop]:not([hidden]){
+ min-height:44px;min-width:76px;flex:none;padding:6px 10px;grid-area:2/1
+}
+body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([hidden])) > #action:disabled{
+ display:none
+}
