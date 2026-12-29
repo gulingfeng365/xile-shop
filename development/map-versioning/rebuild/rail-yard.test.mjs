@@ -170,3 +170,34 @@ test('the far terminal retains its original heading while rolling into and out o
   assert.ok(poses[0].point[0]<poses[1].point[0]&&poses[1].point[0]<poses[2].point[0]);
   assert.equal(poses[2].remainingM,0);
 });
+
+test('public galleries and pedestrian passages follow their bends at their surveyed depths',()=>{
+  const {shard}=sample(),{geometry:g}=plan(shard);
+  const part=g.feeds[0],[x,y]=g.bays[0].carCenter,z=part.depthM;
+  const a=[x,y-20*m],b=[x,y+20*m],c=[x+4*m,y-20*m],d=[x+4*m,y+20*m];
+  const transfer={viaM:z-6,shaft:c,via:[b,d]};
+  const other={id:'other',track:[],depthM:z,stations:[{id:'other-lift',shaft:a,
+    depthM:z,transfers:[transfer]}]};
+  shard.metro.lines.push(other);
+  const reason=()=>yardSite(shard,options).check(part).reason;
+  assert.equal(reason(),undefined);
+  transfer.viaM=z-5;
+  assert.equal(reason(),'gallery');
+  transfer.via=[];
+  assert.equal(reason(),undefined);
+  transfer.viaM=undefined;
+  assert.throws(reason,/unsurveyed gallery/);
+  other.stations[0].transfers=[];
+  const entrance=other.stations[0];
+  entrance.galleryDepthM=z-3;
+  entrance.access=[a,b,d,c];
+  assert.equal(reason(),'gallery');
+  entrance.galleryDepthM=z-6;
+  assert.equal(reason(),'access');
+  other.stations=[];
+  shard.passages=[{id:'underpass',depthM:z,ends:[a,c].map(shaft=>({shaft,rect:[...shaft,20,20]})),
+    path:[a,a,b,d,c,c]}];
+  assert.equal(reason(),'gallery');
+  shard.passages[0].depthM=z-6;
+  assert.equal(reason(),undefined);
+});
