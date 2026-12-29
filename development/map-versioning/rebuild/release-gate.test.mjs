@@ -124,7 +124,8 @@ async function isolation(){
   trial??=await proposal(root,bundle);
   const {codeOnly}=trial;
   const checked=await reviewWorkerArtifacts(bundle,codeOnly);
-  const shape={bindings:1,bindingsDigest:sha('isolated bindings'),signedAssetsVerified:true};
+  const shape={bindings:1,bindingsDigest:sha('isolated bindings'),signedAssetsVerified:true,
+    activeResourcesVerified:true,resourcesDigest:sha('isolated active resources')};
   const before={...shape,...checked.before,version:'isolated-first',pin:null,bundleDigest:null,
     routesDigest:sha('isolated routes')};
   const after={...shape,...checked.after,version:'isolated-second',pin:bundle.pin,bundleDigest:files.bundleDigest,
@@ -187,6 +188,14 @@ test('real map reports do not certify a live head or permit a partial review',en
   await rejected({readTargets:()=>({...targets,stagedAssets:stale.slice(1)})},'map-readback-missing');
   await rejected({readTargets:()=>({...targets,candidate:{...targets.candidate,bindingsDigest:sha('changed')}})},
     'worker-target-drift');
+  await rejected({readTargets:()=>({...targets,candidate:{...targets.candidate,resourcesDigest:sha('new timer')}})},
+    'worker-target-drift');
+  await rejected({readOfficial:()=>({...original,worker:{...original.worker,resourcesDigest:null}})},
+    'active-resources-unconfirmed');
+  let observations=0;
+  await rejected({readOfficial:()=>({...original,worker:{...original.worker,activeResourcesVerified:++observations===1}})},
+    'active-resources-unconfirmed');
+  assert.equal(observations,2);
   await rejected({readRights:q=>({...owner.readRights(q),allPrivateSavesVerified:false})},'incomplete-rights-or-recovery');
   if(JSON.parse(files.geometry).streets.regionalLines){
     const noBase=await createReleaseGate({...files,regionalBase:undefined}).inspect();
@@ -220,8 +229,9 @@ test('real map reports do not certify a live head or permit a partial review',en
 });
 
 test('isolated owner performs one guarded switch then one independently checked rollback',enabled,async()=>{
-  const {gate,swaps}=await isolation();
-  const control=gate();
+  const {gate,swaps,targets}=await isolation();
+  let observed=targets;
+  const control=gate({readTargets:()=>observed});
   const dry=await control.inspect();
   assert(dry.ok,dry.reason);assert(!dry.attempted);
   const call=control.activate();
@@ -242,6 +252,14 @@ test('isolated owner performs one guarded switch then one independently checked 
   }});
   const fromRecord=await restored.inspectRollback();
   assert(fromRecord.ok,fromRecord.reason);
+  observed={...targets,rollback:{...targets.rollback,activeResourcesVerified:false}};
+  const expired=await control.rollback();
+  assert.equal(expired.reason,'active-resources-unconfirmed');
+  assert.equal(expired.attempted,false);
+  observed={...targets,rollback:{...targets.rollback,resourcesDigest:sha('retired controls')}};
+  assert.equal((await control.rollback()).reason,'worker-target-drift');
+  assert.equal(swaps.length,1);
+  observed=targets;
   const reversal=await control.inspectRollback();
   assert.equal(fromRecord.scopePinDigest,reversal.scopePinDigest);
   assert(reversal.ok,reversal.reason);
