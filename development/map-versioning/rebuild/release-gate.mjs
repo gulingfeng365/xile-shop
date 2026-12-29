@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual as equal} from 'node:util';
 import {requirePin} from '../../../site/city2d-map-contract.js';
-import {hash,readArtifact,sha} from './artifact.mjs';
+import {districtPath,hash,readArtifact,sha} from './artifact.mjs';
 import {reviewWorkerArtifacts} from './worker-bundle-artifact.mjs';
 import {verifyWorkerBundle} from './worker-bundle.mjs';
 import {reviewRegionalIdentity} from './compat-ledger.mjs';
@@ -95,18 +95,28 @@ function reports(geometry,compatibility,bundle,manifest) {
   const g=JSON.parse(geometry);
   const {districts,cities,states,settlements,housing,services,streets}=g;
   check(g.ok===true&&g.externalPinMatched===true&&equal(g.pin,bundle.pin)&&g.unitsPerMetre===24&&
+    (!manifest.summary.streets.regionalLines||g.baselineVerified===true)&&
     districts===296&&cities===63&&states===12&&settlements===18138&&
     g.parcels===streets?.buildings&&g.entrances===g.parcels&&g.newDoors+g.oldDoors===g.parcels&&
     g.parking===streets?.parking&&g.blocks===streets?.blocks&&positive(g.oldHomeKeys)&&
+    g.oldHomeKeys===manifest.sourceSurvey.homeKeys&&g.oldDoors===manifest.sourceSurvey.housing+manifest.sourceSurvey.services&&
+    g.liveRightsVerified===false&&g.releaseApproved===false&&g.writes===0&&g.authorizesWrite===false&&
     hash(manifest.summary)===bundle.summaryDigest&&equal(g.sourceSurvey,manifest.sourceSurvey)&&
     sameSummary({districts,cities,states,settlements,housing,services,streets},manifest.summary),
     'incomplete-geometry-review');
   check(compatibility instanceof Uint8Array,'compatibility-report-required');
   const c=JSON.parse(compatibility);
   check(equal(c.pin,bundle.pin)&&c.districts===296&&c.sourceRevision===bundle.sourceRevision&&
+    (!manifest.summary.streets.regionalLines||c.externalPinMatched===true)&&
     c.sourceManifestDigest===bundle.sourceManifestDigest&&c.doors===g.oldDoors&&c.oldHomeKeys===g.oldHomeKeys&&
-    c.oldFloors===c.restorableFloors+c.stationFacadeOnlyFloors&&positive(c.syntheticRoundTrips)&&
+    nat(c.restorableFloors)&&c.restorableFloors>=c.doors&&nat(c.stationFacadeOnlyFloors)&&
+    c.oldFloors===c.restorableFloors+c.stationFacadeOnlyFloors&&
+    c.syntheticRoundTrips===c.doors+c.restorableFloors+c.oldHomeKeys&&
+    nat(c.designBaysAtLegacyBuildings)&&c.designBaysAtLegacyBuildings>=c.doors&&c.designBaysAtLegacyBuildings<=g.parking&&
+    c.retainedStationEntrances===(streets.terminalDoors??0)&&
     c.marketListings===g.sourceSurvey?.marketListings&&c.oldRuralBuildings===g.sourceSurvey?.rural&&
+    c.completeProceduralEnumeration===g.sourceSurvey.completeProceduralEnumeration&&
+    c.verifiedLivePositions===null&&c.verifiedTitles===null&&c.verifiedLeases===null&&c.verifiedVehicleAssignments===null&&
     c.writes===0&&c.authorizesWrite===false,'incomplete-compatibility-review');
   return {geometryDigest:sha(geometry),compatibilityDigest:sha(compatibility)};
 }
@@ -143,7 +153,9 @@ export function verifySupplementalInventory(row,regional) {
   check(s?.complete===true&&s.sourceInventoryDigest===row.sourceInventoryDigest&&
     s.recoveryInventoryDigest===row.recoveryInventoryDigest&&
     digest(s.sourceInventoryDigest)&&digest(s.recoveryInventoryDigest)&&
-    nat(s.unindexed)&&nat(s.retained)&&nat(s.proposed)&&s.unindexed===s.retained+s.proposed&&
+    nat(s.unindexed)&&s.unindexed<=row.counts?.addresses?.source&&
+    (!regional||s.unindexed<=regional.newDoors)&&nat(s.retained)&&nat(s.proposed)&&
+    s.unindexed===s.retained+s.proposed&&
     s.vacantVerified===s.proposed&&s.mapped===s.unindexed&&s.uniqueTargets===s.unindexed&&
     s.recoverable===s.unindexed&&s.reassigned===0&&s.conflicts===0&&s.unresolved===0&&
     (row.direction!=='rollback'||s.proposed===0)&&
@@ -181,6 +193,24 @@ async function approval(owner,scope,rehearsal) {
     proof.publicationScopeVerified===true&&sameSet(proof.districtIds,scope.districtIds)&&
     sameSet(proof.authorities,owners),'unverified-release-scope');
   return select(proof,['scopePinDigest','slotDigest','receiptDigest']);
+}
+
+// Rehearse, inspect and activate can repeat the same physical comparison.
+// The Worker verifier rechecks every target byte on each attempt. Reuse
+// the comparison only after authenticating the full source again too.
+let priorComparison;
+function checkRegional(baseRoot,root,expected){
+  const book=JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
+  if(equal(expected,priorComparison?.pin)&&hash(book)===priorComparison.ledgerDigest){
+    const base=readArtifact(baseRoot,priorComparison.basePin);
+    base.directory();
+    for(const ref of base.manifest.districts){
+      const raw=readFileSync(districtPath(baseRoot,ref.id));
+      check(raw.length===ref.bytes&&sha(raw)===ref.digest,'regional-identity-unconfirmed');
+    }
+    return priorComparison;
+  }
+  return priorComparison=freeze(reviewRegionalIdentity({baseRoot,root,expected,book}));
 }
 
 // No arguments to activate or rollback can override a reviewed target.
@@ -221,7 +251,7 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
         if(lines.length||manifest.summary.streets.regionalLines){
           check(lines.length===manifest.summary.streets.regionalLines&&regionalBase,'regional-baseline-required');
           try{
-            checks.regional=reviewRegionalIdentity({baseRoot:regionalBase,root:join(root,'map'),expected:pinned});
+            checks.regional=checkRegional(regionalBase,join(root,'map'),pinned);
           }catch{throw new Blocked('regional-identity-unconfirmed')}
         }
       }
@@ -260,7 +290,11 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
       if(!apply)return freeze({ok:true,attempted:false,confirmed:false,scopePinDigest:first.proof.scopePinDigest,
         rehearsal,releaseApproved:false,authorizesWrite:false});
       if(!undo){
-        try{await verifyWorkerBundle(target)}catch{throw new Blocked('bundle-changed')}
+        try{
+          await verifyWorkerBundle(target);
+          if(checks.regional)check(equal(checkRegional(regionalBase,join(root,'map'),pinned),checks.regional),
+            'regional-identity-unconfirmed');
+        }catch{throw new Blocked('bundle-changed')}
       }
       check(equal(first,await observe()),'release-evidence-changed');
       const {pairRecord,evidence,proof}=first;

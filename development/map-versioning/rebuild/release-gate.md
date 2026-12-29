@@ -11,7 +11,7 @@
 
 ## 生成并复核同一制品
 
-在仓库根目录用 Node 24、Python 3，在环境中指定 `SOURCE` 全国原包、`PIN` 已独立核准的 pin 文件、`OUT` 尚不存在的目录，以及同一版本完整 `verify-bundle.mjs --pin` 和 `compatibility-audit.mjs` 输出的 `GEOMETRY`、`COMPAT`。交接摘要 `DIGEST` 由持有人从准备输出中独立固定，后续验证不能改用待验目录自报的值。
+在仓库根目录用 Node 24、Python 3，在环境中指定 `SOURCE` 全国原包、`PIN` 已独立核准的 pin 文件、`OUT` 尚不存在的目录，以及同一版本完整 `verify-bundle.mjs --pin` 和 `compatibility-audit.mjs --pin` 输出的 `GEOMETRY`、`COMPAT`。交接摘要 `DIGEST` 由持有人从准备输出中独立固定，后续验证不能改用待验目录自报的值。
 
 ```sh
 export CITY_NATIONAL=1
@@ -21,7 +21,7 @@ node "$BASE/worker-bundle.mjs" verify "$OUT" "$PIN" "$DIGEST"
 node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$REGIONAL_BASE"
 ```
 
-涉及城乡线路的版本须提供区域线路量测时冻结的完整 `REGIONAL_BASE` 目录。其独立 pin 对应 `regional-ledger.json` 的 `basePin`。以 `node "$BASE/compat-ledger.mjs" "$REGIONAL_BASE" "$SOURCE" "$PIN"` 预先复核全部楼块和车位。交接工具也会对 `OUT/map` 重做这一步。原无城乡线路的包可省略此参数。
+涉及城乡线路的版本须提供区域线路量测时冻结的完整 `REGIONAL_BASE` 目录，并在生成全量几何报告时传入 `--base "$REGIONAL_BASE"`。两份报告均要使用 `--pin "$PIN"`。其独立 pin 对应 `regional-ledger.json` 的 `basePin`。以 `node "$BASE/compat-ledger.mjs" "$REGIONAL_BASE" "$SOURCE" "$PIN"` 预先复核全部楼块和车位。交接工具也会对 `OUT/map` 重做这一步。原无城乡线路的包可省略此参数。
 
 第三条只读命令不接收发布者或可执行插件。无官网持有人时应返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。更早失败表示包、独立 pin 或全量报告仍有缺项。该命令没有跳过核验的选项。
 
@@ -84,6 +84,7 @@ export REVISE_ROOT="$SOURCE" REVISE_PIN="$PIN"
 CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/map-versioning/rebuild/compat-ledger.test.mjs \
   development/map-versioning/rebuild/compat-regional.test.mjs \
+  development/map-versioning/rebuild/compat-passage.test.mjs \
   development/map-versioning/rebuild/compat-coverage.test.mjs \
   development/map-versioning/rebuild/compat-holders.test.mjs
 CITY_NATIONAL=1 node --test --test-concurrency=1 \
@@ -91,4 +92,4 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/map-versioning/rebuild/release-gate.test.mjs
 ```
 
-测试用 isolated-memory 和隔离数据。历史 signed66 文件只用于取得原路径集合，测试模块及其摘要全部本地生成，不制作或验证真实生产签名。未指定上述输入时只运行合成测试，不能据此认定已验证全国制品。
+交接前的 `worker-bundle.test.mjs` 使用相同源码再次编译，逐项比对浏览器资源。仅地图版本和构建脚本相同不足以证明游戏代码相同。测试用 isolated-memory 和隔离数据。历史 signed66 文件只用于取得原路径集合，测试模块及其摘要全部本地生成，不制作或验证真实生产签名。未指定上述输入时只运行合成测试，不能据此认定已验证全国制品。

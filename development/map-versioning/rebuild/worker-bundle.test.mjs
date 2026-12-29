@@ -10,7 +10,7 @@ import {world63AuthEntry} from '../../society/world63-auth-entry.mjs';
 import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
 import {hash,sha} from './artifact.mjs';
 import {createReviewedMapAssets} from './worker-bundle-map.mjs';
-import {verifyWorkerBundle} from './worker-bundle.mjs';
+import {buildOwnerAssets,verifyWorkerBundle} from './worker-bundle.mjs';
 
 const origin='https://isolated.invalid';
 const request=(path,options)=>new Request(origin+path,options);
@@ -97,6 +97,16 @@ test('real owner resolver serves every versioned static file and verified 296-di
   const expected=JSON.parse(readFileSync(process.env.WORKER_PIN)),bundleDigest=process.env.WORKER_DIGEST;
   const bundle=await verifyWorkerBundle({root,expected,bundleDigest});
   const files=JSON.parse(readFileSync(join(root,'owner-assets.json')));
+  // A stale package may have the correct map pin and the very same
+  // Python builder. Compare fresh source bytes, including lazy UI modules
+  // and vendor dependencies, before handing this checkout to the owner.
+  const fresh=await buildOwnerAssets(expected);
+  assert.equal(fresh.builderDigest,bundle.browser.builderDigest);
+  assert.equal(fresh.assetTreeDigest,bundle.browser.assetTreeDigest);
+  assert.equal(fresh.count,bundle.browser.count);
+  assert.deepEqual(Object.keys(fresh.files).sort(),Object.keys(files).sort());
+  for(const name of Object.keys(files))
+    assert(sha(fresh.files[name])===sha(files[name]),'staged browser source changed '+name);
   const assets=world63AuthEntry(files);
   let count=0;
   for(const [key,zipped] of Object.entries(files)){

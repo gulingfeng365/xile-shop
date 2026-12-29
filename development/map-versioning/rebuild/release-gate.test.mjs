@@ -94,13 +94,15 @@ const emptyAliases={...inventory,complete:true,unindexed:0,retained:0,proposed:0
   uniqueTargets:0,recoverable:0,reassigned:0,conflicts:0,unresolved:0,planDigest:null};
 
 test('regional owner must reconcile every unindexed key with a unique approved target and a return path',()=>{
-  const verify=(supplements,direction='activate')=>verifySupplementalInventory({...inventory,supplements,direction},{});
+  const verify=(supplements,direction='activate',source=2)=>verifySupplementalInventory({
+    ...inventory,supplements,direction,counts:{addresses:{source}}},{newDoors:2});
   assert.equal(verifySupplementalInventory({},null),null);
   assert.equal(verify(emptyAliases).unindexed,0);
   assert.throws(()=>verify(),/unreconciled-supplemental/);
   const extra={...emptyAliases,unindexed:2,retained:1,proposed:1,vacantVerified:1,mapped:2,
     uniqueTargets:2,recoverable:2,planDigest:sha('isolated alias list'),door:'never expose'};
   assert.equal(verify(extra).door,undefined);
+  assert.throws(()=>verify(extra,'activate',1),/unreconciled-supplemental/);
   assert.throws(()=>verify(extra,'rollback'),/unreconciled-supplemental/);
   assert.equal(verify({...extra,retained:2,proposed:0,vacantVerified:0},'rollback').retained,2);
   for(const patch of [{complete:false},{uniqueTargets:1},{reassigned:1},{vacantVerified:0},{conflicts:1},
@@ -186,12 +188,24 @@ test('real map reports do not certify a live head or permit a partial review',en
   await rejected({readTargets:()=>({...targets,candidate:{...targets.candidate,bindingsDigest:sha('changed')}})},
     'worker-target-drift');
   await rejected({readRights:q=>({...owner.readRights(q),allPrivateSavesVerified:false})},'incomplete-rights-or-recovery');
+  if(JSON.parse(files.geometry).streets.regionalLines){
+    const noBase=await createReleaseGate({...files,regionalBase:undefined}).inspect();
+    assert.equal(noBase.reason,'regional-baseline-required');
+    await rejected({readRights:q=>({...owner.readRights(q),supplements:null})},'unreconciled-supplemental-addresses');
+    const missingPin=JSON.parse(files.compatibility);
+    delete missingPin.externalPinMatched;
+    const denied=await createReleaseGate({...files,compatibility:Buffer.from(JSON.stringify(missingPin))}).inspect();
+    assert.equal(denied.reason,'incomplete-compatibility-review');
+  }
   await rejected({readRights:q=>{const r=owner.readRights(q);r.counts.parking.mapped=0;return r}},'unreconciled-parking');
   await rejected({verifyReview:q=>({...owner.verifyReview(q),districtIds:q.districtIds.slice(1)})},'unverified-release-scope');
   await rejected({verifyReview:q=>({...owner.verifyReview(q),scopePinDigest:sha('old')})},'unverified-release-scope');
-  const wrong=JSON.parse(files.compatibility);wrong.oldHomeKeys--;
-  assert.equal((await createReleaseGate({...files,compatibility:Buffer.from(JSON.stringify(wrong))}).inspect()).reason,
-    'incomplete-compatibility-review');
+  for(const field of ['oldHomeKeys','syntheticRoundTrips','retainedStationEntrances','verifiedTitles']){
+    const wrong=JSON.parse(files.compatibility);
+    wrong[field]=field==='verifiedTitles'?0:wrong[field]-1;
+    assert.equal((await createReleaseGate({...files,compatibility:Buffer.from(JSON.stringify(wrong))}).inspect()).reason,
+      'incomplete-compatibility-review');
+  }
   let reads=0;
   await rejected({readRights:q=>({...owner.readRights(q),worldVersion:++reads})},'release-evidence-changed');
   assert.deepEqual(swaps,[]);

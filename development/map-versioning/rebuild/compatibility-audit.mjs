@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node development/map-versioning/rebuild/compatibility-audit.mjs <bundle>
+// CITY_NATIONAL=1 node development/map-versioning/rebuild/compatibility-audit.mjs <bundle> [--pin FILE]
 // Exhaustive for the verified, indexed source and any supplied extra addresses.
 // Test poses are synthetic. Never read an account, persist a pose, accept an
 // access grant or print an address, vehicle, lease or title in this report.
@@ -159,13 +159,16 @@ export async function auditCompatibilityBundle(root,{expectedPin,extraAddresses=
     totals.oldFloors===totals.restorableFloors+totals.stationFacadeOnlyFloors &&
     totals.oldRuralBuildings===summary.rural && totals.oldHomeKeys===summary.homeKeys &&
     totals.marketListings===summary.marketListings,'legacy reconciliation failed');
-  return {pin,sourceRevision,sourceManifestDigest,districts:districts.length,...totals,
+  return {pin,externalPinMatched:!!expectedPin,sourceRevision,sourceManifestDigest,districts:districts.length,...totals,
     scope:summary.scope,completeProceduralEnumeration:summary.completeProceduralEnumeration,
     verifiedLivePositions:null,verifiedTitles:null,verifiedLeases:null,verifiedVehicleAssignments:null,
     writes:0,authorizesWrite:false};
 }
 
 if (import.meta.main) {
-  ensure(process.argv.length===3,'pass one candidate map directory');
-  console.log(JSON.stringify(await auditCompatibilityBundle(process.argv[2])));
+  const [root,flag,file]=process.argv.slice(2);
+  ensure(root&&(process.argv.length===3||process.argv.length===5&&flag==='--pin'&&file),
+    'pass one candidate map directory and optional --pin FILE');
+  const expectedPin=file&&requirePin(JSON.parse(readFileSync(file)));
+  console.log(JSON.stringify(await auditCompatibilityBundle(root,{expectedPin})));
 }
