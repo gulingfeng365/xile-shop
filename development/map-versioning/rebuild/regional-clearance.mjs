@@ -7,19 +7,19 @@ import {surface} from './land.mjs';
 
 const sq=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
 const det=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-function near(p,a,b,r){
+export function near(p,a,b,r){
   const x=b[0]-a[0],y=b[1]-a[1];
   const t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));
   return (p[0]-a[0]-t*x)**2+(p[1]-a[1]-t*y)**2<=r*r;
 }
-function clash(a,b,c,d,r){
+export function clash(a,b,c,d,r){
   if(Math.min(a[0],b[0])-r>Math.max(c[0],d[0])||Math.max(a[0],b[0])+r<Math.min(c[0],d[0])||
     Math.min(a[1],b[1])-r>Math.max(c[1],d[1])||Math.max(a[1],b[1])+r<Math.min(c[1],d[1]))return false;
   if(det(a,b,c)*det(a,b,d)<0&&det(c,d,a)*det(c,d,b)<0)return true;
   return near(c,a,b,r)||near(d,a,b,r)||near(a,c,d,r)||near(b,c,d,r);
 }
 const point=([x,y])=>[x*pixelsPerKm,y*pixelsPerKm];
-function rings(geometry){
+export function rings(geometry){
   const parts=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
   return parts.flatMap(group=>group.map(ring=>ring.map(point)));
 }
