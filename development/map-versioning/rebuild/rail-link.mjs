@@ -7,7 +7,7 @@ import {compileMetroLine,nextMetroDeparture} from '../../../site/city2d-rebuild-
 import {surface} from './land.mjs';
 import {near,clash,rings} from './regional-clearance.mjs';
 
-const viaM=12,limitM=300,budgetM=800;
+const viaM=12,verticalMarginM=6,limitM=300,budgetM=800;
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const order=(a,b)=>compare(a.a,b.a)||compare(a.b,b.b);
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/m;
@@ -23,7 +23,7 @@ function path(g){
     g.access.every(point)&&equal(g.access[0],g.point)&&
     equal(g.access.at(-1),g.platform),'missing surveyed access '+g.id);
   const start=g.access.findIndex(p=>equal(p,g.shaft));
-  assert.ok(start>=0&&Number.isSafeInteger(g.depthM)&&g.depthM>=viaM+6,'invalid station shaft '+g.id);
+  assert.ok(start>=0&&Number.isSafeInteger(g.depthM)&&g.depthM>=viaM+verticalMarginM,'invalid station shaft '+g.id);
   const depth=g.galleryDepthM??g.depthM;
   assert.ok(Number.isSafeInteger(depth)&&depth>=viaM&&depth<=g.depthM,'invalid gallery level '+g.id);
   if(g.galleryDepthM!=null)assert.ok(depth<g.depthM&&start>=1&&start<g.access.length-2,
@@ -48,7 +48,7 @@ function reservations(shard,boundary,water){
   // this vertical band is a hard obstacle. Shafts need their own margin.
   function reserve(points,z,pad){
     assert.ok(Number.isFinite(z));
-    if(Math.abs(z-viaM)>=6)return;
+    if(Math.abs(z-viaM)>=verticalMarginM)return;
     for(let i=1;i<points.length;i++)tunnels.push([points[i-1],points[i],pad]);
   }
   for(const l of shard.metro.lines){
@@ -59,7 +59,10 @@ function reservations(shard,boundary,water){
       if(g.galleryDepthM!=null){
         const end=g.access.at(-2);
         reserve(g.access.slice(start,-1),depth,8);
-        shafts.push({point:end,station:s});
+        // An inner city lift starts at its gallery, not at street level.
+        // Keep the existing shaft buffer for all surface lifts, passage
+        // shafts and secondary entrances reaching the 12 m concourse.
+        if(depth-viaM<verticalMarginM)shafts.push({point:end,station:s});
         reserve([end,g.platform],g.depthM,8);
       }else reserve(g.access.slice(start),g.depthM,8);
     }

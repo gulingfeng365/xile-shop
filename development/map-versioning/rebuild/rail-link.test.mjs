@@ -93,6 +93,24 @@ test('a secondary exit cannot become an interchange or be crossed by a new galle
   assert.throws(()=>plan(lines),/duplicate or invalid entrance/);
 });
 
+test('only a second lift starting at least six metres below the concourse can pass under it',()=>{
+  const c=line('C',[20,500],[20,2200],42),s=c.stations[0];
+  s.galleryDepthM=36;
+  s.access=[s.point,s.shaft,pt(20,2),s.platform];
+  const lines=[...crossing(),c];
+  assert.deepEqual(plan(lines).links,[direct]);
+  s.galleryDepthM=18;
+  assert.deepEqual(plan(lines).links,[direct]);
+  s.galleryDepthM=17;
+  assert.deepEqual(plan(lines).links,[]);
+  // Raising the top of the *outer* shaft to street level always blocks
+  // the new gallery, even when the platform itself sits at 42 m depth.
+  s.galleryDepthM=36;
+  s.shaft=pt(20,2);
+  s.access=[s.point,s.shaft,pt(20,500),s.platform];
+  assert.ok(!plan(lines).links.some(l=>l.a==='A1'&&l.b==='B0'));
+});
+
 test('near-parallel branches and short walks without a rail time saving do not create hubs',()=>{
   const [a,b]=crossing();
   assert.deepEqual(plan([a,line('B',[40,0],[-3700,0],30)]).links,[]);
