@@ -220,3 +220,31 @@ test('all or nothing on ambiguous rights, stale world, double parking, tampering
   assert.equal(changed.resolve(raw.titles[0].home).reason,'stale-map-revision');
   assert.equal(make({pin:current}).undo(c.planMigration(raw).rollback),null);
 });
+
+test('district audit reopens a real encoded block and checks every historical key and floor',async()=>{
+  const {auditCompatibilityDistrict}=await import('./compatibility-audit.mjs');
+  const {serviceFloor}=await import('../../../site/city2d-rebuild-services.js');
+  const {designService}=await import('./services.mjs');
+  const residence=legacy(marketDoor(6));
+  const shop=resolveProceduralSource(map,'road-963543819');
+  assert.equal(shop.district,residence.district);
+  const publicSpec=designService('shop',{levels:2});
+  assert.ok(serviceFloor(publicSpec,2).core);
+  const sources={id:residence.district,housing:[residence],services:[shop]};
+  const shard={format:mapFormat,district:sources.id,city:'YD-XL-XLC',state:'YD-XL',
+    specs:[locate(residence.id).spec,publicSpec],legacy:[[residence.id,0],[shop.id,1]],
+    places:[{id:'YD-XL-XLC/main/0001',highWater:0,blocks:[[9100,11700,3,3,0,[-1],[-2],1]]}]};
+  const q={pin,sourceRevision,shard,sources};
+  const result=auditCompatibilityDistrict(q);
+  assert.equal(result.doors,2);
+  assert.equal(result.marketListings,1);
+  assert.equal(result.oldHomeKeys,residence.keys.length);
+  assert.equal(result.syntheticRoundTrips,2+result.oldHomeKeys+result.oldFloors);
+  assert.equal(result.oldFloors,residence.levels+2);
+  const mismatch=structuredClone(q);
+  mismatch.shard.legacy[0][0]='road-123';
+  assert.throws(()=>auditCompatibilityDistrict(mismatch),/lost building/);
+  const missing=structuredClone(q);
+  missing.shard.legacy[1][0]=residence.id;
+  assert.throws(()=>auditCompatibilityDistrict(missing),/duplicate/);
+});
