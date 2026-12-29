@@ -342,7 +342,7 @@ function walkable(x,y,i=+indoor()){
  if(i&&officialHomeBuild&&officialHomeBuild.room===room)return officialHomeBuild.view.canWalk(x,y);
  if(!i&&coastService&&nearCoastFerry(x,y)){
   if(coastFerryWater(x,y))return false;
-  if(coastSea(x,y))return coastDeck(x,y);
+  if(coastSea(x,y))return coastService.walkable(x,y);
  }
  return !blocker(i?roomKey():'street',x,y,world,true);
 }
