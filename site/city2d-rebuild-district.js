@@ -1,9 +1,20 @@
 import {across,deep,streetRow} from './city2d-grid.js';
-import {layoutBlock,streetRect,contains,overlaps} from './city2d-rebuild-block.js';
+import {layoutBlock,streetRect,contains,overlaps,directions,lane,parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {mapFormat,buildingPrefix,requireId,verifySpec} from './city2d-map-contract.js';
 
 const homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};
 const integer=Number.isSafeInteger;
+
+// A lift uses one entire physical bay, with its entrance on the sidewalk.
+// Only the last ordinal may be reserved during the initial allocation. No
+// existing bay changes its number and no public parking is double counted.
+export function stationLift(lot,id,name){
+  const [x,y,w,h]=lot.bays.at(-1),[dx,dy]=directions[lot.facing];
+  const shaft=[x+w/2,y+h/2],offset=walkLine-lane-parkingDepth/2;
+  const point=[shaft[0]-dx*offset,shaft[1]-dy*offset];
+  return {id:requireId(id),name:requireId(name),district:lot.district,plotId:lot.id,
+    point,shaft,rect:[x+6,y+6,w-12,h-12],facing:lot.facing};
+}
 
 // A block has two facing rows. Its starting serial is persisted separately
 // from the block's position. A negative code references one exact old door.
@@ -26,6 +37,12 @@ export function readBlock(shard,place,record) {
     return {id,district:shard.district,settlementId:place.id,spec,name,source:previous?.[3]??null};
   }
   const block=layoutBlock(streetRect(i,j,nx,ny),axis===1,rowA.map(read),rowB.map(read));
+  if(record[9]){
+    const [slot,id,name]=record[9],lot=block.lots[slot];
+    if(!integer(slot)||!lot||lot.bays.length<2)throw Error('invalid station frontage');
+    block.stations=[stationLift(lot,id,name)];
+    lot.bays.pop();
+  }
   return {...block,i,j,nx,ny,first,end:serial,extension:record[8]===1};
 }
 
@@ -114,7 +131,7 @@ export function openDistrict(shard,{cacheLimit=128}={}) {
   function at(x,y) {
     return around([x,y,0,0]).find(b=>contains(b.envelope,x,y))??null;
   }
-  return Object.freeze({district:shard.district,around,at,locate,
+  return Object.freeze({district:shard.district,around,at,locate,metro:shard.metro??null,
     info:()=>({blocksCached:cache.size,buckets:buckets.size,legacy:legacy.size}),
     *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}
   });

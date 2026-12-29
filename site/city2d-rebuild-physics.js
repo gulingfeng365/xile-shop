@@ -21,7 +21,8 @@ export function clip(rect,a,b,margin=0) {
 
 export function blockClear(block,from,to=from,radius=8) {
   if(!block||!valid(from,to,radius)||!contains(block.envelope,...from)||!contains(block.envelope,...to))return false;
-  return !block.lots.some(b=>clip(b.rect,from,to,radius));
+  return !block.lots.some(b=>clip(b.rect,from,to,radius))&&
+    !block.stations?.some(s=>clip(s.rect,from,to,radius));
 }
 
 export function floorClear(spec,plan,from,to=from,radius=8) {

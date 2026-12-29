@@ -124,10 +124,10 @@ function protectedJunctions(){
 export function siteConstraints(hydrology,transport) {
   const fixed=protectedJunctions();
   const lines=new Map(),bucket=p=>Math.floor(p/pixelsPerKm);
-  function keepLine(a,b,pad) {
+  function keepLine(a,b,pad,road=false) {
     const x0=bucket(Math.min(a[0],b[0])-pad),x1=bucket(Math.max(a[0],b[0])+pad);
     const y0=bucket(Math.min(a[1],b[1])-pad),y1=bucket(Math.max(a[1],b[1])+pad);
-    const segment={a,b,pad};
+    const segment={a,b,pad,road};
     for(let u=x0;u<=x1;u++)for(let v=y0;v<=y1;v++){
       if(!touches(a,b,u*pixelsPerKm-pad,v*pixelsPerKm-pad,(u+1)*pixelsPerKm+pad,(v+1)*pixelsPerKm+pad))continue;
       const k=u*1024+v;
@@ -135,13 +135,13 @@ export function siteConstraints(hydrology,transport) {
       lines.get(k).push(segment);
     }
   }
-  function keepPath(path,marginM){
-    for(let i=1;i<path.length;i++)keepLine(worldPoint(path[i-1]),worldPoint(path[i]),marginM*metre);
+  function keepPath(path,marginM,road=false){
+    for(let i=1;i<path.length;i++)keepLine(worldPoint(path[i-1]),worldPoint(path[i]),marginM*metre,road);
   }
   // roadTier's 30-54 m influence selects the scenery of the nearest tile.
   // The protected physical reserve uses 1-4 lanes per side, a 7.5 m
   // shoulder/footway allowance and the block's own external setback.
-  for(const [tier,,path] of routes)keepPath(path,10.5+3*tier);
+  for(const [tier,,path] of routes)keepPath(path,10.5+3*tier,true);
   for(const route of transport?.routes??[])if(route.mode.endsWith('铁路'))keepPath(route.path,10);
   // The source only supplies river axes. Ten metres each side is a
   // conservative local planning allowance, not a surveyed water boundary.
@@ -155,22 +155,22 @@ export function siteConstraints(hydrology,transport) {
     }
   }
   const lakes=hydrology.lakes.map(([,x,y,w,h])=>[x,y,w,h].map(n=>n*pixelsPerKm));
-  function terrainClear([x,y,w,h]){
+  function terrainClear([x,y,w,h],joiningRoad=false){
     for(const [cx,cy,rx,ry] of lakes){
       const dx=Math.max(0,x-cx,cx-x-w),dy=Math.max(0,y-cy,cy-y-h);
       if((dx/rx)**2+(dy/ry)**2<=1)return false;
     }
     for(let u=bucket(x);u<=bucket(x+w);u++)for(let v=bucket(y);v<=bucket(y+h);v++){
       const segments=lines.get(u*1024+v);
-      if(segments)for(const {a,b,pad} of segments)
-        if(touches(a,b,x-pad,y-pad,x+w+pad,y+h+pad))return false;
+      if(segments)for(const {a,b,pad,road} of segments)
+        if(!(joiningRoad&&road)&&touches(a,b,x-pad,y-pad,x+w+pad,y+h+pad))return false;
     }
     return true;
   }
-  function clear(i,j,nx,ny,rect){
+  function clear(i,j,nx,ny,rect,joiningRoad=false){
     if(i<=0||j<=0||i+nx>=across-1||j+ny>=deep-1)return false;
     for(let v=j;v<=j+ny;v++)for(let u=i;u<=i+nx;u++)if(fixed.has(blockKey(u,v)))return false;
-    return terrainClear(rect);
+    return terrainClear(rect,joiningRoad);
   }
   return {clear,terrainClear,fixedCount:fixed.size};
 }

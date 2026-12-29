@@ -50,7 +50,9 @@ export function sumDistricts(rows) {
     h.units!==h.targetUnits+h.retainedSurplus||h.vacancies!==h.units-h.households||
     r.buildings!==h.buildings+s.buildings||r.buildings!==Object.values(r.facing).reduce((a,b)=>a+b,0)||
     Object.values(r.facing).some(n=>n<=0)||r.parking<r.buildings||s.hospitalBeds<s.bedDemand||
-    s.officeWorkstations<s.officeDemand||s.mallCustomerPlaces<s.mallDemand)
+    s.officeWorkstations<s.officeDemand||s.mallCustomerPlaces<s.mallDemand||
+    ((r.metroDoors??0)+(r.walkDoors??0)!==r.extraBuildings)||
+    ((r.stationLifts??0)<2*(r.metroLines??0)))
       throw Error('partial or inconsistent national map');
   return summary;
 }

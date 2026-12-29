@@ -67,6 +67,7 @@ def audit(root):
     water = geo.union_all(wet)
     geo.prepare(water)
     seen, allocated = set(), set()
+    tracks = []
     nblocks = buildings = extension_blocks = extension_buildings = 0
     hectares = extension_hectares = farthest = 0.
     for ref in manifest['districts']:
@@ -93,7 +94,7 @@ def audit(root):
                 coordinates.append((i * 840 + 420, north(j), (i + w) * 840 + 420, north(j + h)))
                 assigned.append(len(owners) - 1)
                 buildings += len(a) + len(b)
-                ext.append(extra_flag == [1])
+                ext.append(bool(extra_flag and extra_flag[0] == 1))
                 if ext[-1]:
                     extension_buildings += len(a) + len(b)
                     home.append(places[pid]['center'])
@@ -104,6 +105,17 @@ def audit(root):
         district = boundaries[code]
         geo.prepare(district)
         check(geo.contains_properly(district, tiles).all(), 'district seam encroachment ' + code)
+        for line in data.get('metro', {}).get('lines', []):
+            alignments = [geo.LineString(np.array(line[k]) / KM) for k in ('track', 'returnTrack')]
+            reserve = geo.union_all(alignments).buffer(.004)
+            check(all(g.is_simple for g in alignments) and geo.contains_properly(district, reserve),
+                  'station alignment or district seam ' + code)
+            check(not any(reserve.intersects(g) for g in tracks), 'intersecting track reservations')
+            tracks.append(reserve)
+            for station in line['stations']:
+                for entry in [station, *station.get('exits', [])]:
+                    corridor = geo.LineString(np.array(entry['access']) / KM).buffer(.0015)
+                    check(geo.contains_properly(district, corridor), 'access outside district')
         check(geo.disjoint(water, rectangles).all(), 'water encroachment ' + code)
         expansion = np.array(ext)
         ordinary = ~expansion
@@ -127,7 +139,9 @@ def audit(root):
           s['extraBlocks'] == extension_blocks and s['extraBuildings'] == extension_buildings and
           abs(s['landM2'] - hectares * 10000) < .1 and
           abs(s['extraAreaM2'] - extension_hectares * 10000) < .1, 'unreconciled totals')
+    check(len(tracks) == s.get('metroLines', 0), 'missing rail alignments')
     return dict(revision=pin['revision'], districts=len(seen), settlements=len(allocated), blocks=nblocks,
+                protectedMetroAlignments=len(tracks),
                 buildings=buildings, hectares=round(hectares, 6), extensionBlocks=extension_blocks,
                 extensionBuildings=extension_buildings, extensionHectares=round(extension_hectares, 6),
                 farthestExtensionKm=round(farthest, 4))
