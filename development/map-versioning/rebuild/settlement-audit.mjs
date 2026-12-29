@@ -445,7 +445,8 @@ function bridgeDeck(ground,a,b){
 // direction too. There is no route-count or node-count cut-off here.
 // Only flag a confirmed excess if a longer, walkable route also exists.
 // A disconnected or unverified component remains an independent category.
-export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radiusM}={}) {
+// Keep full precision for legs used as weights on subsequent transfers.
+export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radiusM,exact=false}={}) {
   if(!Number.isFinite(radius)||radius<=0||!goals.length)throw Error('invalid walk survey');
   for(const goal of goals)if(!Number.isFinite(goal.accessM??0)||(goal.accessM??0)<0)
     throw Error('invalid station access distance');
@@ -515,7 +516,7 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
   const recovered=[],over=[],unresolved=[];
   for(const {door,goal,best,straight,radial} of status){
     const row=[door.id,...door.point,door.units];
-    if(goal)recovered.push([...row,goal.id,metres(best)]);
+    if(goal)recovered.push([...row,goal.id,exact?best/metre:metres(best)]);
     else {
       const facts=[...row,door.witness??null,door.upperM??null,straight.id,metres(radial),radial>cap?'radius':'street'];
       if(door.witness)over.push(facts);
