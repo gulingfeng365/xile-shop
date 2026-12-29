@@ -9920,7 +9920,7 @@ function destinationShortcut(id){
 // Use the same doors and physical stop projections used by the map.
 const destinationAreas=[...wards,...villages];
 const destinationTile=(i,j)=>world.at(i*width,originY(j));
-function verifiedRuralVisitDestinations({owner,national,seats,cityNames,getMap,walkable,readDoor}){
+function verifiedRuralVisitDestinations({owner,national,seats,cityNames,getMap,walkable,readDoor,mapClient,resolveMapped}){
  if(!owner||!national||!Array.isArray(seats)||seats.length!==63||!Array.isArray(cityNames)||cityNames.length!==63||typeof getMap!=='function'||typeof walkable!=='function'||typeof readDoor!=='function')return [];
  // Exact public feeder receipts already independently verified in #1208/#1219.
  // These are physical visitor points, not a household, room lease or title.
@@ -9936,8 +9936,39 @@ function verifiedRuralVisitDestinations({owner,national,seats,cityNames,getMap,w
  for(const p of publicEntrances){
   const city=seats.findIndex(s=>s?.id===p.source.split('/')[0]),building=p.home.slice(0,-4);
   if(city<0||typeof cityNames[city]!=='string'||!cityNames[city])continue;
+  const aliases=[cityNames[city]+p.name,p.name+'民居',p.name+'访客入口'];
+  // These five old visitor cottages were already migrated with their
+  // original public door IDs. The old feeder geometry is not their current
+  // floor area or entrance. Resolve only the signed replacement exterior;
+  // this shortcut grants neither a room nor any visitor/tenancy permission.
+  if(mapClient?.measuredKey('door:'+building)){
+   const session=mapClient.session,pin=session.pin,map=session.map,resolve=resolveMapped??mappedBirthDoor;
+   const current=()=>{
+    const now=map.pin();
+    return mapClient.session===session&&mapClient.measuredKey('door:'+building)&&
+     map.view().districtFor(building)===p.district&&now.revision===pin.revision&&
+     now.manifestDigest===pin.manifestDigest&&now.minor===pin.minor;
+   };
+   const exact=lot=>lot?.id===building&&lot.district===p.district&&lot.source?.rural===true&&
+    lot.spec?.kind==='housing'&&lot.spec.use==='residential';
+   const lot=getMap()?.venues?.get(building)?.measured;
+   const physical=lot?.rect,known=current()&&exact(lot)&&Array.isArray(physical)&&physical.length===4&&
+    physical.every(Number.isFinite)&&physical[2]>0&&physical[3]>0&&Number.isSafeInteger(lot.spec.levels)&&lot.spec.levels>0&&
+    Array.isArray(lot.point)&&lot.point.length===2&&lot.point.every(Number.isFinite)&&
+    Math.abs(lot.spec.grossM2-metresFor(physical[2])*metresFor(physical[3])*lot.spec.levels)<1e-6;
+   const area=known?' · 占地 '+(metresFor(physical[2])*metresFor(physical[3])).toFixed(1)+' ㎡ · 总楼面 '+lot.spec.grossM2.toFixed(1)+' ㎡':'';
+   result.push({key:'rural-mapped-visit:'+p.home,name:known?lot.name:p.name,near:known?[...lot.point]:null,city,
+    detail:cityNames[city]+' · 现役地图民居入口（不代表可入户）'+area,aliases:[p.name,...aliases],
+    measured:building,current,point:()=>null,
+    resolveMeasured:async()=>{
+     if(!current())return null;
+     const lot=await resolve(session,{door:building,home:p.home,floor:1,room:'101'},current);
+     return current()&&exact(lot)?lot:null;
+    }});
+   continue;
+  }
   result.push({key:'physical-rural-visit:'+p.home,name:p.name,near:p.landing.slice(),city,
-   detail:cityNames[city]+' · 既有民居访客入口（非住房登记、产权或入住）',aliases:[cityNames[city]+p.name,p.name+'民居',p.name+'访客入口'],ruralVisitPhysical:true,
+   detail:cityNames[city]+' · 既有民居访客入口（非住房登记、产权或入住）',aliases,ruralVisitPhysical:true,
    point(){
     try{
      const map=getMap(),tile=map?.at(...p.door);
@@ -10340,7 +10371,7 @@ function destinationEntries(){
  const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);
  for(const station of workplaceRescueIndex.values()){known.add(station.key.slice(5));rows.push(station)}
  for(const item of workplaceCommunity.rows()){known.add(item.key.slice(5));rows.push(item)}
- for(const entry of verifiedRuralVisitDestinations({owner:world63OwnerPlay,national,seats,cityNames,getMap:()=>world,walkable,readDoor:ruralVisitDoor}))rows.push(entry);
+ for(const entry of verifiedRuralVisitDestinations({owner:world63OwnerPlay,national,seats,cityNames,getMap:()=>world,walkable,readDoor:ruralVisitDoor,mapClient:rebuilt}))rows.push(entry);
  const shortcuts=new Set(destinationShortcutIds());
  for(const [id,p] of Object.entries(street)){
   if(known.has(id)||(!shortcuts.has(id)&&(id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)))||!p?.[2])continue;
@@ -10552,9 +10583,9 @@ function installDestinationSearch(){
    if(entry.resolveMeasured){
     void entry.resolveMeasured().then(lot=>{
      if(!current())return;
-     if(!lot){count.textContent=entry.key==='home:official'?'尚未核对正式住所的原门牌或房号，请稍后重试。':'尚未核对出生住宅的原门牌及房号，请稍后重试。';return}
+     if(!lot){count.textContent=entry.key.startsWith('rural-mapped-visit:')?'尚未核对原民居的现役楼栋入口，请稍后重试。':entry.key==='home:official'?'尚未核对正式住所的原门牌或房号，请稍后重试。':'尚未核对出生住宅的原门牌及房号，请稍后重试。';return}
      return navigate();
-    }).catch(()=>{if(current())count.textContent=entry.key==='home:official'?'正式住所入口暂时无法核对。':'出生住宅入口暂时无法核对。'});
+    }).catch(()=>{if(current())count.textContent=entry.key.startsWith('rural-mapped-visit:')?'民居新址暂时无法核对。':entry.key==='home:official'?'正式住所入口暂时无法核对。':'出生住宅入口暂时无法核对。'});
    }else void navigate();
    return;
   }
