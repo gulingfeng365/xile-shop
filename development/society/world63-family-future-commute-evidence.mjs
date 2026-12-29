@@ -11,7 +11,9 @@ import {width,originY} from '../../site/city2d-region.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 import {residentialUnits} from '../../site/city2d-residential-units.js';
 import {streetEntry} from './world63-workplace-door.mjs';
-import {workplaceSpace} from './world63-workplace-space.mjs';
+import {blocker} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {workplaceSpace,workplaceRoute} from './world63-workplace-space.mjs';
 export const familyFutureCommuteEvidenceAuthority=Symbol('private actual family future commute input evidence');
 const token=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -60,9 +62,33 @@ function actualWorkPosition(map,s){
  if(plot.startsWith('district-')&&plot!=='district-'+s.city+'-'+s.sector)return null;
  if(plot.startsWith('front-')&&String(map.venues?.get(plot)?.firm)!==s.firmKey)return null;
  if(!space.stations?.some(x=>x.id===s.siteId&&x.roles?.includes(s.roleKey)))return null;
- return {door:plot,point:space.entrance.position};
+ return {door:plot,point:space.entrance.position,space};
 }
-export async function readFamilyFutureCommuteEvidence(env,q,authority){
+const routeAuthority=Symbol('internal original planned commute read');
+export const familyPlannedCommuteAuthority=Symbol('private verified original route owner');
+export function createFamilyPlannedCommuteReader(config,authority){
+ if(authority!==familyPlannedCommuteAuthority||typeof config?.readApprovedHomeWorkRoute!=='function')return null;
+ return (env,q)=>readFamilyFutureCommuteEvidence(env,q,familyFutureCommuteEvidenceAuthority,{authority:routeAuthority,read:config.readApprovedHomeWorkRoute});
+}
+const xy=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
+const samePoint=(a,b)=>xy(a)&&xy(b)&&a.every((v,i)=>v===b[i]);
+const routeFields=['epochId','epochAt','ordinal','cid','generation','householdId','manifestId','memberRevision','stateHash','topologyHash','worldVersion','worldMs','reservationId','assignmentId','shiftStart','shiftEnd','homeReceiptDigest','workReceiptDigest','homeDoor','workDoor','workStation'];
+async function verifiedRoute(read,env,q,h,s,work,map){
+ if(!read||work.space.floor!==1||!xy(h.point)||!xy(work.point))return null;
+ const request=Object.freeze({...Object.fromEntries(routeFields.filter(k=>Object.hasOwn(q,k)).map(k=>[k,q[k]])),reservationId:s.reservationId,assignmentId:s.assignmentId,shiftStart:s.shiftStart,shiftEnd:s.shiftEnd,homeReceiptDigest:h.sourceDigest,workReceiptDigest:s.sourceDigest,homeDoor:h.door,workDoor:work.door,workStation:s.siteId});
+ const verify=p=>p?.verified===true&&p.approved===true&&p.revoked===false&&p.source==='original-approved-home-work-route-v1'&&p.mode==='walk'&&p.purpose==='work'&&eq(p.scope,request,routeFields)&&token(p.receipt)&&pos(p.departWorldMs)&&pos(p.arriveWorldMs)&&p.departWorldMs>=q.worldMs&&p.departWorldMs<p.arriveWorldMs&&p.arriveWorldMs<=s.shiftStart&&Array.isArray(p.path)&&p.path.length>=2&&p.path.length<=2048&&samePoint(p.path[0],h.point)&&samePoint(p.path.at(-1),work.point)&&p.path.every(xy);
+ const first=await read(env,request);if(!verify(first))return null;
+ const p=structuredClone(first);let checks=0,metres=0;
+ for(let i=1;i<p.path.length;i++){const a=p.path[i-1],b=p.path[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!d||d>80||(a[0]!==b[0]&&a[1]!==b[1]))return null;
+  const n=Math.ceil(d/2);checks+=n+1;if(checks>20000)return null;metres+=d;
+  for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n,t=map.at(x,y);if(!t||t.lake||t.water||t.network?.tunnel||blocker('street',x,y,map,true)||pedestrianRoadPlace(t,x,y)==='road')return null;}
+ }
+ const inside=workplaceRoute(map,{plotId:work.door,floor:1,from:{room:work.space.room,position:work.space.landing},target:s.siteId,others:[]});
+ if(!inside?.pts?.length)return null;
+ const again=await read(env,request);if(!verify(again)||JSON.stringify(again)!==JSON.stringify(p))return null;
+ return {receiptDigest:await hash([request,p.receipt,p.departWorldMs,p.arriveWorldMs,p.path,inside.pts]),groundGeometryOnly:true,actualDepartureVerified:false,liveCapacityVerified:false};
+}
+export async function readFamilyFutureCommuteEvidence(env,q,authority,privateRoute=null){
  if(authority!==familyFutureCommuteEvidenceAuthority||!env?.XILE_DB?.prepare||q?.sourceKind!=='generated-npc')return null;
  try{
   const db=env.XILE_DB;
@@ -76,14 +102,18 @@ export async function readFamilyFutureCommuteEvidence(env,q,authority){
   if(!schedule?.verified)return none('original-future-reservation-unavailable');
   const topology=await readFormalSceneTopology(env,q,formalMotionContextAuthority);
   if(!topology?.map||topology.topologyHash!==q.topologyHash)return none('current-topology-unavailable',{verifiedScheduledShifts:schedule.shifts.length});
-  const h=await currentHome(db,q,v,topology.map),pairs=[];
+  const h=await currentHome(db,q,v,topology.map),pairs=[];let verifiedIndoorApproaches=0,verifiedPlannedRoutes=0;
   for(const s of schedule.shifts){
    const work=actualWorkPosition(topology.map,s);
    if(!work||!h?.doorVerified||h.untilWorldMs<=s.shiftEnd||work.door===h.door)continue;
    // The pairing proves a possible home/work origin-destination pair and
    // reserved shift, NOT that the actor is at home, will make this journey,
    // whether an existing transit mode covers it, or a return leg.
-   pairs.push({shiftStart:s.shiftStart,shiftEnd:s.shiftEnd,sourceDigest:await hash([s.sourceDigest,h.sourceDigest,work.door,work.point,q.topologyHash])});
+   const indoor=work.space.floor===1&&workplaceRoute(topology.map,{plotId:work.door,floor:1,from:{room:work.space.room,position:work.space.landing},target:s.siteId,others:[]});
+   if(indoor?.pts?.length)verifiedIndoorApproaches++;
+   const route=privateRoute?.authority===routeAuthority?await verifiedRoute(privateRoute.read,env,q,h,s,work,topology.map):null;
+   if(route)verifiedPlannedRoutes++;
+   pairs.push({shiftStart:s.shiftStart,shiftEnd:s.shiftEnd,sourceDigest:await hash([s.sourceDigest,h.sourceDigest,work.door,work.point,q.topologyHash,route?.receiptDigest??null])});
   }
   const final=await readFormalNpcPrincipal(db,q,formalNpcEconomyPrincipalAuthority),finalSchedule=await readFormalNpcScheduledReservations(db,q,formalNpcScheduledReadAuthority),
    finalTopology=await readFormalSceneTopology(env,q,formalMotionContextAuthority);
@@ -92,7 +122,7 @@ export async function readFamilyFutureCommuteEvidence(env,q,authority){
    return none('future-commute-evidence-changed');
   return none('independent-current-future-trip-plan-and-mode-coverage-unavailable',{
     source:'original-reserved-shift-and-native-rented-home-v1',verifiedScheduledShifts:schedule.shifts.length,
-    verifiedHolderRight:!!h?.rightVerified,verifiedHomeDoor:!!h?.doorVerified,verifiedHomeWorkPairs:pairs.length,
+    verifiedHolderRight:!!h?.rightVerified,verifiedHomeDoor:!!h?.doorVerified,verifiedHomeWorkPairs:pairs.length,verifiedIndoorApproaches,verifiedPlannedRoutes,
     horizonWorldMs:schedule.horizon,planningEvidenceDigest:await hash([q.epochId,q.epochAt,q.worldVersion,q.worldMs,q.memberRevision,q.stateHash,pairs]),
     unknownReasons:['actual-departure-origin','future-travel-plan','alternative-service-capacity-and-fare','existing-fleet-coverage','other-household-legs-and-members']});
  }catch{return none('future-commute-evidence-unavailable')}
