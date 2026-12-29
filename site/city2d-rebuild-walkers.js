@@ -65,25 +65,25 @@ function plan(ground,block) {
   return trips;
 }
 
-// Art time is worldMs / 50. The scale adjusts walking duration, independently
-// of the local calendar. Use the departure hour for night thinning so that
-// changing the hour can never remove a pedestrian halfway through a walk.
-function active(trip,t,scale) {
+// Art time is worldMs / 50. The local motion clock is continuous across
+// rate changes; the original departure-time night policy applies to a newly
+// admitted trip, never removes one already walking on its measured path.
+function active(trip,t,scale,motion) {
   const {seed,span,gap,speed,length,ends,p}=trip;
-  const seconds=t/scale+span*((seed>>>12)%997)/997;
+  const seconds=motion+span*((seed>>>12)%997)/997;
   const wave=Math.floor(seconds/span);
   const n=hash(seed+wave*97);
   const elapsed=seconds-wave*span-(n%479)*gap/1000;
   if(elapsed<0||elapsed*speed>length)return null;
   const departure=hourAt(t-elapsed*scale);
-  if((departure<6||departure>=22)&&(n>>>16)%6!==0)return null;
+  const nightAllowed=!(departure<6||departure>=22)||(n>>>16)%6===0;
   const reverse=!!(n&4),distance=elapsed*speed;
   const u=reverse?length-distance:distance;
   let k=1;
   while(k<ends.length-1&&ends[k]<u)k++;
   const a=p[k-1],b=p[k],dx=b[0]-a[0],dy=b[1]-a[1];
   const f=(u-ends[k-1])/(ends[k]-ends[k-1]);
-  return {wave,k,departAt:t-elapsed*scale,arriveAt:t+(length/speed-elapsed)*scale,
+  return {wave,k,nightAllowed,departAt:motion-elapsed,arriveAt:motion+length/speed-elapsed,
     x:a[0]+dx*f,y:a[1]+dy*f,reverse,
     dir:Math.sign(dx||dy)*(reverse?-1:1),visualTravel:[dx*(reverse?-1:1),dy*(reverse?-1:1)],step:Math.sin(elapsed*10)*2.4,progress:distance/length};
 }
@@ -113,8 +113,10 @@ export function createRebuildWalkers({ground,person}={}) {
   // share a key even when the ground's block object has been re-created.
   const admitted=new Map(),maxLocalTrips=2048;
   let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
+  let artAnchor=0,motionAnchor=0;
   function reset(){
     admitted.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
+    artAnchor=motionAnchor=0;
   }
   function sample(tile,ms,hour,scale=1,admission='start') {
     if(admission!=='start'&&admission!=='drain'){reset();return []}
@@ -124,15 +126,28 @@ export function createRebuildWalkers({ground,person}={}) {
        !Array.isArray(view.bounds)||view.bounds.length!==4||!view.bounds.every(Number.isFinite))return [];
     const t=ms/1000+DAY_SECONDS/3;
     if(hour!==hourAt(t))return [];
-    if(ms<previousMs||previousScale!==null&&scale!==previousScale)reset();
+    if(ms<previousMs)reset();
+    if(previousScale!==null&&scale!==previousScale){
+      // The exact rate transition may fall between two sampled art times.
+      // Preserve the previous cumulative progress and conservatively use
+      // the slower conversion for just that partial frame. A freeze does
+      // not advance any route. Ordinary later frames use the new rate.
+      const prior=previousMs/1000+DAY_SECONDS/3;
+      motionAnchor+=(prior-artAnchor)/previousScale+(t-prior)/Math.max(scale,previousScale);
+      artAnchor=t;
+      // A model from an old, unobserved departure is not newly admitted
+      // halfway down a street just because the rate changed.
+      admitFrom=motionAnchor;
+    }
+    const motion=motionAnchor+(t-artAnchor)/scale;
     // On a return to fallback don't materialize unseen people halfway along
     // their route. New trips start at their own measured door, on their clock.
-    if(previous==='drain'&&admission==='start')admitFrom=t;
+    if(previous==='drain'&&admission==='start')admitFrom=motion;
     previous=admission;previousMs=ms;previousScale=scale;
-    if(t>firstExpiry){
+    if(motion>firstExpiry){
       firstExpiry=Infinity;
       for(const [key,end] of admitted){
-        if(t>end)admitted.delete(key);else firstExpiry=Math.min(firstExpiry,end);
+        if(motion>end)admitted.delete(key);else firstExpiry=Math.min(firstExpiry,end);
       }
     }
     if(admission==='drain'&&!admitted.size)return [];
@@ -140,12 +155,12 @@ export function createRebuildWalkers({ground,person}={}) {
     for(const block of view.blocks) {
       if(!paths.has(block))paths.set(block,plan(ground,block));
       for(const trip of paths.get(block)) {
-        const q=active(trip,t,scale);
+        const q=active(trip,t,scale,motion);
         if(!q||q.x<x||q.x>=x+w||q.y<y||q.y>=y+h)continue;
         if(!ground.clear(trip.p[q.k-1],trip.p[q.k]))continue;
         const id=JSON.stringify([trip.key,trip.i,q.wave,trip.a.id,trip.b.id]);
         if(!admitted.has(id)){
-          if(admission!=='start'||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;
+          if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;
           admitted.set(id,q.arriveAt);firstExpiry=Math.min(firstExpiry,q.arriveAt);
         }
         people.push(walker(person,trip,q));
