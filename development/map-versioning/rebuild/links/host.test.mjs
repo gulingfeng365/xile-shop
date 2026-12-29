@@ -21,6 +21,10 @@ const initial=742_000;
 const clock=motionMs=>({motionMs,worldMs:motionMs*50,paused:false,rate:50,revision:3,protocol:'world63-dual-phase-v1'});
 const scope='1'.repeat(64);
 const subject={epochId:'offline-links',epochAt:0,cid:'sample-rider',generation:2};
+const ticketChoice=reply=>{
+  const action=reply.actions.find(a=>a.id==='board');
+  return {runId:action.runId,offer:action.offer};
+};
 const args=leg=>({siteId:leg.siteId,service:leg.service,to:leg.to});
 
 function client(leg,point=leg.origin.street){
@@ -75,7 +79,7 @@ test('live actor enters, boards exactly one verified door, rides and walks out i
     assert.equal(offered.reply.actions[0].disabled,false);
     assert.equal(auth.length,0);
     assert.equal((await call(t,'board',{runId:'old'})).reason,'wrong-run');
-    const boarded=await success(t,'board',{runId:run.runId});
+    const boarded=await success(t,'board',ticketChoice(offered.reply));
     assert.equal(auth.length,1);
     assert.deepEqual(auth[0],{mode:l.mode,service:l.service,from:l.from,to:l.to,km:l.km,runId:run.runId});
     assert.equal(boarded.reply.receipt.amount,l.mode==='tram'?0:5);
@@ -124,7 +128,7 @@ test('scope, gate, clock, input schema, receipts and interlocks fail closed',asy
   assert.equal((await call(initial,'wait',args(l),{clock:{...clock(initial),paused:true}})).reason,'paused');
   const begin=await success(initial,'wait',args(l));
   const {readyMs,run}=begin.reply.pose;
-  const board={runId:run.runId},t=Math.max(readyMs,run.openMs);
+  const t=Math.max(readyMs,run.openMs),board=ticketChoice((await success(t)).reply);
   for(const extra of [{scope:'2'.repeat(64)},{subject:{...subject,generation:3}},{subject:{...subject,cid:'other'}},
     {record:{...record(),pin:{...pin,manifestDigest:'c'.repeat(64)}}},{ground:{...ground,seq:42}},
     {ground:{...ground,point:l.destination.street}},{clock:{...clock(t),revision:0}}])
@@ -154,7 +158,7 @@ test('missed doors never charge, a committed passenger still leaves at the booke
     assert.equal((await call(missed.departMs,'board',{runId:missed.runId})).reason,'wrong-run');
     assert.equal(auth.length,0);
     const later=(await success(missed.departMs)).reply.pose.run;
-    await success(later.openMs,'board',{runId:later.runId});
+    await success(later.openMs,'board',ticketChoice((await success(later.openMs)).reply));
     const t=later.clearMs+99_000_000;
     const recovered=await success(t);
     assert.equal(recovered.reply.pose.automatic,true);
@@ -183,4 +187,27 @@ test('cancel reverses the actual entrance walk, elevators stop at a landing firs
     assert.deepEqual((await success(end,'ack')).land,p);
     assert.equal(auth.length,0);
   }
+});
+
+test('a changed price, lost transfer discount or expired offer never silently charges the passenger',async()=>{
+  const c=client(rails[0]),start=await c.success(initial,'wait',args(rails[0]));
+  const {readyMs,run}=start.reply.pose;
+  const t=Math.max(readyMs,run.openMs);
+  const quote=amount=>({...c.tickets,quote:()=>({payable:true,amount,free:amount===0,currency:'联邦币'})});
+  const offered=ticketChoice((await c.success(t)).reply);
+  const waived=ticketChoice((await c.success(t,null,{}, {tickets:quote(0)})).reply);
+  assert.match(offered.offer,/^[0-9a-f]{64}$/);
+  assert.notEqual(waived.offer,offered.offer);
+  assert.equal((await c.call(t,'board',{runId:run.runId})).reason,'fare-changed');
+  assert.equal((await c.call(t,'board',waived)).reason,'fare-changed');
+  assert.equal((await c.call(t,'board',offered,{tickets:quote(6)})).reason,'fare-changed');
+  assert.equal((await c.call(t,'board',offered,{tickets:quote(4)})).reason,'fare-changed');
+  assert.equal((await c.call(t,'board',{...offered,offer:'x'})).reason,'invalid-operation');
+  assert.equal(c.auth.length,0);
+  await c.success(t,'board',offered);
+  assert.equal(c.auth.length,1);
+  const free=client(trams[0]),a=await free.success(initial,'wait',args(trams[0]));
+  const p=a.reply.pose;
+  await free.success(Math.max(p.run.openMs,p.readyMs),'board',{runId:p.run.runId});
+  assert.equal(free.auth.length,1);
 });

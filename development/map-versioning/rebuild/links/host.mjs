@@ -23,6 +23,7 @@ const labels={
   'not-here':'请步行到实际站口或候车位置。','unavailable':'这段交通服务暂未通过现场核验。',
   'closed':'当前班次尚未开门或已过检票时间。','wrong-run':'车次已经变化，请核对新班次。',
   'no-payment':'当前票务无法确认，未上车。','bad-receipt':'票据未通过核验，未上车。',
+  'fare-changed':'请重新核对当前票价和班次后确认乘车。',
   'invalid-phase':'当前行程不支持这个操作。','recovery':'行程待核实，请重新同步。'
 };
 class Refusal extends Error{}
@@ -42,7 +43,9 @@ function validBody(body,seq){
   check(body&&typeof body==='object'&&!Array.isArray(body)&&own(body,'id')&&
     typeof body.id==='string'&&own(actionKeys,body.id),'invalid-operation');
   const keys=actionKeys[body.id];
-  check(Object.keys(body).length===keys.length+2&&own(body,'seq')&&keys.every(k=>own(body,k)&&token(body[k])),
+  const withOffer=body.id==='board'&&own(body,'offer');
+  if(withOffer)check(token(body.offer)&&/^[0-9a-f]{64}$/.test(body.offer),'invalid-operation');
+  check(Object.keys(body).length===keys.length+2+(withOffer?1:0)&&own(body,'seq')&&keys.every(k=>own(body,k)&&token(body[k])),
     'invalid-operation');
   check(body.seq===seq,'stale-visit');
 }
@@ -68,6 +71,11 @@ function quote(tickets,l,run){
   }catch{}
   return {payable:false,notice:labels['no-payment']};
 }
+// Bind the displayed price to this actor, map, trip and exact vehicle.
+// An offer is a stale-price guard only. The wallet still quotes again and
+// independently authorizes the fare in the owner's compare-and-set.
+const offerFor=(state,l,run,fee)=>digest(['link-fare-v1',state.owner,state.pin.manifestDigest,state.seq,
+  requestOf(l,run),fee.amount,fee.currency,fee.free]);
 function receiptFor(r,request){
   return !!r&&token(r.id)&&number(r.amount)&&['runId','mode','service','from','to'].every(k=>r[k]===request[k]);
 }
@@ -105,14 +113,15 @@ function verifyHistory(s,l,visit,original){
     linkPose(l,{...visit,exitMs:null},visit.exitMs,original)?.stage==='platform','recovery');
 }
 const action=(id,label,disabled=false,fields={})=>({id,label,disabled,...fields});
-function current(leg,trip,pose,{clock,tickets}){
+async function current(leg,trip,pose,{clock,tickets},state){
   const actions=[],{stage,vehicle,run}=pose;
   let fare;
   if(stage==='wait'||stage==='enter'){
     fare=quote(tickets,leg,run);
     if(stage==='wait'){
+      const offer=fare.payable?await offerFor(state,leg,run,fare):null;
       actions.push(action('board',fare.payable?'上车 · '+(fare.free?'免付':fare.amount+' 币'):'票务待确认',
-        !vehicle?.canBoard||!fare.payable,{runId:run.runId}));
+        !vehicle?.canBoard||!fare.payable,{runId:run.runId,...(offer?{offer}:{})}));
     }
     actions.push(action('cancel','取消候车并返回'));
   }else if(stage==='ride'){
@@ -206,7 +215,12 @@ export async function linkStep(options){
         check(body.runId===run.runId,'wrong-run');
         check(vehicle?.canBoard&&vehicle.runId===run.runId&&vehicle.vehicleId===run.vehicleId,'closed');
         check(catalog.groundAt.stable(),'unavailable');
-        const receipt=admit(tickets,leg,run,quote(tickets,leg,run));
+        const fee=quote(tickets,leg,run);
+        check(fee.payable,'no-payment');
+        if(own(body,'offer')||!fee.free)
+          check(body.offer===await offerFor(record,leg,run,fee),'fare-changed');
+        check(catalog.groundAt.stable(),'unavailable');
+        const receipt=admit(tickets,leg,run,fee);
         trip={...trip,boardedMs:nowMs,runId:run.runId,receipt};
       }else if(id==='alight'){
         check(stage==='ride'&&vehicle?.canAlight,'closed');
@@ -229,7 +243,7 @@ export async function linkStep(options){
     }
     const state=writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
       tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip}:record;
-    const reply={...base,seq:state.seq,...(trip?current(leg,trip,pose,options):{settled:true})};
+    const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state):{settled:true})};
     return {ok:true,state,changed:writing,reply,...(land?{land}:{})};
   }catch(error){
     return failure(error instanceof Refusal?error.message:'unavailable');
