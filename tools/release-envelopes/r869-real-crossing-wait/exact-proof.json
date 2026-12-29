@@ -1,0 +1,36 @@
+{
+  "active": [
+    {
+      "version_id": "ac0859d6-c10a-47a9-98c4-3bc524add506",
+      "percentage": 100
+    }
+  ],
+  "baseline": "430e86ab48fcec9c03bad5315491b2197e66a729151ded668b0ff37e0eef009b",
+  "candidate": "436e51dac632bf455113872d9be2fe9640e0c8b67a586493c161b63fd9922abf",
+  "modules": 58,
+  "unchangedModules": 57,
+  "assetCount": 271,
+  "unchangedAssets": 268,
+  "changed": [
+    {
+      "k": "/city2d-journey-guide.js",
+      "old": "f7f0e0fb1ea69a2dac0f1fcb776544d0c61c6f9ba54aba138effb1ba81e1d5dd",
+      "next": "b9250ad1d00a1a43005b3f8771029bceee4ea9e4cc61aa97e7f3a2102799c9ad"
+    },
+    {
+      "k": "/city2d.js",
+      "old": "cced0368af92e7fa6174f05b5603040a8c33872717b20fea0263b3791ab84cc2",
+      "next": "59e7b47b97239b6c92ad5f9c9d8606419a1fe6316039cf8ae9f9820976e81e1f"
+    },
+    {
+      "k": "/open-world.html",
+      "old": "8a7f5cec32dc9a4d495b86c4c005902377936a9d0931a81642305a4c38847986",
+      "next": "5af6d98ff33f1a47d3d5744fce24f15d16f4edf9f9769e2de738dde9d02a6b26"
+    }
+  ],
+  "exactInverse": true,
+  "serverSourceUnchanged": true,
+  "bindings": 82,
+  "bindingHash": "8c542f50f7cee94f614162d0faf431636b9512ddc136892e4c1f3897c43f962d",
+  "productionWrites": 0
+}
