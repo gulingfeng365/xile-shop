@@ -10,10 +10,9 @@ import {readArtifact} from './artifact.mjs';
 import {nationalIndex} from './build.mjs';
 import {metroLine} from './metro-plan.mjs';
 import {clearance} from './regional-clearance.mjs';
-import {branchId,regionalLine,stationName} from './regional.mjs';
-
+import {branchId,regionalLine,stationName,walkBoth} from './regional.mjs';
 import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
-import {surveyStoreId} from './shopping-targets.mjs';
+import {surveyStoreId,surveyReferenceId} from './shopping-targets.mjs';
 import {choices} from './regional-sites.mjs';
 
 export function surveyRegional(shard,boundary,demands,{onError}={}){
@@ -26,7 +25,11 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     const {sourceDoor:source,kind,goals,walk=false,marine=false}=req;
     const a=view.locate(source);
     assert(a,source);
-    if(walk)return [kind,source,goals[0]];
+    if(walk){
+      const shop=view.locate(surveyStoreId(shard.district,goals[0]));
+      assert(kind==='rural'&&isRetailStore(shop?.spec),'unverified direct walk');
+      return [kind,source,shop.id];
+    }
     const id=branchId(kind,a);
     // Reserve enough time and distance for the longest certified end of
     // this catchment, including the deepest possible lift and hall.
@@ -34,10 +37,15 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     const starts=choices(view,ground,used,a,id+'-from',stationName(names.get(a.settlementId),0,kind==='local'?source:null),cap);
     const origins=[];
     for(const goal of goals){
-      const b=view.locate(goal);
-      assert(b,goal);
-      const slot=(numbers.get(b.settlementId)??0)+1;
-      const ends=choices(view,ground,used,b,id+'-to',stationName(names.get(b.settlementId),slot));
+      // Keep reserved street sites even when the input has already
+      // replaced an old hospitality address with the verified market.
+      const target=kind==='gap'?goal:surveyStoreId(shard.district,goal);
+      const ref=kind==='local'?surveyReferenceId(shard.district,source,goal):goal;
+      const shop=view.locate(target),site=ref===target?shop:view.locate(ref);
+      assert(shop&&site&&shop.settlementId===site.settlementId,'unverified station site '+goal);
+      if(kind!=='gap'&&!isRetailStore(shop.spec))continue;
+      const slot=(numbers.get(shop.settlementId)??0)+1;
+      const ends=choices(view,ground,used,site,id+'-to',stationName(names.get(shop.settlementId),slot));
       const targets=[];
       // Expand the product one row and column at a time. Exhaust small
       // communities, but put a deterministic cap on dense downtown searches.
@@ -55,11 +63,12 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
           if(!p||!q||p.k===q.k)continue;
           const z=paths.depth(p.lift.shaft,q.lift.shaft,marine,793-Math.max(p.walk,q.walk));
           if(!z)continue;
-          const l=regionalLine(metroLine,req,a,b,[p.lift,q.lift],z);
+          if(shop.id!==site.id&&walkBoth(ground,shop.point,q.lift.point,793-z)==null)continue;
+          const l=regionalLine(metroLine,req,a,shop,[p.lift,q.lift],z);
           paths.reserve(l);
           used.add(p.k);used.add(q.k);
-          numbers.set(b.settlementId,slot);
-          return [kind,a.id,b.id,p.lot.id,q.lot.id,z,slot];
+          numbers.set(shop.settlementId,slot);
+          return [kind,a.id,shop.id,p.lot.id,q.lot.id,z,slot];
         }
       }
     }
@@ -71,17 +80,7 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     if(!row){
       if(!onError)throw Error('no reserved approach '+req.sourceDoor);
       onError(req);
-    }else {
-      // The legacy target is still the siting reference. Correct the
-      // destination after siting to preserve the exact public platform.
-      if(req.kind!=='gap'){
-        const old=view.locate(row[2]),target=view.locate(surveyStoreId(shard.district,row[2]));
-        assert(target&&old.settlementId===target.settlementId&&isRetailStore(target.spec),
-          'no verified retail destination '+row[2]);
-        row[2]=target.id;
-      }
-      rows.push(row);
-    }
+    }else rows.push(row);
   }
   return rows;
 }

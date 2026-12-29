@@ -30,7 +30,7 @@ const shops=new Set(['shop','supermarket','multi-tenant-shopping-centre',
 const schools=new Set(['school','primary-school','lower-secondary-school','upper-secondary-school']);
 const clinics=new Set(['clinic','hospital-outpatient-and-ward']);
 const retail=isRetailStore;
-const daily=q=>shops.has(q.type);
+const daily=q=>retail(q)&&shops.has(q.type);
 const clinic=q=>clinics.has(q.type);
 const school=q=>schools.has(q.type);
 
