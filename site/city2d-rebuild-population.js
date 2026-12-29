@@ -137,6 +137,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  function rendered(n){if(shown!==n){shown=n;notify()}}
  function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
  return {sample,watch,setMode,rendered,snapshot,ambient,suspend,inViewport:anonymousStreetFigureInViewport,
+  visualContact:anonymousStreetVisualContact,groupContact:groupAnonymousStreetContact,paintContact:paintAnonymousStreetContact,
   historical:()=>mode==='historical-v1',close:()=>clear('idle')};
 }
 // Same conservative standing-figure envelope as the existing registered
@@ -145,6 +146,58 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
 export function anonymousStreetFigureInViewport(sx,sy,w,h,scale){
  return [sx,sy,w,h,scale].every(Number.isFinite)&&w>0&&h>0&&scale>0&&
    sx>=-70*scale&&sx<=w+70*scale&&sy>=-10*scale&&sy<=h+80*scale;
+}
+// A previously authorized anonymous model is not the same identity as a
+// nearby player, registered resident or ordinary visual actor. At close
+// range use a tiny anchored marker instead of overlapping their bodies.
+export function anonymousStreetVisualContact(q,viewer,groups,angle=0){
+ if(q?.source!=='anonymous-sealed-model-visual-only'||q.formalPresence!==false||
+    q.interactable!==false||q.solid!==false)return null;
+ const a=Number.isFinite(angle)?angle:0;
+ const contact=(p,r)=>{
+  if(!p||Math.hypot(p.x-q.x,p.y-q.y)>=r||![p.x,p.y].every(Number.isFinite))return null;
+  const u=(p.x-q.x)*Math.cos(a)-(p.y-q.y)*Math.sin(a);
+  return {side:u>0?-1:1};
+ };
+ const own=contact(viewer,26);
+ if(own)return own;
+ for(const group of groups??[])for(const p of group??[]){
+  const near=contact(p,23);if(near)return near;
+ }
+ return null;
+}
+// Multiple already-authorized marker sprites on almost the same pixel
+// share a label, not an identity. Keep every exact model footpoint and
+// count each unique ID once; a different model must not silently vanish.
+export function groupAnonymousStreetContact(q,contact,groups){
+ const found=groups.find(g=>g.side===contact.side&&Math.hypot(g.anchor.x-q.x,g.anchor.y-q.y)<23);
+ if(found){
+  if(!found.members.some(m=>m.id===q.id))found.members.push(q);
+  return {group:found,first:false};
+ }
+ const group={side:contact.side,anchor:q,members:[q]};
+ groups.push(group);return {group,first:true};
+}
+// Context is already translated to the original measured footpoint and
+// made upright by the existing scene painter. Never move model or player.
+export function paintAnonymousStreetContact(ctx,contact,historical=false){
+ const side=contact?.side===-1?-1:1,x=side*30,y=-43,count=contact?.members?.length??1;
+ const label=(historical?'历史快照':'模型投影')+(count>1?'×'+count:'');
+ const points=contact?.anchor&&contact.members?.length?
+   contact.members.map(m=>[m.x-contact.anchor.x,m.y-contact.anchor.y]):[[0,0]];
+ ctx.save();try{
+  ctx.globalAlpha*=.72;
+  ctx.strokeStyle='#195d52';ctx.lineWidth=1.5;
+  const seen=new Set();
+  for(const [u,v] of points){
+   const key=u+'|'+v;if(seen.has(key))continue;seen.add(key);
+   ctx.beginPath();ctx.ellipse(u,v,5,3,0,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(x-side*3,y+4);ctx.stroke();
+  ctx.textAlign=side>0?'left':'right';ctx.font='bold 10px sans-serif';
+  ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle=historical?'#744804':'#195d52';
+  ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
+ }finally{ctx.restore()}
 }
 export function streetPopulationText({mode,status,plans,shown,seal,time,fallback}){
  if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
@@ -156,5 +209,5 @@ export function streetPopulationText({mode,status,plans,shown,seal,time,fallback
  if(status==='street-required'||status==='viewer-changed')return '请在街道上稍作停留。';
  if(!seal)return '暂时无法核实本区记录，已隐藏匿名行人。';
  const s=new Date(time+8*3600000).toISOString().slice(5,16).replace('T',' ');
- return '第 '+seal+' 轮 · 游戏时间 '+s+' · '+(plans?'附近 '+plans+' 条可走路线，画面内 '+shown+' 人。':'附近没有可核实的步行路线。');
+ return '第 '+seal+' 轮 · 游戏时间 '+s+' · '+(plans?'附近 '+plans+' 条可走路线，画面内 '+shown+' 个模型。':'附近没有可核实的步行路线。');
 }
