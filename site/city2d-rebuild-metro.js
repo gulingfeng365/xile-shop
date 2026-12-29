@@ -172,12 +172,20 @@ export function compileMetroLine(source) {
     return freeze(station);
   }));
   const slots=[],directions=new Map(),n=stations.length;
+  const minimum=source.headwayMs??180000;
+  if (!Number.isSafeInteger(minimum)||minimum<60000) throw Error('invalid metro headway');
+  // A short shuttle can traverse the entire circuit before its next slot.
+  // Split that slack between both terminal dwell periods. Riders can board
+  // during the hold, and the train remains physically stopped throughout.
+  const roundTrip=[...sections,...returns].reduce((ms,part)=>ms+part.durationMs+dwellMs,0);
+  const slack=Math.max(0,minimum-roundTrip);
   let cycleMs=0;
   for (const sign of [1,-1]) {
     const runStart=cycleMs;
     for (let i=sign>0?0:n-1;i+sign>=0&&i+sign<n;i+=sign) {
       const j=i+sign,part=(sign>0?sections:returns)[Math.min(i,j)];
-      const due=cycleMs,depart=due+dwellMs,until=depart+part.durationMs;
+      const hold=cycleMs===runStart?(sign>0?Math.floor(slack/2):Math.ceil(slack/2)):0;
+      const due=cycleMs,depart=due+dwellMs+hold,until=depart+part.durationMs;
       const slot={i,j,sign,part,runStart,due,depart,until,open:due+(due===runStart?turnMs:openMs)};
       slots.push(slot);
       directions.set(sign*(i+1),slot);
@@ -185,8 +193,6 @@ export function compileMetroLine(source) {
     }
   }
   if (!Number.isSafeInteger(cycleMs)) throw Error('invalid metro cycle');
-  const minimum=source.headwayMs??180000;
-  if (!Number.isSafeInteger(minimum)||minimum<60000) throw Error('invalid metro headway');
   const count=returnTrack?Math.max(1,Math.floor(cycleMs/minimum)):1;
   const vehicles=freeze(Array.from({length:count},(_,i)=>freeze({
     id:requireId(id+'/train/'+(i+1)),offset:Math.floor(i*cycleMs/count)

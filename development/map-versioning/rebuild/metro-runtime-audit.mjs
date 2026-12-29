@@ -177,7 +177,7 @@ export async function auditMetroRuntime(root) {
     minRideMs:Infinity,maxRideMs:0,livePassengers:null,admissions:null};
   const runs=new Set(),vehicles=new Set(),stations=new Set();
   for (const row of artifact.manifest.districts) {
-    if (!row.summary.streets.extraBlocks) continue;
+    if (!row.summary.streets.extraBlocks&&!row.summary.streets.terminalDoors) continue;
     const shard=artifact.district(row.id),audit=auditMetro(shard);
     stats.metroDoors+=audit.metroDoors;
     stats.walkDoors+=audit.walkDoors;

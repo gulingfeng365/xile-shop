@@ -301,3 +301,20 @@ test('an unresolved footpath, false distance or a map swap cannot create a trans
   current=other;
   await assert.rejects(pending,/stale/);
 });
+
+test('short shuttle holds both turnbacks until the advertised minimum headway',()=>{
+  const short=straight('shuttle',0,0,565),l=compileMetroLine(short);
+  assert.equal(l.vehicles.length,1);
+  assert.equal(l.cycleMs,short.headwayMs);
+  for(const [a,b] of [l.stations,l.stations.toReversed()]){
+    const d=nextMetroDeparture(l,a.id,b.id,0);
+    const next=nextMetroDeparture(l,a.id,b.id,d.closeMs+1);
+    assert.equal(next.departMs-d.departMs,short.headwayMs);
+    assert.ok(d.departMs>d.dueMs+20000);
+    const held=metroTrainAt(l,d.dueMs+20000);
+    assert.equal(held.atStop,a.id);
+    assert.equal(held.canBoard,true);
+    assert.equal(held.speedKmh,0);
+    assert.equal(metroTrainAt(l,d.arriveMs).atStop,b.id);
+  }
+});
