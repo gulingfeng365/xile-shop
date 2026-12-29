@@ -186,7 +186,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const services=owner.mobility;
     const commerce=services?.commerce;
     let meter=prior?.metroMeter??null;
-    const legacy=ground.scene==='street'&&!!services?.legacy?.active;
+    const legacy=ground.scene==='street'&&!!(services?.legacy?.active||services?.legacy?.unclaimedArrival);
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
     check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);
@@ -229,6 +229,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
+        if(owner.canCheckPark&&!away&&!heldMetro){
+          const v=await owner.readArrival(ground);
+          if(v?.verified===true)result.parkArrivalPending=true;
+        }
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
         if(services){

@@ -79,7 +79,7 @@ function completeJourney(p,worldNow,motionNow){
  const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
  if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
- if(hasRailwayRoleBinding(journey))Object.assign(entry,{cid:journey.cid,worldScope:journey.worldScope,confirmedMotion:motionNow});
+ if(hasRailwayRoleBinding(journey))Object.assign(entry,{cid:journey.cid,worldScope:journey.worldScope,confirmedMotion:motionNow,departMotion:journey.departMotion,arriveMotion:journey.arriveMotion,timing:journey.timing});
  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
  delete p.railJourney
 }
@@ -283,6 +283,15 @@ export function metro2Action(s,p,a,spot,check,clock=null){
   check(!journey.motionProtocol||dual,'地铁运行时钟尚未确认');
   check(scheduledNow>=journey.until,'列车尚未到站');
   p.metro2History={id:journey.id,to:journey.to,at:dual?s.now:journey.until};
+  // Preserve the original accepted boarding role and actual times. Older
+  // unbound histories remain unchanged; never backfill a guessed life.
+  if(hasRailwayRoleBinding(journey)&&dual&&typeof a.request==='string'&&
+    typeof journey.boardRequest==='string'&&Number.isSafeInteger(journey.boardedWorldMs)&&Number.isSafeInteger(journey.boardedMotionMs)){
+   Object.assign(p.metro2History,{cid:journey.cid,generation:journey.generation,worldScope:journey.worldScope,
+    from:journey.from,depart:journey.depart,until:journey.until,motionProtocol:journey.motionProtocol,
+    boardRequest:journey.boardRequest,boardedWorldMs:journey.boardedWorldMs,boardedMotionMs:journey.boardedMotionMs,
+    arrivalRequest:a.request,confirmedMotion:clock.motionMs});
+  }
   delete p.metro2Journey;
   return [0,'已到 '+journey.to+'，可从站厅出站。'];
  }

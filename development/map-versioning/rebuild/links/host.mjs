@@ -252,7 +252,7 @@ export async function linkStep(options){
     validBody(body,seq);
     const id=body?.id,writing=!!body&&!questions.has(id);
     const base={ok:true,pin,seq,nowMs,paused:clock.paused,pose:null,actions:[]};
-    const prior=!!(options.legacy?.active||record?.trip?.legacy);
+    const prior=!!(options.legacy?.active||options.legacy?.unclaimedArrival||record?.trip?.legacy);
     held||=prior;
     if(!body&&!held)return {ok:true,state:record,changed:false,reply:base};
     if(writing)check(!clock.paused,'paused');
