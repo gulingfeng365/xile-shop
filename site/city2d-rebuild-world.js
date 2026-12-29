@@ -101,7 +101,7 @@ function streets(ground,i,j,bounds){
       !r.segment.restrictions.some(s=>s==='no-drive'||s===(direction>0?'reverse-only':'forward-only')));
     return [-1,1].every(k=>sides.some(({box})=>contains(box,streetX(i)+k*(1-axis)*144,streetY(j)+k*axis*144)));
   }
-  return {segments,through,
+  return {segments,through,crossings,
     place:(x,y)=>crossings.some(r=>contains(r,x,y))?'zebra':on(x,y)?'road':null,
     onRoad:(x,y)=>road.some(r=>contains(r.box,x,y)&&!r.segment.restrictions.includes('no-drive'))};
 }

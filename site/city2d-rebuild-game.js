@@ -2,7 +2,7 @@ import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
-import {createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
+import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -417,6 +417,7 @@ export async function prepareRebuildGame(binding) {
     return id.startsWith('hall/')||(!originalStation(id)&&!!session.map.view().districtFor(id));
   }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+    crossing:createCrossingGuard(),
     measuredKey,search:async term=>(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor),
     navigate:async(...args)=>{const ok=await guide.begin(...args);gateKey='';return ok},
     turn:amount=>first?.turn(amount),cancel:()=>{floorPath=[]}});

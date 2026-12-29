@@ -7,6 +7,9 @@ import {resolve} from 'node:path';
 import {readArtifact} from './artifact.mjs';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {hallId} from '../../../site/city2d-rebuild-native.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {streetId} from '../../../site/city2d-rebuild-streets.js';
+import {streetRect} from '../../../site/city2d-rebuild-block.js';
 import {metre} from '../../../site/city2d-grid.js';
 
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -210,10 +213,17 @@ try{
       await shot('passage-landing');
       await click(next);
     }else{
-      const edge=district.footways.bridges.find(b=>pair.roads?.some(r=>String(r)===String(b.edge)));
-      status('walking on bridge access '+JSON.stringify(edge?.edge??pair.from));
+      const survey=streetGround(district).walk(lot.point,destinationLot.point);
+      const edge=district.footways.bridges.find(b=>survey.streets.includes(streetId(...b.edge)));
+      assert(edge,'missing measured bridge on this route');
+      const [i,j,axis]=edge.edge,[x,y,w,h]=streetRect(i,j,1-axis,axis);
+      status('walking across '+edge.water+' · '+survey.distanceM.toFixed(2)+'m');
       await wait('[data-route="walking"]');
-      await page.waitForTimeout(3000);
+      await page.waitForFunction(([x,y,axis])=>{
+        const state=document.querySelector('#game').dataset;
+        const dx=Math.abs(Number(state.x)-x),dy=Math.abs(Number(state.y)-y);
+        return state.route==='walking'&&(axis?dy:dx)<56&&(axis?dx:dy)<186;
+      },[x+w/2,y+h/2,axis],{timeout:180000});
       await shot('bridge');
     }
     await wait('[data-route="idle"][data-near="'+hallId(destinationLot.id)+'"]',240000);

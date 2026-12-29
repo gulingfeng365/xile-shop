@@ -7,6 +7,36 @@ const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const walkLabel=m=>m>=1000?(m/1000).toFixed(1)+' 公里':Math.ceil(m)+' 米';
 export const publicTitle=lot=>hallId(lot.id)===lot.id?lot.name:hallName(lot);
+// A surveyed route describes permanent ground. Moving traffic has to
+// yield on the actual zebra, and a pedestrian still checks every stride
+// against vehicles already there. Never join a second route to this wait.
+export function createCrossingGuard(){
+  let route=null,held=null;
+  function follow(points){route=points.slice(1);held=null;return route}
+  function wait(path,x,y,now,tell){
+    if(route!==path||!path?.length)return false;
+    if(!held||held.x!==x||held.y!==y){
+      held={x,y,since:now};
+      tell('等车辆通过后继续步行。');
+    }
+    return now-held.since<30000;
+  }
+  function priority(path,x,y,tile){
+    if(path!==route||!path?.length||!tile?.rebuild)return null;
+    const [u,v]=path[0];
+    for(const [a,b,w,h] of tile.rebuild.crossings){
+      const cx=a+w/2,cy=b+h/2,horizontal=w>h;
+      const along=horizontal?x-cx:y-cy,side=horizontal?y-cy:x-cx;
+      const end=horizontal?u-cx:v-cy,offset=horizontal?v-cy:u-cx;
+      const half=Math.max(w,h)/2,width=Math.min(w,h)/2;
+      if(Math.abs(side)>width||Math.abs(offset)>width||Math.abs(along)>half+2*metre)continue;
+      if(Math.min(along,end)>half||Math.max(along,end)<-half)continue;
+      return {x:cx,y:cy,c:+horizontal,s:+!horizontal,halfLength:half,halfWidth:width,level:'surface'};
+    }
+    return null;
+  }
+  return {follow,wait,priority};
+}
 export function finderDoor(row) {
   return {key:'door:'+hallId(row.id),measured:row.id,name:publicTitle(row),
     near:[...row.point,publicTitle(row)],detail:row.settlementName+' · '+(row.kind==='housing'?'住宅入口':'公共入口')};

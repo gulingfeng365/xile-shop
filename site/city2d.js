@@ -453,7 +453,7 @@ function plan(k,tx,ty){
   if(rebuilt&&k&&!car&&!indoor()&&(rebuilt.world.door(k)||rebuilt.world.gate(k))){
    const route=rebuilt.world.walk([x,y],[tx,ty],{limit:4200});
    if(route){
-    transitGuide?.cancel();nav=k;path=route.points.slice(1);
+    transitGuide?.cancel();nav=k;path=rebuilt.crossing.follow(route.points);
     if(!path.length)nav='';
     refresh();tell((path.length?'沿人行道前往':'已到达')+street[k][2]+' · '+Math.ceil(route.distanceM)+' 米。');
     return;
@@ -2424,6 +2424,8 @@ function update(dt){
       m-=s;
       if(x0===x&&y0===y){
        noteStep();
+       if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&
+          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tell))return;
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
        stop();tell('这里走不通，请换个方向。');return
       }
@@ -2972,6 +2974,10 @@ function draw(t){
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,busPhase,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
+   // The existing crossing reservation admits traffic already inside,
+   // while keeping new perpendicular traffic behind the measured stripe.
+   const stripe=feet&&rebuilt?.crossing.priority(path,x,y,busTile);
+   if(stripe)busPriority.push([stripe]);
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),
     ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
@@ -11033,7 +11039,7 @@ if(rebuilt)rebuilt.bind({
    transitGuide?.cancel();setWaypoint(null);clearInput();stop();
  },
  follow:({id,points,message})=>{
-   path=points.slice(1);nav=path.length&&street[id]?id:'';
+   path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';
    canvas.dataset.destinationClickAt=String(performance.now());
    refresh();tell(message);
  },
