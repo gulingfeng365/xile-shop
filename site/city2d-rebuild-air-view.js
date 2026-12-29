@@ -55,13 +55,13 @@ function drawLobby(c,w,h,site,p,frame){
   box(c,jade,u-1,v-58,2,39);
   box(c,'#466561',cx-46,6,48,clinic?144:168);
   for(let i=14;i<(clinic?150:174);i+=9)box(c,'#bbba9f',cx-44,i,44,6);
-  const route=site.approach.map(q=>toFloor(site,q));
+  const route=[...site.approach,site.cabin].map(q=>toFloor(site,q));
   c.lineJoin='round';
   line(c,'#3f918476',10,...route.flat());
   c.setLineDash([10,6]);line(c,pine,2,...route.flat());c.setLineDash([]);
   box(c,ink,u+29,v-42,100,30,8);
   type(c,'屋顶电梯',u+79,v-27,15,ivory,'center',78);
-   const phase=p.speedMps?Math.sin(frame.nowMs*.012)*3:0;
+  const phase=p.speedMps?Math.sin(frame.nowMs*.012)*3:0;
   pilotFigure(c,frame,x,y,1.06,phase,Math.sign(Math.cos(p.heading)));
   c.restore();
 }

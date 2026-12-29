@@ -4,7 +4,8 @@ import {metre as m} from '../../../../site/city2d-grid.js';
 import {expectRevision} from '../../../../site/city2d-map-contract.js';
 import {storeyMetres} from '../../../../site/city2d-towers.js';
 import {serviceFloor} from '../../../../site/city2d-rebuild-services.js';
-import {blockClear,floorClear} from '../../../../site/city2d-rebuild-physics.js';
+import {toFloor} from '../../../../site/city2d-rebuild-block.js';
+import {blockClear,floorClear,clip} from '../../../../site/city2d-rebuild-physics.js';
 import {expandRoof,hospitalType,airGap,padRadiusM} from '../../../../site/city2d-rebuild-air-geometry.js';
 
 const same=(a,b)=>a?.length===b?.length&&a.every((q,i)=>q===b[i]);
@@ -25,6 +26,10 @@ export function padRecord(lot,districtName,elevation){
   const row=[district,districtName,id,name,Number(spec.type===hospitalType),spec.levels,facing,
     ...rect,elevation,Math.round(storeyMetres(spec)*spec.levels*100)/100,x+w/2,y+h+16];
   const roof=expandRoof(row);
+  const cabin=toFloor(lot,roof.cabin),door=roof.publicHall.at(-1);
+  check(same(cabin,[x+w/2,y+h/2])&&w>=16&&h>=16&&
+    first.fixtures.every(q=>q===lift||!clip(q.rect,door,cabin,8))&&
+    first.walls.every(q=>!clip(q,door,cabin,8)),'missing lift cabin or blocked boarding path');
   check(same(lot.point,roof.point)&&same(lot.threshold,roof.threshold)&&
     same(first.entry,roof.publicHall[0]),'door and roof on different axes');
   for(let i=1;i<roof.publicHall.length;i++){

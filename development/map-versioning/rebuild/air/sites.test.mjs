@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {metre} from '../../../../site/city2d-grid.js';
-import {contains,fromFloor} from '../../../../site/city2d-rebuild-block.js';
+import {serviceFloor} from '../../../../site/city2d-rebuild-services.js';
+import {contains,fromFloor,toFloor} from '../../../../site/city2d-rebuild-block.js';
 import {deckRecords} from '../../../../site/city2d-rebuild-air-catalog.js';
 import {airPin,airSite,helicopterSites,districtSite,nearestSites,roofAt} from '../../../../site/city2d-rebuild-air-sites.js';
 import {expandRoof,hospitalType,airGap,walkStages,walkAt,duration,padRadiusM,rotorcraft} from '../../../../site/city2d-rebuild-air-geometry.js';
@@ -54,7 +55,11 @@ test('1.4 m/s pedestrian and 2 m/s lift follow the surveyed route both ways with
       assert.ok(airGap(p.point,q.point)<1e-8&&Math.abs(p.elevationM-q.elevationM)<1e-8);
       prev=p;
     }
-    const [lobby,lift]=up;
+    const [lobby,lift,roof]=up;
+    assert.deepEqual(lift.points,[site.cabin,site.cabin]);
+    assert.deepEqual(lobby.points.at(-1),site.cabin);
+    assert.deepEqual(roof.points[0],site.cabin);
+    assert.ok(Math.abs(airGap(site.cabin,site.ramp[0])-39/metre)<1e-7);
     assert.equal(walkAt(up,lobby.durationMs+2000).elevationM,site.groundM);
     assert.equal(walkAt(up,lobby.durationMs+lift.durationMs-2000).elevationM,site.topM);
     assert.throws(()=>walkAt(up,-1));assert.throws(()=>walkAt(up,NaN));
@@ -87,6 +92,11 @@ test('reopen the 296 pinned districts, verify placement, all lift floors and unc
   const view=await testMap();
   for(const site of helicopterSites){
     const lot=await view.locate(site.door);
+    const cabin=toFloor(lot,site.cabin);
+    for(let i=1;i<=lot.spec.levels;i++){
+      const [x,y,w,h]=serviceFloor(lot.spec,i).fixtures.find(o=>o.kind==='lift').rect;
+      assert.deepEqual(cabin,[x+w/2,y+h/2]);
+    }
     assert.equal(roofAt(lot,view.pin),site);
     assert.equal(await verifyPad(view,view.pin,site),true,site.id);
     assert.equal(roofAt({...lot,source:'old'}),null);

@@ -111,7 +111,7 @@ test('physical entry, up/down lift motion, no service-room detour, no early hand
   for(let t=0;t<total;t+=500){
     const pose=projectRotor(q.reply.itinerary,ctx.nowMs+t);
     phases.add(pose.phase);
-    if(pose.phase==='lift')assert.ok(airGap(pose.point,site.ramp[0])<1e-8);
+    if(pose.phase==='lift')assert.ok(airGap(pose.point,site.cabin)<1e-8);
   }
   assert.deepEqual([...phases],['door','lobby','lift','roof']);
   adjust(total-1);

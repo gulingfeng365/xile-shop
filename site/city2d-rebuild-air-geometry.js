@@ -32,6 +32,9 @@ export function expandRoof(row){
   const width='NS'.includes(facing)?w:h,depth='NS'.includes(facing)?h:w;
   const topM=Math.round((groundM+deckM)*100)/100;
   const pos=(u,v)=>fromFloor(lot,[u,v]);
+  // The floor interaction point is 16u in front of the 40×46u lift.
+  // Board its cabin before moving vertically, then walk out at roof level.
+  const cabin=pos(ux,uy-16-46/2);
   const lift=[ux,uy],entry=[width/2,depth-m];
   const publicHall=[entry,[ux,entry[1]],lift];
   const padX=medical?11*m:9.25*m,padY=depth/2;
@@ -40,7 +43,7 @@ export function expandRoof(row){
   const approach=[point,threshold,...publicHall.map(p=>pos(...p))];
   const holding=pos(ux,padY),doorPoint=pos(padX+rotorcraft.doorM*m,padY);
   const ramp=[approach.at(-1),holding],boarding=[holding,doorPoint];
-  const routeM=routeMetres(approach)+deckM+routeMetres(ramp)+routeMetres(boarding);
+  const routeM=routeMetres([...approach,cabin])+deckM+routeMetres([cabin,...ramp])+routeMetres(boarding);
   const guard=padRadiusM*m;
   check(contains(rect,...center,guard)&&(!reserve||contains(rect,...reserve,guard)&&
     airGap(center,reserve)>2*padRadiusM),'insufficient roof');
@@ -50,7 +53,7 @@ export function expandRoof(row){
     id:roofId(requireId(district)),district,districtName:requireId(districtName),door:requireId(door),
     doorName:requireId(name),name:districtName+(medical?'医院通航点':'文化馆通航点'),
     kind:'roof',type:medical?hospitalType:'culture',levels,facing,rect,point,threshold,groundM,deckM,topM,
-    heading:heading(center,pos(padX,padY-m)),center,reserve,publicHall,approach,ramp,holding,boarding,
+    heading:heading(center,pos(padX,padY-m)),center,reserve,publicHall,cabin,approach,ramp,holding,boarding,
     doorPoint,routeM
   });
 }
@@ -80,9 +83,9 @@ export function walkStages(site,reverse=false){
     const durationMs=kind==='lift'?4000+Math.ceil(distanceM/2*1000):Math.ceil(distanceM/1.4*1000);
     stages.push({kind,points,fromM,toM,durationMs,distanceM});
   }
-  add('lobby',site.approach,a);
-  add('lift',[site.approach.at(-1),site.ramp[0]],a,b);
-  add('roof',site.ramp,b);
+  add('lobby',[...site.approach,site.cabin],a);
+  add('lift',[site.cabin,site.cabin],a,b);
+  add('roof',[site.cabin,...site.ramp],b);
   if(!reverse)return stages;
   return stages.reverse().map(s=>({...s,fromM:s.toM,toM:s.fromM,points:s.points.slice().reverse()}));
 }
