@@ -6,7 +6,9 @@ import {linksFixture} from './fixture.mjs';
 import {linkGround} from './net.mjs';
 import {linkStep} from './host.mjs';
 import {surveyRegionalGroup,releasedRegionalGroups} from './bus-survey.mjs';
-import {silverGroup} from './bus.mjs';
+import {silverGroup,busObstruction} from './bus.mjs';
+import {auditBusTable} from './bus-audit.mjs';
+import {silverRightBus} from '../../../../site/city2d-physical-bus.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busDirectory,busRoot,busManifest} from './bus-reader.mjs';
 import {sealBusRows,busReview} from './bus-seal.mjs';
@@ -15,9 +17,9 @@ const fixture=await linksFixture(),{pin,original,view}=fixture,groundAt=linkGrou
 const spec=releasedRegionalGroups().find(s=>s.key==='city-physical-bus:0:9403:11569:9399:11565');
 const {group}=await surveyRegionalGroup(spec,{original,groundAt});
 const silver=await silverGroup(original,groundAt);
-const source='links-offline-test';
 const bytes=v=>Buffer.from(JSON.stringify(v));
 const sha=b=>createHash('sha256').update(b).digest('hex');
+const source=sha(bytes({pin,keys:[null,(spec.runs??[spec]).map(r=>r.key)]}));
 const files=new Map();
 const readSync=key=>files.get(key);
 const rows=[silver,group].map((g,i)=>{
@@ -150,4 +152,26 @@ test('actor recovers an interlined six-stop ride and hands off only at its check
   assert.deepEqual(ack.land,leg.destination.street);
   assert.equal(record.trip,null);
   assert.equal(charged,1);
+});
+
+
+test('independent audit replays every signed ride through the host, including the Silver trial',async()=>{
+  const params={fixture,specs:[silverRightBus,spec]};
+  const report=await auditBusTable(read,anchor,params);
+  assert.deepEqual(report.errors,[]);
+  assert.equal(report.counts.stops,9);assert.equal(report.counts.journeys,44);
+  assert.equal(report.counts.replayed,44);assert.equal(report.counts.trials,2);
+  assert.equal(report.counts.through,30);
+  assert.equal(report.counts.rescheduled,0);
+  await assert.rejects(()=>auditBusTable(read,{...anchor,digest:'f'.repeat(64)},params));
+});
+
+test('turning overhang must clear a retained airport lift even when the axle misses the shaft',()=>{
+  const rows=group.calls[0].rows;
+  const [t,x,y,heading]=rows[0],q=[t+1,x+Math.cos(heading),y+Math.sin(heading),heading,1];
+  const rect=[x-Math.sin(heading)*24-2,y+Math.cos(heading)*24-2,4,4];
+  const open={lookup:()=>({blocks:[]}),clear:()=>true};
+  const closed={...open,lookup:()=>({blocks:[],tile:{airfieldShaft:{rect}}})};
+  assert.equal(busObstruction([rows[0],q],[open]),null);
+  assert.equal(busObstruction([rows[0],q],[closed]).type,'new-structure');
 });

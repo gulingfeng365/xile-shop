@@ -52,7 +52,11 @@ export function busObstruction(rows,grounds){
     if(!tiles.has(k)){
       const objects=new Set(),solids=[],inside=[];
       for(const ground of grounds){
-        const {blocks,bridgeSolids}=ground.lookup(i,j);
+        const {blocks,bridgeSolids,tile}=ground.lookup(i,j);
+        // Airfield shuttles only occupy a solid shaft on otherwise retained
+        // street tiles. Checking the axle alone misses a turning overhang.
+        const shaft=tile?.airfieldShaft;
+        if(shaft&&!objects.has(shaft)){objects.add(shaft);solids.push(rectangle(shaft.rect))}
         for(const b of blocks){
           // Only perimeter lanes remain after a superblock replaces its
           // internal streets. Even an empty lawn cannot serve as a lane.
