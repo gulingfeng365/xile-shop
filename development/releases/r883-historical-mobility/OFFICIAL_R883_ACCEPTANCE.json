@@ -1,0 +1,146 @@
+{
+  "sourcePrs": [
+    1573,
+    1575,
+    1578
+  ],
+  "archiveBlobPins": [
+    {
+      "pr": 1573,
+      "head": "e0d8a61cbe95bb950b347ba12aa5a538f8f921cc",
+      "file": "world63-national-life-mobility-local-day2-proof.json",
+      "gitBlob": "d5bc1abd0b03f1f1d1b4df0e0ee7b5c26eb5bda1"
+    },
+    {
+      "pr": 1573,
+      "head": "e0d8a61cbe95bb950b347ba12aa5a538f8f921cc",
+      "file": "world63-national-life-mobility-local-day2.md",
+      "gitBlob": "25935f60fa851b67fbd46ae99743570be4a8784a"
+    },
+    {
+      "pr": 1573,
+      "head": "e0d8a61cbe95bb950b347ba12aa5a538f8f921cc",
+      "file": "world63-national-life-mobility-local-day2.mjs",
+      "gitBlob": "ae8c3b90d780aa43453b780b5718779abcb0f38e"
+    },
+    {
+      "pr": 1573,
+      "head": "e0d8a61cbe95bb950b347ba12aa5a538f8f921cc",
+      "file": "world63-national-life-mobility-replay-original-day2.mjs",
+      "gitBlob": "47ec4bd636547ed875962118983aefd0d5ff8ddf"
+    },
+    {
+      "pr": 1575,
+      "head": "e155dbce569d3ae559d7b068af983b37c9094408",
+      "file": "world63-national-life-mobility-history-r880-compose.mjs",
+      "gitBlob": "b8747dfcef2bb5d269ad35cfd6ad341a94a5cd05"
+    },
+    {
+      "pr": 1575,
+      "head": "e155dbce569d3ae559d7b068af983b37c9094408",
+      "file": "world63-national-life-mobility-history-r880-release-manifest.json",
+      "gitBlob": "f7f7f5a3f3ff8900704cc4d877b6fdceb32aae6c"
+    },
+    {
+      "pr": 1575,
+      "head": "e155dbce569d3ae559d7b068af983b37c9094408",
+      "file": "world63-national-life-mobility-history-r880.md",
+      "gitBlob": "eedf108776d72d72706920d7e617ea446bd321d0"
+    },
+    {
+      "pr": 1575,
+      "head": "e155dbce569d3ae559d7b068af983b37c9094408",
+      "file": "world63-national-life-mobility-history-r880.workerd.mjs",
+      "gitBlob": "ebbe17c1e213619843ef7320db2cafbbe2711d07"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-history-mobility-owner-read.mjs",
+      "gitBlob": "ec64508575510638cc3cd84b3f509b1833695c9c"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-national-life-mobility-history-r882-lazy-compose.mjs",
+      "gitBlob": "10589392806a174b6d2faf2dc688ad0588fac5c3"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-national-life-mobility-history-r882-lazy-release-manifest.json",
+      "gitBlob": "27d5e6b94491a7e34f92e570f258e1919ae47c76"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-national-life-mobility-history-r882-lazy.boot-profile.mjs",
+      "gitBlob": "30d098273a5ab1e9600d5571c424a235ec4983af"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-national-life-mobility-history-r882-lazy.md",
+      "gitBlob": "f2b2e031ac5bff2ce033127b887eca49220adfc7"
+    },
+    {
+      "pr": 1578,
+      "head": "4644c7e8e3ceee6de4662a18f74bd55268296bbf",
+      "file": "world63-national-life-mobility-history-r882-lazy.workerd.mjs",
+      "gitBlob": "1fcda6c1e6d978524d723aca5adc5a6d98c61423"
+    }
+  ],
+  "firstRejected": {
+    "http": 400,
+    "code": 10021,
+    "error": "Script startup exceeded CPU time limit",
+    "mainUnchanged": true,
+    "ownerRestoredVersion": "a52f40ec-e26b-4a11-b174-2d3e0313eec5",
+    "cronUnchanged": true
+  },
+  "officialAccepted": {
+    "mainVersion": "46653426-6fd2-4f36-aabb-e783c2684678",
+    "mainDeployment": "f13a9e4c-8e6d-45b3-9246-bf1011c1dac3",
+    "ownerVersion": "c6fb7ce2-bfcb-48ba-b9f1-841ce55b7b8e",
+    "ownerDeployment": "421bbab7-0a02-42b5-ae26-d7486b86f41b",
+    "mainModules": 59,
+    "ownerModules": 3,
+    "mainBindings": 84,
+    "ownerBindings": 16,
+    "assets": 271,
+    "cronUnchanged": true,
+    "allModuleHashesVerifiedByRoot": true,
+    "providerStartupPassed": true,
+    "officialOwnerPage": {
+      "scenarioStock": [
+        7475851,
+        7475851
+      ],
+      "scenarioOperable": [
+        6182126,
+        6779215
+      ],
+      "scenarioCarCommuteLegs": [
+        607396,
+        584156
+      ],
+      "latestSealedDay": 3,
+      "visibleHistoricalDays": [
+        1,
+        2
+      ],
+      "actualRegisteredVehicles": null,
+      "verifiedDistricts": 296,
+      "stableRosterPersons": 25000000,
+      "allProofHashesVerified": true,
+      "manufacturingAlsoRetained": true,
+      "manufacturingRecheckedValues": [
+        1502,
+        71960
+      ]
+    }
+  },
+  "archiveOnly": true,
+  "formalWrites": 0,
+  "modelOnly": true
+}
