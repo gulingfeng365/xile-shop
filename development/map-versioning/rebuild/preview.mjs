@@ -30,14 +30,17 @@ export async function previewMap(env,db) {
   const view=map.view();
   if(view.manifest.status!=='candidate')throw Error('candidate expected');
   for(const ref of view.manifest.districts)paths.add('districts/'+ref.id+'.json');
-  // The default family lives at the distant end of the longest new line.
-  const lines=[];
-  for(const {id,lines:refs} of view.manifest.districts)if(refs?.length){
-    const area=await view.district(id);
-    lines.push(...area.metro.lines);
+  // The default family lives on extension land. Ordinary sessions resolve
+  // only their starting district, even with thousands of regional routes.
+  let door=env.CITY_REBUILD_START;
+  if(!door){
+    const lines=[];
+    for(const {id,lines:refs} of view.manifest.districts)if(refs?.some(k=>k.startsWith('xlm-'))){
+      const area=await view.district(id);
+      lines.push(...area.metro.lines.filter(l=>l.id.startsWith('xlm-')));
+    }
+    door=lines.reduce((a,b)=>a.lengthM>b.lengthM?a:b).stations.at(-1).plotId;
   }
-  const longest=lines.reduce((a,b)=>a.lengthM>b.lengthM?a:b);
-  const door=env.CITY_REBUILD_START||longest.stations.at(-1).plotId;
   const lot=await view.locate(door);
   if(!lot)throw Error('invalid candidate spawn');
   const units=lot.spec.kind==='housing'?[housingSlots(lot.spec,1)[0]?.room??'home']:[];
@@ -54,7 +57,7 @@ export async function previewMap(env,db) {
     return row?sha('candidate/'+row.user_id):null;
   }
   const directory=createDoorSearch(artifact);
-  const scene=sceneHost({view,initial:lot,clock,units,scope,lines,directory});
+  const scene=sceneHost({view,initial:lot,clock,units,scope,directory});
   return Object.freeze({
     // A trusted operator can stage a complete child or its exact parent.
     // Never expose a path, pin switch or administrative verb over HTTP.

@@ -11,7 +11,11 @@ import {createMetroHost} from './metro-host.mjs';
 
 export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
   let {pin}=view,staging=false;
-  const metro=createMetroHost({pin,clock,lines});
+  const metro=createMetroHost({pin,clock,lines,resolveLine:lines?undefined:(lineId,point)=>{
+    const id=view.lineDistrict(lineId);
+    if(!id||view.districtAt(...point)!==id)return null;
+    return view.cached(id)?.metro?.lines.find(l=>l.id===lineId);
+  }});
   const native=expand(region(simulate(0)),0,()=>{});
   const original=nativeProjection(view).streets(native);
   const positions=createPoseHost({pin,view,clock,initial,original,
@@ -71,6 +75,10 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     if(action!=='metro')return {ok:false,reason:'invalid-action'};
     if(!body)return metro.read(key);
     let ground=positions.read(key);
+    if(body.id==='enter'&&!lines&&ground?.scene==='street'){
+      const area=view.lineDistrict(body.lineId);
+      if(area&&view.districtAt(...ground.point)===area)await view.district(area,pin);
+    }
     if(body.id==='ack'){
       const reply=metro.read(key),landing=reply.pose;
       if(!reply.ok||landing?.stage!=='outside'||reply.seq!==body.seq||Object.keys(body).length!==2)
