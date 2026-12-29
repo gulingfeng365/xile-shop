@@ -7,7 +7,7 @@ import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {readArtifact} from './artifact.mjs';
 import {blockKey,metre,pixelsPerKm,national,streetRow} from '../../../site/city2d-grid.js';
-import {streetY} from '../../../site/city2d-rebuild-block.js';
+import {streetX,streetY,walkLine} from '../../../site/city2d-rebuild-block.js';
 import {createStreetNetwork,shortestPath} from '../../../site/city2d-rebuild-streets.js';
 import {terrainClear} from '../../../site/city2d-rebuild-physics.js';
 import {nativeProjection} from '../../../site/city2d-rebuild-native.js';
@@ -27,7 +27,7 @@ const citySites=new Set(['airport','terminal','bus-terminal']);
 
 // A small index of occupied grid cells lets each collision query see adjacent
 // walls and shafts, including both sides of a street and merged superblocks.
-function districtIndex(shard) {
+export function districtIndex(shard,water=null) {
   const cells=new Map(),junctions=new Set(),places=[];
   for(const p of shard.places){
     const place={id:p.id,kind:p.kind,blocks:[],doors:[],lifts:[]};
@@ -68,7 +68,14 @@ function districtIndex(shard) {
   // Both endpoints are remade tiles. streetGround.roadEnd grants these same
   // short links with a retained world attached. Exclude all undrawn terrain.
   function external(i,j,axis){
-    return junctions.has(blockKey(i,j))&&junctions.has(blockKey(i+1-axis,j+axis));
+    if(!junctions.has(blockKey(i,j))||!junctions.has(blockKey(i+1-axis,j+axis)))return false;
+    // Adjacent rebuilt junctions can straddle an unoccupied river channel.
+    // A pair of changed tiles alone is not evidence of a bridge deck.
+    if(water)for(const offset of [-walkLine,0,walkLine]){
+      const at=(x,y)=>[streetX(x)+axis*offset,streetY(y)+(1-axis)*offset];
+      if(water(at(i,j),at(i+1-axis,j+axis)))return false;
+    }
+    return true;
   }
   return {places,view:{at,around,metro:shard.metro},external,junctions};
 }
@@ -229,7 +236,7 @@ function pairCandidates(blocks){
 function cross(a,b,c){
   return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 }
-function hydrography() {
+export function hydrography() {
   const land=source('hydrology.json');
   const pt=p=>[p[0]*pixelsPerKm,p[1]*pixelsPerKm],rivers=[];
   for(const r of land.rivers)for(let n=1;n<r.path.length;n++){
@@ -329,7 +336,7 @@ function summarize(rows){
 }
 
 export function districtSurvey(shard,centres,{only=()=>true,retained=null,water=()=>null,detail}={}) {
-  const {view,places,external,junctions}=districtIndex(shard);
+  const {view,places,external,junctions}=districtIndex(shard,water);
   const network=createStreetNetwork({...view,external,cacheSize:4*junctions.size+64});
   const graph=pathways(network),results=[];
   const ground=retained&&streetGround(view,retained);
@@ -400,7 +407,7 @@ function destinationBounds(doors,cap) {
 
 function verifiedAccess(ground,door) {
   const options=ground.anchors(door.point),ends=new Map();
-  const q=door.sidewalk;
+  const q=door.sidewalk??door.point;
   if(!options.length)throw Error('no real door access for '+door.id);
   function attach(node){
     const p=node.p;
@@ -430,6 +437,8 @@ function bridgeDeck(ground,a,b){
 // A disconnected or unverified component remains an independent category.
 export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radiusM}={}) {
   if(!Number.isFinite(radius)||radius<=0||!goals.length)throw Error('invalid walk survey');
+  for(const goal of goals)if(!Number.isFinite(goal.accessM??0)||(goal.accessM??0)<0)
+    throw Error('invalid station access distance');
   const cap=radius*metre,eligible=new Set(),active=[],targets=new Map();
   const status=origins.map(door=>{
     const [x,y]=door.point;
@@ -437,7 +446,7 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
     for(const goal of goals){
       const dx=goal.point[0]-x,dy=goal.point[1]-y,dd=dx*dx+dy*dy;
       if(dd<nearest){nearest=dd;straight=goal}
-      if(dd<=cap*cap)eligible.add(goal);
+      if(dd<=cap*cap&&Math.sqrt(dd)+(goal.accessM??0)*metre<=cap)eligible.add(goal);
     }
     const entry={door,straight,radial:Math.sqrt(nearest),best:Infinity,goal:null};
     if(nearest<=cap*cap)active.push(entry);
@@ -468,11 +477,12 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
     }
     for(const goal of eligible){
       const {options,ends}=verifiedAccess(ground,goal);
-      for(const {node,dist} of ends.values())relax(node,dist,goal);
+      const transfer=(goal.accessM??0)*metre;
+      for(const {node,dist} of ends.values())relax(node,dist+transfer,goal);
       for(const {id,sign} of options)if(id)for(const e of direct.get(id+'/'+sign)??[]){
-        const a=e.door.sidewalk,b=goal.sidewalk;
+        const a=e.door.sidewalk??e.door.point,b=goal.sidewalk??goal.point;
         if((a[0]===b[0]||a[1]===b[1])&&ground.clear(a,b,8))
-          improve(e,goal,length(e.door.point,a)+length(a,b)+length(b,goal.point));
+          improve(e,goal,length(e.door.point,a)+length(a,b)+length(b,goal.point)+transfer);
       }
     }
     for(let it=todo.next();it;it=todo.next()){
@@ -505,7 +515,7 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
   return {recovered,over,unresolved};
 }
 
-function retainedWorld(a) {
+export function retainedWorld(a) {
   const old=new Set(a.directory().flatMap(d=>d.doors));
   return nativeProjection({isLegacy:id=>old.has(id)}).streets(expand(region(simulate(0)),0,()=>{}));
 }
@@ -514,7 +524,7 @@ function retainedWorld(a) {
 // revisits an entire ring of old tiles. Hold a bounded batch of immutable,
 // already projected tiles at the same census instant to avoid regenerating
 // a tile for each sidewalk, with no change to road or collision decisions.
-function surveyTiles(retained) {
+export function surveyTiles(retained) {
   let current=new Map(),previous=new Map();
   return {at(x,y){
     const key=blockKey(Math.floor(x/840),streetRow(y));
@@ -639,7 +649,7 @@ function inspectFrontier(graph,ground,junctions,p,joins,water,reach) {
 }
 
 export function districtFrontiers(shard,rows,{retained,water=()=>null,reachM=400}={}){
-  const {view,places,junctions,external}=districtIndex(shard);
+  const {view,places,junctions,external}=districtIndex(shard,water);
   const ground=streetGround(view,retained&&surveyTiles(retained));
   const graph=pathways(createStreetNetwork({...view,external,cacheSize:4*junctions.size+64}));
   return rows.map(row=>{

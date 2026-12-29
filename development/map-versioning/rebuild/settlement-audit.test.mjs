@@ -110,3 +110,20 @@ test('a projected old street joins two components, a wet cut without a bridge ca
   const [flooded]=districtSurvey(shard,centres,{retained:townRoad,water});
   assert.equal(flooded.components,2);
 });
+
+test('station approach and lift distances count against the same walking budget',()=>{
+  const {lots,view}=sample([0,3,2]);
+  const ground=streetGround(view);
+  const goal={id:'platform',point:lots[1].sidewalk,accessM:22};
+  const result=verifyWalkLimit(ground,[lots[0]],[goal]);
+  assert.equal(result.recovered[0][5],ground.walk(lots[0].point,goal.point).distanceM+22);
+  assert.equal(verifyWalkLimit(ground,[lots[0]],[{...goal,accessM:800}]).unresolved.length,1);
+  assert.throws(()=>verifyWalkLimit(ground,[lots[0]],[{...goal,accessM:-1}]),/invalid station/);
+});
+
+test('two adjacent rebuilt tiles on opposing banks do not authorize an implicit crossing',()=>{
+  const {shard,centres}=sample([0,null,1]);
+  const water=(a,b)=>Math.min(a[0],b[0])<streetX(41)+420&&Math.max(a[0],b[0])>streetX(41)+420?'测试河':null;
+  assert.equal(districtSurvey(shard,centres)[0].components,1);
+  assert.equal(districtSurvey(shard,centres,{water})[0].components,2);
+});
