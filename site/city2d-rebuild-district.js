@@ -58,7 +58,7 @@ export function checkDistrictHeader(shard) {
 // Only headers and compact block references are indexed. A camera walking
 // across a capital does not instantiate every apartment, room or parked car.
 const cell=(i,j)=>Math.floor(i/8)+Math.floor(j/8)*Math.ceil(across/8);
-export function openDistrict(shard,{cacheLimit=128}={}) {
+export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
   checkDistrictHeader(shard);
   if(!integer(cacheLimit)||cacheLimit<1)throw Error('invalid block cache size');
   const buckets=new Map(),legacy=new Map(),places=new Map(),cache=new Map();
@@ -92,7 +92,7 @@ export function openDistrict(shard,{cacheLimit=128}={}) {
   function open({place,r}){
     let block=cache.get(r);
     if(block)cache.delete(r);
-    else block=readBlock(shard,place,r);
+    else block=seal(readBlock(shard,place,r));
     cache.set(r,block);
     if(cache.size>cacheLimit)cache.delete(cache.keys().next().value);
     return block;

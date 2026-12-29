@@ -7,7 +7,9 @@ import {readArtifact} from './artifact.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor,housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
-import {createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {region,simulate} from '../../../site/city2d-region.js';
+import {expand} from '../../../site/city2d-roam.js';
 import {createRebuildActivity} from '../../../site/city2d-rebuild-activity.js';
 import {unitId} from '../../../site/city2d-map-contract.js';
 
@@ -48,12 +50,13 @@ const street=point=>({scene:'street',point});
 
 export async function auditActivity(root,{onGap}={}) {
   const artifact=readArtifact(root),{pin}=artifact;
+  const retained=expand(region(simulate(0)),0,()=>{});
   const totals={districts:0,routed:0,unreachable:0,segments:0,approaches:0,arrivals:0,entries:0,exits:0,units:0,rejected:0};
   const q={uid:'local-test',cid:'test-person',generation:1,epochId:'fixture',epochAt:1,worldMs:2,worldVersion:1};
   for(const {id} of artifact.manifest.districts) {
     const shard=artifact.district(id),district=openDistrict(shard),cases=examples(shard);
     const addresses=Object.fromEntries([...cases].map(([kind,v])=>[kind,v.ref]));
-    const network=createStreetNetwork(district);
+    const network=streetGround(district,retained);
     let target,actual;
     const activity=createRebuildActivity({
       pin:()=>pin,authorize:()=>true,

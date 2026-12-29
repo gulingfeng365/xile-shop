@@ -318,8 +318,10 @@ export function pedestrianRoadPlace(tile,x,y){
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
   if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
+  // boulevard() paints a 5.5-unit stripe every ten units across BOTH
+  // carriageways. Use the last painted edge, including the gaps in between.
   if(!road.bridge&&[-1,1].some(d=>Math.abs(u-(420+d*boulevardZebraOffset(tile)))<=10&&
-       v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
+       v>=rail.mid-half+3&&v<=rail.mid-half+3+10*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
  if(tile.fourLane){
