@@ -1,0 +1,48 @@
+{
+  "active": {
+    "version_id": "be1c4d6e-62ae-4ea6-b6a2-bca30893ee16",
+    "percentage": 100
+  },
+  "latest": "be1c4d6e-62ae-4ea6-b6a2-bca30893ee16",
+  "parts": 62,
+  "assets": 271,
+  "main": "e73e599f2d311d1d992c9589bfd64c4e73ab8f9eb6af31d409ba76f42a96417b",
+  "newMain": "05e1d3ad49698e49eed826878f3b1a85f6ae22e0b88a2aafff4e1780ef24a46b",
+  "beforeOwner": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c",
+  "beforeMotion": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b",
+  "proof": [
+    [
+      "/city2d-formal-encounter.js",
+      "a171a67be46f0c1b510682f29d2b32d199b30eda9ee4b10b4f0707d772cc7190",
+      "ad8aed18e04230733679991421a77df0b23562742c64d644728291976a23f3a9",
+      "6ad6e1ab15bfffd2771939492860c1d96d802ec040a95794eb1cf5db85bcfdbc",
+      "d09f856555339b7e0323c864d82597bc973b50451a64d07411b20e91a30f68d0"
+    ],
+    [
+      "/city2d.js",
+      "f772f34a183dc1cf5be97bd1dbe3e64ec7296171a3dcce31eaf1ecf089e40f23",
+      "36fd896fa07208861eaa194d95b5bac83c7c0fbd3eea59e2066d6061ccf1ce10",
+      "407d36ffd00c3ff36f71d3c1ce87c5c0c48f4f565113c0f118eead152d643c93",
+      "fb70f33c0e82f08e650ec7005ccf68a63392abcefe7593df67316d4114fa092d"
+    ],
+    [
+      "/open-world.html",
+      "6d08593e3222551b996a68fefa73a6bde99125a5501cfc2f649c26e8eb990d79",
+      "de6c282abc8f56751acf14bed9b02c85e50986810a0b1d3eef2641be24b8eef8",
+      "d78347efcdf4f7ce7d0012da05c7fc0d81e62e567f96c8352b244a54a80c514a",
+      "dace843f17e05bcc0e794642c438c8671865ea478f00a5195a2d0aa71ea19961"
+    ]
+  ],
+  "tests": {
+    "sameScope403Close": true,
+    "readback403PreservePost409": true,
+    "scopeLossPending": true,
+    "unrelatedScopeHide": true,
+    "scope503DisabledControls": true,
+    "manualGetOnly": true,
+    "priorGreetNotSuccess": true,
+    "actualBrowser": false,
+    "productionWrites": 0
+  },
+  "suffix": "-xlrt-npc-static-diagnostic-r891-v1"
+}
