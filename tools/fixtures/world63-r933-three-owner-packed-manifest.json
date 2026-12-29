@@ -1,0 +1,29 @@
+{
+  "before": "65c200d62691da21dd262afd8545f538353893b1a5f42cf391fa78fb6e78b2b4",
+  "after": "d7bf0931923a161c2cc74a6c57ba4d2ae975c65292e414735ca3487d209813d5",
+  "gzip": "a437000d55ae87072c570e1f1d0b3dfe57428e66eb313f9e296707fa36b812ec",
+  "oldBytes": 2138801,
+  "newBytes": 2146144,
+  "deltaBytes": 125455,
+  "ops": 20527,
+  "expanded": 253727,
+  "water": {
+    "sha256": "35e09143b6730a1953a725c5094cda692400f1558799290bbb2445ee4d48eee2",
+    "bytes": 437274,
+    "gzipSha256": "f8b9b70c6bee082b85c9216ee788de1e67df39620ff96fdaf9f94855d7eb7688",
+    "gzipBytes": 141382
+  },
+  "worker": {
+    "old": "aeeb05d9fbe212edc20d4f9c77113386408de4a71f95a21f77cf6fb60e727981",
+    "new": "08f15cd19b04b8a937be6afb5d27a7f8af144d26e0f974fe23c93f40c0f90837",
+    "anchors": 11,
+    "inverse": true
+  },
+  "sourceBase": "f599d01ebcc0c0f7ba7a05938077f2420f25752c",
+  "originalModules": 70,
+  "candidateModules": 71,
+  "unchangedWithoutEntry": 68,
+  "oldParkingShared": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0",
+  "oldNativeParking": "c85ec3b425b0186bc4fef6b1c5f23ccc12faf806ac52c5111e9798f8a7470b56",
+  "observedOriginalEntry": "9feca610907b2a8e95c44ee8a595eda5f3c55168c7852901ee1bb1202a89a155"
+}
