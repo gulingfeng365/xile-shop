@@ -9442,7 +9442,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
    if(!canPlanAtFeet()){tripSummary.textContent='请先到街上，再从当前位置开始步行。';return}
-   closeTripApproval();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
+   if(autoTrip&&!cancelAutoTrip())return;
+   closeTripApproval();transitGuide?.cancel();guideWalkingDestination(name,px,py)
   };
   if(noRoute){
    tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested)+' 当前没有可确认的最后一站。';
@@ -9490,8 +9491,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const {plan}=fresh;
   if(plan.kind==='unavailable'||plan.kind==='pending'){preview=fresh;describe(plan,true);return}
   if(!sameAutoPlan(plan,preview.plan)){preview=fresh;describe(plan,true);return}
+  if(autoTrip&&!cancelAutoTrip())return;
   closeTripApproval();
-  if(autoTrip)cancelAutoTrip();
+  transitGuide?.cancel();
   const partial=plan.kind==='bus-partial';
   if(plan.kind==='coast-ferry'){
    const scope=coastScope();if(!scope)return;
@@ -9941,9 +9943,14 @@ function selectFormalDestination(name,point){
  if(cab||cycleRide||passage||silverRide||bridgeRide||coastRide||roadTrip||car&&!directionOnly){
   $('tripIntro').textContent=car&&!directionOnly?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车或执行城际行程；请结束当前行程后再选择目的地。';return
  }
- $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
+ $('travel').close();
  const [u,v]=point;
  canvas.dataset.destinationClickAt=String(performance.now());
+ // A public-route quotation is not confirmation to abandon ordinary walking.
+ // Existing automatic transport keeps its original cancellation guard.
+ if(mode==='autoPublicTrip'&&!autoTrip){offerAutomaticTrip(name,u,v);return}
+ if(autoTrip&&!cancelAutoTrip())return;
+ transitGuide?.cancel();
  if(mode==='autoPublicTrip'){offerAutomaticTrip(name,u,v);return}
  if(mode==='walkTrip'){guideWalkingDestination(name,u,v);return}
  // A direction marker is never an automatic road journey or walking guide.
