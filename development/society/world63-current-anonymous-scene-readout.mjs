@@ -82,21 +82,56 @@ export function createVerifiedNearbyPositionAggregate({motionRuntime,readMotionC
   }catch{return null}
  }
 }
+// Begin only after the original authenticated viewport, real district and
+// formal epoch are validated. The promise is anonymous; never bind a player
+// identity or movement receipt to it. Final scope remains authoritative.
+export function prepareCurrentActivitySceneModel(reader,scope,authority){
+ if(authority!==currentActivitySceneReadAuthority||!validScope(scope)||typeof reader?.read!=='function')return null;
+ const initial={epochId:scope.epochId,epochAt:scope.epochAt,district:scope.district,worldMs:scope.worldMs};
+ let value=null,settled=false;
+ const done=Promise.resolve().then(()=>reader.read(scope,authority)).then(v=>{value=v;settled=true;return v},()=>{settled=true;return null});
+ function use(v,final,a){
+  if(a!==currentActivitySceneReadAuthority||!validScope(final)||!eq(final,initial,['epochId','epochAt','district'])||final.worldMs<initial.worldMs||!v)return null;
+  if(v.available===true){
+   if(v.source!=='anonymous-current-activity-scene-summary-v1'||v.modelOnly!==true||v.formalPresence!==false||v.actualMotionAuthority!==false||v.district!==final.district||!N(v.asOfWorldMs,CURRENT_PHASE_OPENING.worldMs)||v.asOfWorldMs>final.worldMs)return null;
+   return {...v,lagWorldMs:final.worldMs-v.asOfWorldMs}
+  }
+  return v.source==='anonymous-current-activity-scene-summary-v1'&&v.modelOnly===true&&v.formalPresence===false&&v.actualMotionAuthority===false?v:null;
+ }
+ return Object.freeze({async read(final,a){return use(await done,final,a)},peek(final,a){return settled?use(value,final,a):null},isSettled(){return settled}});
+}
+function allowedFinalScene(scene,authority){
+ return authority===currentActivitySceneReadAuthority&&scene&&scene.ok===true&&scene.available===true&&scene.source==='formal-npc-visual-viewport-v1'&&scene.sceneLayer!=='committed'&&scene.formalPresence===false&&scene.writes===0&&S(scene.viewerScope)&&S(scene.viewerCid)&&N(scene.viewerGeneration,1)&&Array.isArray(scene.modelPlans)&&scene.modelPlans.length<=24&&scene.modelPlans.every(p=>p?.source==='admitted-npc-model-scene-v1'&&p.formalPresence===false&&S(p.registeredCid)&&N(p.registeredGeneration,1)&&N(p.ordinal,1))&&scene.viewport&&validScope({...scene.scope,district:scene.viewport.district});
+}
+function readoutDto(scene,q,model,online,positions,includeModel){
+ return {...scene,currentActivityReadout:{source:'current-activity-scene-readout-v1',district:q.district,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,modelRequested:includeModel===true,model,modelPlanCount:new Set(scene.modelPlans.map(p=>p.registeredCid)).size,registeredOnline:online,verifiedNearbyPositions:positions,actualRendering:null,actualAttendance:null,formalWrites:0}};
+}
+// Only used after the final authenticated scene check. A missing/advanced
+// optional private-lane recheck cannot turn anonymous evidence into formal
+// online/location counts. If the prepared model was not already ready at
+// the original final check, return explicit unknown unless a fresh check held.
+export function attachPreparedAnonymousSceneReadout(scene,prepared,allowVerifiedModel,authority){
+ if(!allowedFinalScene(scene,authority))return scene;
+ const q={...scene.scope,district:scene.viewport.district};
+ const model=allowVerifiedModel===true&&typeof prepared?.peek==='function'?prepared.peek(q,authority):null;
+ return readoutDto(scene,q,model??no('current-activity-read-timed-out'),null,null,true);
+}
 // Attach only to the existing authenticated final base scene DTO. This
 // private wrapper does not authorize the DTO itself or expose any raw seal.
-export async function attachCurrentActivitySceneReadout(env,uid,scene,{modelReader,readPositions,now=()=>Date.now(),timeoutMs=1000,includeModel=true}={},authority){
- if(authority!==currentActivitySceneReadAuthority||!scene||scene.ok!==true||scene.available!==true||scene.source!=='formal-npc-visual-viewport-v1'||scene.sceneLayer==='committed'||scene.formalPresence!==false||scene.writes!==0||!S(scene.viewerScope)||!S(scene.viewerCid)||!N(scene.viewerGeneration,1)||!Array.isArray(scene.modelPlans)||scene.modelPlans.length>24||!scene.modelPlans.every(p=>p?.source==='admitted-npc-model-scene-v1'&&p.formalPresence===false&&S(p.registeredCid)&&N(p.registeredGeneration,1)&&N(p.ordinal,1))||!scene.viewport||!validScope({...scene.scope,district:scene.viewport.district}))return scene;
+export async function attachCurrentActivitySceneReadout(env,uid,scene,{modelReader,readPositions,now=()=>Date.now(),timeoutMs=1000,modelTimeoutMs=timeoutMs,includeModel=true}={},authority){
+ if(!allowedFinalScene(scene,authority))return scene;
  const q={...scene.scope,district:scene.viewport.district};
  try{
   const ms=N(timeoutMs,1)?Math.min(timeoutMs,2000):1000;
-  const bound=async task=>{let timer;try{return await Promise.race([Promise.resolve().then(task).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms)})])}finally{clearTimeout(timer)}};
+  const modelMs=N(modelTimeoutMs,1)?Math.min(modelTimeoutMs,2000):ms;
+  const bound=async (task,budget=ms)=>{let timer;try{return await Promise.race([Promise.resolve().then(task).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),budget)})])}finally{clearTimeout(timer)}};
   let [model,online,positions]=await Promise.all([
-   includeModel!==true?null:bound(()=>modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured')),
+   includeModel!==true?null:bound(()=>modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured'),modelMs),
    bound(()=>readRegisteredOnlineIdentityAggregate(env,q,authority,now())),
    typeof readPositions==='function'?bound(()=>readPositions(env,uid,scene,authority)):null
   ]);
-  if(!model&&!online&&!positions)return scene;
+  if(includeModel!==true&&!model&&!online&&!positions)return scene;
   if(includeModel===true&&!model)model=no('current-activity-read-timed-out');
-  return {...scene,currentActivityReadout:{source:'current-activity-scene-readout-v1',district:q.district,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,modelRequested:includeModel===true,model,modelPlanCount:new Set(scene.modelPlans.map(p=>p.registeredCid)).size,registeredOnline:online,verifiedNearbyPositions:positions,actualRendering:null,actualAttendance:null,formalWrites:0}};
+  return readoutDto(scene,q,model,online,positions,includeModel);
  }catch{return scene}
 }
