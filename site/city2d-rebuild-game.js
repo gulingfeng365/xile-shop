@@ -67,12 +67,17 @@ export async function prepareRebuildGame(binding) {
   const active=()=>inside()||session.locked();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
   function walkers(tile,person,frame,scale) {
-    if(!population.ambient())return [];
+    // A fresh sealed sample stops NEW local trips, not people already on
+    // screen. Historical/off and ineligible scenes must still hide immediately.
+    const allow=population.ambient();
+    const s=allow?null:population.snapshot();
+    const admission=allow?'start':s.mode==='live-v1'&&s.plans>0?'drain':'off';
+    if(admission==='off'&&!sampler)return [];
     if(ground!==world.ground()){
       ground=world.ground();
       sampler=createRebuildWalkers({ground,person});
     }
-    return sampler.sample(tile,frame?.artMs,frame?.hour,scale);
+    return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
   }
   function bind(ui){
     context=ui;
