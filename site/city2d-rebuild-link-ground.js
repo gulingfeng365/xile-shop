@@ -3,6 +3,7 @@
 // the requested feet to real footway nodes. Retain the published street
 // graph, asymmetric crossings, collision tests and passage owner.
 import {blockKey,streetRow} from './city2d-grid.js';
+import {pedestrianRoadPlace} from './city2d-streets.js';
 import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
 import {routeMetres} from './city2d-map-contract.js';
 import {shortestPath} from './city2d-rebuild-streets.js';
@@ -14,13 +15,30 @@ function legal(g,path){
   return path.length&&g.clear(path[0])&&path.every((p,i)=>!i||g.clear(path[i-1],p));
 }
 
+// A diagonal between a sign and a corner may leave the painted zebra
+// before reaching the opposite pavement. A long sweep need not expose the
+// narrow unmarked section that blocks the same path in short actor packets.
+// Permit the genuine <=4.2 unit unpainted end of an existing native stripe
+// only. A through movement can never use a parallel road as a footway.
+function onCrossing(ground,tile,path){
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1];
+    const distance=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(distance/1.5));
+    for(let k=0;k<=n;k++){
+      const x=a[0]+dx*k/n,y=a[1]+dy*k/n;
+      if(pedestrianRoadPlace(tile,x,y)==='road'&&!ground.clear([x,y]))return false;
+    }
+  }
+  return true;
+}
+
 function apron(ground,p,goal){
   const {clear,anchors,footCorner,lookup}=ground;
   const i=Math.floor(p[0]/840),j=streetRow(p[1]),info=lookup(i,j);
   const out=new Map();
   function connect(node,points,id){
     const path=clean(goal?points.slice().reverse():points);
-    if(!legal(ground,path))return;
+    if(!legal(ground,path)||!info.changed&&info.tile&&!onCrossing(ground,info.tile,path))return;
     const prior=out.get(node.key);
     if(!prior||routeMetres(path)<routeMetres(prior.path))out.set(node.key,{node,path,id});
   }
