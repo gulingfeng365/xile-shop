@@ -101,10 +101,27 @@ function streets(ground,i,j,bounds){
     if(!segment.restrictions.some(r=>r==='no-walk'||r==='no-crossing'))crossings.push(...segment.crossings);
   }
   const on=(x,y)=>road.some(r=>contains(r.box,x,y));
+  // The two probe points per axis are fixed for the lifetime of this tile.
+  // Classify geometry once; live segment restrictions are still read for
+  // each query. Never reuse the result across a replacement tile/pin.
+  const cx=streetX(i),cy=streetY(j);
+  const arms=[[],[],[],[]];
+  for(const {box,axis,segment} of road)for(const side of [0,1]){
+    const offset=side?144:-144;
+    if(contains(box,cx+offset*(1-axis),cy+offset*axis))arms[axis*2+side].push(segment);
+  }
   function through(axis,direction){
-    const sides=road.filter(r=>r.axis===axis&&
-      !r.segment.restrictions.some(s=>s==='no-drive'||s===(direction>0?'reverse-only':'forward-only')));
-    return [-1,1].every(k=>sides.some(({box})=>contains(box,streetX(i)+k*(1-axis)*144,streetY(j)+k*axis*144)));
+    if(axis!==0&&axis!==1)return false;
+    const blocked=direction>0?'reverse-only':'forward-only';
+    for(let side=0;side<2;side++){
+      let open=false;
+      for(const segment of arms[axis*2+side]){
+        const r=segment.restrictions;
+        if(!r.includes('no-drive')&&!r.includes(blocked)){open=true;break}
+      }
+      if(!open)return false;
+    }
+    return true;
   }
   return {segments,through,crossings,
     place:(x,y)=>crossings.some(r=>contains(r,x,y))?'zebra':on(x,y)?'road':null,
@@ -167,7 +184,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
+  let newest=null;
   function remove(tile) {
+    if(newest===tile)newest=null;
     register(tile,false);
     for(const l of tile.lots){
       if(world.venues.get(l.plotId)===l)world.venues.delete(l.plotId);
@@ -192,8 +211,14 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   function at(x,y) {
     if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<world.top||x>=world.w||y>=world.h)return;
     const key=tileKey(x,y);
+    // Consecutive collision/pavement queries in the same measured tile
+    // already point at the MRU slot. Preserve the exact LRU ordering
+    // without deleting/reinserting that slot for each sample.
     let tile=tiles.get(key);
-    if(tile){tiles.delete(key);tiles.set(key,tile);return tile}
+    if(tile){
+      if(tile!==newest){tiles.delete(key);tiles.set(key,tile);newest=tile}
+      return tile;
+    }
     const i=column(x),j=streetRow(y);
     const info=ground.lookup(i,j);
     if(!info.changed)return info.tile?.airfieldShaft?info.tile:native.at(x,y);
@@ -204,7 +229,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       doors.set(lot.plotId,lot.measured);
     }
     for(const [id,gate] of tile.rebuild.gates)gates.set(id,gate);
-    tiles.set(key,tile);
+    tiles.set(key,tile);newest=tile;
     register(tile,true);
     return tile;
   }
@@ -222,7 +247,12 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const target=desired(x,y);
     if(requested?.name===target.name&&sameRevision(requested.pin,map.pin()))return requested.job;
     const ticket=++generation,pin=map.pin();
-    const job=Promise.all(target.ids.map(id=>map.district(id,pin))).then(loaded=>{
+    // The current scene owns its verified immutable districts even when
+    // an unrelated address/route query evicts them from the reader's LRU.
+    // Reuse only within exactly the same pin; across revisions every
+    // district must be obtained through the verified replacement reader.
+    const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;
+    const job=Promise.all(target.ids.map(id=>retained?.get(id)??map.district(id,pin))).then(loaded=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
       active=loaded;rev=pin;localKey=target.name;
       reset();lastError=null;

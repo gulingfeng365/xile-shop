@@ -189,12 +189,86 @@ export function parkTurnStep(turn,car,dt){
   axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
 const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
+// The legacy analytic timetable is a target, not permission to drive across
+// a rebuilt block. Use the measured map's road surface for ordinary traffic
+// admission and every accepted local movement. Manual driving, scheduled
+// transit, and legacy tiles keep their own existing semantics.
+// Published rebuilt edges run west-to-east or north-to-south. The analytic
+// source already honors one-way rules. Its in-view continuation must also
+// honor them, even when an intersecting open road makes onRoad return true.
+// Cache only restricted arms on immutable, revision-scoped tile objects.
+const restrictedArms=new WeakMap();
+function directionClear(rebuild,x,y,body){
+ let arms=restrictedArms.get(rebuild);
+ if(!arms){
+  arms=[];
+  for(const segment of rebuild.segments??[]){
+   const r=segment.restrictions??[],closed=r.includes('closed')||r.includes('no-drive');
+   if(!closed&&!r.includes('forward-only')&&!r.includes('reverse-only'))continue;
+   const a=segment.points?.[0],b=segment.points?.at(-1),width=segment.lanes?.[0]?.width;
+   if(!a||!b||!(width>0))continue;
+   const axis=a[0]===b[0]?1:0;
+   if(a[1-axis]!==b[1-axis]||a[axis]===b[axis])continue;
+   arms.push({axis,lo:Math.min(a[axis],b[axis]),hi:Math.max(a[axis],b[axis]),
+    middle:a[1-axis],width,sign:Math.sign(b[axis]-a[axis]),
+    forward:closed||r.includes('reverse-only'),reverse:closed||r.includes('forward-only')});
+  }
+  restrictedArms.set(rebuild,arms);
+ }
+ for(const arm of arms){
+  const along=arm.axis?body.s:body.c,across=arm.axis?body.c:body.s;
+  // Only this longitudinal carriageway. An orthogonal passage across a
+  // one-way road is not a trip down the prohibited arm.
+  if(Math.abs(along)<Math.SQRT1_2||!(along*arm.sign>0?arm.forward:arm.reverse))continue;
+  const u=arm.axis?y:x,v=arm.axis?x:y;
+  if(Math.abs(v-arm.middle)>arm.width)continue;
+  const reach=Math.abs(along)*body.halfLength+Math.abs(across)*body.halfWidth;
+  if(u+reach>arm.lo&&u-reach<arm.hi)return false;
+ }
+ return true;
+}
+function ordinaryRebuildRoad(world,route,bus,from,to){
+ if(bus||!streetRoute.test(route)||typeof world?.at!=='function')return true;
+ const a=world.at(from.x,from.y),b=world.at(to.x,to.y);
+ if(!a?.rebuild&&!b?.rebuild)return true;
+ const count=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/12));
+ for(let i=0;i<=count;i++){
+  const f=i/count,x=from.x+(to.x-from.x)*f,y=from.y+(to.y-from.y)*f;
+  const tile=i===0?a:i===count?b:world.at(x,y);
+  if(tile?.rebuild&&(!tile.rebuild.onRoad?.(x,y)||!directionClear(tile.rebuild,x,y,to)))return false
+ }
+ return true
+}
+// For ordinary rebuilt traffic the block sampler can first see a legal
+// timetable slot after a queue clears. A clear road is not an on-screen
+// entrance: preserve cold starts, camera reveals, and an inward edge step.
+const inView=(r,x,y)=>r&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom;
+function alreadyExposed(oldView,view,body,reach){
+ const {x,y,c,s}=body;
+ return inView(view,x,y)&&inView(oldView,x,y)&&inView(oldView,x-c*reach,y-s*reach);
+}
 export function createAmbientMotion(){
  const previous=new Map();
- let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
-  if(world!==scope){previous.clear();lastTime=null;scope=world}
-  if(!Number.isFinite(now)||typeof footprint!=='function')return [];
+ let lastTime=null,scope=null,lastView=null;
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
+  if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
+  if(typeof footprint!=='function')return [];
+  if(!Number.isFinite(now)){
+   // No clock means no motion or new nominal actors, not that the visible
+   // metal vanished. Keep only already committed ordinary rebuilt cars;
+   // a timetable bus, another scene, or hidden traffic is never invented.
+   lastTime=null;
+   const frozen=[];
+   for(const [key,{car}] of previous){
+    if(!car.bus&&streetRoute.test(key)&&world?.at?.(car.x,car.y)?.rebuild){
+     if(isVisible(car))frozen.push({...car,stopped:true,brake:true});
+     else previous.delete(key);
+    }
+   }
+   return frozen;
+  }
+  const oldView=lastView;
+  lastView=viewport&&{left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
   // Keep the front and rear of a vertical vehicle on the lower deck
@@ -355,6 +429,10 @@ export function createAmbientMotion(){
      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
    }
    if(!entry){
+    // The visibility callback in the renderer follows the live camera.
+    // Compare the previous snapshot rather than consulting that closure twice.
+    if(!wanted.bus&&streetRoute.test(key)&&alreadyExposed(oldView,lastView,wantedBody,
+       dt*ambientLimit(wanted,world))&&world?.at?.(wanted.x,wanted.y)?.rebuild)continue;
     // A missed timetable slot must wait outside the crossing.
     // No signal guard exists for the two decks of an overpass.
     if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
@@ -400,6 +478,7 @@ export function createAmbientMotion(){
     const arriving=previous.size>0&&isVisible(wanted);
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
+       !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
@@ -448,6 +527,7 @@ export function createAmbientMotion(){
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
+    if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
     return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&

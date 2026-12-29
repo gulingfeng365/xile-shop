@@ -151,9 +151,12 @@ export function installCompactMapSpace({main, directions, play, keys, world, doc
  const closeAll = () => setKeys(false);
  keysToggle.addEventListener('click', () => setKeys(!main.hasAttribute('data-keys-open')));
  const onKey = e => {
-  if (e.key !== 'Escape' || doc.querySelector?.('dialog:modal')) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || doc.querySelector?.('dialog:modal')) return;
   if (!main.hasAttribute('data-keys-open')) return;
   e.preventDefault();
+  // This Escape belongs to the keys sheet. Do not also let the window's
+  // ordinary map Escape handler cancel the active navigation.
+  e.stopPropagation?.();
   closeAll();
   keysToggle.focus?.({preventScroll: true});
  };

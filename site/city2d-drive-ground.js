@@ -57,6 +57,30 @@ function ellipseHits(body,tile,water,corners){
  return false
 }
 const shoreEdges=land.flatMap(p=>p.flatMap(r=>r.map((a,i)=>[a,r[(i+1)%r.length]].map(([x,y])=>[x*pixelsPerKm,y*pixelsPerKm]))));
+// A static land cell can be certified only when its entire rectangle is
+// disjoint from every national shoreline edge's bounding box and its centre
+// is inland. This is conservative even around holes/islands: uncertain
+// cells always use the original exact corner/shore/bridge path below.
+const dryLandCellSize=2400,dryLandCells=new Map();
+const shoreBounds=shoreEdges.map(([p,q])=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]);
+function certifiedDryLand(u,v,wx,wy){
+ const l=Math.floor((u-wx)/dryLandCellSize),r=Math.floor((u+wx)/dryLandCellSize),
+  t=Math.floor((v-wy)/dryLandCellSize),b=Math.floor((v+wy)/dryLandCellSize);
+ if((r-l+1)*(b-t+1)>16)return false;
+ for(let i=l;i<=r;i++)for(let j=t;j<=b;j++){
+  const key=i+':'+j;
+  let dry=dryLandCells.get(key);
+  if(dry===undefined){
+   const x=i*dryLandCellSize,y=j*dryLandCellSize,endX=x+dryLandCellSize,endY=y+dryLandCellSize;
+   dry=!shoreBounds.some(([a,c,d,e])=>a<=endX&&d>=x&&c<=endY&&e>=y)&&
+    inland(...project(x+dryLandCellSize/2,y+dryLandCellSize/2));
+   if(dryLandCells.size>=512)dryLandCells.delete(dryLandCells.keys().next().value);
+   dryLandCells.set(key,dry)
+  }
+  if(!dry)return false
+ }
+ return true
+}
 function clipBody(body,a,b){
  const {x,y,c,s,L,W}=body,p=[(a[0]-x)*c+(a[1]-y)*s,-(a[0]-x)*s+(a[1]-y)*c],
   q=[(b[0]-x)*c+(b[1]-y)*s,-(b[0]-x)*s+(b[1]-y)*c];
@@ -71,32 +95,35 @@ function clipBody(body,a,b){
 // Exact oriented rectangular hull against local ellipse/rectangle water and
 // every polygon boundary crossed by the hull. The small national shoreline
 // contains only 56 vertices; bbox rejection avoids most segment transforms.
-export function waterHullClear(world,model,u,v,a){
+function sampleWaterHull(world,model,u,v,a){
  const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);
- if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;
+ if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return null;
  const body={x:u,y:v,c,s,L,W};
  const corners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([i,j])=>[u+i*c-j*s,v+i*s+j*c]);
  const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;
  const tiles=new Set();
  for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
-  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)
+  const tile=world.at(x,y);if(!tile)return null;tiles.add(tile)
  }
  for(const tile of tiles){
-  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return false
+  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return null
  }
  // Artificial unit fixtures use small worlds. The formal world is nationwide.
- if(national&&world.w>1000000){
+ if(national&&world.w>1000000&&!certifiedDryLand(u,v,wx,wy)){
   const isBridge=(x,y)=>paintedBridge(world.at(x,y),x,y);
-  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return false;
+  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return null;
   for(const [p,q] of shoreEdges){
    if(Math.max(p[0],q[0])<u-wx||Math.min(p[0],q[0])>u+wx||
       Math.max(p[1],q[1])<v-wy||Math.min(p[1],q[1])>v+wy)continue;
    const cut=clipBody(body,p,q);if(!cut)continue;
    // An authorized bridge must cover the complete intersecting shore span.
-   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return false
+   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return null
   }
  }
- return true
+ return {tiles,wx,wy}
+}
+export function waterHullClear(world,model,u,v,a){
+ return sampleWaterHull(world,model,u,v,a)!==null
 }
 // Presence is not a movement grant. For closely spaced continuous road
 // samples also reject a swept hull intersection, including turning.
@@ -195,15 +222,20 @@ function probeGround(world,x,y,allowWater=false){
 }
 function sampleHull(world,model,u,v,a,collect=false,allowWater=false){
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||(!allowWater&&!waterHullClear(world,model,u,v,a)))return null;
+ if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;
+ // The water check already visited the identical nine bounding-hull
+ // points. Reuse those synchronous tile references for solid fixtures;
+ // do not ask the map to look up the same hull a second time.
+ const water=allowWater?null:sampleWaterHull(world,model,u,v,a);
+ if(!allowWater&&!water)return null;
  // Ground can retain the existing curb clearance. Solid props use the whole
  // vehicle footprint; a narrow post needn't coincide with a fixed probe.
  const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
  for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
   if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;
- const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
- const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
- for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+ const wx=water?.wx??(Math.abs(c)*length+Math.abs(s)*half),wy=water?.wy??(Math.abs(s)*length+Math.abs(c)*half);
+ const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=water?.tiles??new Set();
+ if(!water)for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
   const tile=world.at(x,y);if(tile)tiles.add(tile)
  }
  for(const tile of tiles)for(const [left,top,width,height] of streetDriveBoxes(tile)){

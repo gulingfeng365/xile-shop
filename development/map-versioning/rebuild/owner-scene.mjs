@@ -229,6 +229,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
+        result.walkPrefix=1;
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
         if(services){

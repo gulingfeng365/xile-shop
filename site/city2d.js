@@ -1141,7 +1141,7 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
   });
  doc.addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.defaultPrevented||mode!=='immersive'||doc.fullscreenElement||doc.querySelector('dialog:modal'))return;
-   e.preventDefault();exit()
+   e.preventDefault();e.stopPropagation();exit()
   });
  enter.onclick=open;leave.onclick=exit;sync();
  return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
@@ -2981,7 +2981,7 @@ function draw(t){
    const stripe=feet&&rebuilt?.crossing.priority(path,x,y,busTile);
    if(stripe)busPriority.push([stripe]);
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
@@ -4197,12 +4197,12 @@ canvas.addEventListener('pointerup',e=>{
   (e.clientY-rect.top-cam.sy)/cam.scale,true).filter(id=>street[id]);
  if(stack.length<2)return;
  blockTap=performance.now()+450;
- stop();clearInput();
+ clearInput();
  $('title').textContent='要去哪一栋？';
  $('body').textContent='按从近到远的顺序排列。选好后步行到门口。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  $('rides').replaceChildren(...stack.map(id=>button(locNames[id]||street[id][2],()=>{
-  modal.close();plan(id)
+  modal.close();if(autoTrip&&!cancelAutoTrip())return;plan(id)
  })));
  modal.showModal()
 });
@@ -11577,7 +11577,7 @@ const world63Phone=world63OwnerPlay?installWorld63Phone({
 
 $('streetPhone').onclick=async()=>{
  if(world63ReadOnly||world63ScopedPlay)return;
- clearInput();stop();
+ clearInput();
  await online.refresh();
  $('streetPhoneFrame').src='/phone?embed=city2d&app=police';
  $('streetPhoneDialog').showModal();

@@ -11,7 +11,13 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true;
  let status=enabled?'idle':'not-enabled';
  const listeners=new Set();
- const snapshot=()=>({mode,status,shown,plans:packet?.plans?.length??0,seal:packet?.sealSequence,
+ // Existing door-to-door visual walkers are distinct from sealed population
+ // plans. When the latter cannot be verified, show the former only in live
+ // street mode; never silently turn a frozen snapshot into current presence.
+ const liveFallback=()=>enabled&&mode==='live-v1'&&!hidden&&
+   (!packet||now()>=until||packet.plans.length===0);
+ const ambient=()=>!enabled||status==='not-enabled'||liveFallback();
+ const snapshot=()=>({mode,status,shown,fallback:liveFallback(),plans:packet?.plans?.length??0,seal:packet?.sealSequence,
    time:packet?.sealAsOfWorldMs,lag:packet?.lagWorldMs,district:packet?.district});
  function notify(){for(const fn of listeners)fn(snapshot())}
  function change(s){if(status!==s){status=s;notify()}}
@@ -67,7 +73,8 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
    clear('viewer-changed');next=stamp+400;
   }
   if(!task&&stamp>=next)void read(p,d,stamp);
-  if(!packet||stamp>=until)return [];
+  if(!packet)return [];
+  if(stamp>=until){packet=null;change('projection-expired');return []}
   const t=Math.floor(worldMs);
   if(mode==='live-v1'&&t-packet.sealAsOfWorldMs>fresh){
    packet=null;change('sealed-model-stale');return [];
@@ -82,11 +89,12 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  }
  function rendered(n){if(shown!==n){shown=n;notify()}}
  function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
- return {sample,watch,setMode,rendered,snapshot,ambient:()=>!enabled||status==='not-enabled',
+ return {sample,watch,setMode,rendered,snapshot,ambient,
   historical:()=>mode==='historical-v1',close:()=>clear('idle')};
 }
-export function streetPopulationText({mode,status,plans,shown,seal,time}){
+export function streetPopulationText({mode,status,plans,shown,seal,time,fallback}){
  if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
+ if(fallback)return '当前全国步行记录暂未核实，显示街区步行模型（非正式NPC在场记录）。';
  if(status==='sealed-model-stale')return '最近的全国记录已超过 5 个游戏分钟。可切换到历史快照查看当时的街道。';
  if(status==='idle'||status==='reading')return '正在核对这片街区的活动记录…';
  if(status==='not-enabled')return '这里尚未接入全国活动资料。';

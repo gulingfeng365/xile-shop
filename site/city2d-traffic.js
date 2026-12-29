@@ -686,7 +686,18 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
    // strictly separating move. This never permits crossing through a body.
    const newDepth=depth(to,other);
    if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;
-   if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;
+   // Moving away from the centre of a long coach can still cut all the
+   // way through its side. Escape via an initially shallow contact face;
+   // its projected gap must open monotonically even during a steering step.
+   if(newDepth<oldDepth-eps){
+    const dx=to.x-from.x,dy=to.y-from.y;
+    const swing=Math.abs(rotation)*Math.hypot(from.halfLength,from.halfWidth);
+    if(contactAxes(from,other).some(([u,v])=>{
+     const a=(from.x-other.x)*u+(from.y-other.y)*v,move=dx*u+dy*v;
+     const overlap=projectedHalf(from,u,v)+projectedHalf(other,u,v)-Math.abs(a);
+     return overlap<=oldDepth+eps&&(Math.abs(a)<=eps||a*move>0)&&Math.abs(move)>swing+eps;
+    }))continue;
+   }
    if(Math.abs(rotation)<eps){
     // A narrow other body can keep the shortest overlap unchanged for
     // several backing frames. Permit monotone separation on all axes,
