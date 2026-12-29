@@ -18,10 +18,9 @@ export const currentRenewalCTE=currentBaselineEligibleCTE+`
  FROM eligible e JOIN prior p ON json_extract(p.entry,'$.stateId')=e.stateId
  JOIN heads h ON h.state_id=e.stateId AND h.rn=1 AND h.receipt_id=e.receiptId AND h.state_hash=e.stateHash
  JOIN world63_pop_current_activity_epoch_v1 hs ON hs.scope_id=h.activity_approval_id AND hs.scope_digest=h.approval_hash
- JOIN json_each(hs.scope_json,'$.entries') hx ON json_extract(hx.value,'$.stateId')=e.stateId
- AND json_extract(hx.value,'$.receiptId')=e.receiptId AND json_extract(hx.value,'$.stateHash')=e.stateHash
- AND json_extract(hx.value,'$.firstOrdinal')=e.firstOrdinal AND json_extract(hx.value,'$.lastOrdinal')=e.lastOrdinal
- AND json_extract(hx.value,'$.initializedCount')=e.initializedCount
+  AND hs.epoch_id=e.epochId AND hs.epoch_at=e.epochAt AND hs.manifest_id=e.manifestId
+ AND hs.source_identity_root=e.sourceIdentityRoot AND hs.allocation_hash=e.allocationHash
+ AND hs.base_range_plan_hash=e.baseRangePlanHash AND hs.append_tranche_id=e.appendTrancheId
  WHERE (h.activity_approval_id=p.scope_id AND h.approval_hash=p.scope_digest OR
   (h.activity_approval_id<>p.scope_id
    AND hs.rowid<(SELECT rowid FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=p.scope_id)
