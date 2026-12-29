@@ -1,0 +1,51 @@
+{
+  "status": "Native SQLite actual original writer candidate passed, source only",
+  "deployment": "R895 d030eecd-a003-4741-8615-51f6ce854a15",
+  "mainSHA": "ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b",
+  "assetDependencies": 75,
+  "upstreams": {
+    "1261": "7bbb71cf049ee9d80ee3eb1d28d32bbd90d3ce78 fixture",
+    "1311": "b7bc2e28a11aa025c1909b7bd4d2cfe03284dea4",
+    "1497": "dbdefb69995ff876d2678d5a9a7ca1d8b3cde4b9",
+    "1524": "e67a4737bc7bf3ef8aed6b8079a91ac6e129014f",
+    "1535": "4b8164de2c2f87819612da964d4103dbcf454d5d",
+    "1622": "98a1199c465e1693bf051bfd63fa0879eb84bb60",
+    "1623": "14bd4822d8f9e641419a8c76bc2e8574c9d47f44"
+  },
+  "originalSQLHashes": {
+    "board": "dfdcc4ccbf1e6bc8f90533b8394b830b489b14fbcecea10bd4cacaffcec4d67f",
+    "recover": "ba91bc98500549f515b6043b30560eaf803961e8c3536a5d62adab99c479d928",
+    "release": "0a1049af6ebe360dc2c7686adfdfc3834930560f7c006d98489bde91ee8333f2"
+  },
+  "native": {
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "durationMs": 84595.72251,
+    "strictDurationMs": 64915.456453,
+    "defaultDurationMs": 19660.831762,
+    "actualOriginalRideRows": 2,
+    "consumedGrants": 4,
+    "actualBoard": 2,
+    "directExit": 1,
+    "missedHistoricalWindowRecovery": 1,
+    "negativeScopeCases": 21,
+    "originalInsertSucceededBeforeFaultInjectedFinalization": true,
+    "wholeTransactionRollback": true,
+    "actualFullSeatReservationThenOriginalWriteDenied": true,
+    "actualOccupiedLandingThenLegalStepAndRecovery": true,
+    "oldRunDenied": true,
+    "realStaticSpatialCellMapping": true,
+    "externalSeatProofSetBound": true,
+    "midTransactionExpiryDenied": true,
+    "explicitRevocationDenied": true,
+    "defaultOriginalNoNewTables": true
+  },
+  "fixture": "explicit synthetic role, clock, six-source projections and external seat owner; original real static asset, seat/arrival SQL and regional head/watermark triggers; no production proof or issuer",
+  "productionWrites": 0,
+  "productionDDL": 0,
+  "productionRoute": 0,
+  "productionDeploy": 0,
+  "accountAccess": 0,
+  "officialAcceptance": false
+}
