@@ -101,10 +101,26 @@ try{
  const newObjects=split('world63-pop-current-activity-epoch-candidate.sql');assert.equal(newObjects.length,12);await D.batch(newObjects.map(q=>D.prepare(q)));
  const seedMs=Math.round(performance.now()-startSeed);
  const Dwrapped={prepare:s=>D.prepare(s),batch:async stmts=>{try{return await D.batch(stmts)}catch(e){console.error('isolated D1 exact full baseline error',e.message);throw e}}};
- const owner=createCurrentModelSegmentOwner({deploymentApproval:{mode:CURRENT_SEGMENT_MODE,verifiedFormalDatabase:true,scopeDigest:scope.scopeDigest,databaseHash,publicKeyHex:pub},readVerifiedDatabaseIdentity:async()=>({verified:true,databaseHash}),readInitializedPartition:readPartition,readClock,now:()=>at});
+ let verifiedNow=at;const owner=createCurrentModelSegmentOwner({deploymentApproval:{mode:CURRENT_SEGMENT_MODE,verifiedFormalDatabase:true,scopeDigest:scope.scopeDigest,databaseHash,publicKeyHex:pub},readVerifiedDatabaseIdentity:async()=>({verified:true,databaseHash}),readInitializedPartition:readPartition,readClock,now:()=>verifiedNow});
  const openStart=performance.now(),result=await owner.open({XILE_DB:Dwrapped},scope,currentSegmentAuthority),openMs=Math.round(performance.now()-openStart);
  assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.confirmedNewBaselines,1);assert.equal(result.confirmedNewTicks,0);
  const counts=await D.prepare("SELECT (SELECT COUNT(*) FROM world63_pop_current_activity_epoch_v1) baselines,(SELECT SUM(approved_initialized_count) FROM world63_pop_current_activity_epoch_v1) initialized,(SELECT COUNT(*) FROM world63_pop_current_activity_tick_v1) currentTicks,(SELECT COUNT(*) FROM world63_pop_activity_tick_v1) oldTicks,(SELECT COUNT(*) FROM world63_pop_activity_queue_slot_v1 WHERE status='claimed') claims,(SELECT length(scope_json) FROM world63_pop_current_activity_epoch_v1) scopeBytes").first();
  assert.deepEqual(counts,{baselines:1,initialized:585570,currentTicks:0,oldTicks:1322,claims:31,scopeBytes:counts.scopeBytes});
  console.log(JSON.stringify({isolatedActualD1:true,syntheticSeedOriginalPolicy:true,fullPositiveBaseline:true,seedRows,seedMs,openMs,counts,productionWrites:0,newObjects:newObjects.length}));
+ // Actual full-structure next positive wave through original model engine.
+ // Synchronized synthetic fixture clocks only; no formal game clock or production data.
+ const target=start+3600000;setWorld(6,target);rawWorld=target+1000;
+ await D.prepare('UPDATE society_world SET version=?,body=? WHERE singleton=1').bind(6,JSON.stringify({format:2,now:target})).run();
+ const waveEntries=entries.slice(0,12),waveStart=performance.now();
+ const wave=await owner.advanceWave({XILE_DB:Dwrapped},{scopeId:scope.scopeId,partitions:waveEntries.map(e=>({receiptId:e.receiptId,expectedSequence:0}))},currentSegmentAuthority),waveMs=Math.round(performance.now()-waveStart);
+ const expectedActors=waveEntries.reduce((n,e)=>n+e.initializedCount,0);
+ assert.equal(wave.ok,true,JSON.stringify(wave));assert.equal(wave.confirmedNewTicks,12);assert.equal(wave.activeModelActorsAtTicks,expectedActors);assert.equal(wave.modeledPersonMs,expectedActors*3600000);
+ const readback=await D.prepare("SELECT (SELECT COUNT(*) FROM world63_pop_current_activity_tick_v1) ticks,(SELECT SUM(active_count) FROM world63_pop_current_activity_tick_v1) actors,(SELECT COUNT(*) FROM world63_pop_activity_tick_v1) oldTicks,(SELECT COUNT(*) FROM world63_pop_activity_queue_slot_v1 WHERE status='claimed') claims").first();
+ assert.deepEqual(readback,{ticks:12,actors:expectedActors,oldTicks:1322,claims:31});
+ verifiedNow=scope.expiresRealMs+1;
+ assert.equal((await owner.inspectDurable({XILE_DB:Dwrapped},scope,currentSegmentAuthority)).ok,true);
+ assert.equal((await owner.open({XILE_DB:Dwrapped},scope,currentSegmentAuthority)).ok,false);
+ assert.equal((await owner.advanceWave({XILE_DB:Dwrapped},{scopeId:scope.scopeId,partitions:waveEntries.map(e=>({receiptId:e.receiptId,expectedSequence:1}))},currentSegmentAuthority)).ok,false);
+ assert.equal((await D.prepare('SELECT COUNT(*) n FROM world63_pop_current_activity_tick_v1').first()).n,12);
+ console.log(JSON.stringify({actualD1FullPositiveWave:true,waveMs,expectedActors,modeledPersonMs:wave.modeledPersonMs,readback,expiredReadOnlyVerified:true,productionWrites:0}));
 }finally{await mf.dispose();db.close()}
