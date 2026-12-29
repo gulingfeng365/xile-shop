@@ -272,7 +272,7 @@ function fullscreen(canvas) {
 
 // Heading matches city2d-perspective: east is zero and south is +π/2.
 // The host can lend its existing Three renderer on the same fullscreen canvas.
-export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shared}={}) {
+export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shared,pointer=true}={}) {
   if(!fullscreen(canvas))throw Error('confirmed fullscreen required');
   if(!Number.isFinite(initial)||shared&&shared.domElement!==canvas)throw Error('invalid interior camera');
   const doc=canvas.ownerDocument;
@@ -280,7 +280,11 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
   const camera=new T.PerspectiveCamera(71,1,.045,150);
   let heading=initial,pitch=-.1,scene=null,cached=null,disposed=false;
   let width,height,ratio,drag=null;
-  const turn=rad=>{if(Number.isFinite(rad)&&!disposed)heading+=rad};
+  function turn(rad,tilt=0) {
+    if(disposed||!Number.isFinite(rad)||!Number.isFinite(tilt))return;
+    heading+=rad;
+    pitch=T.MathUtils.clamp(pitch+tilt,-1.14,.93);
+  }
   function start(e) {
     if(drag||e.button!==0||!fullscreen(canvas))return;
     try {canvas.setPointerCapture(e.pointerId)} catch {return}
@@ -288,8 +292,7 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
   }
   function move(e) {
     if(e.pointerId!==drag?.id)return;
-    turn((e.clientX-drag.x)*.007);
-    pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.005,-1.14,.93);
+    turn((e.clientX-drag.x)*.007,(drag.y-e.clientY)*.005);
     drag.x=e.clientX;drag.y=e.clientY;
   }
   function stop(e) {
@@ -297,7 +300,7 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
     drag=null;
     if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
   }
-  const listeners={pointerdown:start,pointermove:move,pointerup:stop,pointercancel:stop,lostpointercapture:stop};
+  const listeners=pointer?{pointerdown:start,pointermove:move,pointerup:stop,pointercancel:stop,lostpointercapture:stop}:{};
   for(const [name,fn] of Object.entries(listeners))canvas.addEventListener(name,fn);
   function dispose() {
     if(disposed)return;
