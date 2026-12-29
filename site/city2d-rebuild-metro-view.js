@@ -624,7 +624,7 @@ export function drawPassageView(c,v) {
     const walking=['approach','walk','leave'].includes(q.status);
     const size=1.73/Math.max(18,crown(v.avatar));
     dot(c,'#13393e55',x,q.depthM+.04,.43,.075);
-    player(c,v,x,q.depthM,size,walking?walk*4.45:0,walking?1:0);
+    player(c,v,x,q.depthM,size,walking?2*Math.sin(walk*4.45):0,walking?1:0);
     c.restore();
     const scale=Math.min(1,w/350,head/60),pad=18*scale;
     label(c,p.name,pad,head*.33,17*scale,ivory,'left',w*.64);
