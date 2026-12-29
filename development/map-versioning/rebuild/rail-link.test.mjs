@@ -3,6 +3,7 @@ import test from 'node:test';
 import {metre as m} from '../../../site/city2d-grid.js';
 import {mapFormat} from '../../../site/city2d-map-contract.js';
 import {metroLine} from './metro-plan.mjs';
+import {auditRailClearance} from './rail-link-check.mjs';
 import {planRailLinks,auditRailLinks} from './rail-link.mjs';
 
 const district='YD-TEST-D01';
@@ -131,4 +132,30 @@ test('missing, detached and cross-district geometry fails closed',()=>{
     assert.throws(()=>plan(lines));
   }
   assert.throws(()=>plan(crossing(),{boundary}),/district geometry required/);
+});
+
+test('the independent survey checks every leg of a bent connection, regardless of its chord',()=>{
+  const lines=crossing(100),s=map(lines);
+  const project=(...via)=>auditRailClearance(s,dry,[{...direct,via}]);
+  const normal=project(pt(20,30),pt(80,30));
+  assert.equal(normal.bent,1);assert.equal(normal.corners,2);
+  assert.equal(normal.metres,Math.round((60+2*Math.hypot(20,30))*1000)/1000);
+  assert.throws(()=>project(pt(50,160)),/gallery length/);
+  assert.throws(()=>project(pt(20,30),pt(20,30)),/duplicate/);
+  assert.throws(()=>project(pt(50,0)),/redundant/);
+  assert.throws(()=>project(pt(90,20),pt(10,20)),/self-intersecting/);
+  lines.push(line('C',[20,34],[20,2300],42));
+  assert.throws(()=>project(pt(20,30),pt(80,30)),/shaft/);
+  assert.equal(project().corridors,1);
+});
+
+test('the independent survey measures a new secondary entrance separately from transfer platforms',()=>{
+  const l=line('xlr-through-test',[0,60],[2400,60],30);
+  const g=gate('secondary',[50,-40]),s=l.stations[0];
+  s.exits=[{...g,depthM:s.depthM,galleryDepthM:12,platform:s.platform,
+    access:[g.point,g.shaft,s.shaft,s.platform]}];
+  assert.equal(auditRailClearance(map([l]),dry,[]).secondary,1);
+  const [a,b]=crossing(100);
+  const shard=map([a,b,l]);
+  assert.throws(()=>auditRailClearance(shard,dry,[direct]),/shallow rail|same-level/);
 });
