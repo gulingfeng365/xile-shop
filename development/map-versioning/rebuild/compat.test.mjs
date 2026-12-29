@@ -248,3 +248,52 @@ test('district audit reopens a real encoded block and checks every historical ke
   missing.shard.legacy[1][0]=residence.id;
   assert.throws(()=>auditCompatibilityDistrict(missing),/duplicate/);
 });
+
+test('server-only review checks the same source epoch, geometry, native parking key and every immutable record',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {reviewOwnerMigration,migrationReviewAuthority}=await import('./compat-owner.mjs');
+  const {readResidentialWorldGeometry,residentialWorldGeometryAuthority}=await import('../../society/world63-residential-live-topology.mjs');
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec(`CREATE TABLE society_world(singleton INTEGER,version INTEGER,body TEXT);
+    CREATE TABLE society_receipts(actor TEXT,delta INTEGER,command TEXT,request_id TEXT,version INTEGER,world_ms INTEGER);
+    CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT);
+    INSERT INTO society_receipts VALUES('',0,'initial-national-world','national-initial-world.formal.v2',2,16000);
+    INSERT INTO society_world VALUES(1,50,'{"format":2,"now":18000}');`);
+  const env={XILE_DB:{prepare(sql){
+    assert.match(sql,/^SELECT /);
+    return {first:async()=>db.prepare(sql).get()};
+  }}};
+  const epoch={epochId:'national-initial-world.formal.v2',epochAt:16000,worldVersion:50};
+  const {worldMs,geometryDigest}=await readResidentialWorldGeometry(env,epoch,residentialWorldGeometryAuthority);
+  const scope={...epoch,worldMs,geometryDigest}, batch=realBatch();
+  const parked=batch.parkingAssignments[0];
+  parked.vehicleInstanceId=parked.vehicleId=crypto.randomUUID();
+  const stored=structuredClone(batch);
+  const readRecord=async(kind,id)=>{
+    const field={actor:'actors',parking:'parkingAssignments',title:'titles',lease:'leases'}[kind];
+    return {scope,record:stored[field].find(r=>r.id===id)};
+  };
+  const options={env,scope,pin,readPin:()=>pin,sourceRevision,legacy,locate,streetClear,parking,
+    floorPlan:housingFloor,authorize:owner.authorize,authorizeRead:()=>true,readBatch:async()=>({scope,batch}),readRecord};
+  const review=extra=>reviewOwnerMigration({...options,...extra},migrationReviewAuthority);
+  assert.equal((await reviewOwnerMigration(options)).reason,'owner-required');
+  assert.equal((await review({authorizeRead:()=>false})).reason,'review-not-authorized');
+  const result=await review();
+  assert.ok(result.ok,result.reason);
+  assert.equal(result.coverage,'supplied-records-only');
+  assert.deepEqual(result.scope,scope);
+  assert.equal(result.writes,0);
+  assert.deepEqual(make().undo(result.rollback),stored);
+  assert.equal((await review({scope:{...scope,worldVersion:51}})).reason,'source-frame-mismatch');
+  assert.equal((await review({legacy:id=>({...legacy(id),point:[100,200]})})).reason,'legacy-source-unavailable');
+  assert.equal((await review({readRecord:()=>({scope,record:{}})})).reason,'record-changed');
+  const old=parked.vehicleParking.pose.x;
+  stored.parkingAssignments[0].vehicleParking.pose.x=parked.vehicleParking.pose.x=old+1000;
+  assert.equal((await review()).reason,'old-parking-unverified');
+  stored.parkingAssignments[0].vehicleParking.pose.x=parked.vehicleParking.pose.x=old;
+  assert.equal((await review({readRecord:async(kind,id)=>{
+    if (kind==='parking') db.exec('UPDATE society_world SET version=51');
+    return readRecord(kind,id);
+  }})).reason,'source-frame-changed');
+});

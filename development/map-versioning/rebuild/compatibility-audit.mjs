@@ -2,17 +2,16 @@
 // Exhaustive for the verified, indexed source and any supplied extra addresses.
 // Test poses are synthetic. Never read an account, persist a pose, accept an
 // access grant or print an address, vehicle, lease or title in this report.
-import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {expectRevision,mapFormat,parkingSpaces,requireId,requirePin} from '../../../site/city2d-map-contract.js';
+import {expectRevision,parkingSpaces,requirePin} from '../../../site/city2d-map-contract.js';
 import {createRebuildCompatibility} from '../../../site/city2d-rebuild-compat.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
-import {ruralDistrictShards} from '../../../site/city2d-rural-shard-index.js';
-import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
+import {readArtifact} from './artifact.mjs';
+import {nationalIndex} from './build.mjs';
 import {collectSources} from './sources.mjs';
 
 function ensure(condition,message) {
@@ -93,29 +92,19 @@ export function auditCompatibilityDistrict({pin,sourceRevision,shard,sources}) {
   return stats;
 }
 
-const digest = value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
-function verifiedJson(path,expected) {
-  const bytes=readFileSync(path);
-  ensure(digest(expected) && createHash('sha256').update(bytes).digest('hex')===expected,'mixed or corrupt map bytes');
-  return JSON.parse(bytes);
-}
-
-export async function auditCompatibilityBundle(root,{expectedPin,expectedSourceDigest,extraAddresses=[],map}={}) {
+export async function auditCompatibilityBundle(root,{expectedPin,extraAddresses=[],map}={}) {
   const readPin=()=>requirePin(JSON.parse(readFileSync(join(root,'pin.json'))));
-  const pin=readPin();
-  if (expectedPin) expectRevision(pin,expectedPin);
-  const manifest=verifiedJson(join(root,'manifest.json'),pin.manifestDigest);
+  const {pin,manifest,district,directory}=readArtifact(root,expectedPin);
   const {sourceRevision,sourceManifestDigest}=manifest;
-  ensure(manifest.revision===pin.revision && requireId(sourceRevision)!==pin.revision &&
-    digest(sourceManifestDigest) && (!expectedSourceDigest || expectedSourceDigest===sourceManifestDigest) &&
-    Object.entries(mapFormat).every(([k,v])=>manifest.format?.[k]===v),'incompatible source or target map');
-  const read=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
-  const original=createMapManifest({revision:sourceRevision,regions:read('regions.json'),
-    boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),
-    ruralIndex:ruralDistrictShards});
-  ensure(original.manifestDigest===sourceManifestDigest,'legacy manifest digest mismatch');
+  const {base:original}=nationalIndex();
+  ensure(original.manifestDigest===sourceManifestDigest && original.sourceRevision===sourceRevision &&
+    original.sourceGeometryVersion===manifest.sourceGeometryVersion && original.seams.length===manifest.seams,
+    'legacy manifest mismatch');
+  const listing=directory(), directoryById=new Map(listing.map(d=>[d.id,d]));
+  ensure(listing.length===296 && directoryById.size===296,'missing or duplicate district in address directory');
   const lineage=new Map(original.shards.map(s=>[s.districtId,s]));
   const {districts,summary}=await collectSources({extraAddresses,map});
+  ensure(same(manifest.sourceSurvey,summary),'legacy source coverage changed');
   const references=new Map(manifest.districts.map(r=>[r.id,r]));
   ensure(districts.length===296 && references.size===296 && manifest.districts.length===296,
     'expected all 296 districts once');
@@ -124,9 +113,12 @@ export async function auditCompatibilityBundle(root,{expectedPin,expectedSourceD
     expectRevision(readPin(),pin);
     const ref=references.get(sources.id);
     ensure(ref && references.delete(sources.id),'missing legacy district');
-    const shard=verifiedJson(join(root,'districts',sources.id+'.json'),ref.digest);
-    const old=lineage.get(shard.district);
-    ensure(old && shard.city===old.cityId && shard.state===old.stateId,'legacy district lineage changed');
+    const shard=district(sources.id), old=lineage.get(shard.district);
+    ensure(old && ref.adminDigest===old.digest && shard.city===old.cityId && shard.state===old.stateId,
+      'legacy district lineage changed');
+    const row=directoryById.get(sources.id);
+    ensure(row && same(row.doors,[...sources.housing,...sources.services].map(x=>x.id).sort()) &&
+      same(row.places,shard.places.map(p=>p.id).sort()),'address directory mismatch');
     const counts=auditCompatibilityDistrict({pin,sourceRevision,shard,sources});
     for (const key of Object.keys(totals)) totals[key]+=counts[key];
     expectRevision(readPin(),pin);
