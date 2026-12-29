@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import {metre as m} from '../../../site/city2d-grid.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {compileMetroLine,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {planFootway} from '../../../site/city2d-rebuild-itinerary.js';
+import {parentPin} from './station-scan.mjs';
 import {surface} from './land.mjs';
 import {near,clash,rings} from './regional-clearance.mjs';
 import {adjacentTracks,routeGallery} from './rail-link-ground.mjs';
@@ -98,8 +101,32 @@ function reservations(shard,boundary,water){
 // The service test includes the old ticket hall, every walking and lift
 // segment, the actual train run and a uniform arrival over its headway.
 // No census or observed ridership is inferred from a station's name.
-function market(stations){
+function market(stations,view){
   const routes=new Map(),arms=new Map();
+  const accessCosts=new Map();
+  let ground;
+  // A faster trunk can hide a pointless feeder. If a passenger can
+  // reach the other platform faster on foot both ways, that end pair
+  // cannot by itself justify a new interchange. Never infer a walk from
+  // proximity alone. Check both streets, passage lifts and the platform.
+  function redundantArm(x,b,time){
+    const a=x.far,limit=budgetM-b.access.metres-viaM-gap(b.stop.point,b.stop.shaft);
+    const fastest=Math.min(x.inward,x.outward)+time;
+    const direct=gap(a.stop.point,b.stop.point);
+    if(direct>limit||walkMs(direct)+b.access.streetMs>fastest)return false;
+    const key=a.id+' '+b.id;
+    if(!accessCosts.has(key)){
+      ground??=streetGround(view());
+      let worst=0;
+      for(const [from,to] of [[a.stop,b.stop],[b.stop,a.stop]]){
+        const walk=planFootway({pin:parentPin,from,to,ground,walkLimitM:limit});
+        if(!walk){worst=Infinity;break}
+        worst=Math.max(worst,walk.durationMs+b.access.streetMs);
+      }
+      accessCosts.set(key,worst);
+    }
+    return accessCosts.get(key)<=fastest;
+  }
   function ride(a,b){
     const raw=stations.get(a).line;
     if(!routes.has(raw.id))routes.set(raw.id,compileMetroLine(raw));
@@ -131,7 +158,8 @@ function market(stations){
       if(d<=budgetM)continue;
       const elapsed=time+Math.max(x.inward+y.outward,y.inward+x.outward);
       const gain=1-elapsed/walkMs(d);
-      if(gain>0)value=Math.max(value,gain*(1+(1-cosine)/4));
+      if(gain>0&&!redundantArm(x,b,time)&&!redundantArm(y,a,time))
+        value=Math.max(value,gain*(1+(1-cosine)/4));
     }
     return value;
   }
@@ -162,7 +190,8 @@ function inventory(shard){
 // The initial hubs are the same physical lift at the intersection of
 // two established city lines. Their platform IDs remain independent.
 function candidates(shard,context,stations){
-  const clear=reservations(shard,context.boundary,context.water),{benefit,ride}=market(stations);
+  const clear=reservations(shard,context.boundary,context.water);
+  const {benefit,ride}=market(stations,()=>view??=openDistrict(shard));
   const tracks=adjacentTracks(shard.metro.lines);
   let view;
   const sorted=[...stations.values()].sort((a,b)=>compare(a.id,b.id));

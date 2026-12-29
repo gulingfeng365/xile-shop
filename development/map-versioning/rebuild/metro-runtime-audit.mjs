@@ -153,7 +153,19 @@ async function hostedVisit(pin,line,from,to,entry,exit,d) {
   assert.ok(await session.enter({lineId:line.id,stationId:from.id,exitId:entry.id}));
   t.motionMs=d.dueMs;
   assert.equal(session.step().stage,'platform');
-  if(session.pose().toId!==to.id)assert.ok(await session.act('choose:'+to.id));
+  // A platform with a real interchange first obtains confirmation of
+  // the connected lines from the owner. No command can precede that ack.
+  if(session.pending()){
+    assert.ok(from.transfers?.length);
+    assert.ok(await session.sync());
+    assert.equal(session.pose().stage,'platform');
+    assert.equal(session.pose().stationId,from.id);
+  }
+  if(session.pose().toId!==to.id&&!await session.act('choose:'+to.id)){
+    assert.fail(JSON.stringify({line:line.id,from:from.id,to:to.id,entry:entry.id,
+      status:session.pose()?.status,stage:session.pose()?.stage,error:session.lastError(),
+      allowed:session.actions().filter(q=>q.id==='choose:'+to.id),vehicle:d.vehicleId,due:d.dueMs}));
+  }
   assert.ok(await session.act('wait'));
   t.motionMs=d.openMs;
   assert.equal(session.step().status,'ready-to-board');

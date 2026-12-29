@@ -153,7 +153,7 @@ export function stationExits(session,p,target){
 
 export function createDoorGuide(session,ui) {
   const {world}=session;
-  let target=null,plannedGate=null,ride=null,computing=false,serial=0;
+  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0;
   const pending=()=>computing;
   function nearDoor(point) {
     return target&&length(target.point,point)<=1;
@@ -169,10 +169,11 @@ export function createDoorGuide(session,ui) {
       // The persisted trip is authoritative. Reconstruct only the hint
       // using today's stops, never a saved coordinate or boarding command.
       const p=session.metro().pose();
-      if(p&&['enter','platform'].includes(p.stage)&&world.gate(p.stationId)?.station.hub){
+      if(p&&['enter','platform','transfer','ride'].includes(p.stage)&&world.gate(p.stationId)){
         const route=session.metro().plan({from:{id:'pedestrian',point:session.street()},
           to,ground:world.ground(),walkLimitM:800});
         ride=route?.legs.find(q=>q.kind==='ride')??null;
+        journey=route?.legs??[];
       }
     }catch{ui.tell('暂时无法核对目的地，已保留原行程。')}
   }
@@ -183,7 +184,7 @@ export function createDoorGuide(session,ui) {
     try{
       if(session.guide())await session.bookmark(null);
       if(serial!==job)return;
-      target=null;plannedGate=null;ride=null;
+      target=null;plannedGate=null;ride=null;journey=[];
       ui.stopGuide();
     }catch{ui.tell('未能取消目的地，请重新连接。')}
     finally{computing=false}
@@ -214,6 +215,7 @@ export function createDoorGuide(session,ui) {
       target=direct?null:plan.to;
       plannedGate=leg?.transfer?leg.id:null;
       ride=leg?.transfer??null;
+      journey=plan.route?.legs??[];
       if(direct)ui.compass(publicTitle(plan.to),plan.to.point);
       else{
         world.at(...leg.points.at(-1));
@@ -231,12 +233,19 @@ export function createDoorGuide(session,ui) {
     const link=connectionFrom(world.area(),point);
     return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;
   }
-  function exited(){plannedGate=null;ride=null}
+  function exited(){plannedGate=null;ride=null;journey=[]}
   function suggestedStop(p){
-    return p?.stage==='platform'&&ride?.lineId===p.lineId&&ride?.from===p.stationId?ride.to:null;
+    if(p?.stage!=='platform')return null;
+    const step=journey.find(q=>q.kind==='ride'&&q.lineId===p.lineId&&q.from===p.stationId)??ride;
+    return step?.lineId===p.lineId&&step?.from===p.stationId?step.to:null;
+  }
+  function suggestedChange(p){
+    if(p?.stage!=='platform')return null;
+    return journey.find(q=>q.kind==='transfer'&&q.actionId&&q.from?.lineId===p.lineId&&
+      q.from.stationId===p.stationId)?.actionId??null;
   }
   const exitOptions=p=>stationExits(session,p,target);
   const exitSuggestion=p=>exitOptions(p)?.best?.id??null;
-  return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,pending,
+  return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,suggestedChange,pending,
     goal:()=>target,preferred:()=>plannedGate});
 }

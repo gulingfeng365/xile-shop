@@ -24,10 +24,15 @@ const trial=profile.headers.get('set-cookie')?.split(';')[0];
 assert(trial?.startsWith('trial_id='));
 const clean=[];
 const {db,d1,set}=database({after:f=>clean.push(f)});
-set('one');
+const rail=process.argv.includes('--rail');
+const desktop=process.argv.includes('--desktop');
+const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
+const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
+if(rail)set('one',{birthHome:{door:startDoor},lease:{until:450,door:startDoor,room:'101',home:startDoor+'#101',floor:1}});
+else set('one');
 const activeUser='one';
 const visual=await world63VisualReturnScope(d1,activeUser,{generation:1},epoch);
-db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(activeUser,'shop:1',64,64,0,1);
+if(!rail)db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(activeUser,'shop:1',64,64,0,1);
 const time=Date.now();
 function sample(){
  const motionMs=72000+Date.now()-time;
@@ -73,7 +78,8 @@ const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:d1,
 let app=build();
 const browser=await chromium.launch({executablePath:CHROMIUM_PATH,headless:true,
  args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+const ctx=await browser.newContext({viewport:desktop?{width:1440,height:900}:{width:390,height:844},
+ isMobile:!desktop,hasTouch:!desktop,serviceWorkers:'block'});
 const errors=[],assets=new Set(),counts={};
 await ctx.route('**/*',async route=>{
  const r=route.request(),u=new URL(r.url());
@@ -99,11 +105,18 @@ const page=await ctx.newPage();
 page.on('pageerror',e=>errors.push(['page',e.message.slice(0,125)]));
 mkdirSync(MAP_SHOTS,{recursive:true});
 const shot=name=>page.screenshot({path:join(MAP_SHOTS,name+'.png'),timeout:12000});
-const act=id=>page.locator('[data-map-action="'+id+'"]').tap({timeout:15000});
+const click=loc=>desktop?loc.click({timeout:15000}):loc.tap({timeout:15000});
+const act=id=>click(page.locator('[data-map-action="'+id+'"]'));
 const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.dataset.mapDoor,el.dataset.near,el.dataset.mapRevision,el.dataset.x,el.dataset.y]);
-const scene=name=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout:55000});
+const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
+ if(rail){
+  const {playRail}=await import('./play-rail.mjs');
+  const reload=async()=>{app=build();await page.reload({waitUntil:'domcontentloaded',timeout:55000})};
+  const receipt=await playRail({page,click,act,shot,scene,reload,pin,trialDistrict,db});
+  console.log('rail',JSON.stringify(receipt));
+ }else{
  await scene('floor');
  const p=await state();
  assert.equal(p[1],'shop');assert.equal(p[3],pin.revision);
@@ -135,9 +148,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.near==='shop');
  assert.deepEqual(await state(),street);
  await shot('resumed');
- await page.locator('#quick').tap({timeout:16000});
+ await click(page.locator('#quick'));
  await scene('floor');assert.equal((await state())[1],'shop');
  console.log('verified approved scene, fullscreen, exit, cold reload, reentry');
+ }
  assert.equal(errors.length,0);
 } catch(e){
  const note=await page.locator('#world63LoadingText').textContent({timeout:500}).catch(()=>null);

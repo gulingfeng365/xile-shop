@@ -155,11 +155,8 @@ function fit(groups,shape,levels,members,loads){
   }
   return null;
 }
-function eligible(members){
-  return members.length>=2&&members.some(l=>l.lengthM<3500);
-}
-function candidate(members,loads){
-  if(!eligible(members))return null;
+function candidate(members,loads,includeLong){
+  if(members.length<2||!includeLong&&!members.some(l=>l.lengthM<3500))return null;
   const proposed=sortStops(members);
   if(!proposed)return null;
   const {groups,extension,length,best}=proposed;
@@ -177,7 +174,7 @@ function options(shard,loads,locked){
   }
   return all;
 }
-export function designDistrict(shard,loads,{boundary,water,locked=new Set()}){
+export function designDistrict(shard,loads,{boundary,water,locked=new Set(),includeLong=false}){
   const corridors=surveyCorridor(boundary,water,shard),active=options(shard,loads,locked);
   const originals=shard.metro.lines,owners=new Map(originals.flatMap(l=>l.stations.map(s=>[s.id,l])));
   const proposed=new Map(originals.map(l=>[l.id,l])),queue=[];
@@ -186,7 +183,7 @@ export function designDistrict(shard,loads,{boundary,water,locked=new Set()}){
     if(paths(a.line,b.line)>rules.maxGapM+rules.concourseM)return;
     stats.near++;
     const members=[...a.members,...b.members].sort((a,b)=>order(a.id,b.id));
-    const q=candidate(members,loads);
+    const q=candidate(members,loads,includeLong);
     if(!q)return;
     stats.aligned++;queue.push({...q,a,b});
   }

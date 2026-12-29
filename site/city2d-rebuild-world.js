@@ -34,8 +34,9 @@ export function districtWindow(x,y) {
 function combine(districts) {
   const gates=new Map(),links=[],lines=[],access=[],terminals=[];
   const footways={roads:[],bridges:[],transfers:[]};
-  const passages=[],regional=[],shops=new Map();
+  const passages=[],regional=[],shops=new Map(),yards=[];
   for(const view of districts){
+    yards.push(...(view.metro?.yards??[]));
     if(view.footways)for(const k of Object.keys(footways))footways[k].push(...view.footways[k]);
     for(const line of view.metro?.lines??[]){
       lines.push(line);
@@ -66,7 +67,7 @@ function combine(districts) {
       return null;
     },
     around:box=>districts.flatMap(d=>d.around(box)),
-    metro:{gates,links,lines,access,terminals,regional},footways,passages,shops
+    metro:{gates,links,lines,access,terminals,regional,yards},footways,passages,shops
   });
 }
 function nativeLot(b,x,y,city) {

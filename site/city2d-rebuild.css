@@ -19,6 +19,7 @@
 #xlMapControls{bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
   flex-wrap:wrap;gap:5px;padding:5px;background:#123f39f2}
 #xlMapControls:empty{display:none}
+.world[data-map-scene=metro] #xlMapControls{max-height:40%;overflow-y:auto;overscroll-behavior:contain}
 #xlMapControls button{padding:8px 14px;min-height:40px;max-width:100%;height:auto;
   color:#143e37;background:#fff9e8;border-radius:12px;font-weight:700;white-space:normal}
 #xlMapControls button:first-child{background:#f7cc69}
@@ -48,4 +49,68 @@ main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directio
   .world[data-map-scene=street] #xlMapChoices:not([hidden]){
     left:auto;right:74px;top:8px;max-width:calc(100% - 280px);justify-content:flex-end
   }
+}
+
+/* Station passenger information and the measured underground yard. */
+#xlMapControls button[data-map-action=line-panel]{color:#e1fff2;background:#235f57;border:1px solid #99d4b8}
+#xlMapControls button[data-map-action^="transfer:"]{color:#153934;background:#a3e5cf}
+#xlMapControls button[data-map-action^="transfer:"]:disabled{background:#bed4ca}
+#xlRailPanel{box-sizing:border-box;position:fixed;inset:0;width:min(560px,95vw);max-width:95vw;
+  max-height:min(780px,91dvh);padding:0;margin:auto;color:#123d36;background:#f9f8ef;
+  border:none;border-radius:22px;box-shadow:0 20px 82px #08211ed4;overflow:hidden;
+  font:15px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:0;isolation:isolate}
+#xlRailPanel[open]{display:flex;flex-direction:column}
+#xlRailPanel::backdrop{background:#001d1caa;backdrop-filter:blur(5px)}
+#xlRailPanel *{box-sizing:border-box;touch-action:manipulation}
+#xlRailPanel :is(button,select){position:static;width:auto;margin:0;min-height:40px;max-width:100%;
+  height:auto;border:1px solid #23514838;background:#fcfbf3;color:#174941;padding:8px 14px;border-radius:12px;
+  font:700 14px/1.3 system-ui,sans-serif;box-shadow:none;white-space:normal}
+#xlRailPanel button:hover{filter:brightness(.95)}
+#xlRailPanel :focus-visible{outline:3px solid #eda43f;outline-offset:1px}
+#xlRailPanel .xlRailHead{display:flex;align-items:center;gap:12px;justify-content:space-between;
+  padding:16px 20px 12px;background:#104840;color:#fffcf0;flex-shrink:0}
+#xlRailPanel h2{color:inherit;font-size:clamp(16px,4.5vw,21px);line-height:1.3;font-weight:800;
+  text-align:left;letter-spacing:.015em;margin:0;overflow-wrap:anywhere}
+#xlRailPanel .xlRailClose{color:#fffcec;border-color:#d0e6c95c;flex:none;background:#17574e}
+#xlRailPanel .xlRailTabs{display:flex;gap:5px;padding:0 18px 14px;background:#104840;flex:none}
+#xlRailPanel .xlRailTabs button{background:transparent;color:#d7f5e5;border:0}
+#xlRailPanel .xlRailTabs button[aria-pressed=true]{background:#fed581;color:#1a443e}
+#xlRailPanel .xlRailBody{padding:16px 20px 18px;overflow-y:auto;overscroll-behavior:contain;
+  min-height:0;scrollbar-width:thin;scrollbar-color:#699b88 transparent;touch-action:pan-y}
+#xlRailPanel .xlRailNumbers{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;
+  border-bottom:1px solid #cdded0;padding:2px 0 14px;margin-bottom:6px}
+#xlRailPanel .xlRailNumbers b{display:block;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.35}
+#xlRailPanel small{display:block;color:#53746b;margin-top:4px;line-height:1.5;font-size:12px}
+#xlRailPanel small.xlRailDetails{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:5px}
+#xlRailPanel .xlRailDetails span{white-space:nowrap}
+#xlRailPanel .xlRailDetails span+span::before{content:"·";margin-right:5px}
+#xlRailPanel .xlRailStops{margin:0;padding:0;list-style:none}
+#xlRailPanel .xlRailStops li{position:relative;display:grid;grid-template-columns:28px 1fr auto;align-items:center;
+  gap:12px;padding:12px 0;line-height:1.45;font-size:15px}
+#xlRailPanel .xlRailStops li:not(:last-child)::after{content:"";position:absolute;top:50%;left:12px;
+  width:4px;height:100%;background:#38a184}
+#xlRailPanel .xlRailRound{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;
+  border-radius:50%;border:2px solid #179172;background:#fffdf3;color:#11654d;font-size:12px;font-weight:800}
+#xlRailPanel [data-here] .xlRailRound{background:#145f50;color:#fff;border-color:#184f44}
+#xlRailPanel [data-selected] .xlRailRound{background:#ffd579;border-color:#bb7e1e;color:#643e09}
+#xlRailPanel .xlRailBadge{display:inline-block;padding:2px 6px;font-size:11px;background:#dbeade;
+  color:#1a6749;font-weight:700;margin-left:6px;border-radius:5px;vertical-align:middle}
+#xlRailPanel .xlRailLink{font-size:13px;color:#975015;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#xlRailPanel .xlRailSet{font-size:13px;padding:8px 12px}
+#xlRailPanel .xlRailCanvas{display:block;position:static;width:100%;height:clamp(175px,30dvh,275px);
+  max-width:none;border-radius:14px;background:#0a3332;cursor:auto;transform:none;touch-action:pan-y}
+#xlRailPanel .xlRailTools{display:flex;align-items:stretch;gap:10px;margin:14px 0 6px}
+#xlRailPanel .xlRailTools select{min-width:0;flex:1}
+#xlRailPanel .xlRailPlay{background:#175749;color:#fffcec;flex:none}
+#xlRailPanel input[type=range]{display:block;width:100%;accent-color:#11715a;touch-action:none;
+  min-height:34px;margin:0;position:static}
+#xlRailPanel .xlRailYardName{margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#xlRailPanel .xlRailWalk{font-size:13px;flex:none;padding:7px 11px}
+#xlRailPanel .xlRailWalk[aria-pressed=true]{background:#fed581;color:#1a443e}
+@media(max-width:540px){
+  #xlRailPanel .xlRailNumbers{grid-template-columns:1fr 1fr}
+  #xlRailPanel .xlRailBody{padding:14px}
+  #xlRailPanel .xlRailStops li{gap:8px}
+  #xlMapControls{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
+  #xlMapControls button{padding:7px 11px;font-size:14px}
 }

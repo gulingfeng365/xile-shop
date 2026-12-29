@@ -4,6 +4,7 @@ import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
+import {openLinePanel} from './city2d-rebuild-line-panel.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
@@ -127,6 +128,7 @@ export async function prepareRebuildGame(binding) {
     const next=session.scene();
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';
+    if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=mode==='street';
     bar.replaceChildren();
@@ -172,7 +174,7 @@ export async function prepareRebuildGame(binding) {
   }
   function offer(actions,p=null){
     const recommended=p&&guide.suggestedStop(p);
-    const signature=JSON.stringify([p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
+    const signature=JSON.stringify([p?.stage,p?.stationId,p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
     if(signature===menu)return;
     menu=signature;
     const options=actions.filter(a=>a.id.startsWith('choose:'));
@@ -195,6 +197,16 @@ export async function prepareRebuildGame(binding) {
         nodes.unshift(follow);
       }
       nodes.unshift(stops);
+    }
+    if(p?.stage==='platform'){
+      const route=button('line-panel','线路与场站',()=>{
+        const current=session.metro().pose();
+        if(current?.stage==='platform'&&!session.metro().pending()){
+          openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),id=>void act(id));
+        }
+      });
+      route.disabled=session.metro().pending();
+      nodes.push(route);
     }
     bar.replaceChildren(...nodes);
   }
@@ -336,24 +348,28 @@ export async function prepareRebuildGame(binding) {
     const metro=session.metro(),p=metro.pose(),{canvas,ctx}=context;
     if(!p||p.stage==='outside')return;
     const {width,height}=options;
-    metro.draw(ctx,{width,height,...context.appearance(),bottomInset:Math.min(92,height*.22)});
     canvas.dataset.metroStage=p.stage;canvas.dataset.metroStatus=p.status??'';
     canvas.dataset.mapStop=p.stationId;canvas.dataset.mapLine=p.lineId;
     canvas.dataset.mapRemaining=Math.ceil((p.remainingMs??0)/1000);
     canvas.dataset.x=Math.round(p.point[0]);canvas.dataset.y=Math.round(p.point[1]);
     const actions=metro.actions();
+    const change=guide.suggestedChange(p);
+    const connection=change&&actions.find(q=>q.id===change);
+    if(connection)connection.label+=' · 推荐';
     // Announce only changes of state, including a restored journey. The
     // status region is read aloud, so never tick there once per frame.
     const here=p.stage+'/'+p.lineId+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
     if(stationKey!==here){stationKey=here;suggestion=guide.exitOptions(p)}
-    const best=suggestion?.best;
+    const best=!connection&&suggestion?.best;
     const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
       p.stage==='passage'?'沿人行地道步行，电梯会在对侧出口停靠。':
+      p.stage==='transfer'?'正在站内换乘，到达另一站台后可继续候车。':
       p.stage==='enter'?'正在下行，到站台后选择候车。':
       p.stage==='exit'?'正在出站，抵达地面后可继续步行。':
       p.stage==='ride'?(p.status==='ready-to-alight'?'已到目的站，车门已开，请下车。':'已上车，到达目的站后再下车。'):
       p.status==='ready-to-board'?'列车已到站，车门已开，请上车。':
       p.status==='waiting'?'请在站台候车，车门开启后可以上车。':
+      connection?'按导航换乘'+connection.targetLineName+'，不用出站。':
       best?'推荐从'+best.dir+'侧 '+best.number+' 号口出站，出站后还需步行 '+walkLabel(best.surfaceM)+'。':
       '选好下车站后候车，或从本站出站。';
     if(travelNotice!==message){travelNotice=message;context.tell(message)}
@@ -362,6 +378,11 @@ export async function prepareRebuildGame(binding) {
       if(dir)action.label+=' · '+dir+(action.id===best?.id?' · 推荐':'');
     }
     offer(actions,p);
+    // A transfer, a second exit and the stop selector may wrap onto
+    // several rows. Keep the whole route strip above the actual controls.
+    const inset=bar.hidden||!bar.childElementCount?12:
+      Math.ceil((canvas.clientHeight-bar.offsetTop+6)*height/(canvas.clientHeight||height));
+    metro.draw(ctx,{width,height,...context.appearance(),bottomInset:Math.min(inset,height*.48)});
     readout.hidden=!p.blocked;
     if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
     const primary=primaryMetro(actions);
