@@ -1,0 +1,68 @@
+{
+  "sourcePr": 1565,
+  "sourceHead": "d9be38637c2c555c48a666b42ccb46e881a6347e",
+  "archiveBlobPins": [
+    {
+      "file": "world63-national-life-mobility-historical-day1-compose.mjs",
+      "gitBlob": "8cf34dc31fd3dd136466ac4326bdb21b57a3ea26"
+    },
+    {
+      "file": "world63-national-life-mobility-historical-day1-host-proof.json",
+      "gitBlob": "8d7a3a3f9c59ca9488434eb27c35fa53233a4e03"
+    },
+    {
+      "file": "world63-national-life-mobility-historical-day1.mjs",
+      "gitBlob": "25a7c18fa68307ce724965ebb89745a05e53a94a"
+    },
+    {
+      "file": "world63-national-life-mobility-historical-day1.test.mjs",
+      "gitBlob": "cf1e2b9463f385932714819b55ca4b36828a3c27"
+    },
+    {
+      "file": "world63-national-life-mobility-historical-day1.workerd.mjs",
+      "gitBlob": "96af7359800bf89e9a0c8f44cf86cecc266eeebd"
+    },
+    {
+      "file": "world63-national-life-mobility-history-r877-release-manifest.json",
+      "gitBlob": "861880ff7d0e5f5921376fe70b8961f18186e5e8"
+    },
+    {
+      "file": "world63-national-life-mobility-history-r877-statistics-compose.mjs",
+      "gitBlob": "05c79fbfc4cc65d5d13c986a087e4e219ba5606e"
+    },
+    {
+      "file": "world63-national-life-mobility-history-r877-statistics.workerd.mjs",
+      "gitBlob": "901b378035c4f48f6be49bcfee9cd229e371867f"
+    },
+    {
+      "file": "world63-national-life-mobility-local-day1-proof.json",
+      "gitBlob": "b8deea9e1ccdabb0e0eeac81438d20e45dfa59ef"
+    },
+    {
+      "file": "world63-national-life-mobility-local-day1.mjs",
+      "gitBlob": "1f00caba92845024319fe17c872c3a3fadf784c2"
+    }
+  ],
+  "deployed": {
+    "rootReleaseVerified": true,
+    "privateOwnerVersion": "a52f40ec-e26b-4a11-b174-2d3e0313eec5",
+    "officialMainVersion": "4c4cd858-5419-402d-80d5-f7a1dc131e31",
+    "privateBindings": 16,
+    "officialBindings": 84,
+    "officialAssets": 271,
+    "cronUnchanged": true,
+    "allModuleHashesVerifiedByRoot": true,
+    "officialOwnerPageClick": {
+      "sourceDay": 1,
+      "latestSealedDay": 3,
+      "scenarioVehicles": 7475851,
+      "scenarioCarLegs": 607396,
+      "incomeGroups": 6,
+      "sourceHashesVerified": true,
+      "actualRegisteredVehicles": null
+    }
+  },
+  "modelOnly": true,
+  "formalWrites": 0,
+  "archiveOnly": true
+}
