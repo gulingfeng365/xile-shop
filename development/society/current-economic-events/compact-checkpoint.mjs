@@ -21,7 +21,7 @@ function layout(v,raw){
  const ob=v.openingColumns,off=Math.ceil((4+new DataView(ob.buffer,ob.byteOffset,4).getUint32(0,true))/8)*8;
  check(off+p[3]+x[3]+j[3]+e[3]+b[3]===ob.length,'opening length');
  const n=new DataView(raw.buffer,raw.byteOffset,4).getUint32(0,true),base=Math.ceil((4+n)/8)*8,meta=JSON.parse(dec.decode(raw.subarray(4,4+n)));
- check(n>0&&n<=raw.length&&base+x[3]+b[3]+2*p[3]+8*p[3]===raw.length&&meta.kind==='anonymous-current-economic-checkpoint-v2'&&meta.openingSha===v.openingSha&&meta.district===h.district&&meta.last?.formalWrites===0&&meta.last?.modelOnly===true&&H(meta.stateDigest),'checkpoint identity');
+ check(n>0&&n<=raw.length&&base+x[3]+b[3]+2*p[3]+8*p[3]===raw.length&&meta.kind==='anonymous-current-economic-checkpoint-v3'&&meta.openingSha===v.openingSha&&meta.district===h.district&&meta.last?.formalWrites===0&&meta.last?.modelOnly===true&&H(meta.stateDigest),'checkpoint identity');
  const oo=off+p[3],expOff=oo+x[3]+j[3],fundOff=expOff+e[3];let at=base;
  const fields=[{name:'header',at:0,size:base,origin:null}];
  for(const [name,size,origin] of [['cash',x[3],ob.subarray(oo,oo+x[3])],['funds',b[3],ob.subarray(fundOff,fundOff+b[3])],['phase',p[3],ob.subarray(off,off+p[3])],['experience',e[3],ob.subarray(expOff,expOff+e[3])],['accrued',8*p[3],null]]){fields.push({name,at,size,origin});at+=size}
