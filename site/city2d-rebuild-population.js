@@ -20,7 +20,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  const liveFallback=()=>enabled&&mode==='live-v1'&&!hidden&&
    (!packet||now()>=until||packet.plans.length===0);
  const ambient=()=>!enabled||status==='not-enabled'||liveFallback();
- const snapshot=()=>({mode,status,shown,fallback:liveFallback(),plans:packet?.plans?.length??0,seal:packet?.sealSequence,
+ const snapshot=()=>({mode,status,shown,suspended:hidden,fallback:liveFallback(),plans:packet?.plans?.length??0,seal:packet?.sealSequence,
    time:packet?.sealAsOfWorldMs,lag:packet?.lagWorldMs,district:packet?.district});
  function notify(){for(const fn of listeners)fn(snapshot())}
  function change(s){if(status!==s){status=s;notify()}}
@@ -81,8 +81,15 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
    next=now()+cadence;
    if(mode==='live-v1'&&q.plans.length)recenterAt=job.started+cadence;
    status=q.reason;notify();
-  }catch{
-   if(task===job)retry(job)
+  }catch(error){
+   if(task===job){
+    // The actual scene exchange throws HTTP status. A definite 4xx or
+    // malformed JSON is an owner refusal/unverified result, not a network
+    // lapse. Never leave the previously admitted sealed packet visible.
+    if(error?.status>=400&&error.status<500||error instanceof SyntaxError){
+     packet=null;until=shown=0;recenterAt=Infinity;next=now()+12000;change('projection-unavailable');
+    }else retry(job);
+   }
   }finally{clearTimeout(timeout);if(task===job)task=null}
  }
  function sample({active,x,y,worldMs}){
