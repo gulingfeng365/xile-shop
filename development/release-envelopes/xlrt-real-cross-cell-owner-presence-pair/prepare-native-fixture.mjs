@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {composeFormalMinDuration} from './compose-motion-timing.mjs';
+import {composeFormalCommitHook} from './compose-formal-commit-hook.mjs';
+const pack=process.env.XLRT_FIXTURE_PACK_DIR,oldPath=process.env.XLRT_1548_FIXTURE,ownerPath=process.env.XLRT_1545_GATEWAY_FIXTURE;
+if(!pack||!oldPath||!ownerPath)throw Error('Set XLRT_FIXTURE_PACK_DIR, XLRT_1548_FIXTURE, XLRT_1545_GATEWAY_FIXTURE');
+const read=(p)=>readFileSync(p,'utf8'),sha=s=>createHash('sha256').update(s).digest('hex');
+const old=JSON.parse(read(oldPath)),owner=JSON.parse(read(ownerPath)),scene=read(pack+'/original-scene.mjs'),motion=read(pack+'/original-motion.mjs');
+if(sha(scene)!=='ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7'||sha(motion)!=='770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106')throw Error('exact original source pins');
+const mod=n=>read(new URL(n,import.meta.url));
+const candidateMotion=composeFormalCommitHook(process.env.XLRT_TIMER_FIXED==='no'?motion:composeFormalMinDuration(motion));
+const modules={...old.modules,'region.mjs':mod('../xlrt-r874-cross-cell-observation-retire/region.mjs'),'formal-observed-area.mjs':mod('../xlrt-r874-cross-cell-observation-retire/formal-observed-area.mjs'),'worker-entry.mjs':mod('./worker-entry.mjs'),'motion.mjs':candidateMotion,'formal-post-commit-publisher.mjs':mod('./formal-post-commit-publisher.mjs')};
+writeFileSync(pack+'/input.json',JSON.stringify({modules,schemas:old.schemas,ownerTables:owner.tables,ownerTriggers:owner.triggers}));
