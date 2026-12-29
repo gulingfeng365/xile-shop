@@ -3,9 +3,11 @@
 // All geometry stays in the national 24-unit grid until a distance operation.
 import assert from 'node:assert/strict';
 import {metre as m} from '../../../site/city2d-grid.js';
+import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {compileMetroLine,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 import {surface} from './land.mjs';
 import {near,clash,rings} from './regional-clearance.mjs';
+import {adjacentTracks,routeGallery} from './rail-link-ground.mjs';
 
 const viaM=12,verticalMarginM=6,limitM=300,budgetM=800;
 const compare=(a,b)=>a<b?-1:a>b?1:0;
@@ -74,8 +76,8 @@ function reservations(shard,boundary,water){
     }
     reserve(tube.path.slice(1,-1),tube.depthM,8);
   }
-  return (first,last)=>{
-    const a=first.shaft,b=last.shaft,width=7*m;
+  return (first,last,a=first.shaft,b=last.shaft)=>{
+    const width=7*m;
     for(const [x,y] of [a,b])if(!area.contains([x-width,y-width,2*width,2*width]))return false;
     if(walls.some(([p,q])=>clash(a,b,p,q,width)))return false;
     if(shafts.some(({point:p,station:s})=>{
@@ -161,27 +163,37 @@ function inventory(shard){
 // two established city lines. Their platform IDs remain independent.
 function candidates(shard,context,stations){
   const clear=reservations(shard,context.boundary,context.water),{benefit,ride}=market(stations);
+  const tracks=adjacentTracks(shard.metro.lines);
+  let view;
   const sorted=[...stations.values()].sort((a,b)=>compare(a.id,b.id));
   const mandatory=[],options=[];
   for(const [i,a] of sorted.entries())for(let k=i+1;k<sorted.length;k++){
     const b=sorted[k];
     if(a.line.id===b.line.id)continue;
-    const d=gap(a.shaft,b.shaft);
+    const direct=gap(a.shaft,b.shaft);
     const shared=a.stop.hub!=null&&a.stop.hub===b.stop.hub;
     if(shared)assert.ok(equal(a.shaft,b.shaft),'inconsistent city hub '+a.stop.hub);
-    if(!shared&&(d<8||d>limitM))continue;
-    const metres=d+a.access.metres+b.access.metres;
-    const time=walkMs(d)+a.access.transferMs+b.access.transferMs;
-    const row={a:a.id,b:b.id,d,time,metres,shared,
-      lines:[a.line.id,b.line.id],ends:[a.shaft,b.shaft]};
+    if(!shared&&(direct<8||direct>limitM))continue;
+    const budget=Math.min(limitM,budgetM-a.access.metres-b.access.metres);
+    const safe=(p,q)=>clear(a.stop,b.stop,p,q);
+    const ends=[a.shaft,b.shaft],lines=[a.line.id,b.line.id];
+    const base={a:a.id,b:b.id,shared,lines,ends};
+    const liftTime=a.access.transferMs+b.access.transferMs;
     if(shared){
-      assert.ok(metres<=budgetM&&clear(a.stop,b.stop),'unreachable shared hub '+a.stop.hub);
-      mandatory.push(row);continue;
+      assert.ok(budget>=0&&safe(...ends),'unreachable shared hub '+a.stop.hub);
+      mandatory.push({...base,segments:[],d:0,time:liftTime,metres:a.access.metres+b.access.metres});
+      continue;
     }
-    if(metres>budgetM||!clear(a.stop,b.stop))continue;
+    if(direct>budget||!safe(...ends))continue;
+    const path=routeGallery(view??=openDistrict(shard),...ends,tracks,...lines,safe,budget);
+    if(!path)continue;
+    const segments=path.slice(1).map((q,i)=>[path[i],q]);
+    const d=segments.reduce((total,[p,q])=>total+gap(p,q),0);
+    const time=segments.reduce((ms,[p,q])=>ms+walkMs(gap(p,q)),liftTime);
+    const metres=d+a.access.metres+b.access.metres;
     const gain=benefit(a,b,time);
     const headway=Math.min(a.line.headwayMs??180000,b.line.headwayMs??180000);
-    if(gain>0)options.push({...row,score:gain/(1+time/headway)});
+    if(gain>0)options.push({...base,d,time,metres,segments,score:gain/(1+time/headway)});
   }
   return {mandatory,options,stations,ride};
 }
@@ -242,7 +254,8 @@ function choose({mandatory,options,stations,ride}){
     }
     const [row]=options.splice(index,1),[a,b]=row.ends;
     if(used.has(a.join(','))||used.has(b.join(','))||joined.has(pair(...row.lines)))continue;
-    if(corridors.some(({ends:[p,q]})=>clash(a,b,p,q,8*m)))continue;
+    if(corridors.some(other=>other.segments.some(([p,q])=>
+        row.segments.some(([u,v])=>clash(u,v,p,q,8*m)))))continue;
     if(selected.some(other=>gap(midpoint(row),midpoint(other))<35)||redundant(row))continue;
     select(row);
   }
@@ -259,7 +272,8 @@ function choose({mandatory,options,stations,ride}){
     stats.maxTransferMs=Math.max(stats.maxTransferMs,r.time);
   }
   for(const k of ['metres','maxCorridorM','maxTransferM'])stats[k]=Math.round(stats[k]*1000)/1000;
-  const links=selected.sort(order).map(({a,b})=>({a,b,viaM}));
+  const links=selected.sort(order).map(({a,b,segments})=>segments.length>1?
+    {a,b,viaM,via:segments.slice(1).map(([p])=>p)}:{a,b,viaM});
   return {links,stats};
 }
 

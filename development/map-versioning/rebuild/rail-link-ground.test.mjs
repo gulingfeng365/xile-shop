@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {metre as m} from '../../../site/city2d-grid.js';
-import {galleryClear} from './rail-link-ground.mjs';
+import {galleryClear,routeGallery} from './rail-link-ground.mjs';
 
 const a=[0,0],b=[100*m,0];
 function site(levels,offset=0){
@@ -25,4 +25,22 @@ test('street passage shafts need independent protection even where tunnels run a
   assert.ok(galleryClear(q,a,b));
   q.passages[0].depthM=12;
   assert.ok(!galleryClear(q,a,b));
+});
+
+test('an indirect route skirts the whole closed foundation without exceeding the station limit',()=>{
+  const view=site(12,-10);
+  const route=limit=>routeGallery(view,a,b,[],'A','B',()=>true,limit);
+  const path=route(300);
+  assert.equal(path.length,4);
+  assert.deepEqual(path,route(300));
+  for(let i=1;i<path.length;i++)assert.ok(galleryClear(view,path[i-1],path[i]));
+  assert.equal(route(101),null);
+  assert.equal(routeGallery(view,a,b,[],'A','B',()=>false,300),null);
+});
+
+test('a third shallow track obstructs the route while the two served lines use their own surveyed shafts',()=>{
+  const view=site(2),path=[[50*m,-400*m],[50*m,400*m]];
+  const rail={id:'X',path,segments:[path]};
+  assert.equal(routeGallery(view,a,b,[rail],'A','B',()=>true,300),null);
+  assert.deepEqual(routeGallery(view,a,b,[rail],'X','B',()=>true,300),[a,b]);
 });

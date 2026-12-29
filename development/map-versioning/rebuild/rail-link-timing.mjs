@@ -23,10 +23,19 @@ function into(station,viaM){
   }
   return steps;
 }
-function expected(from,to,viaM){
+function expected(from,to,viaM,via){
   const steps=into(from,viaM).reverse()
     .map(({kind,a,b,fromM,toM,durationMs})=>({kind,a:b,b:a,fromM:toM,toM:fromM,durationMs}));
-  if(metres(from.shaft,to.shaft)>1e-8)steps.push(walk(from.shaft,to.shaft,viaM));
+  const polyline=[from.shaft,...via,to.shaft];
+  let total=0;
+  for(let i=1;i<polyline.length;i++){
+    const a=polyline[i-1],b=polyline[i],length=metres(a,b);
+    if(!via.length&&length<1e-8)continue;
+    assert.ok(length>0,'duplicate transfer step');
+    total+=length;
+    steps.push(walk(a,b,viaM));
+  }
+  assert.ok(total<=300,'overlong interchange corridor');
   return steps.concat(into(to,viaM));
 }
 
@@ -44,14 +53,18 @@ export function auditRailTimings(shard,links,pin){
   }
   const metro=createRebuildMetro({pin,lines:used});
   let directions=0,maxTransferM=0,maxTransferMs=0;
-  for(const {a,b,viaM} of links){
+  for(const {a,b,viaM,via=[]} of links){
     assert.equal(viaM,12);
+    assert.ok(Array.isArray(via)&&via.length<=16,'invalid transfer corners');
     for(const [from,to] of [[a,b],[b,a]]){
       const id=key(from,to);
       assert.ok(unseen.delete(id),'missing transfer '+id);
       const x=stations.get(from),y=stations.get(to);
       assert.ok(x&&y&&x.l!==y.l&&x.l.district===shard.district&&y.l.district===shard.district,id);
-      const planned=expected(x.s,y.s,viaM);
+      const corners=from===a?via:via.toReversed();
+      const target=x.s.transfers.find(t=>t.stationId===to);
+      assert.deepEqual(target.via??[],corners,'wrong transfer orientation '+id);
+      const planned=expected(x.s,y.s,viaM,corners);
       const steps=metroConcourse(metro.access(x.l.id,from),metro.access(y.l.id,to));
       assert.deepEqual(steps,planned,'invalid platform legs '+id);
       const distance=steps.reduce((m,s)=>m+metres(s.a,s.b)+Math.abs(s.toM-s.fromM),0);

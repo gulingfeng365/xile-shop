@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {metre as m} from '../../../site/city2d-grid.js';
+import {mapFormat} from '../../../site/city2d-map-contract.js';
 import {metroLine} from './metro-plan.mjs';
 import {planRailLinks,auditRailLinks} from './rail-link.mjs';
 
@@ -12,7 +13,8 @@ function gate(id,[x,y]){
   return {id,plotId:id,name:id,point:pt(x,y-2.25),shaft:pt(x,y),district};
 }
 const line=(id,a,b,depthM=18)=>metroLine(id,id,district,[gate(id+'0',a),gate(id+'1',b)],{depthM});
-const map=(lines,passages=[])=>({district,metro:{lines},passages});
+const map=(lines,passages=[])=>({format:mapFormat,city:'TEST',state:'TEST',legacy:[],places:[],specs:[],
+  district,metro:{lines},passages});
 const crossing=(d=40)=>[line('A',[-2000,0],[0,0]),line('B',[d,0],[2200,0],30)];
 const direct={a:'A1',b:'B0',viaM:12};
 const plan=(lines,options=dry,passages=[])=>planRailLinks(map(lines,passages),options);
