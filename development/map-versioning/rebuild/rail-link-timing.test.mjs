@@ -5,6 +5,7 @@ import {mapFormat} from '../../../site/city2d-map-contract.js';
 import {metroLine} from './metro-plan.mjs';
 import {planRailLinks} from './rail-link.mjs';
 import {auditRailTimings} from './rail-link-timing.mjs';
+import {verifyInstalledLinks} from './rail-link-audit.mjs';
 
 const district='YD-D01';
 const pin={...mapFormat,revision:'transfer-test',manifestDigest:'1'.repeat(64)};
@@ -50,4 +51,30 @@ test('the timing audit rejects stale station identity, shifted shaft, duplicate 
     mutate(sampleMap);
     assert.throws(()=>auditRailTimings(sampleMap.shard,sampleMap.links,pin));
   }
+});
+
+test('a bent connection reverses every corner and rounds each walking leg separately',()=>{
+  const {shard,links,x,y}=sample();
+  const direct=auditRailTimings(shard,links,pin);
+  const via=[pt(20,30),pt(90,30)];
+  links[0].via=via;
+  x.transfers[0].via=via;
+  y.transfers[0].via=via.toReversed();
+  const bent=auditRailTimings(shard,links,pin);
+  const walk=d=>Math.ceil(d/1.4*1000);
+  assert.equal(bent.maxTransferMs-direct.maxTransferMs,
+    walk(Math.hypot(20,30))+walk(70)+walk(Math.hypot(30,30))-walk(120));
+  y.transfers[0].via=via;
+  assert.throws(()=>auditRailTimings(shard,links,pin));
+});
+
+test('verification reads the installed directions and cannot synthesize missing links from a plan',()=>{
+  const {shard,x,y}=sample(),planned=planRailLinks(shard,dry);
+  const before=structuredClone(shard);
+  assert.equal(verifyInstalledLinks(shard,dry,planned,pin).directions,2);
+  assert.deepEqual(shard,before);
+  y.transfers=[];
+  assert.throws(()=>verifyInstalledLinks(shard,dry,planned,pin),/reciprocal/);
+  x.transfers=[];
+  assert.throws(()=>verifyInstalledLinks(shard,dry,planned,pin),/unverified interchange/);
 });
