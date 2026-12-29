@@ -77,3 +77,85 @@ Connect downstream activity/traffic consumers only as planning signals. Formal
 car purchase, roster, commuting, possession, bank and actual income require
 separate authoritative evidence. Existing production routes and permissions
 are deliberately unchanged.
+
+## Existing-owner attachment interface (no handler registration in this PR)
+
+`owner-attachment.mjs` exports a server-only adapter, not a new route. Construct
+once by the sole integration owner (existing protected owner module) and
+keep it private. The integration owner can import the existing original proof
+JSON; compile uses its precise canonical SHA256
+179ce32a3150e99b8fe10bf89fd7e0c5f469602275759a5ed76a38afde6668d9.
+Illustrative integration pseudocode, all pre-existing role/bridge/clock checks
+remain in place:
+
+```js
+const attachments = createCurrentMobilityOwnerAdapter({
+  authorize: authorizeWorld63,
+  readProcessedHead: env => readFormalProcessedClockContract(env,{readClock}),
+  readIncomeSource: async (env,request) => {
+    // Reuse this exact request's prior readIncome result when available;
+    // otherwise call the same existing owner C38-bridge reader.
+    const {c38Summary,incomeEncoded} = await existingReadIncome(env,request);
+    return {c38Summary,incomeEncoded};
+  },
+  proof: originalC38Proof
+}, currentMobilityReadAuthority);
+
+// In existing national-statistics owner ECONOMY section after its existing
+// owner-only gates and valid readStatisticsReport result. Don't change
+// selection, report or authorization. Append only if non-null.
+const current = await attachments.forStatistics({request,env,actor:user,report});
+if(current) report.currentMobilityModel=current;
+
+// In existing authenticated self household owner, the original private
+// WeakMap life guard is still checked by the enclosing handler, including
+// its final authorization and sameCurrentHouseholdReadLife recheck.
+const national = await attachments.forHousehold({
+  request,env,actor,self:data,verifyOwnLife:sameCurrentHouseholdReadLife
+});
+if(national) data.currentMobilityModel=national;
+// then original final auth/life recheck and original JSON response
+```
+
+Statistics attachment accepts exactly GET
+`/api/world/world63/society?feed=national-statistics&section=economy`, verified
+same-origin, national map mode and the existing station-owner identity.
+It rejects a changed report head, changed authority, wrong C38 source, stale
+clock, invalid scope. Result has fixed max 296 district aggregate records,
+one formal initialization metadata aggregate query and two current clock/head
+reads, never enumerates persons or a 25M source population.
+
+Household attachment accepts only the protected existing exact authenticated
+self GET without housing view or query; calls existing private
+`sameCurrentHouseholdReadLife` on the exact returned view before and after.
+It does not read cohort/household rights or financial SQL, does not expose
+cohort totals, districts, private fields, actual cash or other people.
+It returns anonymous national model estimates and elapsed-time anchor only.
+The original self response remains untouched; it is the enclosing owner's
+responsibility to preserve existing selectors and original final life guard.
+
+Both methods return null on unavailable data/racing changes, so the original
+valid report can continue. No shared production entry, response routing,
+binding, migration or authorization modified. No new frontend endpoint.
+A statically verified model factory is cached only by immutable archive.
+Each invocation independently verifies authority and source/clock; no user,
+DB handle, formal head, cohort count, private report or self data cached.
+The immutable archive uses actual existing
+`pop-formal-income-runtime.readIncomeAggregate` rather than requesting another
+copy of 25M identities or decompressing another archive in the same process.
+
+Additional isolation 6/6 tests (11/11 combined) exercise the actual repository
+packed source and original `readFormalProcessedClockContract` on synthetic
+clock/db, authentic route selectors, owner-only vs ordinary self, cross-origin
+and POST rejection, changed report/head/roles/identity, invalid source, proof
+and authority. Original packed income blob
+b3764c12fb36a46118c9c7048c1c933aa4d416fa, formal processed clock
+3f8822abdcf10082490b17146a93eafefe3c5192, household economy owner
+de000eb447faf95788de8cf6517a00cabc909ba2, statistics owner
+b02cf0f0a969fbe83c331f93b8a97d30d481b5e9 were verified same as the integration
+baseline in the local source. No active website role, credential or private
+transaction was used in these tests.
+
+```sh
+node --test development/society/current-economic-mobility/current-plan.test.mjs development/society/current-economic-mobility/owner-attachment.test.mjs
+```
