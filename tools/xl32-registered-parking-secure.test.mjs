@@ -18,6 +18,7 @@ import {expand} from '../site/city2d-roam.js';
 import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from '../development/society/world63-vehicle-parking.mjs';
 import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
+import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 test('real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
@@ -54,12 +55,15 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  let start=await initializeFormalPlayerMotion(env,{uid:a.id,requestId:'fixture-approved-actual-door'},ctx,{readApprovedAnchor:async subject=>({...subject,topologyHash:ctx.topologyHash,kind:'approved-test-anchor',receiptId:'isolated-actual-legal-door',position:[door.x,door.y]})},formalMotionEncounterAuthority);assert.equal(start.ok,true,JSON.stringify(start));
  const hold=async()=>{const c=await getContext(),h=await stepFormalPlayerMotion(env,a.id,{requestId:crypto.randomUUID(),expectedSeq:start.head.seq,direction:'hold'},c,formalMotionEncounterAuthority);assert.equal(h.ok,true,JSON.stringify(h));start=h;return c};
  await fresh(a,door,false);await hold();await fresh(a,door,false);
+ const mapScenario=await openParkScenario({env,actor:a.id,world,door,clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
  const prep=await action(a,as,car,'preparePickup');const permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
  assert.equal((await own(a)).caravan.vehicleParking.pickup.proof.receiptId,start.head.lastRequest);
  await fresh(a,p);await action(a,as,car,'depart',409);
  const dep=await action(a,as,car,'depart',200,{pickupId:permit});assert.equal(dep.me.caravan.vehicleParking.status,'driving');assert.equal(dep.me.caravan.vehicleParking.pickup,undefined);
  // No post-depart movement sample has been sent, yet restore the legitimate
  // committed departure anchor. Never restore a raw client position.
+ assert.equal(dep.me.caravan.vehicleParking.lastPickupProof,undefined);
+ const di=(await own(a)).caravan.vehicleParking.lastPickupProof.mapDeparture;assert.ok(di,'original departure captured');assert.deepEqual(di.origin,[door.x,door.y]);
  const immediate=await call(a);assert.deepEqual(immediate.me.verifiedVehicleResume,p);
  await action(a,as,car,'depart',409,{pickupId:permit});
  await fresh(a,p);await new Promise(r=>setTimeout(r,200));await fresh(a,q);
@@ -83,6 +87,29 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  assert.equal(await readEgress({user:b.id}),null);
  assert.equal(await readEgress({generation:ctx.actorGeneration+1}),null);
  assert.equal(await readEgress({scope:bs}),null);
+ const parkedMap=(await own(a)).caravan.vehicleParking.footHead.mapArrival;
+ assert.ok(parkedMap?.departure===di.departure,'same original trip captured on park');
+ assert.equal(parked.me.caravan.vehicleParking.footHead.mapArrival,undefined,'private seam must remain redacted');
+ const heldMap=await mapScenario.call();assert.equal(heldMap.parkArrivalPending,true);
+ const hand={action:'handoff',pin:mapScenario.pin,seq:mapScenario.initial.pose.seq,points:[]};
+ assert.equal((await mapScenario.call({...hand,position:[1,1]})).ok,false);
+ // A newer receipt without an entity change between read and write still
+ // invalidates consumption inside the scene CAS, not just its preflight.
+ env.db.exec('SAVEPOINT map_handoff_race');
+ try{
+  const raced=await mapScenario.call(hand,owner=>({...owner,async finish(change){
+   const world=env.db.prepare('SELECT version,body FROM society_world WHERE singleton=1').get();
+   env.db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(a.id,'isolated-race-receipt','isolated-local-receipt',0,world.version+1,JSON.parse(world.body).now);
+   return owner.finish(change);
+  }}));
+  assert.equal(raced.status,409);
+ }finally{env.db.exec('ROLLBACK TO map_handoff_race; RELEASE map_handoff_race')}
+ const confirmedMap=await mapScenario.call(hand);
+ assert.equal(confirmedMap.status,200);assert.equal(confirmedMap.ok,true,JSON.stringify(confirmedMap));
+ assert.deepEqual(confirmedMap.pose.point,exit.position);assert.equal(confirmedMap.pose.seq,hand.seq+1);
+ assert.equal((await mapScenario.call(hand)).ok,false);assert.equal((await mapScenario.call({...hand,seq:hand.seq+1})).ok,false);
+ const restoredMap=await mapScenario.call();assert.deepEqual(restoredMap.pose,confirmedMap.pose);
+ assert.equal(restoredMap.parkArrivalPending,undefined);
  const foot=parked.me.caravan.vehicleParking.footHead;assert.ok(foot&&foot.seq===0);assert.equal(foot.title,undefined);
  assert.deepEqual(parked.me.caravan.vehicleParking.pose,q);assert.equal((await own(a)).caravan.vehicleInstanceId,originalTitle.vehicleInstanceId);
  assert.equal(parked.account.deposit,ar.account.deposit);

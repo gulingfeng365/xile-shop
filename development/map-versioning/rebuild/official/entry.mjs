@@ -7,6 +7,7 @@ import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
 import {expand} from '../../../../site/city2d-roam.js';
 import {region,simulate} from '../../../../site/city2d-region.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
+import {installRegisteredParkMap} from './registered-park-handoff.mjs';
 import {liveActor,playableAccount} from './actor.mjs';
 import {openNames,serverDoorSearch} from './search.mjs';
 
@@ -52,7 +53,7 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
   }});
   const openActor=liveActor({view,original,readClock,activeRelease,redirects:rows});
   const host=createOwnerScene({view,original,index,openActor,read});
-  const opened={host,original,view};
+  const opened={host,original,view,openActor};
   worlds.set(key,opened);
   return opened;
  }
@@ -89,6 +90,12 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
    // The owner forwards the same D1 binding object into the authenticated
    // worker, which has a deliberately narrower environment than the page.
    // Only an opaque weak key is used. No database statement is cached.
+   if(env.XILE_DB&&url.pathname==='/api/world/world63/society')installRegisteredParkMap(env.XILE_DB,async(nativeEnv,user)=>{
+    if(activeRelease()!==releaseDigest)return null;
+    const {openActor}=await open();
+    const owner=await openActor(nativeEnv,{user,pin,action:'pose',bundleDigest,releaseDigest});
+    return owner.parkingCheckpoint();
+   });
    installArmoryMap(key,open);
    installArmoryMap(env.XILE_DB,open);
   }

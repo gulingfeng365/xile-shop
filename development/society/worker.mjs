@@ -2,6 +2,8 @@ import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+import {stagedParkingMapWitness} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {formalHighSpeedBoard} from './rail-life.mjs';
 import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
@@ -250,9 +252,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
+    const witnessedPark=env[existingWorld63]===true&&command.type==='vehicleParking'&&['depart','park'].includes(command.op)?s.people[user]?.caravan?.vehicleParking:null;
     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+    if(witnessedPark&&delta===0){
+     parkingFence=combineStaticMotionFences(parkingFence,await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock));
+    }
     if(railBinding){
      const issued=s.people[user]?.railJourney;
      if(!issued||issued.id!==command.request||issued.generation!==railBinding.generation)

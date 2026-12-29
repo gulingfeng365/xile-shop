@@ -136,6 +136,18 @@ export async function openRebuildSession(binding) {
   }
   await restore(initial);
   await attachMetro(trip);
+  if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
+    // This only claims an existing original parking arrival. Lost replies
+    // are resolved by ONE read; never retry the native transaction or POST.
+    try{
+      const r=await exchange('pose',{action:'handoff',pin,seq:saved.seq,points:[]});
+      if(r.ok&&verified(r).seq===saved.seq+1&&r.pose.scene==='street')await restore(r);
+    }catch{
+      const r=await exchange('pose');if(!r?.ok||!r.journey?.ok||r.journey.pose||
+        inTransit(r.air)||inTransit(r.link))throw Error('parking position unavailable');
+      await restore(r);
+    }
+  }
 
   async function search(term) {
     if(typeof term!=='string'||!term.trim()||term.length>80)return [];

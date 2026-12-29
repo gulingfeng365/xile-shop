@@ -11,6 +11,7 @@ import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {housingSlots} from '../../../../site/city2d-rebuild-housing.js';
 import {sameRecord} from '../json-equal.mjs';
 import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
+import {originalParkStillCurrent,readParkMapArrival} from './registered-park-handoff.mjs';
 import {journeyRevision} from './journey-revision.mjs';
 
 const epoch=`SELECT request_id,world_ms FROM society_receipts
@@ -25,6 +26,8 @@ const active=`p.kind='people' AND p.entity_id=?1 AND w.singleton=1
  AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;
 const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,w.version AS worldVersion,
  EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='world63_transit_operations_v1') AS commerce,
+ json_extract(p.body,'$.caravan.vehicleParking.footHead.mapArrival.receiptId') AS mapParkReceipt,
+ json_extract(p.body,'$.caravan.vehicleParking.footHead.mapArrival.groundSeq') AS mapParkSeq,
  json_extract(p.body,'$.cid') cid,coalesce(json_extract(p.body,'$.generation'),1) generation,
  json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
  json_extract(p.body,'$.homeTitle') title,json_extract(p.body,'$.homeRevision') homeRevision,
@@ -95,6 +98,8 @@ function visible(token,lot) {
 // with the original World63 entry and verified the active release digest.
 export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
  const normal=journeyRevision(view,ownerGuard,onJourneyHold,original);
+ const parkGuard=ownerGuard+originalParkStillCurrent;
+ const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
@@ -131,7 +136,17 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
-  return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,worldVersion:row.worldVersion,visibleUnits,...initial,
+  let currentPark=null;
+  const canCheckPark=!!(row.mapParkReceipt&&record?.ground?.pose?.scene==='street'&&
+   row.mapParkSeq===record.ground.pose.seq&&!row.occupied&&!record?.transit?.saved&&!record?.air?.trip&&!record?.link?.trip);
+  return {canCheckPark,
+   // Only server-side code called by the existing registered-car owner can see this.
+   parkingCheckpoint(){return !record||branch?.migrate?null:{key:branch?.key??key,scope,subject,version,pin,record}},
+   async readArrival(ground){
+    if(!canCheckPark||!sameRecord(ground,record.ground.pose))return null;
+    currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);
+    return currentPark;
+   },verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,worldVersion:row.worldVersion,visibleUnits,...initial,
    mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
     commerce,airServices:commerce?.airServices},
    async destinationKey(term){
@@ -149,7 +164,11 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
    },
    async finish(change){
     if(change.scope!==scope||change.context!==context||change.version!==version||
-      change.context.releaseDigest!==activeRelease()||change.arrival!=null)return false;
+      change.context.releaseDigest!==activeRelease())return false;
+    const consume=change.arrival!=null;
+    if(consume&&(!currentPark||currentPark.receiptId!==change.arrival||
+      change.record?.ground?.pose?.seq!==currentPark.fromSeq+1||change.record.ground.pose.scene!=='street'||
+      !sameRecord(change.record.ground.pose.point,currentPark.position)))return false;
     const next=change.record??(branch?.migrate?record:null);
     if(!next){
      if(branch)return branch.finish(ownerArgs,null);
@@ -165,10 +184,15 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
      journey.air=flight;
     }
     const post=commerce?.attach(journey);
-    if(branch)return branch.finish(ownerArgs,journey,post);
+    if(branch){
+     if(!consume)return branch.finish(ownerArgs,journey,post);
+     const exact=await parked({db,key,subject,vehicle:row.vehicle});
+     if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+     return exact.finish(ownerArgs,journey,post);
+    }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(transport?sql.replace(ownerGuard,atFoot):sql);
+    const prepare=sql=>db.prepare(consume?sql.replace(ownerGuard,parkGuard):transport?sql.replace(ownerGuard,atFoot):sql);
     const s=version===0?prepare(insert).bind(...args,json):
      prepare(update).bind(...args,json,version);
     if(post)return post(s,key,version+1);

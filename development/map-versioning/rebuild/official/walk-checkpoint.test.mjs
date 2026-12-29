@@ -103,3 +103,19 @@ test('invalid partial response does not become authoritative without re-reading 
  session.mark([101,100]);session.mark([101,101]);assert.equal(await session.flush(),false);
  assert.equal(posts,1);assert.equal(gets,2);assert.deepEqual(session.saved().point,saved.point);assert.ok(session.fault());
 });
+
+test('cold map opens the verified parking side door; lost handoff response recovers by one GET and never resends',async t=>{
+ const dest={...saved,seq:saved.seq+1,point:[48,96]};
+ for(const lost of [false,true]){
+  let gets=0,posts=0;
+  const fetch=t.mock.method(globalThis,'fetch',async(_,o)=>{
+   if(o.body){
+    posts++;assert.deepEqual(JSON.parse(o.body),{action:'handoff',pin,seq:saved.seq,points:[]});
+    return lost?new Response(null,{status:503}):Response.json(snapshot(dest));
+   }
+   gets++;return Response.json(gets===1?{...snapshot(),parkArrivalPending:true}:snapshot(dest));
+  });
+  const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+  assert.deepEqual(session.street(),dest.point);assert.equal(posts,1);assert.equal(gets,lost?2:1);fetch.mock.restore();
+ }
+});

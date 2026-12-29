@@ -229,6 +229,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
+        if(owner.canCheckPark&&!away&&!heldMetro){
+          const v=await owner.readArrival(ground);
+          if(v?.verified===true)result.parkArrivalPending=true;
+        }
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
         if(services){
