@@ -1,0 +1,37 @@
+{
+  "source": "e8bf22ad-3096-41ab-9a46-f098007d0a46",
+  "expected": [
+    "ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b",
+    "987e1840f9d2c859e9a861f4d2890796d078a1a65e07c036fc646c8b643296ce",
+    "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+    "055903b44fb704021deaefdc823e97236f40cc30f6775355f820a41a82727f4d"
+  ],
+  "after": [
+    "ad07e7ed61b534b8711a22a10b52085c16e0821d83de641c746c4c00b43a4014",
+    "6afcefd6fd66e1e5831d80953f987148ef178c674feb003c7242b3744897d50b",
+    "a7a7e060a520e35430a910551a5317fd0c2d5fed18fced5e5cedc450f0cc994a",
+    "1390302f7afbff68df86d40ae8051dc90fdcf484c175030d122a832e587aae8c"
+  ],
+  "modules": 62,
+  "assets": 271,
+  "changed": 3,
+  "exactInverse": true,
+  "tests": {
+    "nativeNode": "v24.24.0",
+    "pass": 21,
+    "method": "GitHub exact helper SHA + composed snippets; isolated memory and UI guards, no real vehicle/fare",
+    "official": false
+  },
+  "scope": {
+    "kind": "source-only",
+    "writes": 0,
+    "deployed": false,
+    "qaAccountsTouched": 0
+  },
+  "limitations": [
+    "same origin/profile with preserved localStorage and actual pagehide only",
+    "requires one explicit continuation after reopening",
+    "does not restore a new cloud profile or boarded receipt",
+    "physical route, fare and official browser acceptance remain pending"
+  ]
+}
