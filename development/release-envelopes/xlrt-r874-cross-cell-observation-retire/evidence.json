@@ -1,0 +1,39 @@
+{
+  "source": "#1548 exact original Region and observed area, signed packed map source fixture #1559 only",
+  "old": {
+    "pass": 0,
+    "fail": 2,
+    "region": "1d0a66e9f59785c1330812f51b5db1f02c339909c9b90375cce25a62a2c775ab",
+    "fanout": "07a52f54e1cecceb15d5216ec6658ef0a4b954412446467af67811486bab505d",
+    "failure": "observer retained closed source position, expected null"
+  },
+  "new": {
+    "pass": 2,
+    "fail": 0,
+    "region": "deec6a7434e50e3b5cff904787df06c95f367606829a38bbb0629e2779a41f8e",
+    "fanout": "603abaf56cf201b5109898e69b53830b2f36401a8e16c3e34651437b22d8b8ff"
+  },
+  "testSHA": "e4d673c0f1399906c12049450807d1a1c395fef7bcfa6eeec7e8a7c81611c621",
+  "publicModelGeometry": {
+    "from": [
+      7899648,
+      8331252
+    ],
+    "to": [
+      7899648,
+      8331264
+    ],
+    "oldCell": "1285:1355",
+    "newCell": "1285:1356",
+    "crossingPaths": {
+      "day": 5,
+      "night": 3
+    },
+    "modelOnly": true,
+    "formalMotionProof": false,
+    "formalWorkRoute": false
+  },
+  "nativeWorkerd": false,
+  "productionWrites": 0,
+  "officialBrowser": false
+}

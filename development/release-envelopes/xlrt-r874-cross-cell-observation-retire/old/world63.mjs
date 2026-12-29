@@ -1,0 +1,1 @@
+export const bounds=Object.freeze({width:840*20829,minY:0,maxY:22901*720-160,cell:6144,metre:24});
