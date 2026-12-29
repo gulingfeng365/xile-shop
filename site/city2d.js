@@ -11577,7 +11577,7 @@ const world63Phone=world63OwnerPlay?installWorld63Phone({
 
 $('streetPhone').onclick=async()=>{
  if(world63ReadOnly||world63ScopedPlay)return;
- clearInput();stop();
+ clearInput();
  await online.refresh();
  $('streetPhoneFrame').src='/phone?embed=city2d&app=police';
  $('streetPhoneDialog').showModal();
