@@ -36,6 +36,26 @@ export function movementRecovery(saved,request,current){
   return 'restore';
 }
 
+// An ambiguous move can still finish after the first owner read. Only re-read
+// an unchanged checkpoint or a transient *read* failure. Do not repeat the
+// POST, take a transport action, or adopt coordinates from an unverified reply.
+export async function readMovementReceipt(saved,request,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  for(let attempt=0;attempt<2;attempt++){
+    let current;
+    try{current=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||e?.status===503||e?.status===502||e?.status===504)){
+        await pause();continue;
+      }
+      throw e;
+    }
+    const p=verify(current),result=movementRecovery(saved,request,current);
+    if(attempt===0&&result==='restore'&&p.seq===saved.seq&&same(p.point,saved.point)){
+      await pause();continue;
+    }
+    return {current,p,result};
+  }
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -208,13 +228,12 @@ export async function openRebuildSession(binding) {
         else {await restore(reply);onChange('scene')}
         return true;
       }catch(error){
-        // Never repeat a write on an ambiguous response. A single owner
-        // snapshot can settle a lost movement receipt, not a trip or purchase.
+        // Never repeat a write on an ambiguous response. Only verified
+        // read-only checkpoints may settle a lost ordinary move receipt.
         const status=error?.status;
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
-            const current=await exchange('pose'),p=verified(current);
-            const result=movementRecovery(saved,request,current);
+            const {current,p,result}=await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
             if(result==='committed'){saved=p;return true}
             if(result==='restore'){
               await restore(current);onChange('rejected','movement-uncertain');
@@ -311,7 +330,10 @@ export async function openRebuildSession(binding) {
       return;
     }
     if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160)){
-      lastSave=now;void flush();
+      // One checkpoint per heartbeat. flush() drains on purpose before a
+      // transition or page exit; chasing new animation frames here turns a
+      // 500ms heartbeat into one write per network round trip.
+      lastSave=now;void write('move');
     }
   }
   function ready(x,y) {
