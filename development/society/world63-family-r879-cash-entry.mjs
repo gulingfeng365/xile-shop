@@ -5,11 +5,10 @@
 import {openNativeFamilyCashConsentMount,nativeFamilyCashConsentAuthority} from './world63-family-native-cash-consent-mount.mjs';
 import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
 import {familyConsentScope} from './world63-family-mobility-player-consent.mjs';
-import {readFormalHouseholdDecisionEvidence} from './world63-family-mobility-decision-source.mjs';
+import {readProspectiveCashOperatingEvidence,readClosedCashBudgetEvidence,formalFamilyOperatingReadAuthority} from './world63-family-formal-operating-evidence.mjs';
 import {closedElapsedPeriod} from './world63-family-mobility-decision-core.mjs';
 import {verifyFamilyInstallation,familySchemaReview} from './world63-family-mobility-assembly.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
-import {readFamilyLicence} from './world63-family-mobility-rights.mjs';
 
 export const r879FamilyCashAuthority=Symbol('compiled approved family cash owner configuration');
 const application=familyVehiclePath+'/application',finance=familyVehiclePath+'/finance',enrollment=familyVehiclePath+'/enrollment';
@@ -36,8 +35,6 @@ const identityGate=(grant,db)=>async(env,identity)=>{
  const q=familyConsentScope(identity,grant.manifestId);
  return enabled(env)&&env.XILE_DB===db&&q?.sourceKind==='player'&&exact(q,grant,fields);
 };
-const cleanReasons=['closed-elapsed-period-unavailable','identity-unavailable','topology-unavailable','payroll-period-unavailable',
- 'payroll-overflow','member-account-unavailable','expense-ledger-unavailable','expense-overflow','travel-ledger-unavailable','payer-account-unavailable'];
 function pending(g,installation,owners,db){
  const gate=identityGate(g,db);
  return createFamilySessionHandler('application',async(env,identity,input)=>{
@@ -51,17 +48,21 @@ function pending(g,installation,owners,db){
   let installed=false;
   if(validInstall(installation))try{installed=await verifyFamilyInstallation(db,installation,familySchemaReview)}catch{}
   if(!installed)missing.push('approved-installation-unavailable');
-  if(installed){try{if(!await readFamilyLicence(db,q,member))missing.push('driver-licence-unavailable')}catch{missing.push('driver-licence-unavailable')}}
+  const observed={closedBudgetLedgerVerified:null,catalogueQuoteCandidates:null,actualFuelCostVerified:false,approvedBudgetPolicy:false,approvedOperatingOffer:false};
   for(const name of sourceNames)if(typeof owners?.[name]!=='function')missing.push(name+'-unavailable');
-  if(installed&&closedElapsedPeriod(q)){
-   try{
-    const e=await readFormalHouseholdDecisionEvidence(env,q);
-    if(!e.ready)missing.push(cleanReasons.includes(e.reason)?e.reason:'decision-evidence-unavailable');
-   }catch{missing.push('decision-evidence-unavailable')}
+  if(installed){
+   const operating=await readProspectiveCashOperatingEvidence(env,q,formalFamilyOperatingReadAuthority);
+   if(operating?.reason)missing.push(operating.reason);else missing.push('operating-evidence-unavailable');
+   if(Array.isArray(operating?.known))observed.catalogueQuoteCandidates=operating.known.length;
+   if(closedElapsedPeriod(q)){
+    const budget=await readClosedCashBudgetEvidence(env,q,formalFamilyOperatingReadAuthority);
+    if(budget?.reason)missing.push(budget.reason);else missing.push('budget-evidence-unavailable');
+    observed.closedBudgetLedgerVerified=budget?.ledgerVerified===true;
+   }
   }
   if(!missing.length)missing.push('independent-approved-decision-parking-stock-or-operating-evidence-unavailable');
   if(await gate(env,identity)!==true)return deny(409);
-  return reply({ready:false,application:null,missing,authorizesPurchase:false,authorizesFinance:false,modelOnly:false,readOnly:true});
+  return reply({ready:false,application:null,missing:[...new Set(missing)],observed,authorizesPurchase:false,authorizesFinance:false,modelOnly:false,readOnly:true});
  },familyGatewayAuthority,{authorizeIdentity:gate});
 }
 // The configuration is a private compiled artifact from the authorized

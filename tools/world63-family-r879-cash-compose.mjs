@@ -18,7 +18,8 @@ export const pinnedFamilyCashSources=Object.freeze({
   "world63-family-mobility-decision-source.mjs": "dc0925257c824031048e6b3aeee6b565b8badec38d000288926257d7240cadcd",
   "world63-family-dealer-formal-bridge.mjs": "8676774c3416f3a6e9ef061a6540ef29333bc09a441826c033219de24e2c0260",
   "world63-family-dealer-formal-bridge-core.mjs": "5edaff7e7f99d230d2c1cb219005808102bd6fec4e5de3101da90a99545a56a3",
-  "world63-family-r879-cash-entry.mjs": "2b27a79d4b7eb6e26642250688a01ae2fe9f8821c337b0b35f1d016683f6fd84"
+  "world63-family-r879-cash-entry.mjs": "87600e41ed46791e38e8c02137d376e067cb13a284f1aa7365a894de94c4006b",
+  "world63-family-formal-operating-evidence.mjs": "04a4b334cd1a00bdc6f8b7d84a13adef19de3c22c3a0bf335975df6b2bb6e15e"
 });
 export function composeR879FamilyCashMain(source){
  if(typeof source!=='string'||sha(source)!==expected||source.split(anchor).length!==2||source.includes(insert)||
