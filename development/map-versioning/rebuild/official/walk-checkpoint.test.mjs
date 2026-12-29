@@ -119,3 +119,17 @@ test('cold map opens the verified parking side door; lost handoff response recov
   assert.deepEqual(session.street(),dest.point);assert.equal(posts,1);assert.equal(gets,lost?2:1);fetch.mock.restore();
  }
 });
+
+test('cold parking reload respects identity failure without recovery traffic; a stale acknowledgement reads the authentic new ground',async t=>{
+ for(const first of [401,'stale']){
+  let gets=0,posts=0;
+  const f=t.mock.method(globalThis,'fetch',async(_,o)=>{
+   if(o.body){posts++;return first===401?new Response(null,{status:401}):Response.json({ok:false});}
+   gets++;return Response.json(gets===1?{...snapshot(),parkArrivalPending:true}:snapshot(next));
+  });
+  const attempt=openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+  if(first===401){await assert.rejects(attempt);assert.equal(gets,1)}
+  else{assert.deepEqual((await attempt).street(),next.point);assert.equal(gets,2)}
+  assert.equal(posts,1);f.mock.restore();
+ }
+});

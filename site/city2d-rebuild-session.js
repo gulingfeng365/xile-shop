@@ -141,8 +141,10 @@ export async function openRebuildSession(binding) {
     // are resolved by ONE read; never retry the native transaction or POST.
     try{
       const r=await exchange('pose',{action:'handoff',pin,seq:saved.seq,points:[]});
-      if(r.ok&&verified(r).seq===saved.seq+1&&r.pose.scene==='street')await restore(r);
-    }catch{
+      if(!r.ok||verified(r).seq!==saved.seq+1||r.pose.scene!=='street')throw Error('parking receipt changed');
+      await restore(r);
+    }catch(error){
+      if(error?.status===401||error?.status===403)throw error;
       const r=await exchange('pose');if(!r?.ok||!r.journey?.ok||r.journey.pose||
         inTransit(r.air)||inTransit(r.link))throw Error('parking position unavailable');
       await restore(r);
