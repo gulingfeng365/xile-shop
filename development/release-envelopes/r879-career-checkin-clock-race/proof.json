@@ -1,0 +1,66 @@
+{
+  "base": "f58934dfae11f727c853c8605c2fa7f23e814b4dd284acb71db4a907a9dc9bd6",
+  "candidate": "692c89fb086926144fc77b6fcbf33428f604459a332f37cceebcd18d74462cf8",
+  "moduleCount": 58,
+  "bindings": 84,
+  "assets": 271,
+  "oldOwner": "3c90b586d3c3c0fb4bcb765e34128363857380d37da7f791382491e364313277",
+  "newOwner": "85926424e524d5ef89d9dd13e5a0e70a8222e7be29576f30a0b98b0c53185479",
+  "otherModulesUnchanged": 57,
+  "exactInverse": true,
+  "targetedHttpChecks": 68,
+  "priorExactNativeChecks": 43,
+  "fullPackedWorker": false,
+  "workerdAvailable": false,
+  "productionWrites": 0,
+  "nativeResults": [
+    [
+      "baseline",
+      "race",
+      409,
+      0,
+      1,
+      0
+    ],
+    [
+      "candidate",
+      "race",
+      200,
+      1,
+      2,
+      1
+    ],
+    [
+      "candidate",
+      "normal",
+      200,
+      0,
+      1,
+      1
+    ],
+    [
+      "candidate",
+      "offsite",
+      409,
+      0,
+      1,
+      0
+    ],
+    [
+      "candidate",
+      "exhaust",
+      409,
+      2,
+      3,
+      0
+    ],
+    [
+      "candidate",
+      "relocate",
+      409,
+      0,
+      1,
+      0
+    ]
+  ]
+}
