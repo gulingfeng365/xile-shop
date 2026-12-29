@@ -29,9 +29,16 @@ test('actual original sealed day1 source retained; historical after advance is e
  corruptReport=true;assert.equal(await req(),null);corruptReport=false;
  allowed=false;assert.equal(await req(),null);allowed=true;
  pointer={...p,closedHash:'a'.repeat(64)};assert.equal(await req(),null);
- pointer={...p,day:3,offset:0,closedHash:'a'.repeat(64),reportHash:'b'.repeat(64)};
+ const laterProduction=process.env.WORLD63_MOBILITY_ACTUAL_ADVANCED_FIXTURE;
+ if(laterProduction){
+   pointer=parse(new Uint8Array(fs.readFileSync(laterProduction+'/progress')));
+   assert.equal(pointer.day,3);assert.equal(pointer.closedHash,'3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820');
+   assert.equal(digest(fs.readFileSync(laterProduction+'/complete2')),pointer.closedHash);
+   const latestReport=Buffer.concat([0,1,2,3].map(i=>fs.readFileSync(laterProduction+'/report2.'+String(i).padStart(3,'0'))));
+   assert.equal(digest(latestReport),pointer.reportHash);
+ }else pointer={...p,day:3,offset:0,closedHash:'a'.repeat(64),reportHash:'b'.repeat(64)};
  const later=await req();assert(later);assert.equal(later.sourceDay,1);assert.equal(later.latestSealedDay,2);assert.equal(later.historical,true);assert.equal(later.scenarioVehicles,a.scenarioVehicles);
  changed=true;assert.equal(await req(),null);changed=false;
  head={...scope,processedWorldMs:scope.processedWorldMs+1};assert.equal(await req(),null);
- console.log(JSON.stringify({actualOriginalDay1:true,sourceSeal:a.sourceSeal,sourceReportHash:a.sourceReportHash,overlayDigest:a.overlayDigest,scenarioVehicles:a.scenarioVehicles,scenarioCarLegs:a.scenarioCarLegs,sourceReads:4,formalDebit:0,historicalAdvancedPointerTest:true}));
+ console.log(JSON.stringify({actualOriginalDay1:true,sourceSeal:a.sourceSeal,sourceReportHash:a.sourceReportHash,overlayDigest:a.overlayDigest,scenarioVehicles:a.scenarioVehicles,scenarioCarLegs:a.scenarioCarLegs,sourceReads:4,formalDebit:0,historicalAdvancedPointerTest:true,actualAdvancedProductionPointer:Boolean(laterProduction)}));
 });
