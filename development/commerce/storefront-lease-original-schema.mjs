@@ -5,10 +5,12 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {settleFirmPeriod} from '../society/enterprise.mjs';
 import {directory,takeListing} from './storefront-lease.mjs';
+import {leaseEnding,nextOffer} from './storefront-lease-end.mjs';
 const cleanInt=(x)=>Number.isSafeInteger(x)&&x>=0;
 const keyOf=who=>JSON.stringify([who.cid,who.generation]);
-export function openIsolatedShopLease({listings,rooms,operators,people,elapsed=0,tick=0}){
+export function openIsolatedShopLease({listings,rooms,operators,people,elapsed=0,tick=0,reoffers=[]}){
   if(!cleanInt(elapsed)||!cleanInt(tick))throw Error('invalid clock');
+  const authorizedReoffers=new Map(reoffers.map(l=>[l.unitId,structuredClone(l)]));
   const db=new DatabaseSync(':memory:'),publicSpaces=new Map(rooms.map(s=>[s.id,structuredClone(s)]));
   for(const f of ['schema','migrations/youdan-bank','migrations/city2d-society']){
     db.exec(readFileSync(new URL('../../database/'+f+'.sql',import.meta.url),'utf8'));
@@ -55,10 +57,11 @@ export function openIsolatedShopLease({listings,rooms,operators,people,elapsed=0
             if(!landlord||l.lessorFirmId===firm.id||landlord.sealed||landlord.open!==true||!cleanInt(tenant.cash)||tenant.cash<l.rent||
                !cleanInt(landlord.cash)||!Number.isSafeInteger(landlord.cash+l.rent))return {ok:false,reason:'funds-or-lessor'};
             const until=world.now+l.periodMs,version=head.version+1;if(!cleanInt(until)||!cleanInt(version))throw Error('invalid time or revision');
-            const lease={unitId:l.unitId,buildingId:l.buildingId,firmId:firm.id,start:world.now,until,offer:l.id,quote:l.revision};
+            const lease={id:crypto.randomUUID(),unitId:l.unitId,buildingId:l.buildingId,firmId:firm.id,start:world.now,until,offer:l.id,quote:l.revision,
+              deposit:l.deposit,allowEarlySurrender:l.allowEarlySurrender===true,earlyRefund:l.earlyRefund??null};
             const updated=db.prepare('UPDATE isolated_store_units SET lease=? WHERE offer=? AND unit=? AND lease IS NULL').run(JSON.stringify(lease),l.id,l.unitId);
             if(updated.changes!==1)throw Error('unit occupied');
-            const result={ok:true,unit:l.unitId,firm:firm.id,start:world.now,until};
+            const result={ok:true,leaseId:lease.id,unit:l.unitId,firm:firm.id,start:world.now,until};
             const entry={type:'isolated-commercial-rent',role,fingerprint,result};
             db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(session.principal,requestId,JSON.stringify(entry),0,version,world.now);
             // Actual register of company funds; zero personal bank delta. One
@@ -71,6 +74,52 @@ export function openIsolatedShopLease({listings,rooms,operators,people,elapsed=0
             const h=db.prepare('UPDATE society_world SET version=? WHERE singleton=1 AND version=?').run(version,head.version);
             if(h.changes!==1)throw Error('society_conflict');
             return result;
+          },
+          end:({session,unitId,leaseId,requestId,mode})=>{
+            const expiry=mode==='expiry',actor=expiry?'':session?.principal,role=expiry?null:session?.role;
+            if(!expiry&&!getIdentity(session??{}))return {ok:false,reason:'wrong-role'};
+            if(typeof unitId!=='string'||!unitId||typeof leaseId!=='string'||!leaseId||
+               typeof requestId!=='string'||!requestId||requestId.length>160)return {ok:false,reason:'invalid-end-request'};
+            const prior=db.prepare('SELECT command FROM society_receipts WHERE actor=? AND request_id=?').get(actor,requestId);
+            if(prior){
+              let p;try{p=JSON.parse(prior.command);}catch{return {ok:false,reason:'request-id-reused'};}
+              return p?.type==='isolated-commercial-end'&&p.role===role&&p.mode===mode&&p.unitId===unitId&&p.leaseId===leaseId?
+                p.result:{ok:false,reason:'request-id-reused'};
+            }
+            const row=db.prepare('SELECT body,lease FROM isolated_store_units WHERE unit=?').get(unitId);
+            const lease=row?.lease?JSON.parse(row.lease):null;
+            if(!lease||lease.id!==leaseId)return {ok:false,reason:'lease-not-current'};
+            const tenant=getBody('firms',lease.firmId);
+            if(!tenant||(!expiry&&(tenant.owner!==actor||tenant.privateOwner!==true)))
+              return {ok:false,reason:'not-managed'};
+            const end=leaseEnding({lease,now:world.now,mode});if(!end.ok)return end;
+            if(!Array.isArray(tenant.commercialLeaseUnits)||tenant.commercialLeaseUnits.filter(x=>x===unitId).length!==1)
+              throw Error('tenant linkage mismatch');
+            const original=JSON.parse(row.body),proposed=authorizedReoffers.get(unitId);
+            const geometryValidated=proposed?directory({district:original.district,now:world.now,
+              listings:[proposed],locate:(_d,id)=>publicSpaces.get(id)}).length===1:false;
+            const next=nextOffer(original,proposed,lease,world.now,geometryValidated);
+            const body=next??{...original,canLet:false,occupancy:'unlisted'};
+            const updated=db.prepare('UPDATE isolated_store_units SET lease=NULL,offer=?,body=? WHERE unit=? AND lease=?').run(
+              body.id,JSON.stringify(body),unitId,row.lease);
+            if(updated.changes!==1)throw Error('lease changed');
+            const version=head.version+1,result={ok:true,leaseId,unit:unitId,reason:end.reason,
+              closedAt:world.now,refund:0,advertised:!!next};
+            db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(actor,requestId,JSON.stringify({
+              type:'isolated-commercial-end',role,mode,unitId,leaseId,contract:lease,result
+            }),0,version,world.now);
+            // Preserve all other fields, including original revenue/costs,
+            // employees, previous receipts, history, and company cash.
+            tenant.commercialLeaseUnits=tenant.commercialLeaseUnits.filter(x=>x!==unitId);
+            db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='firms' AND entity_id=?").run(version,JSON.stringify(tenant),lease.firmId);
+            if(db.prepare('UPDATE society_world SET version=? WHERE singleton=1 AND version=?').run(version,head.version).changes!==1)
+              throw Error('society_conflict');
+            return result;
+          },
+          advanceTo:n=>{
+            // Isolated bench-only explicit elapsed cursor, not a production clock.
+            if(!cleanInt(n)||n<world.now)throw Error('elapsed time cannot move backwards');
+            db.prepare('UPDATE society_world SET body=? WHERE singleton=1').run(JSON.stringify({...world,now:n}));
           }
         });
         db.exec('COMMIT');return out;
@@ -79,6 +128,9 @@ export function openIsolatedShopLease({listings,rooms,operators,people,elapsed=0
   }};
   return {
     apply:(s,q)=>takeListing(owner,s,q),
+    surrender:(session,q)=>owner.transaction(tx=>tx.end({session,unitId:q.unitId,leaseId:q.leaseId,requestId:q.requestId,mode:'surrender'})),
+    expire:(unitId,leaseId)=>owner.transaction(tx=>tx.end({unitId,leaseId,requestId:'expiry:'+leaseId,mode:'expiry'})),
+    advanceElapsed:n=>owner.transaction(tx=>tx.advanceTo(n)),
     page(district,after=''){return directory({district,now:JSON.parse(getHead().body).now,
       listings:db.prepare("SELECT body,lease FROM isolated_store_units WHERE unit>? AND json_extract(body,'$.district')=? AND lease IS NULL ORDER BY unit LIMIT 128").all(after,district).map(readUnit),
       locate:(d,k)=>publicSpaces.get(k)});},
