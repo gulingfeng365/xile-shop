@@ -234,5 +234,39 @@ const oldJobSchema="CREATE TABLE world63_pop_activity_queue_job_v1(\n job_id TEX
  assert.deepEqual(await keep(),before);
  t.diagnostic(JSON.stringify({isolatedActualWorkerdD1:true,committedOnlyRenewal:true,retainedOldCurrentTicks:3,newTicksOnRegistration:0,pausedAndLaggedRead200:true,pausedAndLaggedAdvance409:true,resumedCurrentTicks:3,originalOldHistoryUnchanged:true,productionWrites:0}));
 
+
+ // Isolated durable snapshot regression: production already proved the large
+ // real scope was committed; seed only synthetic immutable snapshot rows here.
+ // These are not claimed to have passed full 1291-partition admission guards.
+ const entryKeys=['stateId','receiptId','stateHash','initializationApprovalId','initializationApprovalHash','originDistrict','firstOrdinal','lastOrdinal','initializedCount','oldSequence','oldHash','oldThroughWorldMs','previousScopeId','currentSequence','currentHash','currentThroughWorldMs'];
+ const fieldKeys=['mode','scopeId','databaseHash','migrationApprovalReceipt','approvalReceipt','epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId','baselineWorldVersion','baselineWorldMs','baselineClockRevision','baselineClockWorldMs','endWorldMs','issuedRealMs','expiresRealMs','simulationOnly','authorizesActualActivity','historicalGapPolicy','approvedPartitionCount','approvedInitializedCount','entries','registrationClockPolicy','scopeDigest','signatureHex'];
+ const largeRenewEntries=largeEntries.map((e,i)=>({...e,previousScopeId:'fixture-prior-current-renewal-'+('p'.repeat(92)),currentSequence:1,currentHash:hash(['prior-current-tick',i]),currentThroughWorldMs:renewedWorld}));
+ const fixtureAt=renewedWorld+60000;
+ const bigScope=await sign(largeRenewEntries,'fixture-big-durable-read',{registrationClockPolicy:'committed-head-only',baselineWorldVersion:9,baselineWorldMs:fixtureAt,baselineClockWorldMs:fixtureAt});
+ const badBig=await sign(largeRenewEntries,'fixture-big-tampered-durable-read',{registrationClockPolicy:'committed-head-only',baselineWorldVersion:9,baselineWorldMs:fixtureAt,baselineClockWorldMs:fixtureAt});
+ const canonical=s=>JSON.stringify(Object.fromEntries(fieldKeys.map(k=>[k,k==='entries'?s.entries.map(e=>Object.fromEntries(entryKeys.map(j=>[j,e[j]]))):s[k]])));
+ const bigJson=canonical(bigScope),badJson=canonical(badBig)+' ';assert.ok(Buffer.byteLength(bigJson)>1048576);assert.ok(Buffer.byteLength(badJson)>1048576);
+ const originalGuard=split('world63-pop-current-activity-epoch-candidate.sql').find(q=>q.startsWith('CREATE TRIGGER world63_pop_current_epoch_guard_v1 '));assert.ok(originalGuard);
+ // A preexisting snapshot is fixture input; the exact original gate is
+ // immediately restored before protected GET/no-resubmit checks.
+ await run('DROP TRIGGER world63_pop_current_epoch_guard_v1');
+ const snapshotSQL='INSERT INTO world63_pop_current_activity_epoch_v1(scope_id,scope_digest,scope_json,signature_hex,epoch_id,epoch_at,manifest_id,source_identity_root,allocation_hash,base_range_plan_hash,append_tranche_id,baseline_world_version,baseline_world_ms,baseline_clock_revision,baseline_clock_world_ms,end_world_ms,issued_real_ms,expires_real_ms,opened_real_ms,approved_partition_count,approved_initialized_count) VALUES('+Array(21).fill('?').join(',')+')';
+ const insertSnapshot=async(s,json)=>run(snapshotSQL,s.scopeId,s.scopeDigest,json,s.signatureHex,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,s.baselineWorldVersion,s.baselineWorldMs,s.baselineClockRevision,s.baselineClockWorldMs,s.endWorldMs,s.issuedRealMs,s.expiresRealMs,now,s.approvedPartitionCount,s.approvedInitializedCount);
+ await insertSnapshot(bigScope,bigJson);await insertSnapshot(badBig,badJson);await run(originalGuard);
+ const installPrivate=async(s,label)=>{const artifact=renderCurrentModelPrivateModule(JSON.stringify(s),{...approval,scopeDigest:s.scopeDigest},physical);writeFileSync(join(work,largePrivateFile),artifact.source);writeFileSync(workerFile,fixtureWorker+'\n// '+label+'\n');await mf.setOptions(options);db=await mf.getD1Database('XILE_DB')};
+ const countBaselines=async()=>Number((await db.prepare('SELECT count(*) n FROM world63_pop_current_activity_epoch_v1').first()).n);
+ const countTicks=async()=>Number((await db.prepare('SELECT count(*) n FROM world63_pop_current_activity_tick_v1').first()).n);
+ const beforeLargeCount=await countBaselines(),beforeLargeTicks=await countTicks();
+ await installPrivate(bigScope,'positive large durable snapshot');
+ v=await call({largeScope:true,paused:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.scopeOpened,true);assert.equal(v.body.approvedPartitions,1291);assert.equal(v.body.activityReady,false);
+ v=await call({largeScope:true,method:'POST',paused:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.code,'baseline-already-durable-no-resubmit');assert.equal(v.body.confirmedNewBaselines,0);assert.equal(v.body.confirmedNewTicks,0);
+ v=await call({largeScope:true,expired:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.scopeOpened,true);assert.equal(v.body.readOnly,true);
+ assert.equal(await countBaselines(),beforeLargeCount);assert.equal(await countTicks(),beforeLargeTicks);
+ await installPrivate(badBig,'negative large snapshot canonical mismatch');
+ v=await call({largeScope:true,paused:true});assert.equal(v.status,409,JSON.stringify(v));assert.equal(v.body.code,'baseline-collision');
+ v=await call({largeScope:true,method:'POST',paused:true});assert.equal(v.status,409,JSON.stringify(v));assert.equal(v.body.code,'baseline-collision');
+ assert.equal(await countBaselines(),beforeLargeCount);assert.equal(await countTicks(),beforeLargeTicks);
+ t.diagnostic(JSON.stringify({isolatedActualWorkerdD1:true,largeExactDurableRead:true,canonicalScopeBytes:Buffer.byteLength(bigJson),largeTamperedBytes:Buffer.byteLength(badJson),durableGet200:true,expiredGet200:true,alreadyDurableNoResubmit:true,tamperedGet409:true,baselineCountUnchanged:true,currentTickCountUnchanged:true,productionWrites:0}));
+
  t.diagnostic(JSON.stringify({packedSHA:pack.sha256,ddlObjects:ddlCount,largeFixtureScopeBytes:largeJson.length,largePrivateArtifactBytes:Buffer.byteLength(largeArtifact.source),largeBindMs:bindMs,largeJSONEntries:largeD1.entries,actualWorkerdD1:true,actualPackedOriginalAuthority:true,syntheticSource:true,actualPersistedModelTicks:3,initializedActors:1535,groupedOriginalBridgeReads:1,preWriteHeadChangeDistinguished:true,oldTicksUnchanged:true,historicalGapModeledPersonMs:0,productionWrites:0}));
 });

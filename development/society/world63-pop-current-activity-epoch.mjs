@@ -59,17 +59,30 @@ function validPartition(p,s,e,w){
  let initialized=0,overlay=[];for(let i=0;i<len*8;i++){if(i>=n){if(bs.some(b=>bit(b,i)))return false;continue}if(bit(bs[0],i)&&bit(bs[2],i)||bit(bs[1],i)&&!bit(bs[0],i))return false;if(bit(bs[0],i))initialized++;if(bit(bs[3],i))overlay.push(e.firstOrdinal+i)}
  return initialized===e.initializedCount&&JSON.stringify(overlay)===JSON.stringify(p.currentOverlayOrdinals)
 }
-const readBaseline=(db,id)=>db.prepare('SELECT * FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(id,id).first();
-function rowMatchesScope(r,s){return r&&same(r,{scope_id:s.scopeId,scope_digest:s.scopeDigest,scope_json:canonScope(s),signature_hex:s.signatureHex,...Object.fromEntries(pins.map(k=>[pinsToSql[k],s[k]])),baseline_world_version:s.baselineWorldVersion,baseline_world_ms:s.baselineWorldMs,baseline_clock_revision:s.baselineClockRevision,baseline_clock_world_ms:s.baselineClockWorldMs,end_world_ms:s.endWorldMs,issued_real_ms:s.issuedRealMs,expires_real_ms:s.expiresRealMs,approved_partition_count:s.approvedPartitionCount,approved_initialized_count:s.approvedInitializedCount},baselineCols.filter(k=>k!=='opened_real_ms'))}
+// Never return the large immutable scope JSON to a Worker. Compare its exact
+// canonical bytes inside SQLite and return only small metadata. This retains
+// complete row equality, not merely a claimed digest or partial projection.
+const baselineMetadataCols=baselineCols.filter(k=>k!=='scope_json');
+const readBaseline=(db,id,s)=>db.prepare('SELECT '+baselineMetadataCols.join(',')+',CASE WHEN scope_json = ? COLLATE BINARY THEN 1 ELSE 0 END exact_scope_json FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(canonScope(s),id,id).first();
+function rowMatchesScope(r,s){return r&&r.exact_scope_json===1&&same(r,{scope_id:s.scopeId,scope_digest:s.scopeDigest,signature_hex:s.signatureHex,...Object.fromEntries(pins.map(k=>[pinsToSql[k],s[k]])),baseline_world_version:s.baselineWorldVersion,baseline_world_ms:s.baselineWorldMs,baseline_clock_revision:s.baselineClockRevision,baseline_clock_world_ms:s.baselineClockWorldMs,end_world_ms:s.endWorldMs,issued_real_ms:s.issuedRealMs,expires_real_ms:s.expiresRealMs,approved_partition_count:s.approvedPartitionCount,approved_initialized_count:s.approvedInitializedCount},baselineMetadataCols.filter(k=>k!=='opened_real_ms'))}
+// Source-only compatibility for independent trusted callers without the
+// compiled private scope. Bounded responses reassemble exact immutable JSON;
+// the normal production host always supplies its already signed private scope.
+async function readScopeByChunks(db,id){
+ const meta=await db.prepare('SELECT length(scope_json) chars,scope_digest FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(id,id).first();
+ if(!meta||!N(meta.chars,1,1500000)||!H(meta.scope_digest))return null;
+ const chunks=[];for(let pos=1;pos<=meta.chars;pos+=32768){const r=await db.prepare('SELECT substr(scope_json,?,?) part FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND scope_digest=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(pos,32768,id,meta.scope_digest,id).first();if(typeof r?.part!=='string'||!r.part.length)return null;chunks.push(r.part)}
+ const json=chunks.join('');if(Array.from(json).length!==meta.chars)return null;const s=JSON.parse(json);return s?.scopeId===id&&s.scopeDigest===meta.scope_digest?s:null
+}
 async function runBatch(db,stmts){try{const r=await db.batch(stmts);return r?.length===stmts.length&&r.every(x=>x?.success===true&&x.meta?.changes===1)}catch{return false}}
 async function parallelMap(rows,f){const out=[];for(let i=0;i<rows.length;i+=4)out.push(...await Promise.all(rows.slice(i,i+4).map(f)));return out}
-export function createCurrentModelSegmentOwner({deploymentApproval=null,readVerifiedDatabaseIdentity,readInitializedPartition,readInitializedPartitions,readClock,now=()=>Date.now()}={}){
+export function createCurrentModelSegmentOwner({deploymentApproval=null,privateScope=null,readVerifiedDatabaseIdentity,readInitializedPartition,readInitializedPartitions,readClock,now=()=>Date.now()}={}){
  // deploymentApproval is a compiled trusted pin, never a user request or mutable env assertion.
  const approved=async(env,s,verifyAt=now())=>{if(!env?.XILE_DB?.batch||!deploymentApproval||deploymentApproval.mode!==CURRENT_SEGMENT_MODE||deploymentApproval.verifiedFormalDatabase!==true||!H(deploymentApproval.publicKeyHex)||deploymentApproval.scopeDigest!==s?.scopeDigest||deploymentApproval.databaseHash!==s.databaseHash||typeof readVerifiedDatabaseIdentity!=='function'||!validScope(s,verifyAt)||await currentSegmentScopeDigest(s)!==s.scopeDigest)return false;const proof=await readVerifiedDatabaseIdentity(env);if(proof?.verified!==true||proof.databaseHash!==s.databaseHash)return false;try{const key=await crypto.subtle.importKey('raw',dehex(deploymentApproval.publicKeyHex),'Ed25519',false,['verify']);return await crypto.subtle.verify('Ed25519',key,dehex(s.signatureHex),currentSegmentSigningBytes(s))}catch{return false}};
  const knownGap=s=>({approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,historicalGapExcludedPartitionCount:s.entries.filter(e=>e.previousScopeId===null&&e.oldThroughWorldMs<s.baselineWorldMs).length,renewedPartitionCount:s.entries.filter(e=>e.previousScopeId!==null).length,historicalGapModeledPersonMs:0,historyReplayed:false});
  async function open(env,s,authority){
   if(authority!==currentSegmentAuthority||typeof readClock!=='function'||!s)return deny('authority-invalid');
-  try{if(!await approved(env,s))return deny('signed-scope-unverified');const db=env.XILE_DB,r=await readBaseline(db,s.scopeId);
+  try{if(!await approved(env,s))return deny('signed-scope-unverified');const db=env.XILE_DB,r=await readBaseline(db,s.scopeId,s);
    if(r)return rowMatchesScope(r,s)?ok('baseline-already-durable-no-resubmit',{...knownGap(s),confirmedNewBaselines:0,confirmedNewTicks:0}):deny('baseline-collision');
    const w=await db.prepare(worldSQL).first();if(!exactCommittedHead(w,s))return deny('current-world-head-not-exact');
    // A committed-only renewal registers existing durable receipts, not elapsed
@@ -81,13 +94,13 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
    }
    if(!await approved(env,s))return deny('scope-or-clock-changed');
    const at=now();
-   const nominal=await runBatch(db,[db.prepare(baselineSQL).bind(...baselineValues(s,at))]),stored=await readBaseline(db,s.scopeId);
+   const nominal=await runBatch(db,[db.prepare(baselineSQL).bind(...baselineValues(s,at))]),stored=await readBaseline(db,s.scopeId,s);
    return rowMatchesScope(stored,s)?ok(nominal?'baseline-opened-no-history-ticks':'baseline-durable-recovered-no-resubmit',{...knownGap(s),confirmedNewBaselines:nominal?1:null,confirmedNewTicks:0}):deny('baseline-write-not-confirmed',{noResubmit:true,confirmedNewBaselines:null,confirmedNewTicks:0})
   }catch{return deny('baseline-unavailable',{noResubmit:true})}
  }
  async function advanceWave(env,q,authority){
   if(authority!==currentSegmentAuthority||typeof readInitializedPartition!=='function'||typeof readClock!=='function'||!strict(q,['scopeId','partitions'])||!S(q.scopeId)||!Array.isArray(q.partitions)||!q.partitions.length||q.partitions.length>12||q.partitions.some(e=>!strict(e,['receiptId','expectedSequence'])||!H(e.receiptId)||!N(e.expectedSequence))||new Set(q.partitions.map(e=>e.receiptId)).size!==q.partitions.length)return deny('wave-authority-or-shape-invalid');
-  try{const db=env.XILE_DB,b=await readBaseline(db,q.scopeId);if(!b)return deny('baseline-missing-or-revoked');const s=JSON.parse(b.scope_json);if(!rowMatchesScope(b,s)||!await approved(env,s))return deny('signed-scope-unverified');
+  try{const db=env.XILE_DB,s=privateScope??await readScopeByChunks(db,q.scopeId);if(!s||s.scopeId!==q.scopeId)return deny('baseline-missing-or-revoked');if(!await approved(env,s))return deny('signed-scope-unverified');const b=await readBaseline(db,q.scopeId,s);if(!b)return deny('baseline-missing-or-revoked');if(!rowMatchesScope(b,s))return deny('signed-scope-unverified');
    const w=await db.prepare(worldSQL).first(),c=clockOf(await readClock(env));if(!worldMatches(w,s,c))return deny('current-clock-head-unverified');
    const entries=new Map(s.entries.map(e=>[e.receiptId,e])),at=now(),requests=q.partitions.map(req=>({req,e:entries.get(req.receiptId)}));
    if(requests.some(x=>!x.e))return deny('partition-not-in-current-segment',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0});
@@ -147,12 +160,12 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
    return ok(nominal?'current-wave-committed':'current-wave-durable-recovered-no-resubmit',{confirmedNewTicks:nominal?rows.length:null,confirmedDurableTicks:rows.length,activeModelActorsAtTicks:durable.reduce((n,x)=>n+x.active_count,0),modeledPersonMs:durable.reduce((n,x)=>n+JSON.parse(x.activity_ms_json).reduce((a,b)=>a+b,0),0),ticks:durable.map(x=>({receiptId:x.receipt_id,sequence:x.sequence,tickHash:x.tick_hash,fromWorldMs:x.from_world_ms,throughWorldMs:x.through_world_ms,activeModelActors:x.active_count})),unchanged,headAdvanced,noResubmit:headAdvanced||!nominal,...knownGap(s)})
   }catch{return deny('current-wave-unavailable',{noResubmit:true})}
  }
- async function inspect(env,s,authority){if(authority!==currentSegmentAuthority)return deny('authority-invalid');try{return await approved(env,s)?ok('verified-current-scope'):deny('signed-scope-unverified')}catch{return deny('signed-scope-unverified')}}
+ async function inspect(env,s,authority){if(authority!==currentSegmentAuthority)return deny('authority-invalid');try{if(!await approved(env,s))return deny('signed-scope-unverified');const b=await readBaseline(env.XILE_DB,s.scopeId,s);if(b&&!rowMatchesScope(b,s))return deny('baseline-collision');return ok('verified-current-scope',{scopeOpened:!!b})}catch{return deny('signed-scope-unverified')}}
  async function inspectDurable(env,s,authority){
   // Verify an immutable open receipt at its actual recorded opening time only.
   // This is strictly read-only evidence after expiry; never reused for writes.
   if(authority!==currentSegmentAuthority||!s||now()<s.expiresRealMs)return deny('expired-durable-read-authority-invalid');
-  try{const b=await readBaseline(env.XILE_DB,s.scopeId);if(!rowMatchesScope(b,s)||!N(b.opened_real_ms,s.issuedRealMs,s.expiresRealMs-1)||!await approved(env,s,b.opened_real_ms))return deny('expired-durable-baseline-unverified');return ok('verified-expired-durable-baseline',{...knownGap(s),expired:true,readOnly:true})}catch{return deny('expired-durable-baseline-unverified')}
+  try{const b=await readBaseline(env.XILE_DB,s.scopeId,s);if(!rowMatchesScope(b,s)||!N(b.opened_real_ms,s.issuedRealMs,s.expiresRealMs-1)||!await approved(env,s,b.opened_real_ms))return deny('expired-durable-baseline-unverified');return ok('verified-expired-durable-baseline',{...knownGap(s),expired:true,readOnly:true})}catch{return deny('expired-durable-baseline-unverified')}
  }
  return Object.freeze({open,advanceWave,inspect,inspectDurable})
 }
