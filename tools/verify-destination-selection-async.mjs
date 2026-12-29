@@ -75,6 +75,22 @@ for(const viewport of [{width:360,height:780},{width:390,height:844}]){
  const check=async(calls=[],arrivals=[])=>{const q=await state();assert.deepEqual(q.calls.map(x=>x.id),calls);assert.deepEqual(q.arrivals.map(x=>x.id??x.name),arrivals);assert.deepEqual(errors,[])};
  const begin=async()=>{errors.length=0;await p.goto('https://isolated.test/map');await p.locator('#finder').tap();await p.locator('button[data-destination="door:a"]').waitFor()};
  const cases=[
+ ['real Chinese IME Enter confirms text, only a later ordinary Enter selects',async()=>{
+  await begin();const input=p.locator('#findMapDestination');await input.fill('');await input.tap();
+  await p.evaluate(()=>{window.imeKeys=[];document.querySelector('#findMapDestination').addEventListener('keydown',e=>{if(e.key==='Enter')imeKeys.push({trusted:e.isTrusted,composing:e.isComposing,prevented:e.defaultPrevented})})});
+  const cdp=await context.newCDPSession(p);
+  await cdp.send('Input.imeSetComposition',{text:'甲住宅',selectionStart:3,selectionEnd:3});
+  await p.locator('button[data-destination="door:a"]').waitFor();
+  assert.equal(await p.locator('#destinationSearchResults button[data-destination]').count(),1);
+  await p.keyboard.press('Enter');
+  const composing=await p.evaluate(()=>imeKeys.at(-1));
+  assert.equal(composing.trusted,true);assert.equal(composing.composing,true);
+  assert.equal((await state()).A,0,'real composing Enter must not select a route');assert.equal(composing.prevented,false);
+  await cdp.send('Input.insertText',{text:'甲住宅'});assert.equal((await state()).A,0);
+  await p.keyboard.press('Enter');
+  const explicit=await p.evaluate(()=>imeKeys.at(-1));assert.equal(explicit.trusted,true);assert.equal(explicit.composing,false);assert.equal(explicit.prevented,true);
+  assert.equal((await state()).A,1);await cmd('resolveA');await check(['A'],['A']);await cdp.detach();
+ }],
  ['new B failed does not revive old A address',async()=>{await begin();await tap('door:a');await tap('door:b');await cmd('resolveB');await cmd('resolveA');await check()}],
  ['new valid B chooses only correct B',async()=>{await begin();await tap('door:a');await tap('door:b');await cmd('resolveB',true);await cmd('resolveA');await check(['B'],['B'])}],
  ['latest same A selection is the only accepted result',async()=>{await begin();await tap('door:a');await tap('door:a');await cmd('resolveA');await check();await cmd('resolveA');await check(['A'],['A'])}],
