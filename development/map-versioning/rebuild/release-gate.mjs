@@ -39,10 +39,16 @@ function worker(row) {
   check(row&&id(row.version)&&positive(row.modules)&&positive(row.bindings)&&
     hashes.every(k=>digest(row[k]))&&row.signedAssets===66&&row.signedAssetsVerified===true,
     'unverified-worker-or-bindings');
+  // A stored main module (or the last uploaded settings) says nothing about
+  // the effective schedules and expiring controls. The existing publisher
+  // must verify these against the active resource owner on every observation,
+  // including a rollback. Never recreate an expired control from a snapshot.
+  check(row.activeResourcesVerified===true&&digest(row.resourcesDigest),
+    'active-resources-unconfirmed');
   check(row.bundleDigest===null&&row.pin===null||digest(row.bundleDigest)&&row.pin,
     'unverified-worker-map');
   if(row.pin)requirePin(row.pin);
-  return select(row,['version','modules','bindings','signedAssets',...hashes,'bundleDigest','pin']);
+  return select(row,['version','modules','bindings','signedAssets',...hashes,'resourcesDigest','bundleDigest','pin']);
 }
 function current(outcome,service) {
   const live=outcome?.versions;
@@ -68,7 +74,8 @@ async function pair(source,bundle,bundleDigest,undo) {
   const before=worker(source.rollback),after=worker(source.candidate);
   check(after.version!==before.version&&equal(after.pin,bundle.pin)&&after.bundleDigest===bundleDigest&&
     after.signedAssetsDigest===before.signedAssetsDigest&&
-    after.bindingsDigest===before.bindingsDigest&&after.bindings===before.bindings,'worker-target-drift');
+    after.bindingsDigest===before.bindingsDigest&&after.bindings===before.bindings&&
+    after.resourcesDigest===before.resourcesDigest,'worker-target-drift');
   check(source.sceneOwnerVerified===true&&source.sameOriginRoutesVerified===true&&
     source.untouchedCodeVerified===true&&source.authoritativeSaveRecoveryVerified===true&&
     digest(source.sceneOwnerDigest)&&digest(source.recoveryDigest),'formal-integration-unavailable');

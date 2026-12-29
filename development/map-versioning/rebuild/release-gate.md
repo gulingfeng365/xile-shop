@@ -4,7 +4,7 @@
 
 ## 已核实的入口与边界
 
-- 候选地图的来源提交是 `dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533`。本地该提交归档的是 R895 独立候选。集成说明中的 R896、历史版本号、旧的模块数和绑定数均不能证明当前官网头。实际版本、完整制品和回退点由 `xile-world63-official` 的 #32 发布持有人读取。
+- 候选地图的来源提交是 `dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533`。该提交标记 R895，随后并入的 [R896 模型活动](../../society/WORLD63_CURRENT_MODEL_SEGMENT_R896.md) 与 [全国初始模型的 R2 读取器](../../society/current-opening-r2/README.md) 记录了多次限时授权及资源变化。模型人口不证明实际位置、户籍或产权。历史版本号、模块数、绑定数和定时器清单均不能证明当前官网头。实际版本、完整制品和回退点由 `xile-world63-official` 的 #32 发布持有人读取。
 - 原 `/open-world` 仍由 `world63OwnerEntry` 和 `world63AuthEntry` 鉴权。原 `/world63-assets/` 解析器从路径去掉前缀后读 gzip 资源。新资源只新增 `/national/<revision>/` 下的键。旧键、原页面、签名资源和未改模块保留。签名集合中涉及 junction、residential-units、streets、traffic 的新版源码也只走新版路径。
 - 地图分片继续使用精确候选字节。审批记录在原发布方，不能把 manifest 的 candidate 改成 approved。游戏接收服务端绑定的 `mode="approved"` 和 `reviewedManifestDigest`。它必须等于同一 pin 的 manifestDigest。绑定值公开可读，权限仍由服务端逐次核对。
 - `preview.mjs`、内存版 `scene-host.mjs`、测试身份及试算时钟均不进入 Worker。现有 `xl-map-02-a-activation-handoff.mjs` 的候选评审结论仍只用于候选。原持有人必须另有经验证的正式资格、披露范围、身份、位置、交通和存档能力。
@@ -21,7 +21,7 @@ node "$BASE/worker-bundle.mjs" verify "$OUT" "$PIN" "$DIGEST"
 node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$REGIONAL_BASE"
 ```
 
-涉及城乡线路的版本须提供区域线路量测时冻结的完整 `REGIONAL_BASE` 目录，并在生成全量几何报告时传入 `--base "$REGIONAL_BASE"`。两份报告均要使用 `--pin "$PIN"`。其独立 pin 对应 `regional-ledger.json` 的 `basePin`。以 `node "$BASE/compat-ledger.mjs" "$REGIONAL_BASE" "$SOURCE" "$PIN"` 预先复核全部楼块和车位。交接工具也会对 `OUT/map` 重做这一步。原无城乡线路的包可省略此参数。
+涉及城乡线路的版本须提供区域线路量测时冻结的完整 `REGIONAL_BASE` 目录，并在生成全量几何报告时传入 `--base "$REGIONAL_BASE"`。两份报告均要使用候选版本的 `--pin "$PIN"`。量测基准的独立 pin 对应 `regional-ledger.json` 的 `basePin`。以 `node "$BASE/compat-ledger.mjs" "$REGIONAL_BASE" "$SOURCE" "$PIN"` 预先复核全部楼块和车位。交接工具也会对 `OUT/map` 重做这一步。两版共用量测基准时，仍须分别使用各版本封存的线路账本，逐行核对原始需求、两端实测地块、埋深、站名顺序和区片记录。原无城乡线路的包可省略此参数。
 
 第三条只读命令不接收发布者或可执行插件。无官网持有人时应返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。更早失败表示包、独立 pin 或全量报告仍有缺项。该命令没有跳过核验的选项。
 
@@ -49,6 +49,8 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$RE
 | `readRights(scope)` | 以同一 epochId、epochAt、worldVersion、worldMs、geometryDigest 对账全部 296 区，绑定 direction、pin、sourceRevision 和 districtIds。原持有人验证 complete、allPrivateSavesVerified、proceduralReferencesVerified，missingBuildings、unresolved、conflicts 必须全为零。sourceInventoryDigest 和 recoveryInventoryDigest 必须可回查。counts 对 poses、addresses、families、titles、leases、parking 分别给出 inventoryDigest 和相等的 source、verified、mapped、recoverable 数量。仅返回摘要和计数。 |
 | `verifyReview(evidence)` | 使用原审查、授权与 #32 排他发布槽核验此方向和精确 `artifact.hash(evidence)`。只接受 formal-acceptance-verified、queue 32、相符的 direction、scopePinDigest、全部 districtIds、原 map-owner、B、C、D、E、F、rights-holder、H、publisher 的 authorities、有效的 slotDigest 和 receiptDigest。exclusiveSlot、specialReviewVerified、browserAcceptanceVerified、publicationScopeVerified 由各原始记录证明。 |
 | `compareAndSwap({evidence,proof,expected,destination,operationId})` | 仅由现有发布持有人执行。提交点须原子核对当前版本、完整制品、排他槽、权利版本、可恢复点与本方向授权，使用 operationId 持久去重。只切换已批准版本和同一地图，禁止顺带写数据、账户、时钟、生产绑定或票务。返回已核实的 confirmed、operationId、version 后，再由 readOfficial 实查。 |
+
+在 `readOfficial` 及 `readTargets` 返回的每个 worker 中，原持有人须同时提供 `activeResourcesVerified=true` 和 `resourcesDigest`。该摘要覆盖实际生效的绑定、调度、限时控制和对应有效授权范围，由原资源持有人在私有环境核验后按同一规则计算。空调度也需要核实。只传摘要，不能传凭据、原始绑定或授权内容。启用与回退均须在两次观察、原 `compareAndSwap` 提交点和事后复查时确认资源仍有效，三份摘要必须一致。授权过期、当前调度变化、仅能拿到最后上传设置或旧回退版本会恢复过期控制时都须阻断。由原持有人按当前资源重新审查恢复点，不得自动恢复历史计时器、调整绑定或续期授权。
 
 若 `scope.regional.retiredParking` 大于零，原停车权利持有人在同一权利快照下核实消失的每个旧车位。可在私有进程中向 `reviewRegionalIdentity({baseRoot,root,expected,onRetiredParking})` 提供回调取得排序后的公共车位键列表。仅向 `readRights` 的结果增加 `retiredParking` 摘要。其中 `basePin`、`bayDigest`、`verified` 分别对应原基准、`scope.regional.retiredParkingDigest` 和实际退役数，`inventoryDigest` 与 `counts.parking.inventoryDigest` 相同，`verificationDigest` 可独立追溯，`occupied`、`held`、`unresolved` 均为零。存在占用或权利冲突必须修改方案再审。所有原车位均保留时仍按全国停车权利总帐核实，无需额外的空置证明。
 
