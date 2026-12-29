@@ -221,7 +221,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     }
     const i=column(x),j=streetRow(y);
     const info=ground.lookup(i,j);
-    if(!info.changed)return info.tile?.airfieldShaft?info.tile:native.at(x,y);
+    if(!info.changed)return info.tile?.airfieldShaft?info.tile:ground.nativeRoadTile(native.at(x,y),i,j);
     tile=measuredTile(ground,area,i,j);
     if(tiles.size>=maxTiles)remove(tiles.values().next().value);
     for(const lot of tile.lots){
