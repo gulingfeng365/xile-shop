@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+// Load the real browser session. Swap its map/metro dependencies for an
+// empty, walkable street; no test ever opens a network connection.
+const asModule=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const standIns=asModule(`
+export const requirePin=p=>p, expectRevision=(a,b)=>{if(a.manifestDigest!==b.manifestDigest)throw Error('wrong revision')};
+export const createNationalMap=async({pin})=>({pin:()=>pin});
+export const createRebuildWorld=()=>({ensure:async()=>{},area:()=>({metro:{lines:[]}})});
+export const createMetroSession=()=>({sync:async()=>true,pose:()=>null,step:()=>null,pending:()=>false});
+export const createFloorVisit=()=>{},planFootway=()=>{},shoppingFrom=()=>{},guideDestination=()=>{},stationDoor=()=>{};
+`);
+const url=new URL('../../../../site/city2d-rebuild-session.js',import.meta.url);
+const source=(await readFile(url,'utf8')).replace(/from '(\.\/[^']+\.js)'/g,()=>`from '${standIns}'`);
+const {openRebuildSession,readMovementReceipt}=await import(asModule(source));
+const pin={manifestDigest:'test-seal',revision:'walk-test'},scope='1'.repeat(64);
+const saved={seq:5,scene:'street',point:[100,100],pin};
+const snapshot=(pose=saved)=>({ok:true,scope,pose,journey:{ok:true}});
+const move={action:'move',seq:5,points:[[101,100]]};
+const next={...saved,seq:6,point:move.points[0]};
+const verify=q=>{assert.equal(q.scope,scope);return q.pose};
+const late=status=>Object.assign(Error('temporary'),{status});
+const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r});return {promise,resolve}};
+
+test('ordinary heartbeat under good network sends only one position while a new frame is waiting',async t=>{
+ const writes=[],held=deferred();let pose=saved;
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+   if(!options.body)return Response.json(snapshot(pose));
+   const req=JSON.parse(options.body);writes.push(req);
+   if(writes.length===1)await held.promise;
+   pose={...pose,seq:req.seq+1,point:req.points.at(-1)};
+   return Response.json(snapshot(pose));
+ });
+ const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+ session.mark([101,100]);session.advance(500);
+ session.mark([102,100]);held.resolve();await sleep(0);
+ assert.equal(writes.length,1,'new frames must not launch a POST as soon as the previous POST returns');
+ session.advance(700);await sleep(0);assert.equal(writes.length,1);
+ session.advance(1000);await sleep(0);assert.equal(writes.length,2);
+ assert.deepEqual(writes.map(q=>q.points),[[[101,100]],[[102,100]]]);
+ assert.deepEqual(session.saved().point,[102,100]);assert.equal(session.fault(),null);
+});
+
+test('lost POST, old first GET, late committed second GET: no rewind or repeated POST',async t=>{
+ let posts=0,gets=0;const notices=[];
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+   if(options.body){posts++;return new Response(null,{status:503})}
+   return Response.json(snapshot(++gets>=3?next:saved));
+ });
+ const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+ session.listen((...args)=>notices.push(args));session.mark(next.point);
+ assert.equal(await session.flush(),true);assert.equal(posts,1);assert.equal(gets,3);
+ assert.deepEqual(session.street(),next.point);assert.equal(session.saved().seq,6);
+ assert.deepEqual(notices,[]);assert.equal(session.fault(),null);
+});
+
+test('one extra owner read only; competing positions restore, identity errors stop immediately',async()=>{
+ for(const [states,expected,reads] of [
+  [[late(503),snapshot(next)],'committed',2],
+  [[snapshot(),snapshot()],'restore',2],
+  [[snapshot({...saved,seq:8,point:[104,100]})],'restore',1],
+  [[{...snapshot(),link:{held:true}}],'reconnect',1]
+ ]){
+   let count=0,pauses=0;
+   const obj=await readMovementReceipt(saved,move,async()=>{const r=states[count++];if(r instanceof Error)throw r;return r},
+     verify,async()=>{pauses++});
+   assert.equal(obj.result,expected);assert.equal(count,reads);assert.equal(pauses,reads-1);
+ }
+ for(const item of [late(401),late(403),{...snapshot(),scope:'different'}]){
+   let reads=0;await assert.rejects(readMovementReceipt(saved,move,async()=>{reads++;if(item instanceof Error)throw item;return item},verify,
+    async()=>assert.fail('identity failures are final')));assert.equal(reads,1);
+ }
+});
