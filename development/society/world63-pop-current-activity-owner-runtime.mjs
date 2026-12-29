@@ -12,6 +12,7 @@ const response=(status,x)=>new Response(JSON.stringify({...x,...flags}),{status,
 const fail=(status,code)=>response(status,{ok:false,code,noResubmit:true});
 const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),N=x=>Number.isSafeInteger(x)&&x>=0;
 const exact=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
+const committedHeadSQL="SELECT w.version worldVersion,json_extract(w.body,'$.now') processedWorldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2";
 const tickPlanSQL=`SELECT json_extract(x.value,'$.receiptId') receiptId,COALESCE(t.sequence,0) expectedSequence,
  COALESCE(t.through_world_ms,json_extract(x.value,'$.currentThroughWorldMs')) throughWorldMs
  FROM world63_pop_current_activity_epoch_v1 e JOIN json_each(e.scope_json,'$.entries') x
@@ -26,8 +27,7 @@ const summarySQL=`SELECT a.scope_id,a.scope_digest,a.approved_partition_count,a.
  MAX(COALESCE(t.through_world_ms,json_extract(x.value,'$.currentThroughWorldMs'))) maxCurrentThrough
  FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') x
  LEFT JOIN world63_pop_current_activity_tick_v1 t ON t.state_id=json_extract(x.value,'$.stateId')
- AND t.activity_approval_id=a.scope_id AND t.approval_hash=a.scope_digest
- AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') AND activity_approval_id=a.scope_id AND approval_hash=a.scope_digest)
+ AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId'))
  WHERE a.scope_id=? AND a.scope_digest=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=a.scope_id)
  GROUP BY a.scope_id`;
 async function opBody(request){
@@ -52,7 +52,7 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
  };
  const readPartition=(env,q)=>stateInitializer.readInitializedPartition(env,q,formalPopulationStateAuthority);
  const readPartitions=(env,qs)=>stateInitializer.readInitializedPartitions(env,qs,formalPopulationStateAuthority);
- const owner=createCurrentModelSegmentOwner({deploymentApproval,readVerifiedDatabaseIdentity:verifyDatabase,readInitializedPartition:readPartition,readInitializedPartitions:readPartitions,readClock,now});
+ const owner=createCurrentModelSegmentOwner({deploymentApproval,privateScope:s,readVerifiedDatabaseIdentity:verifyDatabase,readInitializedPartition:readPartition,readInitializedPartitions:readPartitions,readClock,now});
  let busy=false;
  return async function handle(request,env){
   let u;try{u=new URL(request.url)}catch{return fail(404,'not-found')};
@@ -74,10 +74,13 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
    }
    if(!await verifyDatabase(env))return fail(409,'signed-private-scope-or-initializer-unverified');
    const state=await owner.inspect(env,s,currentSegmentAuthority);if(!state.ok)return response(409,state);
-   const c=await readProcessedClock(env);if(c?.ok!==true||c.source!=='formal-committed-processed-clock-v1'||!exact(c,s,['epochId','epochAt'])||!N(c.worldVersion)||!N(c.processedWorldMs)||!N(c.authoritativeWorldMs)||!N(c.clockRevision)||c.paused!==false||c.readyForActualActivities!==true||c.authoritativeWorldMs<c.processedWorldMs||c.authoritativeWorldMs-c.processedWorldMs>300000)return fail(409,'ordinary-committed-world-clock-catchup-needed');
    const db=env.XILE_DB;
-   if(op==='status'){if((request.headers.get('Accept')||'').split(',').some(x=>x.trim().split(';')[0]==='text/html'))return currentModelOwnerPage();const summary=await db.prepare(summarySQL).bind(s.scopeId,s.scopeDigest).first();return response(200,{ok:true,code:'read-only-model-status',scopeOpened:!!summary,approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,modelCurrentPartitionsWithReceipts:summary?.currentPartitionsWithReceipts??0,modelActorsAtLastReceipts:summary?.modelActorsAtLastReceipts??0,firstCurrentThrough:summary?.minCurrentThrough??null,lastCurrentThrough:summary?.maxCurrentThrough??null,committedWorldMs:c.processedWorldMs,worldVersion:c.worldVersion,historicalGapModeledPersonMs:0})}
-   if(op==='open'){const out=await owner.open(env,s,currentSegmentAuthority);return response(out.ok?200:409,out)}
+   const committed=await db.prepare(committedHeadSQL).first();if(!committed||!exact(committed,s,['epochId','epochAt'])||!N(committed.worldVersion)||!N(committed.processedWorldMs))return fail(409,'committed-model-head-unverified');
+   let c;try{c=await readProcessedClock(env)}catch{}
+   const activityReady=!(c?.ok!==true||c.source!=='formal-committed-processed-clock-v1'||!exact(c,s,['epochId','epochAt'])||!N(c.worldVersion)||!N(c.processedWorldMs)||!N(c.authoritativeWorldMs)||!N(c.clockRevision)||c.paused!==false||c.readyForActualActivities!==true||c.authoritativeWorldMs<c.processedWorldMs||c.authoritativeWorldMs-c.processedWorldMs>300000||!exact(c,committed,['worldVersion','processedWorldMs']));
+   if(op==='status'){const summary=await db.prepare(summarySQL).bind(s.scopeId,s.scopeDigest).first();if(state.scopeOpened!==!!summary)return fail(409,'durable-baseline-summary-mismatch');if((request.headers.get('Accept')||'').split(',').some(x=>x.trim().split(';')[0]==='text/html'))return currentModelOwnerPage();return response(200,{ok:true,code:'read-only-model-status',scopeOpened:state.scopeOpened,approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,modelCurrentPartitionsWithReceipts:summary?.currentPartitionsWithReceipts??0,modelActorsAtLastReceipts:summary?.modelActorsAtLastReceipts??0,firstCurrentThrough:summary?.minCurrentThrough??null,lastCurrentThrough:summary?.maxCurrentThrough??null,committedWorldMs:committed.processedWorldMs,worldVersion:committed.worldVersion,activityReady,registrationReady:(s.registrationClockPolicy==='committed-head-only'||activityReady)&&committed.worldVersion===s.baselineWorldVersion&&committed.processedWorldMs===s.baselineWorldMs,historicalGapModeledPersonMs:0})}
+   if(op==='open'){if(s.registrationClockPolicy!=='committed-head-only'&&!activityReady)return fail(409,'ordinary-committed-world-clock-catchup-needed');const out=await owner.open(env,s,currentSegmentAuthority);return response(out.ok?200:409,out)}
+   if(!activityReady)return fail(409,'ordinary-committed-world-clock-catchup-needed');
    const opened=await db.prepare('SELECT scope_id FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND scope_digest=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(s.scopeId,s.scopeDigest,s.scopeId).first();if(!opened)return fail(409,'baseline-missing-or-revoked');
    const due=(await db.prepare(tickPlanSQL).bind(s.scopeId,s.scopeDigest,c.processedWorldMs).all()).results;
    if(!Array.isArray(due))return fail(409,'due-plan-unverified');if(!due.length)return response(200,{ok:true,code:'no-positive-current-interval-due',confirmedNewTicks:0,noResubmit:true});
@@ -91,9 +94,9 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
 function currentModelOwnerUI(){
  const by=id=>document.getElementById(id),status=by('status'),out=by('out'),refresh=by('refresh'),open=by('open'),advance=by('advance'),stop=by('stop');
  let busy=false,ready=false,opened=false,halt=false,expired=false,lastStatus=null;
- function ui(){refresh.disabled=busy;open.disabled=busy||!ready||opened||expired;advance.disabled=busy||!ready||!opened||expired;stop.disabled=!busy}
+ function ui(){refresh.disabled=busy;open.disabled=busy||!ready||opened||expired||lastStatus?.registrationReady!==true;advance.disabled=busy||!ready||!opened||expired||lastStatus?.activityReady!==true;stop.disabled=!busy}
  async function call(op){const r=await fetch(location.pathname+location.search,{method:op?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json',...(op?{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}:{})},...(op?{body:JSON.stringify({op})}:{})});const v=await r.json();out.textContent=JSON.stringify(v,null,2);if(!r.ok||v.ok!==true){const error=Error(v.code||'核验失败');error.result=v;throw error}return v}
- async function read(){const v=await call(null);if(!['read-only-model-status','read-only-expired-model-status'].includes(v.code)||typeof v.scopeOpened!=='boolean'||!Number.isSafeInteger(v.approvedPartitions)||!Number.isSafeInteger(v.approvedInitializedCount)||!Number.isSafeInteger(v.modelCurrentPartitionsWithReceipts)||!Number.isSafeInteger(v.modelActorsAtLastReceipts)||v.historicalGapModeledPersonMs!==0)throw Error('当前模型状态未核实');opened=v.scopeOpened;expired=v.code==='read-only-expired-model-status';lastStatus=v;ready=true;status.textContent=(expired?'授权期限已结束，仅可读取正式模型回执':opened?'正式当前模型基线已核验':'正式当前模型基线尚未登记')+'；当前模型活动回执覆盖 '+v.modelCurrentPartitionsWithReceipts+' / '+v.approvedPartitions+' 分区，'+v.modelActorsAtLastReceipts+' 人（模型）。';return v}
+ async function read(){const v=await call(null);if(!['read-only-model-status','read-only-expired-model-status'].includes(v.code)||typeof v.scopeOpened!=='boolean'||!Number.isSafeInteger(v.approvedPartitions)||!Number.isSafeInteger(v.approvedInitializedCount)||!Number.isSafeInteger(v.modelCurrentPartitionsWithReceipts)||!Number.isSafeInteger(v.modelActorsAtLastReceipts)||v.historicalGapModeledPersonMs!==0)throw Error('当前模型状态未核实');opened=v.scopeOpened;expired=v.code==='read-only-expired-model-status';lastStatus=v;ready=true;status.textContent=(expired?'授权期限已结束，仅可读取正式模型回执':opened?'正式当前模型基线已核验':'正式当前模型基线尚未登记')+'；当前模型活动回执覆盖 '+v.modelCurrentPartitionsWithReceipts+' / '+v.approvedPartitions+' 分区，'+v.modelActorsAtLastReceipts+' 人（模型）。'+(!expired&&v.activityReady!==true?' 活动推进暂停；无需为登记或查阅强制结算。':'');return v}
  async function recover(){if(busy)return;busy=true;ready=false;ui();try{await read()}catch(e){status.textContent='核验失败，禁止写入：'+e.message}finally{busy=false;ui()}}
  async function start(){if(busy||!ready||opened||expired)return;busy=true;ready=false;ui();try{const v=await call('open');if(!['baseline-opened-no-history-ticks','baseline-already-durable-no-resubmit','baseline-durable-recovered-no-resubmit'].includes(v.code)||v.confirmedNewTicks!==0)throw Error('基线回执尚未核实');await read();if(!opened)throw Error('基线未持久化')}catch(e){ready=false;status.textContent='已停止，无自动重试，请重新核查：'+e.message}finally{busy=false;ui()}}
  async function run(){if(busy||!ready||!opened||expired)return;busy=true;halt=false;ready=false;ui();try{
@@ -107,9 +110,9 @@ function currentModelOwnerUI(){
     // Re-read the real durable status and a strictly advanced committed head;
     // then one fresh request may be issued within the same 108-request action.
     // A second consecutive race or any unknown/ambiguous commit stops.
-    if(!freshRequestAfterHeadChange&&x?.code==='current-source-head-changed-before-write'&&x.preWriteHeadChanged===true&&x.noResubmit===true&&x.confirmedNewTicks===0&&x.confirmedDurableTicks===0&&Number.isSafeInteger(x.expectedWorldVersion)&&Number.isSafeInteger(x.observedWorldVersion)&&x.observedWorldVersion>x.expectedWorldVersion&&before?.scopeOpened===true&&!halt){
+    if(!freshRequestAfterHeadChange&&['current-source-head-changed-before-write','current-scope-or-clock-changed-before-commit'].includes(x?.code)&&x.preWriteHeadChanged===true&&x.noResubmit===true&&x.confirmedNewTicks===0&&x.confirmedDurableTicks===0&&Number.isSafeInteger(x.expectedWorldVersion)&&Number.isSafeInteger(x.observedWorldVersion)&&x.observedWorldVersion>x.expectedWorldVersion&&before?.scopeOpened===true&&!halt){
      const checked=await read();ready=false;
-     if(!halt&&checked.code==='read-only-model-status'&&checked.scopeOpened===true&&checked.baselineWorldMs===before.baselineWorldMs&&checked.approvedPartitions===before.approvedPartitions&&checked.approvedInitializedCount===before.approvedInitializedCount&&checked.modelCurrentPartitionsWithReceipts>=before.modelCurrentPartitionsWithReceipts&&Number.isSafeInteger(checked.worldVersion)&&checked.worldVersion>=x.observedWorldVersion&&Number.isSafeInteger(checked.committedWorldMs)&&checked.committedWorldMs>=before.committedWorldMs){
+     if(!halt&&checked.code==='read-only-model-status'&&checked.activityReady===true&&checked.scopeOpened===true&&checked.baselineWorldMs===before.baselineWorldMs&&checked.approvedPartitions===before.approvedPartitions&&checked.approvedInitializedCount===before.approvedInitializedCount&&checked.modelCurrentPartitionsWithReceipts>=before.modelCurrentPartitionsWithReceipts&&Number.isSafeInteger(checked.worldVersion)&&checked.worldVersion>=x.observedWorldVersion&&Number.isSafeInteger(checked.committedWorldMs)&&checked.committedWorldMs>=before.committedWorldMs){
       freshRequestAfterHeadChange=true;status.textContent='已核验正常时钟推进，上一请求尚未尝试写入；下一批按新已提交时间处理。';continue
      }
     }
