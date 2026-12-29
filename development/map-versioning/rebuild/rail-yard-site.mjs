@@ -1,0 +1,119 @@
+// Conservative 3D reservations for the underground parts of a yard. The
+// surface footprint and right of entry are unchanged. A projected building
+// is counted separately, even if there is enough vertical clearance.
+import {metre as m,pixelsPerKm} from '../../../site/city2d-grid.js';
+import {riverAxes} from '../../../site/city2d-rebuild-links.js';
+import {openDistrict} from '../../../site/city2d-rebuild-district.js';
+import {surface} from './land.mjs';
+
+const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const sq=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
+export function closeTo(p,a,b,r){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(sq(a,b)||1)));
+  return (p[0]-a[0]-dx*t)**2+(p[1]-a[1]-dy*t)**2<=r*r;
+}
+function overlap(a,b,u,v,r){
+  if(Math.max(a[0],b[0])+r<Math.min(u[0],v[0])||Math.max(u[0],v[0])+r<Math.min(a[0],b[0])||
+     Math.max(a[1],b[1])+r<Math.min(u[1],v[1])||Math.max(u[1],v[1])+r<Math.min(a[1],b[1]))return false;
+  return cross(a,b,u)*cross(a,b,v)<0&&cross(u,v,a)*cross(u,v,b)<0||
+    closeTo(a,u,v,r)||closeTo(b,u,v,r)||closeTo(u,a,b,r)||closeTo(v,a,b,r);
+}
+const box=points=>{
+  let x=Infinity,y=x,u=-x,v=-x;
+  for(const [a,b] of points){x=Math.min(x,a);u=Math.max(u,a);y=Math.min(y,b);v=Math.max(v,b)}
+  return [x,y,u,v];
+};
+const rect=([x,y,w,h])=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const apart=([x,y,u,v],[l,t,r,b],gap)=>x>r+gap||l>u+gap||y>b+gap||t>v+gap;
+export function inside(polygon,[x,y]){
+  let yes=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[i],b=polygon[j];
+    if((a[1]>y)!==(b[1]>y)&&x<a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))yes=!yes;
+  }
+  return yes;
+}
+function contact(p,q,r){
+  if(inside(p,q[0])||q.length>2&&inside(q,p[0]))return true;
+  for(let i=0,j=p.length-1;i<p.length;j=i++)
+    for(let k=0,l=q.length-1;k<q.length;l=k++)
+      if(overlap(p[i],p[j],q[k],q[l],r))return true;
+  return false;
+}
+const bank=riverAxes.flatMap(path=>path.slice(1).map((b,i)=>{
+  const p=[path[i],b].map(([x,y])=>[x*pixelsPerKm,y*pixelsPerKm]);
+  return {p,box:box(p)};
+}));
+
+// The source contains no pile log. Reserve 3 m plus 0.6 m per level,
+// a 2 m protective layer and 4 m from rail to roof. Missing heights do
+// not authorize underbuilding.
+export const foundationM=levels=>Number.isSafeInteger(levels)&&levels>0?3+.6*levels:Infinity;
+
+export function yardSite(shard,{boundary,water}){
+  if(!boundary||typeof water!=='function')throw Error('missing land or water survey');
+  const district=surface(boundary),view=openDistrict(shard,{cacheLimit:512});
+  const barriers=[];
+  function obstacle(kind,p,depthM,marginM,owner,surface=false){
+    barriers.push({kind,p,box:box(p),z:depthM,r:marginM*m,owner,surface});
+  }
+  for(const line of shard.metro.lines){
+    for(const axis of [line.track,line.returnTrack])if(axis){
+      for(let j=1;j<axis.length;j++)obstacle('rail',[axis[j-1],axis[j]],line.depthM,2.5,line.id);
+    }
+    for(const s of line.stations){
+      for(const e of [s,...s.exits??[]]){
+        if(!e.shaft||!Number.isFinite(e.depthM))throw Error('unsurveyed lift '+e.id);
+        obstacle('shaft',e.rect?rect(e.rect):[e.shaft],e.depthM,e.rect ? .25 : 2,e.id,true);
+        if(e.galleryDepthM!=null){
+          const lift=e.access.at(-2);
+          obstacle('landing',[lift],e.depthM,1.2,e.id,true);
+        }
+      }
+      for(const p of [s.platform,s.returnPlatform])if(p)obstacle('platform',[p],s.depthM,1.1,s.id);
+    }
+  }
+  for(const p of shard.passages??[])for(const s of p.ends)
+    obstacle('passage shaft',rect(s.rect),p.depthM,.5,s.id,true);
+
+  function check(part,adjoining){
+    const p=part.polygon,z=part.depthM,b=box(p),[x,y,u,v]=b;
+    if(!district.contains([x-m,y-m,u-x+2*m,v-y+2*m]))return {reason:'boundary'};
+    for(let i=0,j=p.length-1;i<p.length;j=i++)if(water(p[i],p[j]))return {reason:'water'};
+    for(const q of bank)if(!apart(b,q.box,2*m)&&contact(p,q.p,2*m))return {reason:'river bank'};
+    for(const q of barriers){
+      if(q.surface?z-q.z>=6:Math.abs(z-q.z)>=12)continue;
+      if(apart(b,q.box,q.r))continue;
+      if(q.kind==='yard'&&adjoining?.includes(q.owner))continue;
+      if(q.kind==='platform'&&q.owner===part.stationId)continue;
+      // The lead joins its own running rail at the stopping axis. Only the
+      // terminal half-plane behind that exact joint is exempt.
+      if(q.kind==='rail'&&q.owner===part.lineId){
+        const [a,d]=part.origin,angle=part.outward;
+        const c=Math.cos(angle),s=Math.sin(angle);
+        const along=([x,y])=>(x-a)*c+(y-d)*s;
+        if(!part.inbound&&q.p.every(v=>along(v)<1e-5))continue;
+        if(part.inbound&&q.p.some(v=>sq(v,part.origin)<1e-8)){
+          const far=q.p.find(v=>along(v)>0),end=(part.leadM+32)*m;
+          if(far&&along(far)>end&&Math.abs((far[1]-d)*c-(far[0]-a)*s)<1e-5){
+            // Only the physical switch is a shared track. A later return
+            // to this centreline still constitutes an obstruction.
+            if(!contact(p,[[a+c*end,d+s*end],far],q.r))continue;
+          }
+        }
+      }
+      if(contact(p,q.p,q.r))return {reason:q.kind,owner:q.owner};
+    }
+    const projected=[];
+    for(const block of view.around([x,y,u-x,v-y]))for(const lot of block.lots){
+      const [a,c,w,h]=lot.rect;
+      if(apart(b,[a,c,a+w,c+h],0)||!contact(p,rect(lot.rect),0))continue;
+      if(z-4<foundationM(lot.spec.levels)+2)return {reason:'foundation',owner:lot.id};
+      projected.push(lot.id);
+    }
+    return {projected};
+  }
+  function occupy(part){obstacle('yard',part.polygon,part.depthM,1,part.id)}
+  return {check,occupy};
+}
