@@ -189,6 +189,29 @@ export function parkTurnStep(turn,car,dt){
   axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
 const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
+// A cold underpass slot has the same real static hull rule as existing
+// visible cars that clear an unsampled avenue. The new nominal position is
+// not permission to enter a barrier or change deck. Check the swept path,
+// including the first/last fragment across the two retained block seams.
+function underpassGround(world,from,to){
+ if(typeof world?.at!=='function')return false;
+ const model=[to.halfLength,to.halfWidth];
+ const pass=(x,y,a)=>{
+  const t=world.at(x,y);
+  if(!t||t.lake)return false;
+  if(t.network?.tunnel&&(!t.avenue||t.avenue.tram||!t.network.spine||t.network.closed||
+     Math.abs(Math.sin(a))<.98||Math.abs(x-t.x-420)+model[1]>2*localLane))return false;
+  return clearDriveHull(world,model,x,y,a);
+ };
+ const end={x:to.x,y:to.y,heading:Math.atan2(to.s,to.c)};
+ if(!from)return pass(end.x,end.y,end.heading);
+ if(!world.at(from.x,from.y)?.network?.tunnel&&!world.at(to.x,to.y)?.network?.tunnel)return true;
+ const start={x:from.x,y:from.y,heading:Math.atan2(from.s,from.c)};
+ const distance=Math.hypot(end.x-start.x,end.y-start.y);
+ if(distance<=40)return sweptDriveGround(start,end,pass);
+ const mid={x:(start.x+end.x)/2,y:(start.y+end.y)/2,heading:start.heading+angleBetween(start.heading,end.heading)/2};
+ return sweptDriveGround(start,mid,pass)&&sweptDriveGround(mid,end,pass);
+}
 // The legacy analytic timetable is a target, not permission to drive across
 // a rebuilt block. Use the measured map's road surface for ordinary traffic
 // admission and every accepted local movement. Manual driving, scheduled
@@ -587,6 +610,7 @@ export function createAmbientMotion(){
     const arriving=previous.size>0&&isVisible(wanted);
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
+       wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -637,6 +661,7 @@ export function createAmbientMotion(){
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
+    if((current.underpassSlot||wanted.underpassSlot)&&!underpassGround(world,entry.body,b))return false;
     if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
