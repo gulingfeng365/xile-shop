@@ -48,11 +48,12 @@ test('real vehicle slots recur on one clock without multiplying destination choi
       for(const option of options){
         const leg=busLeg(g,option);
         let t=0;
-        for(let n=0;n<18;n++){
-          const run=busCall(leg,t),expected=g.vehicles[n%3];
+        for(let n=Math.ceil(-leg.offset/h)||0;n<18;n++){
+          const index=((n%3)+3)%3;
+          const run=busCall(leg,t),expected=g.vehicles[index];
           assert.equal(run.cycle,Math.floor(n/3));
           assert.equal(run.vehicleId,expected);
-          assert.equal(run.slot,n%3);
+          assert.equal(run.slot,index);
           assert.ok(Math.abs(run.phase-(g.calls[i].offset+h*n))<1e-6);
           assert.ok(run.runId.endsWith('/'+g.dispatchTag));
           assert.deepEqual(busCall(leg,run.boardUntilMs),run);
@@ -103,4 +104,39 @@ test('a complete feeder working is billed once for every slot, service and overl
   const l=busLeg(group,busOptions(group,group.stations[0].siteId)[0]),a=busCall(l,100_000);
   const revised={...l,dispatchTag:'daabbeded01234568'};
   assert.notEqual(dispatchOf(l,a).dispatchId,dispatchOf(revised,busCall(revised,100_000)).dispatchId);
+});
+
+test('from clock zero every assigned vehicle serves each stop once per loop, including a shifted departure',()=>{
+  const g=loop(),count=g.vehicles.length;
+  g.phaseMs=3607;
+  for(const c of g.calls)c.offset+=g.phaseMs;
+  let early=0;
+  for(const s of g.stations){
+    const legs=busOptions(g,s.siteId).map(o=>busLeg(g,o));
+    const seen=new Set();
+    let t=0;
+    for(let i=0;i<count;i++){
+      const run=busCall(legs[0],t);
+      const index=run.cycle*count+run.slot;
+      const exact=run.cycle*g.period+run.slot*(g.period/count)+legs[0].offset;
+      assert.ok(run.dockMs>=0&&run.dockMs<g.period);
+      assert.equal(run.dockMs,Math.ceil(exact));
+      assert.equal(run.runId,legs[0].service+'/'+run.dockMs+'/'+g.dispatchTag);
+      if(index<0)early++;
+      for(const l of legs){
+        const r=busCall(l,run.openMs);
+        assert.equal(r.runId,run.runId);assert.equal(r.vehicleId,run.vehicleId);
+        assert.equal(r.cycle,run.cycle);
+      }
+      seen.add(run.vehicleId);
+      const continuation=busOptions(g,legs[0].destination.siteId);
+      const onward=busCall(busLeg(g,continuation[0]),run.alightMs);
+      assert.equal(onward.vehicleId,run.vehicleId);
+      assert.equal(onward.dockMs,run.arriveMs);
+      t=run.boardUntilMs+1;
+    }
+    assert.equal(seen.size,count);
+    assert.ok(busCall(legs[0],t).dockMs>=g.period);
+  }
+  assert.ok(early>0);
 });

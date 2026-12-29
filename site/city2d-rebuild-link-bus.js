@@ -129,11 +129,16 @@ export function busCall(leg,nowMs){
   // Use the actual sampled phase to settle the final millisecond, including
   // a fractional cycle at a non-first stop. The slot is stable through an
   // interlined leg and passengers cannot select or duplicate it.
-  const phaseAt=n=>Math.floor(n/count)*leg.period+(n%count)*headway+leg.offset;
-  let index=Math.max(0,Math.ceil((nowMs-leg.offset-a)/headway));
+  // Other slots can already be upstream at clock zero. The first legal
+  // stop is its first nonnegative dock time, even when this circuit began
+  // before zero. Preserve every original nonnegative slot and ticket ID.
+  const slotAt=n=>n-count*Math.floor(n/count);
+  const phaseAt=n=>Math.floor(n/count)*leg.period+slotAt(n)*headway+leg.offset;
+  let index=Math.ceil((nowMs-leg.offset-a)/headway)||0;
   if(nowMs>Math.floor(phaseAt(index)+a))index++;
-  if(index>0&&nowMs<=Math.floor(phaseAt(index-1)+a))index--;
-  const slot=index%count,cycle=Math.floor(index/count);
+  if(nowMs<=Math.floor(phaseAt(index-1)+a))index--;
+  if(Math.ceil(phaseAt(index))<0)index++;
+  const slot=slotAt(index),cycle=Math.floor(index/count);
   const phase=phaseAt(index),arrival=phase+busDwellMs+leg.travelMs;
   const dockMs=Math.ceil(phase),arriveMs=Math.ceil(arrival);
   if(!motionTime(dockMs)||!motionTime(arriveMs+busDwellMs))return null;
