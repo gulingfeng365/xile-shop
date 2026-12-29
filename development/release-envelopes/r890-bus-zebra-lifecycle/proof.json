@@ -1,0 +1,49 @@
+{
+  "active": "c6314821-7b8e-40cd-aeae-e677c913c5fc",
+  "beforeMain": "dae5667c5d798cac3bf2a5f47335a364cca574bc9ed75265326bb1f5015329b4",
+  "afterMain": "9827f3062cc87aeea45f057f35165d84222c75e11a06dc5212a2c11ed06d5ebc",
+  "modules": 62,
+  "assets": 271,
+  "changed": 2,
+  "commutes": true,
+  "inverse": true,
+  "tagSuffix": "-bus-zebra-lifecycle-r890-v1",
+  "city": {
+    "before": "66b21e30cad19a14320842edb9aedd260a3eeb0dd581a032cc4dad3559ff45ff",
+    "after": "25e5be38d395f0a06fd08a4e68ebdbf0bad0772c72f6271b86d65f88cbae72c4",
+    "beforeGzipText": "2e1e687dfb410b0ad23b03639720d22b3316ff411491afb0f5a72617a5770a25",
+    "afterGzipText": "51b3c937e3b843ccd7e78c712a62c45ce5ab811e6bc3624564591e8d1fa7ad1b",
+    "beforeGzipBytes": "d7553ae717661cac19a063bb4f47fc37def20a5caf45693541ba5e3cbfd9b708",
+    "afterGzipBytes": "556c2c61f6d48a42b204d24f210008321c7601e14b1887c544c7081cb054e1a4",
+    "bytes": 715305
+  },
+  "html": {
+    "before": "05d4acee2a074ab3fc7e20ac771a68c333bb34129fed4cea45620cc8747eada4",
+    "after": "cbf8ee5ab690d9710b72ccaa3da887a2b96cf7e0538d6bc5e7bef45cfb0338be",
+    "beforeGzipText": "7acf173405b39640195eb6f8ea0945b2098c00c823f7052fbfc96bbf63ef4e01",
+    "afterGzipText": "2a93151af887e0bae9239a04efc6df59a218eff8e77dcb80fcf2f66441918649",
+    "beforeGzipBytes": "9880c53ddb0f3e53519543860efcc4896d0a303418bdef4a364bd84d3210fcb8",
+    "afterGzipBytes": "4599c27dcc0953607e69d04bf58dc74c22690796db33893193b6056af61e0d4f",
+    "bytes": 20905
+  },
+  "slices": {
+    "survey": {
+      "sha": "ca798672cc403b3106e502ca6f02dcfe544357257813dd74c52f3fde7402a6e0",
+      "length": 1661
+    },
+    "foot": {
+      "sha": "d78bc36de88bb4c0dc2d3ef8d2fd62347549c2cbc50d64f006146254db3c5fb8",
+      "length": 15128
+    },
+    "life": {
+      "sha": "0b1fda9dec4d376aa62d9a342fe43ced2dece11580e2ec32884221c6d30c5669",
+      "length": 2887
+    }
+  },
+  "nativeTests": {
+    "pass": 10,
+    "fail": 0,
+    "elapsedMs": 9582.746081,
+    "notes": "Actual composed R890 function slices run in existing two Node24 suites with signed national map fixture and original clock/bus movement module. No production writes. Independent archive only."
+  }
+}
