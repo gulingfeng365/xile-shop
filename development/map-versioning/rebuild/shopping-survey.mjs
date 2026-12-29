@@ -1,6 +1,7 @@
 // Offline compiler for the immutable exception list. Inputs are the local
 // clusters, earlier rail measurements, follow-up clusters and reach audit.
 // The public bundle re-resolves every permanent door and station each time.
+// CITY_NATIONAL=1 node shopping-survey.mjs LOCAL-MEMBERS EXISTING PRIORITY-MEMBERS REACH OUTPUT [LATER-MEMBERS...]
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildingPrefix,newBuildingId} from '../../../site/city2d-map-contract.js';
@@ -33,7 +34,7 @@ export function compressDoors(place,ids){
   return [runs,legacy.sort()];
 }
 
-export function shoppingSurvey(local,existing,extra,reach,output){
+export function shoppingSurvey(local,existing,extra,reach,output,...followup){
   const a=read(local),b=read(existing),c=read(extra),d=read(reach);
   assert.deepEqual(a.header.pin,b.header.pin);
   assert.deepEqual(c.header,d.header);
@@ -63,13 +64,40 @@ export function shoppingSurvey(local,existing,extra,reach,output){
     receive(r.district,r.place,use.slice(0,4),[home]);
   }
   assert.equal(assigned.size,b.stats.homes+c.stats.homes+c.stats.deferredStations+d.stats.unresolved.rail);
+  const bases=[a.header.pin,c.header.pin],order=[...groups.keys()].sort();
+  // Preserve all existing route slots. Each later survey may only add new
+  // homes supported by an independently selected physical source.
+  for(const file of followup){
+    const next=read(file),before=assigned.size,previous=groups.size;
+    assert.equal(next.header.scenario.status,'bundle');
+    if(next.header.scope==='crossings'&&next.rows.every(r=>Array.isArray(r.rail))){
+      // A crossing may make a previous line usable by new homes. Keep
+      // that exact gate and store instead of adding a redundant branch.
+      for(const r of next.rows)if(r.kind!=='rural')for(const [home,,entry,,exit,shop] of r.rail){
+        if(assigned.has(home))continue;
+        const route=r.paths.find(v=>v[1]===entry&&v[2]===exit&&v[3]===shop);
+        assert.ok(route);
+        receive(r.district,r.place,route.slice(0,4),[home]);
+      }
+    }else{
+      assert.equal(next.stats.deferredPassages+next.stats.deferredStations,0);
+      for(const r of next.rows){
+        assert.ok(r.kind==='local'&&r.sourceDoor&&r.maxWalkM<=500&&r.members.length);
+        receive(r.district,r.settlement,r.sourceDoor,r.members.map(m=>m[0]));
+      }
+      assert.equal(assigned.size,before+next.stats.homes);
+      assert.equal(groups.size,previous+next.stats.groups);
+    }
+    order.push(...[...groups.keys()].slice(previous).sort());
+    if(!bases.some(p=>p.manifestDigest===next.header.pin.manifestDigest))bases.push(next.header.pin);
+  }
   const districts={};
-  for(const key of [...groups.keys()].sort()){
+  for(const key of order){
     const {district,place,service,doors}=groups.get(key);
     if(typeof service==='string')assert.ok(doors.includes(service),'missing source door '+service);
     (districts[district]??=[]).push([place,service,...compressDoors(place,doors)]);
   }
-  const source={format:1,bases:[a.header.pin,c.header.pin],homes:assigned.size,districts};
+  const source={format:1,bases,homes:assigned.size,districts};
   const digest=hash(source);
   if(output){
     const records=Object.entries(districts).map(([id,rows])=>JSON.stringify(id)+':[\n'+rows.map(r=>JSON.stringify(r)).join(',\n')+'\n]');
