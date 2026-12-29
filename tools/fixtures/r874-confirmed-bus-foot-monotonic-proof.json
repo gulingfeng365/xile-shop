@@ -46,5 +46,29 @@
     "browser": false
   },
   "formalWrite": false,
-  "productionDeploy": false
+  "productionDeploy": false,
+  "nativeNode24": {
+    "version": "v24.24.0",
+    "exactSourceHashesVerified": true,
+    "before": {
+      "tests": 25,
+      "pass": 22,
+      "fail": 3,
+      "exit": 1
+    },
+    "after": {
+      "tests": 25,
+      "pass": 25,
+      "fail": 0,
+      "exit": 0
+    },
+    "failedBefore": [
+      "same-scope foot recovery rejects older and equivocated sequence even after hide and failed read",
+      "same foot sequence can observe an open door but cannot substitute a waiting intent",
+      "stale unplaced response cannot re-register already verified same-scope foot"
+    ],
+    "officialBrowser": false,
+    "network": false,
+    "commands": "node --test --test-reporter=tap tools/city2d-confirmed-bus.test.mjs"
+  }
 }
