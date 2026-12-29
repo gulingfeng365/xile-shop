@@ -44,7 +44,7 @@ function localFleet(seed,park){
  }
  return {...car,shape:'compact',owner:streetOwner(seed,1)}
 }
-export function flows(tile,t,vehicle,wideBlocks){
+export function flows(tile,t,vehicle,wideBlocks,world){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
@@ -111,6 +111,7 @@ export function flows(tile,t,vehicle,wideBlocks){
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
+ const centres=new Map();
  for(const d of [-1,1]){
   if(tile.rebuild&&!tile.rebuild.through(1,d))continue;
   for(const center of [j-1,j,j+1]){
@@ -120,8 +121,22 @@ export function flows(tile,t,vehicle,wideBlocks){
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
   // A north/south cycle extends into the adjacent block. Evaluate the
   // stop bar at the cycle centre on both sides, avoiding duplicate poses.
-  const other=center===j?null:tile.roadLink?.((center-j)*across);
-  const phase=other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal;
+  // On a mixed map the native roadLink describes the former tile and
+  // the measured tile may have no roadLink at all. Both sides must sample
+  // the same effective centre, not this tile's possibly different light.
+  // A missing current centre has no proved slot; existing ambient
+  // continuity can clear a previously visible car without inventing it.
+  let phase=signal;
+  if(center!==j){
+   if(!centres.has(center)){
+    const live=typeof world?.at==='function';
+    const other=live?world.at(tile.x+420,streetY(center)):tile.roadLink?.((center-j)*across);
+    centres.set(center,live&&(!other||other.x!==tile.x||streetRow(other.y)!==center)?undefined:
+     other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal);
+   }
+   phase=centres.get(center);
+   if(phase===undefined)continue;
+  }
   const motion=phase?laneMotion(t/1000+5,0,d,false,
    bodyStopBeforeBar(vehicleSpec,phase.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
