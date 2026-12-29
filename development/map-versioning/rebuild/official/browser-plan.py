@@ -8,6 +8,7 @@ import sys
 repo = Path(__file__).resolve().parents[4]
 baseline = '09553a6085e432d79b030109a50bed4f22486854'
 approved = ['art', 'crowd', 'junction', 'orbit', 'perspective',
+            'armory-ui', 'combat-vehicles', 'equipment-panel', 'gear-catalog', 'weapon-art',
             'residential-units', 'streets', 'traffic']
 names = ['city2d-' + k + '.js' for k in approved] + ['city2d.js']
 result = {}

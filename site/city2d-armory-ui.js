@@ -11,6 +11,8 @@ import {
 import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {mountedCannonDisplay} from './city2d-combat-vehicles.js';
+import {illustratedModels,drawAmmoPack} from './city2d-rebuild-weapon-detail.js';
+import {automobile} from './city2d-vehicles.js';
 import {armorPanelState,catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
 import {applyHeldWeaponTransform,drawCatalogWeapon,heldWeaponWorldMuzzle} from './city2d-weapon-art.js';
 
@@ -223,10 +225,26 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   card.className='combat-gear-card';
   card.dataset.model=spec.id;
   const art=document.createElement('canvas');
-  art.width=160;art.height=56;art.setAttribute('aria-hidden','true');
+  art.width=360;art.height=124;art.setAttribute('aria-hidden','true');
+  art.style.objectFit='contain';
   const brush=art.getContext('2d');
-  brush.translate(28,32);brush.scale(.92,.92);
-  if(spec.kind==='firearm'||spec.kind==='melee')drawCatalogWeapon(brush,{model:spec.id},{preview:true});
+  const illustration=illustratedModels[spec.id];
+  brush.scale(2,2);
+  if(illustration){
+   const {nose,back}=illustration;
+   const scale=Math.min(1.61,149/(nose+back));
+   brush.translate(90-scale*(nose-back)*.47,29);
+   brush.scale(scale,scale);
+   drawCatalogWeapon(brush,{model:spec.id},{preview:true});
+  }else if(spec.kind==='ammo'){
+   brush.translate(22,36);brush.scale(1.7,1.7);drawAmmoPack(brush,spec);
+  }else if(spec.kind==='vehicle'){
+   brush.translate(84,48);brush.scale(.84,.84);
+   automobile(brush,0,0,-.13,'#738467',false,spec.garageStyle);
+  }else if(spec.kind==='melee'||spec.kind==='throwable'){
+   brush.translate(spec.kind==='throwable'?83:59,32);brush.scale(1.5,1.5);
+   drawCatalogWeapon(brush,{model:spec.id},{preview:true});
+  }else art.hidden=true;
   const title=document.createElement('strong');
   title.textContent=spec.name;
   const sub=document.createElement('small');
@@ -1023,16 +1041,17 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   activeMuzzle=false;
   return {hits,shots,drawing};
  }
- function weapon(ctx,item,dir,shot){
+ function weapon(ctx,item,dir,shot,remote=false){
   if(!item)return;
   if(!item.model&&item.id)item={...item,model:item.id};
   const age=shot?.age??1000;
-  const angle=aimAngle();
+  const angle=remote?shot&&Number.isFinite(shot.dy)&&Number.isFinite(shot.dx)?
+    Math.atan2(shot.dy,shot.dx)+(ctx.orbit||0):null:available?aimAngle():null;
   const face=angle==null?(dir<0?-1:1):(Math.cos(angle)<0?-1:1);
   ctx.save();
   applyHeldWeaponTransform(ctx,{angle,face});
   drawSidearm(ctx,item,{age});
-  const localAge=lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
+  const localAge=!remote&&lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
   const flashAge=Math.min(age,localAge);
   if((shot&&age>=0&&(age<MUZZLE_FLASH_MS||shot.displayResidue&&age<displayResidueMs))||localAge<MUZZLE_FLASH_MS){
    const [u,v]=sidearmMuzzle(item,flashAge),reduced=displayFxReducedMotion();
@@ -1045,7 +1064,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
     activeMuzzle=true;
    }
   }
-  if(lastFxShot?.melee&&localAge<220)drawMeleeArc(ctx,localAge);
+  if(!remote&&lastFxShot?.melee&&localAge<220)drawMeleeArc(ctx,localAge);
   ctx.restore();
  }
  function groundItem(ctx,item){

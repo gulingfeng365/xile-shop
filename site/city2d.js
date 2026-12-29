@@ -3494,7 +3494,7 @@ function draw(t){
       figure(ctx,u,v,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,facing,{...style,avatar:p.avatar});
       if(p.sidearm||p.bundle!=null){
        ctx.save();ctx.translate(u,v);stand(ctx);
-       if(p.sidearm)armory.weapon(ctx,p.sidearm,facing,shot);
+       if(p.sidearm)armory.weapon(ctx,p.sidearm,facing,shot,true);
        else parcel(ctx,p.bundle);
        ctx.restore();
       }
