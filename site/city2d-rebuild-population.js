@@ -11,21 +11,22 @@ const recenterDistance=300;
 const fresh=300000,modes=['live-v1','historical-v1','off'];
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
 export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
- let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,last=null,recenterAt=Infinity;
+ let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,screenEvaluated=false,last=null,recenterAt=Infinity;
  let status=enabled?'idle':'not-enabled';
  const listeners=new Set();
  // Existing door-to-door visual walkers are distinct from sealed population
- // plans. When the latter cannot be verified, show the former only in live
- // street mode; never silently turn a frozen snapshot into current presence.
+ // plans. If no verified plan is actually in the current canvas, preserve
+ // the existing local schedule only in live mode; never turn a frozen
+ // snapshot into current presence.
  const liveFallback=()=>enabled&&mode==='live-v1'&&!hidden&&
-   (!packet||now()>=until||packet.plans.length===0);
+   (!packet||now()>=until||packet.plans.length===0||screenEvaluated&&shown===0);
  const ambient=()=>!enabled||status==='not-enabled'||liveFallback();
- const snapshot=()=>({mode,status,shown,suspended:hidden,fallback:liveFallback(),plans:packet?.plans?.length??0,seal:packet?.sealSequence,
+ const snapshot=()=>({mode,status,shown,suspended:hidden,screenEvaluated:!!packet&&screenEvaluated,fallback:liveFallback(),plans:packet?.plans?.length??0,seal:packet?.sealSequence,
    time:packet?.sealAsOfWorldMs,lag:packet?.lagWorldMs,district:packet?.district});
  function notify(){for(const fn of listeners)fn(snapshot())}
  function change(s){if(status!==s){status=s;notify()}}
  function clear(s){
-  task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;recenterAt=Infinity;
+  task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;screenEvaluated=false;recenterAt=Infinity;
   status=s;notify();
  }
  // A scene may bypass the street renderer entirely (floor, rail or air).
@@ -74,7 +75,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
     packet=null;next=now()+(q.reason==='sealed-model-stale'?30000:12000);
     change(q.reason);return;
    }
-   packet=q;until=now()+15000;
+   packet=q;screenEvaluated=false;until=now()+15000;
    // At high clock speed one seal can expire within six wall seconds.
    // Discard it at its real in-game deadline, regardless of network RTT.
    const cadence=mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000;
@@ -141,7 +142,16 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
   }
   return result;
  }
- function rendered(n){if(shown!==n){shown=n;notify()}}
+ function rendered(n){
+  // A true nearby route is not an on-camera actor. Only after the actual
+  // renderer has evaluated this packet may an empty canvas retain the
+  // existing local door-to-door artwork schedule. No additional server
+  // request or identity is introduced; a shown genuine plan immediately
+  // prevents NEW local departures and existing admitted trips drain.
+  const before=liveFallback(),evaluated=!!packet;
+  const changed=shown!==n;shown=n;screenEvaluated=evaluated;
+  if(changed||before!==liveFallback())notify();
+ }
  function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
  return {sample,watch,setMode,rendered,snapshot,ambient,suspend,inViewport:anonymousStreetFigureInViewport,
   visualContact:anonymousStreetVisualContact,groupContact:groupAnonymousStreetContact,paintContact:paintAnonymousStreetContact,
@@ -206,8 +216,9 @@ export function paintAnonymousStreetContact(ctx,contact,historical=false){
   ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
  }finally{ctx.restore()}
 }
-export function streetPopulationText({mode,status,plans,shown,seal,time,fallback}){
+export function streetPopulationText({mode,status,plans,shown,seal,time,fallback,screenEvaluated}){
  if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
+ if(fallback&&screenEvaluated&&plans>0)return '附近有 '+plans+' 条已核实匿名模型路线，当前画面未绘制；显示原街区步行模型（非正式NPC在场记录）。';
  if(fallback)return '当前全国步行记录暂未核实，显示街区步行模型（非正式NPC在场记录）。';
  if(status==='sealed-model-stale')return '最近的全国记录已超过 5 个游戏分钟。可切换到历史快照查看当时的街道。';
  if(status==='retrying-verified')return '连接暂不稳定；仅显示仍在原有效时窗内的已核实模型。';
@@ -216,5 +227,6 @@ export function streetPopulationText({mode,status,plans,shown,seal,time,fallback
  if(status==='street-required'||status==='viewer-changed')return '请在街道上稍作停留。';
  if(!seal)return '暂时无法核实本区记录，已隐藏匿名行人。';
  const s=new Date(time+8*3600000).toISOString().slice(5,16).replace('T',' ');
+ if(plans&&screenEvaluated===false)return '第 '+seal+' 轮 · 游戏时间 '+s+' · 附近 '+plans+' 条模型路线，等待当前画面核对。';
  return '第 '+seal+' 轮 · 游戏时间 '+s+' · '+(plans?'附近 '+plans+' 条可走路线，画面内 '+shown+' 个模型。':'附近没有可核实的步行路线。');
 }
