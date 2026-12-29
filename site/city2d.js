@@ -9304,7 +9304,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   if(plan.kind==='coast-ferry'){
-   tripSummary.textContent='步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
+   tripSummary.textContent=rebuilt?.managed?'先核对 '+plan.from+' 的正式步行码头与实际原船班次 → 确认免费登船 → 在 '+plan.to+' 正式下船后继续步行。':'步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
    return
   }
   if(plan.kind==='metro2'){
@@ -9747,8 +9747,9 @@ function updateCoastRide(){
  coastHud.hidden=(!coastRide&&!stop)||indoor();
  coastBoard.hidden=!coastCanBoard(boat);
  if(rebuilt?.managed){
-  coastBoard.textContent='查看正式渡轮';
-  coastCaption.textContent='晓港原免费渡轮：仅使用核验后的正式码头和乘船记录。';
+  const title='查看正式渡轮',caption='晓港原免费渡轮：仅使用核验后的正式码头和乘船记录。';
+  if(coastBoard.textContent!==title)coastBoard.textContent=title;
+  if(coastCaption.textContent!==caption)coastCaption.textContent=caption;
   return;
  }
  if(coastRide){
