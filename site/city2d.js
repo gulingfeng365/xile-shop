@@ -3974,7 +3974,16 @@ function joystick(e){
   leverInput(stick[1]);
   stickEl.firstElementChild.style.transform='translate('+next.knobX+'px,'+next.knobY+'px)'
 }
-stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
+stickEl.onpointerdown=e=>{
+ if(!mapEntryPainted||stickPointer!==null)return;
+ try{
+  stickEl.setPointerCapture(e.pointerId);
+  // A pointer may have become inactive before the pending capture took
+  // effect. Only a real capture can own continuously held movement.
+  if(typeof stickEl.hasPointerCapture==='function'&&!stickEl.hasPointerCapture(e.pointerId))return
+ }catch{return}
+ stickPointer=e.pointerId;joystick(e)
+};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};
 // Follow the resident's route, without moving the resident to the player.
