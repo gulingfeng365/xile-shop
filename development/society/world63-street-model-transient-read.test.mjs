@@ -43,3 +43,23 @@ test('real archived model keeps moving during transient refresh loss only inside
  stamp=80000;scopeNow='other';assert.equal(pop.sample(ctx).length,0);pop.setMode('off');assert.equal(pop.sample(ctx).length,0);
  assert.ok(calls>=3);
 });
+
+test('genuine sealed walk resumes its same model route only after new owner read on return from floor',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixtures(),db=storage(f),w=map(),pin={...mapFormat,revision:'test-pin',manifestDigest:'1'.repeat(64)},
+ s={...scope(target+1000),topologyRevision:parseInt(pin.manifestDigest.slice(0,13),16)},g=geometryAt(w,s),
+ reader=createCurrentAnonymousStreetReader({archive:db.archive,input:db.archive,enabled:()=>true});
+ const scene=await reader.read({scope:s,mode:'live-v1',...g},A);assert.ok(scene.plans.length);
+ const position=g.observer.position,packet={...scene,ok:true,pin,viewerScope:'isolated',worldMs:s.worldMs,rate:50,paused:false,viewport:position};
+ let room='street',stamp=0,calls=0;
+ const session={scope:'isolated',pin,map:{view:()=>({pin,districtAt:()=>district})},scene:()=>room,
+  world:{ground:()=>({clear:()=>true})},population:async()=>{calls++;return packet}};
+ const pop=createStreetPopulation(session,{now:()=>stamp}),ctx={active:true,x:position[0],y:position[1],worldMs:s.worldMs};
+ pop.sample(ctx);await settle();const first=pop.sample(ctx);assert.ok(first.length);
+ room='floor';pop.suspend();stamp+=1000;
+ for(let i=0;i<90;i++)pop.suspend();
+ assert.equal(calls,1);assert.equal(pop.snapshot().plans,0);
+ room='street';const later={...ctx,worldMs:ctx.worldMs+2000};
+ assert.equal(pop.sample(later).length,0);assert.equal(calls,2);await settle();
+ const resumed=pop.sample(later);assert.ok(resumed.some(v=>first.some(q=>v.id===q.id&&Math.hypot(v.x-q.x,v.y-q.y)>0)));
+ assert.equal(pop.sample({...later,worldMs:target+300001}).length,0);
+});
