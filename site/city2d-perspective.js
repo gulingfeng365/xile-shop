@@ -274,6 +274,58 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    boxShape(x+4,y-2.5,16,5,5/rise,'#32443b',null,top-2/rise);
    boxShape(x+5,y-1.5,14,3,3/rise,night?'#ffd984':'#e8d7aa',null,top-6/rise);
   }
+  // The retained four-lane road has a measured carriageway profile
+  // (including its merge into a loaded two-lane tile). Use precisely the
+  // original districtStreet geometry in eye space, rather than painting
+  // the old constant two-lane strip over this physical road.
+  function fourLaneGround(tile){
+   const cy=tile.dy+280,arms=[];
+   const half=(axis,a)=>tile.streetSection?.(axis,a).half??144;
+   for(const axis of [0,1])for(const d of [-1,1]){
+    const center=axis?cy:420,end=axis?(d>0?560+tile.dy-cy:cy):420;
+    const width=z=>half(axis,center+d*z);
+    const taper=width(end)<144,points=[0];
+    if(taper)for(let z=8;z<end;z+=8)points.push(z);
+    points.push(end);
+    const at=(z,q,height=.10)=>axis?[tile.x+420-q,tile.y+cy+d*z,height]:[tile.x+420+d*z,tile.y+cy+q,height];
+    arms.push({axis,d,end,width,points,taper,at});
+   }
+   // Both aprons precede both carriageways: their intersection is not
+   // falsely covered by a separate pale curb or pavement. Use the
+   // same eye-space asphalt material as adjoining measured roads; the
+   // existing retained district's pavement uses its original apron tint.
+   for(const apron of [34,0])for(const {width,points,at} of arms){
+    face([...points.map(z=>at(z,-width(z)-apron,.09)),
+      ...points.slice().reverse().map(z=>at(z,width(z)+apron,.09))],
+      apron?'#d8c7a3':'#536562',null,true);
+   }
+   const line=(at,a,x,b,y,color,thickness)=>{
+    const dx=b-a,dy=y-x,length=Math.hypot(dx,dy);
+    if(!length)return;
+    const u=-dy*thickness/2/length,v=dx*thickness/2/length;
+    face([at(a+u,x+v,.12),at(b+u,y+v,.12),at(b-u,y-v,.12),at(a-u,x-v,.12)],color,null,true);
+   };
+   for(const {d,end,width,taper,at} of arms){
+    for(const side of [-1,1]){
+     const step=taper?8:end;
+     for(let z=145;z<end;z+=step){
+      const next=Math.min(z+step,end);
+      line(at,z,(width(z)-4)*side,next,(width(next)-4)*side,'#f9efd0',2);
+     }
+     line(at,196,3*side,end,3*side,'#f8d584',2);
+     for(let z=207;z<end;z+=39){
+      const next=Math.min(z+19,end);
+      if(width(next)>105)line(at,z,72*side,next,72*side,'#f9efd0',2);
+     }
+    }
+    if(!tile.rural){
+     const h=Math.floor((width(178)-4)/12)*12;
+     for(let j=-h;j<h;j+=12)
+      face([at(154,j,.13),at(178,j,.13),at(178,j+6,.13),at(154,j+6,.13)],'#f9efd0',null,true);
+     line(at,190,-d*6,190,-d*(width(190)-6),'#f9efd0',4);
+    }
+   }
+  }
   function streetGround(tile){
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
@@ -328,6 +380,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
     return;
    }
+   if(tile.fourLane){fourLaneGround(tile);return}
    const end=560+tile.dy;
    const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
    function strip(vertical,start,end,sectionAt){
