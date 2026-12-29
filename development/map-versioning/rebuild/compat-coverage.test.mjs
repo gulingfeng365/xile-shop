@@ -10,7 +10,7 @@ import {expand} from '../../../site/city2d-roam.js';
 import {readResidentialWorldGeometry,residentialWorldGeometryAuthority} from '../../society/world63-residential-live-topology.mjs';
 import {migrationReviewAuthority as owner} from './compat-owner.mjs';
 import {openCoverageCatalogue,reviewAddressCoverage} from './compat-coverage.mjs';
-import {resolveProceduralSource,sourceForAddress} from './sources.mjs';
+import {registrationCatalogue,resolveProceduralSource,sourceForAddress} from './sources.mjs';
 
 const epoch={epochId:'national-initial-world.formal.v2',epochAt:3000,worldVersion:50};
 const old='road-963543817', privateRoom=old+'#101';
@@ -24,7 +24,7 @@ const sources=new Map([0,1,6].map(unit=>{
 const catalogue={
   pin,readPin:()=>pin,prior:[],indexed:key=>sources.has(key),
   lookup:key=>sourceForAddress(world,key,sources),
-  resolve:(district,address)=>({ok:true,district,door:address.split(/[:#]/)[0]})
+  resolve:(district,address)=>({ok:true,district,door:address.split(/[:#]/)[0],plannedBeds:1})
 };
 
 async function fixture(t,{typed=true}={}) {
@@ -34,8 +34,12 @@ async function fixture(t,{typed=true}={}) {
    CREATE TABLE society_receipts(actor TEXT,delta INTEGER,command TEXT,request_id TEXT,version INTEGER,world_ms INTEGER);
    CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT);
    CREATE TABLE society_pop_members(epoch_id TEXT,epoch_at INTEGER,current_json TEXT);
-   CREATE TABLE world63_residential_unit_registration_v1(epoch_id TEXT,epoch_at INTEGER,home_id TEXT,door_id TEXT,floor INTEGER,verified_sleeping_places INTEGER);
-   CREATE TABLE world63_residential_family_assignment_v1(epoch_id TEXT,epoch_at INTEGER,home_id TEXT,member_count INTEGER);
+   CREATE TABLE world63_residential_unit_registration_v1(epoch_id TEXT,epoch_at INTEGER,home_id TEXT,
+     door_id TEXT,floor INTEGER,verified_sleeping_places INTEGER,room TEXT,floor_key TEXT,district TEXT,
+     city INTEGER,legacy_market_unit INTEGER,legacy_market_floor INTEGER,geometry_sha TEXT,catalogue_proof_sha TEXT,
+     world_version INTEGER);
+   CREATE TABLE world63_residential_family_assignment_v1(epoch_id TEXT,epoch_at INTEGER,home_id TEXT,
+     member_count INTEGER,household_id TEXT,world_version INTEGER);
    INSERT INTO society_receipts VALUES('',0,'initial-national-world','national-initial-world.formal.v2',2,3000);
    INSERT INTO society_world VALUES(1,50,'{"format":2,"now":18000,"tick":420}');`);
   if (typed) db.exec('CREATE TABLE society_npc_economic_principals(epoch_id TEXT,epoch_at INTEGER,actor_json TEXT)');
@@ -58,19 +62,26 @@ async function fixture(t,{typed=true}={}) {
     else if (kind==='pop') db.prepare('INSERT INTO society_pop_members VALUES(?,?,?)').run(epoch.epochId,epoch.epochAt,row);
     else db.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run(kind,crypto.randomUUID(),47,row);
   };
+  const register=async()=>{
+    const records=await registrationCatalogue(), q=await records.get(id+'#201');
+    add({homeId:q.homeId,household:'sample'},'pop');
+    db.prepare('INSERT INTO world63_residential_unit_registration_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(epoch.epochId,3000,q.homeId,q.door,q.floor,1,q.room,q.floorKey,q.district,q.city,q.legacyMarketUnit,
+        q.legacyMarketFloor,q.geometrySha,records.proofSha,44);
+    db.prepare('INSERT INTO world63_residential_family_assignment_v1 VALUES(?,?,?,1,?,47)')
+      .run(epoch.epochId,3000,q.homeId,'sample');
+  };
   const options={env,catalogue,scope,authorizeRead:()=>true};
-  return {db,add,scope,options,review:extra=>reviewAddressCoverage({...options,...extra},owner)};
+  return {db,add,register,scope,options,review:extra=>reviewAddressCoverage({...options,...extra},owner)};
 }
 
 test('formerly unindexed procedural doors yield only unique owner-scoped building IDs',async t=>{
-  const {db,scope,add,review,options}=await fixture(t);
+  const {db,scope,add,register,review,options}=await fixture(t);
   add({homeTitle:title,homeRevision:3});
   add({lease:{unit:6,city:0,until:10}},'npcs');
   add({lease:{unit:1,city:0,until:600}},'typed');
   add({birthHome:{home:privateRoom,door:old,floor:1}});
-  add({homeId:id+'#201'},'pop');
-  db.prepare('INSERT INTO world63_residential_unit_registration_v1 VALUES(?,?,?,?,?,?)').run(epoch.epochId,3000,id+'#201',id,2,1);
-  db.prepare('INSERT INTO world63_residential_family_assignment_v1 VALUES(?,?,?,1)').run(epoch.epochId,3000,id+'#201');
+  await register();
   const before=db.prepare('SELECT total_changes() n').get().n;
   const readAdditionalAddresses=async()=>({scope,complete:true,addresses:[privateRoom,old+':1',old]});
   assert.equal((await reviewAddressCoverage(options)).reason,'owner-required');
@@ -94,6 +105,23 @@ test('formerly unindexed procedural doors yield only unique owner-scoped buildin
   assert.equal((await review({catalogue:{...next,resolve:()=>null}})).reason,'existing-address-mismatch');
   db.exec('UPDATE world63_residential_family_assignment_v1 SET member_count=2');
   assert.equal((await review()).reason,'conflicting-rights');
+});
+
+test('a matching door alone cannot certify an assigned household or its bed capacity',async t=>{
+  const {db,add,register,review}=await fixture(t);
+  await register();
+  assert.equal((await review()).ok,true);
+  const noBeds={...catalogue,resolve:(district,key)=>({...catalogue.resolve(district,key),plannedBeds:0})};
+  assert.equal((await review({catalogue:noBeds})).reason,'insufficient-home-capacity');
+  db.exec("UPDATE world63_residential_family_assignment_v1 SET household_id='another'");
+  assert.equal((await review()).reason,'conflicting-rights');
+  db.exec("UPDATE world63_residential_family_assignment_v1 SET household_id='sample',member_count=2");
+  add({homeId:id+'#201',household:'sample'},'pop');
+  assert.equal((await review()).reason,'conflicting-rights');
+  db.exec('UPDATE world63_residential_unit_registration_v1 SET verified_sleeping_places=2');
+  assert.equal((await review()).reason,'unverified-live-geometry');
+  db.exec("UPDATE world63_residential_unit_registration_v1 SET room='202'");
+  assert.equal((await review()).reason,'unverified-registration');
 });
 
 test('unclear, duplicate, stale and conflicting records never emit a partial build list',async t=>{
@@ -147,7 +175,8 @@ test('optional rural records preserve one two-storey #101 dwelling and its origi
 const root=process.env.COVERAGE_BUNDLE;
 test('optional full sealed directory and independent SQLite rights scan', {skip:!root},async t=>{
   const body=file=>JSON.parse(readFileSync(join(file,'pin.json')));
-  const {add,review}=await fixture(t);
+  const {add,register,review}=await fixture(t);
+  await register();
   add({birthHome:{home:privateRoom,door:old,floor:1}});
   add({lease:{unit:6,city:0,until:480}},'typed');
   add({homeTitle:title,homeRevision:3});

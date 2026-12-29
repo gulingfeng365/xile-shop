@@ -87,6 +87,16 @@ export async function reviewOwnerMigration({env,scope,pin,readPin,sourceRevision
     });
     const plan=reader.planMigration(batch);
     if (!plan.ok) return plan;
+    // A parking owner, registration or lease can change without a tick of
+    // the public world. Re-read independent records and the complete batch,
+    // including additions/deletions, before exposing even a read-only plan.
+    for (const [kind,field] of groups) for (const row of batch[field]??[]) {
+      const current=await readRecord(kind,row.id,frame,expected);
+      if (!atScope(current?.scope,frame) || !same(row,current?.record)) return denied('record-changed');
+    }
+    const latest=await readBatch(frame,expected);
+    if (!atScope(latest?.scope,frame) || !same(batch,latest.batch)) return denied('inventory-changed');
+    if (await authorizeRead(frame,expected)!==true) return denied('review-not-authorized');
     const after=await readWorld();
     expectRevision(readPin(),expected);
     if (!after || !atScope(after,frame) || map.busGroundRevision()!==topology) return denied('source-frame-changed');

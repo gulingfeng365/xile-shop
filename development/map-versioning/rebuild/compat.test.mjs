@@ -288,6 +288,18 @@ test('server-only review checks the same source epoch, geometry, native parking 
   assert.equal((await review({scope:{...scope,worldVersion:51}})).reason,'source-frame-mismatch');
   assert.equal((await review({legacy:id=>({...legacy(id),point:[100,200]})})).reason,'legacy-source-unavailable');
   assert.equal((await review({readRecord:()=>({scope,record:{}})})).reason,'record-changed');
+  let scans=0;
+  assert.equal((await review({readBatch:()=>({scope,batch:++scans===1?batch:{...batch,leases:[]}})})).reason,
+    'inventory-changed');
+  let approved=true;
+  assert.equal((await review({authorizeRead:()=>{const was=approved;approved=false;return was}})).reason,
+    'review-not-authorized');
+  let titleReads=0;
+  assert.equal((await review({readRecord:async(kind,id)=>{
+    const latest=await readRecord(kind,id);
+    if (kind==='title' && ++titleReads===2) latest.record={...latest.record,homeRevision:55};
+    return latest;
+  }})).reason,'record-changed');
   const old=parked.vehicleParking.pose.x;
   stored.parkingAssignments[0].vehicleParking.pose.x=parked.vehicleParking.pose.x=old+1000;
   assert.equal((await review()).reason,'old-parking-unverified');

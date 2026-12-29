@@ -11,6 +11,7 @@ import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {expand} from '../../../site/city2d-roam.js';
+import {verifyRegisteredFloorGeometry} from '../../society/world63-residential-geometry.mjs';
 import {urbanRightsSQL} from '../../society/world63-urban-physical-stock.mjs';
 import {readResidentialWorldGeometry,residentialWorldGeometryAuthority as G,
   residentialWorldGeometryFenceStatement,residentialWorldGeometryFenceFromRow
@@ -18,7 +19,7 @@ import {readResidentialWorldGeometry,residentialWorldGeometryAuthority as G,
 import {readArtifact} from './artifact.mjs';
 import {nationalIndex} from './build.mjs';
 import {checkedSource,migrationReviewAuthority} from './compat-owner.mjs';
-import {collectSources,resolveProceduralSource,sourceForAddress} from './sources.mjs';
+import {collectSources,registrationCatalogue,resolveProceduralSource,sourceForAddress} from './sources.mjs';
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const nat=n=>Number.isSafeInteger(n) && n>=0;
@@ -56,8 +57,17 @@ function actorSQL(typed) {
       (SELECT json_extract(body,'$.tick') FROM society_world WHERE singleton=1) ELSE 0 END expired,count(*) n
     FROM refs GROUP BY 1,2,3,4,5,6,7,8,9,10 ORDER BY 1,2,3,4,5,6,7,8,9,10`;
 }
-const assignmentsSQL=`SELECT home_id home,member_count members
-  FROM world63_residential_family_assignment_v1 WHERE epoch_id=?1 AND epoch_at=?2 ORDER BY 1`;
+const assignmentsSQL=`WITH households AS (
+    SELECT json_extract(current_json,'$.homeId') home,json_extract(current_json,'$.household') household,count(*) n
+    FROM society_pop_members WHERE epoch_id=?1 AND epoch_at=?2 AND json_extract(current_json,'$.homeId') IS NOT NULL
+    GROUP BY 1,2
+  ) SELECT a.home_id home,a.member_count members,a.world_version version,h.n matched
+  FROM world63_residential_family_assignment_v1 a LEFT JOIN households h
+    ON h.home=a.home_id AND h.household=a.household_id
+  WHERE a.epoch_id=?1 AND a.epoch_at=?2 ORDER BY 1`;
+const registrationsSQL=`SELECT home_id home,room,floor_key floorKey,district,city,legacy_market_unit legacyMarketUnit,
+    legacy_market_floor legacyMarketFloor,geometry_sha geometrySha,catalogue_proof_sha proof,world_version version
+  FROM world63_residential_unit_registration_v1 WHERE epoch_id=?1 AND epoch_at=?2 ORDER BY 1`;
 const ruralSQL=`SELECT 'ruralRegistration' field,home_id home,door,district,1 n
   FROM world63_rural_registered_unit_v1 WHERE epoch_id=?1 AND epoch_at=?2
   UNION ALL SELECT 'ruralTenancy',home_id,door,district,1
@@ -69,11 +79,12 @@ async function readReferences(db,scope) {
   const {worldVersion,epochId,epochAt}=scope;
   const args=optional.typed ? [worldVersion,epochId,epochAt] : [worldVersion];
   const statements=[db.prepare(schemaSQL),residentialWorldGeometryFenceStatement(db,G),db.prepare(urbanRightsSQL),
-    db.prepare(actorSQL(optional.typed)).bind(...args),db.prepare(assignmentsSQL).bind(epochId,epochAt)];
+    db.prepare(actorSQL(optional.typed)).bind(...args),db.prepare(assignmentsSQL).bind(epochId,epochAt),
+    db.prepare(registrationsSQL).bind(epochId,epochAt)];
   if (optional.rural) statements.push(db.prepare(ruralSQL).bind(epochId,epochAt));
   const rows=await db.batch(statements);
   ensure(rows.length===statements.length && rows.every(r=>r?.success===true && Array.isArray(r.results)));
-  const [schema,fence,native,actors,assignments,rural=[]]=rows.map(r=>r.results);
+  const [schema,fence,native,actors,assignments,registrations,rural=[]]=rows.map(r=>r.results);
   ensure(same(schema,[optional]) && fence.length===1 &&
     within(await residentialWorldGeometryFenceFromRow(fence[0],scope,G),scope));
   const head=native[0];
@@ -81,20 +92,25 @@ async function readReferences(db,scope) {
     head.epochAt===epochAt && nat(head.tick));
   const groups=JSON.parse(head.referenceGroups);
   let nativeCount=0;
-  const refs=[...actors,...rural], assigned=new Map(assignments.map(r=>[r.home,r.members]));
-  ensure(assigned.size===assignments.length);
+  const refs=[...actors,...rural], assigned=new Map(assignments.map(r=>[r.home,r]));
+  const registered=new Map(registrations.map(r=>[r.home,r]));
+  ensure(assigned.size===assignments.length && registered.size===registrations.length);
+  ensure([...assignments,...registrations].every(r=>nat(r.version) && r.version>=1 && r.version<=worldVersion));
   for (const r of groups) {
     ensure(nat(r.count) && r.count);
     if (['registered','assigned','popResidence'].includes(r.kind)) {
-      const members=r.kind==='assigned' ? assigned.get(r.home) : null;
-      if (r.kind==='assigned') ensure(assigned.delete(r.home) && nat(members) && members>0);
-      refs.push({field:r.kind,home:r.home,door:r.door,floor:r.floor,n:r.count,members});
+      const family=r.kind==='assigned' ? assigned.get(r.home) : null;
+      const record=r.kind==='registered' ? registered.get(r.home) : null;
+      if (r.kind==='assigned') ensure(assigned.delete(r.home) && nat(family.members) && family.members>0);
+      if (r.kind==='registered') ensure(registered.delete(r.home) && nat(r.bedsAtRegistration) &&
+        r.bedsAtRegistration>0 && nat(r.floor) && r.floor>0 && r.home===r.door+'#'+r.floor+'01');
+      refs.push({field:r.kind,home:r.home,door:r.door,floor:r.floor,n:r.count,family,record,beds:r.bedsAtRegistration});
     } else {
       ensure(['title','activeLease','historicalOrUnverifiedLeaseHold','birth'].includes(r.kind));
       nativeCount+=r.count;
     }
   }
-  ensure(!assigned.size && actors.every(r=>r.valid===1 && nat(r.n) && r.n>0) &&
+  ensure(!assigned.size && !registered.size && actors.every(r=>r.valid===1 && nat(r.n) && r.n>0) &&
     actors.reduce((n,r)=>r.origin==='native' ? n+r.n : n,0)===nativeCount);
   return {optional,tick:head.tick,refs};
 }
@@ -135,7 +151,10 @@ export async function openCoverageCatalogue(root,expectedPin,authority) {
         locate:current.locate,floorPlan:housingFloor,
         streetClear:(x,y)=>blockClear(current.at(x,y),[x,y])});
     }
-    return reader.resolve(address);
+    const projected=reader.resolve(address);
+    if (!projected.ok || !projected.home) return projected;
+    const {spec}=current.locate(projected.door);
+    return {...projected,plannedBeds:spec.bedsPerUnit};
   }
   return Object.freeze({pin:Object.freeze(pin),readPin,resolve,prior:Object.freeze(prior),
     lookup:address=>sourceForAddress(original,address,sourceById),indexed:id=>doors.has(id)});
@@ -162,7 +181,7 @@ function classify(ref,catalogue) {
   if (ref.field.startsWith('rural')) ensure(source.rural && room==='101');
   const address=level && value===source.id ? source.id+':'+level : value;
   ensure(catalogue.lookup(address)?.id===source.id);
-  return {source,address,level,field:ref.expired ? 'expired' : ref.field,n:ref.n,members:ref.members};
+  return {source,address,level,field:ref.expired ? 'expired' : ref.field,n:ref.n,family:ref.family,record:ref.record,beds:ref.beds};
 }
 
 function conflict(group) {
@@ -172,16 +191,19 @@ function conflict(group) {
   const registered=new Map();
   for (const r of group) if (r.field==='registered' || r.field==='ruralRegistration') {
     if (r.n!==1 || registered.has(r.level)) return true;
-    registered.set(r.level,r.address);
+    registered.set(r.level,r);
   }
   for (const r of active) {
     if (r.field!=='assigned' && r.field!=='ruralTenancy') continue;
-    if (registered.get(r.level)!==r.address) return true;
+    const home=registered.get(r.level);
+    if (home?.address!==r.address) return true;
     if (r.field==='assigned') {
+      if (r.family.members>4 || r.family.members>home.beds || r.family.matched!==r.family.members ||
+          r.family.version<home.record.version) return true;
       const sameFloor=group.filter(p=>!p.level || p.level===r.level);
       if (sameFloor.some(p=>['birth','expired'].includes(p.field))) return true;
       const people=sameFloor.filter(p=>p.field==='popResidence');
-      if (people.length!==1 || people[0].address!==r.address || people[0].n!==r.members) return true;
+      if (people.length!==1 || people[0].address!==r.address || people[0].n!==r.family.members) return true;
     }
   }
   return false;
@@ -215,24 +237,40 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
       count+=row.n;
     }
     const missing=[], sorted=[...groups.values()].sort((a,b)=>a[0].source.district.localeCompare(b[0].source.district));
+    let registered;
     for (const list of sorted) {
       const {source}=list[0];
       if (conflict(list)) return denied('conflicting-rights');
       if (!checkedSource(scene.map,source)) return denied('unverified-live-geometry');
+      for (const entry of list) if (entry.field==='registered') {
+        registered??=await registrationCatalogue();
+        const row=await registered.get(entry.address), record=entry.record;
+        if (!row || record.proof!==registered.proofSha || row.door!==source.id || row.floor!==entry.level ||
+            row.district!==source.district || ['room','floorKey','district','city','legacyMarketUnit',
+              'legacyMarketFloor','geometrySha'].some(k=>record[k]!==row[k]))
+          return denied('unverified-registration');
+        const live=await verifyRegisteredFloorGeometry(scene.map,row,frame);
+        const assigned=list.find(q=>q.field==='assigned' && q.address===entry.address);
+        if (!live?.verified || live.sleepingPlacesVerified<(assigned?.family.members??1))
+          return denied('unverified-live-geometry');
+      }
       if (!catalogue.indexed(source.id)) {
         missing.push(source.id);
         continue;
       }
-      for (const {address} of list) {
+      for (const {address,family} of list) {
         const projection=catalogue.resolve(source.district,address);
         if (!projection?.ok || projection.door!==source.id || projection.district!==source.district)
           return denied('existing-address-mismatch');
+        if (family && (!nat(projection.plannedBeds) || projection.plannedBeds<family.members))
+          return denied('insufficient-home-capacity');
       }
     }
     // A registration can change without a world clock tick. Recheck the
     // complete address projection, as well as the public-geometry fence.
     if (!same(supplied,await additionally()) || !same(receipt,await readReferences(env.XILE_DB,frame)) ||
         revision!==scene.map.busGroundRevision()) return denied('inventory-changed');
+    if (await authorizeRead(frame,pin)!==true) return denied('review-not-authorized');
     expectRevision(readPin(),pin);
     const extraAddresses=Object.freeze([...catalogue.prior,...missing].sort());
     ensure(new Set(extraAddresses).size===extraAddresses.length);

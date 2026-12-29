@@ -147,13 +147,17 @@ function evidence(name) {
   return gunzipSync(Buffer.from(readFileSync(file,'utf8'),'base64')).toString();
 }
 
+export function registrationCatalogue() {
+  return openVerifiedResidentialGeometryCatalogue(evidence('geometry-candidates'),residentialRegistrationAuthority);
+}
+
 // Bind the old market unit to its actual listed floor (not always 1), then
 // verify each separate floor candidate against both original catalogues. The
 // registration and quota readers validate pinned bytes before we use them.
 async function verifyOldHousing(byId,byDistrict) {
   const supply = JSON.parse(readFileSync(new URL('../../society/housing-supply/housing-supply-catalogue.json',import.meta.url)));
-  const geometryRaw = evidence('geometry-candidates'), quotaRaw = evidence('urban-quota-plan');
-  const catalogue = await openVerifiedResidentialGeometryCatalogue(geometryRaw,residentialRegistrationAuthority);
+  const quotaRaw = evidence('urban-quota-plan');
+  const catalogue = await registrationCatalogue();
   const quota = await openVerifiedUrbanQuotaCatalogue(quotaRaw,urbanQuotaAuthority);
   if (!catalogue || !quota || supply.cities.length !== quota.cityCount || byDistrict.size !== quota.districtCount) {
     throw Error('unverified historical housing catalogue');
