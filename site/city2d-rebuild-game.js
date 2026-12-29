@@ -7,7 +7,7 @@ import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createStreetPopulation} from './city2d-rebuild-population.js';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
-import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
+import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 import {confirmPrice} from './city2d-rebuild-pay.js';
 import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';
@@ -66,6 +66,7 @@ export async function prepareRebuildGame(binding) {
   const inside=()=>current()!=='street';
   const active=()=>inside()||session.locked();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
+  const gatePreview=createGatePreview();
   function walkers(tile,person,frame,scale) {
     // A fresh sealed sample stops NEW local trips, not people already on
     // screen. Historical/off and ineligible scenes must still hide immediately.
@@ -181,7 +182,7 @@ export async function prepareRebuildGame(binding) {
     const {viewport,canvas}=context;
     const next=current();
     if(next===mode)return;
-    mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';
+    mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
     if(mode!=='street')access?.refresh(null,false);
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
@@ -458,21 +459,21 @@ export async function prepareRebuildGame(binding) {
     const primary=primaryMetro(actions);
     set($('action'),primary?.label??'通道内');$('action').disabled=!primary||primary.disabled;
   }
-  function nearby(p){
-    const [x,y]=p;
-    const k=Math.round(x/12)+'/'+Math.round(y/12)+'/'+session.guide()+'/'+context.walking();
+  function nearby(p,now=performance.now()){
+    const [x,y]=p,walking=context.walking(),preferred=guide.preferred();
+    const {moving,revision}=gatePreview.observe(world,p,preferred,walking,now);
+    const k=Math.round(x/12)+'/'+Math.round(y/12)+'/'+session.guide()+'/'+walking+'/'+moving+'/'+revision;
     if(k===gateKey)return;
     gateKey=k;
-    const link=guide.stage(p),walking=context.walking();
+    const link=guide.stage(p);
     connection.hidden=!link||walking;
     if(link)set(connection,link.label);
     const nextShop=!walking&&!guide.goal()&&link&&shoppingFrom(world.area(),p);
     shop.hidden=!nextShop||nextShop.destination===link.id;
     if(!shop.hidden)set(shop,nextShop.label);
     stopGuide.hidden=!guide.goal()||link?.arrived;
-    const near=walking?null:reachableGate(world,p,guide.preferred());
+    const near=walking?null:gatePreview.nearest(world,p,preferred,moving);
     const gates=interchange(world,near?.gate);
-    const preferred=guide.preferred();
     nearestGate=gates.find(g=>g.exitId===selectedGate)??near?.gate;
     lines.hidden=gates.length<2;
     if(!lines.hidden){
@@ -491,7 +492,7 @@ export async function prepareRebuildGame(binding) {
       const name=nearestGate.entry.name;
       const tube=!!nearestGate.passage;
       set(shortcut,near.arrived?(tube?'过地道 · ':'进站 · ')+name:
-        (tube?'步行　':'地铁　')+name+'　'+walkLabel(near.distanceM));
+        (tube?'步行　':'地铁　')+name+'　'+(near.preview?'点击核对路线':walkLabel(near.distanceM)));
     }
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
@@ -505,7 +506,7 @@ export async function prepareRebuildGame(binding) {
       const p=context.point();
       if(!options.onFoot){
         access.refresh(null,false);
-        choices.hidden=true;gateKey='';
+        choices.hidden=true;gateKey='';gatePreview.reset();
         if(options.nativeTrip)away=true;
         // Driving needs the same district window as walking. A passenger
         // must not submit an entire journey as one pedestrian stride.
@@ -521,7 +522,7 @@ export async function prepareRebuildGame(binding) {
       }
       if(!session.ready(...p))return true;
       session.mark(p);
-      nearby(p);
+      nearby(p,time);
       access.refresh(p);
       return session.locked();
     }
