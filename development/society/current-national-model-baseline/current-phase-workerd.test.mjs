@@ -24,19 +24,19 @@ export default {async fetch(req,env) {
  try{return Response.json(await owner.advance(args))}catch(e){return Response.json({error:e.message},{status:422})}
  }};
 `;
-const modules=[['worker.mjs',wrapper],['owner.mjs',await readFile(join(import.meta.dirname,'current-phase-owner.mjs'),'utf8')],['adapter.mjs',(await readFile(join(import.meta.dirname,'current-phase-opening-adapter.mjs'),'utf8')).replace('./current-phase-owner.mjs','./owner.mjs')],['original.mjs',original]];
+const modules=[['worker.mjs',wrapper],['owner.mjs',await readFile(join(import.meta.dirname,'current-phase-owner.mjs'),'utf8')],['adapter.mjs',(await readFile(join(import.meta.dirname,'current-phase-opening-adapter.mjs'),'utf8')).replace('./current-phase-owner.mjs','./owner.mjs')],['original.mjs',original],['current-phase-plan-cache.mjs',(await readFile(join(import.meta.dirname,'current-phase-plan-cache.mjs'),'utf8')).replace('./current-phase-owner.mjs','./owner.mjs')]];
 const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modulesRoot:import.meta.dirname,modules:modules.map(([name,contents])=>({type:'ESModule',path:join(import.meta.dirname,name),contents})),r2Buckets:['CONTINUATION','INPUT','OPENING']});
 try{
  const [input,opening,out]=await Promise.all(['INPUT','OPENING','CONTINUATION'].map(k=>mf.getR2Bucket(k)));
  await input.put('district',await readFile(model+'/inputs/districts/'+row.district+'.json'));await opening.put('opening',await readFile(fixture+'/'+entry.sha+'.gz'));
  const start=m.anchor[3],run=async(first,expectedSequence,through,scenario='')=>{const r=await mf.dispatchFetch('https://fixture.invalid/?scenario='+scenario,{method:'POST',body:JSON.stringify({district:row.district,first,expectedSequence,through})});return {status:r.status,body:await r.json()}};
- const initial=await run(0,0,start+3600000);assert.equal(initial.status,200,JSON.stringify(initial));assert.equal(initial.body.sequence,1);assert.equal(initial.body.counts.reduce((a,b)=>a+b),16384);
- assert.equal(initial.body.financialEvents,0);assert.equal(initial.body.personMs.reduce((a,b)=>a+b),16384*3600000);
+ const initial=await run(0,0,start+3600000);assert.equal(initial.status,200,JSON.stringify(initial));assert.equal(initial.body.sequence,1);assert.equal(initial.body.counts.reduce((a,b)=>a+b),65536);
+ assert.equal(initial.body.financialEvents,0);assert.equal(initial.body.personMs.reduce((a,b)=>a+b),65536*3600000);
  const replay=await run(0,0,start+3600000);assert.equal(replay.body.replayed,true);assert.equal(replay.body.digest,initial.body.digest);
  const stale=await run(0,0,start+1800000);assert.equal(stale.body.code,'head-conflict');
  const concurrent=await Promise.all([run(0,1,start+5400000),run(0,1,start+7200000)]);assert.equal(concurrent.filter(x=>x.body.ok).length,1,JSON.stringify(concurrent));
- const other=await run(16384,0,start+3600000);assert.equal(other.body.sequence,1);
- for(const [first,seq,end,scenario] of [[0,2,start+10800000,''],[0,2,start+7200000,'paused'],[0,2,start+7200000,'disabled'],[32768,0,start+3600000,'corrupt'],[1,0,start+3600000,'']]){
+ const other=await run(65536,0,start+3600000);assert.equal(other.body.sequence,1);
+ for(const [first,seq,end,scenario] of [[0,2,start+10800000,''],[0,2,start+7200000,'paused'],[0,2,start+7200000,'disabled'],[131072,0,start+3600000,'corrupt'],[1,0,start+3600000,'']]){
   const result=await run(first,seq,end,scenario);assert.equal(result.status,422,JSON.stringify(result));}
  const list=await out.list();const head=list.objects.filter(x=>x.key.endsWith('/head.json'));assert.equal(head.length,2);
  const [savedSource,savedOpening]=await Promise.all([input.get('district'),opening.get('opening')]);assert.equal(sha(new Uint8Array(await savedSource.arrayBuffer())),row.digest);assert.equal(sha(new Uint8Array(await savedOpening.arrayBuffer())),entry.sha);
