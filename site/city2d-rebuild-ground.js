@@ -7,11 +7,12 @@ import {terrainClear} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
   boulevardSideZebraY,boulevardZebraOffset} from './city2d-streets.js';
-import {settlementStreets} from './city2d-rebuild-links.js';
+import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {section} from './city2d-corridors.js';
 
 export function streetGround(view,original=null) {
   const local=settlementStreets(view.footways);
+  const verifyBanks=!!(view.footways?.roads?.length||view.footways?.transfers?.length);
   const shared=new Set(view.metro?.links?.map(e=>streetId(...e))??[]);
   const ties=new Set();
   for(const [i,j,axis] of view.metro?.links??[]){
@@ -72,6 +73,16 @@ export function streetGround(view,original=null) {
     return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
   }
   function groundClear(a,b,r) {
+    // Retained farmland tiles can contain a procedural crossroads without
+    // a bridge. Neither a painted lane nor a dry neighbouring tile licenses
+    // a shortcut through the verified national water axes.
+    if(verifyBanks&&crossesWater(a,b)){
+      const i=Math.floor((a[0]+b[0])/1680),j=streetRow((a[1]+b[1])/2);
+      if(!local.over(i,j,a,b)){
+        const {tile}=lookup(i,j);
+        if(!tile?.avenue?.bridge&&!tile?.network?.bridge)return false;
+      }
+    }
     const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
     const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
     // Only existing junctions need the extra test. Generated slabs, their
