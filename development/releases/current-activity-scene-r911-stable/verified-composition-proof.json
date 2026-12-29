@@ -1,0 +1,89 @@
+{
+  "oldMain": "2f423261f053b235fcdbe4d54cb7dfeb8f5cc756d5597e059ad60b41583dd502",
+  "newMain": "e5bbe4b49c2aa307563e3a5011e9868d9169d604be0c0bcb96f6f7fd7c9f3bff",
+  "oldScene": "4654b2527c813f0d34be453d389c4bc595a930b55641406138d9fe1af6ae2a29",
+  "newScene": "42dc0d69df03450733114eec1062a93ccf25d7800c9b5b0059d4ebbe8f027aaf",
+  "oldRuntime": "f30e1138fe33b289ea81ab39f2cf010f89c57df5681f93c83453c772dd9cad8b",
+  "newRuntime": "5384f46f7c1e33dfe539657a8944bb1b9ffdfcaa7006a28ee24eff19e2234386",
+  "assets": [
+    {
+      "name": "/city2d-formal-local-scene-overlay.js",
+      "old": "728479c2201724a40cc86d5acac4cd66393f21654f2b0c975c73e92c92d1a7b4",
+      "next": "1c4537586710e09d1d84b3e531f2ff0a8748efadb1b7e0f1841bf1e0a51ac5af"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "46fc4713431dfc590894de0d639c32fef28e49d353e45f38a30a020ba7fb0f59",
+      "next": "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "e90d72b07e2b58c539279a78c750adda1d4d434d32b83845dfde94b9dc53953d",
+      "next": "ef305087cd81fe45158516669f07e5d2ec8fbd72b5efdc245a8d7f94f6917ff4"
+    }
+  ],
+  "assetCount": 271,
+  "unchangedAssets": 268,
+  "changed": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-formal-local-scene-overlay.js"
+  ],
+  "cacheChild": "city2d-formal-local-scene-overlay.js?v=r602-diagnostic-15e697980cda-g10scene1132-c91cfe28cf9f-g10probe-2623a848425c-compact-activity-v1-current-activity-scene-v1-seal-stable-v2",
+  "shellSuffix": "ostic-r895-v1-idleReadPulseFence-v1-fafa3ed19d6f-current-activity-scene-v1-seal-stable-v2\"",
+  "inverse": true,
+  "productionWrites": 0,
+  "productionSeal": {
+    "digest": "3289222b8aafbe994d5836e1bfe8382dd1637e72955b2028f5a6538c22ce2306",
+    "target": 1805046630409,
+    "sequence": 1,
+    "regions": 296,
+    "population": 25000000,
+    "actualRestReaderMs": 1276,
+    "scope": "known anonymous district, not QA viewport",
+    "district": "YD-BC-01-D01",
+    "districtPopulation": 415574,
+    "districtCommutePlans": 18422
+  },
+  "isolatedWorkerd": {
+    "actualAnonymousObjects": 3,
+    "legacyMs": 723,
+    "legacyGetsAtReturn": 2,
+    "legacyReadoutOmitted": true,
+    "patchedMs": 1428,
+    "patchedR2GetMs": [
+      342,
+      342,
+      352,
+      370
+    ],
+    "crossDistrictDenied": true,
+    "wrongAuthorityDenied": true,
+    "earlyUnknown": true,
+    "sameEpochLag": 19187060,
+    "privateCountersUnknown": true,
+    "objectCountUnchanged": 3
+  },
+  "actualPackedHandler": {
+    "actualCompiledMap": true,
+    "nativeSQLite": true,
+    "synthetic25MSeal": true,
+    "delayedMs": 1387,
+    "reads": 4,
+    "sourceDistrict": "YD-XL-XLC-YX",
+    "oldPlansPreserved": 8,
+    "actualMoveDuringReadDenied": true,
+    "wrongUserNoReads": true,
+    "identityOnlyNoR2": true,
+    "formalWrites": 0
+  },
+  "actualPackedOverlay": {
+    "verifiedSameDistrictCache": true,
+    "timeoutRetryExisting8s": true,
+    "crossDistrictNoCache": true,
+    "viewerIdentityCancel": true,
+    "staleCompletionDiscarded": true,
+    "actualRenderingCountSeparate": true
+  },
+  "officialWebsiteAcceptance": "pending root deployment; do not infer from isolated"
+}
