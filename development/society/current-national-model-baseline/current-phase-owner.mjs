@@ -1,3 +1,4 @@
+import {compressCurrentPhaseFrame,decompressCurrentPhaseFrame} from './current-phase-frame-gzip.mjs';
 // Independent current-model elapsed activity cursor. No formal world/finance writes.
 // Original roster and worksite/route adapters are supplied by the trusted host;
 // the opening blob remains immutable and is the reference for all other columns.
@@ -82,13 +83,23 @@ export function advancePhases({plan,previous,from,through,epoch}){
  let policyActivations=0,policyPhaseChanges=0;
  plan.forEach((i,phase,boundaries,activation)=>{
   let cursor=from,prior=phase(date(from,epoch),minute(from,epoch),from);assert(previous[i]===prior,'opening/current phase disagrees with pinned roster');
-  while(cursor<through){
-   const day=date(cursor,epoch),start=epoch+(day-1)*dayMs;
-   let bound=Math.min(through,start+dayMs);
-   if(activation>cursor&&activation<bound)bound=activation;
+  // Each window spans at most two days. Gather only boundary instants
+  // inside the interval once instead of rescanning all schedule bands for
+  // every event. The final bound and activation classification are kept.
+  const events=[through],startDay=date(from,epoch),endDay=date(through,epoch);
+  if(activation>from&&activation<=through)events.push(activation);
+  for(let day=startDay;day<=endDay;day++){
+   const begin=epoch+(day-1)*dayMs,midnight=begin+dayMs;
+   if(midnight>from&&midnight<=through)events.push(midnight);
    for(const m of boundaries){
-    if(typeof m!=='number'||!Number.isFinite(m))continue;const b=start+Math.ceil(m)*minMs;if(b>cursor&&b<bound&&b<=start+dayMs)bound=b
+    if(typeof m!=='number'||!Number.isFinite(m))continue;
+    const at=begin+Math.ceil(m)*minMs;
+    if(at>from&&at>=begin&&at<=through&&at<=midnight)events.push(at);
    }
+  }
+  events.sort((a,b)=>a-b);
+  for(const bound of events){
+   if(bound<=cursor)continue;
    personMs[prior]+=bound-cursor;
    const after=phase(date(bound,epoch),minute(bound,epoch),bound);
    if(bound===activation){policyActivations++;if(after!==prior)policyPhaseChanges++}
@@ -117,6 +128,11 @@ const read=async(bucket,key,max)=>{
  const r=await bucket.get(key);if(!r)return null;assert(r.size>0&&r.size<=max,'object bound');
  const bytes=new Uint8Array(await r.arrayBuffer());assert(bytes.length===r.size,'truncated object');return {bytes,etag:r.etag};
 };
+async function readStoredFrame(archive,lane,head,count){
+ const frame=await read(archive,lane+head.digest+'.phase',count+65536+1024);assert(frame&&await fingerprint(frame.bytes)===head.digest,'checkpoint hash');
+ const codec=head.codec??'raw-v1';assert(codec==='raw-v1'||codec==='gzip-v1','checkpoint codec');
+ return unpackPhaseFrame(codec==='gzip-v1'?await decompressCurrentPhaseFrame(frame.bytes,count+65536):frame.bytes,count);
+}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const currentPhaseAuthority=Symbol('private current model continuation host');
 export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,openingWorldMs,districts,loadVerifiedOpening,readModelClock,enabled},authority){
@@ -135,9 +151,7 @@ export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,open
   if(!h)return {district,first,count,sequence:0,through:openingWorldMs,digest:row.sha,modelOnly:true};
   const head=JSON.parse(dec.decode(h.bytes));
   assert(head.kind==='current-phase-head-v1'&&head.manifestHash===manifestHash&&head.district===district&&head.openingSha===row.sha&&head.first===first&&head.count===count&&H(head.digest)&&N(head.sequence)&&head.sequence>0&&N(head.through)&&head.through>openingWorldMs&&N(head.clockRevision)&&N(head.motionMs),'head integrity');
-  const frame=await read(archive,lane+head.digest+'.phase',count+65536);
-  assert(frame&&await fingerprint(frame.bytes)===head.digest,'checkpoint hash');
-  const {meta,phase}=unpackPhaseFrame(frame.bytes,count);
+  const {meta,phase}=await readStoredFrame(archive,lane,head,count);
   assert(meta.kind==='current-phase-frame-v1'&&meta.manifestHash===manifestHash&&meta.district===district&&meta.openingSha===row.sha&&meta.first===first&&meta.count===count&&meta.policy==='current-phase-v3-staggered-planned-activities'&&meta.sequence===head.sequence&&meta.through===head.through&&N(meta.from)&&meta.through>meta.from&&H(meta.parent)&&meta.formal===false&&meta.modelOnly===true&&meta.financialEvents===0,'frame integrity');
   const counts=new Array(phaseNames.length).fill(0);for(const p of phase){assert(p<phaseNames.length,'phase range');counts[p]++}
   assert(same(meta.counts,counts)&&sum(meta.personMs)===count*(meta.through-meta.from),'frame proof');
@@ -156,9 +170,7 @@ export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,open
   const seq=head?.sequence??0,from=head?.through??openingWorldMs;
   let phase=start.phase,parent=head?.digest??row.sha;
   if(head){
-   const frame=await read(archive,lane+head.digest+'.phase',count+65536);
-   assert(frame&&await fingerprint(frame.bytes)===head.digest,'checkpoint hash');
-   const parsed=unpackPhaseFrame(frame.bytes,count);
+   const parsed=await readStoredFrame(archive,lane,head,count);
    assert(parsed.meta.manifestHash===manifestHash&&parsed.meta.district===district&&parsed.meta.openingSha===row.sha&&parsed.meta.first===first&&parsed.meta.count===count&&parsed.meta.policy===start.plan.policy&&parsed.meta.sequence===seq&&parsed.meta.through===from,'mixed checkpoint');phase=parsed.phase;
   }
   if(seq!==expectedSequence){
@@ -168,11 +180,11 @@ export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,open
   assert(through>from&&through-from<=maxStep,'invalid advance range');
   const out=advancePhases({plan:start.plan,previous:phase,from,through,epoch});
   const meta={kind:'current-phase-frame-v1',manifestHash,district,openingSha:row.sha,first,count,policy:start.plan.policy,sequence:seq+1,parent,from,through,counts:out.counts,personMs:out.personMs,transitions:out.transitions,policyActivations:out.policyActivations,policyPhaseChanges:out.policyPhaseChanges,formal:false,modelOnly:true,financialEvents:0};
-  const frame=packPhaseFrame(meta,out.next),digest=await fingerprint(frame),frameKey=lane+digest+'.phase';
+  const raw=packPhaseFrame(meta,out.next),z=await compressCurrentPhaseFrame(raw),codec=z.length<raw.length?'gzip-v1':'raw-v1',frame=codec==='gzip-v1'?z:raw,digest=await fingerprint(frame),frameKey=lane+digest+'.phase';
   const fresh=await readModelClock();assert(enabled()&&clockValid(fresh,through)&&sameClock(fresh,clock,through),'clock or authority changed');
   let inserted;try{inserted=await archive.put(frameKey,frame,{onlyIf:{etagDoesNotMatch:'*'}})}catch{}
   if(!inserted){const stored=await read(archive,frameKey,count+65536);assert(stored&&await fingerprint(stored.bytes)===digest,'immutable frame conflict')}
-  const next={kind:'current-phase-head-v1',manifestHash,district,openingSha:row.sha,first,count,sequence:seq+1,digest,through,clockRevision:fresh.clockRevision,motionMs:fresh.motionMs};
+  const next={kind:'current-phase-head-v1',manifestHash,district,openingSha:row.sha,first,count,sequence:seq+1,digest,through,codec,clockRevision:fresh.clockRevision,motionMs:fresh.motionMs};
   const ready=await readModelClock();assert(enabled()&&clockValid(ready,through)&&sameClock(ready,fresh,through),'clock or authority changed before CAS');
   const cas=prev?{etagMatches:prev.etag}:{etagDoesNotMatch:'*'};
   let committed;try{committed=await archive.put(key,json(next),{onlyIf:cas})}catch{}

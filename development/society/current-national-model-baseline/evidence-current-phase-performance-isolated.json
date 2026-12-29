@@ -1,0 +1,38 @@
+{
+  "kind": "future-current-model-independent-performance-isolated-v1",
+  "baselineManifest": "33e141b735b1b5c1be410ea363b287b136a6b16c3978610d7cf4e2f88b4506b3",
+  "actualSourcePeople": 333412,
+  "nativeFinalExact": {
+    "windows": 48,
+    "originalCpuMs": 42835.058,
+    "candidateCpuMs": 26234.781,
+    "ratio": 1.632758359980211,
+    "originalWallMs": 41868,
+    "candidateWallMs": 25737,
+    "allExact": true,
+    "rawBytes": 2715952,
+    "gzipBytes": 380739,
+    "compressionRatio": 7.133369578635233,
+    "compressionMs": 1697
+  },
+  "controlledThreeWay": {
+    "windows": 24,
+    "originalCpuMs": 19408.973,
+    "boundaryCpuMs": 8924.528,
+    "ratio": 2.174789860035175,
+    "rawBytes": 1358264,
+    "gzipBytes": 171454,
+    "compressionRatio": 7.922031565317811
+  },
+  "workerdActualR2": {
+    "oldRawFrameBytes": 66568,
+    "newGzipFrameBytes": 20348,
+    "rawToGzipResume": true,
+    "gzipToGzip": true,
+    "idempotentReplay": true,
+    "corruptedDigestRejected": true
+  },
+  "production": false,
+  "formalWrites": 0,
+  "modelStateEffect": "none in test; future codec storage only, same deterministic phase semantics"
+}

@@ -11,7 +11,7 @@ const catalogue=JSON.parse(cat),districts=catalogue.rows.map(r=>r.district);
 if(districts.length!==296||new Set(districts).size!==296||catalogue.rows.reduce((a,r)=>a+r.population,0)!==25000000)throw Error('national source count');
 mkdirSync(out,{recursive:false});const artifacts=[];
 function write(name,bytes){const b=Buffer.isBuffer(bytes)?bytes:Buffer.from(bytes);writeFileSync(join(out,name),b,{flag:'wx'});artifacts.push({name,bytes:b.length,sha256:sha(b)})}
-const modules=['current-phase-owner.mjs','current-phase-opening-adapter.mjs','current-phase-host.mjs','current-phase-clock.mjs','current-phase-seal.mjs','current-phase-runtime.mjs','current-phase-plan-cache.mjs','current-phase-coordinator.mjs','current-phase-worker.mjs','current-phase-worker-entry.mjs'];
+const modules=['current-phase-owner.mjs','current-phase-frame-gzip.mjs','current-phase-opening-adapter.mjs','current-phase-host.mjs','current-phase-clock.mjs','current-phase-seal.mjs','current-phase-runtime.mjs','current-phase-plan-cache.mjs','current-phase-coordinator.mjs','current-phase-worker.mjs','current-phase-worker-entry.mjs'];
 for(const n of modules){let content=readFileSync(join(import.meta.dirname,n),'utf8');if(n==='current-phase-runtime.mjs')content=content.replace(/\.\.\/offline-district-cycle\/national-(roster|careers|worksites)\.mjs/g,'./original-roster.mjs');write(n,content)}
 write('original-roster.mjs',Buffer.concat([portable,Buffer.from('\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior};\n')]));
 write('current-phase-districts.mjs','export const districts=Object.freeze('+JSON.stringify(districts)+');\n');
