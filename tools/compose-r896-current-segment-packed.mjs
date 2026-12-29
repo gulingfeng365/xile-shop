@@ -3,7 +3,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-export const exact=Object.freeze({packed:'5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e',epochBlob:'092be4703d3540a839a96ff752f2638187ba9c9b',hostBlob:'30cb9e1bc95002b3b3b52fd8ef4347f275ea5e03'});
+export const exact=Object.freeze({packed:'5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e',epochBlob:'1c97b03029b12111cf032d74771d45d726705a0c',hostBlob:'894b1d6f45530a9a5363f1115a6d198c7e3f169b'});
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const strip=s=>{const x=s.replace(/^import .*?;\n/gm,'').replace(/^export /gm,'');if(/^(?:import|export) /m.test(x))throw Error('unresolved source import/export');return x};
 export function composeCurrentSegmentPacked(packed,epoch=readFileSync(new URL('../development/society/world63-pop-current-activity-epoch.mjs',import.meta.url),'utf8'),host=readFileSync(new URL('../development/society/world63-pop-current-activity-owner-runtime.mjs',import.meta.url),'utf8')){
