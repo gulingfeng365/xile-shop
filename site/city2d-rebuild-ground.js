@@ -101,15 +101,31 @@ export function streetGround(view,original=null) {
       // A walker may traverse a native road only on the painted crossing.
       // The small unpainted lip is bounded to the edges of a zebra stripe.
       const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/8));
-      let zebra=0,road=0;
+      // The original two-lane paint ends 4.0-4.2 units before the
+      // pavement. A frame boundary or restored foot can be exactly on
+      // this seam. Require paint and pavement on opposite ends of the
+      // same <=4.5 unit normal, never just proximity to a crossing.
+      const seam=(u,v)=>{
+        if(tile.avenue||tile.fourLane||tile.place?.promenade)return false;
+        const dx=u-tile.x-420-(tile.place?.bend||0),dy=v-streetY(j);
+        const joins=(sx,sy)=>{
+          const side=t=>pedestrianRoadPlace(tile,u+t*sx,v+t*sy);
+          if(side(-4.5)!=='zebra'||side(4.5)!==null)return false;
+          for(let d=.25;d<4.5;d+=.25)if(side(-d)==='zebra')return side(4.5-d)===null;
+          return false;
+        };
+        return Math.abs(Math.abs(dx)-streetZebraOffset)<=12&&joins(0,Math.sign(dy))||
+          Math.abs(Math.abs(dy)-streetZebraOffset)<=12&&joins(Math.sign(dx),0);
+      };
+      let zebra=0,road=0,onlySeams=true;
       for(let k=0;k<=n;k++){
         const u=a[0]+(b[0]-a[0])*k/n,v=a[1]+(b[1]-a[1])*k/n;
         if(u<x||u>=x+w||v<y||v>=y+h)continue;
         const kind=pedestrianRoadPlace(tile,u,v);
         if(kind==='zebra')zebra++;
-        if(kind==='road')road++;
+        if(kind==='road'){road++;onlySeams=onlySeams&&seam(u,v)}
       }
-      if(road&&(!zebra||road>Math.min(3,Math.ceil(zebra*.18))))return false;
+      if(road&&!onlySeams&&(!zebra||road>Math.min(3,Math.ceil(zebra*.18))))return false;
     }
     return true;
   }
