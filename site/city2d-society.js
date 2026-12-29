@@ -32,6 +32,31 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+// Automatic national-map UI refresh is not a settlement instruction.
+ // Only an actual in-progress work/assignment/tram requires the historic
+ // heartbeat. Passive body meters continue to refresh from authoritative GET.
+export function automaticSocietyRefresh(data,{officialNational=false,readOnly=false,hidden=false,tramActive=false,dialogOpen=false,tab=null,focusInside=false,syncAfterError=false}={}){
+ if(syncAfterError||data?.me?.incident&&!hidden)return 'read';
+ const me=data?.me;
+ if(me&&!hidden&&!data.paused&&!me.suspended){
+  const active=(me.work||me.assignment)?.elapsed<shiftMs||me.work&&!me.work.done||tramActive&&me.tram;
+  const passive=!!(data.life?.meters?.length&&!me.armory?.case);
+  if(active)return readOnly?'read':'pulse';
+  if(passive)return officialNational||readOnly?'read':'pulse';
+ }
+ if(data&&dialogOpen&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!focusInside))return 'read';
+ return null
+}
+export function createSocietyAutomaticRefreshTick({readInputs,sync,clearSyncAfterError}){
+ return ()=>{
+  const {data,busy,...options}=readInputs();
+  if(busy)return; // do not clear a pending read recovery while a request is in flight
+  const action=automaticSocietyRefresh(data,options);
+  if(options.syncAfterError)clearSyncAfterError();
+  if(action==='pulse')return sync({type:'pulse'});
+  if(action==='read')return sync()
+ }
+}
 const pendingCommandWarning='操作结果未确认，请先刷新记录核对，勿重复提交。';
 function responseFormat(response){
  const mime=response?.headers?.get?.('content-type')?.split(';')[0].trim().toLowerCase()??'';
@@ -2357,10 +2382,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   ownerEquipmentRead.pump();
  }
  sync();
- setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
-  if(data?.me.incident&&!document.hidden){sync();return}
-  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+ setInterval(createSocietyAutomaticRefreshTick({
+  readInputs:()=>({data,busy,officialNational:world63OwnerPlay,readOnly:world63ReadOnly,hidden:document.hidden,tramActive:!!data?.me?.tram&&cab.active(),dialogOpen:dialog.open,tab,focusInside:body.contains(document.activeElement),syncAfterError}),
+  sync,clearSyncAfterError:()=>{syncAfterError=false}
+ }),6000);
  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  function exert(running,immediate=false){
