@@ -1,0 +1,21 @@
+{
+  "base": "472498cdc79c5d7aca6706ba146a78995726ff9eaa80b6a9f3d5e2c2631df3bb",
+  "candidate": "48c8a11599eeb325ae5966502b3d011e2163f647d9bda31d74cd9fc4a10a59b7",
+  "modules": 58,
+  "bindings": 84,
+  "assets": 271,
+  "gate": "6aea55249e180d42b01646fe67ac10ef7518eb8ccd884021397da427b8a6d857",
+  "newGate": "edef69ac2fcc813f158058326ea8bc12312949961fb6b67c8994b9175a5e45ce",
+  "oldAnchor": "if(key!=='qa1'||url.search||!await qa1ThroughRailAllowed(b,p,want,env,uid))return restricted(deny());",
+  "newAnchor": "if(key!=='qa1'||(url.search!==''&&(url.searchParams.size!==1||url.searchParams.getAll('crew').length!==1||!validQuery(url)||(b.op==='board'&&url.searchParams.get('crew')!=='0,0')))||!await qa1ThroughRailAllowed(b,p,want,env,uid))return restricted(deny());",
+  "unchanged": 57,
+  "exactInverse": true,
+  "gatePrefix": "const _xlQaManufacturingGate=(()=>{// Optional, default-deny, two-account manufacturing acceptance g",
+  "gateSuffix": "estricted(deny(503))}\n}\n\nreturn gateQaManufacturingWrite})()",
+  "nativeChecks": 132,
+  "scopeExpiryUnchanged": "2026-12-29T01:49:49.231Z",
+  "productionWrites": 0,
+  "status": "candidate only",
+  "verifiedOriginalGateIife": "a1b7042508d185fb367b27fa2f0d820e11d867c9c6d1e89c91734f847b049b3e",
+  "expectedCandidateGateIife": "a1b08394783ffa2fb5c469b4126f4cb8045b864489d4893875765a263c257013"
+}
