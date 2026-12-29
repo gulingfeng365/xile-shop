@@ -1395,3 +1395,12 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
 }
 /* A real task card has priority over the walking layout if both are active. */
 body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#task:not([hidden])) #world63Condition:not([hidden]){top:102px}
+
+/* When the real dashboard is in the normal portrait layout, its complete
+   status is already visible below the map. The duplicate floating readout
+   can expand over the left thumb control when a road/water status grows. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> #play > #dashboard:not([hidden])) > .world #mapDrivingReadout{
+  display:none
+ }
+}
