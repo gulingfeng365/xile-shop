@@ -12,6 +12,10 @@ import {createOwnerScene} from '../owner-scene.mjs';
 import {liveActor} from './actor.mjs';
 import {database} from './isolated.mjs';
 import {retirementInventory} from './journey-inventory.mjs';
+import {streetRevision} from './journey-footing.mjs';
+import {streetGround} from '../../../../site/city2d-rebuild-ground.js';
+import {streetX,streetY,verge,contains} from '../../../../site/city2d-rebuild-block.js';
+import {bridgeRails} from '../../../../site/city2d-rebuild-links.js';
 
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const home=fileURLToPath(new URL('../candidate',import.meta.url));
@@ -35,41 +39,45 @@ const passage=area.passages[0];
 
 // Isolated child: drop one other line in the same district. Never write a
 // map, approval, deployment receipt, signature or identity to the checkout.
-async function replacement(){
+async function replacement(noPassage=false){
  const root=process.env.JOURNEY_PARENT??home,read=key=>readFileSync(join(root,key));
  const manifest=structuredClone(parent.manifest),row=manifest.districts.find(d=>d.id===ref.id);
  const path='districts/'+ref.id+'.json',district=JSON.parse(read(path));
- district.metro.lines=district.metro.lines.filter(l=>l.id!==removed.id);
- district.metro.regional=district.metro.regional.filter(r=>r.line!==removed.id);
- const stops=new Set(removed.stations.map(s=>s.id));
+ if(noPassage)district.passages=district.passages.filter(p=>p.id!==passage.id);
+ else {
+  district.metro.lines=district.metro.lines.filter(l=>l.id!==removed.id);
+  district.metro.regional=district.metro.regional.filter(r=>r.line!==removed.id);
+  row.lines=row.lines.filter(id=>id!==removed.id);
+ }
+ const stops=new Set((noPassage?passage.ends:removed.stations).map(s=>s.id));
  for(const place of district.places)for(const block of place.blocks)if(block[9]){
   const list=(Array.isArray(block[9][0])?block[9]:[block[9]]).filter(s=>!stops.has(s[1]));
   if(!list.length)block.length=9;
   else block[9]=list.length===1?list[0]:list;
  }
  const raw=Buffer.from(JSON.stringify(district));
- row.lines=row.lines.filter(id=>id!==removed.id);row.bytes=raw.length;row.digest=sha(raw);
- manifest.revision='isolated-retirement-test';
- manifest.stationReview={parent:parent.pin,retired:[removed.id]};
+ row.bytes=raw.length;row.digest=sha(raw);
+ manifest.revision=noPassage?'isolated-before-passage':'isolated-retirement-test';
+ if(!noPassage)manifest.stationReview={parent:parent.pin,retired:[removed.id]};
  const meta=Buffer.from(JSON.stringify(manifest));
  const pin={...parent.pin,revision:manifest.revision,manifestDigest:sha(meta)};
  return openMapSnapshot({pin,acceptCandidate:true,read:k=>k===path?raw:k==='manifest.json'?meta:read(k)});
 }
 const changed=await replacement();
 const actor='isolated-rider',releaseDigest=sha('test-local-release'),bundleDigest=sha('test-local-bundle');
-function setup(t,gate,view=changed){
+function setup(t,gate,view=changed,prior=parent){
  const {db,set,d1}=database(t);set(actor);
  const tick={motionMs:80000,worldMs:5000000,rate:50,paused:false,protocol:'world63-dual-phase-v1',revision:1};
  const advance=ms=>{assert(ms>=tick.motionMs);tick.worldMs+=50*(ms-tick.motionMs);tick.motionMs=ms};
  const notices=[],redirects=new Map();
  if(gate){
-  redirects.set(parent.districtAt(...gate.point),[null,null,null,gate.plotId]);
+  redirects.set(prior.districtAt(...gate.point),[null,null,null,gate.plotId]);
   db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(actor,'street',...gate.point,0,1);
  }
  const rows=()=>db.prepare('SELECT * FROM world63_map_journeys_v1 ORDER BY revision').all();
  const row=v=>rows().find(r=>r.revision===v.pin.revision);
  const inventory=async(lines=[removed])=>{
-  const {sql,params}=retirementInventory(parent.pin,lines);
+  const {sql,params}=retirementInventory(prior.pin,lines);
   const r=await d1.prepare(sql).bind(...params).first();
   return {...r,blockedLines:JSON.parse(r.blockedLines)};
  };
@@ -94,7 +102,7 @@ function setup(t,gate,view=changed){
   const context=binding(view,'pose',actor),a=await open(view)(env,context);
   return ()=>a.finish({scope:a.scope,context,version:a.version,record:null,arrival:null});
  }
- return {db,set,rows,row,inventory,tick,advance,notices,old:call(parent),next:call(view),pending};
+ return {db,set,rows,row,inventory,tick,advance,notices,old:call(prior),next:call(view),pending};
 }
 
 async function board(w,track){
@@ -432,3 +440,135 @@ test('a secondary entrance restores the same physical station, without a second 
  assert((await w.next('metro',{id:'ack',seq:leaving.seq})).settled);
  assert.deepEqual((await w.next('pose')).pose.point,gate.point);
 });
+
+test('only a newly occupied shoulder moves pedestrian feet onto the same walk and leaves the source unchanged',async t=>{
+ const prior=await replacement(true),review={parent:prior.pin,retired:[],addedPassages:[passage.id]};
+ const next={...parent,manifest:{...parent.manifest,stationReview:review}};
+ const complete=streetGround(area);
+ for(const gate of passage.ends){
+  const steps=[gate.point,gate.shaft];
+  for(const point of steps){
+   const w=setup(t,{...gate,point},next,prior);
+   const previous=await w.old('pose');
+   assert.deepEqual(previous.pose.point,point);
+   const original=w.row(prior);
+   const presence=()=>w.db.prepare('SELECT * FROM society_presence').all(),publicPosition=presence();
+   const state=await w.next('pose');
+   assert.equal(state.pose.seq,previous.pose.seq+1);
+   assert.equal(state.pose.district,gate.district);
+   const expected=point.map((v,k)=>v+Math.sign(gate.point[k]-v)*(point===gate.point?0:38));
+   assert.deepEqual(state.pose.point,expected);
+   assert(complete.clear(expected,gate.point,8));
+   assert(area.at(...expected).walks.some(r=>contains(r,...expected,8)));
+   assert.deepEqual((await w.next('pose')).pose,state.pose);
+   assert.deepEqual((await w.old('pose')).pose,previous.pose);
+   assert.deepEqual(w.row(prior),original);
+   assert.deepEqual(presence(),publicPosition);
+   assert.deepEqual(w.notices,[]);
+  }
+  const race=setup(t,{...gate,point:gate.shaft},next,prior);
+  await race.old('pose');
+  const commit=await race.pending(),before=race.rows();
+  race.db.exec('UPDATE society_presence SET vehicle=1');
+  assert.equal(await commit(),false);
+  assert.deepEqual(race.rows(),before);
+
+  const far=gate.shaft.map((v,k)=>v-Math.sign(gate.point[k]-v)*26);
+  for(const [point,vehicle,version] of [[far,0,next],[gate.shaft,1,next],
+   [gate.shaft,0,{...parent,manifest:{...parent.manifest,stationReview:{...review,addedPassages:[]}}}]]){
+   const w=setup(t,{...gate,point},version,prior);
+   assert.deepEqual((await w.old('pose')).pose.point,point);
+   w.db.prepare('UPDATE society_presence SET vehicle=?').run(vehicle);
+   const original=w.rows();
+   await w.next('pose',null,{status:503});
+   assert.deepEqual(w.rows(),original);
+   assert.deepEqual(w.notices,['unverified-street-clearance']);
+  }
+ }
+});
+
+test('both bridge axes preserve clear feet and reject wet ground, old walls, unknown tiles or crossing a rail',async()=>{
+ const district=ref.id,i=120,j=137;
+ for(const axis of [0,1]){
+  const edge=[i,j,axis],n=1-axis;
+  const added=[[district,...edge]],review={addedRoads:added,addedBridges:added};
+  const origin=[streetX(i),streetY(j)];
+  const channel=offset=>[-500,500].map(delta=>origin.map((v,k)=>v+(k===axis?offset:delta)));
+  const pose=point=>({district,point});
+  const fixture=({wet=400,known=true,wall=[],districtAt=()=>district}={})=>{
+   const area={passages:[],at:()=>null,around:()=>known?[{lots:wall}]:[],
+    footways:{roads:[edge],bridges:[{edge,water:'isolated',channel:channel(wet)}]}};
+   return {districtAt,district:()=>area};
+  };
+  for(const rail of bridgeRails(edge)){
+   const sign=Math.sign(rail[n]-origin[n]);
+   const p=origin.map((v,k)=>k===axis?v+220:v+sign*(verge-3));
+   const q=origin.map((v,k)=>k===axis?v+220:v+sign*(verge-14-1/1024));
+   const project=streetRevision(fixture(),review);
+   assert.deepEqual(await project(pose(p)),q);
+   assert.deepEqual(await project(pose(q)),q);
+   const beyond=p.map((v,k)=>v+(k===n?5*sign:0));
+   await assert.rejects(project(pose(beyond)));
+   for(const options of [{known:false},{wet:220},{wall:[{rect:[...q,1,1]}]},
+    {districtAt:(x,y)=>[x,y][n]===q[n]?null:district}]){
+    await assert.rejects(streetRevision(fixture(options),review)(pose(p)));
+   }
+   await assert.rejects(streetRevision(fixture(),{addedRoads:added})(pose(p)));
+  }
+  assert.throws(()=>streetRevision(fixture(),{addedBridges:added}));
+  assert.throws(()=>streetRevision(fixture(),{addedRoads:[...added,...added]}));
+ }
+});
+
+if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
+ test('each new shoulder and bridge can only project from real, independently measured prior ground',async t=>{
+  const child=await snapshot(process.env.JOURNEY_CHILD,process.env.JOURNEY_CHILD_PIN);
+  const review=child.manifest.stationReview;
+  assert.deepEqual(review.parent,pinned.pin);
+  const {nativeProjection}=await import('../../../../site/city2d-rebuild-native.js');
+  const {expand}=await import('../../../../site/city2d-roam.js');
+  const {region,simulate}=await import('../../../../site/city2d-region.js');
+  const original=nativeProjection(pinned).streets(expand(region(simulate(0)),0,()=>{}));
+  const project=streetRevision(child,review,original);
+  const ids=new Set(review.addedPassages),bridges=new Set(review.addedBridges.map(row=>row.join('/')));
+  const summary={gates:0,recovered:0,occupiedBefore:0,held:0,rails:0,railRecovered:0,railHeld:0};
+  for(const row of child.manifest.districts){
+   const district=row.id;
+   if(row.digest===pinned.ref(district).digest)continue;
+   const area=await child.district(district),previous=await pinned.district(district);
+   const before=streetGround(previous,original),now=streetGround(area,original);
+   for(const p of area.passages)if(ids.delete(p.id)){
+    assert(!previous.passages.some(old=>old.id===p.id));
+    for(const gate of p.ends){
+     summary.gates++;
+     assert.deepEqual(await project({district,point:gate.point}),gate.point);
+     assert(!now.clear(gate.shaft,gate.shaft,8));
+     if(!before.clear(gate.shaft,gate.shaft,8)){summary.occupiedBefore++;continue}
+     let next;
+     try{next=await project({district,point:gate.shaft})}catch{summary.held++;continue}
+     assert(before.clear(gate.shaft,next,8));
+     assert(now.clear(next,gate.point,8));
+     assert(area.at(...next).walks.some(r=>contains(r,...next,8)));
+     assert.equal(Math.hypot(next[0]-gate.shaft[0],next[1]-gate.shaft[1]),38);
+     summary.recovered++;
+    }
+   }
+   for(const {edge} of area.footways?.bridges??[])if(bridges.delete([district,...edge].join('/'))){
+    assert(!previous.footways?.bridges?.some(b=>b.edge.join('/')===edge.join('/')));
+    for(const [x,y,w,h] of bridgeRails(edge))for(const part of [.2,.5,.8]){
+     summary.rails++;
+     const point=[x+w*(edge[2] ? .5 : part),y+h*(edge[2]?part:.5)];
+     let next;
+     try{next=await project({district,point})}catch{summary.railHeld++;continue}
+     assert(!now.clear(point,point,8));
+     assert(before.clear(point,next,8));
+     assert(now.clear(next,next,8));
+     assert.equal(point[edge[2]],next[edge[2]]);
+     summary.railRecovered++;
+    }
+   }
+  }
+  assert.equal(ids.size,0);
+  assert.equal(bridges.size,0);
+  t.diagnostic(JSON.stringify(summary));
+ });
