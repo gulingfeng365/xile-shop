@@ -7,9 +7,11 @@ import {terrainClear} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
   boulevardSideZebraY,boulevardZebraOffset} from './city2d-streets.js';
+import {settlementStreets} from './city2d-rebuild-links.js';
 import {section} from './city2d-corridors.js';
 
 export function streetGround(view,original=null) {
+  const local=settlementStreets(view.footways);
   const shared=new Set(view.metro?.links?.map(e=>streetId(...e))??[]);
   const ties=new Set();
   for(const [i,j,axis] of view.metro?.links??[]){
@@ -21,7 +23,7 @@ export function streetGround(view,original=null) {
     if(cache.has(key))return cache.get(key);
     const x=i*840,y=streetTop(j),h=560+streetInset(j),bounds=[x,y,840,h];
     const blocks=view.around(bounds);
-    const changed=blocks.length>0||ties.has(key);
+    const changed=blocks.length>0||ties.has(key)||local.junctions.has(key);
     const tile=!changed&&original?original.at(x+420,streetY(j)):null;
     let terrain;
     if(tile){
@@ -36,7 +38,9 @@ export function streetGround(view,original=null) {
       const water=tile.water?[{ellipse:[x+cx,y+cy,rx,ry]}]:[];
       terrain={solids,water};
     }
-    const info={bounds,blocks,changed,tile,terrain};
+    const surface=local.surface(i,j);
+    if(surface)terrain={solids:surface.solids.map(rect=>({rect}))};
+    const info={bounds,blocks,changed,tile,terrain,...(surface?{bridgeSolids:surface.solids}:{})};
     if(cache.size>=512)cache.delete(cache.keys().next().value);
     cache.set(key,info);
     return info;
@@ -59,7 +63,12 @@ export function streetGround(view,original=null) {
     return true;
   }
   function external(i,j,axis) {
-    if(shared.has(streetId(i,j,axis)))return true;
+    const id=streetId(i,j,axis);
+    if(shared.has(id)||local.roads.has(id))return true;
+    const first=blockKey(i,j),last=blockKey(i+1-axis,j+axis);
+    // New junctions do not authorize new shortcuts between adjacent wet
+    // tiles. Only certified spans may penetrate the river reservation.
+    if(local.water.has(first)||local.water.has(last))return false;
     return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
   }
   function groundClear(a,b,r) {
@@ -67,10 +76,14 @@ export function streetGround(view,original=null) {
     const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
     // Only existing junctions need the extra test. Generated slabs, their
     // station cages and prescribed crossing locations are tested by the graph.
-    if(!original)return true;
+    if(!original&&!local.water.size)return true;
     for(let j=fromJ;j<=toJ;j++)for(let i=fromI;i<=toI;i++){
       const {changed,tile,terrain,bounds}=lookup(i,j);
-      if(changed)continue;
+      if(changed){
+        if(terrain&&!terrainClear(terrain,a,b,{radius:r}))return false;
+        continue;
+      }
+      if(!original)continue;
       if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;
       if(r>8)continue;
       const [x,y,w,h]=bounds;
@@ -141,7 +154,12 @@ export function streetGround(view,original=null) {
   }
   const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,
     footways:entries.size?footways:null});
-  return Object.freeze({...network,lookup,external,
+  function segment(i,j,axis){
+    const road=network.segment(i,j,axis);
+    const extra=road&&local.roads.get(road.id);
+    return extra?{...road,...extra}:road;
+  }
+  return Object.freeze({...network,lookup,external,segment,bridgeDeck:local.over,
     invalidate(){cache.clear();network.invalidate()}
   });
 }
