@@ -55,7 +55,7 @@ export function createGeneratedFamilyOverlay({readOriginalContext,verifyOriginal
     if(await verifyOriginalBody(ctx,{row:r,car,detail:d})!==true)continue;
     positives.push({cid:r.cid,generation:r.generation,receiptId:r.receiptId,seq:r.seq,state:'carrier-owned',until:m.seen+2000,sourceReceipt:await hash(['original-generated-road-overlay-v1',scope,r.route,r.departRequest,r.departVersion,r.departWorld,r.liveSeq,m.seen,r.detail])});
    }
-   const final=await query(),now=wall();if(!eq(raw,final)||now-start>=2000||positives.some(p=>p.until<=now)||await verifyOriginalInstallation(db,ctx)!==true)return empty('changed-or-expired');
+   const installed=await verifyOriginalInstallation(db,ctx),final=await query(),now=wall();if(!installed||!eq(raw,final)||now-start>=2000||positives.some(p=>p.until<=now))return empty('changed-or-expired');
    return {category:'registered-vehicle-overlay',verified:true,complete:false,displayAuthority:false,authorizesMovement:false,rows:positives,unknownCount:s.length-positives.length,at:now,writes:0};
   }catch{return empty('source-unavailable')}
  };
