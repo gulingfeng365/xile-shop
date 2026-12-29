@@ -1,15 +1,23 @@
 // Public static source verification for protected original transit cells.
 // Dynamic traffic and passenger admission are checked by the original owner.
-import {region,simulate} from '../../../site/city2d-region.js';
+import {width,originY,region,simulate} from '../../../site/city2d-region.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {metro2Stops,installSilverMetro2Entrance} from '../../../site/city2d-corridors.js';
 import {apricotBus,silverRightBus,compilePhysicalBus} from '../../../site/city2d-physical-bus.js';
 import {blocker} from '../../../site/city2d-geometry.js';
-import {stops} from '../../../site/city2d-transit.js';
+import {lines,stops} from '../../../site/city2d-transit.js';
 import {findFootPath} from '../../../site/city2d-journey-guide.js';
 import {pedestrianRoadPlace} from '../../../site/city2d-streets.js';
 import {expectRevision,routeMetres} from '../../../site/city2d-map-contract.js';
 import {bindRebuildBus,originalTransitPlatform} from '../../../site/city2d-rebuild-transit.js';
+import {federalAvenueBus} from '../../../site/city2d-federal-bus.js';
+import {northeastCivicBusSpecs} from '../../../site/city2d-northeast-civic-bus-specs.js';
+import {southwestCityBusSpecs} from '../../../site/city2d-city-bus-southwest.js';
+import {southCityBusSpecs} from '../../../site/city2d-city-bus-south.js';
+import {westCityBusSpecs} from '../../../site/city2d-city-bus-west.js';
+import {districtBusNetwork,districtSpokes,regionalGapCityBusSpecs} from '../../../site/city2d-city-bus-regional-gap.js';
+import {linkDistrict} from '../../../site/city2d-interlined-bus.js';
+import {regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from '../../../site/city2d-regional-bus.js';
 
 function clear(a,b,open) {
   const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])));
@@ -50,4 +58,18 @@ export function protectedTransitSources(pin) {
     return {points,distanceM:routeMetres(points),streets:[]};
   }
   return {world,platform,walk,buses};
+}
+
+// Reuse the original regional opening, including its coupled circuits.
+// Registry lookups are made against a private copy of the public directory.
+export function originalRegionalOpening() {
+  const local=new Map(stops);
+  const fixed=regionalFirstRelease([federalAvenueBus,...northeastCivicBusSpecs,...southwestCityBusSpecs,
+    ...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],local);
+  const existing=regionalSeparatedRelease(fixed,local);
+  const pending=districtBusNetwork(lines,local,width,originY);
+  const opened=regionalSeparatedRelease({primary:existing.primary,pending},local);
+  const spaced=interlineDistricts(opened,districtSpokes(lines,local,width,originY));
+  const parallel=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
+  return interlineDistricts(parallel,districtSpokes(lines,local,width,originY,true),true).primary.map(linkDistrict);
 }
