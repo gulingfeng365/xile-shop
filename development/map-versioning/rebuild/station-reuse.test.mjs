@@ -113,3 +113,9 @@ test('cached and ordinary crossing searches agree and invalidation drops the off
   memo.invalidate();
   assert.equal([...memo.neighbours(node)].length,0);
 });
+
+test('an incomplete local directory cannot shrink the original service demand',()=>{
+  const {shard,run}=fixture();
+  shard.shopping.doors.splice(1,1);
+  assert.throws(()=>run(),/omitted dwelling/);
+});
