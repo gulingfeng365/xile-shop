@@ -241,7 +241,9 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     // Protected old doors may be on a narrower, offset pavement. Its
     // surveyed connection ends at an actual graph corner, and remains
     // subject to the currently loaded surface, walls and crossing rules.
-    const paths=footways?.(p);
+    // A raw district also exposes a static road inventory as footways.
+    // Only streetGround supplies the callback for legacy terminal aprons.
+    const paths=typeof footways==='function'?footways(p):null;
     if(paths)return paths.flatMap(({corner,path})=>{
       const n=node(...corner);
       if(!hit(path[0],p)||!hit(path.at(-1),n.p)||!path.every((q,k)=>!k||clear(path[k-1],q)))return [];
