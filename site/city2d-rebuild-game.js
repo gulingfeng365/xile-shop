@@ -31,7 +31,7 @@ export async function prepareRebuildGame(binding) {
   let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
-  let guide,choices,connection,shop,stopGuide,suggestion,stationKey='';
+  let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
   let lines,selectedGate=null,away=false;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
@@ -126,7 +126,7 @@ export async function prepareRebuildGame(binding) {
     const {viewport,canvas}=context;
     const next=session.scene();
     if(next===mode)return;
-    mode=next;menu='';gateKey='';nearestGate=null;
+    mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=mode==='street';
     bar.replaceChildren();
@@ -135,7 +135,6 @@ export async function prepareRebuildGame(binding) {
     $('action').disabled=mode!=='street';
     if(mode==='floor')context.tell('点击可用空间行走，靠近楼梯换层，从门口离开。');
     const tube=mode==='metro'&&session.metro().pose()?.stage==='passage';
-    if(mode==='metro')context.tell(tube?'沿人行地道步行，电梯会在对侧出口停靠。':'到站台后选择候车。车门开启时可以上下车。');
     if(mode==='street')context.restoreUI();
     if(mode==='metro')set($('action'),tube?'人行地道':'地铁行程');
     if(mode==='floor')set($('action'),'室内行走');
@@ -343,6 +342,16 @@ export async function prepareRebuildGame(binding) {
     canvas.dataset.mapRemaining=Math.ceil((p.remainingMs??0)/1000);
     canvas.dataset.x=Math.round(p.point[0]);canvas.dataset.y=Math.round(p.point[1]);
     const actions=metro.actions();
+    // Announce only changes of state, including a restored journey. The
+    // status region is read aloud, so never tick there once per frame.
+    const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
+      p.stage==='passage'?'沿人行地道步行，电梯会在对侧出口停靠。':
+      p.stage==='enter'?'正在下行，到站台后选择候车。':
+      p.stage==='exit'?'正在出站，抵达地面后可继续步行。':
+      p.stage==='ride'?(p.status==='ready-to-alight'?'已到目的站，车门已开，请下车。':'已上车，到达目的站后再下车。'):
+      p.status==='ready-to-board'?'列车已到站，车门已开，请上车。':
+      p.status==='waiting'?'请在站台候车，车门开启后可以上车。':'选好下车站后候车，或从本站出站。';
+    if(travelNotice!==message){travelNotice=message;context.tell(message)}
     const here=p.stage+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
     if(stationKey!==here){stationKey=here;suggestion=guide.exitSuggestion(p)}
     if(suggestion)for(const action of actions)if(action.id===suggestion)action.label+=' · 推荐';

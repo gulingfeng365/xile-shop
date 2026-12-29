@@ -11064,7 +11064,9 @@ if(rebuilt)rebuilt.bind({
  },
  restoreUI:()=>{destinations();refresh();pad()}
 });
-destinations();resize();refresh();tell('点地点步行，走近门口互动。');queueMainFrame();
+destinations();resize();refresh();
+if(!rebuilt?.inside())tell('点地点步行，走近门口互动。');
+queueMainFrame();
 
 
 // Map movements never write to an account. Only this

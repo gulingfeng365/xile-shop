@@ -27,6 +27,7 @@
 #xlFloorEye{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none}
 .world:is([data-map-scene=floor],[data-map-scene=metro]) :is(#tools,#pin,#orbit,#wallet,#world63Condition,#viewToolsToggle,#zoom,#thumb,#formalSceneStatus,#meet,#walkingWith,#streetActions,#breath,#useItem,#combatFire),
 .world[data-map-scene=metro] #stick,
+main:has(.world[data-map-scene=metro]) #play .act > #action,
 main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directions,#routeCard){display:none!important}
 .world[data-map-scene=floor] #stick{z-index:11}
 @media (max-width:760px),(max-height:500px){

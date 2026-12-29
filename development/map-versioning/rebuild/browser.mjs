@@ -309,6 +309,8 @@ try{
           return d.metroStage==='ride'&&d.metroStatus==='riding'&&
             Math.hypot(Number(d.x)-x,Number(d.y)-y)>threshold;
         },{x:resumed.x,y:resumed.y,threshold:12*metre},{timeout:Number(resumed.remaining)*1000});
+        assert.match(await page.locator('#status').innerText(),/目的站/);
+        assert.equal(await page.locator('#action').isVisible(),false);
         await shot('motion');
         status('observed train motion after reconnect');
       }
