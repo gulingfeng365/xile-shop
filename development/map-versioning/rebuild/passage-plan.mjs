@@ -14,7 +14,7 @@ import {touches} from './land.mjs';
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
 const needs=shard=>shard.footways?.transfers.filter(q=>q.reason==='no-safe-street')??[];
 const slot=e=>e.shaft.join(',');
-function approach(shard,input){
+export function passageSites(shard,input){
   const view=openDistrict(shard),ground=streetGround(view),lines=shard.metro?.lines??[];
   const protection=clearance(input.boundary,lines),names=new Map(shard.places.map(p=>[p.id,p.name]));
   const used=new Set(lines.flatMap(l=>l.stations.flatMap(s=>[s,...s.exits??[]].map(slot))));
@@ -47,7 +47,7 @@ export function planPassages({shard,summary},input){
   const links=needs(shard);
   if(!links.length)return;
   check(!shard.passages,'passages already assigned');
-  const {view,ground,used,title,available,reserve}=approach(shard,input);
+  const {view,ground,used,title,available,reserve}=passageSites(shard,input);
   const index=recordIndex(shard);
   shard.passages=[];
   for(const q of links){
@@ -88,7 +88,7 @@ export function auditPassages(shard,input,fixtures){
     check(!shard.passages,'unreported passage');return {};
   }
   check(shard.passages?.length===links.length,'missing pedestrian passage');
-  const {view,ground,title,available,reserve}=approach(shard,input);
+  const {view,ground,title,available,reserve}=passageSites(shard,input);
   let passageM=0;
   for(const [k,q] of links.entries()){
     const p=shard.passages[k],names=title(q);

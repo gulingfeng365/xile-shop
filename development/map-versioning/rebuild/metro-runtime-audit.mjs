@@ -8,6 +8,7 @@ import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import {readArtifact} from './artifact.mjs';
 import {siteConstraints} from './land.mjs';
 import {auditMetro} from './metro-plan.mjs';
+import {originalStations} from './station-baseline.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {createMetroSession} from '../../../site/city2d-rebuild-metro-session.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
@@ -204,6 +205,7 @@ function intermediateStops(line,from,to,d){
 
 async function auditRows(root,pin,districts) {
   const artifact=readArtifact(root,pin);
+  const review=originalStations(artifact);
   const totals=artifact.manifest.summary.streets;
   const world=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
   const places=Object.groupBy(world('settlements.json'),s=>s.districtId);
@@ -226,7 +228,9 @@ async function auditRows(root,pin,districts) {
       if(totals.cityMetroPlanned)assert.ok(!input.settlements.some(s=>s.facilities.metro>0));
       continue;
     }
-    const audit=auditMetro(shard,input,constraints);
+    // The original ordered clearance survey validates the unchanged
+    // retained tracks. Run every visit below on the child services only.
+    const audit=auditMetro(review?.before(shard)??shard,input,constraints);
     stats.metroDoors+=audit.metroDoors;
     stats.walkDoors+=audit.walkDoors;
     stats.maxAccessM=Math.max(stats.maxAccessM,audit.maxWalkM);

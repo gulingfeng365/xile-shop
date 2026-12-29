@@ -344,17 +344,23 @@ export async function prepareRebuildGame(binding) {
     const actions=metro.actions();
     // Announce only changes of state, including a restored journey. The
     // status region is read aloud, so never tick there once per frame.
+    const here=p.stage+'/'+p.lineId+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
+    if(stationKey!==here){stationKey=here;suggestion=guide.exitOptions(p)}
+    const best=suggestion?.best;
     const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
       p.stage==='passage'?'沿人行地道步行，电梯会在对侧出口停靠。':
       p.stage==='enter'?'正在下行，到站台后选择候车。':
       p.stage==='exit'?'正在出站，抵达地面后可继续步行。':
       p.stage==='ride'?(p.status==='ready-to-alight'?'已到目的站，车门已开，请下车。':'已上车，到达目的站后再下车。'):
       p.status==='ready-to-board'?'列车已到站，车门已开，请上车。':
-      p.status==='waiting'?'请在站台候车，车门开启后可以上车。':'选好下车站后候车，或从本站出站。';
+      p.status==='waiting'?'请在站台候车，车门开启后可以上车。':
+      best?'推荐从'+best.dir+'侧 '+best.number+' 号口出站，出站后还需步行 '+walkLabel(best.surfaceM)+'。':
+      '选好下车站后候车，或从本站出站。';
     if(travelNotice!==message){travelNotice=message;context.tell(message)}
-    const here=p.stage+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
-    if(stationKey!==here){stationKey=here;suggestion=guide.exitSuggestion(p)}
-    if(suggestion)for(const action of actions)if(action.id===suggestion)action.label+=' · 推荐';
+    if(suggestion)for(const action of actions){
+      const dir=suggestion.directions.get(action.id);
+      if(dir)action.label+=' · '+dir+(action.id===best?.id?' · 推荐':'');
+    }
     offer(actions,p);
     readout.hidden=!p.blocked;
     if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');

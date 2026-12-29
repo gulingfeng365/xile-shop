@@ -58,6 +58,8 @@ export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyEx
   const gates=new Map(platforms(m.lines,lots,{both:true}).map(g=>[g.id,g]));
   const {routes,doors}=shard.shopping,assigned=new Map(doors),used=new Set();
   assert.equal(assigned.size,doors.length);
+  const walks=new Map(shard.shopping.walks);
+  assert.equal(walks.size,shard.shopping.walks?.length??0);
   const exits=new Map(),result=[];
   function approach(homes,goals){
     let pending=homes;
@@ -129,6 +131,11 @@ export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyEx
     const bySlot=Map.groupBy(homes,h=>{
       s.homes++;s.units+=h.units;
       const slot=assigned.get(h.id);
+      if(walks.has(h.id)){
+        const goal=walks.get(h.id);
+        assert.ok(slot==null&&!rural&&lots.get(goal)?.retail,'invalid replacement walk '+h.id);
+        walks.delete(h.id);return goal;
+      }
       if(slot!=null){
         assert.ok(!rural&&routes[slot],'unexpected rural override or missing route '+h.id);
         assigned.delete(h.id);used.add(slot);return slot;
@@ -137,8 +144,10 @@ export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyEx
       return -1;
     });
     for(const [slot,doors] of bySlot){
-      const service=slot>=0?routes[slot]:rural?.line?
-        [rural.line,...lines.get(rural.line).stations.map(g=>g.id),rural.targetDoor]:null;
+      const onFoot=typeof slot==='string';
+      const service=onFoot?null:slot>=0?routes[slot]:rural?.line?
+        [rural.line,rural.entryId??lines.get(rural.line).stations[0].id,
+          rural.exitId??lines.get(rural.line).stations[1].id,rural.targetDoor]:null;
       let gate,shop,exitM;
       if(service){
         const [id,entry,exit,goal]=service;
@@ -152,7 +161,7 @@ export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyEx
         assert.ok(Number.isFinite(exitM)&&exitM<=cap,'no shopping exit '+key);
         s.maxExitM=Math.max(s.maxExitM,round(exitM));
       }
-      const options=service?[gate]:rural?[lots.get(rural.targetDoor)]:shops;
+      const options=service?[gate]:onFoot?[lots.get(slot)]:rural?[lots.get(rural.targetDoor)]:shops;
       const matches=approach(doors,options);
       const detached=doors.filter(h=>h.extension&&!matches.has(h.id));
       const changes=rural&&detached.length?extensionTransfers({pin,shard,ground:native(),place,homes:detached,lots}):new Map();
@@ -185,6 +194,7 @@ export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyEx
     result.push(row);
   }
   assert.equal(assigned.size,0,'unmatched shopping doors '+shard.district);
+  assert.equal(walks.size,0,'unmatched pedestrian shop hints '+shard.district);
   assert.equal(regions.size,0,'unmatched rural branch '+shard.district);
   assert.equal(used.size,routes.length,'unused shopping service '+shard.district);
   return result;

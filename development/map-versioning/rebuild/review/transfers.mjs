@@ -14,9 +14,9 @@ import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {planItinerary} from '../../../../site/city2d-rebuild-itinerary.js';
 
 const round=m=>Math.round(m*1000)/1000;
-export function verifyInterchanges(root,pin,proofDir){
+export function verifyInterchanges(root,pin,proofDir,receipt=new URL('evidence/services-national.json',import.meta.url)){
   const artifact=readArtifact(root,pin),retained=retainedWorld(artifact),water=hydrography();
-  const survey=JSON.parse(readFileSync(new URL('evidence/services-national.json',import.meta.url)));
+  const survey=JSON.parse(readFileSync(receipt));
   assert.deepEqual(survey.pin,pin);
   assert.ok(survey.ok&&national);
   const start=17982110634,clock=()=>({protocol:railMotionProtocol,motionMs:start,paused:false});
@@ -75,7 +75,7 @@ export function verifyInterchanges(root,pin,proofDir){
     secondary,alternatePlots,plots:plots.size,maxChangeM,journeys:sorted,writes:0};
 }
 if(import.meta.main){
-  const [root,pinFile,proofDir]=process.argv.slice(2);
+  const [root,pinFile,proofDir,receipt]=process.argv.slice(2);
   assert.ok(root&&pinFile&&proofDir,'CITY_NATIONAL=1 node review/transfers.mjs MAP PIN PROOF_DIR');
-  console.log(JSON.stringify(verifyInterchanges(root,JSON.parse(readFileSync(pinFile)),proofDir),null,2));
+  console.log(JSON.stringify(verifyInterchanges(root,JSON.parse(readFileSync(pinFile)),proofDir,receipt),null,2));
 }

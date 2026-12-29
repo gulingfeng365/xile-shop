@@ -170,8 +170,9 @@ export function auditItineraries(root,output,policy='automatic') {
           if(policy==='directory'&&row.kind!=='gap'){
             args.lines=reserved?[reserved]:[];
             if(reserved){
-              const [entry,exit]=a===from?reserved.stations:reserved.stations.toReversed();
-              Object.assign(args,{lineId:reserved.id,entryId:entry.id,exitId:exit.id,requireMetro:true});
+              const pair=[row.entryId??reserved.stations[0].id,row.exitId??reserved.stations[1].id];
+              const [entryId,exitId]=a===from?pair:pair.toReversed();
+              Object.assign(args,{lineId:reserved.id,entryId,exitId,requireMetro:true});
             }
           }
           const selected=planItinerary(args);
@@ -242,7 +243,7 @@ export function auditItineraries(root,output,policy='automatic') {
     assert.ok(summary.maxAccessM<=800);
     assert.equal(regional.directions,2*regional.pairs);assert.ok(regional.maxAccessM<=800);
     for(const k of ['rural','local','gap'])assert.equal(regional[k],totals[k+'Routes']??0);
-    assert.equal(regional.train,2*(totals.regionalLines??0));
+    assert.equal(regional.train,2*((totals.regionalLines??0)+(totals.ruralReuses??0)));
     assert.equal(regional.walk,2*(totals.ruralWalks??0));
     readArtifact(root,pin);
     if(file!=null)writeFileSync(file,'],"summary":'+JSON.stringify(summary)+'}\n');

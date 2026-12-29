@@ -7,13 +7,15 @@ import {join,resolve,relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {readArtifact,sha} from '../artifact.mjs';
 
-const [survey,bundle]=process.argv.slice(2);
+const [survey,bundle,workerReceipt]=process.argv.slice(2);
 assert.ok(survey&&bundle,'node review/run-tests.mjs SURVEY WORKER_BUNDLE');
 const root=resolve(import.meta.dirname,'..'),repo=resolve(root,'../../..');
 const evidence=name=>join(import.meta.dirname,'evidence',name+'.json');
 const get=name=>JSON.parse(readFileSync(evidence(name)));
 const source=join(root,'candidate'),pin=get('pin'),expected=evidence('pin');
-const {bundleDigest}=get('worker');
+const receipt=workerReceipt?JSON.parse(readFileSync(workerReceipt)):get('worker');
+assert.deepEqual(receipt.pin,pin,'worker does not carry the baseline map');
+const {bundleDigest}=receipt;
 readArtifact(source,pin);
 readArtifact(resolve(survey),get('survey-pin'));
 assert.equal(sha(readFileSync(join(bundle,'handoff.json'))),bundleDigest);

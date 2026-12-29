@@ -130,14 +130,18 @@ export async function openRebuildSession(binding) {
     // the resident terrain or authorize a move at the far end of the trip.
     if(world.districtIds().includes(to.district)){
       const ground=world.ground(),from={id:'pedestrian',name:'当前位置',point:start};
-      if(transit){
+      const hint=shoppingFrom(world.area(),start);
+      // A retired service may have left a new bridge or an accessible
+      // pedestrian underpass. Honour that walk even if trains run nearby.
+      if(hint?.destination===to.id&&hint.lineId===null)
+        route=planFootway({pin,from,to,ground});
+      if(transit&&!route){
         if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));
         else if(!await metro.sync())return null;
         const pair=world.area().metro.terminals.find(q=>
           (to.station===q.id&&same(world.door('hall/'+q.id)?.point,start))||
           (to.id===q.id&&same(q.point,start)));
         const leg={from,to,ground,walkLimitM:800-(pair?.indoorM??0)};
-        const hint=shoppingFrom(world.area(),start);
         if(hint?.lineId&&hint.destination===to.id){
           const {lineId,entryId,exitId}=hint;
           route=metro.plan({...leg,lineId,entryId,exitId,requireMetro:true});

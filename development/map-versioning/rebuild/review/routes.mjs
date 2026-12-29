@@ -93,7 +93,7 @@ export function routeIndex(shard,bytes,receipt,connections){
         assert.ok(rural?.line&&slot===-1);
         const {stations}=lines.get(rural.line);
         assert.equal(stations.length,2);
-        service=[rural.line,stations[0].id,stations[1].id,rural.targetDoor];
+        service=[rural.line,rural.entryId??stations[0].id,rural.exitId??stations[1].id,rural.targetDoor];
       }else{
         assert.equal(assignments.get(id),slot);
         assignments.delete(id);

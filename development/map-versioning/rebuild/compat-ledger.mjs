@@ -7,6 +7,7 @@ import {bayId,requirePin,sameRevision} from '../../../site/city2d-map-contract.j
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {hash,readArtifact} from './artifact.mjs';
 import {branchId,stationName} from './regional.mjs';
+import {originalStations} from './station-baseline.mjs';
 
 const check=(condition,message)=>{if(!condition)throw Error(message)};
 const loadBook=()=>JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
@@ -82,6 +83,9 @@ function reviewRoutes(shard,ledger,anchors) {
 // clearance verifier. It is safe on a structured clone during compilation,
 // but handoff must load the independent sealed baseline by its original pin.
 export function reviewRegionalDistrict(previous,current,ledger) {
+  return compareDistrict(previous,current,ledger,current);
+}
+function compareDistrict(previous,current,ledger,routeOrigin) {
   const district=previous?.district;
   check(district&&current?.district===district&&Array.isArray(ledger),'regional district mismatch');
   for(const key of ['format','city','state','specs','legacy'])
@@ -110,8 +114,8 @@ export function reviewRegionalDistrict(previous,current,ledger) {
     for(const id of entry.slice(1,5))if(id!=null&&!anchors.has(id))anchors.set(id,view.locate(id));
   }
   for(const lot of anchors.values())check(lot?.district===district,'missing permanent regional anchor');
-  if(current.metro?.regional||current.metro?.lines?.some(l=>l.id.startsWith('xlr-')))
-    reviewRoutes(current,ledger,anchors);
+  if(routeOrigin.metro?.regional||routeOrigin.metro?.lines?.some(l=>l.id.startsWith('xlr-')))
+    reviewRoutes(routeOrigin,ledger,anchors);
   const oldDoors=previous.legacy.length;
   return {district,doors:newDoors+oldDoors,oldDoors,newDoors,blocks,anchors:anchors.size,retiredParking};
 }
@@ -122,6 +126,7 @@ export function reviewRegionalIdentity({baseRoot,root,expected,book=loadBook(),o
   const original=regionalBaseline(baseRoot,book);
   const current=readArtifact(root,requirePin(expected)),base=readArtifact(baseRoot,book.basePin);
   const prior=base.manifest,manifest=current.manifest;
+  const review=originalStations(current);
   check(!sameRevision(base.pin,current.pin)&&same(prior.directory,manifest.directory)&&
     same(prior.sourceSurvey,manifest.sourceSurvey)&&prior.sourceManifestDigest===manifest.sourceManifestDigest&&
     prior.sourceRevision===manifest.sourceRevision,'unrelated regional survey');
@@ -130,7 +135,7 @@ export function reviewRegionalIdentity({baseRoot,root,expected,book=loadBook(),o
   for(const {id,summary} of manifest.districts){
     const shard=current.district(id);
     check(Array.isArray(shard.metro?.regional),'missing sealed regional routes '+id);
-    const result=reviewRegionalDistrict(original(id),shard,book.districts[id]);
+    const result=compareDistrict(original(id),shard,book.districts[id],review?.before(shard)??shard);
     check(result.doors===summary.streets.buildings&&result.blocks===summary.streets.blocks&&
       result.retiredParking.length===prior.districts.find(d=>d.id===id).summary.streets.parking-summary.streets.parking,
       'unreconciled district allocation');

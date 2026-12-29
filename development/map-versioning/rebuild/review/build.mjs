@@ -30,19 +30,20 @@ function portable(code) {
   });
 }
 
-const [root,pinFile,output,proofDir]=process.argv.slice(2);
+const [root,pinFile,output,proofDir,proofEvidence]=process.argv.slice(2);
 requireOK(national&&root&&pinFile&&output,'CITY_NATIONAL=1 node review/build.mjs MAP INDEPENDENT_PIN NEW_HTML [PROOF_DIR]');
 const {pin,manifest,district}=readArtifact(root,JSON.parse(readFileSync(pinFile)));
 requireOK(manifest.districts.length===296,'incomplete country');
 const files={},examples={},schedule={};
 const receipts=new Map(),accessDigests={},routes={},connections=new Map();
 if(proofDir){
-  const survey=JSON.parse(read('evidence/services-national.json'));
+  const receipt=file=>JSON.parse(proofEvidence?readFileSync(join(proofEvidence,file)):read('evidence/'+file));
+  const survey=receipt('services-national.json');
   assert.deepEqual(survey.pin,pin);
   assert.ok(survey.ok&&!survey.stats.pending);
   for(const r of survey.districts)receipts.set(r.id,r);
   assert.equal(receipts.size,manifest.districts.length);
-  const audit=JSON.parse(read('evidence/interchanges.json'));
+  const audit=receipt('interchanges.json');
   assert.deepEqual(audit.pin,pin);
   for(const trip of audit.journeys)connections.set(trip.id,trip);
   assert.equal(connections.size,survey.stats.transfer);

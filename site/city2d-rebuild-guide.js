@@ -2,6 +2,8 @@
 // references only. Re-read geometry under the active pin before each leg.
 import {metre} from './city2d-grid.js';
 import {hallId,hallName,stationId} from './city2d-rebuild-native.js';
+import {planFootway} from './city2d-rebuild-itinerary.js';
+import {createRebuildMetro} from './city2d-rebuild-metro.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -66,10 +68,11 @@ export function shoppingFrom(area,point){
   const b=area.at(...point)?.lots.find(l=>l.spec.kind==='housing'&&length(l.point,point)<=29);
   if(!b)return null;
   const assigned=area.shops?.get(b.id);
-  if(assigned)return {...assigned,label:'乘地铁去商店',from:b.id};
+  if(assigned)return {...assigned,label:assigned.lineId?'乘地铁去商店':'步行去商店',from:b.id};
   const r=area.metro.regional?.find(q=>q.kind==='rural'&&q.settlement===b.settlementId);
   if(!r)return null;
-  return {destination:r.targetDoor,lineId:r.line,from:b.id,label:r.line?'乘地铁去商店':'步行去商店'};
+  const pair=r.entryId&&r.exitId?{entryId:r.entryId,exitId:r.exitId}:{};
+  return {destination:r.targetDoor,lineId:r.line,...pair,from:b.id,label:r.line?'乘地铁去商店':'步行去商店'};
 }
 export function connectionFrom(area,point) {
   const block=area.at(...point);
@@ -118,6 +121,34 @@ export function interchange(world,gate) {
   if(!hub)return [gate];
   return [...world.area().metro.gates.values()].filter(g=>g.station.hub===hub&&
     g.entry.plotId===gate.entry.plotId&&same(g.entry.point,gate.entry.point));
+}
+
+// Describe the ends of the same station relative to their common centre.
+// For a guided trip include the vertical and horizontal station journey
+// and the actual street path, including any public pedestrian passage.
+export function stationExits(session,p,target){
+  if(p?.stage!=='platform')return null;
+  const gate=session.world.area().metro.gates.get(p.stationId);
+  if(!gate?.station.exits?.length||gate.lineId!==p.lineId)return null;
+  const all=[gate.station,...gate.station.exits];
+  const [x,y]=[0,1].map(k=>all.reduce((n,g)=>n+g.point[k],0)/all.length);
+  const compass=['东','东南','南','西南','西','西北','北','东北'];
+  const pin=session.pin,metro=target&&createRebuildMetro({pin,lines:[gate.line]});
+  let best=null;
+  const directions=new Map();
+  for(const [i,e] of all.entries()){
+    const [a,b]=e.point,id=i?'exit:'+e.id:'exit';
+    const dir=a===x&&b===y?'中央':compass[(8+Math.round(Math.atan2(b-y,a-x)*4/Math.PI))%8];
+    directions.set(id,dir);
+    if(!target||length(e.point,target.point)>800*metre)continue;
+    const inside=metro.access(p.lineId,p.stationId,e.id);
+    if(!inside||inside.distanceM>=800)continue;
+    const walk=planFootway({pin,from:e,to:target,ground:session.world.ground(),walkLimitM:800-inside.distanceM});
+    if(!walk||inside.distanceM+walk.distanceM>800)continue;
+    const durationMs=inside.durationMs+walk.durationMs;
+    if(!best||durationMs<best.durationMs)best={id,number:i+1,dir,durationMs,surfaceM:walk.distanceM};
+  }
+  return {directions,best};
 }
 
 export function createDoorGuide(session,ui) {
@@ -204,21 +235,8 @@ export function createDoorGuide(session,ui) {
   function suggestedStop(p){
     return p?.stage==='platform'&&ride?.lineId===p.lineId&&ride?.from===p.stationId?ride.to:null;
   }
-  function exitSuggestion(p){
-    if(!target||p?.stage!=='platform')return null;
-    const gate=world.area().metro.gates.get(p.stationId);
-    if(!gate?.station.exits?.length)return null;
-    let best=null;
-    for(const e of [gate.station,...gate.station.exits]){
-      if(length(e.point,target.point)>800*metre)continue;
-      const path=world.walk(e.point,target.point,{limit:6000});
-      if(!path)continue;
-      const gallery=e.access.slice(1).reduce((m,a,n)=>m+length(a,e.access[n])/metre,0);
-      const d=path.distanceM+gallery;
-      if(d<=800&&(!best||d<best.d))best={d,id:e.id===p.stationId?'exit':'exit:'+e.id};
-    }
-    return best?.id??null;
-  }
-  return Object.freeze({begin,resume,cancel,stage,exited,exitSuggestion,suggestedStop,pending,
+  const exitOptions=p=>stationExits(session,p,target);
+  const exitSuggestion=p=>exitOptions(p)?.best?.id??null;
+  return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,pending,
     goal:()=>target,preferred:()=>plannedGate});
 }

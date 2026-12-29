@@ -16,7 +16,7 @@ function read(path,digest){
  if(sha(b)!==digest)throw Error('source changed');
  return JSON.parse(b);
 }
-const pin=JSON.parse(readFileSync(new URL('../review/evidence/pin.json',import.meta.url)));
+const pin=JSON.parse(readFileSync(process.argv[4]??new URL('../review/evidence/pin.json',import.meta.url)));
 const manifest=read('manifest.json',pin.manifestDigest);
 const index=[];
 for(const ref of manifest.districts){

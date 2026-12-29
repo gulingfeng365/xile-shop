@@ -51,6 +51,10 @@ function combine(districts) {
       const [lineId,entryId,exitId,destination]=view.shopping.routes[index];
       shops.set(id,{lineId,entryId,exitId,destination});
     }
+    for(const [id,destination] of view.shopping?.walks??[]){
+      if(shops.has(id))throw Error('conflicting shop direction');
+      shops.set(id,{lineId:null,destination});
+    }
     regional.push(...(view.metro?.regional??[]));
     links.push(...(view.metro?.links??[]));
     access.push(...(view.metro?.access??[]));

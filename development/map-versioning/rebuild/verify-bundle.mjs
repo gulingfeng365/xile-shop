@@ -27,6 +27,7 @@ import {regionalBook} from './regional.mjs';
 import {auditMetro,metroLine} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
 import {rollbackRevision} from './revise.mjs';
+import {stationVerifier} from './station-verify.mjs';
 
 const world=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
 const ensure=(ok,message)=>{if(!ok)throw Error(message)};
@@ -87,7 +88,8 @@ export function verifyDirectory(root,expectedPin) {
   const {revision,...body}=m;
   ensure(fields(m,['format','status','sourceRevision','sourceManifestDigest','sourceGeometryVersion',
     'seams','sourceSurvey','waterDigest','transportDigest','directory','districts','summary','revision',
-    ...(m.amendment?['amendment']:[])]) && fields(m.directory,['digest','bytes']),'unexpected manifest fields');
+    ...(m.amendment?['amendment']:[]),...(m.stationReview?['stationReview']:[])]) &&
+    !(m.amendment&&m.stationReview)&&fields(m.directory,['digest','bytes']),'unexpected manifest fields');
   ensure(same(m.format,mapFormat) && hash(m)===pin.manifestDigest &&
     revision==='xl-map-02-'+hash(body).slice(0,24),'incorrect manifest revision');
   inventory(root,rows);
@@ -295,11 +297,19 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
     ensure(same(line,rebuilt),'station, platform or track mismatch');
   }
   ensure(!lifts.size,'unreported station fixture');
-  const audit=auditMetro(shard,inputs,inputs.constraints);
+  const audit=auditMetro(inputs.station?.prior??shard,inputs,inputs.constraints);
   ensure(audit.metroDoors+audit.walkDoors===stats.extraBuildings && Math.abs(land.extraAreaM2()-stats.extraAreaM2)<.001,
     'extension demand mismatch');
   Object.assign(stats,{...audit.terminalCounts,...audit.cityCounts,...audit.regionalCounts,metroLines:audit.lines,stationLifts:audit.lifts,railLengthM:audit.trackM,
     feederLinks:metro.links.length,metroDoors:audit.metroDoors,walkDoors:audit.walkDoors});
+  if(inputs.station){
+    // Counts are derived independently from the original sealed fragment,
+    // its diff and the surviving stations, not copied from the manifest.
+    const q=inputs.station.stats;
+    for(const k of ['metroLines','stationLifts','railLengthM','regionalLines','regionalSingleTracks',
+      'regionalTrackM','localRoutes','ruralWalks','ruralReuses'])if(k in q)stats[k]=q[k];
+    ensure(stats.metroLines===metro.lines.length,'unverified station reduction');
+  }
 }
 
 function checkLot(lot,envelope,counts) {
@@ -455,10 +465,19 @@ function verifyDistrict(shard,ref,input,ctx) {
     ensure(place.highWater===serial && !oldStock.size && [...newStock.values()].every(n=>n===0),
       'unfulfilled settlement programme or serial ledger');
   }
-  Object.assign(stats,auditSettlementLinks(shard,input,constraints));
-  if(shard.shopping||ctx.expectShopping)Object.assign(stats,auditShopping(shard,input));
-  if(shard.passages||ctx.expectPassages)Object.assign(stats,auditPassages(shard,input,lifts));
-  stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints,regional:input.regional});
+  const station=ctx.station?.district(shard,ref,boundary,constraints);
+  const initial=station?.prior??shard;
+  Object.assign(stats,auditSettlementLinks(initial,input,constraints));
+  if(shard.shopping||ctx.expectShopping)Object.assign(stats,auditShopping(initial,input));
+  if(shard.passages||ctx.expectPassages)Object.assign(stats,auditPassages(initial,input,lifts));
+  if(station){
+    for(const p of station.passages)for(const e of p.ends)
+      ensure(same(lifts.get(e.id),e)&&lifts.delete(e.id),'unverified added passage fixture');
+    for(const k of ['settlementRoads','settlementBridges','settlementRoadM','settlementPairs','settlementTransfers',
+        'shoppingDoors','shoppingRoutes','explicitWalks','passages','passageLifts','passageM'])
+      if(k in station.stats)stats[k]=station.stats[k];
+  }
+  stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints,regional:input.regional,station});
   return reconcile(plan,stock,stats,ref,interiors,counts);
 }
 
@@ -472,13 +491,14 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoo
   const counts=newCounts();
   const ctx={...chain,constraints,counts,expectPassages:!!manifest.summary.streets.passages,
     expectShopping:!!manifest.summary.streets.shoppingDoors,interiors:new Map(),occupy:occupiedCells()};
+  ctx.station=stationVerifier(artifact);
   const rows=[];
   for(const [n,ref] of manifest.districts.entries()){
     expectRevision(readPin(root),pin);
     try {
       const current=artifact.district(ref.id);
       if(baseline){
-        const initial=chain.original===artifact?current:chain.original.district(ref.id);
+        const initial=ctx.station?.original.district(ref.id)??(chain.original===artifact?current:chain.original.district(ref.id));
         const r=reviewRegionalDistrict(baseline(ref.id),initial,regionalBook(ref.id));
         ensure(!r.retiredParking.length,'changed parking during network build');
       }
@@ -488,7 +508,8 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoo
     expectRevision(readPin(root),pin);
   }
   ensure(!chain.edited.size,'unresolved revision');
-  const physical=sumDistricts(rows);
+  ctx.station?.finish();
+  const physical=sumDistricts(rows,manifest.stationReview);
   matches(physical,manifest.summary);
   const {housing,services,streets}=physical;
   ensure(counts.parcels===streets.buildings && counts.entrances===counts.parcels &&

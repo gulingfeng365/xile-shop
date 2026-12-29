@@ -29,7 +29,7 @@ export function prepareDirectory(output) {
   return path;
 }
 
-export function sumDistricts(rows) {
+export function sumDistricts(rows,review=null) {
   const summary={districts:rows.length,cities:new Set(rows.map(r=>r.city)).size,
     states:new Set(rows.map(r=>r.state)).size,settlements:0,housing:{},services:{},streets:{}};
   function add(counts,source) {
@@ -45,6 +45,18 @@ export function sumDistricts(rows) {
     for(const k of ['housing','services','streets'])add(summary[k],row.summary[k]);
   }
   const {housing:h,services:s,streets:r}=summary;
+  const roads=review?.addedRoads??[],bridges=review?.addedBridges??[],passages=review?.addedPassages??[];
+  if(review){
+    const {retired}=review,edges=new Set(roads.map(q=>q.join('/')));
+    requirePin(review.parent);
+    if(!Array.isArray(retired)||!retired.length||new Set(retired).size!==retired.length||
+      retired.some(id=>!id.startsWith('xlr-'))||r.metroLines+retired.length!==6783||
+      r.stationLifts+2*retired.length!==13876||r.regionalLines+retired.length!==6711||
+      edges.size!==roads.length||bridges.some(q=>!edges.has(q.join('/')))||
+      new Set(bridges.map(q=>q.join('/'))).size!==bridges.length||
+      new Set(passages).size!==passages.length||passages.some(q=>!q.startsWith('xlp-')))
+      throw Error('invalid station retirement inventory');
+  }
   if(summary.districts!==296||summary.cities!==63||summary.states!==12||summary.settlements!==18138||
     new Set(rows.map(d=>d.id)).size!==296||h.people!==25000000||h.households!==13227834||
     h.units!==h.targetUnits+h.retainedSurplus||h.vacancies!==h.units-h.households||
@@ -54,10 +66,10 @@ export function sumDistricts(rows) {
     ((r.metroDoors??0)+(r.walkDoors??0)!==r.extraBuildings)||
     (r.terminalDoors!=null&&(r.terminalDoors!==30||r.terminalDoors!==r.terminalWalkDoors+r.terminalMetroDoors))||
     (r.cityMetroPlanned!=null&&(r.cityMetroPlanned!==350||r.cityMetroStations!==r.cityMetroPlanned))||
-    (r.regionalLines!=null&&(r.ruralRoutes!==5477||r.regionalLines+r.ruralWalks!==r.ruralRoutes+r.localRoutes+r.gapRoutes))||
-    (r.settlementRoads!=null&&(r.settlementRoads!==1290||r.settlementBridges!==289||r.settlementPairs!==295||r.settlementTransfers!==210))||
+    (r.regionalLines!=null&&(r.ruralRoutes!==5477||r.regionalLines+r.ruralWalks+(review?r.ruralReuses??0:0)!==r.ruralRoutes+r.localRoutes+r.gapRoutes))||
+    (r.settlementRoads!=null&&(r.settlementRoads!==1290+roads.length||r.settlementBridges!==289+bridges.length||r.settlementPairs!==295||r.settlementTransfers!==210))||
     (r.shoppingDoors!=null&&(r.shoppingDoors<r.shoppingRoutes||r.shoppingRoutes<r.localRoutes))||
-    (r.passages!=null&&(r.passages!==196||r.passageLifts!==2*r.passages||r.passageM<=0))||
+    (r.passages!=null&&(r.passages!==196+passages.length||r.passageLifts!==2*r.passages||r.passageM<=0))||
     ((r.stationLifts??0)<2*(r.metroLines??0)))
       throw Error('partial or inconsistent national map');
   return summary;
@@ -66,7 +78,7 @@ export function sumDistricts(rows) {
 // All districts and the door directory must exist before a readable pin
 // can be produced. A failed job leaves only an unpinned staging directory.
 export function seal(root,body) {
-  const summary=sumDistricts(body.districts);
+  const summary=sumDistricts(body.districts,body.stationReview);
   for(const row of body.districts)load(districtPath(root,row.id),row);
   load(join(root,'directory.json'),body.directory);
   const data={format:mapFormat,status:'candidate',...body,summary};
@@ -86,7 +98,7 @@ export function readArtifact(root,expected=null) {
   if(sha(bytes)!==pin.manifestDigest)throw Error('unverified national manifest');
   const manifest=JSON.parse(bytes);
   expectRevision(pin,{...manifest.format,revision:manifest.revision,manifestDigest:sha(bytes)});
-  if(manifest.status!=='candidate'||hash(sumDistricts(manifest.districts))!==hash(manifest.summary))
+  if(manifest.status!=='candidate'||hash(sumDistricts(manifest.districts,manifest.stationReview))!==hash(manifest.summary))
     throw Error('invalid candidate');
   const byId=new Map(manifest.districts.map(d=>[d.id,d]));
   function district(id){

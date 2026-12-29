@@ -8,7 +8,7 @@ from pathlib import Path
 
 import openpyxl
 
-evidence = Path(__file__).with_name("evidence")
+evidence = Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).with_name("evidence")
 pin = json.loads((evidence / "pin.json").read_text(encoding="utf8"))
 
 

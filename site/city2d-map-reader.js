@@ -161,7 +161,8 @@ export async function createNationalMap(options) {
     let stage;
     try{
       const fresh=await readSnapshot({...policy,pin:next.pin,read:next.read??policy.read},active);
-      const add=fresh.manifest.amendment,undo=active.manifest.amendment;
+      const add=fresh.manifest.stationReview??fresh.manifest.amendment;
+      const undo=active.manifest.stationReview??active.manifest.amendment;
       const forward=add&&sameRevision(active.pin,add.parent);
       const backward=undo&&sameRevision(fresh.pin,undo.parent);
       const recorded=forward?add.changes:backward?
