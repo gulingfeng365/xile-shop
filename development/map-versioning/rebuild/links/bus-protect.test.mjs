@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {busFormat,busManifest,busRoot,busSiteId} from './bus-reader.mjs';
+import {checkSubset,tableCounts} from './bus-subset.mjs';
 import {protectBusRows} from './bus-protect.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -24,7 +25,7 @@ function sample(){
     routes.push({...blob,group,city:0,calls:(n-1)*2,stops:n});
     for(const s of stations)stops.push([...s,group,'测试线','v-city',90000]);
   }
-  const cities=[{...put(busRoot+'c-00.json',{city:0,stops}),city:0,stops:5}];
+  const cities=[{...put(busRoot+'c-00.json',{city:0,stops}),city:0,stops:5,bounds:[100,120,180,180]}];
   const anchor={pin,...put(busManifest,{pin,format:busFormat,source,routes,cities,
     stats:{groups:2,stops:5,calls:6,services:3,journeys:8,unavailable:{}}})};
   const checks=[{group:'urban:01',service:'urban:01-B',tramCity:0,clearanceM:0}];
@@ -35,7 +36,7 @@ function sample(){
     return protectBusRows({read:key=>data.get(key),write:(key,b)=>out.set(key,b),anchor,
       checks:[{bytes:proof,digest:sha(proof)}]});
   };
-  return {data,out,run};
+  return {data,out,run,anchor,audit};
 }
 
 test('one contact blocks every call of the same vehicle and retains other routes and fare keys exactly',()=>{
@@ -57,4 +58,18 @@ test('a partial review, forged release, missing contact or altered vehicle canno
   const {run,data}=sample();
   data.set(busRoot+'r-0000.json',raw({untrusted:true}));
   assert.throws(()=>run());
+});
+test('receipt replay evidence follows an exact physical subset only',()=>{
+  const {data,out,run,anchor,audit}=sample(),next=run();
+  const item=q=>({bytes:raw(q),digest:sha(raw(q))});
+  const source={anchor,read:key=>data.get(key)};
+  const q={pin,digest:anchor.digest,start:0,end:2,total:2,errors:[],counts:tableCounts(JSON.parse(data.get(busManifest)))};
+  const verify=p=>checkSubset(key=>out.get(key),next.anchor,source,item(p),[item(audit)]);
+  const result=verify(q);
+  assert.equal(result.counts.replayed,2);assert.equal(result.reused.counts.replayed,8);
+  assert.equal(result.counts.sections,2);assert.equal(result.reused.counts.sections,10);
+  assert.throws(()=>verify({...q,counts:{...q.counts,replayed:7}}));
+  assert.throws(()=>verify({...q,errors:[{reason:'refund'}]}));
+  out.set(busRoot+'r-0000.json',raw({other:true}));
+  assert.throws(()=>verify(q));
 });

@@ -107,3 +107,4 @@ if(import.meta.main){
   console.log(JSON.stringify(report));
   if(report.errors.length)process.exitCode=1;
 }
+export {bundle as verifiedBusBundle};
