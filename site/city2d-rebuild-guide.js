@@ -117,6 +117,37 @@ export function reachableGate(world,point,preferred=null) {
   return best;
 }
 
+// The station suggestion is UI only, never a movement permission. Manual
+// joystick movement leaves path.length empty in the host, so the old
+// per-half-metre refresh accidentally ran full route searches while walking.
+// Keep the last verified suggestion during motion; revalidate on a real tap
+// through the host's existing walking/entry path. Re-solve when feet settle.
+export function createGatePreview({settleMs=150,solve=reachableGate}={}){
+  let previous=null,lastMove=-Infinity,area=null,preference=null,held=null,revision=0;
+  function observe(world,point,preferred,walking,now){
+    const next=world.area();
+    if(next!==area||preferred!==preference){
+      area=next;preference=preferred;held=null;revision++;
+    }
+    if(walking||previous&&!same(previous,point))lastMove=now;
+    previous=[...point];
+    return {moving:walking||now-lastMove<settleMs,revision};
+  }
+  function nearest(world,point,preferred,moving){
+    if(!moving){held=solve(world,point,preferred);return held}
+    // A suggestion from another pin/window or from outside the 800m
+    // search range cannot be carried over as a current station.
+    if(!held||world.area()!==area||preferred!==preference||
+       world.area().metro.gates.get(held.gate.exitId)!==held.gate||
+       length(point,held.gate.entry.point)>800*metre)return null;
+    const d=length(point,held.gate.entry.point);
+    const arrived=d<=16&&world.ground().clear(point,held.gate.entry.point);
+    return {...held,arrived,preview:!arrived};
+  }
+  function reset(){previous=null;lastMove=-Infinity;area=null;preference=null;held=null;revision++}
+  return {observe,nearest,reset};
+}
+
 export function interchange(world,gate) {
   if(!gate)return [];
   const hub=gate.station.hub;

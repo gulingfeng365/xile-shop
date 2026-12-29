@@ -247,8 +247,114 @@ function alreadyExposed(oldView,view,body,reach){
  const {x,y,c,s}=body;
  return inView(view,x,y)&&inView(oldView,x,y)&&inView(oldView,x-c*reach,y-s*reach);
 }
+// Measured replacement streets do not inherit legacy signal fixtures.
+// Reserve an unsignalised crossing before a vehicle's nose enters it.
+// Keep one direction pair at a time, with a FIFO wait at the near edge.
+// These permissions are not signals, timetable changes or NPC identities.
+function rebuildJunctionReservations(){
+ const cache=new WeakMap(),waits=new Map();
+ let scope,lastNow=null;
+ const nodesFor=rebuild=>{
+  if(!rebuild)return [];
+  let nodes=cache.get(rebuild);
+  if(nodes)return nodes;
+  const groups=new Map();
+  for(const segment of rebuild.segments??[]){
+   if(segment.restrictions?.some(r=>r==='closed'||r==='no-drive'))continue;
+   const a=segment.points?.[0],b=segment.points?.at(-1);
+   if(!a||!b||a[0]!==b[0]&&a[1]!==b[1]||a[0]===b[0]&&a[1]===b[1])continue;
+   const axis=a[0]===b[0]?1:0,width=segment.lanes?.[0]?.width;
+   if(!(width>0))continue;
+   for(const [x,y] of [a,b]){
+    const key=x+':'+y,node=groups.get(key)??{key,x,y,widths:[0,0]};
+    node.widths[axis]=Math.max(node.widths[axis],width);
+    groups.set(key,node)
+   }
+  }
+  nodes=[...groups.values()].filter(n=>n.widths.every(w=>w>0)).map(n=>({...n,
+   signal:true,bars:[n.widths[1]+8,n.widths[0]+8]}));
+  cache.set(rebuild,nodes);return nodes
+ };
+ function approach(node,car,body){
+  const {axis,d}=car;
+  if((axis!==0&&axis!==1)||Math.abs(d)!==1||body.level!=='surface')return null;
+  const along=axis?body.s:body.c,cross=axis?body.c:body.s;
+  if(along*d<.7)return null;
+  const u=axis?'y':'x',v=axis?'x':'y';
+  const side=(body[v]-node[v])*d*(axis?-1:1);
+  if(side<0||side>node.widths[axis]+2)return null;
+  const extent=Math.abs(along)*body.halfLength+Math.abs(cross)*body.halfWidth;
+  const dist=(body[u]-node[u])*d,front=dist+extent,tail=dist-extent,bar=node.bars[axis];
+  return {front,tail,bar,axis,d,inside:front> -bar&&tail<bar}
+ }
+ return (world,pending,previous,bodyAt,now)=>{
+  if(scope!==world||lastNow!==null&&now<lastNow){waits.clear();scope=world}
+  lastNow=now;
+  const active=new Map(),byRoute=new Map();
+  for(const [key,wanted] of pending){
+   if(wanted.bus||!streetRoute.test(key))continue;
+   const prior=previous.get(key),car=prior?.car??wanted,body=prior?.body??bodyAt(car);
+   if(!body)continue;
+   for(const node of nodesFor(world?.at?.(body.x,body.y)?.rebuild)){
+    const pose=approach(node,car,body);
+    // A vehicle only claims the junction it can reach next. Its rear
+    // remains the current reservation until fully across the road.
+    if(!pose||pose.tail>=pose.bar||pose.front< -pose.bar-90)continue;
+    const group=active.get(node.key)??{node,rows:[]};
+    group.rows.push({key,pose,prior:!!prior});
+    active.set(node.key,group);
+    const list=byRoute.get(key)??[];list.push(group);byRoute.set(key,list)
+   }
+  }
+  for(const [id,group] of active){
+   const {node,rows}=group;
+   const state=waits.get(id)??{arrived:new Map(),grant:[],at:now};
+   const live=new Set(rows.map(r=>r.key));
+   for(const key of state.arrived.keys())if(!live.has(key))state.arrived.delete(key);
+   for(const row of rows)if(!state.arrived.has(row.key))state.arrived.set(row.key,now);
+   const inside=rows.filter(row=>row.prior&&row.pose.inside);
+   // On a rebuilt tile a cold sample can be upstream, in the junction
+   // or already downstream. Existing rendered bodies always clear first.
+   state.grant=state.grant.filter(key=>live.has(key));
+   if(inside.length){
+    const committed=new Set(inside.map(r=>r.key));
+    state.grant=state.grant.filter(key=>inside.some(r=>r.pose.axis===rows.find(q=>q.key===key)?.pose.axis));
+    state.grant=[...new Set([...committed,...state.grant])];
+    state.at=now;
+   }else if(now-state.at>2500){
+    // A grant that has not physically entered may be stalled upstream.
+    // Rotate it behind the other waiters, never displace an occupied body.
+    for(const key of state.grant)state.arrived.set(key,now);
+    state.grant=[];
+   }
+   if(!state.grant.length){
+    const ordered=[...rows].sort((a,b)=>Number(b.pose.inside)-Number(a.pose.inside)||
+     state.arrived.get(a.key)-state.arrived.get(b.key)||b.pose.front-a.pose.front||a.key.localeCompare(b.key));
+    const lead=ordered[0];
+    state.grant=[lead.key];
+    const opposite=ordered.find(r=>r.pose.axis===lead.pose.axis&&r.pose.d===-lead.pose.d);
+    if(opposite)state.grant.push(opposite.key);
+    state.at=now
+   }
+   group.grant=new Set(state.grant);
+   group.guard=ordinaryApproachGuard(new Map([[node,{node,lights:[2,2]}]]));
+   waits.set(id,state)
+  }
+  for(const id of waits.keys())if(!active.has(id))waits.delete(id);
+  return (key,car,from,to,obstacles,committed)=>{
+   for(const group of byRoute.get(key)??[]){
+    const a=from&&approach(group.node,car,from),b=approach(group.node,car,to);
+    if(!b||b.front<=-b.bar-4||b.tail>=b.bar)continue;
+    if(a?.inside)continue;
+    if(!group.grant.has(key))return false;
+    if(!group.guard(car,from,to,obstacles,committed))return false;
+   }
+   return true
+  }
+ }
+}
 export function createAmbientMotion(){
- const previous=new Map();
+ const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations();
  let lastTime=null,scope=null,lastView=null;
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
@@ -399,6 +505,7 @@ export function createAmbientMotion(){
    }
    return giveWay.get(t)
   }
+  const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
    if(!pending.has(key)&&!(entry.held&&isVisible(entry.car)))continue;
@@ -479,6 +586,7 @@ export function createAmbientMotion(){
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
        !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
+       !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
@@ -530,7 +638,8 @@ export function createAmbientMotion(){
     if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
-    return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+    return rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+     rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
    };
