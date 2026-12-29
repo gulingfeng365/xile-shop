@@ -397,3 +397,38 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   t.diagnostic(JSON.stringify({parent:parent.pin.revision,child:child.pin.revision,retired:retired.size,
    retainedTrip:kept.id,retiredTrip:old?.id??null}));
  });
+
+test('a secondary entrance restores the same physical station, without a second service or a new boarding',async t=>{
+ let track,station;
+ for(const d of parent.manifest.districts){
+  if(!d.lines.some(id=>id.startsWith('xlm-')))continue;
+  const district=await parent.district(d.id);
+  track=district.metro.lines.find(l=>l.stations.some(s=>s.exits?.length));
+  if(track){station=track.stations.find(s=>s.exits?.length);break}
+ }
+ assert(station);
+ const gate=station.exits[0],w=setup(t,gate);
+ assert.notEqual(gate.id,station.id);
+ assert.deepEqual((await w.old('pose')).pose.point,gate.point);
+ const entry=await w.old('metro',{id:'enter',seq:0,lineId:track.id,stationId:station.id,exitId:gate.id});
+ assert(entry.ok,entry.reason);
+ assert.equal(entry.saved.proof.exitId,gate.id);
+ const report=await w.inventory([track]);
+ assert.deepEqual(report.blockedLines,[track.id]);
+ assert.equal(report.affectedActive,1);
+ const resumed=await w.next('metro');
+ assert.equal(resumed.pose.stage,'enter');
+ assert.equal(resumed.pose.stationId,station.id);
+ assert.equal(resumed.pose.exitId,gate.id);
+ assert.equal(resumed.pose.trip,null);
+ assert.equal(resumed.pose.proof.readyMs,entry.pose.proof.readyMs);
+ w.advance(resumed.pose.proof.readyMs);
+ const platform=await w.next('metro');
+ assert.equal(platform.pose.stage,'platform');
+ assert.equal(platform.pose.stationId,station.id);
+ const leaving=await w.next('metro',{id:'exit:'+gate.id,seq:platform.seq});
+ assert(leaving.ok,leaving.reason);
+ w.advance(leaving.pose.proof.readyMs);
+ assert((await w.next('metro',{id:'ack',seq:leaving.seq})).settled);
+ assert.deepEqual((await w.next('pose')).pose.point,gate.point);
+});
