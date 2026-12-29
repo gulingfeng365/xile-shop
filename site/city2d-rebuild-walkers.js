@@ -85,17 +85,17 @@ function active(trip,t,scale) {
   const f=(u-ends[k-1])/(ends[k]-ends[k-1]);
   return {wave,k,departAt:t-elapsed*scale,arriveAt:t+(length/speed-elapsed)*scale,
     x:a[0]+dx*f,y:a[1]+dy*f,reverse,
-    dir:Math.sign(dx||dy)*(reverse?-1:1),step:Math.sin(elapsed*10)*2.4,progress:distance/length};
+    dir:Math.sign(dx||dy)*(reverse?-1:1),visualTravel:[dx*(reverse?-1:1),dy*(reverse?-1:1)],step:Math.sin(elapsed*10)*2.4,progress:distance/length};
 }
 
-function walker(person,trip,{wave,x,y,dir,step,reverse,progress}) {
+function walker(person,trip,{wave,x,y,dir,step,reverse,progress,visualTravel}) {
   const {key,i}=trip,from=reverse?trip.b:trip.a,to=reverse?trip.a:trip.b;
   const shop=isRetailStore(to.spec),intent=shop?'shop':to.spec.kind==='housing'?'visit':'travel';
   const activity='走向'+to.name+'门口';
   const slot=i+wave*16;
   const art=person?.(key,slot,shop?'retail':'stroll',x,y,dir,step)??{};
   return {id:'xl-walk-'+key+'-'+i+'-'+wave,name:art.name??'街坊',color:art.color??'#487668',
-    hat:!!art.hat,hair:art.hair??0,bag:!!art.bag,child:false,x,y,dir,step,
+    hat:!!art.hat,hair:art.hair??0,bag:!!art.bag,child:false,x,y,dir,step,visualTravel,
     job:'街区行人',role:'街区行人（模型）',room:'street',entrance:'street',
     intent,activity,phase:activity,purpose:activity,progress,origin:from.name,destination:to.name,
     originDoor:from.id,destinationDoor:to.id,door:to.point.slice(),home:null,workplace:null,
