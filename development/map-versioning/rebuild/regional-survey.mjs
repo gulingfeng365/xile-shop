@@ -12,6 +12,8 @@ import {metroLine} from './metro-plan.mjs';
 import {clearance} from './regional-clearance.mjs';
 import {branchId,regionalLine,stationName} from './regional.mjs';
 
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
+import {surveyStoreId} from './shopping-targets.mjs';
 import {choices} from './regional-sites.mjs';
 
 export function surveyRegional(shard,boundary,demands,{onError}={}){
@@ -69,7 +71,17 @@ export function surveyRegional(shard,boundary,demands,{onError}={}){
     if(!row){
       if(!onError)throw Error('no reserved approach '+req.sourceDoor);
       onError(req);
-    }else rows.push(row);
+    }else {
+      // The legacy target is still the siting reference. Correct the
+      // destination after siting to preserve the exact public platform.
+      if(req.kind!=='gap'){
+        const old=view.locate(row[2]),target=view.locate(surveyStoreId(shard.district,row[2]));
+        assert(target&&old.settlementId===target.settlementId&&isRetailStore(target.spec),
+          'no verified retail destination '+row[2]);
+        row[2]=target.id;
+      }
+      rows.push(row);
+    }
   }
   return rows;
 }

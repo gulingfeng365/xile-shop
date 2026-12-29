@@ -2,6 +2,7 @@
 // timetabled trains. The survey stores permanent doors only. It cannot
 // assert coordinates, a path distance, free parking or an arrival.
 import {isDeepStrictEqual as same} from 'node:util';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readFileSync} from 'node:fs';
 import {buildingPrefix,routeMetres} from '../../../site/city2d-map-contract.js';
 import {openDistrict,sideLift} from '../../../site/city2d-rebuild-district.js';
@@ -56,7 +57,7 @@ function corridor(kind,a,b) {
 function measuredDoors(view,kind,source,target){
   const a=view.locate(source),b=view.locate(target);
   check(types.has(kind)&&a&&b&&a.id!==b.id&&a.district===b.district,'invalid regional doors '+source);
-  if(kind!=='gap')check(a.spec.kind==='housing'&&b.spec.use==='retail','unverified shopping pair '+source);
+  if(kind!=='gap')check(a.spec.kind==='housing'&&isRetailStore(b.spec),'unverified shopping pair '+source);
   if(kind==='rural')check(a.settlementId!==b.settlementId,'invalid rural destination');
   return [a,b];
 }

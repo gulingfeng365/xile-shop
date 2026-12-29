@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildingPrefix,newBuildingId} from '../../../site/city2d-map-contract.js';
+import {surveyStoreId,lodgingFollowup} from './shopping-targets.mjs';
 import {hash} from './artifact.mjs';
 
 function read(path){
@@ -91,11 +92,21 @@ export function shoppingSurvey(local,existing,extra,reach,output,...followup){
     order.push(...[...groups.keys()].slice(previous).sort());
     if(!bases.some(p=>p.manifestDigest===next.header.pin.manifestDigest))bases.push(next.header.pin);
   }
+  // Retain previous slot ordering. A newer upstream survey may already
+  // have assigned an affected door. Never allocate it a second time.
+  for(const [district,place,anchor,serials] of lodgingFollowup()){
+    const door=n=>newBuildingId(place,parseInt(n,36)),service=door(anchor);
+    const missing=serials.split(' ').map(door).filter(id=>!assigned.has(id));
+    if(!missing.length)continue;
+    assert.ok(groups.has(JSON.stringify([district,place,service])),'missing measured lodging follow-up');
+    receive(district,place,service,missing);
+  }
   const districts={};
   for(const key of order){
     const {district,place,service,doors}=groups.get(key);
     if(typeof service==='string')assert.ok(doors.includes(service),'missing source door '+service);
-    (districts[district]??=[]).push([place,service,...compressDoors(place,doors)]);
+    const route=Array.isArray(service)?[...service.slice(0,3),surveyStoreId(district,service[3])]:service;
+    (districts[district]??=[]).push([place,route,...compressDoors(place,doors)]);
   }
   const source={format:1,bases,homes:assigned.size,districts};
   const digest=hash(source);
