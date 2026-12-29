@@ -11453,8 +11453,12 @@ if(rebuilt)rebuilt.bind({
  },
  follow:({id,points,message})=>{
    path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';
+   const ownedPath=path;
    canvas.dataset.destinationClickAt=String(performance.now());
    refresh();tell(message);
+   // A natural route completion shifts the original array to empty. An
+   // interruption or different user route replaces it, revoking this intent.
+   return ()=>path===ownedPath;
  },
  stopGuide:()=>{stop();setWaypoint(null);tell('已取消目的地。')},
  compass:(name,[x,y])=>{setWaypoint({name,x,y});tell('已标出入口方向。')},

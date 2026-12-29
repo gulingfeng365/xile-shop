@@ -114,7 +114,7 @@ export async function nearbyInterchanges(session,point,{cancelled=()=>false}={})
   return [];
 }
 
-export async function followApproach({session,context,cancelGuide},path){
+export async function followApproach({session,context,cancelGuide},path,tracked){
   const {leg,start}=path??{};
   const ready=()=>leg&&still(session,start)&&samePoint(context.point(),start)&&
     samePoint(leg.points[0],start)&&!context.walking()&&!globalThis.document?.hidden;
@@ -134,6 +134,7 @@ export async function followApproach({session,context,cancelGuide},path){
     return true;
   }
   session.world.at(...leg.points.at(-1));
-  context.follow({id:leg.id,points:leg.points,message:leg.message});
+  const owns=context.follow({id:leg.id,points:leg.points,message:leg.message});
+  if(typeof tracked==='function')tracked(owns);
   return true;
 }
