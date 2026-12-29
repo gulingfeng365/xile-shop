@@ -66,23 +66,33 @@ CREATE TRIGGER world63_pop_current_epoch_guard_v1 BEFORE INSERT ON world63_pop_c
  AND json_extract(x.value,'$.currentHash')=COALESCE((SELECT tick_hash FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentHash'),a.scope_digest)
  AND json_extract(x.value,'$.currentThroughWorldMs')=COALESCE((SELECT through_world_ms FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentThroughWorldMs'))
  )));
- SELECT RAISE(ABORT,'current segment entry/source identity or old head changed') WHERE EXISTS(
+ SELECT RAISE(ABORT,'current segment original initialized state or review changed') WHERE EXISTS(
  SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE NOT EXISTS(
  SELECT 1 FROM world63_pop_initial_simulation_partition_v1 i
  JOIN world63_pop_initial_simulation_approval_v1 ia ON ia.receipt_id=i.receipt_id AND ia.initialization_approval_id=i.initialization_approval_id AND ia.approval_hash=i.initialization_approval_hash
- JOIN world63_pop_simulation_admission_v1 ad ON ad.receipt_id=i.receipt_id
  JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=i.receipt_id
- JOIN world63_pop_simulation_admission_approval_v1 sa ON sa.approval_id=ad.approval_id AND sa.approval_hash=ad.approval_hash AND sa.origin_district=r.origin_district AND sa.campaign_id=r.campaign_id AND sa.campaign_hash=r.campaign_hash
- JOIN world63_pop_activity_tick_v1 h ON h.state_id=i.state_id AND h.receipt_id=i.receipt_id AND h.state_hash=i.state_hash
  WHERE i.state_id=json_extract(x.value,'$.stateId') AND i.receipt_id=json_extract(x.value,'$.receiptId') AND i.state_hash=json_extract(x.value,'$.stateHash') AND i.initialization_approval_id=json_extract(x.value,'$.initializationApprovalId') AND i.initialization_approval_hash=json_extract(x.value,'$.initializationApprovalHash')
  AND i.policy_id='formal-initial-synthetic-activity-baseline-v1' AND i.initialized_count=json_extract(x.value,'$.initializedCount')
  AND r.origin_district=json_extract(x.value,'$.originDistrict') AND r.first_ordinal=json_extract(x.value,'$.firstOrdinal') AND r.last_ordinal=json_extract(x.value,'$.lastOrdinal') AND r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at
- AND h.sequence=(SELECT MAX(sequence) FROM world63_pop_activity_tick_v1 WHERE state_id=i.state_id) AND h.sequence=json_extract(x.value,'$.oldSequence') AND h.tick_hash=json_extract(x.value,'$.oldHash') AND h.through_world_ms=json_extract(x.value,'$.oldThroughWorldMs') AND h.through_world_ms<=NEW.baseline_world_ms
- AND h.world_version<=NEW.baseline_world_version AND h.processed_world_ms<=NEW.baseline_world_ms AND h.clock_revision<=NEW.baseline_clock_revision AND h.clock_world_ms<=NEW.baseline_clock_world_ms
- AND i.initialization_world_ms<=NEW.baseline_world_ms AND NEW.baseline_world_version>=i.initialization_world_version AND NEW.baseline_world_version>=ad.admitted_world_version
+ AND i.initialization_world_ms<=NEW.baseline_world_ms AND NEW.baseline_world_version>=i.initialization_world_version
  AND NOT EXISTS(SELECT 1 FROM world63_pop_initial_simulation_revocation_v1 z WHERE z.initialization_approval_id=i.initialization_approval_id)
- AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id)
+ AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id)));
+ SELECT RAISE(ABORT,'current segment original admitted receipt changed') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE NOT EXISTS(
+ SELECT 1 FROM world63_pop_initial_simulation_partition_v1 i
+ JOIN world63_pop_simulation_admission_v1 ad ON ad.receipt_id=i.receipt_id
+ JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=i.receipt_id
+ JOIN world63_pop_simulation_admission_approval_v1 sa ON sa.approval_id=ad.approval_id AND sa.approval_hash=ad.approval_hash AND sa.origin_district=r.origin_district AND sa.campaign_id=r.campaign_id AND sa.campaign_hash=r.campaign_hash
+ WHERE i.state_id=json_extract(x.value,'$.stateId') AND i.receipt_id=json_extract(x.value,'$.receiptId')
+ AND NEW.baseline_world_version>=ad.admitted_world_version
  AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id)));
+ SELECT RAISE(ABORT,'current segment exact old history head changed') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE NOT EXISTS(
+ SELECT 1 FROM world63_pop_initial_simulation_partition_v1 i
+ JOIN world63_pop_activity_tick_v1 h ON h.state_id=i.state_id AND h.receipt_id=i.receipt_id AND h.state_hash=i.state_hash
+ WHERE i.state_id=json_extract(x.value,'$.stateId') AND i.receipt_id=json_extract(x.value,'$.receiptId')
+ AND h.sequence=(SELECT MAX(sequence) FROM world63_pop_activity_tick_v1 WHERE state_id=i.state_id) AND h.sequence=json_extract(x.value,'$.oldSequence') AND h.tick_hash=json_extract(x.value,'$.oldHash') AND h.through_world_ms=json_extract(x.value,'$.oldThroughWorldMs') AND h.through_world_ms<=NEW.baseline_world_ms
+ AND h.world_version<=NEW.baseline_world_version AND h.processed_world_ms<=NEW.baseline_world_ms AND h.clock_revision<=NEW.baseline_clock_revision AND h.clock_world_ms<=NEW.baseline_clock_world_ms));
  SELECT RAISE(ABORT,'current segment C38/tranche owner changed') WHERE EXISTS(
  SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE NOT EXISTS(
  SELECT 1 FROM world63_pop_initial_simulation_partition_v1 i
