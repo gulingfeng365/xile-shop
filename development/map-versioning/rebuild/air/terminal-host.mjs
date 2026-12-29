@@ -47,8 +47,9 @@ export async function terminalBoard(context,record,blocked){
     notice='现场模拟训练不收费，不产生客票或工资。请先选择岗位。';
     if(!blocked){
       const list=serviceOptions(context,record);
-      if(list.length)notice='选择实班乘机、已通过考核的岗位值勤或原地模拟训练。训练不收费。';
       const jobs=jobsOption(context,record);
+      if(list.length)notice=jobs?'选择乘机、岗位训练或查看招聘。实班按合同签入。':
+        '选择实班乘机或岗位训练。就地模拟训练不收费。';
       if(jobs)list.push(jobs);
       actions.push(...list,...trainingOptions(record));
     }

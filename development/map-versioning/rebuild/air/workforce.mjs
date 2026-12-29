@@ -89,7 +89,7 @@ function settlement(record,source){
 }
 export function staffCard(context,record){
   const t=staffTerms(context),job=record.log.airJob;
-  const last=settlement(record,context.airServices?.staff?.last);
+  const last=settlement(record,t?.last);
   if(!t&&!job&&!last)return null;
   const roles=airRoles.map(role=>({
     role,label:titles[role].label,wage:t?.wages[role]??null,trained:mayServe(record,role),

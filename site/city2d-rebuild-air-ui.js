@@ -1,5 +1,6 @@
 // Native, keyboard-accessible street dialog. All content is assigned as
 // text; names, destinations and action fields come from pinned game data.
+import {staffSummary} from './city2d-rebuild-air-career.js';
 import {nearestAirports} from './city2d-rebuild-air-airport.js';
 import {drawJet} from './city2d-rebuild-air-jet-art.js';
 import {airCity,airLocality} from './city2d-rebuild-air-place.js';
@@ -86,6 +87,7 @@ export function airPanel({context,navigate,send}){
       note.textContent=airport?'在机场服务台学习副驾驶、机长、空乘或地勤。'
         +(reply.commercial?'客运登机需乘机场捷运。':'客运尚未核准，可先进行原地模拟。'):
         progress+' 教练陪同操纵，无需购买机票。教学进度只用于游戏内训练。';
+      if(airport&&staffSummary(reply))note.textContent+=' '+staffSummary(reply)+'。';
       footnote.textContent=airport?'导航终点为原航站楼正门。城市候机厅可供咨询，不能在当地登机。':
         '导航使用真实楼门，距离按直线列出。专用机请在原部门报到后按授权办理。';
       search.value='';
@@ -167,7 +169,7 @@ function best(reply){
     if(has('finish-training'))return 'finish-training';
     if(has('retry-training'))return 'retry-training';
     if(has('jet-fly'))return 'jet-fly';
-    if(p.stage==='trainer'||p.stage==='aboard')return null;
+    if(['trainer','aboard','jobs'].includes(p.stage)||p.stage==='contract'&&has('leave-job'))return null;
     if(p.stage==='departures')return 'select-flight';
     return reply.actions.find(a=>!a.disabled)?.id;
   }
@@ -227,12 +229,12 @@ export function airControls({context,controls,readout,send,sync}){
       if(reply.pose.from!==reply.pose.to)rank.unshift('navigate','return','hover','course','fast','approach','land');
       main.sort((a,b)=>priority(a)-priority(b));
     }
-    const count=compact?(reply.pose.stage==='trainer'?6:5):9;
+    const count=reply.pose.stage==='desk'?9:compact?(reply.pose.stage==='trainer'?6:5):9;
     const group=main.length>count?(more?main.slice(count):main.slice(0,count)):main;
     for(const action of group){
       const {id,label,disabled}=action;
       const b=button(doc,id,label,()=>invoke(action),id===preferred?'xl-air-main':
-        id==='unsafe'?'xl-air-alert':'');
+        id==='unsafe'||id==='leave-job'?'xl-air-alert':'');
       if(keyName[id])b.title=label+'　'+keyName[id];
       b.dataset.airDisabled=disabled?'1':'0';
       controls.append(b);

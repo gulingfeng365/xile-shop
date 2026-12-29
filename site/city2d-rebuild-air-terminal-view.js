@@ -1,5 +1,6 @@
 import {airAirport} from './city2d-rebuild-air-airport.js';
 import {airFlight} from './city2d-rebuild-air-jet.js';
+import {drawCareer} from './city2d-rebuild-air-career.js';
 import {drawDepartures,drawConnection,drawGate,countdown} from './city2d-rebuild-air-board.js';
 import {drawTransfer,transferTitle} from './city2d-rebuild-air-shuttle-view.js';
 import {drawOnBoard,airPhase,serviceFooter} from './city2d-rebuild-air-service-view.js';
@@ -27,6 +28,8 @@ function heading(p,site,frame){
   }
   const {run,crew,itinerary:q}=frame;
   const role=q.role?crew[q.role].label:null;
+  if(p.stage==='jobs')return ['航空人事','岗位与考勤',site.name];
+  if(p.stage==='contract')return ['航空人事',frame.proposal?.action==='leave'?'离职复核':'签约复核',site.name];
   if(p.stage==='departures')return [role?role+'排班':'出港航班',site.name,'按飞机离位时间排序'];
   if(p.stage==='selection')return [frame.connection.run.service,airAirport(frame.connection.run.to).name+
     ' · '+(role?role+'值勤':'航班与接驳'),'捷运后预留 15 秒办理'];
@@ -90,7 +93,7 @@ export function drawAirportView(c,frame){
   if(!site)return false;
   const top=clamp(frame.topInset??0,0,height*.30),below=clamp(frame.bottomInset??0,0,height*.42);
   const h=height-top-below,hh=h<140?20:h<250||w<480?27:36;
-  const plain=['desk','departures','selection','gate'].includes(p.stage);
+  const plain=['desk','jobs','contract','departures','selection','gate'].includes(p.stage);
   const foot=plain||h<(p.stage==='aboard'?76:130)?0:h<280?20:27;
   const inner=Math.max(1,h-hh-foot);
   c.save();
@@ -106,6 +109,7 @@ export function drawAirportView(c,frame){
       const options={w,h:inner,site,p,frame,offset:top+hh};
       if(p.stage==='desk')drawDesk(c,options);
       else if(p.stage==='trainer')trainer(c,w,inner,frame);
+      else if(['jobs','contract'].includes(p.stage))drawCareer(c,options);
       else if(p.stage==='departures')drawDepartures(c,options);
       else if(p.stage==='selection')drawConnection(c,options);
       else if(p.stage==='gate')drawGate(c,options);

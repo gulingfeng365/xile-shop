@@ -309,7 +309,19 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   const {service,from}=q.read().itinerary,plan=airFlight(service,from);
   for(const id of ['jet-chocks','jet-fuel-'+plan.dispatch.fuelKg,'jet-unload','jet-remove','jet-move',
     'jet-report','finish-training'])await q.click(id);
-  await q.click('jobs');await q.click('apply-ground');await q.click('accept-job');
+  const {ctx,state}=tracedCanvas();
+  await q.click('jobs');
+  for(const [width,height] of [[330,380],[720,270],[320,125]]){
+    assert.equal(q.game.draw(ctx,{width,height}),true);
+  }
+  assert.ok(state.words.some(t=>t==='可应聘'));
+  assert.ok(state.words.some(t=>t==='需实操'));
+  assert.ok(state.words.some(t=>t==='12 联邦币 / 班'));
+  await q.click('apply-ground');
+  assert.equal(q.game.draw(ctx,{width:305,height:225}),true);
+  assert.ok(state.words.some(t=>t==='拟签约'));
+  assert.ok(state.words.every(t=>!t.includes('已入账')));
+  await q.click('accept-job');
   const field=q.controls.querySelectorAll('select')[0];
   assert.equal(field.value,'ground');
   await q.click('duty-list',false);
@@ -321,7 +333,6 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   assert.equal(q.button('admit'),undefined);
   await q.click('sign-duty',false);
   const leg=airJourney(q.read().itinerary),tasks=dutyTasks(leg.carriage);
-  const {ctx,state}=tracedCanvas();
   for(const task of tasks){
     await syncAt(q,task.openMs+1001);
     assert.equal(q.button('camera'),undefined);

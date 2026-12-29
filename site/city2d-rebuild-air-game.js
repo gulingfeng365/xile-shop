@@ -165,10 +165,10 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     }
     const frame={width,height,...context.appearance?.(),...insets,...options,district,...rendered};
     if(p.kind==='air'){
-      const {lesson,crew,itinerary,commercial,departures,connection,quote,run,checkin,duty}=accepted;
+      const {lesson,crew,itinerary,commercial,departures,connection,quote,run,checkin,duty,staff,proposal}=accepted;
       hitList=departures?{seq:accepted.seq,width,height,rows:[]}:null;
       return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial,departures,connection,
-        quote,run,checkin,duty,camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
+        quote,run,checkin,duty,staff,proposal,camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
     }
     return drawRotorView(ctx,frame);
   }

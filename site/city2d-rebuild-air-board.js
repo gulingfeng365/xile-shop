@@ -157,7 +157,9 @@ export function drawConnection(c,{w,h,frame}){
 }
 function roleOrFare(frame,quote){
   const role=frame.itinerary.role;
-  return role?['轮值岗位',frame.crew[role].label+' · 本班签到']:['参考票价',fareLabel(quote)];
+  const current=frame.staff?.current;
+  return role?['轮值岗位',frame.crew[role].label+(current?' · 完勤 '+current.wage+' 联邦币':' · 隔离试岗')]:
+    ['参考票价',fareLabel(quote)];
 }
 export function drawGate(c,{w,h,frame}){
   const {itinerary:q,run,nowMs,checkin}=frame;
@@ -168,7 +170,8 @@ export function drawGate(c,{w,h,frame}){
   const seat=!!(checkin?.seat||q.role&&q.role!=='ground');
   const charge=q.role?['签入状态',checkin?.available?'可签入':'待确认']:
     ['本次票价',fareLabel(checkin?.fare),true];
-  const tail=q.role?['任务范围',q.role==='ground'?'出发机位':'本次航段']:
+  const offer=frame.staff?.current;
+  const tail=q.role?['按班完勤',offer?offer.wage+' 联邦币':'隔离试岗，不计薪',true]:
     ['剩余座位',Number.isInteger(checkin?.remaining)?checkin.remaining+' / '+run.capacity:'待核验'];
   const items=[[label,t?countdown(t):'已截止',true],[selected,'G'+gate.code+' · '+who],charge,
     tail,['距飞机离位',countdown(run.departMs-nowMs)]];

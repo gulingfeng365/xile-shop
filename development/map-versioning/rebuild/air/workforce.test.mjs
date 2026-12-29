@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {industries,shiftMs} from '../../../../site/city2d-jobs.js';
+import {staffSummary,attendanceText} from '../../../../site/city2d-rebuild-air-career.js';
 import {airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {airWorkforce} from './workforce.mjs';
@@ -121,9 +122,17 @@ test('a registered crew member retains the departure employer, prior attendance 
   }
   replacement.last={...paid,status:'pending',amount:0};await f.step();
   assert.equal(f.reply.staff.last.status,'pending');
-  replacement.last=paid;await f.choose('jobs');
+  replacement.last=paid;
+  airServices.approved=false;await f.step();
+  assert.equal(f.reply.staff.last.status,'unverified');
+  assert.equal(f.reply.staff.last.amount,0);
+  assert.ok(!staffSummary(f.reply).includes('已入账'));
+  airServices.approved=true;await f.choose('jobs');
   assert.equal(f.reply.staff.last.status,'paid');
   assert.equal(f.reply.staff.last.amount,original.wage);
+  assert.ok(staffSummary(f.reply).includes(original.employerName));
+  assert.ok(staffSummary(f.reply).includes('已入账 '+original.wage+' 联邦币'));
+  assert.ok(attendanceText({passed:false,missed:1,status:'paid'}).includes('未计薪'));
   assert.equal(JSON.stringify(f.reply).includes(paid.receiptId),false);
   await f.choose('review-leave');
   assert.equal(f.reply.proposal.employerName,original.employerName);
