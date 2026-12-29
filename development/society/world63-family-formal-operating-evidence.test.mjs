@@ -1,3 +1,4 @@
+import {createFamilyFuelEstimateReader,familyFuelEstimateBytes,familyFuelEvidenceAuthority} from './world63-family-signed-fuel-evidence.mjs';
 import test from 'node:test';
 import {readProspectiveCashOperatingEvidence,readClosedCashBudgetEvidence,createExistingCashOperatingOfferReader,formalFamilyOperatingReadAuthority} from './world63-family-formal-operating-evidence.mjs';
 import {createR879FamilyCashEntrypoint,r879FamilyCashAuthority,fetchR879FamilyCash} from './world63-family-r879-cash-entry.mjs';
@@ -108,6 +109,41 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  assert.equal(observed.ready,false);assert.equal(observed.reason,'complete-operating-approval-unavailable');assert.equal(observed.known.length,1);
  const known=observed.known[0];assert.equal(known.catalogPrice,quoteCar(1).total);assert.equal(known.annualInsuranceQuote,quoteCar(1).insurance);assert.equal(known.serviceVisitQuote,quoteCar(1).service);
  assert.equal(known.paidOrFreeParkingVerified,true);assert.equal(known.dealerDeliveryGeometryVerified,true);assert.equal(known.monthlyFuel,null);assert.equal(known.totalMonthlyOperatingCost,null);assert.equal(known.authorizesStock,false);
+ // Separate independent hypothetical estimate authority: this is only an
+ // isolated signed fixture, not an actual official fuel tariff or purchase.
+ const fuelKeys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+ const fuelPublic=hex(await crypto.subtle.exportKey('raw',fuelKeys.publicKey));
+ const fuelScope=Object.fromEntries(['sourceKind','uid','cid','generation','ordinal','householdId','epochId','epochAt','manifestId','worldVersion','worldMs','memberRevision','stateHash','topologyHash'].map(k=>[k,scope[k]]));
+ const fuelNow=Date.now();
+ const record={domain:'world63-family-fuel-estimate-v1',keyId:'fixture-fuel-owner',receipt:'fixture-estimate',tariffReceipt:'fixture-tariff',forecastReceipt:'fixture-forecast',serviceReceipt:'fixture-service',scope:fuelScope,
+  city:known.city,model:known.model,fuelKind:'petrol',rateMilliCoinsPerLitre:1600,consumptionMilliLitresPer100Km:7500,monthlyMetres:1234567,serviceVisitsPerYear:2,
+  componentsDigest:known.proofDigest,issuedAt:fuelNow-1000,expiresAt:fuelNow+60000,validFromWorldMs:scope.worldMs,validUntilWorldMs:Math.min(scope.worldMs+day,known.until)};
+ const hashBytes=bytes=>sha(bytes);
+ const signFuel=async r=>({record:r,signature:hex(await crypto.subtle.sign('Ed25519',fuelKeys.privateKey,familyFuelEstimateBytes(r)))});
+ let fuelReply=await signFuel(record),revoked=false,activeKey=true,checks=0;
+ const fuelConfig={readTrustedOwnerKey:async id=>({active:activeKey,domain:record.domain,keyId:id,publicKeyRawHex:fuelPublic}),
+  readApprovedEstimate:async()=>fuelReply,
+  readReceiptStatus:async(_env,{receipt,digest})=>({active:!revoked,receipt,digest:digest===hashBytes(familyFuelEstimateBytes(fuelReply.record))?digest:null})};
+ const fuelReader=createFamilyFuelEstimateReader(fuelConfig,familyFuelEvidenceAuthority);
+ assert.equal(createFamilyFuelEstimateReader(null,familyFuelEvidenceAuthority),null);
+ assert.equal(createFamilyFuelEstimateReader(fuelConfig,Symbol()),null);
+ const beforeFuel=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
+ const est=await fuelReader(env,scope);assert.equal(est.estimateVerified,true);assert.equal(est.monthlyFuel,149);
+ assert.equal(est.totalMonthlyOperatingCost,149+known.monthlyParkingQuote+Math.ceil((known.annualInsuranceQuote+2*known.serviceVisitQuote)/12));
+ assert.equal(est.ready,false);assert.equal(est.actualFuelConsumptionVerified,false);assert.equal(est.operatingCostsVerified,false);assert.equal(est.authorizesPurchase,false);
+ assert.equal((await fuelReader(env,{...scope,cid:'other-person'})).reason,'fuel-estimate-scope-unavailable');
+ fuelReply={record:{...record,rateMilliCoinsPerLitre:1},signature:fuelReply.signature};
+ assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-signature-invalid');
+ fuelReply=await signFuel({...record,componentsDigest:'f'.repeat(64)});
+ assert.equal((await fuelReader(env,scope)).reason,'original-operating-components-changed');
+ fuelReply=await signFuel({...record,issuedAt:fuelNow-10000,expiresAt:fuelNow-1});
+ assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-scope-unavailable');
+ fuelReply=await signFuel(record);revoked=true;
+ assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-revoked-or-unverified');revoked=false;
+ activeKey=false;assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-owner-unavailable');activeKey=true;
+ const racing=createFamilyFuelEstimateReader({...fuelConfig,readReceiptStatus:async(_e,{receipt,digest})=>({active:++checks===1,receipt,digest})},familyFuelEvidenceAuthority);
+ assert.equal((await racing(env,scope)).reason,'fuel-estimate-changed');
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeFuel);
  const budget=await readClosedCashBudgetEvidence(env,scope,formalFamilyOperatingReadAuthority);assert.equal(budget.ready,false);assert.equal(budget.ledgerVerified,true);assert.equal(budget.observed.closedPayroll,80000);assert.equal(budget.approved,false);assert.equal(budget.observed.typedWorldCoverageComplete,false);
  assert.equal((await readClosedCashBudgetEvidence(env,{...scope,worldMs:scope.epochAt+29*day},formalFamilyOperatingReadAuthority)).reason,'closed-elapsed-period-unavailable');
  assert.equal(await operating(env,scope),null);
