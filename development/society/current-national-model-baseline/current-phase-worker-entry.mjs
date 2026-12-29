@@ -13,6 +13,7 @@ export class CurrentPhaseControl extends WorkerEntrypoint {
 export default {
  fetch(){return new Response('not found',{status:404})},
  async queue(batch,env){
+  if(env.WORLD63_CURRENT_PHASE_QUEUE_MODE!=='dedicated-v1'||env.WORLD63_CURRENT_PHASE_QUEUE_NAME!=='xile-national-current-phase-wide-v1-1h'||batch.queue!==env.WORLD63_CURRENT_PHASE_QUEUE_NAME)throw Error('queue scope mismatch');
   const service=createCurrentPhaseWorkerServices(env);
   for(const msg of batch.messages){
    if(!service.enabled()){msg.ack();continue}
