@@ -56,14 +56,14 @@ export function ferryCatalog({original,view,pin,ground,...options},groundAt){
   })();
   return memo;
  }
- function record(s,ports){const opposite=ports.find(p=>p.siteId!==s.siteId);return {kind:'ferry',source:'coast-pilot',siteId:s.siteId,
+ function record(s,ports,route){const opposite=ports.find(p=>p.siteId!==s.siteId);return {kind:'ferry',source:'coast-pilot',siteId:s.siteId,
   name:s.name,city:s.city,point:s.street,service:serviceId,routeName:'晓港海岸渡轮',originalTrial:true,
-  options:[{mode:'ferry',siteId:s.siteId,service:serviceId,from:s.name,to:opposite.name,km:metresBetween(s.door,opposite.door)/1000}]};}
+  options:[{mode:'ferry',siteId:s.siteId,service:serviceId,from:s.name,to:opposite.name,km:metresBetween(s.door,opposite.door)/1000,travelMs:Math.ceil(route.duration[ports.indexOf(s)])}]};}
  const canStart=async p=>ground.scene==='street'&&view.districtAt(...p)===ground.district&&
   metresBetween(ground.point,p)<=1.5&&(await groundAt(p))?.clear(ground.point,p)===true;
  return {
-  async nearby(point,range){if(!open(options)||!stops.some(s=>metresBetween(port(s),point)<=range))return [];const q=await survey();return q?q.ports.filter(s=>metresBetween(s.street,point)<=range).map(s=>record(s,q.ports)):[]},
-  async station(id){if(!open(options))return null;const q=await survey(),s=q?.ports.find(p=>p.siteId===id);return s?{...record(s,q.ports),canStart:await canStart(s.street)}:null},
+  async nearby(point,range){if(!open(options)||!stops.some(s=>metresBetween(port(s),point)<=range))return [];const q=await survey();return q?q.ports.filter(s=>metresBetween(s.street,point)<=range).map(s=>record(s,q.ports,q.ferry.result)):[]},
+  async station(id){if(!open(options))return null;const q=await survey(),s=q?.ports.find(p=>p.siteId===id);return s?{...record(s,q.ports,q.ferry.result),canStart:await canStart(s.street)}:null},
   async resolve(req){if(!open(options)&&!held(options)||req.service!==serviceId)return null;
    const q=await survey(),origin=q?.ports.find(s=>s.siteId===req.siteId),destination=q?.ports.find(s=>s.name===req.to);
    if(!origin||!destination||origin===destination)return null;
