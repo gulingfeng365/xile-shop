@@ -104,7 +104,14 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
   }}));
   assert.equal(raced.status,409);
  }finally{env.db.exec('ROLLBACK TO map_handoff_race; RELEASE map_handoff_race')}
- const confirmedMap=await mapScenario.call(hand);
+ // Use the real browser first with a normal POST, then simulate a stale
+ // same-owner acknowledgement while another tab consumes the original proof.
+ // The savepoint is only in the disposable SQLite test database.
+ env.db.exec('SAVEPOINT map_handoff_browser_success');
+ try{await mapScenario.browserHandoff(t,exit.position,false);}
+ finally{env.db.exec('ROLLBACK TO map_handoff_browser_success; RELEASE map_handoff_browser_success')}
+ assert.equal((await mapScenario.call()).parkArrivalPending,true);
+ const confirmedMap=await mapScenario.browserHandoff(t,exit.position,true);
  assert.equal(confirmedMap.status,200);assert.equal(confirmedMap.ok,true,JSON.stringify(confirmedMap));
  assert.deepEqual(confirmedMap.pose.point,exit.position);assert.equal(confirmedMap.pose.seq,hand.seq+1);
  assert.equal((await mapScenario.call(hand)).ok,false);assert.equal((await mapScenario.call({...hand,seq:hand.seq+1})).ok,false);
