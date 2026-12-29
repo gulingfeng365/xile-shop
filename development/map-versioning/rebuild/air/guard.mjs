@@ -48,6 +48,18 @@ export const reasonText=Object.freeze({
   'rotor-safety':'旋翼未停稳时须在等候线外。等机组发出登机指令后再靠近。',
   'priority-required':'救援任务优先。公众须留在通航侧安全线外，听候调度。',
   'record-unavailable':'本角色的航空进度暂时无法恢复，原记录已保留。',
+  'air-supply':'该运营版本尚未核准。请先返回航空服务台。',
+  'air-inventory':'暂时无法核实本班的名额，请稍后刷新。',
+  'air-qualification':'请先在航空服务台通过相应岗位的实操考核。',
+  'missed-connection':'已错过可衔接的末班机场捷运，请重新选择航班。',
+  'boarding-early':'本班尚未开始办理，请在机坪登机口等候。',
+  'boarding-closed':'本班已停止办理，请乘捷运返回航空服务台。',
+  'air-price':'票价或座位已变，请查看新的报价并重新确认。',
+  'ticket-unavailable':'尚未获得本班乘机授权，请先核实票务。',
+  'air-receipt':'本次客票凭据与原报价不符，请重新核实。',
+  'seat-unavailable':'本班座位已变，请刷新后重新确认。',
+  'role-unavailable':'该岗位已有排班或暂不可签入，请重新选择。',
+  'aircraft-unavailable':'原机号尚未在该登机口停稳，请等待调度复核。',
   'flight-locked':'行程起点已变化，请恢复原步行位置后再继续。'
 });
 

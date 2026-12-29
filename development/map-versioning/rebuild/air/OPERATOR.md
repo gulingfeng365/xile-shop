@@ -93,3 +93,30 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
 ```sh
 CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{carriage,journey}.test.mjs
 ```
+
+## 实班操作和考勤回执
+
+服务器在服务台提供 `flight-list` 及通过考核的 `duty-list {role}`。选择 `select-flight {runId}` 获得行程，`to-apron {runId}` 才按当前捷运发车时刻前往登机口。旅客到达且处于开放时间时，`admit {runId,offer}` 确认本次座位和报价。岗位使用 `sign-duty {runId,role}`，不签发普通乘客客票。报价摘要绑定主体、地图、服务端序号、运营版本、航段、分配座位、币种、金额及免费授权。服务端按实际报价重新生成摘要。任一项改变，须由本人再次确认。
+
+- 已签入的私有记录保留 `trip={kind:'air',stage:'aboard',revision,from,runId,role,at,transferAt,seat,receipt,events}`。乘客的 `role` 为空，机组的 `seat` 和 `receipt` 为空。签入时刻为 `at`，原始捷运出发请求时刻为 `transferAt`。这些时间由交通时钟生成。浏览器不能设置或回填。
+- 每项工作在相应机位、客舱、驾驶舱和飞行阶段开放。服务器按真实时窗验收按键，每个时窗至少 10 秒。本班各岗位由安全系统接替任何错过或错误的操作，保持航机和客票的正常行程。接替不增加玩家完勤次数。采用标准场况，不读取未授权的实况气象。机长参与操纵确认，不能改变其他旅客的时刻表。自由操纵和中断起飞练习使用服务台模拟器。
+- 上岗后应预留岗位至任务结束。训练或值勤均不能产生正式执照。班次签入、出勤回执和实际工资由不同状态表示。地图模块不能自行计薪或宣称入账。
+
+```js
+import {airDutyResult} from './mission.mjs';
+const priorResult=airDutyResult(prior?.air,clock.motionMs);
+const step=await airStep(context);
+if(step.ok&&step.reply.settled&&step.land&&step.dutyResult){
+  // Compare this authenticated prior and admission, then stage exactly
+  // one attendance row in the same owner transaction as the street pose.
+  const result=step.dutyResult;
+}
+```
+
+`airDutyResult(record,nowMs)` 的输入为已通过持有人认证的原始私有 `record`。尚未离机、地勤尚未完成退出机位、无实班岗位或记录无法复核时返回 `null`。到时返回 `{id,revision,runId,service,aircraftId,from,to,role,checkInMs,finishMs,total,accepted,missed,passed}`。岗位号为 `air-duty/<XL航线>/<轮次>/<a|b>/<岗位>`，由原班次生成。抵达并确认 `ack` 时，私有 `step.dutyResult` 一并给主机。正式持有人应以运营版本、班次、岗位及已签入的主体核对，落库成功和未通过两种结果，按版本加岗位号幂等。只有 `passed===true` 可登记完勤和参与正式结算。每次 `missed` 包括答错、遗漏或接替，不可由用户提交。已核准签入的原班次若恢复时售票入口关闭，仍按原记录送达，不再尝试锁座或扣款。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{commercial,duty}.test.mjs
+```
+
+上述测试只使用合成身份与隔离回调，覆盖首末可接班、最迟捷运、价格或座位变化、售罄、实名互斥前置校验、储存前拒绝、已登机冷启动、全部四职实操与任务、未完成接替、过期与重复确认。测试中的金额和库存不作为发布参数。

@@ -4,6 +4,7 @@
 import {airPin} from '../../../../site/city2d-rebuild-air-sites.js';
 import {Refused,requireAir,reasonText,selectAction,whole,flightRights,verifyMap,
   readAirRecord,saveAirRecord} from './guard.mjs';
+import {carrier,gateIntent} from './admission.mjs';
 import {terminalDoors,terminalBoard,terminalAct} from './terminal-host.mjs';
 import {airQualifications,validCrewProgress} from './crew.mjs';
 import {rotorDoors,rotorLog,validateRotorLog,rotorBoard,rotorAct} from './rotor.mjs';
@@ -26,7 +27,7 @@ function publicReply(context,record,board,blocked){
   const {paused,revision}=context.clock;
   const {lessons,journeys,metres}=record.log.rotor;
   const reply={...board,ok:true,seq:record.seq,pin:airPin,nowMs:context.nowMs,
-    revision,paused,blocked,crew:airQualifications(record),training:{lessons,journeys,metres}};
+    revision,paused,blocked,commercial:carrier(context),crew:airQualifications(record),training:{lessons,journeys,metres}};
   if(paused){reply.actions=[];reply.notice=reasonText.paused}
   return reply;
 }
@@ -44,15 +45,21 @@ export async function airStep(context={}){
       requireAir(context.ground.scene==='street','ground-required');
       requireAir(!['enter','enter-airport'].includes(body?.id)||board.actions.some(a=>a.id===body.id),'door-required');
     }
+    if(!context.clock.paused&&record.trip?.kind==='air'&&body.seq===record.seq){
+      gateIntent(body,record,board);
+      if(body.id==='to-apron'&&board.pose.stage==='selection'&&!board.connection?.canReach){
+        requireAir(false,'missed-connection');
+      }
+    }
     const action=selectAction(body,record.seq,board.actions,context.clock.paused);
     const apply=record.trip?.kind==='air'||action.id==='enter-airport'?terminalAct:rotorAct;
-    const {land,...next}=await apply(context,record,board,action,blocked);
+    const {land,settledNotice,dutyResult,...next}=await apply(context,record,board,action,blocked);
     verifyMap(context);
     const state=saveAirRecord(context,record,next);
-    const after=land?{pose:null,actions:[],settled:true,notice:'已从楼门回到街道。'}:
+    const after=land?{pose:null,actions:[],settled:true,notice:settledNotice??'已从楼门回到街道。'}:
       await boardFor(context,state,blocked);
     const reply=publicReply(context,state,after,blocked);
-    return {ok:true,state,reply,...land?{land}:{}};
+    return {ok:true,state,reply,...land?{land}:{},...dutyResult?{dutyResult}:{}};
   }catch(error){
     const reason=error instanceof Refused?error.message:'air-unavailable';
     const base=snapshot??{pin:airPin,seq:0,
