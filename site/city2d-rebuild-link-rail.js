@@ -47,7 +47,7 @@ function platform(original,t,line,axis,direction,at){
   const side=d=>[rail.x-direction*d*metre*rail.dy,rail.y+direction*d*metre*rail.dx];
   const edge=side(standM),door=side(sideDoorM),height=6;
   const access=linkWalk([...gate.access,[...gate.point,height],[...edge,height],edge]);
-  return {siteId:station.siteId,name:station.name,street:gate.street,district:station.district,
+  return {siteId:station.siteId,name:station.name,city:t.city,street:gate.street,district:station.district,
     room:gate.room,checkpoint:gate.checkpoint,gate:gate.point,local:gate.local,
     access,platform:edge,door,axisPoint:[rail.x,rail.y],direction};
 }

@@ -16,7 +16,7 @@ import {routeMetres} from '../../../../site/city2d-map-contract.js';
 test('walk out of an airport check-in hall, board Silver 1, transfer on foot at the real lift and exit at the original terminal',async()=>{
   const fixture=await linksFixture(),{view,pin,original}=fixture;
   const scope='4'.repeat(64),subject={epochId:'offline-links',epochAt:1,generation:1,cid:'visitor'};
-  let ms=130000,record=null,charges=0;
+  let ms=130000,record=null,admissions=0;
   const clock=()=>({motionMs:ms,worldMs:ms*50,protocol:'world63-dual-phase-v1',paused:false,rate:50,revision:1});
   const initial=await view.locate('metro-240781815',pin),district=await view.district(initial.district,pin);
   assert.ok(initial.spec.cityHall);
@@ -60,8 +60,8 @@ test('walk out of an airport check-in hall, board Silver 1, transfer on foot at 
   }
   const link=async(id,fields={})=>{
     const q=await linkStep({...fixture,scope,subject,record,nowMs:ms,clock:clock(),ground:person(),tick:31,
-      tickets:{quote:()=>({amount:3,free:false,payable:true,currency:'联邦币'}),
-        authorize:o=>{charges++;return {ok:true,amount:3,free:false,receipt:{...o,id:'offline/test',amount:3}}}},
+      tickets:{quote:()=>({amount:0,free:true,payable:true,currency:'联邦币'}),
+        authorize:o=>{assert.equal(o.operatorData.originalTrial,true);admissions++;return {ok:true,amount:0,free:true,receipt:{...o,id:'offline/test',amount:0}}}},
       body:id?{id,seq:record?.seq??0,...fields}:null});
     if(q.changed)record=JSON.parse(JSON.stringify(q.state));
     return q;
@@ -90,7 +90,7 @@ test('walk out of an airport check-in hall, board Silver 1, transfer on foot at 
   assert.deepEqual(feet(),from.street);
   const handoff=await position.handoff(scope,person().seq,out.land);
   assert.equal(handoff.ok,true);
-  assert.equal(charges,1);
+  assert.equal(admissions,1);
   assert.deepEqual(feet(),to.street);
   const transfer=nearbyInterchange(session,feet());
   assert.ok(transfer&&transfer.walkM>250&&transfer.distanceM<800&&transfer.distanceM>transfer.walkM);

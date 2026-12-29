@@ -33,7 +33,7 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=1,stall=false,legacy=false,previous}={}){
+function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
@@ -229,7 +229,7 @@ test('no automatic next run, charge or duplicate confirmation after a missed tra
   await c.step(c.run.openMs+6400);
   assert.equal(c.grants.length,0);
   assert.equal(c.requests.some(a=>a?.id==='board'),false);
-  const b=client(bus,{price:0});
+  const b=client(tram,{price:0});
   await b.start();await b.click('board');
   b.setPrice(3);
   await b.step(b.run.openMs+10);
@@ -271,6 +271,11 @@ test('offline mobile and desktop canvases draw lists, platforms and rides withou
       const paint=()=>{
         for(const [w,h] of [[360,540],[760,310],[1100,670]]){
           const sheet=createCanvas(w,h),ctx=sheet.getContext('2d');
+          const ellipse=ctx.ellipse.bind(ctx);
+          ctx.ellipse=(...args)=>{
+            assert.ok(args.length>=7&&args.slice(0,7).every(Number.isFinite),'native Canvas ellipse arity');
+            return ellipse(...args);
+          };
           ctx.flatOrbit=false;ctx.orbit=.27;c.canvas.clientHeight=h;
           c.game.draw(ctx,{width:w,height:h});
           assert.equal(ctx.flatOrbit,false);assert.equal(ctx.orbit,.27);

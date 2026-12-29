@@ -5,6 +5,7 @@ import {expectRevision} from '../../../../site/city2d-map-contract.js';
 import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {isLinkPoint,motionTime,samePoint} from '../../../../site/city2d-rebuild-link-motion.js';
 import {linkCall,linkVehicle,linkPose,stationEntry} from '../../../../site/city2d-rebuild-link-visit.js';
+import {busFleet,busSource,clockTag} from '../../../../site/city2d-rebuild-link-bus.js';
 import {linkCatalog} from './catalog.mjs';
 import {priorStep} from './legacy-step.mjs';
 
@@ -58,10 +59,27 @@ function verifyTime(options,state){
   if(state)check(number(state.tick)&&state.tick<=tick&&number(state.motionMs)&&state.motionMs<=nowMs&&
     number(state.revision)&&state.revision<=t.revision&&number(state.worldMs)&&state.worldMs<=t.worldMs,'stale-clock');
 }
-const requestOf=(l,run)=>({mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId});
+// This information is derived from a verified leg and one server clock,
+// never copied from the browser or from a price shown on the previous page.
+function requestOf(l,run){
+  const bus=l.mode==='bus',fleet=bus?busFleet(l.fleet):null;
+  const source=bus?busSource(l.siteId):l.mode==='tram'?'tram':'rail';
+  const originalTrial=source==='silver'&&l.service==='silver-bus:01'||l.mode==='rail'&&l.service==='K102';
+  const operatorData={
+    originCity:l.origin.city??l.city,destinationCity:l.destination.city??l.city,
+    vehicleId:run.vehicleId,departMs:run.departMs,arriveMs:run.arriveMs,originalTrial,source,
+    fleet:fleet?.id??null,dispatchTag:clockTag(l)??null,capacity:fleet?.capacity??null
+  };
+  check([operatorData.originCity,operatorData.destinationCity].every(i=>number(i)&&i<63)&&
+    token(operatorData.vehicleId)&&number(run.departMs)&&number(run.arriveMs)&&run.arriveMs>run.departMs&&
+    (!bus||fleet),'unavailable');
+  return {mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId,operatorData};
+}
 function quote(tickets,l,run){
   try{
-    const q=tickets?.quote?.(requestOf(l,run));
+    const request=requestOf(l,run),trial=request.operatorData.originalTrial;
+    const q=tickets?.quote?.(request);
+    if(trial&&q?.amount>0)return {payable:false,notice:labels['fare-changed']};
     if(q&&number(q.amount)&&q.currency==='联邦币'&&typeof q.payable==='boolean'&&
       (q.amount>0?q.free!==true:q.free===true)){
       const fee={amount:q.amount,currency:q.currency,free:q.free===true,payable:q.payable};
@@ -155,7 +173,8 @@ async function consultation(body,catalog,options){
   const plan={mode,label,from,to,siteId,service,km,name,stops,fromPoint:origin.street,
     toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
     exitM:destination.access.distanceM,exitMs:destination.access.durationMs,
-    canStart:here,run,fare,...(l.retiming?{retiming:l.retiming}:{})};
+    canStart:here,run,fare,...(l.retiming?{retiming:l.retiming}:{}),
+    ...(l.mode==='bus'?{source:l.source,fleet:l.fleet,capacity:l.capacity,headwayMs:l.headwayMs}:{})};
   return {plan,actions:[action('wait','进站候车',!here||options.clock.paused,{siteId,service,to})]};
 }
 
@@ -215,12 +234,12 @@ export async function linkStep(options){
       check(await catalog.canStart(leg.origin.street),'not-here');
       const {siteId,service,to}=leg;
       trip={siteId,service,to,enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
-        ...(leg.retiming?{timetableTag:leg.retiming.tag}:{})};
+        ...(clockTag(leg)?{timetableTag:clockTag(leg)}:{})};
     }else{
       check(trip,'invalid-phase');
       checkAnchor(trip,ground);
       leg=await catalog.resolve(trip);
-      check(leg&&leg.retiming?.tag===trip.timetableTag&&await catalog.canStart(leg.origin.street),'recovery');
+      check(leg&&clockTag(leg)===trip.timetableTag&&await catalog.canStart(leg.origin.street),'recovery');
       verifyHistory(record,leg,trip,original);
       pose=linkPose(leg,trip,nowMs,original);
       check(pose,'recovery');
@@ -234,7 +253,7 @@ export async function linkStep(options){
         check(vehicle?.canBoard&&vehicle.runId===run.runId&&vehicle.vehicleId===run.vehicleId,'closed');
         check(catalog.groundAt.stable(),'unavailable');
         const fee=quote(tickets,leg,run);
-        check(fee.payable,'no-payment');
+        check(fee.payable,fee.notice===labels['fare-changed']?'fare-changed':'no-payment');
         if(own(body,'offer')||!fee.free)
           check(body.offer===await offerFor(record,leg,run,fee),'fare-changed');
         check(catalog.groundAt.stable(),'unavailable');

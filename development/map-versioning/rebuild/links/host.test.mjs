@@ -30,7 +30,7 @@ const args=leg=>({siteId:leg.siteId,service:leg.service,to:leg.to});
 function client(leg,point=leg.origin.street){
   const ground={point,scene:'street',pin,seq:41,motionMs:initial-1,district:view.districtAt(...point)};
   const prices=[],auth=[];
-  const price=leg.mode==='tram'?0:5;
+  const price=leg.mode==='tram'||leg.mode==='bus'||leg.service==='K102'?0:5;
   const tickets={
     quote(q){prices.push(q);return {payable:true,currency:'联邦币',amount:price,free:!price}},
     authorize(q){
@@ -81,8 +81,14 @@ test('live actor enters, boards exactly one verified door, rides and walks out i
     assert.equal((await call(t,'board',{runId:'old'})).reason,'wrong-run');
     const boarded=await success(t,'board',ticketChoice(offered.reply));
     assert.equal(auth.length,1);
-    assert.deepEqual(auth[0],{mode:l.mode,service:l.service,from:l.from,to:l.to,km:l.km,runId:run.runId});
-    assert.equal(boarded.reply.receipt.amount,l.mode==='tram'?0:5);
+    const originCity=railSites.find(s=>s.name===l.from)?.city??l.city;
+    const destinationCity=railSites.find(s=>s.name===l.to)?.city??l.city;
+    const originalTrial=l.mode==='bus'||l.service==='K102';
+    const operatorData={originCity,destinationCity,vehicleId:run.vehicleId,departMs:run.departMs,
+      arriveMs:run.arriveMs,originalTrial,source:l.mode==='bus'?'silver':l.mode==='tram'?'tram':'rail',
+      fleet:l.mode==='bus'?'v-city':null,dispatchTag:null,capacity:l.mode==='bus'?36:null};
+    assert.deepEqual(auth[0],{mode:l.mode,service:l.service,from:l.from,to:l.to,km:l.km,runId:run.runId,operatorData});
+    assert.equal(boarded.reply.receipt.amount,l.mode==='tram'||originalTrial?0:5);
     assert.equal(boarded.reply.pose.stage,'board');
     assert.equal((await call(t,'board',{runId:run.runId,seq:1})).reason,'stale-visit');
     assert.equal((await call(t,'board',{runId:run.runId})).reason,'invalid-phase');
@@ -210,4 +216,20 @@ test('a changed price, lost transfer discount or expired offer never silently ch
   const p=a.reply.pose;
   await free.success(Math.max(p.run.openMs,p.readyMs),'board',{runId:p.run.runId});
   assert.equal(free.auth.length,1);
+});
+
+test('an original trial must have explicit free authorization, never a changed paid quote',async()=>{
+  for(const l of [buses[0],rails.find(l=>l.service==='K102')]){
+    const c=client(l),begin=await c.success(initial,'wait',args(l));
+    const {run,readyMs}=begin.reply.pose,t=Math.max(run.openMs,readyMs);
+    const choice=ticketChoice((await c.success(t)).reply);
+    const tickets={...c.tickets,quote:()=>({amount:1,free:false,payable:true,currency:'联邦币'})};
+    assert.equal((await c.call(t,'board',choice,{tickets})).reason,'fare-changed');
+    assert.equal((await c.call(t,'board',choice,{tickets:null})).reason,'no-payment');
+    assert.equal((await c.call(t,'board',{...choice,operatorData:{originalTrial:false}})).reason,'invalid-operation');
+    assert.equal(c.auth.length,0);
+    await c.success(t,'board',choice);
+    assert.equal(c.auth[0].operatorData.originalTrial,true);
+    assert.deepEqual(c.auth[0],c.prices.at(-1));
+  }
 });

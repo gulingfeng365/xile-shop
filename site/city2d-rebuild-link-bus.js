@@ -1,18 +1,43 @@
 // The dispatcher owns every section, vehicle, stop and phase. This sampler
 // follows one vehicle through adjacent sections without creating extra trips.
 import {pixelsPerKm,metre} from './city2d-grid.js';
+import {catalog,extended} from './city2d-catalog.js';
 import {clamp01,linkWalk,metresBetween,motionTime} from './city2d-rebuild-link-motion.js';
 
 const approachMs=350;
-// Revised dispatches have an independent ticket namespace even at a
-// coincident clock time. Legacy identifiers retain their original spelling.
+export const busDwellMs=9000;
+const fleets=new Map(extended.flatMap(([, , , ,id,seats])=>{
+  if(!['v-city','v-access','v-port','v-taxibus'].includes(id))return [];
+  const {model,name}=catalog[id];
+  return [[id,Object.freeze({id,name,capacity:seats,length:model[0]*2,width:model[1]*2,height:model[3]})]];
+}));
+export const busFleet=id=>fleets.get(id??'v-city');
+export const clockTag=group=>group.dispatchTag??group.retiming?.tag;
+export const busSource=siteId=>siteId.startsWith('rural:')?'rural':
+  siteId.startsWith('silver-right:')?'silver':'regional';
+
+// Revised dispatches and smaller fleets have separate ticket namespaces
+// even at a coincident time. The published dispatcher gives each physical
+// vehicle one slot on the shared clock, never a second destination choice.
 export function validBusClock(group){
-  const r=group?.retiming;
+  if(!group||!Number.isFinite(group.period)||group.period<=busDwellMs||!busFleet(group.fleet))return false;
+  const {retiming:r,dispatchTag:tag,vehicles:ids}=group;
+  if(tag!==undefined&&(!/^d[0-9a-f]{16}$/.test(tag)||r!==undefined))return false;
+  if(ids!==undefined&&(!Array.isArray(ids)||!ids.length||ids[0]!==group.vehicleId||
+    ids.some(v=>typeof v!=='string'||!v||v.length>160)||new Set(ids).size!==ids.length||
+    group.period/ids.length<=busDwellMs+100||ids.length>1&&!tag))return false;
+  if((group.fleet??'v-city')!=='v-city'&&!tag)return false;
   return r===undefined||!!r&&/^r[0-9a-f]{16}$/.test(r.tag)&&
     Number.isFinite(r.formerMs)&&r.formerMs>0&&Number.isFinite(r.periodMs)&&
     r.periodMs===group.period&&r.periodMs>r.formerMs;
 }
-export const busDwellMs=9000;
+
+export function busStationService(group,index){
+  const station=group.stations[index],source=busSource(station.siteId);
+  const first=group.calls.find(c=>c.from===index);
+  return {source,service:first.service,routeName:first.name,originalTrial:source==='silver'&&group.key==='silver-bus:01',
+    fleet:group.fleet??'v-city',headwayMs:Math.ceil(group.period/(group.vehicles?.length??1))};
+}
 export const turnDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
 // A path row is [elapsed motion ms, world x, world y, radians, world distance].
@@ -36,23 +61,27 @@ function endpoint(s){
 function routes(group,siteId){
   if(!validBusClock(group))return [];
   const {calls,stations}=group;
+  const fleet=busFleet(group.fleet),source=busSource(siteId);
   const from=stations.findIndex(s=>s.siteId===siteId);
   if(from<0)return [];
   const options=[];
   for(const [i,start] of calls.entries()){
     if(start.from!==from)continue;
-    const seen=new Set([from]),sections=[];
+    const seen=new Set([stations[from].name]),sections=[];
     let length=0,elapsed=0;
     // A corridor changes route key as it passes each sign. Continue only
     // through physically consecutive legs, stopping before a retraced stop.
     for(let n=0;n<calls.length;n++){
       const c=calls[(i+n)%calls.length];
-      if(seen.has(c.to)||n&&sections.at(-1).to!==c.from)break;
-      seen.add(c.to);
+      if(seen.has(stations[c.to].name)||n&&sections.at(-1).to!==c.from)break;
+      seen.add(stations[c.to].name);
       sections.push({...c,elapsed});
       elapsed+=busDwellMs+c.travel;
       length+=c.length;
-      options.push({siteId,mode:'bus',label:'公交',name:start.name,
+      options.push({siteId,mode:'bus',label:source==='rural'?'乡村小巴':'公交',name:start.name,
+        source,fleet:fleet.id,capacity:fleet.capacity,
+        headwayMs:Math.ceil(group.period/(group.vehicles?.length??1)),
+        ...(group.dispatchTag?{dispatchTag:group.dispatchTag}:{}),
         from:stations[from].name,to:stations[c.to].name,service:start.service,
         km:length/pixelsPerKm,travelMs:elapsed-busDwellMs,stops:sections.length,
         offset:start.offset,origin:from,destination:c.to,sections:sections.slice(),
@@ -71,6 +100,7 @@ export function busLeg(group,{siteId,service,to}={}){
   if(matches.length!==1)return null;
   const r=matches[0],{stations}=group;
   return {...r,city:group.city,vehicleId:group.vehicleId,period:group.period,
+    ...(group.vehicles?{vehicles:group.vehicles}:{}),
     origin:endpoint(stations[r.origin]),destination:endpoint(stations[r.destination]),
     sections:r.sections.map(c=>({...c,from:stations[c.from].name,to:stations[c.to].name,
       door:stations[c.from].door}))};
@@ -81,13 +111,21 @@ export function busCall(leg,nowMs){
   if(leg?.mode!=='bus'||!motionTime(nowMs)||!(leg.period>0)||!validBusClock(leg))return null;
   const a=deadline(leg.origin),b=deadline(leg.destination);
   if(Math.min(a,b)<=approachMs)return null;
-  const cycle=Math.max(0,Math.ceil((nowMs-leg.offset-a)/leg.period));
-  const phase=cycle*leg.period+leg.offset,arrival=phase+busDwellMs+leg.travelMs;
+  const count=leg.vehicles?.length??1,headway=leg.period/count;
+  // Use the actual sampled phase to settle the final millisecond, including
+  // a fractional cycle at a non-first stop. The slot is stable through an
+  // interlined leg and passengers cannot select or duplicate it.
+  const phaseAt=n=>Math.floor(n/count)*leg.period+(n%count)*headway+leg.offset;
+  let index=Math.max(0,Math.ceil((nowMs-leg.offset-a)/headway));
+  if(nowMs>Math.floor(phaseAt(index)+a))index++;
+  if(index>0&&nowMs<=Math.floor(phaseAt(index-1)+a))index--;
+  const slot=index%count,cycle=Math.floor(index/count);
+  const phase=phaseAt(index),arrival=phase+busDwellMs+leg.travelMs;
   const dockMs=Math.ceil(phase),arriveMs=Math.ceil(arrival);
   if(!motionTime(dockMs)||!motionTime(arriveMs+busDwellMs))return null;
-  const runId=leg.service+'/'+dockMs+(leg.retiming?'/'+leg.retiming.tag:'');
+  const tag=clockTag(leg),runId=leg.service+'/'+dockMs+(tag?'/'+tag:'');
   if(!/^[a-zA-Z0-9._:/-]{1,160}$/.test(runId))return null;
-  return {vehicleId:leg.vehicleId,runId,phase,cycle,
+  return {vehicleId:leg.vehicles?.[slot]??leg.vehicleId,runId,phase,cycle,...(count>1?{slot}:{}),
     dockMs,openMs:dockMs+approachMs,boardUntilMs:Math.floor(phase+a),
     departMs:dockMs+busDwellMs,arriveMs,alightMs:arriveMs+approachMs,
     alightUntilMs:Math.floor(arrival+b),clearMs:arriveMs+busDwellMs};
@@ -110,7 +148,7 @@ export function busVehicle(leg,run,nowMs){
   const doors=stopped?clamp01(Math.min(waiting,busDwellMs-waiting)/approachMs):0;
   const match=s=>door&&atStop===s.name&&metresBetween(s.axisPoint,[x,y])<1e-5&&
     metresBetween(door,s.door)<1e-5&&metresBetween(door,s.street)*metre<44;
-  return {runId:run.runId,vehicleId:run.vehicleId,point:[x,y],door,heading,
+  return {runId:run.runId,vehicleId:run.vehicleId,fleet:leg.fleet,point:[x,y],door,heading,
     grade:'surface',progress:clamp01((prior+distance)/(leg.km*pixelsPerKm)),
     stopped,atStop,doors,service:c.service,nextStop:arrived?null:c.to,
     canBoard:!!(doors===1&&match(leg.origin)&&nowMs>=run.openMs&&nowMs<=run.boardUntilMs),
