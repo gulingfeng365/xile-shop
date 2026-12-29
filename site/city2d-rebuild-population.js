@@ -5,10 +5,13 @@ import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-stree
 import {sameRevision} from './city2d-map-contract.js';
 
 const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=420;
+// Recenter only near the edge of the existing authenticated 420-unit view.
+// The minimum successful-request cadence remains 4.5s/11s, never a frame poll.
+const recenterDistance=300;
 const fresh=300000,modes=['live-v1','historical-v1','off'];
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
 export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
- let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,last=null;
+ let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,last=null,recenterAt=Infinity;
  let status=enabled?'idle':'not-enabled';
  const listeners=new Set();
  // Existing door-to-door visual walkers are distinct from sealed population
@@ -22,7 +25,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  function notify(){for(const fn of listeners)fn(snapshot())}
  function change(s){if(status!==s){status=s;notify()}}
  function clear(s){
-  task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;
+  task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;recenterAt=Infinity;
   status=s;notify();
  }
  // A scene may bypass the street renderer entirely (floor, rail or air).
@@ -41,7 +44,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  // Recheck the EXACT existing viewer/street/pin/viewport/time and original TTL.
  // Explicit denied/mismatched/empty/new authoritative packets are never masked.
  function retry(job){
-  next=now()+12000;
+  next=now()+12000;recenterAt=Infinity;
   try{if(mode==='live-v1'&&last&&packet&&job.mode===mode&&job.scope===session.scope&&packet.viewerScope===session.scope&&
     session.scene()==='street'&&sameRevision(session.map.view().pin,session.pin)&&sameRevision(packet.pin,session.pin)&&
     last.d===packet.district&&near(last.p,packet.viewport)&&last.t>=packet.sealAsOfWorldMs&&
@@ -51,7 +54,8 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
   packet=null;change('projection-unavailable');
  }
  async function read(p,d,stamp){
-  const job={controller:new AbortController(),p,d,mode,scope:session.scope};
+  const job={controller:new AbortController(),p,d,mode,scope:session.scope,started:stamp};
+  recenterAt=Infinity;
   task=job;next=stamp+12000;
   if(!packet)change('reading');
   const timeout=setTimeout(()=>job.controller.abort(),7100);
@@ -73,7 +77,9 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
    packet=q;until=now()+15000;
    // At high clock speed one seal can expire within six wall seconds.
    // Discard it at its real in-game deadline, regardless of network RTT.
-   next=now()+(mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000);
+   const cadence=mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000;
+   next=now()+cadence;
+   if(mode==='live-v1'&&q.plans.length)recenterAt=job.started+cadence;
    status=q.reason;notify();
   }catch{
    if(task===job)retry(job)
@@ -93,11 +99,28 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
   const t=Math.floor(worldMs);
   if(last&&(last.scope!==session.scope||mode==='live-v1'&&t<last.t)||
     (task&&(task.scope!==session.scope||task.d!==d||!near(p,task.p)))||
-    (packet&&(packet.viewerScope!==session.scope||packet.district!==d||!near(p,packet.viewport)||!sameRevision(packet.pin,session.pin)))){
+    (packet&&(packet.viewerScope!==session.scope||packet.district!==d||!sameRevision(packet.pin,session.pin)))){
    clear('viewer-changed');next=stamp+400;
+  }else if(packet&&!near(p,packet.viewport)){
+   // The old packet must disappear immediately beyond the old owner
+   // centre. An in-flight refresh has its own independently checked centre;
+   // retaining that request cannot authorize or prolong the old packet.
+   if(mode==='live-v1'&&task&&near(p,task.p)){
+    packet=null;until=shown=0;recenterAt=Infinity;change('reading');
+   }else if(status==='retrying-verified'){
+    // A failed refresh may leave a valid old packet briefly visible.
+    // Leaving that packet's view still cannot shorten failure backoff.
+    packet=null;until=shown=0;recenterAt=Infinity;change('projection-unavailable');
+   }else{clear('viewer-changed');next=stamp+400;}
   }
   last={scope:session.scope,d,p,t};
-  if(!task&&stamp>=next)void read(p,d,stamp);
+  const nearEdge=mode==='live-v1'&&packet&&stamp<until&&t>=packet.sealAsOfWorldMs&&
+   t-packet.sealAsOfWorldMs<=fresh&&Math.hypot(p[0]-packet.viewport[0],p[1]-packet.viewport[1])>=recenterDistance;
+  // On the ordinary moving approach, start the next scheduled read at
+  // its minimum allowed start-to-start cadence, not after extra network RTT.
+  // A stationary viewport, an empty packet, a failure and a stale seal
+  // retain the old completion-based schedule/backoff.
+  if(!task&&(stamp>=next||nearEdge&&stamp>=recenterAt))void read(p,d,stamp);
   if(!packet)return [];
   if(stamp>=until){packet=null;change('projection-expired');return []}
   if(mode==='live-v1'&&t-packet.sealAsOfWorldMs>fresh){
