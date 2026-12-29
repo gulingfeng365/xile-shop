@@ -5,9 +5,9 @@ class E{constructor(tag,doc){Object.assign(this,{tag,ownerDocument:doc,children:
 const doc={createElement:tag=>new E(tag,doc)},root=()=>new E('section',doc);
 const deep=(node,tag)=>node.tag===tag?node:node.children.map(x=>deep(x,tag)).find(Boolean);
 const quotes=(_,role)=>({title:'岗位'+role,pay:role===1?250:12});
-const fixture={mine:true,ownerFundedJobOfferAvailable:true,open:true,sealed:0,hiring:true,cash:200,staff:[4],ownerFundedJobOfferQuotes:Array.from({length:5},(_,role)=>({source:'linked-nonpersonal-role-quote-v1',role,title:'岗位'+role,quote:role===1?250:12,operatingCash:100,canFund:role!==1,actualVacancy:null,authorizesPay:false,individualQualificationAndWageUnknown:true}))};
+const fixture={mine:true,ownerFundedJobOfferAvailable:true,open:true,sealed:0,hiring:true,cash:200,staff:[4],ownerFundedJobOfferQuotes:Array.from({length:5},(_,role)=>({source:'linked-nonpersonal-role-quote-v1',cashBasis:'linked-operating-cash-v1',role,title:'岗位'+role,quote:role===1?250:12,operatingCash:100,canFund:role!==1,actualVacancy:null,authorizesPay:false,individualQualificationAndWageUnknown:true}))};
 const options={firm:756,firmState:fixture,worldNow:1000,shiftMs:500,jobAt:quotes,sync:async()=>null};
-const held={source:'world63-owner-funded-job-offer-v1',role:0,offerId:'real-server-offer-id',approvedReservedBudget:12,quoteBasis:'linked-nonpersonal-role-quote-v1',canCancel:true,actualVacancy:null,authorizesHire:false,authorizesPay:false};
+const held={source:'world63-owner-funded-job-offer-v1',role:0,offerId:'real-server-offer-id',approvedReservedBudget:12,quoteBasis:'linked-nonpersonal-role-quote-v1',cashBasis:'linked-operating-cash-v1',canCancel:true,actualVacancy:null,authorizesHire:false,authorizesPay:false};
 test('enterprise UI only uses existing guarded command path, never claims unverified recruitment',async()=>{
  assert.equal(mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,mine:false}}),null);
  assert.equal(mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,ownerFundedJobOfferAvailable:false}}),null);
