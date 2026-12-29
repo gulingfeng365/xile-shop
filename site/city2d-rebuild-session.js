@@ -56,6 +56,37 @@ export async function readMovementReceipt(saved,request,read,verify,pause=()=>ne
   }
 }
 
+// The metro exit is committed by the original combined transit/ground
+// owner. Only an exact dual-CAS snapshot can release the old departure.
+// A temporary read failure or one unchanged pre-commit snapshot permits
+// a second GET; in no case do we repeat the acknowledgement POST.
+export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(seq)||
+    end?.stage!=='outside'||!point(end.point))throw Error('unverified exit');
+  for(let attempt=0;attempt<2;attempt++){
+    let current;
+    try{current=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(current),j=current.journey;
+    if(!current.ok||!j?.ok||p.scene!=='street'||!Number.isSafeInteger(j.seq)||
+       current.parkArrivalPending===true||current.air?.held||current.air?.pose||current.link?.held||current.link?.pose)
+      throw Error('unconfirmed landing');
+    expectRevision(j.pin,saved.pin);
+    if(j.settled===true&&j.pose===null&&j.saved===null&&j.seq===seq+1&&
+       p.seq===saved.seq+1&&same(p.point,end.point))return current;
+    const outside=j.pose;
+    if(attempt===0&&j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       outside?.stage==='outside'&&same(outside.point,end.point)&&
+       ['lineId','stationId','exitId','fromId','startMs','durationMs'].every(k=>outside[k]===end[k])){
+      await pause();continue;
+    }
+    throw Error('unconfirmed landing');
+  }
+  throw Error('unconfirmed landing');
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -321,16 +352,21 @@ export async function openRebuildSession(binding) {
         return ok;
       }
       if(action==='landing'){
-        const end=metro.pose();
+        const end=metro.pose(),before=saved,seq=metro.sequence();
         if(end?.stage!=='outside')return false;
-        // Acknowledging the visit clears its transport mirror. Keep the
-        // old scene until the ground owner confirms the very same landing.
+        // Keep the original street locked even if the transport mirror
+        // clears before its combined ground receipt reaches the browser.
         landing=true;
         await world.ensure(...end.point);
-        if(!await metro.acknowledge())throw Error('unconfirmed landing');
-        const result=await exchange('pose');
-        if(!result.ok||!same(result.pose?.point,end.point))throw Error('wrong landing');
-        await restore(result);landing=false;onChange('scene');
+        const accepted=await metro.acknowledge();
+        if(!accepted&&metro.lastError()==='identity-unavailable')throw Error('unconfirmed identity');
+        const result=await readMetroLandingReceipt(before,seq,end,()=>exchange('pose'),verified);
+        // The successful write reply can be lost. Rebuild the transit
+        // mirror from precisely the same authenticated committed snapshot.
+        await attachMetro(result.journey);
+        await restore(result);guide=result.guide??null;
+        transfers.air=result.air;transfers.link=result.link;
+        landing=false;onChange('scene');
         return true;
       }
       return await write(action,fields);
