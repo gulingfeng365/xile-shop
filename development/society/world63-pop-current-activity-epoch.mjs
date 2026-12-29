@@ -60,7 +60,7 @@ async function runBatch(db,stmts){try{const r=await db.batch(stmts);return r?.le
 async function parallelMap(rows,f){const out=[];for(let i=0;i<rows.length;i+=4)out.push(...await Promise.all(rows.slice(i,i+4).map(f)));return out}
 export function createCurrentModelSegmentOwner({deploymentApproval=null,readVerifiedDatabaseIdentity,readInitializedPartition,readClock,now=()=>Date.now()}={}){
  // deploymentApproval is a compiled trusted pin, never a user request or mutable env assertion.
- const approved=async(env,s)=>{if(!env?.XILE_DB?.batch||!deploymentApproval||deploymentApproval.mode!==CURRENT_SEGMENT_MODE||deploymentApproval.verifiedFormalDatabase!==true||!H(deploymentApproval.publicKeyHex)||deploymentApproval.scopeDigest!==s?.scopeDigest||deploymentApproval.databaseHash!==s.databaseHash||typeof readVerifiedDatabaseIdentity!=='function'||!validScope(s,now())||await currentSegmentScopeDigest(s)!==s.scopeDigest)return false;const proof=await readVerifiedDatabaseIdentity(env);if(proof?.verified!==true||proof.databaseHash!==s.databaseHash)return false;try{const key=await crypto.subtle.importKey('raw',dehex(deploymentApproval.publicKeyHex),'Ed25519',false,['verify']);return await crypto.subtle.verify('Ed25519',key,dehex(s.signatureHex),currentSegmentSigningBytes(s))}catch{return false}};
+ const approved=async(env,s,verifyAt=now())=>{if(!env?.XILE_DB?.batch||!deploymentApproval||deploymentApproval.mode!==CURRENT_SEGMENT_MODE||deploymentApproval.verifiedFormalDatabase!==true||!H(deploymentApproval.publicKeyHex)||deploymentApproval.scopeDigest!==s?.scopeDigest||deploymentApproval.databaseHash!==s.databaseHash||typeof readVerifiedDatabaseIdentity!=='function'||!validScope(s,verifyAt)||await currentSegmentScopeDigest(s)!==s.scopeDigest)return false;const proof=await readVerifiedDatabaseIdentity(env);if(proof?.verified!==true||proof.databaseHash!==s.databaseHash)return false;try{const key=await crypto.subtle.importKey('raw',dehex(deploymentApproval.publicKeyHex),'Ed25519',false,['verify']);return await crypto.subtle.verify('Ed25519',key,dehex(s.signatureHex),currentSegmentSigningBytes(s))}catch{return false}};
  const knownGap=s=>({approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,historicalGapExcludedPartitionCount:s.entries.filter(e=>e.previousScopeId===null&&e.oldThroughWorldMs<s.baselineWorldMs).length,renewedPartitionCount:s.entries.filter(e=>e.previousScopeId!==null).length,historicalGapModeledPersonMs:0,historyReplayed:false});
  async function open(env,s,authority){
   if(authority!==currentSegmentAuthority||typeof readClock!=='function'||!s)return deny('authority-invalid');
@@ -102,5 +102,11 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
   }catch{return deny('current-wave-unavailable',{noResubmit:true})}
  }
  async function inspect(env,s,authority){if(authority!==currentSegmentAuthority)return deny('authority-invalid');try{return await approved(env,s)?ok('verified-current-scope'):deny('signed-scope-unverified')}catch{return deny('signed-scope-unverified')}}
- return Object.freeze({open,advanceWave,inspect})
+ async function inspectDurable(env,s,authority){
+  // Verify an immutable open receipt at its actual recorded opening time only.
+  // This is strictly read-only evidence after expiry; never reused for writes.
+  if(authority!==currentSegmentAuthority||!s||now()<s.expiresRealMs)return deny('expired-durable-read-authority-invalid');
+  try{const b=await readBaseline(env.XILE_DB,s.scopeId);if(!rowMatchesScope(b,s)||!N(b.opened_real_ms,s.issuedRealMs,s.expiresRealMs-1)||!await approved(env,s,b.opened_real_ms))return deny('expired-durable-baseline-unverified');return ok('verified-expired-durable-baseline',{...knownGap(s),expired:true,readOnly:true})}catch{return deny('expired-durable-baseline-unverified')}
+ }
+ return Object.freeze({open,advanceWave,inspect,inspectDurable})
 }
