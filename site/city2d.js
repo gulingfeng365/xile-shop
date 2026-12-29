@@ -5091,7 +5091,9 @@ function frame(t){
   // may catch up by real elapsed time, in the same short collision steps.
   if(active&&!document.hidden){
    const raw=Math.max(0,(t-last)/1000);
-   const elapsed=(autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
+   const direct=directNamedFootRoute();
+   const elapsed=(direct&&raw>.16&&!backgroundAutoNavSample().ready?0:
+    autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:direct?NAMED_FOOT_CATCHUP_SECONDS:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
    const count=Math.max(1,Math.ceil(elapsed/.04));
    if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
   }
@@ -7581,7 +7583,13 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(!transitGuide?.start({name,point:{...target,personalWalk:true}},'步行',target,{retryObstructions:true}))
   tell('未能从当前地点开始步行，请重新选择入口。')
 }
-const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
+// Direct measured building-to-door walking owns its path array without a
+// separate transit marker. Continue it in the background under the same
+// identity and scene checks, but never classify a vehicle or onboard leg.
+const NAMED_FOOT_CATCHUP_SECONDS=2;
+const directNamedFootRoute=()=>world63OwnerPlay&&rebuilt&&!autoTrip&&!waypoint&&
+ !!nav&&path.length>0&&canPlanAtFeet()&&!streetTramRide?path:null;
+const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide||!!directNamedFootRoute();
 // Both the route controller and movement tick must agree. Boarding and
 // actual equipment pages keep their independent modal guards.
 const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!streetTramRide&&canPlanAtFeet();
@@ -8493,12 +8501,14 @@ let autoNavTimer=null,lastAutoNavAdvance=null;
 // The background timer bypasses frame(), so it must independently keep the
 // same painted character/scene. It is never allowed to restore a stale view.
 function backgroundAutoNavSample(){
- const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide;
+ const direct=directNamedFootRoute();
+ const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide??direct;
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
  const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
   society?.visualReturnPending()===false&&!visualReturn?.locked())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
+  (!direct||society?.sceneClockReady?.()===true)&&
   (!!silverRide||!footRoutePaused());
  return {at:performance.now(),route,scope,ready};
 }
@@ -8507,10 +8517,20 @@ function advanceAutoNavByElapsed(elapsedSeconds){
  // Riding never integrates walking inputs. Reconcile once when visible,
  // before a connector can start or an arrival can clear the saved seat.
  if(silverRide){if(!document.hidden)updateSilverBus();return}
- for(const dt of integrateElapsedSteps(elapsedSeconds))update(dt);
- transitGuide?.tick({manual:false});
- updateAutoTrip();updateSilverBus();updateMetro2();
- if(coastService)updateCoastRide();
+ const direct=directNamedFootRoute();
+ // A frozen browser cannot establish road conditions for the entire gap.
+ // Keep the original bounded physics steps and resume the remaining route
+ // from the last verified feet instead of replaying minutes in one paint.
+ const budget=direct?Math.min(elapsedSeconds,NAMED_FOOT_CATCHUP_SECONDS):elapsedSeconds;
+ for(const dt of integrateElapsedSteps(budget)){
+  if(direct&&directNamedFootRoute()!==direct)break;
+  update(dt)
+ }
+ if(!direct){
+  transitGuide?.tick({manual:false});
+  updateAutoTrip();updateSilverBus();updateMetro2();
+  if(coastService)updateCoastRide()
+ }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
 }
 function pumpAutoNavBackground(){
@@ -8529,8 +8549,10 @@ function syncAutoNavBackground(){
  // enumerate the bus again before an automatic or manual boarding.
  renderedBuses.clear();
  if(document.hidden&&autoNavKeepsMoving()){
-  lastAutoNavAdvance=backgroundAutoNavSample();
-  if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);
+  if(autoNavTimer==null){
+   lastAutoNavAdvance=backgroundAutoNavSample();
+   autoNavTimer=setInterval(pumpAutoNavBackground,120)
+  }else if(!lastAutoNavAdvance)lastAutoNavAdvance=backgroundAutoNavSample();
   return;
  }
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
