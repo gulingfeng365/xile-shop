@@ -2,7 +2,8 @@
 // pavement, outside the frontage used by measured housing. Connect only
 // the requested feet to real footway nodes. Retain the published street
 // graph, asymmetric crossings, collision tests and passage owner.
-import {blockKey,streetRow} from './city2d-grid.js';
+import {districtAtKm} from './city2d-district-infill-geography.js';
+import {blockKey,streetRow,pixelsPerKm} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
 import {routeMetres} from './city2d-map-contract.js';
@@ -32,13 +33,32 @@ function onCrossing(ground,tile,path){
   return true;
 }
 
+// A native bus court can cut a sign off from every corner in its own
+// block. Try the facing corner of the adjoining native pavement only. A
+// route may not change district, cross a generated block or cut a traffic
+// lane between the two tiles. Inspect each packet against its actual tile.
+function nearCorner(ground,path,district){
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1];
+    const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.5));
+    for(let k=0;k<=n;k++){
+      const x=a[0]+dx*k/n,y=a[1]+dy*k/n;
+      const q=ground.lookup(Math.floor(x/840),streetRow(y));
+      if(!q?.tile||q.changed||pedestrianRoadPlace(q.tile,x,y)==='road'||
+         !ground.clear([x,y])||districtAtKm([x/pixelsPerKm,y/pixelsPerKm])!==district)return false;
+    }
+  }
+  return true;
+}
+
 function apron(ground,p,goal){
   const {clear,anchors,footCorner,lookup}=ground;
   const i=Math.floor(p[0]/840),j=streetRow(p[1]),info=lookup(i,j);
   const out=new Map();
-  function connect(node,points,id){
+  function connect(node,points,id,district){
     const path=clean(goal?points.slice().reverse():points);
-    if(!legal(ground,path)||!info.changed&&info.tile&&!onCrossing(ground,info.tile,path))return;
+    if(!legal(ground,path))return;
+    if(district?!nearCorner(ground,path,district):!info.changed&&info.tile&&!onCrossing(ground,info.tile,path))return;
     const prior=out.get(node.key);
     if(!prior||routeMetres(path)<routeMetres(prior.path))out.set(node.key,{node,path,id});
   }
@@ -64,6 +84,22 @@ function apron(ground,p,goal){
       const n={i,j,x,y,p:q,key:blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0)};
       for(const path of [[p,q],[p,[q[0],p[1]],q],[p,[p[0],q[1]],q]])
         connect(n,path);
+    }
+    if(!out.size){
+      const district=districtAtKm([p[0]/pixelsPerKm,p[1]/pixelsPerKm]);
+      const sx=Math.sign(p[0]-streetX(i)),sy=Math.sign(p[1]-streetY(j));
+      if(district&&sx&&sy)for(const [dx,dy] of [[sx,0],[0,sy]]){
+        const u=i+dx,v=j+dy,x=dx?-sx:sx,y=dy?-sy:sy;
+        const near=lookup(u,v);
+        if(!near?.tile||near.changed)continue;
+        const q=footCorner(u,v,x,y);
+        if(!q)continue;
+        const n={i:u,j:v,x,y,p:q,key:blockKey(u,v)*4+(x>0?1:0)+(y>0?2:0)};
+        for(const path of [[p,q],[p,[q[0],p[1]],q],[p,[p[0],q[1]],q]]){
+          connect(n,path,undefined,district);
+          if(out.has(n.key))break;
+        }
+      }
     }
   }
   return [...out.values()];
