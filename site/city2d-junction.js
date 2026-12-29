@@ -7,7 +7,7 @@ export const directions=['向东','向南','向西','向北'];
 // Every street junction has a stable installation, including unlit
 // crossings. A grade-separated road has cameras but no red-light offence.
 export function installation(tile){
- if(!tile||tile.lake)return;
+ if(!tile||tile.lake||tile.rebuild)return;
  const geometry=layout(tile),{signal}=geometry;
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;

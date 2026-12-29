@@ -1,6 +1,7 @@
 // Matches city-lab-engine.mjs. Keep street entrance, floor and unit distinct.
 import {floorLabel} from './city2d-towers.js';
 export function dwellingFloors(lot){
+ if(lot?.measuredUnits)return [...new Set(lot.measuredUnits.map(u=>u.floor))];
  const levels=lot.tower?.floors??lot.residentialFloors??lot.levels;
  if(!Number.isSafeInteger(levels)||levels<1||levels>999)return [];
  const floors=Array.from({length:levels},(_,i)=>i+1);
@@ -25,6 +26,10 @@ export function* residentialUnits(lot,seed=0){
  const capacity=residentialCapacity(lot,floors);
  for(let n=0;n<capacity;n++){
   const k=(seed%capacity+n)%capacity;
-  yield {...residence(lot.plotId,floors[Math.floor(k/4)],1+k%4),capacity}
+  const measured=lot.measuredUnits?.[k];
+  if(measured){
+   const {floor,room}=measured;
+   yield {door:lot.plotId,floor,room,home:room==null?lot.plotId:lot.plotId+'#'+room,capacity};
+  }else yield {...residence(lot.plotId,floors[Math.floor(k/4)],1+k%4),capacity}
  }
 }

@@ -58,6 +58,7 @@ export function flows(tile,t,vehicle,wideBlocks){
   const n=mod(origin+j*7+(d>0?1:0),8);
   if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
   const bus=n===0&&(!national||j!==coreJ+1);
+  if(tile.rebuild&&(bus||!tile.rebuild.through(0,d)))continue;
   const f=mod(seconds+.5,1)-.5;
   const vehicleSpec=bus?{color:busLines[mod(j,6)]}:localFleet(origin*97+j*41+d,national&&j===coreJ+1);
   const motion=signal&&!bus?laneMotion(t/1000,0,d,false,
@@ -111,6 +112,7 @@ export function flows(tile,t,vehicle,wideBlocks){
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
  for(const d of [-1,1]){
+  if(tile.rebuild&&!tile.rebuild.through(1,d))continue;
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
   if(mod(id+i*3+(d<0?2:0),national||tile.fourLane?2:4)!==0)continue;

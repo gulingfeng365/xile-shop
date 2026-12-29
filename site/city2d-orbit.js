@@ -90,6 +90,7 @@ function side(c,w,h,lot,k,back,night){
 }
 // Keep the ground parcel independent of its elevation.
 export function facadeHeight(lot){
+ if(lot.measured)return lot.levels*storeyHeight(lot);
  if(!lot.levels||lot.tower)return lot.h;
  return Math.round((lot.use==='retail'?118:94)+(lot.levels-1)*storeyHeight(lot))
 }

@@ -951,6 +951,7 @@ export function blockArt(block,flat=false,resolution=2,stage=null){
   const b=document.createElement('canvas'),{dy}=block;
   b.fieldPhase=stage;
   b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
+  if(block.rebuild){block.rebuild.paint(c,flat);return b}
   if(flat&&!block.key){outside(true);return b}
   if(block.avenue){
    boulevard(c,block,flat);roadDetails(c,block);
@@ -1143,6 +1144,7 @@ function landmark({u,v,name},zone){
   planter(-95,0,54);planter(41,0,54);c.restore()
 }
 export function animateBlock(ctx,tile,t,direction,actors,lights){
+  if(tile.rebuild)return;
   c=ctx;
   if(tile.avenue){c.save();trackScene(c,tile,t,direction,actors,lights);c.restore();return}
   junctionLights(c,tile,t,lights);

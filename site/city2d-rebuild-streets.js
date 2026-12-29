@@ -28,7 +28,18 @@ function push(list,p){
 function result(mode,parts) {
   const points=[],streets=[];
   for(const {path,id} of parts){
-    for(const p of path)push(points,[...p]);
+    for(const p of path){
+      // A door can occupy the middle of an erased junction. Both remaining
+      // segments use corner anchors. Trim their collinear backtrack only,
+      // without replacing a bend or an actual crossing with a diagonal.
+      if(mode==='walk')while(points.length>1){
+        const a=points.at(-2),b=points.at(-1);
+        if(!((a[0]===b[0]&&b[0]===p[0]&&(b[1]-a[1])*(p[1]-b[1])<0)||
+             (a[1]===b[1]&&b[1]===p[1]&&(b[0]-a[0])*(p[0]-b[0])<0)))break;
+        points.pop();
+      }
+      push(points,[...p]);
+    }
     if(id&&streets.at(-1)!==id)streets.push(id);
   }
   return {mode,points,streets,distanceM:routeMetres(points)};
