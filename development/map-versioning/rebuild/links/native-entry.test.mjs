@@ -14,3 +14,24 @@ test('reviewed national street entry coalesces native gestures and resumes only 
  assert.match(source,/startReviewedSurfaceTransport\(\{mode:'tram',siteId:'tram-'\+tile.key/);
  assert.match(source,/if\(rebuilt\)\{\s*const automatic=!!\(autoTrip&&!autoTrip.manual\);\s*return startReviewedSurfaceTransport/);
 });
+
+test('cold-restored native remainder opens a fresh explicit trip approval only at exact current street foot',()=>{
+ const start=source.indexOf(' resumeNative:(destination,arrival)=>{'),end=source.indexOf(' readLegacyRide:()=>{',start);
+ assert.ok(start>=0&&end>start);
+ const callback=source.slice(start,end);
+ const out=new Function(`let x=20,y=30,autoTrip=null,path=[],scope='scope',live=true,rejected=false;
+ const document={hidden:false},rebuilt={session:{scope:'scope'}},tripApproval={open:false},calls=[];
+ const society={live:()=>live,sessionRejected:()=>rejected,visualReturnScope:()=>scope};
+ const canPlanAtFeet=()=>true,offerAutomaticTrip=(...args)=>calls.push(args);
+ const ui={${callback}};const d={name:'原目的地',x:700,y:800},a={point:[20,30]};
+ ui.resumeNative(d,{point:[19,30]});document.hidden=true;ui.resumeNative(d,a);document.hidden=false;
+ scope='other';ui.resumeNative(d,a);scope='scope';path=[1];ui.resumeNative(d,a);path=[];
+ live=false;ui.resumeNative(d,a);live=true;rejected=true;ui.resumeNative(d,a);rejected=false;
+ tripApproval.open=true;ui.resumeNative(d,a);tripApproval.open=false;
+ if(calls.length!==0)throw new Error('unexpected planner');ui.resumeNative(d,a);return calls;`)();
+ assert.deepEqual(out,[['原目的地',700,800]]);
+ const plan=source.slice(source.indexOf('function offerAutomaticTrip('),source.indexOf("tripApproval.addEventListener('close'"));
+ assert.match(plan,/tripConfirm\.onclick=/);
+ assert.match(plan,/tripApproval\.showModal\(\)/);
+ assert.doesNotMatch(callback,/startAutoWalk|enterSilverBus|\.compete\(/);
+});

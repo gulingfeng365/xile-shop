@@ -57,6 +57,40 @@ function* streetBuildings(tile,painted){
    u:x-tile.x+w/2,v:y-tile.y+h,w,h,footprint:h};
  }
 }
+// Keep only the measured parts of a continuous block footway which
+// the existing per-segment sidewalk strips do not cover. In a merged
+// block the erased internal junction is not an interruption of the
+// sidewalk. All rectangles remain within their signed source footprint.
+const extraFootwayCache=new WeakMap();
+function extraFootways(tile){
+ const {blocks,segments,bounds}=tile.rebuild,saved=extraFootwayCache.get(tile);
+ if(saved?.blocks===blocks&&saved.segments===segments&&saved.bounds===bounds)return saved.rects;
+ const overlap=([x,y,w,h],[u,v,a,b])=>{
+  const left=Math.max(x,u),top=Math.max(y,v),right=Math.min(x+w,u+a),bottom=Math.min(y+h,v+b);
+  return left<right&&top<bottom?[left,top,right-left,bottom-top]:null;
+ };
+ function subtract(r,q){
+  const hit=overlap(r,q);
+  if(!hit)return [r];
+  const [x,y,w,h]=r,[a,b,c,d]=hit;
+  return [[x,y,w,b-y],[x,b+d,w,y+h-b-d],[x,b,a-x,d],[a+c,b,x+w-a-c,d]]
+   .filter(p=>p[2]>0&&p[3]>0);
+ }
+ const occupied=segments.flatMap(s=>s.sidewalks).map(r=>overlap(r,bounds)).filter(Boolean);
+ const rects=[];
+ for(const block of blocks)for(const r of block.walks??[]){
+  const within=overlap(r,bounds);
+  if(!within)continue;
+  let pending=[within];
+  for(const mask of occupied){
+   pending=pending.flatMap(p=>subtract(p,mask));
+   if(!pending.length)break;
+  }
+  rects.push(...pending);occupied.push(...pending);
+ }
+ extraFootwayCache.set(tile,{blocks,segments,bounds,rects});
+ return rects;
+}
 function clip(points){
  const result=[];
  for(let i=0;i<points.length;i++){
@@ -227,6 +261,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
      if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);
     };
+    // Preserve the existing road/water overlay order: a physical deck
+    // or marked carriageway wins wherever actual surfaces meet.
+    for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
     for(const s of segments){
      const [[x,y],[u,v]]=s.points,r=localLane;
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
