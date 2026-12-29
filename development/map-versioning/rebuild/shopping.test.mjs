@@ -3,7 +3,7 @@ import test from 'node:test';
 import {mapFormat,newBuildingId} from '../../../site/city2d-map-contract.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {metroLine} from './metro-plan.mjs';
-import {surveyStoreId} from './shopping-targets.mjs';
+import {surveyStoreId,surveyReferenceId} from './shopping-targets.mjs';
 import {compressDoors} from './shopping-survey.mjs';
 import {shoppingAssignments,applyShopping,auditShopping} from './shopping.mjs';
 
@@ -68,4 +68,17 @@ test('the public audit rejects injected routes and omitted district tables',()=>
   assert.throws(()=>applyShopping({shard,summary},{}));
   shard.shopping.routes.push(['line','entry','exit','shop']);
   assert.throws(()=>auditShopping(shard,{}));
+});
+
+test('a refreshed market survey retains only the five original station references',()=>{
+  const district='YD-XL-05-D04',market='road-1086767937',old='road-1086767938';
+  for(const suffix of ['27','57','7s','8e']){
+    const source='xlb-yd-xl-05-dispersed-0011-'+suffix;
+    assert.equal(surveyReferenceId(district,source,market),old);
+    assert.equal(surveyReferenceId(district,source,old),old);
+    assert.equal(surveyReferenceId('elsewhere',source,market),market);
+    assert.equal(surveyReferenceId(district,source,'another'), 'another');
+  }
+  assert.equal(surveyReferenceId(district,'xlb-yd-xl-05-dispersed-0011-1o',market),market);
+  assert.equal(surveyReferenceId('YD-XL-05-D03','xlb-yd-xl-05-village-0122-5a','road-1183247865'),'road-1183247866');
 });
