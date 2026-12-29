@@ -12,7 +12,7 @@ import {canWork,trialOnly} from './workforce.mjs';
 import {airRoles,airQualifications,mayServe} from './crew.mjs';
 import {airRun,airScheduleRevision} from './schedule.mjs';
 import {channel,quoteFare,admit,counter,validAdmission} from './admission.mjs';
-import {airDutyResult,dutyStatus} from './mission.mjs';
+import {airDutyResult,dutyStatus,dutyPreview} from './mission.mjs';
 import {requireAir as check,reasonText,whole,equal} from './guard.mjs';
 
 const action=(id,label,fields)=>({id,label,...fields?{fields}:{}});
@@ -74,7 +74,9 @@ function selection(context,record,run,blocked){
   const notice=problem?reasonText[problem]:role?
     '在登机口签入本班。错过时限由安全系统接替，本次不登记完勤。':
     '到登机口核验余座和票价，确认后才办理乘机。捷运到站另留 15 秒办理。';
-  return {pose:projectAirport(itinerary,nowMs),itinerary,connection,actions,notice,quote};
+  const board={pose:projectAirport(itinerary,nowMs),itinerary,connection,actions,notice,quote};
+  if(role&&!problem)board.dutyPlan=dutyPreview(run,role);
+  return board;
 }
 function atStand(run,nowMs){
   const jet=scheduledJet(run.aircraftId,nowMs),gate=airGate(run.from,run.service);
@@ -90,6 +92,7 @@ async function gateBoard(context,record,blocked,board){
   const actions=[cancel()];
   const reason=blocked??restriction(context,record,role)??(pose.phase==='gate-closed'?'boarding-closed':pose.phase==='gate-open'&&!atStand(run,nowMs)?'aircraft-unavailable':null);
   if(reason)return {...board,notice:reasonText[reason],actions,checkin:{reason}};
+  if(role)board.dutyPlan=dutyPreview(run,role);
   if(pose.phase==='wait-gate')return {...board,actions,notice:
     '已到机坪登机口。尚未开始办理，可在此候机或乘原捷运返回。'};
   const q=await counter(context,record,run,role);
@@ -142,7 +145,7 @@ export async function serviceBoard(context,record,blocked){
     board.notice='经'+pose.transfer.name+'前往 G'+pose.transfer.gate+'。到站前不占名额。';
   }
   if(pose.stage==='gate')return gateBoard(context,record,blocked,board);
-  if(mission)board.duty=mission.duty;
+  if(mission){board.duty=mission.duty;board.dutyPlan=mission.dutyPlan}
   if(pose.stage==='aboard'){
     if(mission){
       board.notice=blocked?reasonText[blocked]:mission.notice;

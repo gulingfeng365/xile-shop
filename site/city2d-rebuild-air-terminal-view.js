@@ -4,7 +4,7 @@ import {drawSimulator} from './city2d-rebuild-air-sim-view.js';
 import {drawCareer} from './city2d-rebuild-air-career.js';
 import {drawDepartures,drawConnection,drawGate,countdown} from './city2d-rebuild-air-board.js';
 import {drawTransfer,transferTitle} from './city2d-rebuild-air-shuttle-view.js';
-import {drawOnBoard,airPhase,serviceFooter} from './city2d-rebuild-air-service-view.js';
+import {drawOnBoard,airPhase,serviceFooter,drawDutySheet} from './city2d-rebuild-air-service-view.js';
 import {drawHall,drawDesk} from './city2d-rebuild-air-hall.js';
 import {drawApron,drawCabin} from './city2d-rebuild-air-crew-view.js';
 import {drawCockpit} from './city2d-rebuild-air-cockpit.js';
@@ -29,6 +29,10 @@ function heading(p,site,frame){
   }
   const {run,crew,itinerary:q}=frame;
   const role=q.role?crew[q.role].label:null;
+  if(frame.dutySheet&&frame.dutyPlan?.length){
+    const name=run?.service??frame.connection?.run.service;
+    return [name+' · '+role,frame.duty?'值勤表':'值勤预览',frame.duty?'按当前航班计时':'预览 · 到登机口签入后生效'];
+  }
   if(p.stage==='jobs')return ['航空人事','岗位与考勤',site.name];
   if(p.stage==='contract')return ['航空人事',frame.proposal?.action==='leave'?'离职复核':'签约复核',site.name];
   if(p.stage==='departures')return [role?role+'排班':'出港航班',site.name,'按飞机离位时间排序'];
@@ -109,7 +113,8 @@ export function drawAirportView(c,frame){
     try{
       c.beginPath();c.rect(0,0,w,inner);c.clip();
       const options={w,h:inner,site,p,frame,offset:top+hh};
-      if(p.stage==='desk')drawDesk(c,options);
+      if(frame.dutySheet&&frame.dutyPlan?.length)drawDutySheet(c,options);
+      else if(p.stage==='desk')drawDesk(c,options);
       else if(p.stage==='trainer')trainer(c,w,inner,frame);
       else if(['jobs','contract'].includes(p.stage))drawCareer(c,options);
       else if(p.stage==='departures')drawDepartures(c,options);

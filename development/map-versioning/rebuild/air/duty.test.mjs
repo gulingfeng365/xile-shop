@@ -6,7 +6,7 @@ import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {airCarriage,carriageAt} from '../../../../site/city2d-rebuild-air-carriage.js';
 import {airSupply,airRun,dutyClose} from './schedule.mjs';
 import {airRoles,mayServe} from './crew.mjs';
-import {airDutyResult,dutyTasks,dutyStatus} from './mission.mjs';
+import {airDutyResult,dutyTasks,dutyStatus,dutyPreview} from './mission.mjs';
 import {airStep} from './host.mjs';
 import {clone} from './fixture.mjs';
 import {atCounter,enterGate,hire,streetExit} from './operator-fixture.mjs';
@@ -51,6 +51,10 @@ test('all 54 runs provide unique duty windows, physical stations and no instanta
     for(const role of airRoles){
       const carriage=airCarriage(run.runId,role,dutyClose(run)-1),tasks=dutyTasks(carriage);
       const record={trip:{role,events:[]},anchor:{motionMs:carriage.at}};
+      const preview=dutyPreview(run,role);
+      assert.deepEqual(preview,dutyTasks(airCarriage(run.runId,role,run.boardOpenMs)).map(
+        ({title,openMs,closeMs})=>({title,openMs,closeMs,state:'preview'})));
+      assert.ok(JSON.stringify(preview).length<1000);
       const ids=new Set();
       for(const t of tasks){
         assert.ok(t.closeMs-t.openMs>=10000);
@@ -63,13 +67,18 @@ test('all 54 runs provide unique duty windows, physical stations and no instanta
         if(role==='ground')assert.equal(physical.siteId,run.from);
         else if(t.code==='round')assert.ok(Math.abs(physical.position.local[1])<1e-8);
         else assert.ok(['seated','wait-exit'].includes(physical.phase)||physical.plane.phase!=='parked');
+        const i=record.trip.events.length;
         const before=dutyStatus(record,carriage,t.openMs-1);
+        assert.equal(before.dutyPlan[i].state,'waiting');
+        assert.deepEqual(before.dutyPlan[i],{...preview[i],state:'waiting'});
+        assert.ok(before.dutyPlan.slice(0,i).every(item=>item.state==='done'));
         assert.deepEqual(before.actions,[]);
         const during=dutyStatus(record,carriage,t.openMs);
         assert.ok(during.actions.some(a=>a.id===t.answer));
         assert.ok(!includesAnswer(during));
+        assert.deepEqual(during.dutyPlan[i],{...preview[i],state:'active'});
         const late=dutyStatus(record,carriage,t.closeMs);
-        assert.ok(late.duty.skipped);
+        assert.ok(late.duty.skipped);assert.equal(late.dutyPlan[i].state,'missed');
         record.trip.events.push([t.answer,t.closeMs-1]);
         record.anchor.motionMs=t.closeMs-1;
         events++;
@@ -90,11 +99,13 @@ for(const [i,role] of airRoles.entries()){
     const link=await enterGate(f,role,i%2?0:-1);
     assert.equal(f.offered('admit'),undefined);
     assert.ok(f.offered('sign-duty'));
+    assert.deepEqual(f.reply.dutyPlan,dutyPreview(link.run,role));
     await f.step('sign-duty',false,{runId:link.run.runId,role:'other'});
     await f.step('sign-duty',false,{runId:link.run.runId,role,seat:1});
     assert.equal(calls.duties.length,0);
     await f.choose('sign-duty');
     assert.ok(f.context.record.trip.events.length===0);
+    assert.ok(f.reply.dutyPlan.every(t=>t.state==='waiting'));
     assert.equal(f.context.record.trip.seat,null);
     assert.equal(f.context.record.trip.receipt,null);
     assert.deepEqual(calls.duties,[{...link.run,role,wage,contractId,employerId}]);
@@ -111,6 +122,7 @@ for(const [i,role] of airRoles.entries()){
       await f.step();
       assert.equal(f.reply.duty.active,true);
       assert.equal(f.reply.duty.title,t.title);
+      assert.equal(f.reply.dutyPlan[index].state,'active');
       assert.equal(f.reply.duty.accepted,index);
       assert.equal(f.reply.pose.remainingMs,t.closeMs-t.openMs);
       assert.equal(f.reply.pose.siteId,carriageAt(leg.carriage,t.openMs).siteId);
@@ -118,6 +130,7 @@ for(const [i,role] of airRoles.entries()){
       assert.ok(!includesAnswer(f.reply));
       const action={seq:f.reply.seq,id:t.answer};
       await f.step(action);assert.equal(f.reply.duty.accepted,index+1);
+      assert.equal(f.reply.dutyPlan[index].state,'done');
       const repeated=await f.step(action,false);assert.equal(repeated.reason,'out-of-date');
       assert.equal(f.context.record.trip.events.length,index+1);
       assert.equal(f.reply.crew[role].duties,0);
@@ -197,11 +210,13 @@ test('a wrong check and an unattended shift trigger safe handover without duty c
   f.setTime(first.openMs);await f.step();
   const wrong=f.reply.actions.find(q=>q.id!==first.answer);
   await f.choose(wrong.id);assert.equal(f.reply.duty.skipped,1);
+  assert.equal(f.reply.dutyPlan[0].state,'relieved');
   await f.step(first.answer,false);assert.equal(f.reply.duty.skipped,1);
   f.setTime(second.openMs,true);await f.step();
   assert.ok(!f.reply.actions.length);
   await f.step(second.answer,false);
   f.setTime(third.openMs);await f.step();assert.equal(f.reply.duty.skipped,2);
+  assert.deepEqual(f.reply.dutyPlan.slice(0,3).map(t=>t.state),['relieved','missed','active']);
   f.context.rights.assigned=true;await f.step();
   assert.ok(!f.reply.actions.length);
   f.setTime(run.arriveMs);await f.step();

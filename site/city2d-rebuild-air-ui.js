@@ -193,7 +193,7 @@ export function airControls({context,controls,readout,send,sync,simKey}){
   const doc=controls.ownerDocument;
   let current=null,signature='',more=false,locked=false,picker=null;
   const selections=new Map();
-  let camera='normal';
+  let camera='normal',showDuty=false;
   const keyOf=q=>q.fields.runId??q.fields.role??q.fields.siteId??q.fields.service;
   const selectedService=()=>picker?.dataset.airPicker==='sim-launch'?picker.value:null;
   const selectedRun=()=>picker?.dataset.airPicker==='select-flight'?picker.value:null;
@@ -271,6 +271,15 @@ export function airControls({context,controls,readout,send,sync,simKey}){
     if(reply.pose.stage==='gate'&&reply.pose.phase==='gate-open'&&sync){
       controls.append(button(doc,'recheck','刷新',()=>{if(!locked)void sync()},'xl-air-more'));
     }
+    if(reply.dutyPlan?.length){
+      const label=()=>showDuty?'收起值勤表':'值勤表';
+      const b=button(doc,'duty-sheet',label(),()=>{
+        if(locked||current!==reply)return;
+        showDuty=!showDuty;b.textContent=label();b.setAttribute('aria-pressed',String(showDuty));
+      },'xl-air-more');
+      b.setAttribute('aria-pressed',String(showDuty));
+      controls.append(b);
+    }
     if(reply.pose.stage==='aboard'&&reply.itinerary.role!=='ground'){
       const role=reply.itinerary.role;
       const views=role?['normal','map']:['normal','map','window'];
@@ -278,7 +287,9 @@ export function airControls({context,controls,readout,send,sync,simKey}){
       const next=()=>views[(views.indexOf(camera)+1)%views.length];
       const b=button(doc,'camera','换到'+labels[next()],()=>{
         if(locked)return;
-        camera=next();b.textContent='换到'+labels[next()];
+        camera=next();
+        if(showDuty){showDuty=false;paint()}
+        else b.textContent='换到'+labels[next()];
       },'xl-air-more');
       controls.append(b);
     }else camera='normal';
@@ -305,7 +316,7 @@ export function airControls({context,controls,readout,send,sync,simKey}){
   }
   function clear(){
     if(!current)return;
-    current=null;signature='';more=false;locked=false;picker=null;selections.clear();camera='normal';
+    current=null;signature='';more=false;locked=false;picker=null;selections.clear();camera='normal';showDuty=false;
     controls.replaceChildren();controls.classList.remove('xl-air-controls');
     readout.textContent='';readout.classList.remove('xl-air-readout');
     controls.hidden=readout.hidden=true;
@@ -323,7 +334,12 @@ export function airControls({context,controls,readout,send,sync,simKey}){
     context.canvas.dataset.airStatus=p.phase;
     context.canvas.dataset.airSite=p.siteId;
     const compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
-    const offered=JSON.stringify([reply.seq,reply.actions,compact,p.stage]);
+    const opening=reply.duty?.active?reply.duty.refreshMs:null;
+    const offered=JSON.stringify([reply.seq,reply.actions,compact,p.stage,opening,reply.dutyPlan?.length]);
+    // A local chart does not change time or send any intents. Return to
+    // the station as soon as the owner confirms a newly opened task.
+    if(!reply.dutyPlan?.length||current?.pose?.stage!==p.stage||
+      opening&&(!current?.duty?.active||current.duty.refreshMs!==opening))showDuty=false;
     if(current?.seq!==reply.seq)more=false;
     if(signature!==offered||!current||reply.actions.length&&!controls.childElementCount){
       current=reply;signature=offered;paint();
@@ -333,5 +349,5 @@ export function airControls({context,controls,readout,send,sync,simKey}){
     if(readout.textContent!==note)readout.textContent=note;
   }
   context.viewport.addEventListener('keydown',key,true);
-  return {update,lock,clear,selectedRun,selectedService,pickRun,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
+  return {update,lock,clear,selectedRun,selectedService,pickRun,dutySheet:()=>showDuty,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
 }

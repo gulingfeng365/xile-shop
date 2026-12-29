@@ -284,6 +284,8 @@ test('a table touch only selects, a changed fare asks again, and a lost admissio
   assert.equal(q.read().pose.stage,'aboard');
   assert.equal(calls.payments.length,1);assert.equal(calls.seats.length,1);
   const journey=airJourney(q.read().itinerary);
+  assert.equal(q.button('duty-sheet'),undefined);
+  assert.equal(q.read().dutyPlan,undefined);
   await syncAt(q,journey.run.departMs+90000);
   for(let i=0;i<3;i++){
     await q.click('camera',false);
@@ -329,6 +331,21 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   await q.click('select-flight',false);
   const link=q.read().connection;
   assert.ok(link.duty);
+  const showPlan=async(open=true)=>{
+    const before=clone(q.context.record),reads=q.reads(),writes=q.writes();
+    await q.click('duty-sheet',false);
+    assert.equal(q.button('duty-sheet').getAttribute('aria-pressed'),String(open));
+    for(const [width,height] of [[330,390],[640,450],[345,125],[270,179]]){
+      const {ctx,state}=tracedCanvas();
+      assert.ok(q.game.draw(ctx,{width,height}));
+      assert.equal(state.words.includes(q.read().duty?'值勤表':'值勤预览'),open);
+      if(open)for(const t of q.read().dutyPlan)assert.ok(state.words.includes(t.title));
+      assert.equal(state.depth,0);
+    }
+    assert.deepEqual(q.context.record,before);
+    assert.equal(q.reads(),reads);assert.equal(q.writes(),writes);
+  };
+  await showPlan();await showPlan(false);
   let gate=tracedCanvas();
   assert.ok(q.game.draw(gate.ctx,{width:370,height:510}));
   assert.ok(gate.state.words.includes('地勤 · 47 联邦币 / 4 小时'));
@@ -340,10 +357,14 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   assert.ok(gate.state.words.includes('合同费率'));
   assert.ok(gate.state.words.includes('47 联邦币 / 4 小时'));
   assert.ok(!gate.state.words.includes('按班完勤'));
+  await showPlan();
   await q.click('sign-duty',false);
+  assert.equal(q.button('duty-sheet').getAttribute('aria-pressed'),'false');
   const leg=airJourney(q.read().itinerary),tasks=dutyTasks(leg.carriage);
   for(const task of tasks){
+    await showPlan();
     await syncAt(q,task.openMs+1001);
+    assert.equal(q.button('duty-sheet').getAttribute('aria-pressed'),'false');
     assert.equal(q.button('camera'),undefined);
     assert.ok(q.button(task.answer));
     assert.equal(q.game.draw(ctx,{width:365,height:520}),true);
@@ -351,8 +372,15 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   }
   assert.ok(state.words.some(t=>t.startsWith('操作还剩')));
   assert.equal(q.read().duty.passed,true);
+  const last=clone(q.context.record.anchor);
+  assert.equal(q.context.record.trip.events.at(-1)[1],last.motionMs);
+  await showPlan();
   await syncAt(q,leg.returning.endMs+30000);
+  assert.deepEqual(q.context.record.anchor,last);
+  await showPlan();
+  assert.deepEqual(q.context.record.anchor,last);
   await q.click('ack',false);
+  assert.equal(q.button('duty-sheet'),undefined);
   assert.equal(q.read().crew.ground.duties,1);
   assert.equal(calls.duties.length,1);assert.equal(calls.payments.length,0);
   q.game.dispose();

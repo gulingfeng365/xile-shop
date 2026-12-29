@@ -1,10 +1,11 @@
 // A duty belongs to a single scheduled aircraft. Independent passengers
 // cannot be held by a disconnected pilot. The shared safety programme
 // completes a missed or refused item, but cannot award the player credit.
+import {airCarriage} from '../../../../site/city2d-rebuild-air-carriage.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {nextAirConnection,scheduledJet} from '../../../../site/city2d-rebuild-air-connection.js';
 import {validAdmission} from './admission.mjs';
-import {airRun} from './schedule.mjs';
+import {airRun,dutyClose} from './schedule.mjs';
 import {airQualifications} from './crew.mjs';
 import {requireAir as check,whole} from './guard.mjs';
 
@@ -84,6 +85,20 @@ export function dutyTasks(air){
   return rows;
 }
 
+// The same windows apply to every legal check-in for this role and run.
+// Never send future prompts, action IDs or the answer key to the screen.
+function sheet(tasks,answers,nowMs){
+  return tasks.map(({title,openMs,closeMs,code})=>{
+    const state=!answers?'preview':answers.get(code)?'done':answers.has(code)?'relieved':
+      closeMs<=nowMs?'missed':openMs<=nowMs?'active':'waiting';
+    return {title,openMs,closeMs,state};
+  });
+}
+export function dutyPreview(run,role){
+  const latest=airCarriage(run.runId,role,dutyClose(run)-1);
+  return sheet(dutyTasks(latest),null,null);
+}
+
 export function dutyStatus(record,carriage,nowMs){
   const {role,events}=record.trip;
   const tasks=dutyTasks(carriage);
@@ -111,7 +126,7 @@ export function dutyStatus(record,carriage,nowMs){
     record.trip.trial?'试岗操作已结束，不登记完勤或工资。':
     duty.passed?'全部值勤操作已核实。离场时登记本次完勤。':
     '本班有操作由安全系统接替，不登记完勤。请按原行程离场。';
-  return {duty,notice,actions:active?next.choices:[]};
+  return {duty,notice,actions:active?next.choices:[],dutyPlan:sheet(tasks,answers,nowMs)};
 }
 
 // Private attendance result for the authenticated owner. One application

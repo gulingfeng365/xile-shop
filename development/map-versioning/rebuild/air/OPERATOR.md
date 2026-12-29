@@ -99,6 +99,7 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebu
 服务器在服务台提供 `flight-list` 及通过考核并已签入职合同的 `duty-list {role}`。选择 `select-flight {runId}` 获得行程，`to-apron {runId}` 才按当前捷运发车时刻前往登机口。旅客到达且处于开放时间时，`admit {runId,offer}` 确认本次座位和报价。岗位使用 `sign-duty {runId,role}`，不签发普通乘客客票。报价摘要绑定主体、地图、服务端序号、运营版本、航段、分配座位、币种、金额及免费授权。服务端按实际报价重新生成摘要。任一项改变，须由本人再次确认。
 
 - 已签入的私有记录保留 `trip={kind:'air',stage:'aboard',revision,from,runId,role,at,transferAt,seat,receipt,events}`，正式机组另含 `job` 和 `trial:false`。乘客的 `role` 为空，机组的 `seat` 和 `receipt` 为空。签入时刻为 `at`，原始捷运出发请求时刻为 `transferAt`。这些时间由交通时钟生成。浏览器不能设置或回填。
+- 机组在服务台选择本班及到达登机口时，`reply.dutyPlan[]` 提供各项工作的 `title,openMs,closeMs,state`。签入前为 `preview`。签入后按服务器当前时间和已确认事件区分 `waiting,active,done,missed,relieved`，最后两项分别表示超时和操作错误后接替。表内不含未来操作键或答案。显示与收起均为本地动作，不提交意图，不修改 `record.anchor` 或计薪边界。新任务经主机确认为开放时，界面自动收起值勤表。断线后仍按原时窗和事件重建。
 - 每项工作在相应机位、客舱、驾驶舱和飞行阶段开放。服务器按真实时窗验收按键，每个时窗至少 10 秒。本班各岗位由安全系统接替任何错过或错误的操作，保持航机和客票的正常行程。接替不增加玩家完勤次数。采用标准场况，不读取未授权的实况气象。机长参与操纵确认，不能改变其他旅客的时刻表。自由操纵和中断起飞练习使用服务台模拟器。
 - 上岗后应预留岗位至任务结束。训练或值勤均不能产生正式执照。班次签入、出勤回执和实际工资由不同状态表示。地图模块不能自行计薪或宣称入账。
 

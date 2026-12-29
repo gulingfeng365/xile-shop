@@ -90,3 +90,68 @@ export function serviceFooter(c,w,h,p,frame){
     type(c,t,w-10,h/2,fs,gold,'right',w*.34);
   }
 }
+
+// One signed row per original task. This page never infers a completion
+// from local time, advances a duty clock or transmits a service action.
+export function drawDutySheet(c,{w,h,frame}){
+  const {nowMs,dutyPlan:tasks,duty}=frame;
+  const count=tasks.length;
+  const columns=h<count*22&&w>=278?2:1;
+  const rows=Math.ceil(count/columns);
+  const width=Math.max(2,Math.min(w-10,705)),x=(w-width)/2;
+  const head=h>=rows*23+24?clamp(h*.11,23,40):0;
+  const foot=h-head>=rows*29+30?clamp(h*.092,24,34):0;
+  const stride=Math.max(1,Math.min(55,(h-head-foot-2)/rows));
+  const top=(h-head-foot-stride*rows)/2;
+  const narrow=width<460||stride<30||columns===2;
+  const fs=stride<20?9:narrow?11:14;
+  const col=width/columns;
+  const front=tasks.findIndex(t=>['active','preview','waiting'].includes(t.state));
+  const faded='#abcac4',coral='#ffb68b',accent='#ecbf65';
+  box(c,'#133641',0,0,w,h);
+  const dual=columns===2||col<250;
+  if(head&&dual){
+    for(let i=0;i<columns;i++){
+      type(c,'岗位任务',x+col*i+6,top+head*.52,fs-1,faded,'left',col*.46);
+      type(c,'距开始 / 状态',x+col*(i+1)-6,top+head*.52,fs-1,faded,'right',col*.46);
+    }
+  }else if(head){
+    type(c,'岗位任务',x+8,top+head*.52,fs,faded,'left',width*.34);
+    type(c,'距开始 / 状态',x+width*.58,top+head*.52,fs,faded,'center',width*.36);
+    type(c,'操作时限',x+width-8,top+head*.52,fs,faded,'right',width*.24);
+  }
+  for(const [i,t] of tasks.entries()){
+    const u=x+Math.floor(i/rows)*col+1,y=top+head+(i%rows)*stride,mid=y+stride*.5;
+    const active=t.state==='active',done=t.state==='done';
+    const missed=t.state==='missed'||t.state==='relieved';
+    const ahead=t.openMs-nowMs,left=t.closeMs-nowMs;
+    const current=front===i;
+    const tint=active?gold:missed?coral:done?jade:current?accent:ivory;
+    const during=active&&left>0;
+    const status=done?'已完成':missed?t.state==='missed'?'超时接替':'操作接替':
+      during?'还剩 '+countdown(left):ahead>0?countdown(ahead):'核验中';
+    const bg=active?'#49533d':missed?'#513d38':done?'#1f4d4d':current?'#2f5152':i%2?'#1a414c':'#20464e';
+    const bw=col-2;
+    if(stride>5)box(c,bg,u,y+1,bw,stride-2,Math.min(6,stride*.17));
+    if(current&&stride>3)box(c,tint,u,y+2,3,stride-4,1);
+    const label=String(i+1).padStart(2,'0');
+    const pad=col>=270?10:6;
+    const indexGap=col>=270?27:18;
+    type(c,label,u+pad,mid,fs-1,tint,'left',indexGap-2);
+    type(c,t.title,u+pad+indexGap,mid,fs,done?jade:ivory,'left',
+      Math.max(5,col*(dual ? .59 : .408)-pad-indexGap));
+    if(dual){
+      type(c,status,u+bw-pad,mid,fs-1,tint,'right',Math.max(5,col*.40-pad));
+    }else{
+      type(c,status,u+bw*.58,mid,fs,tint,'center',bw*.31);
+      const ms=t.closeMs-t.openMs;
+      const limit=ms<60000?Math.floor(ms/100)/10+' 秒':countdown(ms);
+      type(c,limit,u+bw-pad,mid,fs-1,faded,'right',bw*.21);
+    }
+  }
+  if(foot){
+    const a=duty?duty.finished?(duty.passed?'操作全部完成，按原行程离场':'接替项保留，本班不计薪'):
+      duty.active?'当前任务计时中，可收起值勤表继续操作':'任务开始时自动返回值勤画面':'排班预览 · 在登机口签入后开始值勤';
+    type(c,a,w/2,top+head+stride*rows+foot*.48,fs-1,mist,'center',width-10,false);
+  }
+}
