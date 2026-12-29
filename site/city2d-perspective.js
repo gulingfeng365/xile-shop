@@ -2,7 +2,7 @@ import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63ow
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
-import {roadCenter} from './city2d-streets.js';
+import {roadCenter,parkingBays} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -293,9 +293,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       patch(x===u?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
      }
     }
+    const parkedRects=new Set();
     for(const b of blocks){
      for(const plot of b.lots){
-      for(const p of plot.bays)patch(p,'#6b7b6f',.09);
+      for(const [x,y,w,h] of plot.bays){
+       const key=[x,y,w,h].join('/');
+       if(parkedRects.has(key))continue;
+       parkedRects.add(key);
+       patch([x,y,w,h],'#6b7b6f',.09);
+       // Original measured slot outline, clipped AFTER deriving it from
+       // the whole signed bay. A tile seam is not a parking delimiter.
+       for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
+          [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
+        patch(r,'#f2ebce',.10);
+      }
       patch(plot.approach,'#ece2c5',.10);
      }
      for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
@@ -337,6 +348,19 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     const {mid,half}=section(tile.avenue,u);
     return [mid,half]
    });
+   // The retained road's actual parkingBays already define its parking
+   // assistance/envelope and top-down slot markings. Paint that same
+   // footprint in eye space; a parking apron is not empty bare ground.
+   for(const bay of parkingBays(tile)){
+    const x=tile.x+bay.x-bay.length/2,y=tile.y+bay.y,dir=bay.dir;
+    rectangle(x,y-14,bay.length,28,'#ada386',.12);
+    rectangle(x+1,y-13,bay.length-2,26,'#858c7d',.13);
+    const tip=y+dir*10;
+    for(const [z,side] of [[x+4,1],[x+bay.length-4,-1]]){
+     rectangle(z-1,Math.min(y-dir*11,tip),2,21,'#f9efd0',.14);
+     rectangle(Math.min(z,z+9*side),tip-1,9,2,'#f9efd0',.14);
+    }
+   }
    for(const side of [-1,1])for(let k=-3;k<=3;k++){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
