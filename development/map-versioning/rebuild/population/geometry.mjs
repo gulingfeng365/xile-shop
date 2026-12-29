@@ -42,7 +42,7 @@ export function streetGeometry(district,position,original=null){
   }
   return eligible.sort((a,b)=>a.near-b.near||a.o.index-b.o.index).slice(0,6).map(e=>e.o);
  };
- function route(o,place,ordinal,win,allow){
+ function route(o,place,ordinal,win,allow,requiredVenue=null){
   const slot=known.get(o),intent=win?.intent;
   if(!slot||o.placeId!==place?.id||!Number.isSafeInteger(ordinal)||ordinal<=0||
     !['education','shopping','job-search','leisure'].includes(intent))return null;
@@ -58,6 +58,10 @@ export function streetGeometry(district,position,original=null){
   const ends=nearby.get(home.id).filter(l=>matches(l,intent)).slice(0,3);
   if(!ends.length)return null;
   const target=ends[mix(seed,intent)%ends.length];
+  // An authenticated shop-floor read may select its own existing journeys,
+  // but it must never change which shop a model was already assigned. Reject
+  // other deterministic targets BEFORE spending a bounded route attempt.
+  if(requiredVenue!==null&&(intent!=='shopping'||target.id!==requiredVenue))return null;
   const key=home.id+'|'+target.id;
   if(!paths.has(key)){
    if(allow()!==true)return null;
