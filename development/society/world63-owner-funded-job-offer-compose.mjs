@@ -19,20 +19,20 @@ if(kind==='model'){
  [" s.tick++;recoverObjects(s);advanceTrades(s);"," s.tick++;recoverObjects(s);advanceTrades(s);\n  offerChanged=reconcileOwnerFundedOffers(s,ownerFundedOfferAuthority,s.tick*period)||offerChanged;"],
  [" s.now=now;\n const drivers="," s.now=now;\n offerChanged=reconcileOwnerFundedOffers(s,ownerFundedOfferAuthority)||offerChanged;\n const drivers="],
  ["||shopping||drivers||rescued||police;","||shopping||drivers||rescued||police||offerChanged;"],
- [originalSig,originalSig.slice(0,-2)+',fundedOfferEnabled=false){'],
- [" case 'invest':check(own&&f.open);"," case 'jobOffer':{\n  check(formalWorld63===true,'仅限正式企业原入口');\n  const offer=applyOwnerFundedOffer(s,id,a,ownerFundedOfferAuthority,fundedOfferPolicy(fundedOfferEnabled,"+(linked?'!!linked':'false')+"));check(offer.ok,'岗位、工位、已确认报价或实际企业资金不满足条件');\n  message=offer.status==='cancelled'?'已撤回招聘及退回企业预留资金':'已发布企业出资招聘，待独立空缺与候选资格核实';break\n }\n case 'invest':check(own&&f.open);"],
+ [originalSig,originalSig.slice(0,-2)+',fundedOfferFirm=null){'],
+ [" case 'invest':check(own&&f.open);"," case 'jobOffer':{\n  check(formalWorld63===true,'仅限正式企业原入口');\n  const offer=applyOwnerFundedOffer(s,id,a,ownerFundedOfferAuthority,fundedOfferPolicy(fundedOfferFirm===a.firm,"+(linked?'!!linked':'false')+"));check(offer.ok,'岗位、工位、已确认报价或实际企业资金不满足条件');\n  message=offer.status==='cancelled'?'已撤回招聘及退回企业预留资金':'已发布企业出资招聘，待独立空缺与候选资格核实';break\n }\n case 'invest':check(own&&f.open);"],
  [" p.history.unshift(message);p.history.length=Math.min(12,p.history.length);"," reconcileOwnerFundedOffers(s,ownerFundedOfferAuthority);\n p.history.unshift(message);p.history.length=Math.min(12,p.history.length);"],
- ["export function view(s,id,focus){","export function view(s,id,focus,fundedOfferEnabled=false,fundedOfferLinked=false){\n const offerEconomy=fundedOfferPolicy(fundedOfferEnabled,fundedOfferLinked);"],
+ ["export function view(s,id,focus){","export function view(s,id,focus,fundedOfferFirm=null,fundedOfferLinked=false){\n const offerEconomy=fundedOfferPolicy(Number.isSafeInteger(fundedOfferFirm)&&fundedOfferFirm>=0,fundedOfferLinked);"],
  ["firms:s.firms.map(({"+fields,"firms:s.firms.map(({fundedJobOffer,"+(linked?'formalPopPosts,':'')+fields],
- ["...f,...(f.sector===4?{formalSanitation:","...f,...(owner===id&&f.privateOwner===true&&Array.isArray(f.sites)&&f.sites.length&&(offerEconomy||fundedJobOffer)?{ownerFundedJobOfferAvailable:true,ownerFundedJobOfferQuotes:offerEconomy?ownerFundedOfferQuotes(offerEconomy,s,s.firms[i],i,ownerFundedEconomyAuthority):[]}:{}),...(fundedJobOffer?{fundedJobOffer:viewOwnerFundedOffer(s.firms[i],i,id,s.now)}:{}),...(f.sector===4?{formalSanitation:"]
+ ["...f,...(f.sector===4?{formalSanitation:","...f,...(owner===id&&f.privateOwner===true&&Array.isArray(f.sites)&&f.sites.length&&((offerEconomy&&i===fundedOfferFirm)||fundedJobOffer)?{ownerFundedJobOfferAvailable:true,ownerFundedJobOfferQuotes:offerEconomy&&i===fundedOfferFirm?ownerFundedOfferQuotes(offerEconomy,s,s.firms[i],i,ownerFundedEconomyAuthority):[]}:{}),...(fundedJobOffer?{fundedJobOffer:viewOwnerFundedOffer(s.firms[i],i,id,s.now)}:{}),...(f.sector===4?{formalSanitation:"]
  ])
 }else if(kind==='worker'){
  const tail=linked?"     linked?{facts}:null);":"     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);";
  apply([
- ["import {municipalAction,municipalView}","import {ownerFundedOfferFeature} from './world63-owner-funded-offer-economy.mjs';\nimport {municipalAction,municipalView}"],
- ["export async function processWorld(env,user=null,command=null,focus,policeFeed=false){","export async function processWorld(env,user=null,command=null,focus,policeFeed=false){\n const fundedOfferEnabled=env[existingWorld63]===true&&env.WORLD63_OWNER_FUNDED_JOB_OFFER===ownerFundedOfferFeature;"],
- [tail,tail.slice(0,-2)+',fundedOfferEnabled);'],
- ["const projected=view(s,user,focus);","const projected=view(s,user,focus,fundedOfferEnabled,"+(linked?'linked===true':'false')+");"]
+ ["import {municipalAction,municipalView}","import {readOwnerFundedOfferGate} from './world63-owner-funded-offer-economy.mjs';\nimport {municipalAction,municipalView}"],
+ ["  const s=row.state??create(now),before=s.tick,shipments=s.shipments;","  const s=row.state??create(now),before=s.tick,shipments=s.shipments;\n  const fundedOfferFirm=readOwnerFundedOfferGate(env,env[existingWorld63]===true,user,s);"],
+ [tail,tail.slice(0,-2)+',fundedOfferFirm);'],
+ ["const projected=view(s,user,focus);","const projected=view(s,user,focus,readOwnerFundedOfferGate(env,env[existingWorld63]===true,user,s),"+(linked?'linked===true':'false')+");"]
  ])
 }else{
  apply([
