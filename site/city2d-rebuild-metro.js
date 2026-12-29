@@ -369,7 +369,18 @@ function beside(train,p) {
 
 const departureKeys=['lineId','vehicleId','runId','from','to','departMs','arriveMs','direction'];
 const receiptKeys=[...departureKeys,'boardedMs','revision','manifestDigest','ticketId','seatId'];
+const accessKeys=['kind','lineId','stationId','exitId','startedMs','readyMs','revision','manifestDigest'];
+const landingKeys=[...receiptKeys,'status','arrivedMs','arrivalDirection'];
 const matches=(a,b,keys)=>!!a&&!!b&&keys.every(k=>a[k]===b[k]);
+
+// Save only the clocks and identities needed to reconcile a previous
+// admission. A point, mesh, interpolated progress or path is never proof.
+export function metroVisitProof(value) {
+  const keys=value?.kind==='enter'||value?.kind==='exit'?accessKeys:
+    value?.status==='alighted'?landingKeys:value?.status==='riding'?[...receiptKeys,'status']:null;
+  if (!keys||keys.some(k=>value[k]===undefined)) return null;
+  return freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
+}
 
 // One controller per passenger, with an arbitrary number of lines. A saved
 // receipt cannot grant authority. readAccepted, when supplied, is a separate
@@ -402,6 +413,7 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
   const line=read(id=>all.get(id)??null);
   const sample=(l,c,id)=>{
     const t=metroTrainAt(l,c.motionMs,id);
+    if (t) t.paused=c.paused;
     if (t&&c.paused) t.canBoard=false;
     return t;
   };
@@ -421,15 +433,19 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       .map(d=>c.paused?{...d,canBoard:false}:d).sort((a,b)=>a.departMs-b.departMs);
   });
   const access=read((id,sid,exitId)=>accessPlan(all.get(id),sid,exitId));
+  const passage=(kind,plan,startedMs)=>{
+    const entering=kind==='enter';
+    return freeze({...plan,...stamp,kind,startedMs,readyMs:startedMs+plan.durationMs,
+      segments:entering?plan.segments:reverseSteps(plan.segments),
+      end:entering?plan.platform:plan.point,endDepthM:entering?plan.depthM:0});
+  };
   const begin=(kind,id,sid,p,exitId)=>{
     const now=running(),plan=access(id,sid,exitId),entering=kind==='enter';
     if (now==null||active||job&&now<job.readyMs||!plan||!near(entering?plan.point:plan.platform,p))
       return null;
     if (job&&(entering?job.kind!=='exit':job.kind==='exit'||!equal(job.end,plan.platform))) return null;
     intent=arrival=null;
-    job=freeze({...plan,...stamp,kind,startedMs:now,readyMs:now+plan.durationMs,
-      segments:entering?plan.segments:reverseSteps(plan.segments),
-      end:entering?plan.platform:plan.point,endDepthM:entering?plan.depthM:0});
+    job=passage(kind,plan,now);
     return job;
   };
   const enter=read((...args)=>begin('enter',...args));
@@ -480,26 +496,58 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     active=null;
     return arrival;
   });
-  async function resume(saved) {
+  const originalRide=(live,l,c)=>{
+    if (!l||!c||live.boardedMs>c.motionMs) return null;
+    const d=nextMetroDeparture(l,live.from,live.to,live.boardedMs);
+    if (!d?.canBoard) return null;
+    const original=receipt(d,live.boardedMs);
+    return matches(live,original,receiptKeys)?original:null;
+  };
+  async function recover(saved,mode) {
     check();
     try {
-      if (active) return ride(saved);
-      if (!readAccepted||!saved||arrival||intent||job) return null;
+      if (!saved) return null;
+      if (mode==='ride'&&active) return ride(saved);
+      if (mode==='passage'&&job&&matches(saved,job,accessKeys)) return job;
+      if (mode==='landing'&&arrival&&matches(saved,arrival,landingKeys)) return arrival;
+      if (!readAccepted||active||arrival||intent||job) return null;
       let live;
       try { live=await readAccepted(fixed); } catch { return null; }
       check();
       if (live?.pin) expectRevision(live.pin,fixed);
-      if (active||arrival||intent||job||!matches(saved,live,receiptKeys)||live.status!=='riding') return null;
+      const keys=mode==='passage'?accessKeys:mode==='landing'?landingKeys:receiptKeys;
+      if (active||arrival||intent||job||!matches(saved,live,keys)) return null;
       const l=all.get(live.lineId),c=time();
-      if (!l||!c||live.boardedMs>c.motionMs) return null;
-      const d=nextMetroDeparture(l,live.from,live.to,live.boardedMs);
-      if (!d?.canBoard) return null;
-      const original=receipt(d,live.boardedMs);
-      if (!matches(live,original,receiptKeys)) return null;
+      if (!c||!l) return null;
+      if (mode==='passage') {
+        if (!['enter','exit'].includes(live.kind)||!validTime(live.startedMs)||live.startedMs>c.motionMs)
+          return null;
+        const plan=accessPlan(l,live.stationId,live.exitId);
+        if (!plan) return null;
+        const original=passage(live.kind,plan,live.startedMs);
+        if (!matches(live,original,accessKeys)) return null;
+        job=original;
+        return job;
+      }
+      const original=originalRide(live,l,c);
+      if (!original) return null;
+      if (mode==='landing') {
+        if (live.status!=='alighted'||!validTime(live.arrivedMs)||live.arrivedMs>c.motionMs||
+            live.arrivedMs<original.arriveMs) return null;
+        const t=metroTrainAt(l,live.arrivedMs,original.vehicleId);
+        if (t.atStop!==original.to||t.doors<.8||t.direction!==live.arrivalDirection) return null;
+        const p=platformAt(stationAt(l,original.to),t.direction);
+        if (!beside(t,p)) return null;
+        arrival=freeze({...original,status:'alighted',point:p,arrivedMs:t.motionMs,arrivalDirection:t.direction});
+        return arrival;
+      }
+      if (live.status!=='riding') return null;
       active=original;
       return ride(original);
     } finally { check(); }
   }
+  const resume=saved=>recover(saved,'ride');
+  const resumeAccess=saved=>recover(saved,saved?.status==='alighted'?'landing':'passage');
 
   // Reuse a surveyed common shaft, or take the verified street route
   // between the actual exit and entry. Matching display names alone never
@@ -558,5 +606,5 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       departure:ready?preview(job.lineId,job.from,job.to)[0]:job.departure};
   });
   check();
-  return freeze({line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,transfer,transferAt});
+  return freeze({line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,resumeAccess,transfer,transferAt});
 }

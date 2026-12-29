@@ -68,7 +68,8 @@ function frame(v) {
   const next=l.stations.find(s=>s.id===current);
   const title=access?exit?.name??station?.name:riding?l.name:station?.name;
   const from=train?.atStop&&train.atStop===trip?.from&&train.motionMs<trip.departMs;
-  const eligible=preview?.canBoard&&train?.canBoard&&train.runId===preview.runId&&train.atStop===station?.id;
+  const open=preview?.canBoard&&train?.canBoard&&train.runId===preview.runId&&train.atStop===station?.id;
+  const eligible=!v.blocked&&open&&v.waiting!==false;
   const number=l.vehicles?.findIndex(q=>q.id===train?.vehicleId)??-1;
   const car=number<0?'':'列车 '+String(number+1).padStart(2,'0');
   const status=access?progress?.status==='lift'?'乘电梯':progress?.depthM===job?.galleryDepthM?
@@ -77,11 +78,12 @@ function frame(v) {
     eligible?'可以上车':train?.turning&&train.atStop===station?.id?'列车折返':'候车';
   const caption=access?'地下 '+(progress?.depthM??0).toFixed(1)+' m':riding?
     (train?.docked?'停靠  ':'下一站  ')+(next?.name??'—'):'开往  '+(preview?.headsign??'—');
-  const display=access?duration(progress?.remainingMs):riding?train?
+  const display=v.blocked?(v.blocked==='paused'?'时钟暂停':'等待同步'):
+    access?duration(progress?.remainingMs):riding?train?
     (from?'发车  '+duration(train.departMs-train.motionMs):
       train.docked?'发车  '+duration(train.departMs-train.motionMs):train.speedKmh.toFixed(1)+' km/h'):'时钟同步中':
     eligible?'可以上车  '+duration(preview.closeMs-train.motionMs):
-      preview&&train?status+'  '+duration(preview.waitMs):'时钟同步中';
+      open?'请先候车':preview&&train?status+'  '+duration(preview.waitMs):'时钟同步中';
   const subtitle=[riding?status:l.name,access?null:car].filter(Boolean).join('  ·  ');
   return {...v,station,preview,fleet,train,access,riding,title,caption,status,display,subtitle,eligible};
 }
