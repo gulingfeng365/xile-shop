@@ -75,6 +75,17 @@ export function yardSite(shard,{boundary,water}){
   function obstacle(kind,p,depthM,marginM,owner,surface=false){
     barriers.push({kind,p,box:box(p),z:depthM,r:marginM*m,owner,surface});
   }
+  // Public interchange galleries, street passages and approaches all have
+  // their own levels. Reserve each segment, including intermediate bends.
+  // Six metres of separation allow a walkway above a train hall. The
+  // station's own final access joins its platform at the end of the lead.
+  function gallery(points,z,owner,platform=false){
+    if(!(Number.isFinite(z)&&z>0&&points.length>=2&&
+      points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))
+      throw Error('unsurveyed gallery '+owner);
+    for(let i=1;i<points.length;i++)if(sq(points[i-1],points[i])>1e-8)
+      obstacle(platform?'access':'gallery',[points[i-1],points[i]],z,platform?1.1:2.5,owner);
+  }
   for(const line of shard.metro.lines){
     for(const axis of [line.track,line.returnTrack])if(axis){
       for(let j=1;j<axis.length;j++)obstacle('rail',[axis[j-1],axis[j]],line.depthM,2.5,line.id);
@@ -83,16 +94,23 @@ export function yardSite(shard,{boundary,water}){
       for(const e of [s,...s.exits??[]]){
         if(!e.shaft||!Number.isFinite(e.depthM))throw Error('unsurveyed lift '+e.id);
         obstacle('shaft',e.rect?rect(e.rect):[e.shaft],e.depthM,e.rect ? .25 : 2,e.id,true);
+        const start=e.access?.findIndex(p=>sq(p,e.shaft)<1e-8);
         if(e.galleryDepthM!=null){
+          if(!(start>=0&&start<e.access.length-2))throw Error('unsurveyed gallery '+e.id);
           const lift=e.access.at(-2);
           obstacle('landing',[lift],e.depthM,1.2,e.id,true);
-        }
+          gallery(e.access.slice(start,-1),e.galleryDepthM,e.id);
+          gallery(e.access.slice(-2),e.depthM,s.id,true);
+        }else if(start>=0&&start<e.access.length-1)gallery(e.access.slice(start),e.depthM,s.id,true);
       }
+      for(const t of s.transfers??[])gallery([s.shaft,...t.via??[],t.shaft],t.viaM,s.id);
       for(const p of [s.platform,s.returnPlatform])if(p)obstacle('platform',[p],s.depthM,1.1,s.id);
     }
   }
-  for(const p of shard.passages??[])for(const s of p.ends)
-    obstacle('passage shaft',rect(s.rect),p.depthM,.5,s.id,true);
+  for(const p of shard.passages??[]){
+    for(const s of p.ends)obstacle('passage shaft',rect(s.rect),p.depthM,.5,s.id,true);
+    if(p.ends.length===2)gallery(p.path?.slice(1,-1)??p.ends.map(e=>e.shaft),p.depthM,p.id);
+  }
 
   function check(part,adjoining){
     const p=part.polygon,z=part.depthM,b=box(p),[x,y,u,v]=b;
@@ -100,10 +118,11 @@ export function yardSite(shard,{boundary,water}){
     for(let i=0,j=p.length-1;i<p.length;j=i++)if(water(p[i],p[j]))return {reason:'water'};
     for(const q of bank)if(!apart(b,q.box,2*m)&&contact(p,q.p,2*m))return {reason:'river bank'};
     for(const q of barriers){
-      if(q.surface?z-q.z>=6:Math.abs(z-q.z)>=12)continue;
+      const interval=q.kind==='gallery'||q.kind==='access'?6:12;
+      if(q.surface?z-q.z>=6:Math.abs(z-q.z)>=interval)continue;
       if(apart(b,q.box,q.r))continue;
       if(q.kind==='yard'&&adjoining?.includes(q.owner))continue;
-      if(q.kind==='platform'&&q.owner===part.stationId)continue;
+      if((q.kind==='platform'||q.kind==='access')&&q.owner===part.stationId)continue;
       // The lead joins its own running rail at the stopping axis. Only the
       // terminal half-plane behind that exact joint is exempt.
       if(q.kind==='rail'&&q.owner===part.lineId){
