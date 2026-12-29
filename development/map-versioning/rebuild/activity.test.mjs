@@ -79,7 +79,8 @@ test('no straight fallback, mixed endpoints, stale legs or passage through build
     assert.equal(result.plan.route,null);
     assert.equal(result.actual.walk.progress,.8);
   }
-  for(const walk of [{...travel,verified:false},{...travel,distanceM:1},
+  for(const walk of [{...travel,verified:false},{...travel,distanceM:1},{...travel,mode:'drive'},
+    ...[[],['bogus'],['street/a/a'],['street/z/a'],['street/%/west']].map(streets=>({...travel,streets})),
     {...travel,...leg([home.point,work.point])},{...travel,...leg([home.point,home.threshold,work.sidewalk])}]) {
     const result=await read({...frame,actual:{...frame.actual,walk}});
     assert.equal(result.actual.walk,null);
@@ -103,6 +104,9 @@ test('physical door arrival, authenticated entry, still inside and authenticated
   assert.equal((await observe(outside(work.point),exit)).actual.crossing.action,'exit');
   for(const bad of [{...enter,floor:2},{...enter,entry:[10,10]},{...enter,street:shop.point},
     {...enter,verified:false},exit])assert.equal((await observe(inside,bad)).actual.crossing,null);
+  const barricade={clear:(a,b,_pin,{purpose})=>purpose!=='crossing'||a.every((n,i)=>n===b[i])};
+  assert.equal((await observe(inside,enter,barricade)).actual.crossing,null);
+  assert.equal((await observe(outside(work.point),exit,barricade)).actual.crossing,null);
   const options={authorize:({action})=>action==='read'};
   const denied=await observe(inside,enter,options);
   assert.equal(denied.actual.position,null);
@@ -115,6 +119,9 @@ test('lobby is separate from the assigned unit, with no inferred residence or mo
   assert.equal(hall.actual.visits.home.inside,true);
   assert.equal(hall.actual.visits.home.atAddress,false);
   const flat=housingFloor(home.spec,2).units[2].entry;
+  const threshold=[flat[0]+24,flat[1]];
+  assert.equal((await observe(indoor(home,2,threshold))).actual.position,null);
+  assert.equal((await observe(indoor(home,2,housingFloor(home.spec,2).core,homeId))).actual.position,null);
   assert.equal((await observe(indoor(home,2,flat,homeId))).actual.visits.home.atAddress,true);
   for(const claim of [null,home.id+'#204'])assert.equal((await observe(indoor(home,2,flat,claim))).actual.position,null);
   assert.equal((await observe(indoor(home,2,[1,1]))).actual.position,null);

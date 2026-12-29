@@ -1,7 +1,8 @@
 // One private, read-only observation. Map consumers supply capabilities, never
 // records from the caller. No cached people, movement, entry, or economic writes.
-import {expectRevision,mapFormat,requireId,requirePin,routeMetres,unitId,verifyLot} from './city2d-map-contract.js';
-import {contains} from './city2d-rebuild-block.js';
+import {expectRevision,mapFormat,requireId,requirePin,routeMetres,segmentId,unitId,verifyLot} from './city2d-map-contract.js';
+import {contains,directions} from './city2d-rebuild-block.js';
+import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {floorClear} from './city2d-rebuild-physics.js';
 import {housingFloor,housingSlots} from './city2d-rebuild-housing.js';
 import {serviceFloor} from './city2d-rebuild-services.js';
@@ -24,6 +25,13 @@ const same=(a,b)=>point(a) && point(b) && a.every((v,i)=>v===b[i]);
 const id=s=>{
   try {return requireId(s)===s} catch {return false}
 };
+function streetId(value) {
+  if(!id(value))return false;
+  try {
+    const [kind,a,b,...rest]=value.split('/');
+    return kind==='street'&&!!a&&!!b&&!rest.length&&segmentId(decodeURIComponent(a),decodeURIComponent(b))===value;
+  } catch {return false}
+}
 const floorPlan=(spec,floor)=>spec.kind==='housing'?housingFloor(spec,floor):serviceFloor(spec,floor);
 const flags={writes:0,rightsAuthority:false,authorizesMovement:false};
 const deny=code=>({ok:false,code,...flags});
@@ -120,7 +128,8 @@ export function createRebuildActivity({pin,locate,route,clear,authorize,readPers
     async function path(row,from,to,purpose) {
       if(!row||!Array.isArray(row.points)||!row.points.length||!row.points.every(point)||
          !same(row.points[0],from)||!same(row.points.at(-1),to)||
-         !Array.isArray(row.streets)||!row.streets.every(id))return null;
+         row.mode!=null&&row.mode!=='walk'||!Array.isArray(row.streets)||!row.streets.length||
+         !row.streets.every(streetId))return null;
       const points=Array.from(row.points,p=>[...p]),streets=Object.freeze([...row.streets]);
       const distanceM=routeMetres(points);
       if(!distanceM||!Number.isFinite(row.distanceM)||Math.abs(row.distanceM-distanceM)>1e-6)return null;
@@ -135,17 +144,19 @@ export function createRebuildActivity({pin,locate,route,clear,authorize,readPers
       const lot=await lookup(p);
       if(!lot||!positive(p.floor)||p.floor>lot.spec.levels)return null;
       const {spec}=lot,{district,door,floor}=p;
-      const plan=floorPlan(spec,floor);
-      if(!floorClear(spec,plan,xy))return null;
-      // An apartment lobby, garden or shared landing is not a private room.
-      // Coordinates only check a supplied private claim. They cannot create it.
-      let homeId=null;
-      if(spec.kind==='housing') {
-        const slot=spec.type==='detached'?housingSlots(spec,1)[0]:
-          plan.units.find(u=>contains(u.rect,...xy));
-        if(slot)homeId=slot.room===null?door:unitId(door,slot.room);
+      // Start with all private doors closed, including the doorway itself.
+      // A supplied and authorized private observation may open only its own
+      // unit. Coordinates can disprove the claim but cannot create it.
+      const homeId=p.homeId??null,visibleUnits=[];
+      if(homeId!==null) {
+        if(!address('home',{homeId},lot))return null;
+        visibleUnits.push(spec.unnumbered?'home':homeId.slice(door.length+1));
       }
-      if((p.homeId??null)!==homeId || !await allowed('enter',{district,door,floor,homeId}))return null;
+      if(!await allowed('enter',{district,door,floor,homeId}))return null;
+      const visit=createFloorVisit({lot,level:floor,visibleUnits,point:xy});
+      if(!visit)return null;
+      if(homeId!==null&&spec.type!=='detached'&&
+         !visit.pose().plan.units.some(u=>unitId(door,u.room)===homeId&&contains(u.rect,...xy)))return null;
       return {scene,district,door,floor,homeId,point:xy};
     }
     async function crossing(event,pos) {
@@ -160,7 +171,12 @@ export function createRebuildActivity({pin,locate,route,clear,authorize,readPers
         pos.scene!=='indoor'||pos.floor!==1||pos.door!==door||pos.district!==district||!same(pos.point,entry):
         pos.scene!=='street'||!same(pos.point,street)||!await allowed('exit',{district,door,floor:1}))
         return null;
-      if(!await pass(street,street,'crossing'))return null;
+      // Sweep the actual approach up to one unit before body contact.
+      // Crossing the wall is a confirmed scene transition, never a route
+      // segment through the building's exterior collision rectangle.
+      const outside=lot.threshold.map((n,i)=>n+directions[lot.facing][i]*9);
+      const path=action==='enter'?[street,outside]:[outside,street];
+      if(!await pass(...path,'crossing'))return null;
       return {action,district,door,street,entry,floor:1};
     }
     try {
