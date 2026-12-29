@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';import {gzipSync,gunzipSync} from 'node:zlib';
+import {automaticSocietyRefresh,createSocietyAutomaticRefreshTick} from '../site/city2d-society.js';
+import {inspectWorld63IdlePulseMain,composeWorld63IdlePulseMain} from './world63-idle-read-pulse-packed.mjs';
+const base={data:{me:{},paused:false,life:{meters:[{}]}},officialNational:true,dialogOpen:false,tab:0};let fixture={...base},calls=[],cleared=0;
+const tick=createSocietyAutomaticRefreshTick({readInputs:()=>fixture,sync:cmd=>{calls.push(cmd?.type??'GET')},clearSyncAfterError:()=>{cleared++;fixture.syncAfterError=false}});
+for(let i=0;i<5;i++)tick();assert.deepEqual(calls,Array(5).fill('GET'));fixture.dialogOpen=true;fixture.tab=1;tick();assert.equal(calls.at(-1),'GET');
+fixture.busy=true;fixture.syncAfterError=true;tick();assert.equal(calls.length,6);assert.equal(cleared,0);fixture.busy=false;tick();assert.equal(cleared,1);assert.equal(calls.at(-1),'GET');
+for(const me of [{work:{elapsed:1000,done:false}},{assignment:{elapsed:1000}},{tram:{elapsed:1000}}]){fixture={...base,tramActive:!!me.tram,data:{...base.data,me}};tick();assert.equal(calls.at(-1),'pulse')}
+fixture={...base,hidden:true,dialogOpen:false};let count=calls.length;tick();assert.equal(calls.length,count);
+fixture={...base,officialNational:false};tick();assert.equal(calls.at(-1),'pulse');fixture={...base,readOnly:true,data:{...base.data,me:{work:{elapsed:50}}}};tick();assert.equal(calls.at(-1),'GET');
+const marker="const pendingCommandWarning=",oldInterval=" setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}\n  if(data?.me.incident&&!document.hidden){sync();return}\n  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});\n  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);";
+const baseSoc=marker+'0;\n'+oldInterval;
+const pack=s=>gzipSync(s).toString('base64');
+const main='unchanged-runtime;'+JSON.stringify({'/city2d-society.js':pack(baseSoc),'/city2d.js':pack("import {connect} from './city2d-society.js?v=exact';"),'/open-world.html':pack('<script src="/world63-assets/city2d.js?v=exact"></script>'),'/keep.mjs':pack('untouched')})+';tail';
+const before=inspectWorld63IdlePulseMain(main),out=composeWorld63IdlePulseMain(main,before);assert.equal(out.report.changed.length,3);assert.equal(out.report.unchangedAssets,1);assert.equal(out.rollback(out.main),main);assert.throws(()=>composeWorld63IdlePulseMain(main,{...before,society:'changed'}));assert.match(out.report.after.childRef,/idleReadPulseFence-v1/);assert.match(out.report.after.parentRef,/idleReadPulseFence-v1/);assert.equal(out.report.after.exactSourceAnchors,false);
+console.log(JSON.stringify({actualSchedulerChecks:13,exactPackedComposerChecks:7,productionWrites:0}));

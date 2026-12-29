@@ -1,12 +1,14 @@
 import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-committed-scene-density-v2';
 import {createCommittedSceneDensityBudget,COMMITTED_DENSITY_MODE,DENSE_PLAN_LIMIT} from './city2d-committed-scene-density.js?v=committed-density-v1';
+import {formatCurrentActivitySceneReadout} from './city2d-current-activity-scene-readout.js?v=current-activity-v1';
+import {createCurrentActivityReadoutCache} from './city2d-current-activity-scene-readout-cache.js?v=current-activity-v1';
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args),now=()=>performance.now()}={}){
- const density=createCommittedSceneDensityBudget();
+ const density=createCommittedSceneDensityBudget(),activityCache=createCurrentActivityReadoutCache();let activityQuerySupported=true;
  let current=null,serial=0,viewerHead=null;
  const layer=()=>({pending:false,nextAt:0,snapshot:null,unavailable:false,diagnostic:'idle',controller:null});let base=layer(),committed=layer();
- const resetLayers=()=>{for(const q of [base,committed])q.controller?.abort();base=layer();committed=layer()};
+ const resetLayers=()=>{for(const q of [base,committed])q.controller?.abort();base=layer();committed=layer();activityCache.clear()};
  const publicReasons=new Set(['clock-paused','world-snapshot-changed','own-recent-viewport-unavailable','map-topology-unavailable','verified-map-viewport-unavailable','invalid-authoritative-scene-scope','invalid-viewport','unknown-observer-region','stale-or-remote-viewport','map-tile-mismatch','stale-world-scope','scene-changed-during-read','scene-read-unavailable','viewport-changed','map-topology-changed','scene-day-changed','schedule-clock-unavailable','presence-clock-ahead','schedule-clock-changed','committed-layer-unavailable']);
  const valid=c=>c?.active&&S(c.actorScope)&&S(c.cid)&&N(c.generation)&&c.generation>0&&N(c.worldVersion)&&Number.isFinite(c.worldMs)&&c.worldMs>=0&&Number.isFinite(c.x)&&Number.isFinite(c.y);
  const same=(a,b)=>valid(a)&&valid(b)&&a.actorScope===b.actorScope&&a.cid===b.cid&&a.generation===b.generation&&b.worldVersion>=a.worldVersion&&a.topology===b.topology&&Math.hypot(a.x-b.x,a.y-b.y)<=1000;
@@ -44,11 +46,13 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    if(!transient(reason)){which.snapshot=null;if(reason==='viewport-changed'||reason==='viewport-mismatch')which.nextAt=Math.min(which.nextAt,now()+2000)}
    which.unavailable=true;which.diagnostic=reason;
   };
-  Promise.resolve().then(()=>fetcher(isExtra?path+'&layer=committed-v1':path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'X-Xile-Map-Mode':'national-63'}})).then(async r=>r.ok?{p:await r.json()}:{http:Number.isInteger(r.status)&&r.status>=100&&r.status<=599?r.status:0}).then(({p,http})=>{
+  const mode=isExtra||!activityQuerySupported?null:activityCache.mode(stamp);
+  const opts={method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'X-Xile-Map-Mode':'national-63'}};
+  Promise.resolve().then(async()=>{const url=isExtra?path+'&layer=committed-v1':mode?path+'&activity-readout='+mode:path;let r=await fetcher(url,opts);if(mode&&r.status===400){activityQuerySupported=false;r=await fetcher(path,opts)}return r;}).then(async r=>r.ok?{p:await r.json()}:{http:Number.isInteger(r.status)&&r.status>=100&&r.status<=599?r.status:0}).then(({p,http})=>{
     if(ticket!==serial||!same(request,current))return;
     const reason=http?'http-'+http:rejectReason(p,request);
     const shape=isExtra?p?.sceneLayer==='committed'&&p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.every(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1'):p?.sceneLayer!=='committed';
-    if(!reason&&shape&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}which.snapshot={payload:p,context:request,until:now()+12000};which.unavailable=false;which.diagnostic='ready'}
+    if(!reason&&shape&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}which.snapshot={payload:p,context:request,currentActivityReadout:isExtra?null:activityCache.accept(p,stamp),until:now()+12000};which.unavailable=false;which.diagnostic='ready'}
     else handleFailure(reason??(shape?'viewport-mismatch':'layer-shape-mismatch'));
   }).catch(()=>handleFailure(timedOut?'request-timeout':'transport-or-json-unavailable')).finally(()=>{clearTimeout(alarm);which.pending=false;which.controller=null});
  }
@@ -78,7 +82,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    for(const plan of packet.modelPlans){const q=sampleFormalVisualPlan(plan,clock);if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}}
   }
   const dense=!!extra||p.sceneDensityMode===COMMITTED_DENSITY_MODE;const selected=density.select(result,{x:c.x,y:c.y,viewportWidth:input.viewportWidth,viewportHeight:input.viewportHeight,stamp,dense});if(dense)density.observeRenderCost(now()-stamp);return selected;
- },observeRenderCost:ms=>density.observeRenderCost(ms),clear,status:()=>{const plans=[...new Map(packets().flatMap(x=>x.modelPlans).map(x=>[x.registeredCid,x])).values()];return {...density.status(),active:!!current,pending:base.pending,ready:!!base.snapshot,unavailable:base.unavailable,diagnostic:base.diagnostic,committedPending:committed.pending,committedDiagnostic:committed.diagnostic,plans:plans.length,appendPlans:plans.filter(x=>x.admissionRange==='append').length,committedPlans:plans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length,rangeKnown:!!base.snapshot&&plans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')}}};
+ },observeRenderCost:ms=>density.observeRenderCost(ms),clear,status:()=>{const plans=[...new Map(packets().flatMap(x=>x.modelPlans).map(x=>[x.registeredCid,x])).values()];return {...density.status(),currentActivityReadout:base.snapshot?.currentActivityReadout??null,active:!!current,pending:base.pending,ready:!!base.snapshot,unavailable:base.unavailable,diagnostic:base.diagnostic,committedPending:committed.pending,committedDiagnostic:committed.diagnostic,plans:plans.length,appendPlans:plans.filter(x=>x.admissionRange==='append').length,committedPlans:plans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length,rangeKnown:!!base.snapshot&&plans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')}}};
 
 }
 
@@ -87,5 +91,5 @@ export function formatFormalLocalSceneStatus(v,visible=0,appendVisible=0,committ
  if(!v?.active)return '居民日程推演：当前街景定位未确认（只读）';
  if(!v.ready)return v.pending?'居民日程推演：正在核对当前街景':'居民日程推演：当前未获有效场景（不代表无人）';
  const range=v.rangeKnown?' · 追加范围可见 '+appendVisible+' / 计划 '+v.appendPlans:' · 范围来源暂未核对';
- const committed=v.committedPlans>0?' · 已提交日程可见 '+committedVisible+' / 计划 '+v.committedPlans:''; return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+committed+'（非正式在场、住所或岗位）';
+ const committed=v.committedPlans>0?' · 已提交日程可见 '+committedVisible+' / 计划 '+v.committedPlans:''; const readout=formatCurrentActivitySceneReadout(v.currentActivityReadout,{renderedModelCount:visible,verifiedPlanCount:v.plans});return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+committed+'（非正式在场、住所或岗位）'+(readout?' · '+readout:'');
 }
