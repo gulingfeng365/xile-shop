@@ -8,8 +8,9 @@ import {createCurrentDistrictEconomy,currentEconomicEventAuthority as A,summariz
 const rawBundle=readFileSync(process.env.MODEL_FIXTURE+'/model-build/national-life.mjs');
 assert.equal(await fingerprint(rawBundle),'33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1');
 // Exact original signed offline model, not a potentially changed repo roster.
-const original=rawBundle.toString('utf8')+'\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior,C1 as wage};';
-const {openingRoster,child,senior,resting,entryStatus,wage,planWorksites,routeFor}=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));
+const original=rawBundle.toString('utf8')+'\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior,C1 as wage,m1 as originalShiftMs};';
+const {openingRoster,child,senior,resting,entryStatus,wage,planWorksites,routeFor,originalShiftMs}=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));
+assert.equal(originalShiftMs,4*3600000);
 const f=process.env.OPENING_FIXTURE,src=process.env.MODEL_FIXTURE+'/inputs',m=JSON.parse(readFileSync(f+'/manifest.json')),catalogue=readFileSync(src+'/catalogue.json'),cat=JSON.parse(catalogue);
 assert.equal(await fingerprint(catalogue),m.sourceRoot);
 const {manifestHash,...body}=m;assert.equal(manifestHash,'14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd');assert.equal(await fingerprint(new TextEncoder().encode(JSON.stringify(body))),manifestHash);
@@ -21,8 +22,11 @@ const clock=async()=>({ok:true,source:'authoritative-anonymous-model-elapsed-v1'
 const receipts=[];let pop=0,households=0,posts=0,initialCash=0,initialFunds=0,started=Date.now();
 for(const [i,entry] of m.entries.entries()){
  const row=cat.rows[i],sourceBytes=readFileSync(src+'/districts/'+entry.district+'.json'),compressed=readFileSync(f+'/'+entry.sha+'.gz');
- const v=await verifyCurrentOpening({manifest:m,entry,row,sourceBytes,compressed,roster,epoch,openingWorldMs:opening});const {d}=JSON.parse(sourceBytes);d.ordinalFirst=row.ordinalFirst;
- const book=openingRoster(d);Object.assign(book,planWorksites(d,book));
+ // Capture the exact verifier-owned roster once; do not reconstruct the same
+ // expensive verified district twice. The verifier assigns site plan to it
+ // and independently checks the original opening static proof.
+ let book;const captureRoster={...roster,planWorksites(d,b){book=b;return planWorksites(d,b)}};
+ const v=await verifyCurrentOpening({manifest:m,entry,row,sourceBytes,compressed,roster:captureRoster,epoch,openingWorldMs:opening});assert(book?.sites);
  const make=checkpoint=>createCurrentDistrictEconomy({verifiedOpening:v,book,wage,readModelClock:clock,checkpoint},A);
  const owner=await make(),before=owner.inspect(),r=await owner.advance({expectedSequence:0,through});
  assert.equal(r.actualWages,null);assert.equal(r.actualPurchases,null);assert.equal(r.actualRent,null);assert.equal(r.marketSourceHash,null);
