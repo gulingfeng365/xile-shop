@@ -10740,9 +10740,9 @@ function installDestinationSearch(){
    }else void navigate();
    return;
   }
-  if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
+  if((entry.expansionPhysical||entry.ruralVisitPhysical)&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
    if(!currentSelection())return;
-   const current=matched.find(q=>q.key===entry.key&&q.ruralVisitPhysical);
+   const current=matched.find(q=>q.key===entry.key&&(q.expansionPhysical||q.ruralVisitPhysical));
    if(current)select(current);
   }))return;
   if(Number.isInteger(entry.legacyDistrictIndex)){
