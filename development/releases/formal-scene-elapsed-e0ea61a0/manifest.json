@@ -1,0 +1,32 @@
+{
+  "format": "formal-scene-elapsed-packed-v1",
+  "baselineVersion": "e0ea61a0-d668-4da1-b6cd-26829c90ee44",
+  "baselinePercent": 100,
+  "moduleCount": 66,
+  "changed": [
+    {
+      "module": "pop-formal-local-scene-runtime.mjs",
+      "oldSha256": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+      "newSha256": "7712badf5e19292d557bbd919dbb35d7618cf97a837f88335cc2feba46219b5f",
+      "oldBytes": 1225090,
+      "newBytes": 1226449
+    }
+  ],
+  "unchangedCount": 65,
+  "unchangedDigest": "bc6539149b8cdc90803ee9ecdadd269d3c6a28cdd182f87b36210c52bf23ec0b",
+  "mainSha256": "222a9d4d3d25f2b9181b9f28b01faef75567013540bbd3de812e2c9766942098",
+  "archive": {
+    "encoding": "base64-per-part",
+    "parts": [
+      "scene-runtime.part01.b64",
+      "scene-runtime.part02.b64",
+      "scene-runtime.part03.b64",
+      "scene-runtime.part04.b64",
+      "scene-runtime.part05.b64"
+    ],
+    "bytes": 1226449,
+    "sha256": "7712badf5e19292d557bbd919dbb35d7618cf97a837f88335cc2feba46219b5f"
+  },
+  "activation": "none",
+  "productionWrites": 0
+}

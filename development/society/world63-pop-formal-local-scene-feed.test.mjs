@@ -43,6 +43,7 @@ function viewAt(w,a,worldMs){
  return {map:w,observer:{room:'street',city:a.city,position,worldVersion,worldMs,sceneRevision:1},visibleTiles:tiles,scope:scope(worldMs)};
 }
 test('authenticated recent visual hint opens bounded registered plans, refresh stays stable and no query writes',async t=>{
+ const fixtureReal=Date.now();t.mock.method(Date,'now',()=>fixtureReal); // synthetic functional fixture; explicit stale seen=0 remains tested
  const native=new DatabaseSync(':memory:'),db=adapter(native);t.after(()=>native.close());await init(native,db);
  const uid='scene-fixture-owner',cid='scene-fixture-existing-player',w=map(),worldMs=midnight+8*3600000;
  const a={ok:true,uid,world:{version:worldVersion,processedMs:epochAt+day},clock:{worldMs,paused:false}};
@@ -68,6 +69,13 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  const writes=native.prepare('SELECT total_changes() n').get().n;
  const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok(v.checkedIdentities<=12);assert.ok(v.modelPlans.length<=12);assert.equal(v.writes,0);
  assert.deepEqual(v.modelPlans.map(p=>p.registeredCid),best.v.modelPlans.map(p=>p.registeredCid));
+ // Display-only date/clock changes at identical raw and persisted head must
+ // not rotate admitted scene identities, routes, timing or household plans.
+ for(const label of ['1999-01-01T08:00:00.000+08:00','2009-01-01T08:00:00.000+08:00','1989-01-01T23:00:00.000+08:00']){
+  const calendar={revision:'fixture-calendar-rebase',displayInstantMs:Date.parse(label),localIso:label};
+  const changed=await (await get('feed=formal-local-scene',{...a,clock:{...a.clock,calendar}})).json();
+  assert.equal(changed.available,true);assert.equal(changed.scope.worldMs,v.scope.worldMs);assert.equal(changed.scope.scheduleOffsetMs,v.scope.scheduleOffsetMs);assert.deepEqual(changed.modelPlans,v.modelPlans);
+ }
  // The internal registered model's stable household link is not needed by
  // the ordinary visual client. A real authenticated viewport response must
  // remove only that private field, leaving identity, route, count, proof
@@ -81,7 +89,7 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  assert.ok(internal.modelPlans.every(p=>typeof p.modelHouseholdReference==='string'));
  assert.ok(v.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));
  assert.deepEqual(v.modelPlans,internal.modelPlans.map(({modelHouseholdReference,...plan})=>plan));
- const signedRes=await signed(),signedView=await signedRes.json();assert.equal(signedRes.status,200);assert.equal(signedView.available,true);assert.equal(signedView.viewerCid,cid);assert.ok(signedView.modelPlans.length>0&&signedView.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));assert.equal((await signed('invalid-synthetic-session')).status,401);
+ const signedRes=await signed(),signedView=await signedRes.json();assert.equal(signedRes.status,200);assert.equal(signedView.available,true,JSON.stringify(signedView));assert.equal(signedView.viewerCid,cid);assert.ok(signedView.modelPlans.length>0&&signedView.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));assert.equal((await signed('invalid-synthetic-session')).status,401);
  for(let k=0;k<v.modelPlans.length;k++){
   const p=v.modelPlans[k],clock={...v.scope,worldMs:p.calendarDay*day-28800000-(v.scope.scheduleOffsetMs??0)+p.departureLocalMs+Math.floor(p.travelMs/2)};
   assert.deepEqual(sampleFormalVisualPlan(p,clock),sampleFormalVisualPlan(internal.modelPlans[k],clock));
