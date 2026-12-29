@@ -10,6 +10,7 @@ import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {createMetroHost} from './metro-host.mjs';
 import {createPoseHost} from './pose-host.mjs';
+import {describePlace,searchPlaces} from '../../../site/city2d-rebuild-place-directory.js';
 
 const freeze=Object.freeze;
 const format='xl-owner-scene-v1';
@@ -57,15 +58,22 @@ async function publicDoors(index,view,pin,term,position) {
   expectRevision(index.pin,pin);
   const shortlist=await index.search(term,{point:[...position],limit:12});
   check(Array.isArray(shortlist)&&shortlist.length<=12);
-  const rows=[];
-  for(const ref of shortlist){
+  // Personal aliases have already been converted to a public door ID. Do
+  // not let a new street name shadow that door or expose any room metadata.
+  const exact=shortlist.filter(r=>r.id===term||r.name===term);
+  const extra=exact.length?[]:await searchPlaces(view,term,{point:[...position],limit:12});
+  const rows=[],seen=new Set();
+  for(const ref of [...exact,...extra,...shortlist]){
+    if(rows.length===12)break;
+    if(seen.has(ref.id))continue;
+    seen.add(ref.id);
     // Re-read public identity and geometry, even for an owner-hosted index.
     const lot=await view.locate(ref.id,pin);
     check(lot?.id===ref.id&&lot.district===ref.district&&lot.name===ref.name&&
       lot.settlementId===ref.settlementId&&lot.point.every((n,k)=>n===ref.point[k]));
     const {id,district,point,settlementId,name,spec:{kind,use,type}}=lot;
     const settlementName=requireId(ref.settlementName),{city}=view.hierarchy(district);
-    rows.push({id,district,city,point,settlementId,settlementName,name,kind,use,type});
+    rows.push({id,district,city,point,settlementId,settlementName,name,kind,use,type,place:describePlace(lot,pin)});
   }
   return rows;
 }

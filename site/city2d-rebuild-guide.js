@@ -40,8 +40,10 @@ export function createCrossingGuard(){
   return {follow,wait,priority};
 }
 export function finderDoor(row) {
-  return {key:'door:'+hallId(row.id),measured:row.id,name:publicTitle(row),
-    near:[...row.point,publicTitle(row)],detail:row.settlementName+' · '+(row.kind==='housing'?'住宅入口':'公共入口')};
+  const title=publicTitle(row),place=row.place;
+  return {key:'door:'+hallId(row.id),measured:row.id,name:place?.label?place.label+' · '+title:title,
+    near:[...row.point,title],detail:[place?.fullAddress||row.settlementName,
+      place?.detail||(row.kind==='housing'?'住宅入口':'公共入口')].join(' · ')};
 }
 
 // Surface directions come from the selected entrance, including secondary

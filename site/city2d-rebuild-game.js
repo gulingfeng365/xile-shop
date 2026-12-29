@@ -5,6 +5,8 @@ import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
+import {streetFinder} from './city2d-rebuild-place-finder.js';
+import {createStreetAccess} from './city2d-rebuild-access.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
@@ -47,7 +49,7 @@ export async function prepareRebuildGame(binding) {
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
-  let lines,selectedGate=null,away=false;
+  let lines,selectedGate=null,away=false,access;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
     open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
@@ -115,6 +117,9 @@ export async function prepareRebuildGame(binding) {
     choices=document.createElement('div');choices.id='xlMapChoices';choices.hidden=true;
     choices.append(lines,shortcut,connection,shop,stopGuide);
     viewport.append(bar,readout,choices);
+    access=createStreetAccess({session,context:ui,navigate:async id=>{
+      const ok=await guide.begin(id);gateKey='';return ok;
+    },onOpen:()=>ui.hold()});
     document.addEventListener('fullscreenchange',()=>{
       if(!document.fullscreenElement)closeFirst();
     });
@@ -142,6 +147,7 @@ export async function prepareRebuildGame(binding) {
     const next=session.scene();
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';
+    if(mode!=='street')access?.refresh(null,false);
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=mode==='street';
@@ -450,6 +456,7 @@ export async function prepareRebuildGame(binding) {
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){
+        access.refresh(null,false);
         choices.hidden=true;gateKey='';
         if(options.nativeTrip)away=true;
         // Driving needs the same district window as walking. A passenger
@@ -467,6 +474,7 @@ export async function prepareRebuildGame(binding) {
       if(!session.ready(...p))return true;
       session.mark(p);
       nearby(p);
+      access.refresh(p);
       return session.locked();
     }
     ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -488,7 +496,11 @@ export async function prepareRebuildGame(binding) {
   }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     crossing:createCrossingGuard(),
-    measuredKey,search:async term=>(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor),
+    measuredKey,search:async term=>{
+      const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
+      const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);
+      return rows.length&&roads.length?[rows[0],...roads,...rows.slice(1)].slice(0,12):[...rows,...roads];
+    },
     navigate:async(...args)=>{const ok=await guide.begin(...args);gateKey='';return ok},
     turn:amount=>first?.turn(amount),cancel:()=>{floorPath=[]}});
 }

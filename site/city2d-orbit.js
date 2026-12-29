@@ -1,4 +1,5 @@
 import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
+import {drawAirRoof} from './city2d-rebuild-air-roof.js';
 import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
@@ -365,6 +366,7 @@ function measuredBuilding(c,lot,a,night,hits){
  }
  paint(colors[1],cap);
  c.save();c.translate(...cap[3]);c.scale(1,groundPitch);c.rotate(a);
+ if(drawAirRoof(c,m)){c.restore();return}
  if(d>w)c.transform(0,1,-1,0,w,0);
  measuredRoof(c,m,Math.max(w,d),Math.min(w,d),colors,key);
  c.restore()

@@ -1,0 +1,190 @@
+// The compact street sign and its directory share one physical location.
+// Search and wayfinding only reference public doors in the signed map.
+import {metre} from './city2d-grid.js';
+import {roadAt,addressOf} from './city2d-rebuild-place-roads.js';
+import {airPin,nearestSites} from './city2d-rebuild-air-sites.js';
+import {sameRevision} from './city2d-map-contract.js';
+import {fareKinds,quoteRide,fareDescription,monthlyLimit,transferMs} from './city2d-rebuild-fares.js';
+
+const el=(tag,cls,text)=>{
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ if(text!=null)node.textContent=text;
+ return node;
+};
+const tap=(cls,text,fn,id)=>{
+ const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);
+ if(id)b.dataset.placeAction=id;
+ return b;
+};
+const km=m=>m>=1000?(m/1000).toFixed(m>=10000?1:2)+' 公里':Math.ceil(m)+' 米';
+const clear=el=>el.replaceChildren();
+const publicLinks=new Set(['/elections','/city-hall']);
+const cities=new Set(['bus','tram','metro']);
+export function locateSign(world,point){
+ const road=roadAt(world,point);
+ const nearby=world.nearby(point,17*metre).filter(v=>v.row.spec&&addressOf(v.row));
+ const front=nearby[0]?.row,addr=front&&addressOf(front);
+ const place=addr&&(!road||nearby[0].distance<metre*1.6)?addr:road;
+ return {place,front,nearby,road,title:place?.street||'出行',where:place?
+  [place.cityName,place.districtName,place.address||place.label].filter(Boolean).join(' · '):'附近地点'};
+}
+
+export function createStreetAccess({session,context,navigate,actions=()=>[],onOpen=()=>{}}){
+ const {world}=session,{viewport,point}=context;
+ const sign=tap('xl-sign','',open,'open');sign.id='xlStreetSign';sign.hidden=true;
+ sign.setAttribute('aria-haspopup','dialog');
+ const icon=el('span','xl-compass');
+ icon.setAttribute('aria-hidden','true');
+ const title=el('span','xl-sign-title');
+ sign.append(icon,title,el('span','xl-sign-end','›'));
+ const panel=el('dialog','xl-city');panel.id='xlCityGuide';
+ panel.setAttribute('aria-labelledby','xlGuideTitle');sign.setAttribute('aria-controls',panel.id);
+ const head=el('header','xl-header'),heading=el('h2',null,'街区与出行');
+ heading.id='xlGuideTitle';
+ const close=tap('xl-close','×',()=>panel.close(),'close');
+ close.setAttribute('aria-label','关闭街区与出行');
+ head.append(heading,close);
+ const location=el('div','xl-where');
+ const panes=el('nav','xl-panes'),body=el('div','xl-body');
+ const status=el('div','xl-access-status');
+ status.setAttribute('role','status');
+ panel.append(head,location,panes,body,status);viewport.append(sign,panel);
+ let serial=0,last='',shown='',here;
+ panel.addEventListener('close',()=>{serial++;shown='';clear(body)});
+ panel.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation()});
+ panel.addEventListener('click',e=>{if(e.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
+ });
+ const say=t=>{status.textContent=t||'';status.hidden=!t};
+ const note=t=>el('p','xl-note',t);
+ const section=t=>el('h3','xl-section',t);
+ const row=(label,hint,onTap,id,flag='›')=>{
+  const b=tap('xl-destination','',onTap,id),c=el('span','xl-dest');
+  c.append(el('strong',null,label),el('small',null,hint));
+  b.append(c,el('span','xl-cta',flag));
+  return b;
+ };
+ async function go(id){
+  if(!panel.open)return;
+  panel.close();context.close();
+  if(!await navigate(id))context.tell('当前无法核实完整步行路线。请先在「找地点」查看位置和换乘条件。');
+ }
+ function doorRow(q,distance){
+  const place=q.place||addressOf(q);
+  const label=place?.kind&&place.label?place.label+' · '+q.name:q.name;
+  const hint=[place?.fullAddress||q.settlementName,typeof distance==='number'?'直线 '+km(distance):'',place?.detail]
+   .filter(Boolean).join(' · ');
+  const rowEl=row(label,hint,()=>go(q.id),'door','导航');
+  rowEl.dataset.destination=q.id;
+  return rowEl;
+ }
+ function nearby(){
+  const form=el('form','xl-lookup'),query=el('input');
+  query.type='search';query.placeholder='输入路名、楼号或地点';query.maxLength=80;
+  query.setAttribute('aria-label','查街道和楼门');
+  const search=el('button','xl-search','查找');search.type='submit';form.append(query,search);
+  const results=el('section','xl-results'),detail=el('div','xl-chips');
+  const lookup=async value=>{
+   const term=value.trim();if(!term)return query.focus();
+   const expected=++serial;query.value=term;search.disabled=true;
+   say('正在核对楼门和路线…');clear(results);
+   try{
+    const found=await session.search(term);if(serial!==expected||!panel.open)return;
+    const p=point();
+    for(const q of found)results.append(doorRow(q,Math.hypot(q.point[0]-p[0],q.point[1]-p[1])/metre));
+    say(found.length?'': '没找到匹配的楼门。也可以按街名查找人行道。');
+    results.append(row('在「找地点」中查看',term,()=>{panel.close();context.find(term)},'more'));
+   }catch{if(serial===expected)say('地点暂时无法核对，请稍后再试。')}
+   finally{if(serial===expected)search.disabled=false}
+  };
+  form.onsubmit=e=>{e.preventDefault();void lookup(query.value)};
+  for(const [label,term] of [['本街',here.place?.street],['商务中心','商务中心'],['政务服务','政务服务'],['商店','商店']]){
+   if(term)detail.append(tap('xl-chip',label,()=>lookup(term)));
+  }
+  results.append(section('街边楼门'));
+  const doors=here.nearby.slice(0,6);
+  if(!doors.length)results.append(note('身边 17 米内没有登记楼门。试试查找道路或建筑名称。'));
+  for(const {row:q,distance} of doors)results.append(doorRow(q,distance/metre));
+  body.append(form,detail,results);
+ }
+ function travel(){
+  const choices=actions();
+  body.append(section('交通方式'));
+  for(const a of choices)body.append(row(a.label,a.hint,()=>{
+   panel.close();context.close();void a.start();
+  },a.id,'打开'));
+  if(!choices.length)body.append(row('查线路与换乘','选择站点后步行前往',()=>{panel.close();context.find('地铁')},'rail','查找'));
+  if(sameRevision(session.pin,airPin)){
+   body.append(section('附近通航点'));
+   for(const {site,distanceM} of nearestSites(point(),3)){
+    body.append(row(site.name,site.doorName+' · 直线 '+km(distanceM),()=>go(site.door),'pad','导航'));
+   }
+  }
+ }
+ function fare(){
+  const labels=Object.entries(fareKinds);
+  const card=el('section','xl-card');card.append(el('b',null,'市内交通卡'),el('span','xl-tag','试算'));
+  const paid=el('strong',null,'每月 '+monthlyLimit+' 币封顶');
+  card.append(paid,el('p',null,'公交、电车和地铁通用。跨方式 '+(transferMs/60000)+' 个交通运行分钟内减 1 币，每次付费可享一次。'));
+  const box=el('div','xl-estimator');
+  const list=el('select');list.setAttribute('aria-label','票种');
+  for(const [key,label] of labels)list.append(new Option(label,key));
+  const field=el('input');field.type='number';field.inputMode='decimal';field.value='12';field.min='.001';field.max='10000';field.step='.001';field.setAttribute('aria-label','行驶公里');
+  const inputs=el('div','xl-tariff-row');inputs.append(list,field,el('span',null,'公里'));
+  const result=el('output'),tip=note('');
+  const calc=()=>{
+   try{
+    const q=quoteRide({mode:list.value,km:field.valueAsNumber});
+    result.textContent=fareDescription(q);
+    tip.textContent=list.value==='metro'?'站内换乘按乘车总里程算一次，每 10 公里 1 币，最多 5 币。':
+     cities.has(list.value)?'按次试算，实际以运营线路的现行车票为准。':list.value==='rail'?'K102 试运行仍免费。这里显示普通铁路拟定价格。':
+     list.value==='helicopter'?'原民用包机单独计费。':'城际票按整币向上取整，不计入市内交通卡月封顶。';
+   }catch{result.textContent='请输入有效里程';tip.textContent='0.001 至 10,000 公里。'}
+  };
+  list.onchange=calc;field.oninput=calc;calc();
+  box.append(section('单程费用试算'),inputs,result,tip);
+  body.append(card,box,note('试算不扣款，不发卡，不占座。实际价格以正式购票时显示的金额为准。'));
+ }
+ function civic(){
+  body.append(section('政务和选举'));
+  for(const [href,label,hint] of [['/city-hall','市政大厅','查看本市公共事务'],['/elections','选举服务','查看可参加的选举和资格']]){
+   if(!publicLinks.has(href))continue;
+   const a=el('a','xl-destination');a.href=href;
+   const text=el('span','xl-dest');text.append(el('strong',null,label),el('small',null,hint));
+   a.append(text,el('span','xl-cta','打开'));body.append(a);
+  }
+  body.append(note('选民资格和投票归属以选举服务的正式记录为准。'));
+ }
+ const tabs=[['附近',nearby],['出行',travel],['票价',fare],['政务',civic]];
+ function show(i){
+  serial++;clear(body);say('');panel.scrollTop=0;
+  [...panes.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  tabs[i][1]();
+ }
+ tabs.forEach(([label],i)=>panes.append(tap('',label,()=>show(i),'tab-'+i)));
+ function open(){
+  if(panel.open||session.scene()!=='street'||session.locked())return;
+  const p=point();if(!world.ready(...p))return;
+  onOpen();here=locateSign(world,p);location.textContent=here.where;
+  show(0);panel.showModal();
+ }
+ function refresh(p,on=true){
+  if(!on){
+   if(panel.open)panel.close();
+   sign.hidden=true;last='';return;
+  }
+  if(!world.ready(...p))return;
+  const key=Math.floor(p[0]/(2*metre))+'/'+Math.floor(p[1]/(2*metre));
+  if(key===last&&!sign.hidden)return;
+  last=key;
+  const place=locateSign(world,p);
+  if(place.where!==shown||sign.hidden){
+   sign.title=place.where+' · 街区与出行';sign.setAttribute('aria-label',sign.title);
+   title.textContent=place.title;shown=place.where;
+  }
+  sign.hidden=false;
+ }
+ return {refresh,open,visible:()=>panel.open,dispose(){if(panel.open)panel.close();sign.remove();panel.remove()}};
+}

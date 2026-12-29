@@ -24,7 +24,8 @@ const trial=profile.headers.get('set-cookie')?.split(';')[0];
 assert(trial?.startsWith('trial_id='));
 const clean=[];
 const {db,d1,set}=database({after:f=>clean.push(f)});
-const rail=process.argv.includes('--rail');
+const directory=process.argv.includes('--directory');
+const rail=process.argv.includes('--rail')||directory;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
 const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
@@ -115,7 +116,11 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(rail){
+ if(directory){
+  const {playDirectory}=await import('./play-directory.mjs');
+  const receipt=await playDirectory({page,click,shot,scene,pin,desktop});
+  console.log('directory',JSON.stringify(receipt));
+ }else if(rail){
   const {playRail}=await import('./play-rail.mjs');
   const reload=async()=>{app=build();await page.reload({waitUntil:'domcontentloaded',timeout:55000})};
   const receipt=await playRail({page,click,act,shot,scene,reload,pin,trialDistrict,db});

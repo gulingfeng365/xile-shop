@@ -1,6 +1,7 @@
 // Static artwork only. Roadway, sidewalk, slots and every frontage follow the
 // measured map. The host owns moving actors, vehicle occupancy and projection.
 import {clip} from './city2d-rebuild-physics.js';
+import {drawAirRoof} from './city2d-rebuild-air-roof.js';
 import {channelHalf} from './city2d-rebuild-links.js';
 import {isRetailStore} from './city2d-rebuild-services.js';
 import {metre} from './city2d-grid.js';
@@ -381,6 +382,7 @@ function building(c,lot,local) {
     fascia(c,a?h:w,face===lot.facing,colors[0]);
     c.restore();
   }
+  if(drawAirRoof(c,lot)){c.restore();return}
   c.save();
   const tall=h>w;
   if(tall)c.transform(0,1,-1,0,w,0);

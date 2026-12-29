@@ -9656,7 +9656,7 @@ function resolveMapAccess(name,point,{approximate=true,safeArea=null}={}){
 }
 function finderEntrance(entry){
  const station=entry.ruralVisitPhysical||entry.busSide||/^(bus:|door:(?:bus$|stop|metro|tram))/.test(entry.key);
- return resolveMapAccess(entry.name,entry.point(),{approximate:!station,
+ return resolveMapAccess(entry.name,entry.point(),{approximate:!station&&!entry.roadSide,
   safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});
 }
 function openCivicRoute(target,driving=false){

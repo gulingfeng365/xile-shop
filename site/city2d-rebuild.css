@@ -114,3 +114,73 @@ main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directio
   #xlMapControls{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
   #xlMapControls button{padding:7px 11px;font-size:14px}
 }
+/* The street sign is also a touch target. Leave the owner's location,
+   controls, status bar, nearby gate and bearing overlay unobscured. */
+.world[data-map-scene] .xl-sign{
+ position:absolute;z-index:9;top:10px;right:212px;max-width:min(26%,230px);
+ display:flex;gap:8px;align-items:center;padding:0 12px;height:42px;min-height:0;
+ color:#fefbee;border:1px solid #cbe7dc;box-shadow:0 2px 5px #18383b30;
+ border-radius:12px;background:#14524c;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap}
+.world .xl-sign:hover,.world .xl-sign:focus-visible{background:#0b413e}
+.world .xl-sign[hidden],.world:not([data-map-scene=street]) .xl-sign{display:none!important}
+.xl-sign-title{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xl-sign-end{font-size:20px;color:#ffdc8d}
+.xl-compass{width:16px;height:16px;flex:none;background:#f8d07c;clip-path:polygon(0 3%,100% 43%,61% 56%,43% 100%);transform:rotate(90deg)}
+@media(max-width:1000px){
+ .world[data-map-scene] .xl-sign{right:76px;max-width:24vw;gap:5px}
+}
+@media(max-width:760px){
+ .world[data-map-scene] .xl-sign{right:66px;max-width:min(35vw,156px);padding:0 9px;gap:6px;font-size:12px}
+ .world[data-map-scene=street] #pin{max-width:calc(63% - 77px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:355px){.world[data-map-scene] .xl-sign{max-width:104px}.xl-sign .xl-sign-end{display:none}}
+#xlCityGuide{
+ box-sizing:border-box;color:#143b39;background:#f7f6ec;position:fixed;inset:0;margin:auto;
+ width:min(calc(100vw - 22px),506px);max-width:100%;padding:0;max-height:min(88dvh,714px);
+ overscroll-behavior:contain;border:0;border-radius:21px;box-shadow:0 24px 56px #122b3470;
+ text-align:left;font-size:15px;line-height:1.46;touch-action:pan-y;overflow:auto}
+#xlCityGuide::backdrop{background:#102f33a3;backdrop-filter:blur(3px)}
+#xlCityGuide .xl-header{width:auto;margin:0;padding:15px 18px 5px 20px;display:flex;align-items:center;
+ justify-content:space-between;position:static;background:#164943;color:#fff8e3;height:auto;border:0}
+#xlCityGuide h2{font-size:20px;font-weight:750;letter-spacing:.05em;margin:0;color:inherit}
+#xlCityGuide :is(button,input,select,.xl-destination){
+ display:flex;align-items:center;font:inherit;font-weight:650;box-sizing:border-box;margin:0;
+ min-height:40px;max-width:100%;border:1px solid transparent;height:auto;border-radius:11px;
+ background:#fffdf4;color:#173f38;white-space:normal;text-align:left;text-decoration:none;padding:7px 12px}
+#xlCityGuide :is(input,select):focus-visible,#xlCityGuide :is(button,a):focus-visible{outline:3px solid #418f77;outline-offset:1px}
+#xlCityGuide :is(button,a):hover{background:#fff1c6}
+#xlCityGuide .xl-close{font-size:25px;width:40px;height:40px;justify-content:center;
+ padding:0;border-radius:50%;background:#245f57;color:white}
+#xlCityGuide .xl-where{padding:0 20px 18px;line-height:1.45;font-size:14px;color:#e7cc86;background:#164943}
+#xlCityGuide .xl-panes{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 18px 0;
+ gap:4px;background:#e2eae0;padding:4px;border-radius:14px}
+#xlCityGuide .xl-panes button{justify-content:center;background:none;font-size:14px;min-width:0;padding:0}
+#xlCityGuide .xl-panes button[aria-pressed=true]{background:#fffdf4;box-shadow:0 2px 6px #143b3921}
+#xlCityGuide .xl-body{padding:16px 18px 20px}
+#xlCityGuide .xl-lookup,#xlCityGuide .xl-tariff-row{display:flex;align-items:center;gap:8px;margin:0}
+#xlCityGuide .xl-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#xlCityGuide .xl-lookup input{box-sizing:border-box;width:100%}
+#xlCityGuide .xl-lookup .xl-search,#xlCityGuide .xl-chips .xl-chip{width:auto;flex:0 0 auto}
+#xlCityGuide input,#xlCityGuide select{flex:1;min-width:0;border-color:#bccac2;font-size:16px;min-height:44px;font-weight:500}
+#xlCityGuide select{display:block;flex:1.6}
+#xlCityGuide .xl-search{min-height:44px;color:#153938;background:#f9cd70;font-size:15px;font-weight:700}
+#xlCityGuide .xl-chips{display:flex;gap:6px;margin:9px 0 14px;flex-wrap:wrap}
+#xlCityGuide .xl-chip{font-size:13px;background:#e5eddf;color:#255448;border-radius:20px;min-height:34px;padding:4px 9px}
+#xlCityGuide .xl-section{color:#46645e;font-size:14px;font-weight:700;margin:14px 0 8px}
+#xlCityGuide .xl-section:first-child{margin-top:0}
+#xlCityGuide .xl-destination{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;
+ border-color:#d8e1d9;padding:12px 14px;border-radius:15px;margin-top:7px}
+#xlCityGuide .xl-dest{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#xlCityGuide .xl-dest strong{font-size:15px;line-height:1.38}
+#xlCityGuide .xl-dest small{color:#54706a;font-size:12px;font-weight:450;line-height:1.55}
+#xlCityGuide .xl-cta{flex:none;font-size:13px;color:#046454;background:#dceee3;padding:5px 9px;border-radius:16px}
+#xlCityGuide .xl-note{font-size:13px;line-height:1.6;color:#526960;margin:10px 0 0}
+#xlCityGuide .xl-access-status{position:sticky;bottom:0;background:#fff1c5;color:#694823;font-size:14px;padding:11px 18px}
+#xlCityGuide .xl-card{color:#f4efdc;background:#174d47;padding:18px 20px 16px;border-radius:17px}
+#xlCityGuide .xl-card strong{display:block;font-size:22px;line-height:1.2;margin-top:16px;color:#ffda87}
+#xlCityGuide .xl-card p{font-size:13px;line-height:1.5;margin:8px 0 0;color:#d4eae5}
+#xlCityGuide .xl-tag{float:right;padding:2px 10px;border:1px solid #b3d2c9;border-radius:20px;font-size:12px}
+#xlCityGuide .xl-estimator{margin-top:14px;background:#fffdf6;border:1px solid #d6ded5;padding:14px;border-radius:15px}
+#xlCityGuide output{display:block;padding:12px 0 0;color:#0c6256;font-size:17px;font-weight:700}
+@media(max-width:390px){#xlCityGuide .xl-body{padding:12px}#xlCityGuide .xl-panes{margin:12px 12px 0}
+ #xlCityGuide .xl-tariff-row{gap:6px;font-size:13px}#xlCityGuide :is(input,select){padding-left:7px;padding-right:3px}}

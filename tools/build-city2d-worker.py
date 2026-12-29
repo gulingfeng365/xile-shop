@@ -84,6 +84,10 @@ def map_shell(content):
 assets = {}
 for name in ('city2d-formal-encounter.js',
              'city2d-rebuild-activity.js', 'city2d-rebuild-area.js',
+             'city2d-rebuild-access.js', 'city2d-rebuild-fares.js',
+             'city2d-rebuild-air-geometry.js', 'city2d-rebuild-air-roof.js',
+             'city2d-rebuild-air-sites.js', 'city2d-rebuild-air-catalog.js',
+             'city2d-rebuild-place-roads.js', 'city2d-rebuild-place-finder.js',
              'city2d-rebuild-block.js', 'city2d-rebuild-compat.js',
              'city2d-rebuild-counter.js', 'city2d-rebuild-district.js',
              'city2d-rebuild-exterior.js', 'city2d-rebuild-floor.js',
