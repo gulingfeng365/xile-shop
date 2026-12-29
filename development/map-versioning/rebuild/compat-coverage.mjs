@@ -3,6 +3,7 @@
 // Only the missing public *building* IDs may reach a subsequent sealed build.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {isDeepStrictEqual as equalLot} from 'node:util';
 import {apartment,wards} from '../../../site/city2d-atlas.js';
 import {expectRevision,requirePin} from '../../../site/city2d-map-contract.js';
 import {createRebuildCompatibility} from '../../../site/city2d-rebuild-compat.js';
@@ -146,7 +147,7 @@ export async function openCoverageCatalogue(root,expectedPin,authority) {
   ensure(prior.length===manifest.sourceSurvey.suppliedBuildings);
   expectRevision(readPin(),pin);
   let current,reader,station;
-  function resolve(id,address) {
+  function open(id) {
     station=null;
     if (current?.district!==id) {
       current=openDistrict(district(id));
@@ -156,12 +157,23 @@ export async function openCoverageCatalogue(root,expectedPin,authority) {
         streetClear:(x,y)=>blockClear(current.at(x,y),[x,y]) ||
           !!station && same(station.point,[x,y]) && ground.clear([x,y],[x,y],8)});
     }
+  }
+  function resolve(id,address) {
+    open(id);
     const projected=reader.resolve(address);
     if (!projected.ok || !projected.home) return projected;
     const {spec}=current.locate(projected.door);
     return {...projected,plannedBeds:spec.bedsPerUnit};
   }
-  return Object.freeze({pin:Object.freeze(pin),readPin,resolve,prior:Object.freeze(prior),
+  // Independently check caller-supplied geometry against the pinned payload.
+  // A stale scene can still contain the same IDs and valid-looking dimensions.
+  function matchesLot(lot) {
+    if (!lot?.district || !lot.id) return false;
+    open(lot.district);
+    return equalLot(current.locate(lot.id),lot);
+  }
+  return Object.freeze({pin:Object.freeze(pin),sourceRevision:base.sourceRevision,readPin,resolve,matchesLot,
+    prior:Object.freeze(prior),
     lookup:address=>sourceForAddress(original,address,sourceById),indexed:id=>doors.has(id)});
 }
 
@@ -273,16 +285,21 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
     }
     // A registration can change without a world clock tick. Recheck the
     // complete address projection, as well as the public-geometry fence.
-    if (!same(supplied,await additionally()) || !same(receipt,await readReferences(env.XILE_DB,frame)) ||
-        revision!==scene.map.busGroundRevision()) return denied('inventory-changed');
-    if (await authorizeRead(frame,pin)!==true) return denied('review-not-authorized');
-    expectRevision(readPin(),pin);
+    async function unchanged(owner) {
+      if (owner!==migrationReviewAuthority || await authorizeRead(frame,pin)!==true) return false;
+      expectRevision(readPin(),pin);
+      if (!same(supplied,await additionally()) || !same(receipt,await readReferences(env.XILE_DB,frame)) ||
+          revision!==scene.map.busGroundRevision() || await authorizeRead(frame,pin)!==true) return false;
+      expectRevision(readPin(),pin);
+      return true;
+    }
+    if (!await unchanged(authority)) return denied('inventory-changed');
     const extraAddresses=Object.freeze([...catalogue.prior,...missing].sort());
     ensure(new Set(extraAddresses).size===extraAddresses.length);
     return Object.freeze({ok:missing.length===0,...noWrite,reason:missing.length ? 'supplement-required' : 'covered',
       reviewedReferences:count,distinctBuildings:groups.size,missingBuildings:missing.length,
       scope:'current residential references and supplied address-only sources',
-      externalSourcesSupplied:!!readAdditionalAddresses,allPrivateSavesVerified:false,
+      externalSourcesSupplied:!!readAdditionalAddresses,allPrivateSavesVerified:false,unchanged,
       // Never serialize the relationship between individual claims and doors.
       // The original planner only accepts these building IDs for a NEW output.
       buildInput:owner=>owner===migrationReviewAuthority ? {extraAddresses} : null});
