@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import test from 'node:test';
+import {historicalMobilitySeriesAuthority as auth,buildHistoricalMobilityManifest,createHistoricalMobilitySeriesReader} from './world63-national-life-mobility-historical-series.mjs';
+import {lifeNamespace,lifeCalendar,selectLifeReport} from './world63-national-life-report.mjs';import {validLifeProgress,validLifeClosure,lifeMetrics,publicLifeHash} from './world63-national-life-closure.mjs';
+const [proof1,proof2,proof3,fixture12,fixture3,outputManifest]=process.argv.slice(2);
+const read=p=>new Uint8Array(fs.readFileSync(p)),parse=b=>JSON.parse(new TextDecoder().decode(b)),hash=b=>createHash('sha256').update(b).digest('hex');
+test('three actual original sealed reports with independently verified stable stock; generic extension interface',async()=>{
+ assert(proof1&&proof2&&proof3&&fixture12&&fixture3&&outputManifest);
+ const proofs=[proof1,proof2,proof3].map(p=>parse(read(p))),candidate=await buildHistoricalMobilityManifest(proofs,auth);assert(candidate);
+ assert.equal(candidate.manifest.availableThrough,3);assert.equal(candidate.manifest.verifiedStableRosterPersons,25000000);assert.equal(candidate.manifest.stableRosterManifest,'2849429b24e6612af00483144401822b72689cf5d3537e8f41af93d2c36e132b');
+ assert.equal(await buildHistoricalMobilityManifest([proofs[0],proofs[2]],auth),null);assert.equal(await buildHistoricalMobilityManifest(proofs,Symbol()),null);
+ const changed=structuredClone(proofs);changed[2].stableRosterManifestDigest='a'.repeat(64);assert.equal(await buildHistoricalMobilityManifest(changed,auth),null);
+ const pbytes=read(path.join(fixture3,'r880progress')),p=parse(pbytes);assert.equal(hash(pbytes),'182da63620b40ebac31670961458daaf703523b7fed9ff698aa597fee7789188');assert.equal(p.day,4);
+ const {root,epochId,epochAt}=p,head={root,epochId,epochAt,worldVersion:6582,processedWorldMs:1805007644290},query={root,epochId,epochAt,worldVersion:head.worldVersion,worldMs:head.processedWorldMs,firstDay:1,lastDay:3},prefix=lifeNamespace(head,root),parts=n=>Buffer.concat([0,1,2,3].map(i=>read(path.join(fixture12,n+'.'+String(i).padStart(3,'0')))));
+ const files=new Map([[prefix+'progress',pbytes],[prefix+'reports/1',parts('report1')],[prefix+'reports/2',parts('report2')],[prefix+'reports/3',read(path.join(fixture3,'r880report3.all'))],[prefix+'national-life/'+root+'/1/complete',read(path.join(fixture12,'complete1'))],[prefix+'national-life/'+root+'/2/complete',read(path.join(fixture12,'complete2'))],[prefix+'national-life/'+root+'/3/complete',read(path.join(fixture3,'r880complete3'))]]);
+ let active=true,headOverride=head,tamper=null,reads=[];
+ const archive={get:async k=>{reads.push(k);const b=files.get(k);assert(b,'no private source read '+k);const bytes=tamper===k?b.slice(0,-1):b;return {size:bytes.length,customMetadata:{digest:hash(b)},arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}}};
+ const deps={manifestBytes:candidate.bytes,expectedManifestDigest:candidate.manifestDigest,active:()=>active,archive,readHead:async()=>headOverride,namespace:lifeNamespace,calendar:lifeCalendar,validProgress:validLifeProgress,selectReport:selectLifeReport,validClosure:validLifeClosure,metrics:lifeMetrics,publicHash:publicLifeHash};
+ const r=createHistoricalMobilitySeriesReader(deps,auth);assert(r);const out=await r(query,auth);assert(out);assert.equal(out.latestSealedDay,3);assert.equal(out.availableThrough,3);assert.deepEqual(out.days.map(x=>x.scenarioVehicles),[7475851,7475851,7475851]);assert.equal(out.actualRegisteredVehicles,null);assert.equal(out.formalDebit,0);assert.equal(out.writes,0);assert.equal(reads.length,8);assert(!JSON.stringify(out).includes('"districts"'));
+ reads=[];const selected=await r({...query,firstDay:2,lastDay:3},auth);assert(selected);assert.deepEqual(selected.days.map(x=>x.day),[2,3]);assert.equal(reads.length,6);
+ reads=[];assert.equal(await r({...query,lastDay:4},auth),null);assert.equal(reads.length,0);assert.equal(await r({...query,lastDay:29},auth),null);
+ assert.equal(await r({...query,epochAt:query.epochAt+1},auth),null);assert.equal(await r(query,Symbol()),null);
+ active=false;assert.equal(await r(query,auth),null);active=true;
+ tamper=prefix+'reports/2';assert.equal(await r(query,auth),null);tamper=null;
+ headOverride={...head,worldVersion:head.worldVersion+1};assert.equal(await r(query,auth),null);headOverride=head;
+ const forged=createHistoricalMobilitySeriesReader({...deps,expectedManifestDigest:'f'.repeat(64)},auth);assert.equal(await forged(query,auth),null);
+ fs.writeFileSync(outputManifest,candidate.bytes);console.log(JSON.stringify({actualOriginalDay1Day2Day3:true,manifestDigest:candidate.manifestDigest,manifestBytes:candidate.bytes.length,available:out.availableThrough,latest:out.latestSealedDay,rows:out.days.map(x=>({day:x.day,stock:x.scenarioVehicles,operable:x.scenarioOperableVehicles,carLegs:x.scenarioCarLegs,sourceHash:x.seal})),boundedThreeDayArchiveReads:8,selectedTwoDayReads:6,formalWrites:0}));
+});
