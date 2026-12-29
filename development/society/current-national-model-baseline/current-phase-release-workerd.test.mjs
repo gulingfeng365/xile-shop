@@ -8,7 +8,7 @@ const modules=await Promise.all(releaseMeta.artifacts.map(async a=>{const conten
 modules.sort((a,b)=>Number(b.path.endsWith('/'+releaseMeta.entry))-Number(a.path.endsWith('/'+releaseMeta.entry)));
 const caller=`export default {async fetch(req,env){const args=await req.json(),op=args.op;try{return Response.json(await env.PHASE[op](args.args))}catch(e){return Response.json({error:e.message},{status:422})}}}`;
 const clock=`export default {fetch(){return Response.json({protocol:'world63-dual-phase-v1',worldMs:${m.anchor[3]+14400000},motionMs:123456,revision:4,rate:1.5,paused:false,calendar:{revision:'display-only',displayInstantMs:999999999999}})}}`;
-const bindings={WORLD63_CURRENT_PHASE_MODE:'owner-approved-current-activity-v3',WORLD63_CURRENT_PHASE_MANIFEST_HASH:m.manifestHash,WORLD63_CURRENT_PHASE_CLOSURE_HASH:closure.closureHash,WORLD63_CURRENT_PHASE_SOURCE_ROOT:m.sourceRoot,WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS:'1999999999999'};
+const bindings={WORLD63_CURRENT_PHASE_MODE:'owner-approved-current-activity-v3',WORLD63_CURRENT_PHASE_MANIFEST_HASH:m.manifestHash,WORLD63_CURRENT_PHASE_CLOSURE_HASH:closure.closureHash,WORLD63_CURRENT_PHASE_SOURCE_ROOT:m.sourceRoot,WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS:'1999999999999',WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS:String(m.anchor[3]+Number(process.env.SCOPE_WINDOW_MS??14400000))};
 const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},workers:[
  {name:'caller',compatibilityDate:'2025-04-01',modules:true,script:caller,serviceBindings:{PHASE:{name:'phase',entrypoint:'CurrentPhaseControl'}}},
  {name:'phase',compatibilityDate:'2025-04-01',modulesRoot:release,modules,serviceBindings:{WORLD_CLOCK:'clock'},r2Buckets:{XILE_CURRENT_LIFE_R2:'isolated-current-bucket',WORLD63_NATIONAL_LIFE_INPUTS:'isolated-source-bucket'},bindings},
@@ -23,19 +23,19 @@ try{
  await current.put(prefix+'manifest.json',mraw);await current.put(prefix+'storage-closure.json',closureRaw);
  const publicWorker=await mf.getWorker('phase');assert.equal((await publicWorker.fetch('https://fixture.invalid/')).status,404);
  const c=await mf.getWorker('caller'),run=async(op,args={})=>{const r=await c.fetch('https://caller.invalid/',{method:'POST',body:JSON.stringify({op,args})});const body=await r.json();assert.equal(r.status,200,JSON.stringify(body));return body};
- const start=await run('start');assert.equal(start.ok,true);assert.equal(start.target,m.anchor[3]+14400000);assert.equal(start.queued,false);
+ const win=Number(process.env.FIRST_WINDOW_MS??14400000);const start=await run('start',{windowMs:win});assert.equal(start.ok,true);assert.equal(start.target,m.anchor[3]+win);assert.equal(start.queued,false);
  const tasks=await run('pending');assert.equal(tasks.items.length,16);assert.equal(tasks.items[0].district,row.district);
  let task=tasks.items[0],runs=0,begin=Date.now();
- const first=await run('step',task);assert.equal(first.ok,true,JSON.stringify(first));assert.equal(first.next.first,65536);runs++;
+ const first=await run('step',task);assert.equal(first.ok,true,JSON.stringify(first));assert.equal(first.next.first,262144);runs++;
  const repeat=await run('step',task);assert.deepEqual(repeat.next,first.next);
  task=first.next;
  while(task){const x=await run('step',task);assert.equal(x.ok,true,JSON.stringify(x));runs++;task=x.next}
  const status=await run('status');assert.equal(status.completed,1);assert.equal(status.target,start.target);
  const splitStep=await run('step',{op:'district',runId:start.runId,district:split.district,first:0});assert.equal(splitStep.ok,true,JSON.stringify(splitStep));
- const list=await current.list({prefix:releaseMeta.outputPrefix});assert.equal(list.objects.filter(x=>x.key.endsWith('/head.json')&&x.key.includes('plan-cache-v1')).length,Math.ceil(row.population/16384)+4);
+ const list=await current.list({prefix:releaseMeta.outputPrefix});assert.equal(list.objects.filter(x=>x.key.endsWith('/head.json')&&x.key.includes('plan-cache-v1')).length,Math.ceil(row.population/65536)+4);
  const currentManifest=await current.get(prefix+'manifest.json');assert.equal(sha(new Uint8Array(await currentManifest.arrayBuffer())),sha(mraw));
  const currentClosure=await current.get(prefix+'storage-closure.json');assert.equal(sha(new Uint8Array(await currentClosure.arrayBuffer())),sha(closureRaw));
  assert.equal(sha(new Uint8Array(await (await source.get(root+'districts/'+row.district+'.json')).arrayBuffer())),row.digest);
- console.log(JSON.stringify({source:'exact built Workerd RPC, shared physical R2 with protected prefix',privateStart:true,public404:true,manualPhase:'first district complete + 4 genuine largest district lanes',runs,wallMs:Date.now()-begin,completed:status.completed,outputObjects:list.objects.length,formalWrites:0,target:start.target}));
+ console.log(JSON.stringify({source:'exact built Workerd RPC, shared physical R2 with protected prefix',privateStart:true,public404:true,manualPhase:'first district complete + 4 genuine largest district lanes',runs,wallMs:Date.now()-begin,checkpointBytes:list.objects.filter(x=>x.key.endsWith('.phase')).reduce((n,x)=>n+x.size,0),descriptorBytes:list.objects.filter(x=>x.key.includes('plan-cache-v1')&&x.key.endsWith('.gz')).reduce((n,x)=>n+x.size,0),completed:status.completed,outputObjects:list.objects.length,formalWrites:0,target:start.target}));
 }finally{await mf.dispose()}
 
