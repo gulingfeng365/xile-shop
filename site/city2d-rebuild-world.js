@@ -101,10 +101,27 @@ function streets(ground,i,j,bounds){
     if(!segment.restrictions.some(r=>r==='no-walk'||r==='no-crossing'))crossings.push(...segment.crossings);
   }
   const on=(x,y)=>road.some(r=>contains(r.box,x,y));
+  // The two probe points per axis are fixed for the lifetime of this tile.
+  // Classify geometry once; live segment restrictions are still read for
+  // each query. Never reuse the result across a replacement tile/pin.
+  const cx=streetX(i),cy=streetY(j);
+  const arms=[[],[],[],[]];
+  for(const {box,axis,segment} of road)for(const side of [0,1]){
+    const offset=side?144:-144;
+    if(contains(box,cx+offset*(1-axis),cy+offset*axis))arms[axis*2+side].push(segment);
+  }
   function through(axis,direction){
-    const sides=road.filter(r=>r.axis===axis&&
-      !r.segment.restrictions.some(s=>s==='no-drive'||s===(direction>0?'reverse-only':'forward-only')));
-    return [-1,1].every(k=>sides.some(({box})=>contains(box,streetX(i)+k*(1-axis)*144,streetY(j)+k*axis*144)));
+    if(axis!==0&&axis!==1)return false;
+    const blocked=direction>0?'reverse-only':'forward-only';
+    for(let side=0;side<2;side++){
+      let open=false;
+      for(const segment of arms[axis*2+side]){
+        const r=segment.restrictions;
+        if(!r.includes('no-drive')&&!r.includes(blocked)){open=true;break}
+      }
+      if(!open)return false;
+    }
+    return true;
   }
   return {segments,through,crossings,
     place:(x,y)=>crossings.some(r=>contains(r,x,y))?'zebra':on(x,y)?'road':null,
