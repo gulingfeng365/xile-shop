@@ -27,18 +27,26 @@ function stop(s){
   return {anchorId,anchor,approach,street,siteId,name,walkM,
     walkMs:leg(anchor,approach)+leg(approach,street),doorMs:leg(street,s.door)};
 }
-function direction(c,a,b,headwayMs){
+function direction(c,a,b,headwayMs,slots){
   // Match the physical bus boarding window. An arrival a single ms after
   // the boarding cutoff is the longest possible wait without a full bus.
   const deadline=dwell-open-guard-a.doorMs;
-  check(deadline>open&&Number.isSafeInteger(headwayMs));
+  check(deadline>open&&Number.isFinite(headwayMs)&&headwayMs>dwell);
+  // An odd cycle split between two vehicles has a half-ms headway.
+  // Keep that exact rate for capacity and mean time, but match busCall's
+  // floor on the missed cutoff and ceil on the next door opening.
+  let worstGap=Math.ceil(headwayMs);
+  for(let i=0;i<slots&&!Number.isInteger(headwayMs);i++){
+    const gap=Math.ceil(c.offset+(i+1)*headwayMs)-Math.floor(c.offset+i*headwayMs);
+    worstGap=Math.max(worstGap,gap);
+  }
   const walkM=a.walkM+b.walkM,accessMs=a.walkMs+b.walkMs;
   const doorWalkM=metres(a.street,a.door)+metres(b.street,b.door);
   const fixed=accessMs+dwell-deadline+c.travel+open+b.doorMs;
   return {siteId:a.siteId,service:c.service,to:b.name,entryId:a.anchorId,exitId:b.anchorId,
     routeName:c.name,offsetMs:c.offset,travelMs:c.travel,lengthM:c.length/24,
     fromWalkMs:a.walkMs,toWalkMs:b.walkMs,walkM,accessMs,doorWalkM,doorMs:a.doorMs+b.doorMs,
-    worstWaitMs:headwayMs-1+open-deadline,meanMs:fixed+(headwayMs-1)/2,worstMs:fixed+headwayMs-1};
+    worstWaitMs:worstGap-1+open-deadline,meanMs:fixed+(headwayMs-1)/2,worstMs:Math.ceil(fixed+worstGap-1)};
 }
 function pair(group,id,headwayMs){
   const {calls,stations}=group;
@@ -48,7 +56,7 @@ function pair(group,id,headwayMs){
   const legs=indices.map((from,i)=>{
     const suitable=calls.filter(c=>c.from===from&&c.to===indices[1-i]);
     check(suitable.length===1);
-    return direction(suitable[0],stops[i],stops[1-i],headwayMs);
+    return direction(suitable[0],stops[i],stops[1-i],headwayMs,group.vehicles.length);
   });
   return {legs,stops:indices.map(k=>stop(stations[k])),directM:add(legs,l=>l.lengthM)};
 }
