@@ -5,6 +5,8 @@ import {requirePin,expectRevision} from './city2d-map-contract.js';
 import {createNationalMap} from './city2d-map-reader.js';
 import {createRebuildWorld} from './city2d-rebuild-world.js';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
+import {planFootway} from './city2d-rebuild-itinerary.js';
+import {shoppingFrom} from './city2d-rebuild-guide.js';
 import {createMetroSession} from './city2d-rebuild-metro-session.js';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 
@@ -73,15 +75,16 @@ export async function openRebuildSession(binding) {
   }
   async function attachMetro(remote){
     const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
+    const passages=new Map((world.area().passages??[]).map(p=>[p.id,p]));
     const lineId=remote.pose?.lineId;
-    if(lineId&&!served.has(lineId)){
+    if(lineId&&!served.has(lineId)&&!passages.has(lineId)){
       const district=map.view().lineDistrict(lineId);
       const file=await map.district(district,pin);
       for(const line of file.metro.lines)served.set(line.id,line);
     }
-    lines=served;
+    lines=new Map([...served,...passages]);
     let first=remote;
-    const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),
+    const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],
       read:()=>{const value=first;first=null;return value??exchange('metro')},
       act:request=>exchange('metro',request)
     });
@@ -124,13 +127,22 @@ export async function openRebuildSession(binding) {
     if(world.districtIds().includes(to.district)){
       const ground=world.ground(),from={id:'pedestrian',name:'当前位置',point:start};
       if(transit){
-        if(world.area().metro.lines.some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));
+        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));
         else if(!await metro.sync())return null;
         const pair=world.area().metro.terminals.find(q=>
           (to.station===q.id&&same(world.door('hall/'+q.id)?.point,start))||
           (to.id===q.id&&same(q.point,start)));
-        route=metro.plan({from,to,ground,walkLimitM:800-(pair?.indoorM??0)});
+        const leg={from,to,ground,walkLimitM:800-(pair?.indoorM??0)};
+        const hint=shoppingFrom(world.area(),start);
+        if(hint?.lineId&&hint.destination===to.id){
+          const {lineId,entryId,exitId}=hint;
+          route=metro.plan({...leg,lineId,entryId,exitId,requireMetro:true});
+        }
+        // Allow a different service or an actual connection when the
+        // shop line cannot be reached directly from an extension.
+        route??=metro.plan(leg);
       }
+      if(!route&&ground.passages?.length)route=planFootway({pin,from,to,ground});
       if(!route){
         const walk=ground.walk(start,to.point,{limit:to.station?24000:6000});
         if(walk)route={mode:'walk',distanceM:walk.distanceM,walkM:walk.distanceM,

@@ -2,7 +2,7 @@ import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
-import {createDoorGuide,finderDoor,interchange,reachableGate,walkLabel} from './city2d-rebuild-guide.js';
+import {createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -31,7 +31,7 @@ export async function prepareRebuildGame(binding) {
   let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
-  let guide,choices,connection,stopGuide,suggestion,stationKey='';
+  let guide,choices,connection,shop,stopGuide,suggestion,stationKey='';
   let lines,selectedGate=null;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
@@ -63,7 +63,7 @@ export async function prepareRebuildGame(binding) {
       const {entry}=nearestGate;
       world.at(...entry.point);
       if(distance(ui.point(),entry.point)<=16)interact(entry.id);
-      else if(entry.id.startsWith('xlt-')||nearestGate.station.hub){
+      else if(nearestGate.passage||entry.id.startsWith('xlt-')||nearestGate.station.hub){
         const route=world.walk(ui.point(),entry.point,{limit:6000});
         if(route)ui.follow({id:entry.id,points:route.points,message:'步行到'+entry.name+' · '+walkLabel(route.distanceM)});
       }else ui.go(entry.id);
@@ -86,10 +86,19 @@ export async function prepareRebuildGame(binding) {
       }finally{connection.disabled=false;gateKey=''}
     });
     connection.id='xlMapConnection';connection.hidden=true;
+    shop=button('shop','乘地铁去商店',async()=>{
+      const target=shoppingFrom(world.area(),ui.point());
+      if(!target||active()||guide.pending())return;
+      shop.disabled=true;
+      try{
+        if(!await guide.begin(target.destination))ui.tell('暂时无法确认到店的路线。');
+      }finally{shop.disabled=false;gateKey=''}
+    });
+    shop.id='xlMapShop';shop.hidden=true;
     stopGuide=button('cancel-guide','取消',()=>void guide.cancel().then(()=>{gateKey=''}));
     stopGuide.hidden=true;
     choices=document.createElement('div');choices.id='xlMapChoices';choices.hidden=true;
-    choices.append(lines,shortcut,connection,stopGuide);
+    choices.append(lines,shortcut,connection,shop,stopGuide);
     viewport.append(bar,readout,choices);
     document.addEventListener('fullscreenchange',()=>{
       if(!document.fullscreenElement)closeFirst();
@@ -124,9 +133,10 @@ export async function prepareRebuildGame(binding) {
       delete canvas.dataset[field];
     $('action').disabled=mode!=='street';
     if(mode==='floor')context.tell('点击可用空间行走，靠近楼梯换层，从门口离开。');
-    if(mode==='metro')context.tell('到站台后选择候车。车门开启时可以上下车。');
+    const tube=mode==='metro'&&session.metro().pose()?.stage==='passage';
+    if(mode==='metro')context.tell(tube?'沿人行地道步行，电梯会在对侧出口停靠。':'到站台后选择候车。车门开启时可以上下车。');
     if(mode==='street')context.restoreUI();
-    if(mode==='metro')set($('action'),'地铁行程');
+    if(mode==='metro')set($('action'),tube?'人行地道':'地铁行程');
     if(mode==='floor')set($('action'),'室内行走');
   }
   function closeFirst(){
@@ -277,7 +287,7 @@ export async function prepareRebuildGame(binding) {
     if(g){
       const {lineId,stationId,exitId}=g;
       void session.transition('metro',{lineId,stationId,exitId}).then(ok=>{
-        if(!ok)context.tell('请走到站口地面标记，等待位置核验。');
+        if(!ok)context.tell(g.passage?'请走到地道口的电梯标记。':'请走到站口地面标记，等待位置核验。');
       });
     }else void session.transition('enter',{door:b.id}).then(ok=>{
       if(!ok&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
@@ -337,7 +347,7 @@ export async function prepareRebuildGame(binding) {
     if(suggestion)for(const action of actions)if(action.id===suggestion)action.label+=' · 推荐';
     offer(actions,p);
     readout.hidden=!p.blocked;
-    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':'正在核对列车位置…');
+    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
     const primary=primaryMetro(actions);
     set($('action'),primary?.label??'通道内');$('action').disabled=!primary||primary.disabled;
   }
@@ -349,6 +359,9 @@ export async function prepareRebuildGame(binding) {
     const link=guide.stage(p),walking=context.walking();
     connection.hidden=!link||walking;
     if(link)set(connection,link.label);
+    const nextShop=!walking&&!guide.goal()&&link&&shoppingFrom(world.area(),p);
+    shop.hidden=!nextShop||nextShop.destination===link.id;
+    if(!shop.hidden)set(shop,nextShop.label);
     stopGuide.hidden=!guide.goal()||link?.arrived;
     const near=walking?null:reachableGate(world,p,guide.preferred());
     const gates=interchange(world,near?.gate);
@@ -366,9 +379,11 @@ export async function prepareRebuildGame(binding) {
     shortcut.hidden=!near;
     if(near){
       const name=nearestGate.entry.name;
-      set(shortcut,near.arrived?'进站 · '+name:'地铁　'+name+'　'+walkLabel(near.distanceM));
+      const tube=!!nearestGate.passage;
+      set(shortcut,near.arrived?(tube?'过地道 · ':'进站 · ')+name:
+        (tube?'步行　':'地铁　')+name+'　'+walkLabel(near.distanceM));
     }
-    choices.hidden=shortcut.hidden&&connection.hidden&&stopGuide.hidden;
+    choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;

@@ -117,6 +117,10 @@ test('station approach and lift distances count against the same walking budget'
   const goal={id:'platform',point:lots[1].sidewalk,accessM:22};
   const result=verifyWalkLimit(ground,[lots[0]],[goal]);
   assert.equal(result.recovered[0][5],ground.walk(lots[0].point,goal.point).distanceM+22);
+  const next={...goal,accessM:22+1/24};
+  const full=verifyWalkLimit(ground,[lots[0]],[next],{exact:true}).recovered[0][5];
+  assert.ok(Math.abs(full-(result.recovered[0][5]+1/24))<1e-10);
+  assert.equal(verifyWalkLimit(ground,[lots[0]],[next]).recovered[0][5],Math.round(full*100)/100);
   assert.equal(verifyWalkLimit(ground,[lots[0]],[{...goal,accessM:800}]).unresolved.length,1);
   assert.throws(()=>verifyWalkLimit(ground,[lots[0]],[{...goal,accessM:-1}]),/invalid station/);
 });

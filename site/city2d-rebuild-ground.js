@@ -170,7 +170,7 @@ export function streetGround(view,original=null) {
     const extra=road&&local.roads.get(road.id);
     return extra?{...road,...extra}:road;
   }
-  return Object.freeze({...network,lookup,external,segment,bridgeDeck:local.over,
+  return Object.freeze({...network,lookup,external,segment,bridgeDeck:local.over,passages:view.passages??[],
     invalidate(){cache.clear();network.invalidate()}
   });
 }

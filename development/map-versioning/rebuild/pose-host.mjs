@@ -8,6 +8,7 @@ import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {contains} from '../../../site/city2d-rebuild-block.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
 import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
@@ -234,11 +235,19 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       const old=records.get(scope),t=time(true);
       if(!old || old.lot || t.ms<old.pose.motionMs || t.revision<old.revision)return null;
       const id=view.districtAt(...p),district=id && view.cached(id),block=district?.at(...p);
-      if(!district?.metro||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
+      if(!district||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
          !point(receipt.point)||!same(receipt.point,p)))return null;
-      const lines=district.metro.lines;
+      const lines=district.metro?.lines??[];
       let gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
-      if(gate){
+      if(isPassage(gate?.id)){
+        // A street move and a train receipt cannot unlock a pedestrian lift.
+        const passage=district.passages?.find(t=>t.id===receipt?.lineId);
+        const start=passage?.ends.find(e=>e.id===receipt.fromId);
+        if(!start||start.id===gate.id||receipt.stationId!==gate.id||receipt.exitId!==gate.id||
+           old.pose.district!==id||Math.hypot(...start.point.map((v,k)=>v-old.pose.point[k]))>16||
+           !Number.isSafeInteger(receipt.startMs)||receipt.startMs<0||t.ms-receipt.startMs<passage.durationMs||
+           !passage.ends.some(e=>equal(e,gate))||!blockClear(block,p))return null;
+      }else if(gate){
         if(!blockClear(block,p)||!lines.some(l=>(!receipt||l.id===receipt.lineId)&&l.stations.some(s=>
             (!receipt||s.id===receipt.stationId)&&[s,...s.exits??[]].some(entry=>
               entry.id===gate.id&&entry.plotId===gate.plotId&&same(entry.point,p)&&
@@ -252,7 +261,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         // These shafts are inside existing buildings, not on a pavement
         // bay. Require the host's precise line / station receipt and verify
         // the original transport owner or the measured city hall again.
-        const terminal=district.metro.terminals?.find(t=>t.line&&t.line===receipt?.lineId);
+        const terminal=district.metro?.terminals?.find(t=>t.line&&t.line===receipt?.lineId);
         if(!terminal)return null;
         const line=lines.find(l=>l.id===terminal.line);
         gate=line?.stations.find(s=>s.id===receipt.stationId&&s.id===receipt.exitId&&
@@ -368,6 +377,8 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
           for(const gate of [station,...station.exits??[]])if(same(gate.point,p))
             list.push([line.id,station.id,gate.id,gate.plotId]);
         }
+        for(const passage of district.passages??[])for(const e of passage.ends)
+          if(same(e.point,p))list.push([passage.id,e.id,e.id,e.plotId]);
         return list;
       }
       // Group by district so the two bounded caches need not retain the

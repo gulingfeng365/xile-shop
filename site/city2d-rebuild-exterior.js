@@ -455,7 +455,7 @@ function entrance(c,lot,local,flat) {
 
 function station(c,s,local,flat) {
   const [x,y,w,h]=local(s.rect),[u,v]=local(s.shaft),[px,py]=local(s.point);
-  const tint='#196b75';
+  const tube=s.id.startsWith('xlp-'),tint=tube?'#9a4d22':'#196b75';
   rect(c,tint,x,y,w,h,5);
   rect(c,'#dce9d4',x+3,y+3,w-6,h-6,4);
   if(!flat) {
@@ -463,7 +463,7 @@ function station(c,s,local,flat) {
     polygon(c,'#a1d4cb',x+6,y+6,x+w-6,y+6,x+6,y+h-6);
   }
   const mark=w>h?u-35:u,top=w>h?v:v-35;
-  oval(c,tint,mark,top,15);label(c,'M',mark,top,19,24);
+  oval(c,tint,mark,top,15);label(c,tube?'行':'M',mark,top,19,24);
   const localName=s.name.replace(/^.{1,6}区(?=.{3,8}$)/,'');
   const name=localName.length>7?'…'+localName.slice(-6):localName;
   if(w>h)label(c,name,u+16,v,12,66,ink);

@@ -5,6 +5,8 @@ import {expectRevision,requirePin} from './city2d-map-contract.js';
 import {clockAnchorAccepted,readPublicClock} from './city2d-world-calendar.js';
 import {railMotionProtocol} from './city2d-rail-resume.js';
 import {compileMetroLine,createRebuildMetro,metroVisitProof} from './city2d-rebuild-metro.js';
+import {compilePassage,isPassage} from './city2d-rebuild-passage.js';
+import {createPassageVisit} from './city2d-rebuild-passage-trip.js';
 import {resumeMetroVisit} from './city2d-rebuild-metro-trip.js';
 import {planItinerary} from './city2d-rebuild-itinerary.js';
 
@@ -12,13 +14,15 @@ const samePoint=(p,q)=>Array.isArray(p)&&p.length===2&&p.every((n,i)=>n===q?.[i]
 const freeze=Object.freeze;
 const minimumReadInterval=1000,refreshMs=20000,holdMs=30000;
 
-export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
+export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,
   now=()=>performance.now(),avatar,shirt}) {
   const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);
   check();
   const roster=[...lines].map(compileMetroLine);
   const byId=new Map(roster.map(l=>[l.id,l]));
   if (byId.size!==roster.length) throw Error('duplicate metro line');
+  const tubes=new Map(passages.map(p=>[p.id,compilePassage(p)]));
+  if(tubes.size!==passages.length)throw Error('duplicate passage');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
   let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
@@ -37,10 +41,17 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
   function mirrorClock() {
     const c=projected();
     // Keep drawing the last exit step until the server observes completion.
-    return c&&deadline!=null&&c.motionMs>=deadline?{...c,motionMs:deadline-.01}:c;
+    return c&&deadline!=null&&c.motionMs>=deadline?{...c,motionMs:deadline-1}:c;
   }
-  function exterior(pose) {
+  function exterior(pose,clock) {
     if (pose.stage!=='outside'||pose.depthM!==0||pose.proof!=null) return null;
+    if(isPassage(pose.lineId)){
+      const p=tubes.get(pose.lineId),gate=p?.ends.find(e=>e.id===pose.exitId);
+      if(!gate||gate.id!==pose.stationId||!samePoint(gate.point,pose.point)||
+        !p.ends.some(e=>e.id!==gate.id&&e.id===pose.fromId)||!Number.isSafeInteger(pose.startMs)||
+        pose.startMs<0||clock.motionMs-pose.startMs<p.durationMs)return null;
+      return freeze({...pose,point:gate.point});
+    }
     const station=byId.get(pose.lineId)?.stations.find(s=>s.id===pose.stationId);
     const gate=pose.exitId===station?.id?station:station?.exits.find(g=>g.id===pose.exitId);
     if (!gate||!samePoint(gate.point,pose.point)) return null;
@@ -61,7 +72,19 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
         !pose&&(saved!==null||pose!==null||!reply.settled&&reply.seq!==0))
       throw Error('incomplete metro snapshot');
     let visit=null,outside=null;
-    if (saved) {
+    if(saved?.stage==='passage'){
+      let replay=true;
+      const passage=tubes.get(saved.lineId);
+      if(!passage||reply.settled)throw Error('unavailable underpass');
+      visit=createPassageVisit({passage,pin:fixed,currentPin,clock:()=>replay?reply.clock:mirrorClock(),
+        saved,avatar,shirt});
+      const p=visit?.pose();
+      if(!p||p.stage!=='passage'||p.stage!==pose?.stage||p.lineId!==pose.lineId||p.stationId!==pose.stationId||
+        p.toId!==pose.toId||p.exitId!==pose.exitId||!samePoint(p.point,pose.point)||p.depthM!==pose.depthM||
+        p.remainingMs!==pose.remainingMs||JSON.stringify(p.proof)!==JSON.stringify(pose.proof))
+        throw Error('unverified passage progress');
+      replay=false;
+    }else if (saved) {
       const proof=metroVisitProof(pose?.proof);
       if (!proof||reply.settled||JSON.stringify(proof)!==JSON.stringify(metroVisitProof(saved.proof)))
         throw Error('mismatched metro receipt');
@@ -75,12 +98,12 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
           !reply.clock.paused&&p.runId!==pose.runId) throw Error('unverified metro progress');
       replay=false;
     } else if (pose) {
-      outside=exterior(pose);
+      outside=exterior(pose,reply.clock);
       if (!outside||reply.settled) throw Error('unverified exit');
     }
     check();
     anchor={...value,receivedAt,server:freeze(reply.clock)};
-    deadline=saved?.stage==='exit'?saved.proof.readyMs:null;
+    deadline=saved?.stage==='exit'||saved?.stage==='passage'?saved.proof.readyMs:null;
     seq=reply.seq;settled=reply.settled===true;
     mirror=visit;landing=outside;
     expired=false;error=null;
@@ -133,7 +156,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
     if(lineId!=null&&!byId.has(lineId))return null;
     const lines=lineId==null?roster:[byId.get(lineId)];
     const metro=createRebuildMetro({pin:fixed,currentPin,lines,clock:()=>c});
-    return planItinerary({pin:fixed,currentPin,metro,lines,from,to,ground,walkLimitM,walkMps,
+    return planItinerary({pin:fixed,currentPin,metro,lines,from,to,ground,passages:[...tubes.values()],walkLimitM,walkMps,
       lineId,entryId,exitId,requireMetro});
   }
   function actions() {
