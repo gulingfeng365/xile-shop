@@ -62,7 +62,15 @@ test('busy regional scene boards from a measured footpath and stages active gues
   const area=await view.district(ref.id);
   const line=area.metro.lines.find(l=>l.id.startsWith('xlr-')),station=line.stations[0];
   const initial=area.locate(station.plotId),route=streetGround(area).walk(initial.point,station.point);
-  assert(route&&route.distanceM>0&&route.distanceM<29);
+  assert(route&&route.distanceM>0);
+  // Shoulder lifts may be more than one packet's travel from the door.
+  // Keep all guests on the measured walkway with a fresh clock per leg.
+  const path=[];
+  for(let i=1;i<route.points.length;i++){
+    const [x,y]=route.points[i-1],[a,b]=route.points[i];
+    const steps=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/600));
+    for(let j=1;j<=steps;j++)path.push(j===steps?[a,b]:[x+(a-x)*j/steps,y+(b-y)*j/steps]);
+  }
   let now=72000,active=pin;
   const serve=sceneHost({view,initial,units:[],clock:()=>clock(now),scope:req=>req.authenticated});
   async function request(i,action,body,expected=200){
@@ -78,11 +86,15 @@ test('busy regional scene boards from a measured footpath and stages active gues
   for(let i=1;i<=subjects;i++)assert.equal((await request(i,'pose')).pose.seq,0);
   const gate={id:'enter',seq:0,lineId:line.id,stationId:station.id};
   assert.equal((await request(1,'metro',gate)).reason,'invalid-entrance');
-  now+=3000;
   const begin=performance.now();
+  for(const [seq,point] of path.entries()){
+    now+=3000;
+    for(let i=1;i<=subjects;i++){
+      const m=await request(i,'pose',{pin,seq,points:[point]});
+      assert(m.ok,m.reason);
+    }
+  }
   for(let i=1;i<=subjects;i++){
-    const m=await request(i,'pose',{pin,seq:0,points:route.points.slice(1)});
-    assert(m.ok,m.reason);
     const entered=await request(i,'metro',gate);
     assert(entered.ok,entered.reason);
     assert.equal(entered.pose.stage,'enter');

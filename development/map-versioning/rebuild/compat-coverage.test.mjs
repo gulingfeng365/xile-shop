@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {build} from './build.mjs';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
 import {apartment} from '../../../site/city2d-atlas.js';
-import {mapFormat} from '../../../site/city2d-map-contract.js';
+import {mapFormat,newBuildingId} from '../../../site/city2d-map-contract.js';
+import {layoutBlock,streetRect} from '../../../site/city2d-rebuild-block.js';
+import {blockClear} from '../../../site/city2d-rebuild-physics.js';
+import {reviewSupplementalAliases,withSupplementalAliases} from './compat-aliases.mjs';
+import {serviceType,designService} from './services.mjs';
+import {hash} from './artifact.mjs';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {readResidentialWorldGeometry,residentialWorldGeometryAuthority} from '../../society/world63-residential-live-topology.mjs';
@@ -74,6 +81,16 @@ async function fixture(t,{typed=true}={}) {
   const options={env,catalogue,scope,authorizeRead:()=>true};
   return {db,add,register,scope,options,review:extra=>reviewAddressCoverage({...options,...extra},owner)};
 }
+
+test('the national allocator rejects a late supplemental key before creating a staged directory',async t=>{
+  const temp=mkdtempSync(join(tmpdir(),'xl-no-repack-'));
+  t.after(()=>rmdirSync(temp));
+  // Deliberately omit the parent too. A guard regression cannot start a
+  // real national build, and would produce a different filesystem error.
+  const output=join(temp,'uncreated','candidate');
+  await assert.rejects(build({output,extraAddresses:[old]}),/supplemental addresses require/);
+  assert.equal(existsSync(output),false);
+});
 
 test('formerly unindexed procedural doors yield only unique owner-scoped building IDs',async t=>{
   const {db,scope,add,register,review,options}=await fixture(t);
@@ -185,29 +202,41 @@ test('optional full sealed directory and independent SQLite rights scan', {skip:
   assert.equal(result.reason,'supplement-required');
   const input=result.buildInput(owner);
   assert.deepEqual(input,{extraAddresses:[old]});
-  const output=process.env.COVERAGE_NEW_OUTPUT??process.env.COVERAGE_COMPARE_OUTPUT;
-  if (output) {
-    const originalPin=body(root);
-    const {readArtifact}=await import('./artifact.mjs');
-    if (process.env.COVERAGE_NEW_OUTPUT) {
-      const {build}=await import('./build.mjs');
-      await build({output,...input,workers:2});
-    }
-    const pin=body(output);
-    const before=readArtifact(root,originalPin).manifest, after=readArtifact(output,pin).manifest;
-    assert.equal(after.sourceSurvey.suppliedBuildings,1);
-    assert.equal(after.summary.housing.households,before.summary.housing.households);
-    assert.equal(after.summary.housing.units,before.summary.housing.units);
-    const previous=new Map(before.districts.map(d=>[d.id,d.digest]));
-    assert.equal(after.districts.filter(d=>d.digest!==previous.get(d.id)).length,1);
-    assert.notEqual(pin.revision,originalPin.revision);
-    assert.deepEqual(body(root),originalPin);
-    const revised=await openCoverageCatalogue(output,pin,owner);
-    const check=await review({catalogue:revised});
-    assert.equal(check.ok,true);
-    assert.equal(check.missingBuildings,0);
-    assert.deepEqual(check.buildInput(owner),input);
-    assert.equal((await review({catalogue})).reason,'supplement-required');
-    t.diagnostic('Verified the independent supplemental build and both immutable revisions');
-  }
+  // Do not repack the district from source keys. This holder cannot infer
+  // vacancy or reissue the existing permanent serials.
+  const blind=await reviewSupplementalAliases({catalogue,coverage:result,scope:epoch},owner);
+  assert.equal(blind.ok,false);
+  assert.equal(blind.ownerPlan,undefined);
+  assert.deepEqual(body(root),catalogue.pin);
+});
+
+test('a supplemental shop requires the original function, accessible floors and independently verified capacity',async t=>{
+  const {review,scope}=await fixture(t);
+  const door='road-963543819',source=catalogue.lookup(door),buildingId=newBuildingId('YD-XL-XLC/main/0001',2);
+  const {district}=source;
+  const spec=designService(serviceType(source),{programLevels:2});
+  const block=layoutBlock(streetRect(9300,11700,3,3),false,[{id:buildingId,district,spec}],[]);
+  const lot=block.lots[0],base={...catalogue,matchesLot:l=>l===lot};
+  const readAdditionalAddresses=()=>({scope,complete:true,addresses:[door+':2']});
+  const coverage=await review({catalogue:base,readAdditionalAddresses});
+  assert.equal(coverage.reason,'supplement-required');
+  const readBatch=()=>({scope,pin,inventoryDigest:hash('isolated inventory'),proposalDigest:hash('test'),
+    complete:true,bindings:[{door,buildingId}]});
+  const request=sourceCapacity=>reviewSupplementalAliases({coverage,catalogue:base,scope,
+    authorizeRead:()=>true,readBatch,locate:id=>id===lot.id?lot:null,streetClear:(x,y)=>blockClear(block,[x,y]),
+    readVacancy:q=>({...q,sourceCapacity,complete:true,exclusiveVacancyVerified:true,vacancyDigest:hash('empty'),
+      units:0,bays:lot.bays.length,claims:{residents:0,families:0,titles:0,leases:0,registrations:0,
+        holds:0,parking:0,vehicles:0,aliases:0,saves:0,operations:0,pending:0}})},owner);
+  const {unit,amount}=lot.spec.capacity;
+  for(const cap of [null,{unit:'other',amount},{unit,amount:amount+1}])
+    assert.equal((await request(cap)).reason,'insufficient-service-capacity');
+  const plan=await request({unit,amount});
+  assert(plan.ok,plan.reason);
+  const mapped=withSupplementalAliases(base,plan,owner);
+  const projected=mapped.resolve(district,door+':2');
+  assert.equal(projected.buildingId,lot.id);
+  assert.equal(projected.door,door);
+  assert.equal(projected.level,2);
+  assert((await review({catalogue:mapped,readAdditionalAddresses})).ok);
+  assert.equal((await review({catalogue:base,readAdditionalAddresses})).reason,'supplement-required');
 });

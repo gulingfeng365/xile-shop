@@ -56,13 +56,36 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$RE
 
 回退使用 `inspectRollback()` 和 `rollback()`，需核对当前持有的权利恢复能力和独立回退授权。相同进程可用已确认的原精确回退点。重启后需重验同一制品并由 `readConfirmedActivation` 读取已确认的原发布回执，含 `status='verified-confirmed-activation'`、service、bundleDigest、原 operationId 和 pairDigest。pairDigest 由 `artifact.hash({before,after,reviewedDeltaDigest,sceneOwnerDigest,recoveryDigest})` 计算。恢复旧 Worker 后再次实查，存档数据修复须另行获准，禁止恢复整库代替回退。
 
-原 `reviewAddressCoverage` 和 `reviewHolderMigration` 只核对实际提供的源记录。未入目录的程序化住房先由原权利方按验证过的楼栋号补建独立候选，重新跑完整核验和权属对账。两工具的 allPrivateSavesVerified 为 false，不能转换成全国权利确认。官网版本和受影响的实际操作仍须在授权发布之后单独验收。
+## 冻结门牌后的补录
+
+已分配永久门牌后，不能用 `build({extraAddresses})` 重排原区。即使所有线路端点都能找到，地块、用途、户型和车位也可能已变动。首次量测使用尚未签发的 `--survey-base`。已签发范围只接受保持原主键、地块和车位的补录，或经原持有人另行审查的修订。
+
+1. 在持有人私有进程用 `openCoverageCatalogue(root,expectedPin,migrationReviewAuthority)` 读封版目录。用 `reviewHolderMigration` 核对原人物、家庭、权证、租约、车辆及存档。独立的 `reviewAddressCoverage` 也可接收完整地址流。两者只对实际提供的源记录负责，`allPrivateSavesVerified` 恒为 false。缺少旧程序门牌时会给出 `supplement-required`，原存档继续保留。
+2. 将该进程内原结果作为 `coverage`，调用 `compat-aliases.mjs` 的 `reviewSupplementalAliases({catalogue,coverage,scope,authorizeRead,readBatch,readVacancy,locate,streetClear},migrationReviewAuthority)`。沿用相同世界版本、时间、几何摘要和地图 pin。原持有人在 `readBatch(scope,pin)` 提供 `{scope,pin,complete,inventoryDigest,proposalDigest,bindings:[{door,buildingId}]}`。其中 door 为旧程序门，buildingId 是同区已测量的 xlb 楼栋。不得依据距离、名称或空白字段自动选楼。
+3. `readVacancy(query)` 必须从完整权利与车位来源独立核对原门、目标门、两份几何及库存摘要。返回与 query 各字段一致的有据记录，含 complete、exclusiveVacancyVerified、vacancyDigest、楼内 units 数、原 bays 数和 claims。claims 的 residents、families、titles、leases、registrations、holds、parking、vehicles、aliases、saves、operations、pending 必须齐全且均为零。住宅还需 requiredBedsPerUnit，含已核全户需求。旧层号、房号和户位逐项复核，额外楼层没有对应旧钥匙。非住宅需提供原 sourceCapacity 的 unit 和 amount，匹配同一业务用途、可达楼层和容量。缺材料、同批重复目标、已有登记、在途业务或两次观察不一致都阻断整批。
+4. 通过后调用 `withSupplementalAliases(catalogue,report,migrationReviewAuthority)`，将返回目录交回 `reviewHolderMigration` 再核对。旧地址和产权 ID 保留，建筑和落位用原 xlb 主键。进入室内仍需原角色、生命周期和门钥匙授权。未授权的角色只到公共门口。原车位继续走原停车持有人的独立核验，别名不分配停车位。原目录与候选文件不变，放弃暂存目录即可撤销未提交方案。已有别名由原持有人按原始提交证明保留，禁止再次声称目标空置。
+5. `report.ownerPlan(migrationReviewAuthority)` 和持有人迁移的私有计划都留在原持有人侧。只读方案不能签发别名、冻结库存、提交迁移或产生授权。正式的逐条凭证、既有映射、排他约束与回退索引由原权利持有人在发布事务内复核。不得把房号、住户、车辆或单条关系发往公开地图、Worker 静态资源或发布日志。
+
+## 全量签发核对
+
+有城乡新线路时，`readRights` 同时给出 `supplements` 汇总。完整住址源须覆盖所有人群、原程序门、已保留别名、未公开与外部存档，去重后核算实际缺号楼栋。缺少来源应阻断。即使某个角色没有登记过权利，也不能用空白记录推断房屋可重新分配。
+
+- `complete` 只在原持有人核完全部来源后为 true。`sourceInventoryDigest` 和 `recoveryInventoryDigest` 应与本次权利总帐相同。
+- `unindexed` 为目录外涉及的唯一楼栋总数，等于保留数 `retained` 加新增数 `proposed`。`mapped`、`uniqueTargets`、`recoverable` 必须各自等于总数。`vacantVerified` 等于新增数。`reassigned`、`conflicts`、`unresolved` 必须全为零。回退时不得新增映射。
+- `planDigest` 是原持有人复核的完整别名及回退计划摘要。总数为零时记 null，无需另出空置凭证。核查结果与本方向、官网头、地图 pin、全部 296 区、专项审批和原始恢复点一起进入 #32 授权范围。官网版本和受影响的实际操作仍须在授权发布之后单独验收。
 
 ## 离线回归
 
 ```sh
 export WORKER_BUNDLE="$OUT" WORKER_PIN="$PIN" WORKER_DIGEST="$DIGEST"
 export WORKER_GEOMETRY="$GEOMETRY" WORKER_COMPAT="$COMPAT"
+export REGIONAL_BASE REGIONAL_TARGET="$SOURCE" REGIONAL_PIN="$PIN"
+export REVISE_ROOT="$SOURCE" REVISE_PIN="$PIN"
+CITY_NATIONAL=1 node --test --test-concurrency=1 \
+  development/map-versioning/rebuild/compat-ledger.test.mjs \
+  development/map-versioning/rebuild/compat-regional.test.mjs \
+  development/map-versioning/rebuild/compat-coverage.test.mjs \
+  development/map-versioning/rebuild/compat-holders.test.mjs
 CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/map-versioning/rebuild/worker-bundle.test.mjs \
   development/map-versioning/rebuild/release-gate.test.mjs

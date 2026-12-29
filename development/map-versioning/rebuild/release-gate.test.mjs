@@ -12,7 +12,7 @@ import {releasedWorld63Floor,inspectWorld63Artifact,diffWorld63Artifacts}
 import paths from '../../../tools/fixtures/r849-prestatic-nine-pr-proof.json' with {type:'json'};
 import {hash,sha,put} from './artifact.mjs';
 import {appendVersionedAssets,reviewWorkerArtifacts} from './worker-bundle-artifact.mjs';
-import {createReleaseGate,verifyRetiredParking} from './release-gate.mjs';
+import {createReleaseGate,verifyRetiredParking,verifySupplementalInventory} from './release-gate.mjs';
 
 const zip=s=>gzipSync(s).toString('base64');
 const signed=paths.proof.signed66.assets.map(x=>x.path);
@@ -89,6 +89,26 @@ test('the slot owner verifies every actual loss at the same inventory head, with
   }
 });
 
+const inventory={sourceInventoryDigest:sha('isolated source'),recoveryInventoryDigest:sha('isolated recovery')};
+const emptyAliases={...inventory,complete:true,unindexed:0,retained:0,proposed:0,vacantVerified:0,mapped:0,
+  uniqueTargets:0,recoverable:0,reassigned:0,conflicts:0,unresolved:0,planDigest:null};
+
+test('regional owner must reconcile every unindexed key with a unique approved target and a return path',()=>{
+  const verify=(supplements,direction='activate')=>verifySupplementalInventory({...inventory,supplements,direction},{});
+  assert.equal(verifySupplementalInventory({},null),null);
+  assert.equal(verify(emptyAliases).unindexed,0);
+  assert.throws(()=>verify(),/unreconciled-supplemental/);
+  const extra={...emptyAliases,unindexed:2,retained:1,proposed:1,vacantVerified:1,mapped:2,
+    uniqueTargets:2,recoverable:2,planDigest:sha('isolated alias list'),door:'never expose'};
+  assert.equal(verify(extra).door,undefined);
+  assert.throws(()=>verify(extra,'rollback'),/unreconciled-supplemental/);
+  assert.equal(verify({...extra,retained:2,proposed:0,vacantVerified:0},'rollback').retained,2);
+  for(const patch of [{complete:false},{uniqueTargets:1},{reassigned:1},{vacantVerified:0},{conflicts:1},
+    {unresolved:1},{planDigest:null},{proposed:0},{mapped:1},{recoverable:0},{sourceInventoryDigest:sha('stale')}]){
+    assert.throws(()=>verify({...extra,...patch}),/unreconciled-supplemental/);
+  }
+});
+
 const root=process.env.WORKER_BUNDLE;
 const files=root&&{
   root,expected:JSON.parse(readFileSync(process.env.WORKER_PIN)),bundleDigest:process.env.WORKER_DIGEST,
@@ -118,6 +138,7 @@ async function isolation(){
     readOfficial:()=>({service:'isolated-memory',versions:[{version_id:live.version,percentage:100}],worker:live}),
     readTargets:()=>targets,
     readRights:({direction,districtIds,pin,sourceRevision,regional})=>({
+      ...(regional?{supplements:emptyAliases}:{}),
       ...(regional?.retiredParking?{retiredParking:{basePin:regional.basePin,bayDigest:regional.retiredParkingDigest,
         verified:regional.retiredParking,held:0,occupied:0,unresolved:0,inventoryDigest:sha('test parking'),
         verificationDigest:sha('isolated vacancy')}}:{}),

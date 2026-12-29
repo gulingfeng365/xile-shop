@@ -3,12 +3,13 @@
 // and original population, address, vehicle and world readers. No server.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {apartment} from '../../../site/city2d-atlas.js';
 import {chooseRegisteredDepotBay} from '../../../site/city2d-depot-bays.js';
 import {activeDepotTitle} from '../../../site/city2d-depot-title.js';
 import {fleet,fleetPlate} from '../../../site/city2d-fleet.js';
-import {bayId,mapFormat,parkingSpaces} from '../../../site/city2d-map-contract.js';
+import {bayId,mapFormat,newBuildingId,parkingSpaces} from '../../../site/city2d-map-contract.js';
 import {layoutBlock,streetRect} from '../../../site/city2d-rebuild-block.js';
 import {createRebuildCompatibility} from '../../../site/city2d-rebuild-compat.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
@@ -18,7 +19,8 @@ import {homeInventory,homeQuote,settleHome} from '../../society/home-market.mjs'
 import {verifyRegisteredFloorGeometry} from '../../society/world63-residential-geometry.mjs';
 import {readResidentialWorldGeometry,residentialWorldGeometryAuthority} from '../../society/world63-residential-live-topology.mjs';
 import {parkingMotionKey,vehicleParkingAction} from '../../society/world63-vehicle-parking.mjs';
-import {readArtifact} from './artifact.mjs';
+import {readArtifact,hash} from './artifact.mjs';
+import {reviewSupplementalAliases,withSupplementalAliases} from './compat-aliases.mjs';
 import {openCoverageCatalogue} from './compat-coverage.mjs';
 import {migrationReviewAuthority as authority} from './compat-owner.mjs';
 import {reviewHolderMigration} from './compat-holders.mjs';
@@ -134,7 +136,8 @@ async function fixture(t,{real=false,supplement=false}={}) {
   const {db,env}=database(t);
   const {map,worldMs,geometryDigest}=await readResidentialWorldGeometry(env,epoch,residentialWorldGeometryAuthority);
   const scope={...epoch,worldMs,geometryDigest};
-  const artifact=real?readArtifact(root):null;
+  const expected=process.env.REVISE_PIN;
+  const artifact=real?readArtifact(root,expected?JSON.parse(readFileSync(expected)):null):null;
   const sourceRevision=artifact?.manifest.sourceRevision??'old-source';
   const pin=artifact?.pin??{...mapFormat,revision:supplement?'extended':'sample',manifestDigest:(supplement?'d':'b').repeat(64)};
   const {batch,pose}=issue({db,scope,map,sourceRevision});
@@ -183,7 +186,31 @@ async function fixture(t,{real=false,supplement=false}={}) {
     delete batch.actors[1].home;
     batch.actors[1].pose=pose(oldDoor,1);
   }
-  return {db,review,options,batch,reader,oldSave,locate};
+  // Choose one synthetic empty building or an actual measured geometry.
+  // Occupancy below is always a test inventory, including the real-map run.
+  function sampleLot(){
+    const src=resolveProceduralSource(map,oldDoor);
+    let block,lot;
+    if(real){
+      const area=openDistrict(artifact.district(src.district));
+      for(block of area.blocks()){
+        lot=block.lots.find(l=>l.id.startsWith('xlb-')&&l.spec.type==='midrise'&&
+          l.spec.perFloor===4&&l.spec.bedsPerUnit>=2&&!block.stations);
+        if(lot)break;
+      }
+    }else{
+      const spec=housingDesign({type:'midrise',perFloor:4,levels:6,grade:2,householdSize:2});
+      const id=newBuildingId('YD-XL-XLC/main/0001',1);
+      block=layoutBlock(streetRect(9300,11700,3,3),false,[{id,district:src.district,spec}],[]);
+      lot=block.lots[0];
+    }
+    assert(lot);
+    blocks.push(block);
+    buildings.set(lot.id,lot);
+    for(const bay of parkingSpaces(lot))bays.set(bay.id,bay);
+    return lot;
+  }
+  return {db,review,options,batch,reader,oldSave,locate,sampleLot};
 }
 
 async function checkAll({db,review,options,batch,reader,locate}) {
@@ -308,6 +335,98 @@ test('another owner claiming the same title after the first global scan blocks t
   assert.equal(reply.ownerPlan,undefined);
 });
 
+async function aliases(f,coverage) {
+  const {catalogue,scope,locate,streetClear,authorizeRead}=f.options;
+  const lot=f.sampleLot(),unchanged=structuredClone(lot);
+  const batch={scope,pin:catalogue.pin,complete:true,inventoryDigest:hash('isolated local vacancies'),
+    proposalDigest:hash('isolated owner request'),bindings:[{door:oldDoor,buildingId:lot.id}]};
+  const claims={residents:0,families:0,titles:0,leases:0,registrations:0,holds:0,parking:0,vehicles:0,
+    aliases:0,saves:0,operations:0,pending:0};
+  const readVacancy=q=>({...q,complete:true,exclusiveVacancyVerified:true,vacancyDigest:hash('test only'),
+    units:lot.spec.units,bays:lot.bays.length,requiredBedsPerUnit:2,claims});
+  const options={coverage,catalogue,scope,authorizeRead,locate,streetClear,readBatch:()=>batch,readVacancy};
+  const review=patch=>reviewSupplementalAliases({...options,...patch},authority);
+  assert.equal((await reviewSupplementalAliases(options)).reason,'owner-required');
+  const report=await review();
+  assert(report.ok,report.reason);
+  assert(!JSON.stringify(report).includes(oldDoor));
+  assert(!JSON.stringify(report).includes(lot.id));
+  assert.equal(report.releaseApproved,false);
+  assert.equal(report.ownerPlan(),null);
+  const original=report.ownerPlan(authority);
+  assert.equal(original.rows[0].door,oldDoor);
+  assert.equal(original.rows[0].buildingId,lot.id);
+  assert.equal(original.rows[0].lotDigest,hash(lot));
+  assert.equal(withSupplementalAliases(catalogue,report),null);
+  assert.equal(withSupplementalAliases({...catalogue},report,authority),null);
+  const decorated=withSupplementalAliases(catalogue,report,authority);
+  const home=oldDoor+'#204';
+  const r=decorated.resolve(lot.district,home);
+  assert(r.ok,r.reason);
+  assert.equal(r.home,home);
+  assert.equal(r.buildingId,lot.id);
+  assert.equal(r.targetHome,lot.id+'#204');
+  assert(!decorated.resolve(lot.district,oldDoor+'#301')?.ok);
+  assert.equal((await f.review({catalogue:{...decorated}})).reason,'unverified-address-aliases');
+  const answer=await f.review({catalogue:decorated});
+  assert(answer.ok,answer.reason);
+  const {plan}=answer.ownerPlan(authority);
+  assert.equal(plan.actors[1].reason,'public-door-only');
+  assert.deepEqual([plan.actors[1].pose.x,plan.actors[1].pose.y],lot.point);
+  assert.deepEqual(f.reader.undo(plan.rollback),f.batch);
+  assert.deepEqual(plan.parkingAssignments[0].targetParkingId,f.batch.parkingAssignments[0].targetParkingId);
+  // A verified indoor projection uses the real building ID. The old key is
+  // still required by the original owner. Additional floors never resolve.
+  const auth={home,actorId:'isolated-room'};
+  const reader=createRebuildCompatibility({pin:catalogue.pin,sourceRevision:catalogue.sourceRevision,
+    legacy:catalogue.lookup,aliasDoor:decorated.aliasDoor,streetClear,locate,floorPlan:housingFloor,
+    authorize:q=>q.home===home&&q.actorId===auth.actorId&&q.building.id===lot.id});
+  const prior={...f.batch.actors[1].pose,floor:2};
+  const inside=reader.restore(prior,auth);
+  assert.equal(inside.reason,'same-home');
+  assert.equal(inside.pose.locationId,lot.id);
+  assert.deepEqual(reader.undo(inside.rollback),prior);
+  assert.equal(reader.restore(prior,{home}).reason,'public-door-only');
+  assert.equal(reader.restore({...prior,floor:3}).ok,false);
+  assert.equal(reader.restore({...prior,streetX:undefined,streetY:undefined},auth).reason,'mismatched-original-door');
+  assert.deepEqual(lot,unchanged);
+  assert.equal(catalogue.indexed(oldDoor),false);
+  assert.equal(locate(oldDoor),undefined);
+  return {review,claims,decorated,batch,readVacancy,lot};
+}
+
+test('authorized supplemental alias is private, reversible and rechecked against every outstanding whole-lot claim',async t=>{
+  const f=await fixture(t);
+  f.oldSave();
+  const before=f.db.prepare('SELECT total_changes() n').get().n;
+  const coverage=await f.review();
+  const {review,claims,decorated,batch,readVacancy}=await aliases(f,coverage);
+  assert.equal((await review({authorizeRead:()=>false})).reason,'review-not-authorized');
+  assert.equal((await review({coverage:{...coverage}})).reason,'verified-supplement-required');
+  assert.equal((await review({scope:{...f.options.scope,worldVersion:51}})).reason,'verified-supplement-required');
+  for(const key of Object.keys(claims)){
+    claims[key]=1;
+    assert.equal((await review()).reason,'unverified-whole-lot-vacancy');
+    claims[key]=0;
+  }
+  for(const patch of [{complete:false},{lotDigest:hash('other')},{sourceDigest:hash('other')},
+    {bays:0},{claims:{}}]){
+    assert.equal((await review({readVacancy:q=>({...readVacancy(q),...patch})})).reason,'unverified-whole-lot-vacancy');
+  }
+  assert.equal((await review({readVacancy:q=>({...readVacancy(q),requiredBedsPerUnit:3})})).reason,
+    'insufficient-dwelling-capacity');
+  assert.equal((await review({readBatch:()=>({...batch,bindings:[]})})).reason,'incomplete-alias-inventory');
+  assert.equal((await review({readBatch:()=>({...batch,bindings:[{door:'other',buildingId:'xlb-other'}]})})).reason,
+    'conflicting-aliases');
+  let n=0;
+  assert.equal((await review({readVacancy:q=>({...readVacancy(q),vacancyDigest:hash(++n)})})).reason,
+    'changed-supplemental-plan');
+  claims.pending=1;
+  assert.equal((await f.review({catalogue:decorated})).reason,'changed-address-aliases');
+  assert.equal((await f.review()).reason,'supplement-required');
+  assert.equal(f.db.prepare('SELECT total_changes() n').get().n,before);
+});
+
 test('verified national bundle joins native owners and blocks unindexed private saves',{skip:!root},async t=>{
   const fixtureMap=await fixture(t,{real:true});
   await checkAll(fixtureMap);
@@ -315,4 +434,5 @@ test('verified national bundle joins native owners and blocks unindexed private 
   const missing=await fixtureMap.review();
   assert.equal(missing.reason,'supplement-required');
   assert.deepEqual(missing.buildInput(authority),{extraAddresses:[oldDoor]});
+  await aliases(fixtureMap,missing);
 });

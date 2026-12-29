@@ -1,6 +1,6 @@
 // Owner-only address coverage check, never a route, entitlement or writer.
 // Read address fields without owner, actor, household, price or save data.
-// Only the missing public *building* IDs may reach a subsequent sealed build.
+// Missing keys are not an instruction to repack existing allocations.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual as equalLot} from 'node:util';
@@ -31,6 +31,15 @@ const within=(x,s)=>!!x && frameKeys.every(k=>x[k]===s[k]);
 const noWrite={writes:0,authorizesWrite:false,releaseApproved:false};
 const denied=reason=>Object.freeze({ok:false,...noWrite,reason});
 const ensure=ok=>{if (!ok) throw Error('unverified address coverage')};
+
+// Only successful, independently read source inventories can seed a
+// supplemental projection. Keep required capacities and IDs out of reports.
+const supplements=new WeakMap();
+export function supplementRequestsFor(result,catalogue,scope,authority){
+  const saved=supplements.get(result);
+  return authority===migrationReviewAuthority&&saved&&saved.catalogue===catalogue&&within(scope,saved.frame)
+    ?structuredClone(saved.requests):null;
+}
 
 const schemaSQL=`SELECT
   EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='society_npc_economic_principals') typed,
@@ -234,6 +243,8 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
   try {
     const {pin,readPin}=catalogue, frame=Object.freeze(Object.fromEntries(frameKeys.map(k=>[k,scope[k]])));
     if (await authorizeRead(frame,pin)!==true) return denied('review-not-authorized');
+    if (catalogue.verifyAliases&&await catalogue.verifyAliases(frame,pin)!==true)
+      return denied('changed-address-aliases');
     expectRevision(readPin(),pin);
     const scene=await readResidentialWorldGeometry(env,frame,G);
     ensure(within(scene,frame));
@@ -253,7 +264,7 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
       groups.get(id).push(row);
       count+=row.n;
     }
-    const missing=[], sorted=[...groups.values()].sort((a,b)=>a[0].source.district.localeCompare(b[0].source.district));
+    const missing=[], requests=[], sorted=[...groups.values()].sort((a,b)=>a[0].source.district.localeCompare(b[0].source.district));
     let registered;
     for (const list of sorted) {
       const {source}=list[0];
@@ -273,6 +284,8 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
       }
       if (!catalogue.indexed(source.id)) {
         missing.push(source.id);
+        requests.push({source:structuredClone(source),
+          beds:list.reduce((max,r)=>Math.max(max,r.beds??0,r.family?.members??0),Math.max(1,source.sleepingCapacity??0))});
         continue;
       }
       for (const {address,family} of list) {
@@ -288,6 +301,7 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
     async function unchanged(owner) {
       if (owner!==migrationReviewAuthority || await authorizeRead(frame,pin)!==true) return false;
       expectRevision(readPin(),pin);
+      if (catalogue.verifyAliases&&await catalogue.verifyAliases(frame,pin)!==true)return false;
       if (!same(supplied,await additionally()) || !same(receipt,await readReferences(env.XILE_DB,frame)) ||
           revision!==scene.map.busGroundRevision() || await authorizeRead(frame,pin)!==true) return false;
       expectRevision(readPin(),pin);
@@ -296,12 +310,15 @@ export async function reviewAddressCoverage({env,catalogue,scope,authorizeRead,r
     if (!await unchanged(authority)) return denied('inventory-changed');
     const extraAddresses=Object.freeze([...catalogue.prior,...missing].sort());
     ensure(new Set(extraAddresses).size===extraAddresses.length);
-    return Object.freeze({ok:missing.length===0,...noWrite,reason:missing.length ? 'supplement-required' : 'covered',
+    const result=Object.freeze({ok:missing.length===0,...noWrite,reason:missing.length ? 'supplement-required' : 'covered',
       reviewedReferences:count,distinctBuildings:groups.size,missingBuildings:missing.length,
       scope:'current residential references and supplied address-only sources',
       externalSourcesSupplied:!!readAdditionalAddresses,allPrivateSavesVerified:false,unchanged,
       // Never serialize the relationship between individual claims and doors.
-      // The original planner only accepts these building IDs for a NEW output.
+      // A fresh allocation is permitted only before a permanent ledger is
+      // frozen. Use reviewSupplementalAliases on a sealed candidate instead.
       buildInput:owner=>owner===migrationReviewAuthority ? {extraAddresses} : null});
+    if(missing.length)supplements.set(result,{frame,catalogue,requests});
+    return result;
   } catch {return denied('incomplete-or-invalid-address-source')}
 }

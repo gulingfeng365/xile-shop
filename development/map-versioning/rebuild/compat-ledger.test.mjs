@@ -28,6 +28,14 @@ test('measure old and new frontage by physical bay, not by added line count',()=
   assert.deepEqual(next,fixture(true));
 });
 
+test('multiple side lifts keep every existing bay and retain any preexisting station',()=>{
+  const prior=fixture(true),current=structuredClone(prior);
+  const row=current.places[0].blocks[0];
+  row[9]=[row[9],[-1,'side-a','甲'],[-4,'side-b','乙']];
+  assert.deepEqual(reviewRegionalDistrict(prior,current,ledger).retiredParking,[]);
+  assert.equal(openDistrict(current).at(...openDistrict(current).locate(first).point).stations.length,3);
+});
+
 test('unchanged anchors cannot conceal reallocation of a different block or a dwelling design',()=>{
   for(const change of [
     s=>s.places[0].blocks[1][0]++,
@@ -57,6 +65,13 @@ test('reconcile the original pinned survey against every district and actual ret
     assert.equal(report.districts,296);
     assert.equal(report.doors,report.newDoors+report.oldDoors);
     assert.equal(report.retiredParking,retired.length);
+    const book=JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
+    if(book.format===2){
+      assert.equal(report.retiredParking,0,'independent side lifts cannot consume any existing bay');
+      const edited=structuredClone(book);
+      edited.baseDigests[Object.keys(edited.baseDigests)[0]]='f'.repeat(64);
+      assert.throws(()=>regionalBaseline(baseRoot,edited),/digest list/);
+    }
     assert.equal(report.retiredParkingDigest,hash(retired));
     assert.equal(new Set(retired).size,retired.length);
     assert.throws(()=>reviewRegionalIdentity({...args,expected:report.basePin}),/stale/);

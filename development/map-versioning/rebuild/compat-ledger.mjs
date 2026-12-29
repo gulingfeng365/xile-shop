@@ -16,6 +16,8 @@ export function regionalBaseline(root,book=loadBook()) {
   const districts=base.manifest.districts;
   check(districts.length===296&&districts.every(d=>Array.isArray(book.districts[d.id]))&&
     !base.manifest.summary.streets.regionalLines,'regional survey baseline mismatch');
+  if(book.format===2)check(same(book.baseDigests,Object.fromEntries(districts.map(d=>[d.id,d.digest]))),
+    'regional baseline digest list mismatch');
   base.directory();
   return base.district;
 }

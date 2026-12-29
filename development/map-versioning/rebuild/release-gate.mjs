@@ -128,9 +128,28 @@ function rights(row,bundle,action,regional) {
       digest(v.inventoryDigest),'unreconciled-'+category);
     counts[category]=select(v,['source','verified','mapped','recoverable','inventoryDigest']);
   }
-  const retired=verifyRetiredParking(row,regional);
+  const retired=verifyRetiredParking(row,regional),supplements=verifySupplementalInventory(row,regional);
   return {...select(row,['epochId','epochAt','worldVersion','worldMs','geometryDigest',
-    'sourceInventoryDigest','recoveryInventoryDigest']),counts,...(retired?{retiredParking:retired}:{})};
+    'sourceInventoryDigest','recoveryInventoryDigest']),counts,...(retired?{retiredParking:retired}:{}),
+    ...(supplements?{supplements}:{})};
+}
+
+// The national rights holder accounts for the union of procedural source
+// references and all previously reserved aliases, including expired tenures.
+// No private door, unit, title, save or vehicle record enters release scope.
+export function verifySupplementalInventory(row,regional) {
+  const s=row?.supplements;
+  if(!regional&&s==null)return null;
+  check(s?.complete===true&&s.sourceInventoryDigest===row.sourceInventoryDigest&&
+    s.recoveryInventoryDigest===row.recoveryInventoryDigest&&
+    digest(s.sourceInventoryDigest)&&digest(s.recoveryInventoryDigest)&&
+    nat(s.unindexed)&&nat(s.retained)&&nat(s.proposed)&&s.unindexed===s.retained+s.proposed&&
+    s.vacantVerified===s.proposed&&s.mapped===s.unindexed&&s.uniqueTargets===s.unindexed&&
+    s.recoverable===s.unindexed&&s.reassigned===0&&s.conflicts===0&&s.unresolved===0&&
+    (row.direction!=='rollback'||s.proposed===0)&&
+    (s.unindexed===0?s.planDigest===null:digest(s.planDigest)),'unreconciled-supplemental-addresses');
+  return select(s,['unindexed','retained','proposed','vacantVerified','mapped','uniqueTargets','recoverable',
+    'reassigned','conflicts','unresolved','planDigest']);
 }
 
 // A station is not occupancy evidence. If the physical check finds no lost
