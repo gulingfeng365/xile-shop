@@ -205,12 +205,36 @@ function ordinaryRebuildRoad(world,route,bus,from,to){
  }
  return true
 }
+// For ordinary rebuilt traffic the block sampler can first see a legal
+// timetable slot after a queue clears. A clear road is not an on-screen
+// entrance: preserve cold starts, camera reveals, and an inward edge step.
+const inView=(r,x,y)=>r&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom;
+function alreadyExposed(oldView,view,body,reach){
+ const {x,y,c,s}=body;
+ return inView(view,x,y)&&inView(oldView,x,y)&&inView(oldView,x-c*reach,y-s*reach);
+}
 export function createAmbientMotion(){
  const previous=new Map();
- let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
-  if(world!==scope){previous.clear();lastTime=null;scope=world}
-  if(!Number.isFinite(now)||typeof footprint!=='function')return [];
+ let lastTime=null,scope=null,lastView=null;
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
+  if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
+  if(typeof footprint!=='function')return [];
+  if(!Number.isFinite(now)){
+   // No clock means no motion or new nominal actors, not that the visible
+   // metal vanished. Keep only already committed ordinary rebuilt cars;
+   // a timetable bus, another scene, or hidden traffic is never invented.
+   lastTime=null;
+   const frozen=[];
+   for(const [key,{car}] of previous){
+    if(!car.bus&&streetRoute.test(key)&&world?.at?.(car.x,car.y)?.rebuild){
+     if(isVisible(car))frozen.push({...car,stopped:true,brake:true});
+     else previous.delete(key);
+    }
+   }
+   return frozen;
+  }
+  const oldView=lastView;
+  lastView=viewport&&{left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
   // Keep the front and rear of a vertical vehicle on the lower deck
@@ -371,6 +395,10 @@ export function createAmbientMotion(){
      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
    }
    if(!entry){
+    // The visibility callback in the renderer follows the live camera.
+    // Compare the previous snapshot rather than consulting that closure twice.
+    if(!wanted.bus&&streetRoute.test(key)&&alreadyExposed(oldView,lastView,wantedBody,
+       dt*ambientLimit(wanted,world))&&world?.at?.(wanted.x,wanted.y)?.rebuild)continue;
     // A missed timetable slot must wait outside the crossing.
     // No signal guard exists for the two decks of an overpass.
     if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
