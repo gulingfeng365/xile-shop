@@ -11,8 +11,7 @@ CREATE TABLE world63_pop_current_activity_epoch_v1(
  issued_real_ms INTEGER NOT NULL,expires_real_ms INTEGER NOT NULL CHECK(expires_real_ms>issued_real_ms AND expires_real_ms-issued_real_ms<=21600000),
  opened_real_ms INTEGER NOT NULL CHECK(opened_real_ms>=issued_real_ms AND opened_real_ms<expires_real_ms),
  approved_partition_count INTEGER NOT NULL CHECK(approved_partition_count BETWEEN 1 AND 1322),
- approved_initialized_count INTEGER NOT NULL CHECK(approved_initialized_count BETWEEN 1 AND 599999),
- UNIQUE(epoch_id,epoch_at)
+ approved_initialized_count INTEGER NOT NULL CHECK(approved_initialized_count BETWEEN 1 AND 599999)
 );
 CREATE TABLE world63_pop_current_activity_revocation_v1(
  scope_id TEXT PRIMARY KEY REFERENCES world63_pop_current_activity_epoch_v1(scope_id),revocation_receipt TEXT NOT NULL,revoked_real_ms INTEGER NOT NULL CHECK(revoked_real_ms>0)
@@ -42,6 +41,24 @@ CREATE TRIGGER world63_pop_current_epoch_guard_v1 BEFORE INSERT ON world63_pop_c
  SELECT RAISE(ABORT,'current segment entries overlap or not sorted') WHERE EXISTS(
  SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x JOIN json_each(NEW.scope_json,'$.entries') y ON CAST(y.key AS INTEGER)=CAST(x.key AS INTEGER)-1
  WHERE COALESCE(json_extract(y.value,'$.lastOrdinal')<json_extract(x.value,'$.firstOrdinal'),0)=0);
+ -- An existing partition may renew only from its latest durable segment, without
+ -- re-basing its cursor. Expired/revoked scopes cannot be reactivated.
+ SELECT RAISE(ABORT,'overlapping active or unanchored segment') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE
+ EXISTS(SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y
+ WHERE a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at AND json_extract(y.value,'$.firstOrdinal')<=json_extract(x.value,'$.lastOrdinal') AND json_extract(y.value,'$.lastOrdinal')>=json_extract(x.value,'$.firstOrdinal')
+ AND a.expires_real_ms>CAST(strftime('%s','now') AS INTEGER)*1000 AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=a.scope_id))
+ OR (json_extract(x.value,'$.previousScopeId') IS NULL AND (
+ json_extract(x.value,'$.currentSequence')<>0 OR json_extract(x.value,'$.currentHash') IS NOT NULL OR json_extract(x.value,'$.currentThroughWorldMs')<>NEW.baseline_world_ms 
+ OR EXISTS(SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y WHERE json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId'))))
+ OR (json_extract(x.value,'$.previousScopeId') IS NOT NULL AND NOT EXISTS(
+ SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y ON json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId')
+ WHERE a.scope_id=json_extract(x.value,'$.previousScopeId') AND a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at 
+ AND a.rowid=(SELECT MAX(b.rowid) FROM world63_pop_current_activity_epoch_v1 b JOIN json_each(b.scope_json,'$.entries') z WHERE json_extract(z.value,'$.stateId')=json_extract(x.value,'$.stateId'))
+ AND json_extract(x.value,'$.currentSequence')=COALESCE((SELECT sequence FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),0)
+ AND json_extract(x.value,'$.currentHash')=COALESCE((SELECT tick_hash FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentHash'),a.scope_digest)
+ AND json_extract(x.value,'$.currentThroughWorldMs')=COALESCE((SELECT through_world_ms FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentThroughWorldMs'))
+ )));
  SELECT RAISE(ABORT,'current segment entry missing, stale, revoked, already claimed or affected by an old live approval') WHERE EXISTS(
  SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE NOT EXISTS(
  SELECT 1 FROM world63_pop_initial_simulation_partition_v1 i
@@ -110,7 +127,7 @@ CREATE TRIGGER world63_pop_current_activity_tick_guard_v1 BEFORE INSERT ON world
  JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id AND s.origin_district=r.origin_district
  WHERE i.state_id=NEW.state_id AND i.receipt_id=NEW.receipt_id AND i.state_hash=NEW.state_hash
  AND i.policy_id='formal-initial-synthetic-activity-baseline-v1' 
- AND NEW.from_world_ms>=i.initialization_world_ms AND NEW.from_world_ms>=a.baseline_world_ms AND NEW.through_world_ms<=a.end_world_ms
+ AND NEW.from_world_ms>=i.initialization_world_ms AND NEW.from_world_ms>=json_extract(x.value,'$.currentThroughWorldMs') AND NEW.through_world_ms<=a.end_world_ms
  AND NEW.approved_real_ms>=a.issued_real_ms AND NEW.approved_real_ms<a.expires_real_ms
  AND CAST(strftime('%s','now') AS INTEGER)*1000<a.expires_real_ms
  AND e.request_id=r.epoch_id AND e.world_ms=r.epoch_at AND json_extract(w.body,'$.format')=2 AND w.version=NEW.world_version
@@ -130,8 +147,8 @@ CREATE TRIGGER world63_pop_current_activity_tick_guard_v1 BEFORE INSERT ON world
  AND EXISTS(SELECT 1 FROM world63_pop_activity_tick_v1 h WHERE h.state_id=i.state_id AND h.receipt_id=i.receipt_id AND h.state_hash=i.state_hash AND h.sequence=(SELECT MAX(sequence) FROM world63_pop_activity_tick_v1 WHERE state_id=i.state_id) AND h.sequence=json_extract(x.value,'$.oldSequence') AND h.tick_hash=json_extract(x.value,'$.oldHash') AND h.through_world_ms=json_extract(x.value,'$.oldThroughWorldMs') AND h.through_world_ms<=a.baseline_world_ms));
  SELECT RAISE(ABORT,'activity cursor changed') WHERE
  NEW.sequence<>COALESCE((SELECT sequence FROM world63_pop_current_activity_tick_v1 WHERE state_id=NEW.state_id ORDER BY sequence DESC LIMIT 1),0)+1
- OR NEW.from_world_ms<>COALESCE((SELECT through_world_ms FROM world63_pop_current_activity_tick_v1 WHERE state_id=NEW.state_id ORDER BY sequence DESC LIMIT 1),(SELECT baseline_world_ms FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=NEW.activity_approval_id))
- OR NEW.previous_hash<>COALESCE((SELECT tick_hash FROM world63_pop_current_activity_tick_v1 WHERE state_id=NEW.state_id ORDER BY sequence DESC LIMIT 1),NEW.approval_hash)
+ OR NEW.from_world_ms<>COALESCE((SELECT through_world_ms FROM world63_pop_current_activity_tick_v1 WHERE state_id=NEW.state_id ORDER BY sequence DESC LIMIT 1),(SELECT json_extract(x.value,'$.currentThroughWorldMs') FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') x WHERE a.scope_id=NEW.activity_approval_id AND json_extract(x.value,'$.stateId')=NEW.state_id))
+ OR NEW.previous_hash<>COALESCE((SELECT tick_hash FROM world63_pop_current_activity_tick_v1 WHERE state_id=NEW.state_id ORDER BY sequence DESC LIMIT 1),(SELECT COALESCE(json_extract(x.value,'$.currentHash'),NEW.approval_hash) FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') x WHERE a.scope_id=NEW.activity_approval_id AND json_extract(x.value,'$.stateId')=NEW.state_id))
  OR EXISTS(SELECT 1 FROM world63_pop_current_activity_tick_v1 t WHERE t.state_id=NEW.state_id AND t.sequence=NEW.sequence-1 AND (t.world_version>NEW.world_version OR t.clock_revision>NEW.clock_revision OR t.processed_world_ms>NEW.processed_world_ms OR t.clock_world_ms>NEW.clock_world_ms));
  SELECT RAISE(ABORT,'activity canonical overlay changed') WHERE
  EXISTS(SELECT 1 FROM json_each(NEW.current_overlay_ordinals) j WHERE j.type<>'integer')
