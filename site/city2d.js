@@ -3557,22 +3557,28 @@ function draw(t){
    }});
   }
   if(rebuilt?.population){
-   const population=rebuilt.population,painted=[];
+   const population=rebuilt.population,painted=[],contacts=[];
    const models=population.sample({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&
     !document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&
     !silverRide&&!coastRide&&!data?.me?.suspended&&society?.visualReturnScope()===rebuilt.session.scope&&data?.visualReturnScope===rebuilt.session.scope,
     x,y,worldMs:society?.npcWorldTime()});
    for(const q of models){
-    const close=p=>Math.hypot(p.x-q.x,p.y-q.y)<23;
-    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||Math.hypot(q.x-x,q.y-y)<26||
-     crowd.some(close)||players.some(close)||registeredScene.some(close)||painted.some(close))continue;
+    // Physical map and owner-view eligibility are unchanged. Proximity
+    // alone is only a visual overlap: no identity or model is removed.
+    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||painted.some(p=>p.id===q.id))continue;
     const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
     const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
     if(!population.inViewport(sx,sy,w,h,scale))continue;
     const historical=population.historical();
+    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);
     painted.push(q);
+    const marker=contact?population.groupContact(q,contact,contacts):null;
+    if(marker&&!marker.first)continue;
     actors.push({x:q.x,y:q.y,draw:()=>{
      ctx.save();if(historical)ctx.globalAlpha*=.78;
+     if(marker){
+      ctx.translate(q.x,q.y);stand(ctx);population.paintContact(ctx,marker.group,historical);ctx.restore();return;
+     }
      figure(ctx,q.x,q.y,q.color||'#4d8079',q.step||0,false,q.dir,q);
      ctx.translate(q.x,q.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';
      ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle=historical?'#744804':'#195d52';
