@@ -168,7 +168,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
-  const queue=[],renderedBridgeRails=new Set();
+  const queue=[],renderedBridgeRails=new Set(),renderedStreetLights=new Set();
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
@@ -253,6 +253,26 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
     ctx.restore();
    }});
+  }
+  // A retained streetlight is a real solid on the street, even where
+  // the measured atlas takes over on the next tile. Render the exact
+  // installed base and the existing artwork height/arm. Never synthesize
+  // posts on a measured tile with an empty streetLights array.
+  function streetLight(tile,p){
+   if(!Array.isArray(p.base)||p.base.length!==4||!p.base.every(Number.isFinite)||
+      ![p.x,p.y,p.height].every(Number.isFinite)||p.height<=0)return;
+   const [a,b,w,d]=p.base;
+   if(w<=0||d<=0)return;
+   const base=[tile.x+a,tile.y+b,w,d],key=base.join('/');
+   if(renderedStreetLights.has(key))return;
+   renderedStreetLights.add(key);
+   const x=tile.x+p.x,y=tile.y+p.y,top=p.height/rise;
+   const dark='#283a37';
+   boxShape(...base,8/rise,dark,null);
+   boxShape(x-1.7,y-1.7,3.4,3.4,top,dark,null);
+   boxShape(x-1.7,y-1.7,13,3.4,3.4/rise,dark,null,top-3.4/rise);
+   boxShape(x+4,y-2.5,16,5,5/rise,'#32443b',null,top-2/rise);
+   boxShape(x+5,y-1.5,14,3,3/rise,night?'#ffd984':'#e8d7aa',null,top-6/rise);
   }
   function streetGround(tile){
    if(tile.rebuild){
@@ -350,6 +370,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
       boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))
      }
+     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
    }
