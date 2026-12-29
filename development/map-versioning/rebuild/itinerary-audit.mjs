@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node development/map-versioning/rebuild/itinerary-audit.mjs BUNDLE [ROUTES.json]
+// CITY_NATIONAL=1 node development/map-versioning/rebuild/itinerary-audit.mjs BUNDLE [ROUTES.json] [automatic|directory]
 // Public candidate geometry and a synthetic service clock. This writes
 // no actor record, route preference or live transport transaction.
 import assert from 'node:assert/strict';
@@ -118,7 +118,8 @@ export function itineraryWorld(artifact) {
   return nativeProjection({isLegacy:id=>ids.has(id)}).streets(expand(region(simulate(0)),0,()=>{}));
 }
 
-export function auditItineraries(root,output) {
+export function auditItineraries(root,output,policy='automatic') {
+  assert.ok(policy==='automatic'||policy==='directory');
   const artifact=readArtifact(root),{pin}=artifact;
   const original=itineraryWorld(artifact);
   const startMs=17982110634;
@@ -134,7 +135,7 @@ export function auditItineraries(root,output) {
   const summary={doors:0,metro:0,walk:0,secondaryEntrances:0,verifiedDirections:0,
     metroTrips:0,maxStreetWalkM:0,maxAccessM:0,maxWaitMs:0,maxDurationMs:0};
   const regional=summary.regional={pairs:0,rural:0,local:0,gap:0,directions:0,train:0,walk:0,
-    preferredAlternatives:0,maxAccessM:0,maxRideM:0,maxWaitMs:0};
+    policy,preferredAlternatives:0,maxAccessM:0,maxRideM:0,maxWaitMs:0};
   try{
     if(file!=null)writeFileSync(file,JSON.stringify({pin,mode:'offline-candidate',startMs}).slice(0,-1)+',"routes":[');
     // All regional assignments stay inside their owning district. Load its
@@ -163,6 +164,15 @@ export function auditItineraries(root,output) {
         regional.pairs++;regional[row.kind]++;
         for(const [a,b] of [[from,to],[to,from]]){
           const args={pin,from:a,to:b,metro,lines,ground};
+          // The shopping button initially asks for its assigned service.
+          // Keep the unrestricted earlier-arrival search as a separate mode.
+          if(policy==='directory'&&row.kind!=='gap'){
+            args.lines=reserved?[reserved]:[];
+            if(reserved){
+              const [entry,exit]=a===from?reserved.stations:reserved.stations.toReversed();
+              Object.assign(args,{lineId:reserved.id,entryId:entry.id,exitId:exit.id,requireMetro:true});
+            }
+          }
           const selected=planItinerary(args);
           assert.ok(selected,'no regional journey '+a.id+' to '+b.id);
           // An earlier alternative is valid. Prove the designated branch too,
@@ -238,4 +248,4 @@ export function auditItineraries(root,output) {
     return {pin,startMs,summary};
   }finally{if(file!=null)closeSync(file)}
 }
-if (import.meta.main) console.log(JSON.stringify(auditItineraries(process.argv[2],process.argv[3]),null,2));
+if (import.meta.main) console.log(JSON.stringify(auditItineraries(...process.argv.slice(2)),null,2));

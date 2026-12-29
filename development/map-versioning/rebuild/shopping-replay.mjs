@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node development/map-versioning/rebuild/shopping-replay.mjs BUNDLE [all]
+// CITY_NATIONAL=1 node development/map-versioning/rebuild/shopping-replay.mjs BUNDLE [routes|all] [PRIOR-BUNDLE]
 // Exercise the UI's fixed entrance selection against the authenticated
 // scene host. The normal build already verifies every assigned first and
 // last mile. Replay every reused route and a long approach for each new
@@ -13,15 +13,26 @@ import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {createRebuildMetro,compileMetroLine} from '../../../site/city2d-rebuild-metro.js';
 import {planItinerary} from '../../../site/city2d-rebuild-itinerary.js';
 
-export function replayShopping(root,mode='routes'){
+export function replayShopping(root,mode='routes',prior=null){
+  const before=prior&&readArtifact(prior);
   assert.ok(mode==='routes'||mode==='all');
   const artifact=readArtifact(root),{pin}=artifact,world=itineraryWorld(artifact);
   const totals=artifact.manifest.summary.streets;
-  const stats={assignments:0,routes:0,replayedHomes:0,existing:0,directions:0,maxAccessM:0,maxWaitMs:0};
+  const stats={assignments:0,routes:0,replayedHomes:0,existing:0,added:0,directions:0,passages:0,maxAccessM:0,maxWaitMs:0};
   const clock=()=>({protocol:railMotionProtocol,motionMs:17982110634,paused:false});
   for(const ref of artifact.manifest.districts){
     const shard=artifact.district(ref.id),{doors,routes}=shard.shopping;
     const members=Map.groupBy(doors,([,slot])=>slot);
+    const earlier=before?.district(ref.id).shopping;
+    const previous=new Map(earlier?.doors);
+    const newDoors=new Set();
+    for(const [id,k] of doors){
+      if(previous.has(id)){
+        assert.deepEqual(routes[k],earlier.routes[previous.get(id)],'reassigned shopping directions '+id);
+        previous.delete(id);
+      }else if(before)newDoors.add(id);
+    }
+    assert.equal(previous.size,0,'previous shopping door missing');
     assert.equal(doors.length,ref.summary.streets.shoppingDoors);
     assert.equal(routes.length,ref.summary.streets.shoppingRoutes);
     assert.equal(members.size,routes.length);
@@ -36,7 +47,8 @@ export function replayShopping(root,mode='routes'){
       const homes=members.get(i).map(([id])=>view.locate(id));
       const reused=!line.id.startsWith('xlr-');
       const bound=h=>Math.hypot(h.point[0]-gate.point[0],h.point[1]-gate.point[1]);
-      const selected=mode==='all'||reused?homes:[homes.reduce((a,b)=>bound(a)>=bound(b)?a:b)];
+      const longest=homes.reduce((a,b)=>bound(a)>=bound(b)?a:b);
+      const selected=mode==='all'||reused?homes:homes.filter(h=>h===longest||newDoors.has(h.id));
       stats.assignments+=homes.length;stats.routes++;
       for(const home of selected){
         assert.equal(home.spec.kind,'housing');
@@ -48,10 +60,12 @@ export function replayShopping(root,mode='routes'){
           replay(plan,[line],ground);
           stats.directions++;
           const l=plan.legs;
+          stats.passages+=l.filter(q=>q.kind==='passage').length;
           stats.maxAccessM=Math.max(stats.maxAccessM,...accessMetres(plan));
           stats.maxWaitMs=Math.max(stats.maxWaitMs,l.find(q=>q.kind==='wait').durationMs);
         }
         if(reused)stats.existing++;
+        if(newDoors.has(home.id))stats.added++;
         stats.replayedHomes++;
       }
     }
@@ -61,8 +75,12 @@ export function replayShopping(root,mode='routes'){
   assert.equal(stats.directions,2*stats.replayedHomes);
   if(mode==='all')assert.equal(stats.replayedHomes,stats.assignments);
   assert.ok(stats.maxAccessM<=800);
+  if(before){
+    assert.equal(stats.added,stats.assignments-before.manifest.summary.streets.shoppingDoors);
+    readArtifact(prior,before.pin);
+  }
   readArtifact(root,pin);
-  return {pin,mode,stats};
+  return {pin,mode,prior:before?.pin,stats};
 }
 
 if(import.meta.main)console.log(JSON.stringify(replayShopping(...process.argv.slice(2)),null,2));
