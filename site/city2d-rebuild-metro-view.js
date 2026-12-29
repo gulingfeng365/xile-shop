@@ -121,10 +121,13 @@ function header(c,v,w,h) {
 // Platform camera faces the real threshold. World vectors are rotated,
 // never reflected, so the physical door slot stays at the player's feet.
 function stationBasis(v) {
-  const s=v.station,path=v.line.track,node=path[s.trackIndex];
+  // A central island faces two distinct lines of rail. Aim at the side
+  // chosen in the timetable, including when the opposite train is closer.
+  const s=v.station,back=v.preview?.direction<0;
+  const path=back&&v.line.returnTrack?v.line.returnTrack:v.line.track,node=path[s.trackIndex];
   const a=path[Math.max(0,s.trackIndex-1)],b=path[Math.min(path.length-1,s.trackIndex+1)];
   const u=b[0]-a[0],w=b[1]-a[1],n=Math.hypot(u,w);
-  const platform=valid(v.platform)?v.platform:s.platform;
+  const platform=valid(v.platform)?v.platform:back?s.returnPlatform:s.platform;
   const sign=(platform[1]-node[1])*u-(platform[0]-node[0])*w>0?1:-1;
   const ca=sign*u/n,sa=sign*w/n;
   return {sign,project(p){
@@ -497,9 +500,13 @@ function foot(c,v,w,h) {
     const start=t.direction>0?x:end;
     line(c,aqua,start,y-t.direction*3*s,xAt(t),y-t.direction*3*s,2.6*s);
   }
-  for (const st of l.stations) {
+  const destination=v.riding?v.trip.to:v.preview?.to;
+  for (const [i,st] of l.stations.entries()) {
     const u=x+span*st.atM/l.lengthM;
-    dot(c,ivory,u,y,6*s);dot(c,ink,u,y,3*s);
+    const spacing=Math.min(st.atM-(l.stations[i-1]?.atM??-Infinity),
+      (l.stations[i+1]?.atM??Infinity)-st.atM);
+    const r=Math.min(6*s,.42*span*spacing/l.lengthM);
+    dot(c,st.id===destination?gold:ivory,u,y,r);dot(c,ink,u,y,r/2);
   }
   for(const q of v.fleet) {
     const cx=xAt(q),cy=y-q.direction*3*s;
@@ -511,8 +518,11 @@ function foot(c,v,w,h) {
     dot(c,ink,u,z,8*s);dot(c,gold,u,z,6.6*s);
     poly(c,ink,u+4*s*t.direction,z,u-2*s*t.direction,z-3.6*s,u-2*s*t.direction,z+3.6*s);
   }
-  label(c,a.name,x,h*.82,12*s,a.id===v.station?.id?ivory:aqua,'left',span*.49);
-  label(c,b.name,end,h*.82,12*s,b.id===v.station?.id?ivory:aqua,'right',span*.49);
+  const target=l.stations.find(q=>q.id===destination),via=target&&target!==a&&target!==b;
+  const limit=via ? .3 : .49;
+  label(c,a.name,x,h*.82,12*s,a.id===v.station?.id?ivory:aqua,'left',span*limit);
+  label(c,b.name,end,h*.82,12*s,b.id===v.station?.id?ivory:aqua,'right',span*limit);
+  if(via)label(c,'下车 · '+target.name,w/2,h*.82,12*s,gold,'center',span*.36);
 }
 
 export function drawMetroView(ctx,view) {

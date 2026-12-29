@@ -62,10 +62,12 @@ function trip(path,line,from,to) {
 // fabricate a path if the ground owner could not verify this direction.
 function walkReader(ground,pin,limit,speed) {
   const cache=new Map();
-  return (a,b)=>{
-    // A coordinate delta over budget cannot be covered by any walking
-    // polyline within budget. Every surviving candidate is routed below.
-    if (a.some((v,k)=>Math.abs(v-b[k])>limit*metre)) return null;
+  return (a,b,passages=0)=>{
+    // An XY lower bound plus the already surveyed passages can reject a
+    // pair, never accept it. Every surviving candidate still walks the graph.
+    const left=(limit-passages)*metre;
+    const dx=a[0]-b[0],dy=a[1]-b[1];
+    if (left<0||dx*dx+dy*dy>left*left+1e-5) return null;
     const key=a.join(',')+'/'+b.join(',');
     if (cache.has(key)) return cache.get(key);
     const route=ground.walk([...a],[...b],{...pin,limit:6000});
@@ -94,7 +96,7 @@ function entranceList(metro,line,station,sign) {
 
 function approach(path,source,arrival,g,walk,limit) {
   if (!arrival) {
-    const surface=walk(source,g.point);
+    const surface=walk(source,g.point,g.distanceM);
     if (!surface||surface.distanceM+g.distanceM>limit) return null;
     return passage(streetLink(path,surface),g,true);
   }
@@ -106,7 +108,7 @@ function approach(path,source,arrival,g,walk,limit) {
     return append(path,'transfer',points,sum(interior,'durationMs'),
       {...transfer,segments:interior,depthM:g.depthM,outdoorM:0});
   }
-  const surface=walk(arrival.point,g.point);
+  const surface=walk(arrival.point,g.point,arrival.distanceM+g.distanceM);
   if (!surface||arrival.distanceM+surface.distanceM+g.distanceM>limit) return null;
   return passage(streetLink(passage(path,arrival,false),surface,transfer),g,true);
 }
@@ -172,7 +174,7 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
       const arrivals=current.station?entranceList(metro,current.line,current.station,current.sign):[null];
       for (const arrival of arrivals) {
         if (arrival) {
-          const last=walk(arrival.point,b.point);
+          const last=walk(arrival.point,b.point,arrival.distanceM);
           if (last&&arrival.distanceM+last.distanceM<=walkLimitM) {
             const candidate=streetLink(passage(current,arrival,false),last);
             if (earlier(candidate,best)) best=candidate;

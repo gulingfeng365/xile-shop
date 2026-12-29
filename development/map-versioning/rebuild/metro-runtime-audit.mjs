@@ -2,14 +2,16 @@
 // Offline candidate only. Every physical car in both directions over one
 // repeating cycle. No request to an account, booking or service owner.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {readArtifact} from './artifact.mjs';
+import {siteConstraints} from './land.mjs';
 import {auditMetro} from './metro-plan.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {createMetroSession} from '../../../site/city2d-rebuild-metro-session.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {createMetroVisit,resumeMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
-import {compileMetroLine,createRebuildMetro,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
+import {compileMetroLine,createRebuildMetro,metroTrainAt,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 
 const close=(a,b,tolerance=1e-6)=>assert.ok(Math.abs(a-b)<tolerance,a+' versus '+b);
 const gates=s=>[s,...s.exits];
@@ -67,7 +69,9 @@ async function journey(pin,line,from,to,entry,exit,d) {
   assert.equal(mid.status,'riding');
   assert.deepEqual(mid.point,api.ride(trip).point);
   assert.equal(mid.train.vehicleId,trip.vehicleId);
-  assert.ok(mid.train.speedKmh>0&&mid.train.speedKmh<=60.000001);
+  // A mid-journey restore may fall inside an intermediate dwell.
+  assert.ok(mid.train.speedKmh>=0&&mid.train.speedKmh<=60.000001);
+  if(mid.train.docked)assert.equal(mid.train.speedKmh,0);
   assert.equal(resumed.alight(saved),null);
   t.motionMs=d.arriveMs-1000;
   close(resumed.ride(saved).train.speedKmh,2.52,.001);
@@ -102,6 +106,7 @@ async function visit(pin,line,from,to,entry,exit,d) {
   await restore();
   t.motionMs=d.dueMs;
   assert.equal(ui.step().stage,'platform');
+  if(ui.pose().toId!==to.id)assert.ok(ui.act('choose:'+to.id));
   assert.ok(ui.act('wait'));
   assert.equal(ui.pose().runId,d.runId);
   await restore();
@@ -145,6 +150,7 @@ async function hostedVisit(pin,line,from,to,entry,exit,d) {
   assert.ok(await session.enter({lineId:line.id,stationId:from.id,exitId:entry.id}));
   t.motionMs=d.dueMs;
   assert.equal(session.step().stage,'platform');
+  if(session.pose().toId!==to.id)assert.ok(await session.act('choose:'+to.id));
   assert.ok(await session.act('wait'));
   t.motionMs=d.openMs;
   assert.equal(session.step().status,'ready-to-board');
@@ -169,16 +175,53 @@ async function hostedVisit(pin,line,from,to,entry,exit,d) {
   assert.ok(session.settled());
 }
 
+// Every tested stop has to be the scheduled door on the same vehicle.
+function intermediateStops(line,from,to,d){
+  const order=d.direction>0?line.stations:line.stations.toReversed();
+  let last=d.departMs;
+  for(const s of order.slice(1,-1)){
+    const arrival=nextMetroDeparture(line,from.id,s.id,d.openMs);
+    assert.equal(arrival.vehicleId,d.vehicleId);
+    assert.equal(arrival.runId,d.runId);
+    assert.ok(arrival.arriveMs>last);
+    const depart=nextMetroDeparture(line,s.id,to.id,arrival.arriveMs);
+    assert.equal(depart.runId,d.runId);
+    assert.equal(depart.vehicleId,d.vehicleId);
+    assert.equal(depart.dueMs,arrival.arriveMs);
+    assert.equal(depart.arriveMs,d.arriveMs);
+    const t=metroTrainAt(line,depart.openMs,d.vehicleId);
+    assert.equal(t.atStop,s.id);
+    assert.equal(t.speedKmh,0);
+    assert.ok(t.canBoard);
+    assert.ok(routeMetres([t.door,s.platform])<44/24);
+    last=depart.departMs;
+  }
+  assert.ok(last<d.arriveMs);
+  return order.length-2;
+}
+
 export async function auditMetroRuntime(root) {
   const artifact=readArtifact(root),{pin}=artifact;
   const totals=artifact.manifest.summary.streets;
-  const stats={lines:0,stations:0,entrances:0,galleries:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,hostedVisits:0,
+  const world=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
+  const places=Object.groupBy(world('settlements.json'),s=>s.districtId);
+  const bounds=new Map(world('administrative-boundaries.geojson').features.map(f=>[f.id,f.geometry]));
+  const constraints=siteConstraints(world('hydrology.json'),world('transport-network.json'));
+  const stats={lines:0,stations:0,entrances:0,galleries:0,intermediateCalls:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,hostedVisits:0,
     metroDoors:0,walkDoors:0,maxAccessM:0,trackM:0,minHeadwayMs:Infinity,maxHeadwayMs:0,
     minRideMs:Infinity,maxRideMs:0,livePassengers:null,admissions:null};
-  const runs=new Set(),vehicles=new Set(),stations=new Set();
+  const runs=new Set(),vehicles=new Set(),stations=new Set(),hubs=new Set(),entrances=new Set();
   for (const row of artifact.manifest.districts) {
-    if (!row.summary.streets.extraBlocks&&!row.summary.streets.terminalDoors) continue;
-    const shard=artifact.district(row.id),audit=auditMetro(shard);
+    const input={settlements:places[row.id],boundary:bounds.get(row.id)};
+    const shard=artifact.district(row.id);
+    assert.deepEqual(row.lines,shard.metro?.lines.map(l=>l.id)??[]);
+    if(!shard.metro){
+      assert.ok(!row.summary.streets.extraBlocks&&!row.summary.streets.terminalDoors&&
+        !row.summary.streets.cityMetroStations);
+      if(totals.cityMetroPlanned)assert.ok(!input.settlements.some(s=>s.facilities.metro>0));
+      continue;
+    }
+    const audit=auditMetro(shard,input,constraints);
     stats.metroDoors+=audit.metroDoors;
     stats.walkDoors+=audit.walkDoors;
     stats.maxAccessM=Math.max(stats.maxAccessM,audit.maxWalkM);
@@ -188,24 +231,28 @@ export async function auditMetroRuntime(root) {
       assert.ok(line.returnTrack);
       close(line.lengthM,source.lengthM);
       close(line.returnLengthM,source.returnLengthM);
-      assert.equal(line.stations.length,2);
+      if(source.id.startsWith('xlu-'))assert.ok(line.stations.length>=3);
+      else assert.equal(line.stations.length,2);
       stats.lines++;
       stats.trackM+=line.lengthM+line.returnLengthM;
       for (const s of line.stations) {
-        stations.add(s.id);
+        stations.add(s.id);hubs.add(s.hub??s.id);entrances.add(s.hub??s.id);
+        for(const exit of s.exits)entrances.add(exit.id);
         stats.stations++;
         stats.entrances+=gates(s).length;
         stats.galleries+=gates(s).filter(g=>g.galleryDepthM!=null).length;
       }
       stats.vehicles+=line.vehicles.length;
       for (const v of line.vehicles) vehicles.add(v.id);
-      for (const [from,to] of [line.stations,line.stations.toReversed()]) {
+      const ends=[line.stations[0],line.stations.at(-1)];
+      for (const [from,to] of [ends,ends.toReversed()]) {
         let now=line.cycleMs*2;
         const served=new Set();
         for (let i=0;i<line.vehicles.length;i++) {
           const d=nextMetroDeparture(line,from.id,to.id,now);
           const next=nextMetroDeparture(line,from.id,to.id,d.closeMs+1);
           const spacing=next.dueMs-d.dueMs;
+          stats.intermediateCalls+=intermediateStops(line,from,to,d);
           assert.ok(spacing>=source.headwayMs&&spacing>=line.headwayMs&&spacing<=line.headwayMs+1);
           stats.minHeadwayMs=Math.min(stats.minHeadwayMs,spacing);
           stats.maxHeadwayMs=Math.max(stats.maxHeadwayMs,spacing);
@@ -227,6 +274,11 @@ export async function auditMetroRuntime(root) {
       }
     }
   }
+  // Line-specific platforms can share a measured lobby and public shaft.
+  stats.physicalStations=hubs.size;
+  stats.publicEntrances=entrances.size;
+  assert.equal(stats.stations-stats.physicalStations,totals.cityMetroTransfers??0);
+  assert.equal(stats.entrances-stats.publicEntrances,totals.cityMetroTransfers??0);
   assert.equal(stats.stations,stations.size);
   assert.equal(stats.vehicles,vehicles.size);
   assert.equal(stats.runs,runs.size);

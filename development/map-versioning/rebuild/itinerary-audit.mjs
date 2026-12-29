@@ -22,7 +22,7 @@ const tick=motionMs=>({protocol:railMotionProtocol,paused:false,rate:50,revision
 // Execute the manual decisions at the predicted events against a fresh host.
 // Arrival estimates cannot grant admission, choose the car or open the doors.
 export function replay(plan,lines,ground) {
-  let now=plan.startMs,point=plan.from.point,seq=0;
+  let now=plan.startMs,point=plan.from.point,seq=0,entries=0;
   const scope='offline-itinerary';
   const host=createMetroHost({pin:plan.pin,lines,clock:()=>tick(now)});
   function act(id,details={}) {
@@ -36,16 +36,17 @@ export function replay(plan,lines,ground) {
     assert.deepEqual(leg.points[0],point);
     close(leg.distanceM,routeMetres(leg.points)+(leg.liftM??0));
     assert.equal(leg.startMs+leg.durationMs,leg.endMs);
-    if (leg.kind==='walk') {
+    if (leg.kind==='walk'||leg.kind==='transfer'&&!leg.segments) {
       const actual=ground.walk(point,leg.points.at(-1),{limit:6000});
       assert.deepEqual(actual.points,leg.points);
       assert.deepEqual(actual.streets,leg.streets);
     } else if (leg.kind==='enter') {
       const {lineId,stationId,exitId}=leg;
-      assert.deepEqual(plan.entry,{lineId,stationId,exitId});
+      if(!entries++)assert.deepEqual(plan.entry,{lineId,stationId,exitId});
       const p=act('enter',{lineId,stationId,exitId});
       assert.equal(p.proof.readyMs,leg.endMs);
     } else if (leg.kind==='wait') {
+      if(host.read(scope).pose.toId!==leg.to)assert.equal(act('choose:'+leg.to).toId,leg.to);
       assert.equal(act('wait').runId,leg.runId);
     } else if (leg.kind==='board') {
       const p=act('board');
@@ -74,6 +75,7 @@ export function replay(plan,lines,ground) {
     now=leg.endMs;
     point=leg.points.at(-1);
   }
+  assert.equal(entries,plan.mode==='metro'?1+plan.transfers:0);
   assert.equal(now,plan.arriveMs);
   assert.deepEqual(point,plan.to.point);
   assert.equal(host.read(scope).pose,null);
