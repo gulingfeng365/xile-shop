@@ -8,7 +8,7 @@ import {compileMetroLine,createRebuildMetro} from '../../../site/city2d-rebuild-
 import {compilePassage,isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {createPassageVisit} from '../../../site/city2d-rebuild-passage-trip.js';
 import {createMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
-import {confirmMetroChange,rebindMetroVisit} from './metro-revision.mjs';
+import {confirmMetroChange,rebindMetroVisit,retainedJourneys,stationChange} from './metro-revision.mjs';
 
 const freeze=Object.freeze;
 const deny=reason=>freeze({ok:false,reason});
@@ -216,8 +216,15 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine,canTr
     const rows=new Map(),livePin=()=>transition===token?next:currentPin();
     const cancel=()=>{if(transition===token)transition=null};
     try{
-      const serving=resolveLine?[...new Set([...active.values()].map(r=>r.line).filter(Boolean))]:roster;
-      await confirmMetroChange(change,serving,{onDemand:!!resolveLine});
+      const rail=stationChange(change);
+      let retained=null;
+      if(rail){
+        if(!resolveLine)throw Error('a rail revision requires a verified snapshot resolver');
+        retained=await retainedJourneys(change,rail,[...active.values()]);
+      }else{
+        const serving=resolveLine?[...new Set([...active.values()].map(r=>r.line).filter(Boolean))]:roster;
+        await confirmMetroChange(change,serving,{onDemand:!!resolveLine});
+      }
       const tick=sample();
       if(!tick||tick.paused)throw Error('no running metro clock');
       for(const [key,old] of active){
@@ -225,9 +232,11 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine,canTr
         if(old.visit){
           const source=old.visit.save()??old.exit;
           row.foot=old.foot;row.anchor=old.anchor;
-          row.line=source.lineId===old.line.id?old.line:resolve(source.lineId,old.foot);
+          row.line=retained?retained(source.lineId):source.lineId===old.line.id?old.line:resolve(source.lineId,old.foot);
           if(!row.line||row.line.district!==old.line.district)throw Error('missing transfer line');
-          const migrated=await rebindMetroVisit({source,lines:[row.line],previous:fixed,current:next,row,livePin,...links(row)});
+          const lines=[row.line];
+          if(retained&&source.proof.kind==='transfer')lines.push(retained(source.proof.fromLineId));
+          const migrated=await rebindMetroVisit({source,lines,previous:fixed,current:next,row,livePin,...links(row)});
           Object.assign(row,migrated);
         }
         rows.set(key,row);
