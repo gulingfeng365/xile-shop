@@ -1,0 +1,77 @@
+// Separate B39 conservative vehicle-sidewalk-band review layer. C44/B25
+// historical observations are immutable. A drive band is not a pedestrian
+// footway or measured road clearance, nor a building/land permission.
+import {createHash} from 'node:crypto';
+import {verifyClearFourAddressExternalSummary} from './xl-map-02-c-clear-four-address-external-screen.mjs';
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),rawHash=x=>createHash('sha256').update(x).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sha=x=>typeof x==='string'&&/^[0-9a-f]{40}$/.test(x),digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
+const auth={candidateOnly:true,actualLandRights:null,actualAvailable:null,actualRoadClearance:null,actualVehicleSafety:null,actualPedestrianClearance:null,formalWriteAuthorized:false,mayActivate:false,actualActivationCount:0};
+const exact=(r,k)=>{if(!r)return false;const {[k]:d,...v}=r;return digest(d)&&hash(v)===d;};
+const fields=['reviewedBuildings','reviewedAlternatives','newDriveSidewalkOnlyObservedAlternatives','newDriveSidewalkOnlySampleCount','newDriveUnknownSampleCount','legacyGroundConflictAlternatives','newDriveSidewalkReviewRequiredAlternatives','newGroundSemanticsUnknownAlternatives','newBoundedNoObservedAlternatives','newSourceSampleCount','priorGroundFiniteNoObservedNowDriveSidewalkReviewRequired','priorHullFiniteNoObservedNowDriveSidewalkReviewRequired','priorLocalObservedConflictAlternatives'];
+const zero=()=>Object.fromEntries(fields.map(k=>[k,0])),num=x=>Number.isSafeInteger(x)&&x>=0;
+const scope='finite-original-component-drive-pedestrian-ground-review-v1';
+function validScreen(a,legacy){
+ if(!a||a.scope!==scope||a.candidateOnly!==true||a.formalWriteAuthorized!==false||a.activationEligible!==false||a.constructionEligible!==false||a.actualRoadClearance!==null||a.actualPedestrianClearance!==null||a.actualVehicleSafety!==null||!eq(a.legacy,legacy))return false;
+ if(a.status==='candidate-source-geometry-unverified')return legacy?.status==='candidate-components-or-marker-invalid';
+ if(!a.counts||!['paved','sidewalk','green','null','unknownTile','driveSidewalkOnly','driveSurfaceUnknown'].every(k=>num(a.counts[k]))||!num(a.sourceSampleCount)||!digest(a.sourceSampleDigest)||a.sourceSampleCount!==a.counts.paved+a.counts.sidewalk+a.counts.green+a.counts.null+a.counts.unknownTile||a.counts.driveSidewalkOnly>a.counts.sidewalk||a.counts.driveSurfaceUnknown>a.counts.null)return false;
+ const old=legacy.road+legacy.water+legacy.footway>0,status=old?'observed-original-road-footway-water-conflict':a.counts.driveSidewalkOnly?'observed-original-vehicle-sidewalk-band-review-required':a.counts.driveSurfaceUnknown||a.counts.unknownTile||legacy.limited?'original-ground-semantics-unverified':'no-observed-bounded-source-conflict-never-clearance';
+ return a.status===status;
+}
+function aggregate(results){
+ const out=zero(),seen=new Set();
+ for(const r of results){seen.add(r.buildingId);out.reviewedAlternatives++;const a=r.screen,c=a.counts??{};
+  out.newDriveSidewalkOnlyObservedAlternatives+=Number((c.driveSidewalkOnly??0)>0);out.newDriveSidewalkOnlySampleCount+=c.driveSidewalkOnly??0;out.newDriveUnknownSampleCount+=(c.driveSurfaceUnknown??0)+(c.unknownTile??0);out.newSourceSampleCount+=a.sourceSampleCount??0;
+  out.legacyGroundConflictAlternatives+=Number(a.status==='observed-original-road-footway-water-conflict');out.newDriveSidewalkReviewRequiredAlternatives+=Number(a.status==='observed-original-vehicle-sidewalk-band-review-required');out.newGroundSemanticsUnknownAlternatives+=Number(['candidate-source-geometry-unverified','original-ground-semantics-unverified'].includes(a.status));out.newBoundedNoObservedAlternatives+=Number(a.status==='no-observed-bounded-source-conflict-never-clearance');
+  out.priorGroundFiniteNoObservedNowDriveSidewalkReviewRequired+=Number(r.priorGroundFiniteNoObserved&&a.status==='observed-original-vehicle-sidewalk-band-review-required');out.priorHullFiniteNoObservedNowDriveSidewalkReviewRequired+=Number(r.priorHullFiniteNoObserved&&a.status==='observed-original-vehicle-sidewalk-band-review-required');out.priorLocalObservedConflictAlternatives+=Number(r.priorLocalObservedConflict);
+ }
+ out.reviewedBuildings=seen.size;if(fields.some(k=>!num(out[k]))||out.reviewedAlternatives!==out.legacyGroundConflictAlternatives+out.newDriveSidewalkReviewRequiredAlternatives+out.newGroundSemanticsUnknownAlternatives+out.newBoundedNoObservedAlternatives)throw Error('new source status population mismatch');return out;
+}
+export function replayClearRectilinearDriveSidewalkOwnerEvidence(map,{rawC45,expectedC45RawSha256,c45Commit,rawB39,expectedB39RawSha256,expectedB39ReviewDigest,b39Commit,screenOriginalDriveGround}={}){
+ if(!sha(c45Commit)||!sha(b39Commit)||typeof screenOriginalDriveGround!=='function'||rawHash(rawC45)!==expectedC45RawSha256||rawHash(rawB39)!==expectedB39RawSha256)throw Error('exact independent C45/B39 raw evidence required');
+ const c=JSON.parse(rawC45),b=JSON.parse(rawB39);if(!exact(b,'reviewDigest')||b.reviewDigest!==expectedB39ReviewDigest||b.sourceC45Commit!==c45Commit||b.sourceC45RawSha256!==expectedC45RawSha256||b.historicalB25GroundResultsChanged!==false||b.actualOriginalMapChanged!==false||!Array.isArray(c)||c.length!==2||b.groups?.length!==2)throw Error('C45/B39 owner evidence pin mismatch');
+ const groups=[];for(const g of c){const owner=b.groups.find(o=>o.buildingId===g.buildingId&&o.districtId===g.districtId);if(!exact(g,'reviewDigest')||!owner||owner.sourceC45ReviewDigest!==g.reviewDigest||owner.alternatives.length!==g.alternatives.length||owner.bases.length!==g.bases.length||!eq(owner.sourcePins,g.sourcePins))throw Error('current owner group mismatch');
+  const results=[];for(const a of g.alternatives){const o=owner.alternatives.find(x=>x.alternativeDigest===a.alternativeDigest);if(!exact(a,'alternativeDigest')||!o||!eq(o.components,a.components)||o.oldB25GroundDigest!==hash(a.ground)||o.cOriginalWitnessCount!==a.local.sidewalkWitnesses.length||o.reviewRequired!==true)throw Error('current owner alternative mismatch');
+   const screen=screenOriginalDriveGround(map,{originalRect:a.sourceRect,originalMarker:a.originalDoor,components:a.components});if(!validScreen(screen,a.ground)||!eq(screen,o.newDrivePedestrianScreen))throw Error('independent current drive witness replay mismatch');
+   results.push({buildingId:g.buildingId,alternativeId:a.alternativeDigest,screen,priorGroundFiniteNoObserved:a.groundClassification==='finite-no-observed',priorHullFiniteNoObserved:a.hullClassification==='finite-no-observed',priorLocalObservedConflict:a.local.observedConflict,newOwnerReviewRequired:true,...auth});
+  }
+  const stats=aggregate(results);groups.push({buildingId:g.buildingId,districtId:g.districtId,sourceC45ReviewDigest:g.reviewDigest,sourceB39OwnerReceiptDigest:hash(owner),stats,results,...auth});
+ }
+ const totals=zero();for(const g of groups)for(const k of fields)totals[k]+=g.stats[k];if(totals.reviewedAlternatives!==36||totals.newDriveSidewalkReviewRequiredAlternatives!==36)throw Error('complete C45 near-finalist replay required');
+ const value={scope:'current-new-clear-rectilinear-b39-drive-sidewalk-layer-v1',c45Commit,c45RawSha256:expectedC45RawSha256,b39Commit,b39RawSha256:expectedB39RawSha256,b39ReviewDigest:expectedB39ReviewDigest,groups,totals,historicalGroundOrHullChanged:false,...auth};return {...value,summaryDigest:hash(value)};
+}
+export function createClearFourAddressDriveSidewalkLayer(map,{c44Screen,c44Summary,expectedC44Digest,expectedGeometryDigest,c44Commit,b39Commit,screenOriginalDriveGround}={}){
+ if(!sha(c44Commit)||!sha(b39Commit)||typeof screenOriginalDriveGround!=='function'||!verifyClearFourAddressExternalSummary(c44Summary,expectedC44Digest,expectedGeometryDigest)||!c44Screen?.planDistrict||!c44Screen?.verifyDistrict||!eq(c44Screen.pin,c44Summary.pin))throw Error('exact separate nationwide original C44 source required');
+ const pin={sourceRevision:c44Summary.pin.sourceRevision,c44Commit,c44Digest:expectedC44Digest,geometryDigest:expectedGeometryDigest,b39Commit},oldRows=new Map(c44Summary.rows.map(r=>[r.districtId,r]));let latestPlan=null;
+ function planDistrict(id,oldCheckpoint){
+  const row=oldRows.get(id),oldPlan=c44Screen.planDistrict(id);if(!row||!oldPlan||!row.sourceAlternatives||oldCheckpoint?.districtDigest!==row.districtDigest||!c44Screen.verifyDistrict(oldCheckpoint,oldPlan))throw Error('exact old C44 district source result required');
+  const alternatives=oldPlan.alternatives.map((a,i)=>{const r=oldCheckpoint.results[i];if(a.alternativeId!==r.alternativeId||a.buildingId!==r.buildingId)throw Error('old candidate ordering changed');return {buildingId:a.buildingId,alternativeId:a.alternativeId,originalRect:a.originalRect,originalDoor:a.originalDoor,candidateComponents:[a.candidateRect],oldResultDigest:r.resultDigest,oldGround:r.ground,priorGroundFiniteNoObserved:r.groundClassification==='finite-no-observed',priorHullFiniteNoObserved:r.hullClassification==='finite-no-observed',priorLocalObservedConflict:r.localObservedConflict};});
+  const value={scope:'current-drive-sidewalk-district-plan-v1',districtId:id,pin,oldC44DistrictDigest:row.districtDigest,oldC44PlanDigest:oldPlan.planDigest,alternatives};latestPlan={...value,planDigest:hash(value)};return structuredClone(latestPlan);
+ }
+ function screenDistrict(plan){
+  if(!eq(plan,latestPlan)||!exact(plan,'planDigest')||!eq(plan.pin,pin)||plan.oldC44DistrictDigest!==oldRows.get(plan.districtId)?.districtDigest)throw Error('exact current drive-sidewalk plan required');
+  const results=plan.alternatives.map(a=>{const screen=screenOriginalDriveGround(map,{originalRect:a.originalRect,originalMarker:a.originalDoor,components:a.candidateComponents});if(!validScreen(screen,a.oldGround))throw Error('historical C44/B25 ground evidence changed');const v={buildingId:a.buildingId,alternativeId:a.alternativeId,oldResultDigest:a.oldResultDigest,screen,priorGroundFiniteNoObserved:a.priorGroundFiniteNoObserved,priorHullFiniteNoObserved:a.priorHullFiniteNoObserved,priorLocalObservedConflict:a.priorLocalObservedConflict,...auth};return {...v,resultDigest:hash(v)};});
+  const stats=aggregate(results),value={scope:'current-drive-sidewalk-district-layer-v1',districtId:plan.districtId,pin,planDigest:plan.planDigest,oldC44DistrictDigest:plan.oldC44DistrictDigest,stats,results,historicalGroundOrHullChanged:false,...auth};return {...value,districtDigest:hash(value)};
+ }
+ function verifyDistrict(r,plan){
+  if(!exact(r,'districtDigest')||!exact(plan,'planDigest')||r.planDigest!==plan.planDigest||r.districtId!==plan.districtId||r.oldC44DistrictDigest!==plan.oldC44DistrictDigest||!eq(r.pin,pin)||!eq(plan.pin,pin)||r.results?.length!==plan.alternatives.length||r.historicalGroundOrHullChanged!==false||Object.keys(auth).some(k=>r[k]!==auth[k]))return false;
+  for(let i=0;i<r.results.length;i++){const a=plan.alternatives[i],v=r.results[i];if(!exact(v,'resultDigest')||v.alternativeId!==a.alternativeId||v.buildingId!==a.buildingId||v.oldResultDigest!==a.oldResultDigest||v.priorGroundFiniteNoObserved!==a.priorGroundFiniteNoObserved||v.priorHullFiniteNoObserved!==a.priorHullFiniteNoObserved||v.priorLocalObservedConflict!==a.priorLocalObservedConflict||!validScreen(v.screen,a.oldGround)||Object.keys(auth).some(k=>v[k]!==auth[k]))return false;}
+  return eq(r.stats,aggregate(r.results));
+ }
+ function summarize(reports,readOldCheckpoint){
+  const seen=new Map();for(const r of reports){if(seen.has(r.districtId)||!verifyDistrict(r,planDistrict(r.districtId,readOldCheckpoint(r.districtId))))throw Error('invalid current drive-sidewalk district checkpoint');seen.set(r.districtId,r);}
+  const rows=c44Summary.rows.map(o=>{const r=seen.get(o.districtId);return {districtId:o.districtId,oldC44DistrictDigest:o.districtDigest,sourceBuildings:o.sourceBuildings,sourceAlternatives:o.sourceAlternatives,status:r?'new-drive-sidewalk-owner-classification-reviewed':o.sourceAlternatives?'new-drive-sidewalk-classification-unknown':'no-source-candidate',stats:r?.stats??zero(),unreviewedNewCriterionBuildings:r?0:o.sourceBuildings,unreviewedNewCriterionAlternatives:r?0:o.sourceAlternatives,districtDigest:r?.districtDigest??null};});
+  const totals=zero();for(const r of rows)for(const k of fields)totals[k]+=r.stats[k];const body={scope:'current-C44-national-drive-sidewalk-layer-v1',pin,rows,totals,sourceBuildings:c44Summary.sourceBuildings,sourceAlternatives:c44Summary.sourceAlternatives,reviewedDistricts:seen.size,unreviewedNewCriterionBuildings:rows.reduce((n,r)=>n+r.unreviewedNewCriterionBuildings,0),unreviewedNewCriterionAlternatives:rows.reduce((n,r)=>n+r.unreviewedNewCriterionAlternatives,0),historicalGroundOrHullChanged:false,...auth};return {...body,summaryDigest:hash(body)};
+ }
+ return {pin,planDistrict,screenDistrict,verifyDistrict,summarize};
+}
+export function verifyClearFourAddressDriveSidewalkSummary(summary,expectedDigest,expectedC44Digest){
+ if(summary?.summaryDigest!==expectedDigest||!exact(summary,'summaryDigest')||summary.scope!=='current-C44-national-drive-sidewalk-layer-v1'||summary.pin?.c44Digest!==expectedC44Digest||summary.rows?.length!==296||summary.historicalGroundOrHullChanged!==false||Object.keys(auth).some(k=>summary[k]!==auth[k])||!sha(summary.pin?.b39Commit)||!sha(summary.pin?.c44Commit)||!digest(summary.pin?.geometryDigest))return false;
+ let sourceBuildings=0,sourceAlternatives=0,reviewed=0,unknownBuildings=0,unknownAlternatives=0;const seen=new Set(),totals=zero();
+ for(const r of summary.rows){
+  if(!r||typeof r.districtId!=='string'||seen.has(r.districtId)||!num(r.sourceBuildings)||!num(r.sourceAlternatives)||!eq(Object.keys(r.stats),fields)||fields.some(k=>!num(r.stats[k])))return false;seen.add(r.districtId);
+  const c=r.stats,done=r.status==='new-drive-sidewalk-owner-classification-reviewed';
+  if(done?(!digest(r.districtDigest)||!digest(r.oldC44DistrictDigest)||c.reviewedBuildings!==r.sourceBuildings||c.reviewedAlternatives!==r.sourceAlternatives||r.unreviewedNewCriterionBuildings!==0||r.unreviewedNewCriterionAlternatives!==0):r.districtDigest!==null||r.status!==(r.sourceAlternatives?'new-drive-sidewalk-classification-unknown':'no-source-candidate')||c.reviewedBuildings!==0||c.reviewedAlternatives!==0||r.unreviewedNewCriterionBuildings!==r.sourceBuildings||r.unreviewedNewCriterionAlternatives!==r.sourceAlternatives)return false;
+  if(c.reviewedAlternatives!==c.legacyGroundConflictAlternatives+c.newDriveSidewalkReviewRequiredAlternatives+c.newGroundSemanticsUnknownAlternatives+c.newBoundedNoObservedAlternatives||c.newDriveSidewalkOnlyObservedAlternatives>c.reviewedAlternatives||c.priorGroundFiniteNoObservedNowDriveSidewalkReviewRequired>c.newDriveSidewalkReviewRequiredAlternatives||c.priorHullFiniteNoObservedNowDriveSidewalkReviewRequired>c.priorGroundFiniteNoObservedNowDriveSidewalkReviewRequired)return false;
+  sourceBuildings+=r.sourceBuildings;sourceAlternatives+=r.sourceAlternatives;reviewed+=Number(done);unknownBuildings+=r.unreviewedNewCriterionBuildings;unknownAlternatives+=r.unreviewedNewCriterionAlternatives;for(const k of fields)totals[k]+=c[k];
+ }
+ return eq(totals,summary.totals)&&summary.sourceBuildings===sourceBuildings&&summary.sourceAlternatives===sourceAlternatives&&summary.reviewedDistricts===reviewed&&summary.unreviewedNewCriterionBuildings===unknownBuildings&&summary.unreviewedNewCriterionAlternatives===unknownAlternatives;
+}
