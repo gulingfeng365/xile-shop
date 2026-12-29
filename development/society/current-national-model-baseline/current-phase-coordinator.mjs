@@ -70,7 +70,7 @@ export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorld
   if(v.status!=='active'||v.runId!==msg.runId){
    // If a queue send failed after the final CAS, the retried finalize must
    // re-emit the next start event rather than quietly killing continuation.
-   if(msg.op==='finalize'&&v.status==='sealed'&&v.lastRunId===msg.runId&&queue&&await clock())await send({op:'start'});
+   if(msg.op==='finalize'&&v.status==='sealed'&&v.lastRunId===msg.runId&&v.lastThrough<throughLimit&&queue&&await clock())await send({op:'start'});
    return {ok:true,stale:true};
   }
   if(v.target>throughLimit)return {ok:true,stop:'scope-target-exceeded',noNewActivities:true};
@@ -103,7 +103,7 @@ export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorld
   if(old.value.runId!==v.runId)return {ok:false,stop:'control-conflict-retry'};
   const next={...old.value,status:'sealed',sequence:national.sequence,lastThrough:v.target,lastRunId:v.runId,runId:null,target:null,done:{}};
   if(!await commit(old,next))return {ok:false,stop:'control-conflict-retry'};
-  if(queue)await send({op:'start'});
+  if(queue&&next.lastThrough<throughLimit)await send({op:'start'});
   return {ok:true,nationalSealed:true,sequence:national.sequence,through:v.target,population:25000000,counts:national.counts,modelOnly:true};
  }
  async function status(){const {value:v}=await state();return {status:v.status,sequence:v.sequence,lastThrough:v.lastThrough,target:v.target,completed:Object.keys(v.done).length,modelOnly:true,formalWrites:0}}
