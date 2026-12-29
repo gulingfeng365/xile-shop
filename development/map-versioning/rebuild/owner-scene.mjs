@@ -223,13 +223,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       check(move.pose);
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
-      result={...move,scope,guide,units:lot?access(lot):[]};
+      result={...move,scope,guide,units:lot?access(lot):[],walkPrefix:1};
       if(lot&&ground.level===1&&lot.spec.kind==='service'){
         const place=describePlace(lot,pin);
         if(place?.kind)result.place=place;
       }
       if(!body){
-        result.walkPrefix=1;
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
         if(services){
