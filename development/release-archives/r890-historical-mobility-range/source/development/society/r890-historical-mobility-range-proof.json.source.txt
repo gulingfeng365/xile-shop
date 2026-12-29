@@ -1,0 +1,18 @@
+{
+  "statsOld": "84efdbf0cb5ddd99cf8e8f5e665147ede89627d449ae135de6252ee9d2f86abf",
+  "statsNew": "089aed446fdc33ef6e908648be342f14de8191971d04fd92b9d3dc409fbdedd8",
+  "statsBytes": 545489,
+  "ownerOld": "e9b894d5d30bd2999f1903b35959baa6ed0eaf22ba0b587e50437ec2ff4abf74",
+  "ownerNew": "5c59bc9582eb29bd768bfc939061a01645f97abf0cf4c1e582042c8e94e07ef6",
+  "ownerBytes": 336160,
+  "adapterSha": "a464a8ff9d046a3a10913eab8fc5a0b0037bdba1281d5acfda63a08312d75bb6",
+  "sourceOnly": true,
+  "hostedActualBaseline": true,
+  "exactInverse": true,
+  "adapterBehaviorAssertions": 23,
+  "actualNewWorkerd": false,
+  "originalWorkerdProof": "PR #1589",
+  "uiLiveAcceptance": false,
+  "productionWrites": 0,
+  "retainedQueueGate": true
+}
