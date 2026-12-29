@@ -13,7 +13,7 @@ const dwellMs=metro2Dwell/50; // historical timetable ticks to public motion ms
 const doorMs=500,openMs=doorMs*.8,turnMs=5000;
 const acceleration=.7,limit=60/3.6,walkMps=1.4,liftMps=2,liftDoorsMs=4000;
 const validTime=n=>Number.isFinite(n)&&n>=0&&n<Number.MAX_SAFE_INTEGER;
-const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const point=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const equal=(a,b)=>point(a)&&point(b)&&gap(a,b)<1e-6;
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -34,7 +34,9 @@ function transferLinks(station,id){
     if(lineId===id||lineId.includes(':')||stationId.includes(':')||viaM!==12||links.has(key))
       throw Error('invalid station interchange');
     links.add(key);
-    return freeze({lineId,stationId,lineName,stationName,viaM,shaft:copy(t.shaft)});
+    if(t.via!==undefined&&(!Array.isArray(t.via)||t.via.length>16))throw Error('invalid interchange path');
+    return freeze({lineId,stationId,lineName,stationName,viaM,shaft:copy(t.shaft),
+      ...(t.via===undefined?{}:{via:axis([...t.via])})});
   }));
 }
 
@@ -380,6 +382,30 @@ function accessPlan(line,id,exitId,direction=1) {
   return plan;
 }
 
+// Only an exact reverse describes the same two-way passage. A bend is a
+// measured point on the walk, never a suggestion to cut across a foundation.
+function corridorSteps(a,b,forward,back){
+  if(forward.length!==back.length||!forward.every(([x,y],i)=>{
+    const q=back[back.length-i-1];
+    return x===q[0]&&y===q[1];
+  }))return null;
+  if(equal(a,b))return forward.length?null:[];
+  const path=[a,...forward,b],steps=[];
+  if(routeMetres(path)>300+1e-6)return null;
+  const side=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+  for(let k=1;k<path.length;k++){
+    const p=path[k-1],q=path[k],r=path[k-2];
+    if(equal(p,q)||r&&!side(r,p,q)&&(p[0]-r[0])*(q[0]-p[0])+(p[1]-r[1])*(q[1]-p[1])<=0)return null;
+    for(let j=1;j<k-1;j++){
+      const u=path[j-1],v=path[j];
+      if(p.some((_,i)=>Math.max(p[i],q[i])<Math.min(u[i],v[i])||Math.min(p[i],q[i])>Math.max(u[i],v[i])))continue;
+      if(side(p,q,u)*side(p,q,v)<=0&&side(u,v,p)*side(u,v,q)<=0)return null;
+    }
+    steps.push(walkStep(p,q,12));
+  }
+  return steps;
+}
+
 // The reviewed connection joins two main shafts at 12 m. Reuse every
 // measured platform leg, including the second lift on a gallery station.
 // An identical shaft saves the horizontal walk, never either lift ride.
@@ -394,12 +420,12 @@ function markedConcourse(a,b) {
        !equal(source.station.platform,source.station.returnPlatform))return null;
     const k=plan.segments.findIndex(s=>s.kind==='lift'),first=plan.segments[k];
     if(!first||first.fromM!==0||first.toM<=link.viaM||!equal(first.a,plan.shaft))return null;
-    return [liftStep(plan.shaft,link.viaM,first.toM),...plan.segments.slice(k+1)];
+    return {via:link.via??[],steps:[liftStep(plan.shaft,link.viaM,first.toM),...plan.segments.slice(k+1)]};
   }
   const out=half(a,left,right),into=half(b,right,left);
   if(!out||!into)return null;
-  const corridor=equal(a.shaft,b.shaft)?[]:[walkStep(a.shaft,b.shaft,12)];
-  return freeze([...reverseSteps(out),...corridor,...into]);
+  const corridor=corridorSteps(a.shaft,b.shaft,out.via,into.via);
+  return corridor&&freeze([...reverseSteps(out.steps),...corridor,...into.steps]);
 }
 
 export function metroConcourse(a,b) {

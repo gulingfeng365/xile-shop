@@ -293,6 +293,31 @@ function section(v,w,h) {
   return {floor,parts,scale,px,py:floor(progress.depthM),walkingNow,elapsed};
 }
 
+// An unfolded elevation alone hides the bends around deep foundations.
+// Plot the actual XY centreline with one scale on both axes.
+function corridorPlan(c,{job,progress},w,surface,s){
+  const walk=job.segments.filter(p=>p.kind==='walking'&&p.fromM===job.viaM);
+  if(walk.length<2)return;
+  const points=[walk[0].a,...walk.map(p=>p.b)];
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  const x0=Math.min(...xs),y0=Math.min(...ys),dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0;
+  const width=Math.min(w*.46,215*s),height=56*s,x=w*.97-width,y=(surface-height)/2;
+  const scale=Math.min((width-24*s)/(dx||1),24*s/(dy||1));
+  const project=([u,v])=>[x+width/2+(u-x0-dx/2)*scale,y+35*s+(v-y0-dy/2)*scale];
+  box(c,ink,x,y,width,height,8*s);
+  label(c,'联络通道 · 平面',x+width/2,y+11*s,11*s,ivory,'center',width-12*s);
+  for(const p of walk)line(c,aqua,...project(p.a),...project(p.b),3*s);
+  for(const [i,p] of points.entries()){
+    const end=i===0||i===points.length-1;
+    dot(c,end?gold:ivory,...project(p),s*(end?4:2));
+  }
+  if(progress.status==='walking'&&progress.depthM===job.viaM){
+    const p=project(progress.point);
+    dot(c,ivory,...p,5*s);
+    dot(c,'#d9502e',...p,3*s);
+  }
+}
+
 function drawAccess(c,v,w,h) {
   const model=section(v,w,h),{scale:s,floor,parts}=model;
   const surface=floor(0),deck=floor(v.job.depthM);
@@ -350,7 +375,10 @@ function drawAccess(c,v,w,h) {
   const phase=model.walkingNow?Math.sin(model.elapsed*.012)*2:0;
   player(c,v,model.px,model.py,s*Math.min(1,36/crown(v.avatar)),phase,model.walkingNow?dir:0);
   label(c,'地面',w*.03,surface+19*s,12*s,ivory,'left');
-  if (v.job.kind==='transfer') label(c,'换乘层 · 12 m',w*.03,floor(v.job.viaM)-10*s,12*s,gold,'left');
+  if (v.job.kind==='transfer') {
+    corridorPlan(c,v,w,surface,s);
+    label(c,'换乘层 · 12 m',w*.03,floor(v.job.viaM)-10*s,12*s,gold,'left');
+  }
   if (v.job.galleryDepthM) label(c,'夹层',w*.03,floor(v.job.galleryDepthM)-10*s,12*s,ivory,'left');
   label(c,'站台',w*.97,(v.job.kind==='transfer'?floor(v.job.endDepthM):deck)+17*s,12*s,ivory,'right');
 }

@@ -35,6 +35,10 @@ function network(){
  connect(a,2,c,1);
  return [a,b,c];
 }
+function detour(s,t,via){
+ s.transfers[0].via=structuredClone(via);
+ t.transfers[0].via=structuredClone(via.toReversed());
+}
 
 function world(lines=network(),options={}){
  const clock={motionMs:0,worldMs:100,rate:50,paused:false,revision:1,protocol:railMotionProtocol};
@@ -183,6 +187,78 @@ test('restart, clock freeze, stale action, tampering and original ground acknowl
  assert(!w.issue().anchor);
 });
 
+test('a transfer follows every reviewed bend in both directions, including reloads at a turn',async()=>{
+ const lines=network(),[a,b]=lines,s=a.stations[1],t=b.stations[1];
+ const via=[[s.shaft[0]+600,1160],[t.shaft[0]-600,1160]];
+ detour(s,t,via);
+ const api=createRebuildMetro({pin,lines,clock:()=>null});
+ const left=api.access(a.id,s.id),right=api.access(b.id,t.id);
+ const path=[s.shaft,...via,t.shaft];
+ const steps=metroConcourse(left,right),back=metroConcourse(right,left);
+ const inside=steps.filter(q=>q.fromM===12&&q.kind==='walking');
+ assert.deepEqual(inside.map(q=>q.b),path.slice(1));
+ for(const [i,p] of steps.entries()){
+  const other=back.at(-1-i);
+  assert.deepEqual(other.a,p.b);assert.deepEqual(other.b,p.a);
+  assert.equal(other.durationMs,p.durationMs);
+  if(p.kind==='walking')assert.equal(p.durationMs,Math.ceil(routeMetres([p.a,p.b])/1.4*1000));
+ }
+ const w=world(lines);
+ w.station(a,s);
+ const client=createMetroSession({pin,lines,now:()=>w.clock.motionMs,clock:()=>w.clock,act:w.act,read:w.read});
+ assert(await client.sync());
+ assert(await client.act(transferAction(b.id,t.id)));
+ const saved=w.issue(),proof=saved.saved.proof;
+ assert.equal(proof.readyMs-proof.startedMs,steps.reduce((sum,q)=>sum+q.durationMs,0));
+ assert(!('via' in proof));
+ const forged=structuredClone(saved);
+ forged.saved.proof.readyMs+=Math.ceil(routeMetres([s.shaft,t.shaft])/1.4*1000)-
+  inside.reduce((sum,q)=>sum+q.durationMs,0);
+ await assert.rejects(w.resume(forged));
+ for(const step of steps){
+  w.advance(w.clock.motionMs+step.durationMs);
+  if(!inside.includes(step))continue;
+  assert.deepEqual((await w.resume(saved)).pose.point,step.b);
+  assert.equal(w.read().pose.depthM,12);
+  assert(await client.sync());
+  assert.deepEqual(client.pose().point,step.b);
+ }
+ s.transfers[0].via[0][0]++;
+ assert.deepEqual(metroConcourse(left,right)[steps.indexOf(inside[0])].b,via[0]);
+ assert(Object.isFrozen(inside[0].b));
+});
+
+test('reject one-way bends, shortcuts, loops, excessive lengths and malformed link geometry',()=>{
+ for(const alter of [
+  (s,t)=>{delete t.transfers[0].via},
+  (s,t)=>{t.transfers[0].via.reverse()},
+  (s,t)=>{t.transfers[0].via[0][1]++},
+  (s,t)=>detour(s,t,[s.shaft]),
+  (s,t)=>detour(s,t,[t.shaft]),
+  (s,t)=>detour(s,t,[[27100,860],[27100,860]]),
+  (s,t)=>detour(s,t,[[28000,800],[27600,800]]),
+  (s,t)=>detour(s,t,[[28200,1400],[27000,1400],[28200,200]]),
+  (s,t)=>detour(s,t,[[27600,5000]])
+ ]){
+  const lines=network(),[a,b]=lines,s=a.stations[1],t=b.stations[1];
+  detour(s,t,[[27000,1160],[28200,1160]]);
+  alter(s,t);
+  const w=world(lines);
+  w.station(a,s);
+  assert(!w.read().actions.some(q=>q.id.startsWith('transfer:')));
+  assert.equal(w.act({id:transferAction(b.id,t.id),seq:w.read().seq}).reason,'action-unavailable');
+ }
+ const lines=network(),[a,,c]=lines;
+ detour(a.stations[2],c.stations[1],[[50000,900]]);
+ const w=world(lines);
+ w.station(a,a.stations[2]);
+ assert(!w.read().actions.some(q=>q.id.startsWith('transfer:')));
+ for(const via of [null,'bad',Array(1),[[1]],[[1,NaN]],[[1,Infinity]],Array(17).fill([0,0])]){
+  const [a]=network();a.stations[1].transfers[0].via=via;
+  assert.throws(()=>compileMetroLine(a));
+ }
+});
+
 test('asymmetric, missing, wrong-district and physically blocked endpoints cannot grant a change',()=>{
  for(const mutate of [
   (a,b)=>{delete b.stations[1].transfers},(a,b)=>{b.district='other'},
@@ -207,6 +283,7 @@ test('asymmetric, missing, wrong-district and physically blocked endpoints canno
 
 test('client mirrors timed station changes and rejects fabricated progress; planner replays a three-line journey',async()=>{
  const lines=network(),[a,b,c]=lines;
+ detour(a.stations[1],b.stations[1],[[27000,1160],[28200,1160]]);
  const w=world(lines);
  w.station(a,a.stations[1]);
  let forge=false;
@@ -235,6 +312,8 @@ test('client mirrors timed station changes and rejects fabricated progress; plan
  const changes=plan.legs.filter(q=>q.kind==='transfer');
  assert.equal(changes.length,2);
  assert(changes.every(q=>q.actionId&&q.viaM===12&&q.liftM>0&&q.outdoorM===0));
+ assert.deepEqual(changes[0].segments.filter(q=>q.kind==='walking'&&q.fromM===12).map(q=>q.b),
+   [[28200,1160],[27000,1160],a.stations[1].shaft]);
  assert.deepEqual(plan.legs.filter(q=>q.kind==='ride').map(q=>q.lineId),[b.id,a.id,c.id]);
  replay(plan,roster,ground);
 });
