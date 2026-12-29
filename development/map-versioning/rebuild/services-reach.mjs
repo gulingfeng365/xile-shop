@@ -11,7 +11,8 @@ import {nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 import {districtIndex,hydrography,retainedWorld,surveyTiles,verifyWalkLimit} from './settlement-audit.mjs';
 import {borderShop,platforms,verifyPlatforms} from './services-coverage.mjs';
 import {nearestIndex} from './services-rural-audit.mjs';
-import {passageWalks,extensionTransfers} from './services-connections.mjs';
+import {extensionTransfers} from './services-connections.mjs';
+import {passageWalks} from './services-passages.mjs';
 
 const keys=['rural','over','unresolved'],radius=800;
 const rounded=n=>Math.round(100*n)/100;
@@ -98,6 +99,7 @@ export function retailGates(gates,ground,water,shops,{retained=false}={}){
 
 function inspect(shard,cases,scope,water,world,stats,pin){
   const {view,places}=districtIndex(shard,water);
+  view.passages=shard.passages??[];
   // On an incremental pass limit the recheck to settlements that gained
   // a crossing and the separated extensions that may need two trains.
   const crossing=scope==='crossings';

@@ -19,12 +19,27 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' versus '+b);
 const tick=motionMs=>({protocol:railMotionProtocol,paused:false,rate:50,revision:1,
   worldMs:motionMs*50,motionMs});
 
+// One surface approach can contain multiple walks, underground corridors
+// and lift pairs. A new access budget starts only after an actual ride.
+export function accessMetres(plan){
+  const segments=[0];
+  for(const leg of plan.legs){
+    if(leg.kind==='ride')segments.push(0);
+    else if(['walk','transfer','passage','enter','exit'].includes(leg.kind))
+      segments[segments.length-1]+=leg.distanceM;
+  }
+  return segments;
+}
+
 // Execute the manual decisions at the predicted events against a fresh host.
 // Arrival estimates cannot grant admission, choose the car or open the doors.
 export function replay(plan,lines,ground) {
   let now=plan.startMs,point=plan.from.point,seq=0,entries=0;
   const scope='offline-itinerary';
-  const host=createMetroHost({pin:plan.pin,lines,clock:()=>tick(now)});
+  const required=new Set(plan.legs.filter(l=>l.kind==='passage'||l.kind==='ride').map(q=>q.lineId));
+  const sources=[...lines,...ground.passages??[]].filter(l=>required.delete(l.id));
+  assert.equal(required.size,0,'missing operated line or passage');
+  const host=createMetroHost({pin:plan.pin,lines:sources,clock:()=>tick(now)});
   function act(id,details={}) {
     const result=host.act(scope,{id,seq,...details},point);
     assert.ok(result.ok,result.reason);
@@ -40,6 +55,19 @@ export function replay(plan,lines,ground) {
       const actual=ground.walk(point,leg.points.at(-1),{limit:6000});
       assert.deepEqual(actual.points,leg.points);
       assert.deepEqual(actual.streets,leg.streets);
+    } else if(leg.kind==='passage'){
+      const {lineId,stationId,exitId}=leg;
+      const entered=act('enter',{lineId,stationId,exitId});
+      assert.equal(entered.stage,'passage');
+      assert.equal(entered.proof.readyMs,leg.endMs);
+      now=leg.endMs-1;
+      assert.equal(host.read(scope).pose.stage,'passage');
+      now=leg.endMs;
+      const outside=host.read(scope).pose;
+      assert.equal(outside.stage,'outside');assert.equal(outside.exitId,leg.to);
+      assert.deepEqual(outside.point,leg.points.at(-1));
+      point=outside.point;
+      assert.equal(act('ack'),null);
     } else if (leg.kind==='enter') {
       const {lineId,stationId,exitId}=leg;
       if(!entries)assert.deepEqual(plan.entry,{lineId,stationId,exitId});
@@ -151,12 +179,9 @@ export function auditItineraries(root,output) {
           regional[reserved?'train':'walk']++;
           regional.directions++;
           regional.maxRideM=Math.max(regional.maxRideM,plan.rideM);
-          for(const [i,leg] of plan.legs.entries()){
-            if(leg.kind==='wait')regional.maxWaitMs=Math.max(regional.maxWaitMs,leg.durationMs);
-            if(leg.kind!=='walk')continue;
-            const access=reserved?plan.legs[i?i-1:i+1].distanceM:0;
-            regional.maxAccessM=Math.max(regional.maxAccessM,leg.distanceM+access);
-          }
+          for(const leg of plan.legs)if(leg.kind==='wait')
+            regional.maxWaitMs=Math.max(regional.maxWaitMs,leg.durationMs);
+          regional.maxAccessM=Math.max(regional.maxAccessM,...accessMetres(plan));
           save({...plan,regional:row.kind,preferredLine:selected.entry?.lineId??null});
         }
       }
@@ -176,7 +201,7 @@ export function auditItineraries(root,output) {
             assert.equal(plan.mode,row.mode);
             if (row.mode==='metro') {
               assert.equal(plan.entry.lineId,row.line);
-              assert.equal(plan.legs.at(-2).lineId,row.line);
+              assert.equal(plan.legs.findLast(l=>l.kind==='exit').lineId,row.line);
               summary.metroTrips++;
             }
             replay(plan,lines,ground);
@@ -185,13 +210,12 @@ export function auditItineraries(root,output) {
               summary[plan.mode]++;
               if (plan.entry&&plan.entry.exitId!==plan.entry.stationId) summary.secondaryEntrances++;
             }
-            for (const [i,leg] of plan.legs.entries()) {
+            for (const leg of plan.legs) {
               if (leg.kind==='wait') summary.maxWaitMs=Math.max(summary.maxWaitMs,leg.durationMs);
               if (leg.kind!=='walk') continue;
-              const access=plan.mode==='metro'?plan.legs[i?i-1:i+1].distanceM:0;
               summary.maxStreetWalkM=Math.max(summary.maxStreetWalkM,leg.distanceM);
-              summary.maxAccessM=Math.max(summary.maxAccessM,leg.distanceM+access);
             }
+            summary.maxAccessM=Math.max(summary.maxAccessM,...accessMetres(plan));
             summary.maxDurationMs=Math.max(summary.maxDurationMs,plan.durationMs);
             summary.verifiedDirections++;
             save(plan);
