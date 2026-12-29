@@ -1,0 +1,9 @@
+# Original enterprise wage sink – default refusal candidate
+
+Observed current deployment 345323ca-df6e-4ffb-909c-009f07fd4bda (100%), latest same. All three original packed enterprise commands contain the same unsafe payWages branch, one each: ordinary worker fa, service pilot Ks, retail pilot Ys. They only debit the company cash, increment wages P&L, and announce 发放工资. No employee recipient, account credit, payroll receipt, or authoritative linkage is performed. Do not present these as employee payments; no real settlement commands or historical modifications are added.
+
+Exact two anchors per module: skip legacy account normalization solely for payWages so rejection leaves even in-memory input intact; preserve existing site, proximity, company ownership checks and explicitly fail payWages with 未扣款. Do not change legitimate business operations. Each full module SHA and byte-exact reversal verified against Cloudflare content readback. Candidate source-only; not deployed, formal write not attempted, release owner must re-pin latest active version and complete required publication and official acceptance.
+
+Actual Native Node24.24 test executes full byte-exact packed owner functions and their 11 original accounting helpers each in isolated V8, fixing source only by the two anchors. Synthetic fixture supplies site/route constants and original guard contract; not a complete Workerd HTTP test. 3/3 passed: baseline employer cash -20 and booked wages +20 without receiving account or treasury; fixed byte-identical entire input state on authorization and venue failures and unsupported payWages; legitimate buy (+9 owner/net, 1 tax), order (-48, +36 supplier, +12 carrier), deposit(+60) and withdraw(-30) exactly equal baseline in state and outputs. No production data write or payroll receipt.
+
+Run: node --test development/society/r891-enterprise-wage-sink.test.mjs.
