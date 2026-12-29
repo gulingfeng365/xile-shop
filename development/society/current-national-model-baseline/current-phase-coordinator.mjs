@@ -6,9 +6,9 @@ const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),N=x=>Number.isSafeInteg
 const assert=(v,m)=>{if(!v)throw Error(m)},json=x=>enc.encode(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const minWindow=3600000,maxWindow=14400000;
-export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorldMs,districts,enabled,readModelClock,createRuntime,queue}){
- assert(H(manifestHash)&&N(openingWorldMs)&&districts?.length===296&&new Set(districts).size===296&&typeof enabled==='function'&&typeof readModelClock==='function'&&typeof createRuntime==='function','coordinator setup');
- const key='current-phase-v3/'+manifestHash+'/control/run.json',known=new Set(districts);
+export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorldMs,throughLimit,districts,enabled,readModelClock,createRuntime,queue}){
+ assert(H(manifestHash)&&N(openingWorldMs)&&N(throughLimit)&&throughLimit>openingWorldMs&&districts?.length===296&&new Set(districts).size===296&&typeof enabled==='function'&&typeof readModelClock==='function'&&typeof createRuntime==='function','coordinator setup');
+ const key='current-phase-v3/'+manifestHash+'/wide-v1/control/run.json',known=new Set(districts);
  const initial=()=>({kind:'anonymous-current-run-v1',manifestHash,status:'sealed',sequence:0,lastThrough:openingWorldMs,runId:null,target:null,done:{}});
  async function state(){
   const got=await archive.get(key);if(!got)return {etag:null,value:initial()};
@@ -23,16 +23,17 @@ export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorld
  }
  const send=async (task,delaySeconds)=>{assert(enabled(),'scope inactive');assert(queue?.send,'queue missing');await queue.send(task,delaySeconds?{delaySeconds}:undefined)};
  const clock=async()=>{const c=await readModelClock();return c?.ok===true&&c.source==='authoritative-anonymous-model-elapsed-v1'&&c.paused===false&&N(c.elapsedWorldMs)&&N(c.epochAt)&&[1.5,50].includes(c.rate)?c:null};
- async function start({allowPartial=false}={}){
-  if(!enabled())return {ok:false,stop:'disabled'};
+ async function start({allowPartial=false,windowMs=maxWindow}={}){
+  if(!enabled())return {ok:false,stop:'disabled'};assert([minWindow,maxWindow].includes(windowMs),'window not authorized');
   const c=await clock();if(!c)return {ok:true,stop:'clock-inactive',noNewActivities:true};
   let old=await state(),v=old.value;
-  if(v.status==='active'){
+  if(v.status==='active'){assert(v.target<=throughLimit,'active target exceeds scope');
    if(queue)await send({op:Object.keys(v.done).length===296?'finalize':'dispatch',runId:v.runId,offset:0});
    return {ok:true,replayed:true,runId:v.runId,target:v.target,completed:Object.keys(v.done).length,queued:!!queue};
   }
-  const target=Math.min(v.lastThrough+maxWindow,c.epochAt+c.elapsedWorldMs),delta=target-v.lastThrough;
-  if(delta<=0||(!allowPartial&&delta<minWindow)){
+  if(v.lastThrough>=throughLimit)return {ok:true,stop:'authorized-through-reached',queued:false};
+  const target=Math.min(v.lastThrough+windowMs,c.epochAt+c.elapsedWorldMs,throughLimit),delta=target-v.lastThrough;
+  if(delta<=0||(!allowPartial&&delta<minWindow&&target!==throughLimit)){
    if(queue){const delay=Math.min(3600,Math.max(1,Math.ceil((minWindow-Math.max(0,delta))/c.rate/1000)));await send({op:'start'},delay)}
    return {ok:true,stop:'within-window',delta,queued:!!queue};
   }
@@ -72,6 +73,7 @@ export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorld
    if(msg.op==='finalize'&&v.status==='sealed'&&v.lastRunId===msg.runId&&queue&&await clock())await send({op:'start'});
    return {ok:true,stale:true};
   }
+  if(v.target>throughLimit)return {ok:true,stop:'scope-target-exceeded',noNewActivities:true};
   if(!await clock())return {ok:true,stop:'clock-inactive',noNewActivities:true};
   if(msg.op==='dispatch'){
    assert(queue&&N(msg.offset)&&msg.offset<296,'dispatch scope');
@@ -83,7 +85,7 @@ export function createCurrentPhaseCoordinator({archive,manifestHash,openingWorld
    return {ok:true,queued:p.items.length,nextOffset:p.nextOffset};
   }
   if(msg.op==='district'){
-   assert(known.has(msg.district)&&N(msg.first)&&msg.first%16384===0,'district task');
+   assert(known.has(msg.district)&&N(msg.first)&&msg.first%65536===0,'district task');
    if(v.done[msg.district]){if(queue&&Object.keys(v.done).length===296)await send({op:'finalize',runId:v.runId});return {ok:true,replayed:true}}
    const rt=await createRuntime(),step=await rt.continueBatch({district:msg.district,first:msg.first,limit:4,target:v.target});
    if(step.stop==='clock-inactive')return {ok:true,stop:step.stop,noNewActivities:true};
