@@ -1,0 +1,7 @@
+# Exact map bytes are signed off by an external pin, including the trailing LF.
+candidate/**/*.json -text linguist-generated=true
+candidate/*.json -text linguist-generated=true
+review/evidence/*.json text eol=lf
+regional-ledger.json text eol=lf
+settlement-roads.json text eol=lf
+shopping-ledger.json text eol=lf
