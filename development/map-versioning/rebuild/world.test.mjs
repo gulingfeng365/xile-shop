@@ -75,11 +75,22 @@ test('all remote entrances use one physical street, parcel, perspective volume, 
           assert.equal(blocker('street',actor.x,actor.y,world,true),undefined);
         }
         for(const b of block.lots){
-          const t=world.at(...b.point),lot=t.lots.find(l=>l.plotId===b.id);
-          assert.ok(lot);
-          assert.equal(world.venues.get(b.id),lot);
-          assert.equal(streets.door(b.id),lot.measured);
-          assert.deepEqual(t.stops[b.id].slice(0,2),b.point);
+          // A regional stop can share its block with a new waiting hall.
+          // Only the original ticket gate keeps the unprefixed transport id.
+          const key=b.spec.cityHall?'hall/'+b.id:b.id;
+          const t=world.at(...b.point),lot=t.lots.find(l=>l.plotId===key);
+          assert.ok(lot,stop.id+' missing neighbouring lot '+key);
+          assert.equal(lot.measured.id,b.id);
+          assert.equal(world.venues.get(key),lot);
+          assert.equal(streets.door(key),lot.measured);
+          assert.deepEqual(t.stops[key].slice(0,2),b.point);
+          if(b.spec.cityHall){
+            const terminal=originalTerminal(world,b.id);
+            assert.ok(terminal);
+            assert.notDeepEqual(terminal.point,b.point);
+            assert.equal(streets.door(b.id),null);
+            assert.equal(t.stops[b.id],undefined);
+          }
           assert.ok(streets.walk(b.point,stop.point));
           for(const r of b.bays){
             const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2,owner=world.at(cx,cy);

@@ -8,6 +8,10 @@ import {gunzipSync} from 'node:zlib';
 import {mapFormat} from '../../../site/city2d-map-contract.js';
 import {world63AuthEntry} from '../../society/world63-auth-entry.mjs';
 import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
+import {openRebuildSession} from '../../../site/city2d-rebuild-session.js';
+import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
+import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
+import {createOwnerScene} from './owner-scene.mjs';
 import {hash,sha} from './artifact.mjs';
 import {createReviewedMapAssets} from './worker-bundle-map.mjs';
 import {buildOwnerAssets,verifyWorkerBundle} from './worker-bundle.mjs';
@@ -134,4 +138,73 @@ test('real owner resolver serves every versioned static file and verified 296-di
   await assert.rejects(verifyWorkerBundle({root:copy,expected,bundleDigest}),/resource changed/);
   appendFileSync(join(copy,'owner-assets.json'),' ');
   await assert.rejects(verifyWorkerBundle({root:copy,expected,bundleDigest}),/browser resources changed/);
+});
+
+test('the packaged map and private owner restore one committed scene through the original authenticated page',
+  {skip:!root},async t=>{
+  const expected=JSON.parse(readFileSync(process.env.WORKER_PIN)),bundleDigest=process.env.WORKER_DIGEST;
+  const bundle=await verifyWorkerBundle({root,expected,bundleDigest});
+  const read=path=>readFileSync(join(root,'map',path));
+  const view=await openMapSnapshot({pin:expected,read,acceptCandidate:true,limit:3});
+  const doorway='road-597308753',house=await view.locate(doorway);
+  assert.equal(house.spec.kind,'housing');
+  const grant=housingSlots(house.spec,1)[0].room??'home';
+  const scope=sha('isolated'),subject={epochId:'test',epochAt:1,cid:'guest',generation:7};
+  const clock={motionMs:72000,worldMs:3600001,rate:50,revision:1,paused:false,protocol:railMotionProtocol};
+  let record=null,version=0,rejected=false;
+  const actions=[];
+  function openActor(_,context){
+    assert.equal(context.user,'in-memory-guest');
+    assert.equal(context.bundleDigest,bundleDigest);
+    assert.deepEqual(context.pin,expected);
+    actions.push(context.action);
+    return {verified:true,user:context.user,scope,subject,pin:expected,version,clock,
+      bundleDigest,releaseDigest:sha('isolated-only'),record:structuredClone(record),initialDoor:doorway,
+      visibleUnits:lot=>lot.id===doorway?[grant]:[],
+      finish:async replacement=>{
+        if(rejected||version!==replacement.version||replacement.scope!==scope)return false;
+        if(replacement.record){record=structuredClone(replacement.record);version++}
+        return true;
+      }};
+  }
+  const {open,host,get,setAuth,setActive}=await runtime(bundle,{
+    readAsset:path=>read(path.slice(bundle.prefix.length)),
+    scene:(...args)=>createOwnerScene({view,openActor})(...args)
+  });
+  const shell=await (await open()).text();
+  const binding=JSON.parse(shell.match(/<script id="nationalMapBinding" type="application\/json">([^<]+)/)[1]);
+  t.mock.method(globalThis,'fetch',(url,options)=>{
+    assert(url.startsWith(bundle.prefix));
+    assert.equal(options.credentials,'same-origin');
+    const headers=new Headers(options.headers);
+    if(options.method==='POST')headers.set('Origin',origin);
+    return host.map(request(url,{...options,headers}));
+  });
+  const game=()=>openRebuildSession(binding);
+  const start=await game();
+  assert.deepEqual(actions,['pose']);
+  assert.equal(version,1);
+  assert.deepEqual(start.street(),house.point);
+  assert(await start.transition('enter',{door:doorway}));
+  const inside=await game();
+  assert.equal(inside.scene(),'floor');
+  assert.equal(inside.lot().id,doorway);
+  assert.deepEqual((await inside.confirm()).units,[grant]);
+  assert.equal(version,2);
+  assert(!actions.includes('metro'));
+  rejected=true;
+  assert.equal(await inside.transition('exit'),false);
+  assert.equal(version,2);
+  rejected=false;
+  const resumed=await game();
+  assert.equal(resumed.scene(),'floor');
+  assert(await resumed.transition('exit'));
+  assert.deepEqual((await game()).street(),house.point);
+  assert.equal(version,3);
+  const headers={'If-Match':'"'+expected.manifestDigest+'"'};
+  setAuth(false);
+  assert.equal((await get('scene/pose',{headers})).status,401);
+  setAuth(true);setActive(false);
+  assert.equal((await get('scene/pose',{headers})).status,404);
+  assert.equal(version,3);
 });
