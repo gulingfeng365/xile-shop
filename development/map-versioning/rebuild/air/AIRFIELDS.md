@@ -24,3 +24,17 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/airfield.test.mjs
 ```
 
 默认逐项比对 `site/city2d-rebuild-air-docks.js` 和 `airfields.json`，只在重新测绘时加 `--write`。不会更改地图封版、账号、资产或原线网。
+
+## 场内捷运
+
+每处地下客站到机坪配一条双线环行捷运，两端有半径 18 米的折返弯。20 条线共有 157 辆游戏内小编组，车体长 12 米、宽 2.8 米。最高线速度 40 米/秒，折返限速 4.5 米/秒。按全网交通时钟的 1.5 倍规则换算列车运动，步行和电梯沿用场景实际速度。每辆车在终端先停站放客，完成折返，随后再停站上客。不能赶上本车开门时段时，自动计下一班等待时间。
+
+- `airportExpress(site)` 和 `expressAt(line,index,nowMs)` 返回同一条实体环线与指定编组当前位置。
+- `airTransfer(site,service,startMs,reverse)` 从原航站楼服务台到该航线独占登机口，反向时从机坪回原服务台。含走廊、两座电梯、岛式站台、等车、上车、车程及离站时间。步行以 1.4 米/秒计，长廊中段有 2.3 米/秒的自动步道。电梯最高 6 米/秒，另计开关门。
+- `transferInfo(plan)` 可发给导览，不含车辆全表。`transferAt(plan,nowMs)` 根据同一服务器时刻投影人物姿态，乘车阶段与本班车的位置完全一致。
+
+按当前封版，等待至多约 65 秒，捷运单程运行约 2 分至 5 分 8 秒。从服务台到登机口的完整换乘时间依机场、机位和出发时刻变化，约 3 分 56 秒至 10 分 27 秒。此处未计提前到场候机、检查和客机飞行时间。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/express.test.mjs
+```
