@@ -1,4 +1,4 @@
-import * as old from './old-runtime.mjs';
+import * as old from '../current-activity-scene-e0ea61a0/pop-formal-current-activity-scene-readout-runtime.mjs';
 import * as next from './readout-runtime.mjs';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const scope={epochId:'national-initial-world.formal.v2',epochAt:1802479753842,worldMs:1805065807469,worldVersion:6644,district:'YD-BC-01-D01'};
