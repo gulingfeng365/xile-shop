@@ -8,7 +8,7 @@ import {metro2Gate,metro2SampleAtMotion} from '../../../../site/city2d-corridors
 import {blockKey,coreX,coreY} from '../../../../site/city2d-grid.js';
 import {railMotionProtocol,railwayRoleBinding} from '../../../../site/city2d-rail-resume.js';
 import {linksFixture} from './fixture.mjs';
-import {legacyLinkOwner,legacyLinkColumns} from './legacy.mjs';
+import {legacyLinkOwner,legacyLinkColumns,acceptedLegacyLink,legacyLinkPhase,deriveLegacyCommand} from './legacy.mjs';
 import {linkStep} from './host.mjs';
 import {readUnclaimedLegacyArrival,latestOriginalArrivalGuard} from './legacy-arrived.mjs';
 
@@ -96,4 +96,27 @@ test('sparse old metro history, missing board, wrong latest arrival cannot inven
  assert.equal(await metro.hist(),null);
  const q=setup(t,'train',true);q.addOther();assert.equal(await q.hist(),null);
  q.sql.prepare('DELETE FROM society_receipts WHERE version=1').run();assert.equal(await q.hist(),null);
+});
+
+test('new bound active native Metro2 retains role and actual boarding proof through map capture',async t=>{
+ const sql=new DatabaseSync(':memory:');t.after(()=>sql.close());
+ const read=person=>legacyLinkOwner(sql.prepare('SELECT '+legacyLinkColumns+' FROM (SELECT ? AS body) p').get(JSON.stringify(person)));
+ const begin=3200,service=metro2SampleAtMotion(begin),person={cid:subject.cid,generation:subject.generation},s={now:clock(begin).worldMs};
+ const command={type:'metro2',op:'board',request:'linked-metro-board',service:service.id,from:service.from,to:service.to};
+ metro2Action(s,person,command,{room:'metro-0:1',...metro2Gate},check,clock(begin));
+ const j=person.metro2Journey;
+ Object.assign(j,railwayRoleBinding(person,scope),{boardRequest:command.request,boardedWorldMs:s.now,boardedMotionMs:begin});
+ const options={clock:clock(begin),scope,subject,legacy:read(person)},active=await acceptedLegacyLink(options);
+ assert.equal(active.bound,true);assert.equal(JSON.stringify(active).includes(command.request),false);
+ for(const change of [{cid:'wrong-role'},{worldScope:'7'.repeat(64)},{boardRequest:null},{cid:null}]){
+  assert.equal(await acceptedLegacyLink({...options,legacy:read({metro2Journey:{...j,...change}})}),null);
+ }
+ const due={...options,clock:clock(service.until/50),record:{trip:{legacy:active}}};
+ assert.equal((await legacyLinkPhase(due)).phase,'due');
+ const arrived=await deriveLegacyCommand(due);
+ s.now=due.clock.worldMs;metro2Action(s,person,{...arrived,request:'linked-metro-arrived'},null,check,due.clock);
+ assert.equal((await legacyLinkPhase({...due,legacy:read(person)})).phase,'arrived');
+ for(const change of [{boardRequest:'other-board'},{cid:'wrong-role'},{arrivalRequest:null}]){
+  assert.equal(await legacyLinkPhase({...due,legacy:read({metro2History:{...person.metro2History,...change}})}),null);
+ }
 });
