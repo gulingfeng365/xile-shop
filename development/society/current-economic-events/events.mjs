@@ -3,6 +3,7 @@
 import {fingerprint} from '../current-national-model-baseline/current-phase-owner.mjs';
 const DAY=86400000,MIN=60000,SHIFT=240*MIN,MAX=4*3600000,LANE=16384;
 export const currentEconomicEventAuthority=Symbol('private elapsed anonymous economic events');
+export const privateEconomicReceiptAuthority=Symbol('same private model economic owner receipt proof');
 const N=x=>Number.isSafeInteger(x)&&x>=0,H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const check=(x,s)=>{if(!x)throw Error(s)};
 const enc=new TextEncoder();const bytes=x=>new Uint8Array(x.buffer,x.byteOffset,x.byteLength);
@@ -66,8 +67,9 @@ async function restoreCheckpoint({checkpoint,market,state,v,opening,openingTotal
  if(market){check(s.stock.size===market.stock.size&&s.remaining.size===market.needed.size,'checkpoint model inventory');for(const [i,n] of s.stock)check(market.stock.has(i)&&N(n)&&n<=market.stock.get(i),'checkpoint stock');for(const [i,n] of s.remaining)check(market.needed.has(i)&&N(n)&&n<=market.needed.get(i).units,'checkpoint demand')}
  check(await stateHash(s,market)===meta.stateDigest,'checkpoint state hash');return {state:s,head:meta.stateDigest,last};
 }
-export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,readModelClock,marketRules=null,marketRulesVerifier,checkpoint=null}={},authority){
+export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,readModelClock,marketRules=null,marketRulesVerifier,checkpoint=null,retainPrivateRows=false}={},authority){
  check(authority===currentEconomicEventAuthority&&v?.verified===true&&H(v.openingSha)&&typeof v.range==='function'&&typeof wage==='function'&&typeof readModelClock==='function','trusted district economic owner');
+ check(typeof retainPrivateRows==='boolean','private receipt option');
  const hd=v.header,epoch=hd.anchor?.[1],opening=hd.anchor?.[3];check(N(epoch)&&N(opening)&&opening>=epoch&&H(hd.staticProof)&&typeof hd.district==='string','opening anchor');
  const c=headerColumns(v),pop=c.phase.length,homes=c.cash.length,units=c.funds.length;
  check(book.flags instanceof Uint8Array&&book.assignment instanceof Int32Array&&book.families instanceof Uint32Array&&(book.sites instanceof Uint16Array||book.sites instanceof Uint32Array)&&book.unit.length===c.holders.length&&book.assignment.length===pop&&book.flags.length===pop&&book.families.length===homes+1&&book.families[0]===0&&book.families[homes]===pop,'book columns');
@@ -80,7 +82,7 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
  const market=marketInputs(marketRules,homes,units,opening);
  let state={through:opening,sequence:0,cash:c.cash,funds:c.funds,phase:c.phase,experience:c.experience,accrued:new Float64Array(pop),stock:market?new Map(market.stock):null,remaining:market?new Map([...market.needed].map(([h,d])=>[h,d.units])):null,unpaidModel:0};
  const openingTotal=sum(state.cash)+sum(state.funds);check(N(openingTotal),'opening total');
- let head=await stateHash(state,market),last=null,inFlight=false;
+ let head=await stateHash(state,market),last=null,inFlight=false,privateLastProof=null;
  if(checkpoint){const saved=await restoreCheckpoint({checkpoint,market,state,v,opening,openingTotal});state=saved.state;head=saved.head;last=saved.last;for(let i=0;i<pop;i++)check(rate[i]>0?state.accrued[i]<SHIFT*rate[i]:state.accrued[i]===0,'checkpoint accrued policy')}
  const inspect=()=>({district:hd.district,openingSha:v.openingSha,sequence:state.sequence,through:state.through,digest:head,modelOnly:true,
  householdCash:sum(state.cash),businessFunds:sum(state.funds),unpaidModel:state.unpaidModel,
@@ -125,8 +127,8 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
     check(seen.every(x=>x===1),'missing phase ranges');
    }
    if(market)for(const [h,lease] of market.leases){const n=Math.max(0,Math.floor((from-lease.firstDue)/lease.periodMs)+1),due=lease.firstDue+n*lease.periodMs;if(due>from&&due<=through)emit(due,1,h)}
-   const chunkHashes=[];let chunk=[];
-   async function receipt(row){chunk.push(row);if(chunk.length===1024){chunkHashes.push(await digest(chunk));chunk=[]}}
+   const chunkHashes=[];let chunk=[];const allPrivateRows=retainPrivateRows?[]:null;
+   async function receipt(row){if(allPrivateRows)allPrivateRows.push(row.slice());chunk.push(row);if(chunk.length===1024){chunkHashes.push(await digest(chunk));chunk=[]}}
    // Canonical order: time, pay then rent then shopping, index. Account
    // competition crosses partitions; no parallel debit for shared household/unit.
    for(const time of [...buckets.keys()].sort((a,b)=>a-b)){
@@ -167,11 +169,12 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
    check(Object.values(metrics).every(N),'metric overflow');
    const next=await stateHash(s,market),eventDigest=await digest(chunkHashes);
    last={ok:true,replayed:false,district:hd.district,openingSha:v.openingSha,sequence:s.sequence,from,through,parent:head,digest:next,eventDigest,events:metrics,closingModelHouseholdCash:sum(s.cash),closingModelBusinessFunds:sum(s.funds),cumulativeUnfundedModelWage:s.unpaidModel,unissuedModelWageNumerator:sum(s.accrued),wageNumeratorDenominator:SHIFT,marketSourceHash:market?.sourceHash??null,actualWages:null,actualPurchases:null,actualRent:null,formalWrites:0,authorizesPay:false,modelOnly:true};
-   state=s;head=next;return structuredClone(last);
+   state=s;head=next;privateLastProof=allPrivateRows?{receipt:structuredClone(last),rows:allPrivateRows}:null;return structuredClone(last);
   }finally{inFlight=false}
  }
  const exportPrivateCheckpoint=async()=>{check(!inFlight&&state.sequence>0,'no committed frame');const raw=packCheckpoint(state,last,head,v,market);return {bytes:raw,sha:await fingerprint(raw),stateDigest:head,sequence:state.sequence,through:state.through,modelOnly:true,formalWrites:0}};
- return Object.freeze({inspect,advance,exportPrivateCheckpoint});
+ function privateReceiptProof(authority){check(authority===privateEconomicReceiptAuthority&&retainPrivateRows&&privateLastProof&&privateLastProof.receipt.digest===head&&!inFlight,'private model receipt proof unavailable');return structuredClone(privateLastProof)}
+ return Object.freeze({inspect,advance,exportPrivateCheckpoint,privateReceiptProof});
 }
 
 // Full-day/elapsed window national summary: no incomplete district subset,
