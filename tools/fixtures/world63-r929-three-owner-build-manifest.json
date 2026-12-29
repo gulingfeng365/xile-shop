@@ -1,0 +1,38 @@
+{
+  "sourceHead": "7d50758e33372b2e8e4d1e266c8309ba4f59dc69",
+  "esbuild": "0.25.12",
+  "modules": {
+    "world63-map296-runtime.mjs": {
+      "sha256": "d7bf0931923a161c2cc74a6c57ba4d2ae975c65292e414735ca3487d209813d5",
+      "bytes": 2146144,
+      "inputs": 224
+    },
+    "world63-society-owner-candidate.mjs": {
+      "sha256": "2476a380ec2f5ef92fa9f62a660cea40f7228faf067e7d7a392032079acdc5c2",
+      "bytes": 2019738,
+      "inputs": 193
+    },
+    "world63-vehicle-water-map-shared.mjs": {
+      "sha256": "35e09143b6730a1953a725c5094cda692400f1558799290bbb2445ee4d48eee2",
+      "bytes": 437274,
+      "inputs": 31
+    },
+    "world63-reviewed-park-handoff.mjs": {
+      "sha256": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0",
+      "bytes": 14432
+    }
+  },
+  "sharedImports": [
+    "./world63-reviewed-park-handoff.mjs",
+    "./world63-vehicle-water-map-shared.mjs"
+  ],
+  "sourceTests": {
+    "parking": 3,
+    "legacyRail": 5,
+    "metroBoundOwner": 1,
+    "waterGeometryAndOwner": 8,
+    "waterActualWorkerdD1": 1
+  },
+  "compiledWorkerdTests": 2,
+  "sourceWorkerNotProductionMain": true
+}

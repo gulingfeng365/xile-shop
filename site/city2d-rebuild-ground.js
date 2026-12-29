@@ -97,7 +97,7 @@ export function streetGround(view,original=null) {
     }
     const surface=local.surface(i,j);
     if(surface)terrain={solids:surface.solids.map(rect=>({rect}))};
-    const info={bounds,blocks,changed,tile,terrain,...(surface?{bridgeSolids:surface.solids}:{})};
+    const info={bounds,blocks,changed,tile,terrain,...(surface?{bridgeSolids:surface.solids,bridgeWet:surface.wet,bridgeRails:surface.rails}:{})};
     if(cache.size>=512)cache.delete(cache.keys().next().value);
     cache.set(key,info);
     return info;
