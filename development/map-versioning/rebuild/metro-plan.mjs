@@ -7,6 +7,7 @@ import {streetRect,verge,overlaps} from '../../../site/city2d-rebuild-block.js';
 import {createStreetNetwork,streetId} from '../../../site/city2d-rebuild-streets.js';
 import {openDistrict,readBlock,stationLift} from '../../../site/city2d-rebuild-district.js';
 import {surface} from './land.mjs';
+import {auditRegional} from './regional.mjs';
 import {auditCityMetro} from './metro-city.mjs';
 import {auditTerminals} from './transit-terminal.mjs';
 
@@ -18,9 +19,10 @@ const depthM=18;
 const separationM=4.5;
 const approachM=150;
 
-export function metroLine(id,name,district,lifts) {
+export function metroLine(id,name,district,lifts,{depthM=18,headwayMs=180000,shortShuttle=false}={}) {
   const [a,b]=lifts.map(s=>s.shaft),distance=length(a,b)/metre;
-  if(distance<2*approachM+carLengthM*2)throw Error('insufficient turnout length');
+  const single=distance<=2*approachM+carLengthM*2;
+  if(distance<carLengthM*2||single&&!shortShuttle)throw Error('insufficient turnout length');
   const along=a.map((p,k)=>(b[k]-p)/(distance*metre)),normal=[-along[1],along[0]];
   const stations=lifts.map(lift=>{
     const platform=shift(lift.shaft,normal,4);
@@ -30,6 +32,14 @@ export function metroLine(id,name,district,lifts) {
   // at each end. A smooth divergence joins the separated running tracks.
   const track=[],returnTrack=[];
   const start=shift(a,normal,6.1);
+  if(single){
+    // Too short for two turnouts. Only one reversible train may use this
+    // physical track. The timetable holds it at both ends between journeys.
+    const track=[start,shift(start,along,distance)];
+    stations[0].trackIndex=0;stations[1].trackIndex=1;
+    return {id,name,mode:'地铁',district,stations,track,returnTrack:null,depthM,separationM:0,
+      headwayMs,lengthM:routeMetres(track),returnLengthM:0,status:'candidate'};
+  }
   function node(d,fraction){
     const q=shift(start,along,d);
     track.push(q);returnTrack.push(shift(q,normal,separationM*fraction));
@@ -41,7 +51,7 @@ export function metroLine(id,name,district,lifts) {
   node(distance,0);
   stations[0].trackIndex=0;stations[1].trackIndex=track.length-1;
   return {id,name,mode:'地铁',district,stations,track,returnTrack,depthM,separationM,
-    headwayMs:180000,lengthM:routeMetres(track),returnLengthM:routeMetres(returnTrack),
+    headwayMs,lengthM:routeMetres(track),returnLengthM:routeMetres(returnTrack),
     status:'candidate'};
 }
 
@@ -216,6 +226,9 @@ export function auditMetro(shard,input,constraints) {
   stats.lines+=city.lines;stats.lifts+=city.lifts;stats.trackM+=city.trackM;
   stats.cityCounts=city.planned?{cityMetroStations:city.stations,
     cityMetroTransfers:city.transfers,cityMetroPlanned:city.planned}:{};
+  const regional=auditRegional(shard,input,metroLine);
+  stats.lines+=regional.lines;stats.lifts+=regional.lifts;stats.trackM+=regional.trackM;
+  stats.regionalCounts=regional.counts;
   stats.terminalCounts=terminals.doors?{terminalDoors:terminals.doors,
     terminalMetroDoors:terminals.metroDoors,terminalWalkDoors:terminals.walkDoors}:{};
   return stats;

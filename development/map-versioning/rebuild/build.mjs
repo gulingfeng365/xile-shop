@@ -12,6 +12,7 @@ import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
 import {siteConstraints} from './land.mjs';
 import {planDistrict} from './placement.mjs';
 import {planMetro,metroLine} from './metro-plan.mjs';
+import {applyRegional,regionalBook} from './regional.mjs';
 import {planCityMetro} from './metro-city.mjs';
 import {planTerminals} from './transit-terminal.mjs';
 import {prepareDirectory,put,hash,districtPath,seal} from './artifact.mjs';
@@ -53,6 +54,7 @@ if(!isMainThread&&workerData?.nationalBuild){
     planMetro({shard,summary},input,constraints);
     planTerminals({shard,summary},metroLine);
     planCityMetro({shard,summary},input,constraints);
+    if(input.regional)applyRegional({shard,summary},input,metroLine,input.regional);
     const {district:id,state,city}=shard;
     const ref=put(districtPath(workerData.root,id),shard);
     // Housing mix stays in the district reconciliation report. The public
@@ -93,11 +95,12 @@ async function distribute(root,inputs,workers,progress) {
   return inputs.map(input=>rows.get(input.district.id));
 }
 
-export async function build({output,extraAddresses=[],workers=Math.min(4,availableParallelism()),progress}={}){
+export async function build({output,surveyBase=false,extraAddresses=[],workers=Math.min(4,availableParallelism()),progress}={}){
   if(!national||!output||!Number.isSafeInteger(workers)||workers<1||workers>16||!Array.isArray(extraAddresses))
     throw Error('usage: CITY_NATIONAL=1 node development/map-versioning/rebuild/build.mjs NEW_DIRECTORY [WORKERS]');
   const root=prepareDirectory(output);
   const {base,inputs,summary}=await readInput(extraAddresses);
+  if(!surveyBase)for(const input of inputs)input.regional=regionalBook(input.district.id);
   const addresses=inputs.map(({district,settlements,housing,services})=>({
     id:district.id,places:settlements.map(s=>s.id).sort(),doors:[...housing,...services].map(b=>b.id).sort()
   }));
@@ -114,7 +117,8 @@ export async function build({output,extraAddresses=[],workers=Math.min(4,availab
   return {pin,summary:manifest.summary};
 }
 if(isMainThread&&import.meta.main){
-  const [, ,output,threads]=process.argv;
-  console.log(JSON.stringify(await build({output,workers:threads==null?undefined:Number(threads),
+  const [, ,output,threads,mode]=process.argv;
+  if(mode&&mode!=='--survey-base')throw Error('unknown planning mode');
+  console.log(JSON.stringify(await build({output,surveyBase:mode==='--survey-base',workers:threads==null?undefined:Number(threads),
     progress:n=>{if(n%40===0||n===296)console.error(n+' / 296 districts')}}),null,2));
 }

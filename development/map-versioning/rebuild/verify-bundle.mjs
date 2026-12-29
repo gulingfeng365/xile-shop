@@ -19,6 +19,7 @@ import {planHousing} from './housing.mjs';
 import {designService,planServices} from './services.mjs';
 import {collectSources} from './sources.mjs';
 import {landIndex,siteConstraints,surface} from './land.mjs';
+import {regionalBook} from './regional.mjs';
 import {auditMetro,metroLine} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
 import {rollbackRevision} from './revise.mjs';
@@ -155,6 +156,7 @@ async function inputs(artifact,directory) {
       same(dir.doors,[...housing,...services].map(s=>s.id).sort()),'source hierarchy mismatch '+id);
     const input={district,housing,services,boundary:payload.boundary,adminDigest:digest,
       income:income.districts.find(i=>i.district===id),settlements:places[id],footprints:outlines[id],landCells:cells[id]};
+    if(m.summary.streets.regionalLines)input.regional=regionalBook(id);
     ensure(hash(input)===ref.inputDigest,'source input digest mismatch '+id);
     return input;
   });
@@ -237,14 +239,14 @@ function occupiedCells() {
 
 function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   if(!shard.metro){
-    ensure(!inputs.settlements.some(s=>s.facilities.metro>0) && !shard.legacy.some(r=>r[3]?.terminalMode) && !stats.extraBlocks && !lifts.size && !ref.lines.length,'missing extension access');
+    ensure(!inputs.regional && !inputs.settlements.some(s=>s.facilities.metro>0) && !shard.legacy.some(r=>r[3]?.terminalMode) && !stats.extraBlocks && !lifts.size && !ref.lines.length,'missing extension access');
     return;
   }
   const {metro}=shard;
-  ensure((stats.extraBlocks || metro.terminals?.length || metro.city) && same(metro.lines.map(l=>l.id),ref.lines) &&
+  ensure((stats.extraBlocks || metro.terminals?.length || metro.city || metro.regional?.length) && same(metro.lines.map(l=>l.id),ref.lines) &&
     same(metro.access.map(a=>a.settlement).sort(),[...extensionPlaces].sort()),'metro access ledger mismatch');
   const boundary=surface(inputs.boundary),view=openDistrict(shard);
-  ensure(fields(metro,['lines','links','access',...(metro.terminals?['terminals']:[]),...(metro.city?['city']:[])]) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
+  ensure(fields(metro,['lines','links','access',...(metro.terminals?['terminals']:[]),...(metro.city?['city']:[]),...(metro.regional?['regional']:[])]) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
     'metro link ledger mismatch');
   const destinations=new Set();
   for(const a of metro.access){
@@ -254,6 +256,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
     if(a.mode==='metro')destinations.add(a.line);
   }
   for(const t of metro.terminals??[])if(t.line)destinations.add(t.line);
+  for(const r of metro.regional??[])if(r.line)destinations.add(r.line);
   for(const hub of metro.city?.stations??[])for(const line of hub.lines)destinations.add(line);
   ensure(same([...destinations].sort(),ref.lines.slice().sort()),'unconnected metro line');
   for(const e of metro.links){
@@ -269,6 +272,10 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
     if(line.id.startsWith('xlt-')||line.id.startsWith('xlu-'))continue;
     const entrances=line.stations.map(s=>lifts.get(s.id));
     ensure(entrances.every(Boolean),'missing physical station');
+    if(line.id.startsWith('xlr-')){
+      for(const entry of entrances)ensure(lifts.delete(entry.id),'duplicate regional entrance');
+      continue; // numeric depth, clearance and timetable are checked in auditRegional
+    }
     const rebuilt=metroLine(line.id,line.name,shard.district,entrances);
     for(const [n,s] of line.stations.entries()){
       ensure(lifts.delete(s.id),'duplicate station lift');
@@ -287,7 +294,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   const audit=auditMetro(shard,inputs,inputs.constraints);
   ensure(audit.metroDoors+audit.walkDoors===stats.extraBuildings && Math.abs(land.extraAreaM2()-stats.extraAreaM2)<.001,
     'extension demand mismatch');
-  Object.assign(stats,{...audit.terminalCounts,...audit.cityCounts,metroLines:audit.lines,stationLifts:audit.lifts,railLengthM:audit.trackM,
+  Object.assign(stats,{...audit.terminalCounts,...audit.cityCounts,...audit.regionalCounts,metroLines:audit.lines,stationLifts:audit.lifts,railLengthM:audit.trackM,
     feederLinks:metro.links.length,metroDoors:audit.metroDoors,walkDoors:audit.walkDoors});
 }
 
@@ -442,7 +449,7 @@ function verifyDistrict(shard,ref,input,ctx) {
     ensure(place.highWater===serial && !oldStock.size && [...newStock.values()].every(n=>n===0),
       'unfulfilled settlement programme or serial ledger');
   }
-  stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints});
+  stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints,regional:input.regional});
   return reconcile(plan,stock,stats,ref,interiors,counts);
 }
 
