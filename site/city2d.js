@@ -94,7 +94,7 @@ import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,polic
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js?v=w63owner2-r149-pr71';
 import {quay} from './city2d-quay.js?v=w63owner2-r149-pr71';
 import {errands} from './city2d-trades.js?v=w63owner2-r149-pr71';
-import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js?v=w63owner2-r149-pr71';
+import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js?v=w63owner2-r149-pr71-civil-contact-camera-v1';
 import {sport} from './city2d-sport.js?v=w63owner2-r149-pr71';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {pickup} from './city2d-escort.js?v=w63owner2-r149-pr71';
@@ -1679,7 +1679,7 @@ function useLocalBench(expected){
  if(bench?.id!==expected||!benchPosture.sit(bench,scope,x,y))return {error:'请先停下，走到这张长椅正面，再坐下。'};
  return {message:'已坐在长椅上。推动摇杆或开始导航会起身。'};
 }
-let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
+let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0,driveCameraContactUntil=0;
 // A deferred outdoor paint has cleared its dynamic hull arrays but has
 // not completed the current ground/frame. Feet must not enter that gap.
 let pedestrianRoadFramePending=false;
@@ -2020,6 +2020,7 @@ function carContactAt(a,b,angle,prior=bodyYaw){
 function stopOnVehicleContact(body){
  const now=performance.now();
  const speed=throttle;
+ driveCameraContactUntil=now+550;
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
  const fresh=roadContactEpisodes.enter(body);
@@ -2338,7 +2339,7 @@ function update(dt){
         x=settled.x;y=settled.y;garage.distance+=travelled;wheelRoll+=direction*travelled;
         if(movingContact)stopOnVehicleContact(movingContact);
         else{
-         const now=performance.now();
+         const now=performance.now();driveCameraContactUntil=now+550;
          if(now>=staticContactUntil){
           brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;
           tell('碰到固定障碍，车辆已停稳。可倒车或转向。')
@@ -2681,7 +2682,7 @@ function draw(t){
   // Street camera look-ahead eases toward heading/speed. Collision still
   // zeros throttle on the same frame; only the cosmetic offset is damped.
   const [driveLookX,driveLookY]=drivingLook.sample(t,{
-   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
+   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale,contact:t<driveCameraContactUntil
   });
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
@@ -6976,7 +6977,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
-  drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();driveCameraContactUntil=0;if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;void online?.refresh?.()}
