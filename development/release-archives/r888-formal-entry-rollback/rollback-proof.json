@@ -1,0 +1,38 @@
+{
+  "actualFailedVersion": "1956fe45-9f61-4ddc-ad99-3f36f2b4eb1d",
+  "actualFailedWindowUtc": [
+    "2026-12-29T02:38:40.872471Z",
+    "2026-12-29T02:39:47.895624Z"
+  ],
+  "actualFailure": "official QA2 GET /open-world HTTP503 formal shared world unavailable; marker absent",
+  "actualRollback": "80e91da2-c843-4664-81e0-14020a0939af",
+  "activeRestored": "b50748ff-4399-4427-af8d-d1532862cbbd",
+  "inverse": {
+    "inverseMain": "34595f484b340c9f39d92c9d0392b7844cb546fee717182eb765d772c91b5d43",
+    "matches": true,
+    "proof": [
+      {
+        "name": "/city2d.js",
+        "rawMatches": true,
+        "gzMatches": true
+      },
+      {
+        "name": "/city2d-formal-encounter.js",
+        "rawMatches": true,
+        "gzMatches": true
+      },
+      {
+        "name": "/open-world.html",
+        "rawMatches": true,
+        "gzMatches": true
+      }
+    ]
+  },
+  "nativeExactHandlerChecks": 53,
+  "originalAndCandidateAuthorizedHtml": 200,
+  "clockOutageSame503": true,
+  "rootActualCauseUnproven": true,
+  "observabilityConfigured": false,
+  "releaseAgain": false,
+  "productionWrites": 0
+}
