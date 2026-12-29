@@ -150,3 +150,56 @@ export function sealTramDiversion(spec,base,track,original,calls,replacements){
   attestUrbanClock(spec,g,original);
   return {group:g,checked,replacements,changes:schedule.changes};
 }
+
+// Independent admission starts with the pinned old trajectory. Apply only
+// the listed junction orders through the original operator. The proposed
+// rows are comparison data and cannot supply a new road or stop.
+export async function validateTramDiversion({spec,base,proposed,record,track,original,groundAt}){
+  assert.equal(record.status,'candidate');assert.equal(base.key,record.key);
+  assert.equal(record.previousMs,base.period);assert.equal(record.nextMs,proposed.period);
+  assert.equal(track.id,base.city);assert.equal(record.city,base.city);
+  assert.deepEqual(proposed.stations,base.stations);
+  const calls=base.calls.slice(),replaced=new Map();
+  for(const q of record.replacements){
+    assert.ok(Number.isSafeInteger(q.i)&&calls[q.i]?.service===q.service&&!replaced.has(q.i));
+    assert.ok(q.k===0||q.k===1);
+    assert.ok(Array.isArray(q.turns)&&q.turns.length<=10&&q.turns.every(t=>Array.isArray(t)&&t.length>=4&&
+      t.length<=5&&t.slice(0,2).every(Number.isSafeInteger)&&t.slice(2,4).every(d=>
+        Array.isArray(d)&&d.length===2&&d.every(Number.isInteger)&&Math.abs(d[0])+Math.abs(d[1])===1)&&
+      (t.length===4||Number.isSafeInteger(t[4])&&t[4]>=75&&t[4]<=180)));
+    replaced.set(q.i,q);
+  }
+  if(replaced.size){
+    const {probe,records,used}=replayData(spec,base,original);
+    const grounds=await corridorGrounds(spec,groundAt);assert.ok(grounds?.length);
+    const road=busDiversions(spec,grounds,original);
+    for(const source of used){
+      const route=records.get(source.key);
+      const orders=route.legs.map(p=>replaced.get(p.slot));
+      if(!orders.some(Boolean))continue;
+      assert.ok(source.corridor&&source.surveyedEnvelope);
+      const proposedTurns=orders.map((q,k)=>q?[q.turns]:[road.originalTurns(route,source,k),source.turns[k]]);
+      let measured;
+      for(const a of proposedTurns[0])for(const b of proposedTurns[1])
+        measured??=road.measure(probe.work,source,[a,b]);
+      assert.ok(measured,'unapproved lane '+source.key);
+      for(const [k,order] of orders.entries()){
+        if(!order)continue;
+        const p=route.legs[k],before=calls[p.slot],leg=measured.legs[k];
+        assert.equal(order.k,k);
+        assert.ok(exactEnds(p,leg)&&order.beforeM===before.length/24&&order.beforeMs===before.travel&&
+          order.afterM===leg.length/24&&order.measuredMs===leg.travel);
+        const rows=compactBusRows(leg.poses);
+        assert.equal(busObstruction(rows,grounds),null);
+        calls[p.slot]={...before,rows,travel:leg.travel,length:leg.length};
+        replaced.delete(p.slot);
+      }
+    }
+    assert.equal(replaced.size,0);
+  }
+  const admission=sealTramDiversion(spec,base,track,original,calls,record.replacements);
+  assert.ok(admission.group,'invalid clock '+record.id);
+  assert.deepEqual(admission.group,proposed);
+  assert.deepEqual(admission.checked,record.checked);assert.deepEqual(admission.changes,record.changes);
+  return admission.checked;
+}
