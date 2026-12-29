@@ -62,6 +62,8 @@ test('all 63 tram lines use actual stations, swept street approaches and physica
       const sample=t=>tramVehicle(original,l,run,t);
       assert.equal(run.arriveMs-run.dockMs,12800);
       assert.deepEqual(tramCall(l,run.boardUntilMs),run);
+      assert.match(run.runId,/^[a-zA-Z0-9._:/-]{1,160}$/);
+      assert.equal(run.runId.startsWith('tram-'+l.city+'/'),true);
       assert.notEqual(tramCall(l,run.boardUntilMs+1).runId,run.runId);
       assert.equal(sample(run.dockMs-1),null);
       assert.equal(sample(run.openMs-1).canBoard,false);

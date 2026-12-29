@@ -131,8 +131,9 @@ export function tramCall(leg,nowMs){
   const dockMs=cycle*period-offset,departMs=dockMs+dwell,arriveMs=departMs+leg.travelMs;
   if(!motionTime(dockMs)||!motionTime(arriveMs+dwell))return null;
   const chain=cycle-2*leg.direction*leg.origin.index;
-  const vehicleId=leg.service+'/'+(leg.direction>0?'A':'B')+'/'+chain;
-  return {vehicleId,runId:vehicleId+'/'+leg.origin.index,
+  const slot=(leg.direction>0?'A':'B')+'/'+chain;
+  const vehicleId=leg.service+'/'+slot;
+  return {vehicleId,runId:'tram-'+leg.city+'/'+slot+'/'+leg.origin.index,
     dockMs,openMs:dockMs+opening,boardUntilMs:dockMs+latest,departMs,arriveMs,
     alightMs:arriveMs+opening,alightUntilMs:arriveMs+latest,clearMs:arriveMs+dwell};
 }
