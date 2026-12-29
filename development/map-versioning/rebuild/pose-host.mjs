@@ -24,7 +24,7 @@ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const same=(a,b)=>a[0]===b[0] && a[1]===b[1];
 const copy=p=>Object.freeze([p[0],p[1]]);
 const steps=new Set(['move','enter','level','exit']);
-const fields=new Set(['pin','seq','action','points','door','level']);
+const fields=new Set(['pin','seq','action','points','door','level','acceptPrefix']);
 const jitterMs=100;
 const maxPathMs=3000;
 class Refused extends Error {}
@@ -119,8 +119,8 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     cache.set(district,{revision,network});
     return network;
   }
-  async function street(path) {
-    let end;
+  async function street(path,acceptPrefix=false) {
+    let end,previousDistrict;
     const loaded=new Map();
     for(let n=0;n<path.length;n++) {
       const a=path[n-1]??path[0],b=path[n];
@@ -138,9 +138,16 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         traversed.add(network);
       }
       // Check the complete segment even if submitted as one long movement.
-      for(const network of traversed)check(network.clear(a,b,8),'blocked-street');
+      for(const network of traversed){
+        if(network.clear(a,b,8))continue;
+        // Never skip the obstruction or authorize an unvalidated suffix.
+        // A prefix requires actual displacement, not a new seq at the origin.
+        if(acceptPrefix&&n>1&&!same(path[0],a))return {district:previousDistrict,count:n-1};
+        check(false,'blocked-street');
+      }
+      previousDistrict=end;
     }
-    return end;
+    return acceptPrefix?{district:end,count:path.length-1}:end;
   }
   function budget(scope,record,t,path) {
     const speed=typeof maxSpeed==='function'?maxSpeed(scope,record.pose.scene):maxSpeed;
@@ -173,7 +180,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       if(next.lot)check(visit(scope,next.lot,next.level,next.position),'access-changed');
       checkMap();
       const result=store(scope,record,t,next.credit,next.position,next.district,next.lot,next.level);
-      return {ok:true,pose:result};
+      return {ok:true,pose:result,...next.acceptedPoints!==undefined?{acceptedPoints:next.acceptedPoints}:{}};
     }catch(e){
       return {ok:false,reason:e instanceof Refused?e.message:'pose-unavailable',pose:read(scope)};
     }finally{busy.delete(scope)}
@@ -186,6 +193,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         Object.keys(request).every(k=>fields.has(k)),'invalid-request');
       try{expectRevision(request.pin,bound)}catch{throw new Refused('stale-map-revision')}
       const {seq,action='move',points=[],door,level}=request;
+      check(!Object.hasOwn(request,'acceptPrefix')||request.acceptPrefix===true&&action==='move'&&!record.lot,'invalid-request');
       check(seq===pose.seq,'stale-pose');
       check(steps.has(action) && Array.isArray(points) && points.length<=512 &&
         (points.length || action!=='move'),'invalid-path');
@@ -204,6 +212,11 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
           path.push(lot.point);
         }
         const credit=budget(scope,record,t,path);
+        if(request.acceptPrefix===true){
+          const {district,count}=await street(path,true);
+          if(count<points.length)return {credit:budget(scope,record,t,path.slice(0,count+1)),district,position:path[count],acceptedPoints:count};
+          return {credit,district,position:path.at(-1)};
+        }
         const district=await street(path);
         if(!entering)return {credit,district,position:path.at(-1)};
         check(district===lot.district,'wrong-district');

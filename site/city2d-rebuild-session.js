@@ -213,6 +213,8 @@ export async function openRebuildSession(binding) {
     if(action==='move'&&!steps.length)return true;
     const points=steps.splice(0,512);
     const request={pin,action,seq:saved.seq,points,...fields};
+    // Negotiate with the actual owner: older hosts reject unknown fields.
+    if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
     const flight=(async()=>{
       try{
         const reply=await exchange('pose',request,keepalive);
@@ -224,7 +226,16 @@ export async function openRebuildSession(binding) {
           onChange('rejected',reply.reason);
           return false;
         }
-        if(action==='move')saved=p;
+        if(action==='move'&&Object.hasOwn(reply,'acceptedPoints')){
+          const n=reply.acceptedPoints;
+          if(request.acceptPrefix!==true||p.scene!=='street'||!Number.isSafeInteger(n)||n<1||n>=points.length||
+             !same(p.point,points[n-1]))throw Error('invalid walk prefix');
+          await restore(reply);onChange('rejected','blocked-street');return false;
+        }
+        if(action==='move'){
+          if(!same(p.point,points.at(-1)))throw Error('unconfirmed walk endpoint');
+          saved=p;
+        }
         else {await restore(reply);onChange('scene')}
         return true;
       }catch(error){

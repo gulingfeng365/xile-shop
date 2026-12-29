@@ -74,3 +74,32 @@ test('one extra owner read only; competing positions restore, identity errors st
     async()=>assert.fail('identity failures are final')));assert.equal(reads,1);
  }
 });
+
+test('partial owner receipt must match negotiated waypoint; valid prefix can continue from the curb',async t=>{
+ let pose=saved,posts=0;const notices=[];
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+   if(!options.body)return Response.json({...snapshot(pose),walkPrefix:1});
+   const req=JSON.parse(options.body);assert.equal(req.acceptPrefix,true);posts++;
+   if(posts===1){
+     pose={...pose,seq:req.seq+1,point:req.points[0]};
+     return Response.json({...snapshot(pose),acceptedPoints:1});
+   }
+   pose={...pose,seq:req.seq+1,point:req.points.at(-1)};return Response.json(snapshot(pose));
+ });
+ const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+ session.listen((...args)=>notices.push(args));session.mark([101,100]);session.mark([101,101]);
+ assert.equal(await session.flush(),false);assert.deepEqual(session.street(),[101,100]);assert.equal(session.saved().seq,6);
+ assert.deepEqual(notices,[['rejected','blocked-street']]);
+ session.mark([102,100]);assert.equal(await session.flush(),true);assert.equal(posts,2);assert.deepEqual(session.saved().point,[102,100]);
+});
+
+test('invalid partial response does not become authoritative without re-reading the owner',async t=>{
+ let gets=0,posts=0;
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+   if(!options.body){gets++;if(gets>1)return new Response(null,{status:403});return Response.json({...snapshot(saved),walkPrefix:1})}
+   posts++;return Response.json({...snapshot({...next,point:[999,999]}),acceptedPoints:1});
+ });
+ const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+ session.mark([101,100]);session.mark([101,101]);assert.equal(await session.flush(),false);
+ assert.equal(posts,1);assert.equal(gets,2);assert.deepEqual(session.saved().point,saved.point);assert.ok(session.fault());
+});
