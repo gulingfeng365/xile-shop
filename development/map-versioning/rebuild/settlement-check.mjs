@@ -111,7 +111,7 @@ function checkLift(view,ground,entry,passage,index,registered) {
 // Audit the two surface approaches separately. The underground path includes
 // both door-to-lift segments. A passenger must actually travel the gallery
 // and both 6 m lift runs. The map alone never authorizes a transit action.
-export function checkPassages(shard,view,ground,water=()=>null){
+export function checkPassages(shard,view,ground,water=()=>null,observe){
   const pending=shard.footways?.transfers.filter(q=>q.reason==='no-safe-street')??[];
   const records=shard.passages??[],registered=new Map(),ids=new Set();
   const planned=new Map(pending.map(q=>[transferKey(q),q]));
@@ -140,7 +140,7 @@ export function checkPassages(shard,view,ground,water=()=>null){
     const nearby=view.around([Math.min(x,u)-r,Math.min(y,v)-r,Math.abs(u-x)+2*r,Math.abs(v-y)+2*r]);
     ensure(!nearby.some(block=>block.lots.some(l=>clip(l.rect,a.shaft,b.shaft,r))),
       'underpass reaches a foundation '+p.id);
-    const forward=[],reverse=[];
+    const forward=[],reverse=[],approaches=[];
     for(const [i,entry] of p.ends.entries()){
       checkLift(view,ground,entry,p,i,registered);
       const door=view.locate(i?p.to:p.from);
@@ -148,10 +148,12 @@ export function checkPassages(shard,view,ground,water=()=>null){
       const arrive=ground.walk(door.point,entry.point,{limit:6000});
       const leave=ground.walk(entry.point,door.point,{limit:6000});
       sweep(ground,arrive,water);sweep(ground,leave,water);
+      approaches.push(arrive,leave);
       forward.push((i?leave:arrive).distanceM);reverse.push((i?arrive:leave).distanceM);
     }
     const total=p.distanceM+Math.max(forward[0]+forward[1],reverse[0]+reverse[1]);
     ensure(total<=800,'underpass access exceeds the walk threshold '+p.id);
+    observe?.('passage',q,p,approaches);
     maxDoorM=Math.max(maxDoorM,total);
     maxDurationMs=Math.max(maxDurationMs,p.durationMs);
   }
@@ -159,7 +161,7 @@ export function checkPassages(shard,view,ground,water=()=>null){
   return {passages:records.length,pending:planned.size,maxDoorM,maxDurationMs};
 }
 
-export function checkSettlementAccess(root,{previous,stage=false,progress}={}) {
+export function checkSettlementAccess(root,{previous,stage=false,progress,observe}={}) {
   ensure(national&&metre===24,'CITY_NATIONAL=1 required');
   const {revision,digest,districts}=JSON.parse(readFileSync(new URL('./settlement-roads.json',import.meta.url)));
   ensure(revision===settlementParent.revision&&digest===hash({revision,districts}),'invalid connection inventory');
@@ -194,13 +196,15 @@ export function checkSettlementAccess(root,{previous,stage=false,progress}={}) {
       }
     }
     for(const q of pairs){
-      const u=view.locate(q.from).point,v=view.locate(q.to).point;
+      const u=view.locate(q.from).point,v=view.locate(q.to).point,paths=[];
       for(const [x,y] of [[u,v],[v,u]]){
         const route=ground.walk(x,y,{limit:10000});
         sweep(ground,route,water);
+        paths.push(route);
         ensure(route.distanceM<=800,'long settlement route '+q.from);
         counts.worstWalkM=Math.max(counts.worstWalkM,route.distanceM);
       }
+      observe?.('street',q,q,paths);
       counts.walks++;
     }
     for(const rail of settlementRailAccess(shard,{retained:original})){
@@ -208,9 +212,15 @@ export function checkSettlementAccess(root,{previous,stage=false,progress}={}) {
         sweep(ground,entry.path,water);sweep(ground,entry.back,water);
         counts.worstPlatformM=Math.max(counts.worstPlatformM,entry.approachM);
       }
+      if(observe){
+        const [a,b]=rail.ends;
+        const link=transfers.find(t=>t.settlement===rail.settlement&&t.from===a.door&&t.to===b.door);
+        const line=shard.metro.lines.find(l=>l.id===rail.line);
+        observe(rail.railM?'rail':'gallery',link,line,[a.path,a.back,b.path,b.back]);
+      }
       if(rail.railM)counts.rail++;else counts.galleries++;
     }
-    const check=checkPassages(shard,view,ground,water);
+    const check=checkPassages(shard,view,ground,water,observe);
     counts.pending+=check.pending;counts.passages+=check.passages;
     counts.worstDoorM=Math.max(counts.worstDoorM,check.maxDoorM);
     counts.longestPassageMs=Math.max(counts.longestPassageMs,check.maxDurationMs);
