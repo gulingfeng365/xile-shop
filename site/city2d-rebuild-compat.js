@@ -3,6 +3,7 @@
 // keep each actor's pose and rollback copy in its original private scope.
 import {bayId,expectRevision,requireId,requirePin,unitId,verifyLot} from './city2d-map-contract.js';
 import {floorClear} from './city2d-rebuild-physics.js';
+import {housingSlots} from './city2d-rebuild-housing.js';
 
 const positive = n => Number.isSafeInteger(n) && n>0;
 const coordinate = n => Number.isFinite(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER;
@@ -43,13 +44,51 @@ function validPose(p) {
 
 // Callbacks are synchronous, scoped readers for the same immutable snapshot.
 // A missing, asynchronous or indeterminate permission can never grant entry.
-export function createRebuildCompatibility({
+export function createRebuildCompatibility(options) {
+  return projector(options);
+}
+
+// A later child (or rollback) has a complete previous physical snapshot.
+// The IDs of new buildings and rooms must come from that snapshot, never the
+// target ledger. Historical market metadata still belongs to its own reader.
+export function createRevisionCompatibility({sourcePin,readSourcePin=()=>sourcePin,previousLot,...options}={}) {
+  const old=snapshot(requirePin(sourcePin));
+  if (typeof previousLot!=='function' || typeof readSourcePin!=='function' ||
+      requirePin(options.pin).revision===old.revision ||
+      options.sourceRevision!=null && options.sourceRevision!==old.revision)
+    throw Error('two distinct pinned map revisions required');
+  return projector({...options,sourceRevision:old.revision},{pin:old,readPin:readSourcePin,locate:previousLot});
+}
+
+function priorBuilding(prior,id,legacy) {
+  const lot=prior.locate(id);
+  if (!lot || lot.id!==id || lot.plotId!==id) return null;
+  const {district,point,spec,source}=verifyLot(lot);
+  const {levels,use}=spec,keys=[];
+  if (spec.kind==='housing') for (let f=1;f<=levels;f++) {
+    for (const u of housingSlots(spec,f)) if (u.room) keys.push(unitId(id,u.room));
+  }
+  const old={id,district,point,levels,use,keys,spec,rural:source?.rural===true};
+  const record=id.startsWith('xlb-') ? null : legacy?.(id);
+  if (record?.marketUnit!=null) {
+    check(record.id===id && record.district===district && keys.includes(record.marketHome),'market-address-conflict');
+    old.marketUnit=record.marketUnit;
+    old.marketCity=record.marketCity;
+    old.marketHome=record.marketHome;
+  }
+  return old;
+}
+
+function projector({
   pin,readPin=()=>pin,sourceRevision,legacy,locate,marker,parking,floorPlan,streetClear,
   indoorClear,authorize=deny,relocateStreet,marketDoor,verifyRecord=deny,vehicleSize
-}={}) {
+}={},prior=null) {
   const bound = snapshot(requirePin(pin)), revision = bound.revision;
   const verifyRevision = () => {
-    try {expectRevision(readPin(),bound)}
+    try {
+      expectRevision(readPin(),bound);
+      if (prior) expectRevision(prior.readPin(),prior.pin);
+    }
     catch {throw new Rejected('stale-map-revision')}
   };
   function guarded(fn) {
@@ -61,7 +100,7 @@ export function createRebuildCompatibility({
     } catch (error) {return failed(error)}
   }
   function backup(kind,data) {
-    return readonly({kind,pin:bound,sourceRevision,original:snapshot(data)});
+    return readonly({kind,pin:bound,sourceRevision,...(prior?{sourcePin:prior.pin}:{}),original:snapshot(data)});
   }
   // Return the original owner payload, never apply it to storage or gameplay.
   function undo(rollback) {
@@ -69,6 +108,8 @@ export function createRebuildCompatibility({
         !['pose','batch'].includes(rollback.kind)) return null;
     try {
       expectRevision(rollback.pin,bound);
+      if (prior) expectRevision(rollback.sourcePin,prior.pin);
+      else if (rollback.sourcePin) return null;
       const data=rollback.original;
       if (rollback.kind==='pose' ? !validPose(data) : !sourceRevision || data?.sourceRevision!==sourceRevision) return null;
       return structuredClone(data);
@@ -77,7 +118,7 @@ export function createRebuildCompatibility({
 
   function mapping(address) {
     const parsed = parseAddress(address), {door,home,room,level}=parsed;
-    const old = legacy(door);
+    const old = prior ? priorBuilding(prior,door,legacy) : legacy(door);
     check(old?.id===door && validId(old.district) && point(old.point),'legacy-source-unavailable');
     const oldTop = Math.max(old.levels??0,old.accessibleLevels??0);
     check(positive(oldTop) && level<=oldTop,'legacy-floor-unavailable');
@@ -109,8 +150,11 @@ export function createRebuildCompatibility({
 
   function project(pose,{home=null,actorId=null}={}) {
     check(validPose(pose),'invalid-pose');
-    check(pose.mapRevision==null || pose.mapRevision!==revision && pose.mapRevision===sourceRevision,'unexpected-pose-revision');
+    check(prior ? pose.mapRevision===sourceRevision &&
+      (pose.mapManifestDigest==null || pose.mapManifestDigest===prior.pin.manifestDigest) :
+      pose.mapRevision==null || pose.mapRevision!==revision && pose.mapRevision===sourceRevision,'unexpected-pose-revision');
     const base = {version:2,mode:'national-63',mapRevision:revision};
+    if (prior) base.mapManifestDigest=bound.manifestDigest;
     if (coordinate(pose.at)) base.at=pose.at;
     function street([x,y],reason) {
       return {ok:true,reason,pose:{...base,scene:'street',x,y}};
@@ -133,14 +177,17 @@ export function createRebuildCompatibility({
     const {old,building,ref,unit,plan:primary}=mapping(visit ? location : home??(door+':'+level));
     check(ref.door===door && (!home || ref.home===home) && (!visit || old.rural===true),'mismatched-home');
     const {streetX,streetY}=pose;
-    if (streetX!=null || streetY!=null || visit) {
+    if (streetX!=null || streetY!=null || visit || prior) {
       check(coordinate(streetX) && coordinate(streetY) &&
         Math.hypot(streetX-old.point[0],streetY-old.point[1])<29,'mismatched-original-door');
     }
     if (!building) return street(ref.point,'station-entrance');
     const {spec}=building;
-    const duplex=ref.room==='101' && old.rural && old.levels===2 && spec.type==='detached' && level===2;
+    const duplex=ref.room==='101' && (old.rural || prior && old.spec.type==='detached') &&
+      old.levels===2 && spec.type==='detached' && level===2;
     check((ref.level===level || duplex) && level<=spec.levels,'mismatched-floor');
+    if (prior) check(level<=old.levels &&
+      floorClear(old.spec,floorPlan(old.spec,level),[pose.x,pose.y]),'blocked-source-interior');
     const allowed=authorize({building,level,home:ref.home,actorId,pose,visit});
     if (allowed!==true) return street(ref.point,'public-door-only');
     const plan=duplex || !primary ? floorPlan(spec,level) : primary;
@@ -200,6 +247,11 @@ export function createRebuildCompatibility({
     const ordinal=Number(targetParkingId.split('/').at(-1)), rect=building.bays[ordinal-1];
     check(rect && targetParkingId===bayId(buildingId,ordinal) && Array.isArray(bay.rect) &&
       same(rect,bay.rect) && same([rect[0]+rect[2]/2,rect[1]+rect[3]/2],bay.point),'mismatched-bay');
+    if (prior) {
+      const previous=prior.locate(buildingId);
+      check(parkingId===targetParkingId && previous?.id===buildingId &&
+        previous.district===building.district && verifyLot(previous).bays[ordinal-1],'previous-bay-unavailable');
+    }
     check((bay.occupied==null || bay.occupied===false) && bay.assignedTo==null,'occupied-bay');
     const [x,y]=bay.point.map(Math.round);
     const angle=({N:0,S:Math.PI,W:Math.PI/2,E:-Math.PI/2})[building.facing];
