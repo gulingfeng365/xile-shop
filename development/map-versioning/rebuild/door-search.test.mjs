@@ -66,6 +66,21 @@ test('a door keeps its measured point and public title across legacy-only and mi
   assert.deepEqual(search.search('私密姓名'),[]);
 });
 
+test('legacy inns remain searchable as lodging without appearing in the retail category',()=>{
+  const src=fixture(),{id,doors}=src.directory()[0],district=src.district(id);
+  district.specs.push(designService('lodging'));
+  district.legacy[2]=[doors[2],2,'茶岭客栈'];
+  const search=createDoorSearch(src);
+  for(const q of ['零售','retail','商店','商场','超市'])
+    assert.ok(!search.search(q,{district:id}).some(v=>v.id===doors[2]));
+  for(const q of ['民宿','酒店','茶岭客栈',doors[2]]){
+    const [result]=search.search(q,{district:id});
+    assert.equal(result.id,doors[2]);
+    assert.equal(result.type,'lodging');
+    assert.equal(result.use,'retail');
+  }
+});
+
 test('national category queries and namesakes rank exact doorsteps, with a hard public page limit',()=>{
   const src=fixture(),search=createDoorSearch(src),point=[610873.25,602554.5];
   const all=[];

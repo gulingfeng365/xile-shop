@@ -5,7 +5,7 @@ import {contains,directions} from './city2d-rebuild-block.js';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {floorClear} from './city2d-rebuild-physics.js';
 import {housingFloor,housingSlots} from './city2d-rebuild-housing.js';
-import {serviceFloor} from './city2d-rebuild-services.js';
+import {serviceFloor,isRetailStore} from './city2d-rebuild-services.js';
 
 // read({epochId,epochAt,cid,generation,worldVersion,worldMs,ordinal | uid},pin)
 // passes only that identity and time to readPerson. The returned verified
@@ -62,7 +62,7 @@ function address(kind,ref,lot) {
       return null;
     floor=level;
   } else if(spec.kind!=='service' || kind==='school'&&spec.use!=='education' ||
-     kind==='shop'&&spec.use!=='retail' || floor!==null&&(!positive(floor)||floor>spec.levels))return null;
+     kind==='shop'&&!isRetailStore(spec) || floor!==null&&(!positive(floor)||floor>spec.levels))return null;
   return {district,door,floor,homeId,point:[...lot.point]};
 }
 
