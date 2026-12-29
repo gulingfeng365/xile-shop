@@ -106,7 +106,12 @@ export function housingFloor(spec,level) {
   if (spec.levels>1) {
     plan.core=[start+hall/2,124];
     plan.fixtures.push({kind:'stairs',rect:[start,WALL,Math.min(hall,64),96]});
-    if (hall>64) plan.fixtures.push({kind:'lift',rect:[start+64,56,hall-64,48]});
+    if (hall>64) {
+      // Back of the lift shaft is structural, not an isolated pocket of
+      // walkable floor behind the cabin.
+      walls.push([start+64,WALL,hall-64,48]);
+      plan.fixtures.push({kind:'lift',rect:[start+64,56,hall-64,48]});
+    }
     if (spec.type==='tower') {
       // A second stair leaves two continuous side aisles. Neither landing
       // adds a unit or counts as proof of a fire-safety approval.

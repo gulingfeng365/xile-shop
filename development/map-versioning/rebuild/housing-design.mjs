@@ -8,7 +8,7 @@ const range=(x,min,max)=>Number.isSafeInteger(x) && x>=min && x<=max;
 const countBits=mask=>(mask&1)+((mask>>1)&1)+((mask>>2)&1)+((mask>>3)&1);
 
 export function towerSlots(levels) {
-  const floors=dwellingFloors({tower:{floors:levels}});
+  const floors=dwellingFloors({use:'residential',tower:{floors:levels}});
   const masks=Array(levels).fill(0);
   for (const f of floors) masks[f-1]=15;
   return masks;
