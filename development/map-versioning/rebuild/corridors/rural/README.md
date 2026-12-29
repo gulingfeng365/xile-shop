@@ -53,3 +53,21 @@ RURAL_INPUT="$INPUT" node corridors/rural/review.test.mjs
 ```
 
 时间检验按每辆车和原线的两个方向，代入真实 `busCall`、`busLeg`、`busVehicle`。判定最后一毫秒能上车，下一毫秒只能等下一班，并按每栋的实际步程给出单方向中位数、各分位和最长耗时。
+
+## 50% 容量压力表
+
+从已批准用于比选的 30 分钟基表开始，先剔除所有门到门最坏耗时超过一小时的线，并重排基表。超过 60 分钟、无换乘保障、未测通道路或时刻冲突的路线保留地铁。以下命令要求 `BASE_SHA` 是这份重排后基表的独立 `survey.json` 摘要。
+
+```sh
+node corridors/rural/pressure.mjs "$INPUT" "$BASE30" "$BASE_SHA" "$PEAK"
+node corridors/rural/pressure.mjs "$INPUT" "$BASE30" "$BASE_SHA" "$PEAK" --check
+RURAL_BASE="$BASE30" RURAL_PRESSURE="$PEAK" RURAL_PRESSURE_SHA256="$PEAK_SHA" node corridors/rural/pressure.test.mjs
+node corridors/rural/time.mjs "$INPUT" "$PEAK" "$PEAK_SHA" "$PEAK_TIMES"
+node corridors/rural/verify.mjs "$INPUT" "$PEAK" "$PEAK_SHA" "$PEAK_PROOF"
+```
+
+按各村庄出行投影的 50% 集中在一个交通小时、忙向占 60% 模拟压力，未使用已售票数或玩家记录。若原车组的每条受替代路线均够座，就完整沿用原班组摘要。否则在同一路径、站点和方向上对照 8/16 座车，复核车门、全程双向座位、停站、速度、会车和一小时服务约束。优先少用车，车数相同时先选目录估值较低者。保留原停站顺序和全圈闭合，任何直达方向都不能因调整减少班次。
+
+按每组原有最短实驶时间加每站 9 秒求全圈理论下界。核对可用车型最大班距时取原班距和满足压力实座的班距两者较小值，并落在整数秒。每种车至少要配满“最短全圈时间除以最大班距，向上取整”。`study.json` 中 `pressure.gap` 记录实际车数超过该下界的数量。这个比较范围限于固定车组、原路和已测准入车型。原轨道车辆和拟初始化的公路车辆分列，目录估值不代表采购订单、扣款或处置收入。
+
+作为跨村直达服务的联络段没有客流凭据。压力只计算各原起终点之间的忙向直达席位，额外跨站乘客和突发集中出行仍需宿主按实时车辆余座核定。时间采用 `motionMs`，财务账期使用 `worldMs`。以世界速率 50 倍计，一个游戏日只有 1,728 交通秒，不将一交通小时的产能乘 24 当成游戏日运量。
