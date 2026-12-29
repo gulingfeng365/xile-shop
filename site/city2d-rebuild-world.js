@@ -31,7 +31,7 @@ export function districtWindow(x,y) {
   const rect=expanded([column(x)*840,streetTop(streetRow(y)),840,720],840*9);
   return extents.filter(p=>p.boxes.some(b=>overlaps(b,rect))).map(p=>p.id).sort();
 }
-function combine(districts) {
+export function combineRebuildDistricts(districts) {
   const gates=new Map(),links=[],lines=[],access=[],terminals=[];
   const footways={roads:[],bridges:[],transfers:[]};
   const passages=[],regional=[],shops=new Map(),yards=[];
@@ -210,7 +210,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   }
   function reset(){
     for(const tile of tiles.values())remove(tile);
-    area=combine(active);ground=streetGround(area,native);
+    area=combineRebuildDistricts(active);ground=streetGround(area,native);
   }
   function install(next,add) {
     if(world)for(const tile of tiles.values())remove(tile);
@@ -291,7 +291,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const loaded=active.map(r=>affected.has(r.district)?view.cached(r.district):r);
     if(loaded.some(r=>!r)){localKey='';return}
     rev=event.current;active=loaded;
-    area=combine(active);ground=streetGround(area,native);
+    area=combineRebuildDistricts(active);ground=streetGround(area,native);
     for(const tile of tiles.values()){
       const near=p=>overlaps(p.bounds,tile.rebuild.bounds,metre*9);
       if(event.districts.some(d=>near(d)&&d.parts.some(near)))remove(tile);
