@@ -2963,7 +2963,7 @@ function draw(t){
    // Local legacy scenes retain their prior traffic presentation untouched.
    const wideBlocks=new Set(blocks.filter(t=>t.fourLane).map(t=>t.key));
    const traffic=!Number.isFinite(roadTime)?[]:blocks.flatMap(tile=>flows(tile,roadTime,
-    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));
+    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks,world));
    const closures=[];
    const stamp=society?.npcWorldTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
@@ -11453,8 +11453,12 @@ if(rebuilt)rebuilt.bind({
  },
  follow:({id,points,message})=>{
    path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';
+   const ownedPath=path;
    canvas.dataset.destinationClickAt=String(performance.now());
    refresh();tell(message);
+   // A natural route completion shifts the original array to empty. An
+   // interruption or different user route replaces it, revoking this intent.
+   return ()=>path===ownedPath;
  },
  stopGuide:()=>{stop();setWaypoint(null);tell('已取消目的地。')},
  compass:(name,[x,y])=>{setWaypoint({name,x,y});tell('已标出入口方向。')},

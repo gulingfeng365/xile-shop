@@ -26,6 +26,7 @@ export function buildingSolid(tile,lot){
 }
 // 与街面画法一致，优先使用同一地块的真实停靠点。四面依次为北东南西。
 function doorWall(tile,lot){
+ if(lot.measured)return ['N','E','S','W'].indexOf(lot.measured.facing);
  const stop=tile.stops?.[lot.plotId];
  if(stop){
   const dx=stop[0]-tile.x-lot.u,dy=stop[1]-tile.y-lot.v;
@@ -35,6 +36,26 @@ function doorWall(tile,lot){
   if(dx< -8)return 3
  }
  return lot.facing==='N'?0:lot.facing==='E'?1:lot.facing==='W'?3:2
+}
+// A measured door is indexed in just its owner tile, but its building
+// can extend over the neighbouring tiles. Paint the signed physical
+// footprint from the loaded block index, not from the door catalogue.
+// Deduplicate per frame: no historic doorway, unloaded lot or cached
+// previous-district object can create an additional building.
+function* streetBuildings(tile,painted){
+ if(!tile.rebuild){yield* (tile.key?tile.lots:homes);return}
+ const [left,top,width,depth]=tile.rebuild.bounds;
+ for(const block of tile.rebuild.blocks)for(const measured of block.lots){
+  if(painted.has(measured.id))continue;
+  const [x,y,w,h]=measured.rect;
+  if(x>=left+width||x+w<=left||y>=top+depth||y+h<=top)continue;
+  painted.add(measured.id);
+  let seed=0;
+  for(const c of measured.id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  yield {id:measured.source?.lotId??seed,plotId:measured.id,measured,
+   use:measured.spec.use,levels:measured.spec.levels,facing:measured.facing,
+   u:x-tile.x+w/2,v:y-tile.y+h,w,h,footprint:h};
+ }
 }
 function clip(points){
  const result=[];
@@ -261,6 +282,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    boxShape(25,90,5,435,55,'#7e9682');
    boxShape(810,90,5,435,55,'#7e9682');
   }else{
+   const painted=new Set();
    for(let j=row(y-820);j<=row(y+820);j++){
     for(let i=column(x-820);i<=column(x+820);i++){
      const tile=world.at(i*width,originY(j));
@@ -272,7 +294,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
      }
-     for(const lot of tile.key?tile.lots:homes){
+     for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
       boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))

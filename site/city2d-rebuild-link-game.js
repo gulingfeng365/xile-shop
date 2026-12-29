@@ -1,5 +1,6 @@
 import {oldStopPair,sameOldStops} from './city2d-rebuild-link-intent.js';
 import {linkPose} from './city2d-rebuild-link-visit.js';
+import {samePoint,metresBetween,isLinkPoint} from './city2d-rebuild-link-motion.js';
 import {followApproach,nearbyInterchanges,stopApproach} from './city2d-rebuild-link-guide.js';
 import {drawLinkView,serviceTitle,stationTitle} from './city2d-rebuild-link-view.js';
 
@@ -24,7 +25,23 @@ export function createLinkGame(options){
   let transfers=[],railTarget=null,connection=null,railIndex=0;
   const resetRail=()=>{railTarget=connection=null;railIndex=0};
   const destinations=()=>survey.railway.filter(s=>s.siteId!==station.siteId);
-  let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0,nativeArrival=null;
+  let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0,nativeArrival=null,pendingApproach=null;
+  function sameIdentity(q){
+    try{return !!q&&typeof q.scope==='string'&&q.scope===session.scope&&q.pin===session.pin?.manifestDigest&&
+      (!context.counter?.identity||context.counter.identity()===q.scope)}catch{return false}
+  }
+  const matches=(q,station,option)=>sameIdentity(q)&&q.siteId===station?.siteId&&q.intent.mode===option?.mode&&
+    q.intent.from===option.from&&q.intent.to===option.to&&q.service===option.service;
+  const sameVisit=(q,r)=>sameIdentity(q)&&r?.model?.leg?.siteId===q.siteId&&
+    r.model.leg.mode===q.intent.mode&&r.model.leg.service===q.service&&r.model.leg.from===q.intent.from&&r.model.leg.to===q.intent.to;
+  const pad=point=>isLinkPoint(point)&&session.scene()==='street'&&isLinkPoint(session.street())&&
+    metresBetween(session.street(),point)<=1.5;
+  const confirmedAt=point=>pad(point)&&samePoint(context.point(),session.street())&&
+    session.saved?.()?.scene==='street'&&samePoint(session.saved().point,session.street());
+  function cancelApproach(){
+    if(pendingApproach){pendingApproach=null;nextStation=null}
+    if(!journey)nativeArrival=null;
+  }
   const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
   const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
   const validOffer=()=>{
@@ -46,6 +63,9 @@ export function createLinkGame(options){
   function accept(r,confirmed=false){
     if(!r||!r.ok||stopped)return;
     if(r.pose&&r.model){
+      // An unrelated visit discovered while walking cannot inherit the
+      // old local remainder. A confirmed same-visit receipt remains owner.
+      if(pendingApproach)cancelApproach();
       if(r.seq<=settledSeq)return;
       if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
       const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+
@@ -62,16 +82,18 @@ export function createLinkGame(options){
       journey=pose=null;held=false;stamp='';closeView();
       context.tell('原行程已由其他页面处理，街面位置保持不变。');
     }else if(r.settled||journey&&r.seq>journey.seq){
-      const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival;
+      const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival,receipt=journey?.receipt;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
       closeView();
       const onward=r.nextRail?'打开公共交通，重新核对至'+r.nextRail.to+'的车次和票价。':'可打开公共交通继续换乘。';
       context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+onward);
       // Same in-tab intent only. Never reconstruct a continuation from an old
       // local bus record. The session has already verified the committed foot.
-      if(r.settled&&!back&&arrival&&leg?.mode===arrival.intent.mode&&leg.from===arrival.intent.from&&
-         leg.to===arrival.intent.to&&(arrival.intent.service==null||leg.service===arrival.intent.service)){
-        const p=session.street();if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))
+      if(r.settled&&!back&&sameIdentity(arrival)&&leg?.siteId===arrival.siteId&&leg.mode===arrival.intent.mode&&
+         leg.from===arrival.intent.from&&leg.to===arrival.intent.to&&leg.service===arrival.service&&
+         typeof arrival.receiptId==='string'&&arrival.receiptId===receipt?.id&&
+         samePoint(session.saved?.()?.point,leg.destination?.street)&&samePoint(session.street(),leg.destination?.street)){
+        const p=session.street();if(isLinkPoint(p))
           try{arrival.complete?.({mode:leg.mode,service:leg.service,from:leg.from,to:leg.to,point:p,seq:r.seq})}catch{/* settlement already committed */}
       }
     }
@@ -89,7 +111,7 @@ export function createLinkGame(options){
   }
   function close(){
     if(stopped||journey||held||busy?.write)return false;
-    serial++;busy=null;nextStation=null;
+    serial++;busy=null;cancelApproach();nextStation=null;
     closeView();
     return true;
   }
@@ -131,7 +153,15 @@ export function createLinkGame(options){
   async function operate(id,fields={}){
     if(!usable()||busy)return;
     disarm();
+    const native=nativeArrival;
     const r=await send({id,...fields},true);
+    // Only this tab's actual accepted wait and board responses can bind a
+    // local downstream intent. A competing page's journey never inherits it.
+    if(native&&native===nativeArrival&&r?.ok&&sameVisit(native,r)){
+      if(id==='wait'&&Number.isSafeInteger(r.seq)&&!r.receipt)native.visitSeq=r.seq;
+      if(id==='board'&&Number.isSafeInteger(native.visitSeq)&&r.seq===native.visitSeq+1&&typeof r.receipt?.id==='string')
+        native.receiptId=r.receipt.id;
+    }
     if(!r?.ok&&journey&&page&&!hidden){
       const reason=notice;
       await send(null);
@@ -183,6 +213,7 @@ export function createLinkGame(options){
     return filter==='all'?survey.stations:survey.stations.filter(s=>s.kind===filter);
   }
   function list(){
+    nativeArrival=null;
     page='list';station=option=plan=path=null;resetRail();
     const rows=roster();
     choice=rows.find(s=>s.siteId===choice?.siteId)??rows[0]??null;
@@ -196,6 +227,12 @@ export function createLinkGame(options){
     if(context.walking()){
       context.tell('请先走到目的地或停止当前步行。');return false;
     }
+    // Reopen at most once, only after this exact locally-owned walking
+    // path ended at the position committed by the formal scene owner.
+    const resume=pendingApproach&&pendingApproach.owns()&&sameIdentity(pendingApproach.arrival)&&
+      confirmedAt(pendingApproach.point)&&(!preferred||preferred===pendingApproach.target.siteId)?pendingApproach:null;
+    if(resume){pendingApproach=null;nextStation=resume.target}
+    else if(pendingApproach)cancelApproach();
     page='list';survey=null;choice=null;nearMetro=null;filter='all';menuKey='';
     const r=await send({id:'nearby'});
     if(!r||!page||journey)return false;
@@ -209,9 +246,14 @@ export function createLinkGame(options){
     list();
     if(wanted&&choice?.siteId===wanted){
       await inspect();
-      if(station&&option&&nextStation?.siteId===wanted){
+      if(station&&nextStation?.siteId===wanted){
+        const exact=station.options.filter(o=>o.service===nextStation.service&&o.to===nextStation.to);
+        if(exact.length!==1){nextStation=null;note('原接驳班次已变化，请重新选择，不会改乘其他线路。');return true}
+        option=exact[0];
         if(nextStation.destination)await selectRoute(nextStation.destination);
         else await planTrip();
+        if(page==='plan'&&plan?.canStart&&resume&&matches(resume.arrival,station,option)&&
+          confirmedAt(resume.point))nativeArrival=resume.arrival;
       }
     }
     return true;
@@ -225,7 +267,7 @@ export function createLinkGame(options){
        typeof intent.to!=='string'||intent.to===intent.from||
        intent.mode==='bus'&&typeof intent.service!=='string'||
        intent.mode==='tram'&&typeof intent.siteId!=='string')return false;
-    nextStation=null;nativeArrival=null;
+    cancelApproach();nextStation=null;nativeArrival=null;
     if(!await open())return false;
     if(journey||held||!survey||page!=='list')return true;
     const rows=survey.stations.filter(s=>s.kind===intent.mode&&s.name===intent.from);
@@ -241,7 +283,8 @@ export function createLinkGame(options){
       list();note('该车次尚未关联正式线路，请从当前车次中重新选择。');return true
     }
     option=matches[0];await planTrip();
-    if(page==='plan'&&plan?.canStart&&typeof complete==='function')nativeArrival={intent:{...intent},complete};
+    if(page==='plan'&&plan&&typeof complete==='function')nativeArrival={intent:{...intent},complete,
+      scope:session.scope,pin:session.pin?.manifestDigest,siteId:station.siteId,service:option.service};
     return true;
   }
   async function oldWalk(){
@@ -334,11 +377,21 @@ export function createLinkGame(options){
     if(busy||!item)return;
     const target=page==='plan'&&station&&option?{...stationFields(station,option),
       ...(connection?{destination:connection.to}:{})}:null;
+    const point=station?.point,arrival=target&&matches(nativeArrival,station,option)&&
+      item.leg&&!item.leg.transfer&&samePoint(item.leg.points.at(-1),point)?nativeArrival:null;
     if(!close())return;
+    const ticket=serial;let owns;
     try{
       const ok=target?.siteId.startsWith('station/')&&navigate?
-        await navigate(target.siteId):await followApproach(options,item);
-      if(ok){nextStation=target;return}
+        await navigate(target.siteId):await followApproach(options,item,q=>{owns=q});
+      if(ok){
+        if(!stopped&&!hidden&&!page&&ticket===serial){
+          nextStation=target;
+          if(arrival&&sameIdentity(arrival)&&typeof owns==='function'&&owns())
+            pendingApproach={arrival,target,point:[...point],owns};
+        }
+        return
+      }
     }catch{}
     context.tell('未能核对完整接驳路线。请回到街面重新规划。');
   }
@@ -363,6 +416,7 @@ export function createLinkGame(options){
   }
   function wait(){
     if(!station||!option||!plan?.canStart||!page||busy)return;
+    if(!matches(nativeArrival,station,option))nativeArrival=null;
     nextStation=null;
     const fields=stationFields(station,option);
     if(connection)void operate('waitRail',{...fields,destination:connection.to});
@@ -414,7 +468,7 @@ export function createLinkGame(options){
           filter=selectors[i][0];choice=null;note(['bus','rural'].includes(filter)?survey?.busNotice:'');list();
         },true);
         select('station','乘车站点',rows.length?rows.map(stationTitle):[busy?'正在查找站点':'附近没有此类站点'],
-          rows.length?rows.indexOf(choice):0,i=>{choice=rows[i];note('')});
+          rows.length?rows.indexOf(choice):0,i=>{nativeArrival=null;choice=rows[i];note('')});
         lineBreak();
         button('inspect','查看路线',inspect,!choice||disabled,true);
         button('interchange','换乘地铁',interchange,disabled);
@@ -426,7 +480,7 @@ export function createLinkGame(options){
         if((!survey||survey.busNotice)&&!busy)button('retry','刷新',()=>open());
       }else if(page==='station'){
         select('destination','路线与目的站',station.options.map(o=>serviceTitle(o)+' → '+o.to),
-          station.options.indexOf(option),i=>{option=station.options[i];note('')});
+          station.options.indexOf(option),i=>{nativeArrival=null;option=station.options[i];note('')});
         lineBreak();
         button('plan','查看班次和票价',planTrip,!option||disabled,true);
         if(station.kind==='rail')button('railOptions','铁路换乘',targetPage,disabled);
@@ -492,6 +546,18 @@ export function createLinkGame(options){
     controls.replaceChildren(pane);
   }
 
+  // Invoked only while the ordinary street frame owns movement. Never
+  // poll transport while walking, create a booking, or follow a different
+  // route after a manual cancel, scene change, or rejected position write.
+  function approachFrame(){
+    const q=pendingApproach;if(!q||page||busy||stopped)return;
+    if(hidden||!q.owns()||!sameIdentity(q.arrival)||session.fault?.()||session.scene()!=='street'){
+      cancelApproach();return;
+    }
+    if(context.walking())return;
+    if(!pad(q.point)){cancelApproach();return}
+    if(!session.locked()&&confirmedAt(q.point))void open(q.target.siteId);
+  }
   function step(at=now()){
     if(stopped)return;
     received();
@@ -533,7 +599,7 @@ export function createLinkGame(options){
       avatar:context.avatar?.bind(context)});
   }
   function suspend(){
-    hidden=true;disarm('已撤销本班上车确认。');
+    hidden=true;cancelApproach();disarm('已撤销本班上车确认。');
     if(journey)held=true;
   }
   function resume(){
@@ -545,12 +611,12 @@ export function createLinkGame(options){
   doc.defaultView?.addEventListener('pagehide',suspend);
   doc.defaultView?.addEventListener('pageshow',resume);
   function dispose(){
-    serial++;stopped=true;busy=null;armed=null;
+    serial++;stopped=true;busy=null;armed=null;cancelApproach();
     doc.removeEventListener('visibilitychange',visibility);
     doc.defaultView?.removeEventListener('pagehide',suspend);
     doc.defaultView?.removeEventListener('pageshow',resume);
     closeView();
   }
   received();
-  return Object.freeze({open,openNative,draw,step,close,active,dispose});
+  return Object.freeze({open,openNative,draw,step,approachFrame,cancelApproach,close,active,dispose});
 }
