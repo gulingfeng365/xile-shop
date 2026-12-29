@@ -1,6 +1,7 @@
 // Only the original live Worker (and an isolated local test) constructs
 // this wrapper. It has no independent host, guest session or game clock.
 import {installArmoryMap} from '../../../society/world63-armory-field.mjs';
+import {installVehicleWaterMap} from '../../../society/world63-vehicle-water-map.mjs';
 import {createReviewedMapAssets} from '../worker-bundle-map.mjs';
 import {createOwnerScene} from '../owner-scene.mjs';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
@@ -91,6 +92,8 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
    // Only an opaque weak key is used. No database statement is cached.
    installArmoryMap(key,open);
    installArmoryMap(env.XILE_DB,open);
+   if(url.pathname==='/api/world/world63/society'||url.pathname==='/api/world/world63/society/presence')
+    installVehicleWaterMap(env.XILE_DB,{pin,releaseDigest,active:()=>!!activeRelease()},open);
   }
   const page=url.pathname==='/open-world'&&request.method==='GET';
   const api=url.pathname.startsWith('/world63-map/');
