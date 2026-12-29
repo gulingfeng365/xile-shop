@@ -34,6 +34,7 @@ export function districtWindow(x,y) {
 function combine(districts) {
   const gates=new Map(),links=[],lines=[],access=[],terminals=[];
   const footways={roads:[],bridges:[],transfers:[]};
+  const passages=[],regional=[],shops=new Map();
   for(const view of districts){
     if(view.footways)for(const k of Object.keys(footways))footways[k].push(...view.footways[k]);
     for(const line of view.metro?.lines??[]){
@@ -41,6 +42,16 @@ function combine(districts) {
       for(const station of line.stations)for(const entry of [station,...(station.exits??[])])
         gates.set(entry.id,{stationId:station.id,lineId:line.id,exitId:entry.id,line,station,entry});
     }
+    for(const passage of view.passages??[]){
+      passages.push(passage);
+      for(const entry of passage.ends)gates.set(entry.id,{lineId:passage.id,stationId:entry.id,
+        exitId:entry.id,passage,station:entry,entry});
+    }
+    for(const [id,index] of view.shopping?.doors??[]){
+      const [lineId,entryId,exitId,destination]=view.shopping.routes[index];
+      shops.set(id,{lineId,entryId,exitId,destination});
+    }
+    regional.push(...(view.metro?.regional??[]));
     links.push(...(view.metro?.links??[]));
     access.push(...(view.metro?.access??[]));
     terminals.push(...(view.metro?.terminals??[]));
@@ -51,7 +62,7 @@ function combine(districts) {
       return null;
     },
     around:box=>districts.flatMap(d=>d.around(box)),
-    metro:{gates,links,lines,access,terminals},footways
+    metro:{gates,links,lines,access,terminals,regional},footways,passages,shops
   });
 }
 function nativeLot(b,x,y,city) {
@@ -129,7 +140,7 @@ export function measuredTile(ground,area,i,j) {
       if(!within(bounds,e.point))continue;
       const gate=area.metro.gates.get(e.id);
       if(!gate)throw Error('missing station connection');
-      gates.set(e.id,gate);stops[e.id]=[...e.point,e.name,'进地铁站',[...e.rect]];
+      gates.set(e.id,gate);stops[e.id]=[...e.point,e.name,gate.passage?'过人行地道':'进地铁站',[...e.rect]];
     }
   }
   const rebuild={...streetsAt,bounds,blocks,bays,gates,

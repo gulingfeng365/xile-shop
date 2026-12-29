@@ -7,6 +7,7 @@ import {housingAccess} from '../../society/home-market.mjs';
 import {readRegisteredVehicleKey} from '../../society/world63-registered-vehicle-key.mjs';
 import {createInitializedHouseholdHousingLink,initializedHouseholdHousingAuthority}
   from '../../society/world63-initialized-household-housing-link.mjs';
+import {verifiedAliasCatalogue} from './compat-aliases.mjs';
 import {reviewAddressCoverage} from './compat-coverage.mjs';
 import {migrationReviewAuthority,reviewOwnerMigration} from './compat-owner.mjs';
 
@@ -109,7 +110,7 @@ async function checkNative({db,scope,pin,readRecord,readVehicleClock,catalogue},
         if(address){
           const source=catalogue.lookup(address),p=row.pose;
           check(source&&(p.mapRevision==null||p.mapRevision===batch.sourceRevision),'unverified-original-door');
-          if(!catalogue.indexed(source.id)||p.streetX!=null||p.streetY!=null)
+          if(!catalogue.indexed(source.id)||catalogue.aliasDoor?.(source.id)||p.streetX!=null||p.streetY!=null)
             check(Number.isFinite(p.streetX)&&Number.isFinite(p.streetY)&&
               Math.hypot(p.streetX-source.point[0],p.streetY-source.point[1])<29,'unverified-original-door');
           addresses.add(address);
@@ -182,6 +183,7 @@ export async function reviewHolderMigration({env,catalogue,scope,sourceRevision,
   if(authority!==migrationReviewAuthority)return denied('owner-required');
   try {
     const frame=Object.freeze(Object.fromEntries(frameKeys.map(k=>[k,scope[k]])));
+    check(!catalogue.aliasDoor||verifiedAliasCatalogue(catalogue),'unverified-address-aliases');
     const {readPin}=catalogue,pin=Object.freeze({...requirePin(catalogue.pin)});
     check(requireId(sourceRevision)&&sourceRevision===catalogue.sourceRevision&&sourceRevision!==pin.revision,
       'stale-source-revision');
@@ -212,7 +214,8 @@ export async function reviewHolderMigration({env,catalogue,scope,sourceRevision,
         const p=catalogue.resolve(h.district,h.homeId);
         check(p?.ok&&p.home===h.homeId&&p.district===h.district&&positive(p.plannedBeds)&&
           p.plannedBeds>=h.members,'insufficient-household-capacity');
-        mapped.push({...h,door:p.door,level:p.level,point:p.point});
+        mapped.push({...h,door:p.door,level:p.level,point:p.point,
+          ...(p.targetHome?{buildingId:p.buildingId,targetHome:p.targetHome}:{})});
       }
       plan=await reviewOwnerMigration({...geometry,env,scope:frame,pin,readPin,sourceRevision,authorizeRead,
         readRecord,readBatch:async()=>{
@@ -220,7 +223,7 @@ export async function reviewHolderMigration({env,catalogue,scope,sourceRevision,
           check(same(initial.batch,result?.batch),'inventory-changed');
           return result;
         },
-        legacy:id=>catalogue.lookup(id),
+        legacy:id=>catalogue.lookup(id),aliasDoor:catalogue.aliasDoor,
         locate:id=>{
           const lot=geometry.locate(id);
           return catalogue.matchesLot(lot)===true ? lot : null;

@@ -1,6 +1,7 @@
 // Schedule an actual door-to-door journey without touching traveller,
 // queue or ticket state. Distances are surveyed paths, not travel radii.
 // Times are estimates in the shared motion clock. Boarding remains manual.
+import {compilePassage} from './city2d-rebuild-passage.js';
 import {metre} from './city2d-grid.js';
 import {expectRevision,requireId,requirePin,routeMetres} from './city2d-map-contract.js';
 import {metroConcourse,metroTrainAt,nextMetroDeparture} from './city2d-rebuild-metro.js';
@@ -33,6 +34,16 @@ function passage(path,gate,enter) {
 }
 
 function streetLink(path,walk,transfer=null) {
+  if(walk.parts){
+    for(const part of walk.parts){
+      if(!part.passage)path=streetLink(path,part,transfer);
+      else path=append(path,'passage',part.points,part.durationMs,{
+        lineId:part.passage.id,lineName:part.passage.name,stationId:part.entry.id,exitId:part.entry.id,
+        from:part.entry.id,to:part.exit.id,fromName:part.entry.name,toName:part.exit.name,
+        liftM:2*part.passage.depthM,depthM:part.passage.depthM});
+    }
+    return path;
+  }
   return append(path,transfer?'transfer':'walk',walk.points,walk.durationMs,
     {streets:walk.streets,outdoorM:walk.distanceM,...transfer});
 }
@@ -60,7 +71,7 @@ function trip(path,line,from,to) {
 
 // Street paths can be asymmetric at old crossings. Do not reverse or
 // fabricate a path if the ground owner could not verify this direction.
-function walkReader(ground,pin,limit,speed) {
+function surfaceReader(ground,pin,limit,speed) {
   const cache=new Map();
   return (a,b,passages=0)=>{
     // An XY lower bound plus the already surveyed passages can reject a
@@ -88,6 +99,58 @@ function walkReader(ground,pin,limit,speed) {
     cache.set(key,verified);
     return verified;
   };
+}
+
+// Search accessible street components through measured underpasses. A
+// street cost and a vertical cost both consume the traveller's access
+// budget. The controller can only follow the first surface section now.
+// Keep incomparable time / distance labels since lifts take real time.
+function walkReader(ground,pin,limit,speed,passages=ground.passages){
+  const read=surfaceReader(ground,pin,limit,speed);
+  if(!passages?.length)return read;
+  const tubes=passages.map(compilePassage);
+  const bound=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])/metre;
+  return (a,b,reserved=0)=>{
+    const left=limit-reserved;
+    if(bound(a,b)>left+1e-6)return null;
+    let best=read(a,b,reserved);
+    if(best&&best.distanceM>left)best=null;
+    const queue=[{point:a,distanceM:0,durationMs:0,parts:[]}],reached=new Map();
+    while(queue.length){
+      const q=queue.pop();
+      for(const p of tubes)for(const k of [0,1]){
+        const entry=p.ends[k],exit=p.ends[1-k];
+        const floor=q.distanceM+bound(q.point,entry.point)+p.distanceM+bound(exit.point,b);
+        if(floor>left+1e-6||q.durationMs+p.durationMs>=(best?.durationMs??Infinity))continue;
+        const first=read(q.point,entry.point);
+        if(!first)continue;
+        const distanceM=q.distanceM+first.distanceM+p.distanceM;
+        const durationMs=q.durationMs+first.durationMs+p.durationMs;
+        if(distanceM>left||durationMs>=(best?.durationMs??Infinity))continue;
+        const labels=reached.get(exit.id)??[];
+        if(labels.some(t=>t.distanceM<=distanceM&&t.durationMs<=durationMs))continue;
+        const step={passage:p,entry,exit,points:(k?p.path.toReversed():p.path).map(copy),durationMs:p.durationMs};
+        const parts=[...q.parts,first,step],next={distanceM,durationMs,point:exit.point,parts};
+        labels.push(next);reached.set(exit.id,labels);
+        const last=read(exit.point,b);
+        if(last&&distanceM+last.distanceM<=left&&durationMs+last.durationMs<(best?.durationMs??Infinity)){
+          best={distanceM:distanceM+last.distanceM,durationMs:durationMs+last.durationMs,parts:[...parts,last]};
+        }
+        queue.push(next);
+      }
+    }
+    return best;
+  };
+}
+
+export function planFootway({pin,from,to,ground,walkLimitM=800,walkMps=1.4}){
+  requirePin(pin);
+  if(ground.pin)expectRevision(ground.pin,pin);
+  if(!point(from?.point)||!point(to?.point)||!Number.isFinite(walkMps)||walkMps<=0||
+    !Number.isFinite(walkLimitM)||walkLimitM<=0)return null;
+  const walk=walkReader(ground,pin,walkLimitM,walkMps)(from.point,to.point);
+  if(!walk)return null;
+  return result(streetLink({time:0,walkM:0,changes:0,legs:[]},walk),pin,0,from,to);
 }
 
 function entranceList(metro,line,station,sign) {
@@ -127,7 +190,7 @@ function result(path,pin,startMs,from,to) {
 // Time-dependent earliest-arrival search. Reaching the same physical
 // landing earlier always permits waiting for a later service. Explore
 // downstream stops on the same run before considering another line.
-export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground,
+export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground,passages,
   walkLimitM=800,walkMps=1.4,requireMetro=false,lineId=null,entryId=null,exitId=null}) {
   const fixed=freeze({...requirePin(pin)});
   const check=()=>expectRevision(currentPin(),fixed);
@@ -147,7 +210,7 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
     if (!a||!b||a.id===b.id&&!same(a.point,b.point)) return null;
     const time=metro.clock();
     if (!time||time.paused) return null;
-    const startMs=time.motionMs,walk=walkReader(ground,fixed,walkLimitM,walkMps);
+    const startMs=time.motionMs,walk=walkReader(ground,fixed,walkLimitM,walkMps,passages);
     const start={time:startMs,changes:0,walkM:0,legs:[]};
     // A traveller explicitly selecting a train can also check that option
     // when a shorter road has reopened. The ordinary fastest route is unchanged.

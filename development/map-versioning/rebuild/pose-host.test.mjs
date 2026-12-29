@@ -223,11 +223,12 @@ test('an incomplete or unauthorized projection never grants a floor or consumes 
 });
 
 const root=process.env.REVISE_ROOT;
-test('real longest branch uses registered street feet and only its physical exits',{skip:!root},async()=>{
+test('longest extension uses registered street feet and only its physical exits',{skip:!root},async()=>{
   const read=path=>readFile(join(root,path)),pin=JSON.parse(await read('pin.json'));
   const view=await openMapSnapshot({pin,read,acceptCandidate:true});
   const lines=[];
-  for(const d of view.manifest.districts)if(d.lines.length)lines.push(...(await view.district(d.id)).metro.lines);
+  for(const d of view.manifest.districts)if(d.lines.some(id=>id.startsWith('xlm-')))
+    lines.push(...(await view.district(d.id)).metro.lines.filter(l=>l.id.startsWith('xlm-')));
   const line=lines.reduce((a,b)=>a.lengthM>b.lengthM?a:b);
   const station=line.stations.at(-1),initial=await view.locate(station.plotId);
   const t=phase(0),units=initial.spec.kind==='housing'?[housingSlots(initial.spec,1)[0]?.room??'home']:[];

@@ -5,6 +5,8 @@ import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-cont
 import {clockAnchorAccepted,readPublicClock} from '../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {compileMetroLine,createRebuildMetro} from '../../../site/city2d-rebuild-metro.js';
+import {compilePassage,isPassage} from '../../../site/city2d-rebuild-passage.js';
+import {createPassageVisit} from '../../../site/city2d-rebuild-passage-trip.js';
 import {createMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
 import {confirmMetroChange,rebindMetroVisit} from './metro-revision.mjs';
 
@@ -39,7 +41,7 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
   let fixed=freeze({...requirePin(pin)}),active=new Map(),transition=null;
   currentPin??=()=>fixed;
   const check=()=>expectRevision(currentPin(),fixed);
-  const roster=[...lines].map(compileMetroLine);
+  const roster=[...lines].map(source=>isPassage(source.id)?compilePassage(source):compileMetroLine(source));
   const compiled=new Map(roster.map(l=>[l.id,l]));
   if(compiled.size!==roster.length)throw Error('duplicate metro line');
   if(resolveLine&&(compiled.size||typeof resolveLine!=='function'))throw Error('multiple metro owners');
@@ -85,11 +87,13 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
         if(resolveLine){
           const source=resolveLine(lineId,verifiedFoot);
           if(source?.id!==lineId)return deny('invalid-entrance');
-          line=compileMetroLine(source);
+          line=isPassage(lineId)?compilePassage(source):compileMetroLine(source);
         }
         if(!line)return deny('invalid-entrance');
-        const metro=createRebuildMetro({pin:fixed,currentPin,lines:[line],clock:()=>row.clock});
-        const visit=createMetroVisit({metro,lineId,stationId,exitId,point:[...verifiedFoot]});
+        const options={pin:fixed,currentPin,clock:()=>row.clock};
+        const intent={lineId,stationId,exitId,point:[...verifiedFoot]};
+        const visit=isPassage(lineId)?createPassageVisit({...intent,...options,passage:line}):
+          createMetroVisit({...intent,metro:createRebuildMetro({...options,lines:[line]})});
         if (!visit) return deny('invalid-entrance');
         row.visit=visit;row.line=line;
         row.settled=false;
@@ -108,7 +112,7 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     const pose=row.visit?.step()??null;
     if (pose?.blocked&&pose.blocked!=='paused') return deny(pose.blocked);
     const saved=row.visit?.save()??null;
-    if(saved?.stage==='exit')row.exit=saved;
+    if(saved?.stage==='exit'||saved?.stage==='passage')row.exit=saved;
     const actions=freeze((row.visit?.actions()??[]).map(freeze));
     try { check(); } catch { return deny('map-unavailable'); }
     return freeze({ok:true,pin:fixed,clock:tick,seq:row.seq,settled:row.settled,saved,pose,actions});
