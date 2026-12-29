@@ -21,7 +21,7 @@ export function outputDirectory(out){
   mkdirSync(out,{mode:0o700});mkdirSync(join(out,'amendments'),{mode:0o700});
 }
 
-function lockConsolidation(trial,source,screen){
+export function lockConsolidation(trial,source,screen){
   assert.equal(hash(trial),trialHash);
   assert.deepEqual(trial.parent,source.pin);assert.deepEqual(trial.parent,screen.pin);
   assert.equal(trial.activation,false);assert.equal(trial.verified.pricing.higher,0);
@@ -31,7 +31,7 @@ function lockConsolidation(trial,source,screen){
   for(const l of trial.trial.metro.lines)if(l.stations.some(s=>gates.has(s.id)))locked.add(l.id);
   return locked;
 }
-function include(area,trial,ledger){
+export function include(area,trial,ledger){
   if(area.shard.district!==trial.plan.route.district)return null;
   assert.equal(hash(area.shard),trial.parentDigest);
   for(const id of trial.plan.route.members)for(const {id:door} of area.users.get(id)){
@@ -39,7 +39,7 @@ function include(area,trial,ledger){
   }
   return {plan:trial.plan,verified:trial.verified};
 }
-function gate(pin,lines){
+export function gate(pin,lines){
   const query=retirementInventory(pin,lines);
   return {status:'not-run',query};
 }

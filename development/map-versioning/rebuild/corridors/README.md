@@ -116,3 +116,21 @@ node corridors/choice-proof.mjs "$work/timed.json" "$work/markets.json" "$work/d
 cmp "$work/choices.json" corridors/choice-summary.json
 CORRIDOR_DOORS="$work/current" CORRIDOR_PAIRS="$work/two-stops.json" CORRIDOR_SCREEN="$work/screen.json" CORRIDOR_MIXED="$work/mixed-review.json" node corridors/choices.test.mjs
 ```
+
+## 把少跑的一部分里程用于同城加密
+
+[逐市配平版](portfolio-summary.json) 是独立的第二个全国试算。包含麦梁贯通、石院和荷城两项重新选井，及另外 367 条不改走向的调频。保留原版对照。班次选择不再用 60 乘客分钟作硬条件。
+
+- 只在本市重分配运行里程。比较较低需求和较高需求两组，用较低组各项规划量及就业压力中的最大值估算延误，用较高组三项中最小值估算收益。保留已换乘、原替代和商务中心周围 500 米的线路。单次调整不超过原班距的 15%，平均候车增加不超过 30 秒。加密保留全部物理行驶、停站和折返动作，并留至少 5 秒额外等候。只有原有多列车的线路才能少配车。
+- 在各市独立比较四档回投上限，取 75% 做完整复演。先按每单位运行里程涉及的时间增减排序，再比较不同长度的候选前缀。每市必须同时少跑、三种需求口径及保守情景分别节省时间。结果是可行组合，没有证明全局最优。重排会改变附近换乘优先次序，YD-YJ-04-D04 的 0047 就会挤掉既有 0111 至 0139 通道，故保持 0047 原样并重算该市。
+- 最终 56 城调频，192 条缩短班距，175 条延长。计入三项并线后，181 区有变化。5,500 条线降至 5,497 条，两站线从 4,492 降至 4,488，配车从 8,391 降至 8,387。13,889 个地面口和 676 对换乘全部保持。每小时少跑 394.512 列车公里。19,396 栋 37,702 套按住宅套数估计单程平均快 9.161 秒，最慢单户增加 61.664 秒，旧门口间最多增加 70.849 秒。旧新版本共实测 79,068 程。没有同意授权切换或收入预测。
+
+```sh
+node corridors/portfolio.mjs "$work/current" "$work/two-stops.json" "$work/screen.json" "$work/trial.json" "$work/mixed-review.json" "$work/audit.json" "$work/portfolio"
+node corridors/portfolio-verify.mjs "$work/current" "$work/two-stops.json" "$work/screen.json" "$work/trial.json" "$work/mixed-review.json" "$work/audit.json" "$work/portfolio"
+cmp "$work/portfolio/summary.json" corridors/portfolio-summary.json
+node corridors/intervals.test.mjs
+node corridors/od.mjs "$work/current" "$work/two-stops.json" "$work/screen.json" "$work/od.json"
+```
+
+`od.json` 的 `rows` 按原 `line` 提供 `stops`、每一组原始 `entry/exit/shop` 的住宅套数、位置和每段实测最大距离。每条线的 `transferHomes`、`transferUnits` 是换乘人群涉及的住房，跨线重复，不能直接相加。`context` 只反映站口 500 米几何圈内可核查的规划工位和商服位。
