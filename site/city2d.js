@@ -11849,7 +11849,7 @@ society=connect((target,navigate,source)=>{
   stop();clearInput();setWaypoint(null);
   world.syncFronts(companyList);applyMeetings();
   openTransit({name,i,j,door:id},'shuttle')
-},()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
+},()=>{if(!world63OwnerPlay)stop();clearInput()},(firms,projects,districts,sky,records)=>{
   development=records||{};
   if(registeredParked){
    const combatKey=String(registeredParked.key||'').startsWith('combat:');
