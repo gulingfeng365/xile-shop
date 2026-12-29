@@ -4,6 +4,7 @@
 import {routeMetres} from './city2d-map-contract.js';
 import {airAirport} from './city2d-rebuild-air-airport.js';
 import {along} from './city2d-rebuild-air-geometry.js';
+import {commercialStages,projectJourney} from './city2d-rebuild-air-journey.js';
 import {projectPractice} from './city2d-rebuild-air-practice.js';
 
 export function deskPose(site,stage='desk'){
@@ -26,5 +27,6 @@ export function projectAirport(itinerary,nowMs){
   if(stage==='entry'||stage==='exit')return terminalPassage(site,stage,at,nowMs,access);
   if(stage==='trainer')return projectPractice(itinerary,nowMs);
   if(stage==='desk')return deskPose(site);
+  if(commercialStages.includes(stage))return projectJourney(itinerary,nowMs,deskPose,terminalPassage);
   throw Error('unknown air scene');
 }

@@ -83,3 +83,13 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/training.test.mjs
 ```sh
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
 ```
+
+## 登机、机上位置和恢复
+
+同一机号的一班只有八个乘客座位，以及机长、副驾驶与空乘各一个座位。地勤在机位旁作业，随后从原机位返回。核验通过后先在登机口排队，机组先行，旅客按后排至前排分时合流。最晚一名旅客在发车前 15 秒以上入座。实际航机的位置、俯仰和坡度共同决定每个座位的世界坐标和高度。空乘离席检查时沿中央过道走动。飞机停妥后前排先行，旅客及机组在一分钟内按序下机，依次乘所在机场捷运，步行离开原航站楼。
+
+公共投影 `airJourney`、`projectAirport` 仅按已确认行程、班次和交通时钟计算动作，不能核发资格或入场。长时间断网后按原班次重建，禁止根据该机号后续班次推断目的地。未签入就退出候机区也须经原捷运返回。出发口进队为各人独立的验票过程，共用的候机位、合流线、登机梯、过道和离机路径对应固定先后次序。离线测试覆盖全部 54 个航段的 648 个乘客或岗位位置，并在共享通道的每个分段求同时运动时的最小间距。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{carriage,journey}.test.mjs
+```
