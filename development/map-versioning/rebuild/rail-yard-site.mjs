@@ -98,18 +98,33 @@ export function yardSite(shard,{boundary,water}){
     for(let i=1;i<points.length;i++)if(sq(points[i-1],points[i])>1e-8)
       obstacle(platform?'access':'gallery',[points[i-1],points[i]],z,platform?1.1:2.5,owner);
   }
+  // In addition to hard wall and shaft volumes, give a new siding the
+  // same design corridor as a through line: 10 m to other operators'
+  // rails, 7 m to lifts, 8 m to side-entrance galleries. Only a feed's
+  // own terminal may use its existing throat and station-side clearance.
+  const corridors=[];
+  function reserve(axis,z,owner,r,kind,top=z){
+    for(let i=1;i<axis.length;i++){
+      const a=axis[i-1],b=axis[i];
+      corridors.push({a,b,box:box([a,b]),owner,z,r:r*m,kind,top});
+    }
+  }
   for(const line of shard.metro.lines){
     for(const axis of [line.track,line.returnTrack])if(axis){
+      reserve(axis,line.depthM,line.id,10,'main');
       for(let j=1;j<axis.length;j++)obstacle('rail',[axis[j-1],axis[j]],line.depthM,2.5,line.id);
     }
     for(const s of line.stations){
       for(const e of [s,...s.exits??[]]){
         if(!e.shaft||!Number.isFinite(e.depthM))throw Error('unsurveyed lift '+e.id);
         obstacle('shaft',e.rect?rect(e.rect):[e.shaft],e.depthM,e.rect ? .25 : 2,e.id,true);
+        reserve([e.shaft,e.shaft],e.galleryDepthM??e.depthM,s.id,7,'well',0);
         const start=e.access?.findIndex(p=>sq(p,e.shaft)<1e-8);
         if(e.galleryDepthM!=null){
           if(!(start>=0&&start<e.access.length-2))throw Error('unsurveyed gallery '+e.id);
           const lift=e.access.at(-2);
+          reserve([lift,lift],e.depthM,s.id,7,'well',e.galleryDepthM);
+          reserve(e.access.slice(start,-1),e.galleryDepthM,s.id,8,'side');
           obstacle('landing',[lift],e.depthM,1.2,e.id,true);
           gallery(e.access.slice(start,-1),e.galleryDepthM,e.id);
           gallery(e.access.slice(-2),e.depthM,s.id,true);
@@ -152,6 +167,12 @@ export function yardSite(shard,{boundary,water}){
       }
       if(contact(p,q.p,q.r))return {reason:q.kind,owner:q.owner};
     }
+    if(part.tracks)for(const q of corridors){
+      if(q.owner===part.lineId||q.owner===part.stationId)continue;
+      if(top-q.z>=(q.kind==='well'?6:10)||q.top-z>=10||apart(b,q.box,q.r))continue;
+      for(const {points} of part.tracks)for(let j=1;j<points.length;j++)
+        if(overlap(points[j-1],points[j],q.a,q.b,q.r))return {reason:q.kind,owner:q.owner};
+    }
     const projected=[];
     for(const block of view.around([x,y,u-x,v-y]))for(const lot of block.lots){
       const [a,c,w,h]=lot.rect;
@@ -161,6 +182,9 @@ export function yardSite(shard,{boundary,water}){
     }
     return {projected};
   }
-  function occupy(part){obstacle('yard',part.polygon,part.depthM,1,part.id,false,part.topM)}
+  function occupy(part){
+    for(const t of part.tracks??[])reserve(t.points,part.depthM,part.lineId,10,'depot');
+    obstacle('yard',part.polygon,part.depthM,1,part.id,false,part.topM);
+  }
   return {check,occupy,access};
 }

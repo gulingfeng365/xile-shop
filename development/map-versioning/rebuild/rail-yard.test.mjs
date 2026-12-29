@@ -29,9 +29,12 @@ function plan(shard,opts=options){
   const before=structuredClone(shard),{yards,stats}=planRailYards(shard,opts);
   assert.deepEqual(shard,before);
   const copy={...shard,metro:{...shard.metro,yards}};
-  assert.deepEqual(auditRailYards(copy,opts),stats);
+  assert.deepEqual(auditRailYards(copy,opts,stats),stats);
+  assert.throws(()=>auditRailYards(copy,opts,{...stats,yardTrackM:stats.yardTrackM+1}),/total mismatch/);
   assert.deepEqual(JSON.parse(JSON.stringify(yards)),yards);
   const report=verifyYardGeometry(copy,opts);
+  assert.ok(Math.abs(report.trackM-stats.yardTrackM)<.005001);
+  assert.equal(report.switches,stats.yardSwitches);
   return {record:yards[0],geometry:railYardGeometry(yards[0],shard.metro.lines),copy,report,stats};
 }
 test('a terminal extension uses the actual vehicle reference and an independent inspection pit',()=>{
@@ -226,4 +229,23 @@ test('a turning car may not foul an occupied neighboring siding',()=>{
   assert.equal(trainClearance(parked,moving),false);
   moving.carCenter=[0,yardBody.width+m];
   assert.ok(trainClearance(parked,moving));
+});
+
+test('a clear shed wall does not waive a neighboring operator’s design corridor',()=>{
+  const {shard}=sample(),{geometry:g}=plan(shard);
+  const part=g.feeds[0],[x,y]=g.bays[0].carCenter,z=part.depthM;
+  const other={id:'other',stations:[],track:[[x-2*m,y+8*m],[x+2*m,y+8*m]],depthM:z};
+  shard.metro.lines.push(other);
+  const check=()=>yardSite(shard,options).check(part).reason;
+  assert.equal(check(),'main');
+  other.depthM=z+12;
+  assert.equal(check(),undefined);
+  other.stations=[{id:'other-1',shaft:[x,y+6.5*m],depthM:z}];
+  assert.equal(check(),'well');
+  const a=[x,y-20*m],b=[x,y+20*m];
+  other.stations=[{id:'other-2',shaft:a,depthM:z,galleryDepthM:z-6,
+    access:[a,b,[x+m,y+20*m]]}];
+  assert.equal(check(),'side');
+  other.stations[0].galleryDepthM=z-12;
+  assert.equal(check(),undefined);
 });

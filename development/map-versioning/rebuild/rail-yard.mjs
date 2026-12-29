@@ -135,8 +135,10 @@ export function planRailYards(shard,options){
   return {yards,stats};
 }
 
-export function auditRailYards(shard,options){
+export function auditRailYards(shard,options,streets=null){
   const {yards,stats}=planRailYards(shard,options);
   if(!same(yards,shard.metro.yards))throw Error('rail yard survey mismatch '+shard.district);
+  if(streets)for(const [key,value] of Object.entries(stats))if(streets[key]!==value)
+    throw Error('rail yard total mismatch '+shard.district+' '+key);
   return stats;
 }
