@@ -66,3 +66,44 @@ test('new genuine gzip sequence2 disjoint surveyed sampling yields a fresh eligi
  if(process.env.XILE_ANON_STREET_BROWSER_DATA_SEQ2)writeFileSync(process.env.XILE_ANON_STREET_BROWSER_DATA_SEQ2,JSON.stringify({historic:r,live,observer:g.observer,modelPath:plan.pathPoints,actualSource:'Real sequence2 gzip seal/descriptor and exact surveyed public route; not official actor presence'}));
  console.log(JSON.stringify({sequence:2,codec:'actual-gzip-v1',oldPublicGrid:0,theRealNewPlans:r.plans.length,ordinal18427421:true,destination:plan.destination.name,routePoints:plan.pathPoints.length,checked:r.checked,phaseMatches:r.phaseMatches,routeAttempts:r.routeAttempts,lanes:r.lanesRead,requestColdR2Gets:coldReads,requestWarmR2Gets:warmReads,coldMs:Math.round(coldMs),warmMs:Math.round(warmMs),disjointSampleOffsets:all.size,actualElapsedMoves:true,noOldPlanReuse:true,formalWrites:0}));
 });
+
+test('opt-in adds proven model shopping windows on genuine sealed input, bounded by existing filters and reads',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixtures(),base=storage(f),extra=storage(f),w=map(),s=scope(target+1000),g=geometryAt(w,s);
+ async function read(st,includeRetailWindows){
+  const r=createCurrentAnonymousStreetReader({archive:st.archive,input:st.archive,enabled:()=>true,includeRetailWindows});
+  return r.read({scope:s,mode:'live-v1',...g},A);
+ }
+ const normal=await read(base,false),enhanced=await read(extra,true);
+ assert.equal(normal.retailStays,undefined);assert.ok(normal.plans.every(p=>!p.retailWindow));
+ assert.equal(enhanced.available,true);assert.ok(Array.isArray(enhanced.retailStays));
+ const original=normal.plans.find(p=>p.destination.name==='杏花书屋');
+ const p=enhanced.plans.find(p=>p.modelId===original?.modelId);
+ assert.ok(p?.retailWindow);assert.deepEqual(p.pathPoints,original.pathPoints);
+ assert.equal(p.retailWindow.enteredWorldMs,p.endWorldMs);assert.ok(p.retailWindow.leftWorldMs>p.endWorldMs);
+ assert.equal(p.retailWindow.confirmedVisit,false);
+ assert.ok(enhanced.plans.length+enhanced.retailStays.length<=ANON_STREET_CAPS.plans);
+ const ids=readAnonymousStreetOrdinalCandidates(enhanced,A);
+ assert.equal(ids.length,enhanced.plans.length+enhanced.retailStays.length);
+ const none=filterMaterializedAnonymousStreet(enhanced,ids,A);assert.deepEqual(none.plans,[]);assert.deepEqual(none.retailStays,[]);
+ assert.ok(enhanced.lanesRead<=ANON_STREET_CAPS.lanes&&enhanced.routeAttempts<=ANON_STREET_CAPS.routeAttempts);
+ assert.equal(enhanced.formalWrites,0);
+ console.log(JSON.stringify({genuineSeal:enhanced.sealSequence,realModelWindows:enhanced.plans.filter(x=>x.retailWindow).length,
+  observedModelStays:enhanced.retailStays.length,baseFixtureReads:base.reads.length,enhancedFixtureReads:extra.reads.length,
+  windowMinutes:(p.retailWindow.leftWorldMs-p.endWorldMs)/60000,formalWrites:0}));
+});
+
+test('nearby genuine phase-10 puts a bounded stay only in the retail channel; omit removes it there too',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixtures(),io=storage(f),r=createCurrentAnonymousStreetReader({archive:io.archive,input:io.archive,enabled:()=>true,includeRetailWindows:true});
+ const w=map(),s=scope(target+1000),g=geometryAt(w,s,9403,11568);
+ const dto=await r.read({scope:s,mode:'live-v1',...g},A);assert.equal(dto.sealSequence,1);
+ assert.equal(dto.retailStays.length,1);const item=dto.retailStays[0];
+ assert.ok(item.modelOnly&&!item.formalPresence&&!item.confirmedVisit&&!item.formalPurchase);
+ assert.ok(item.retailWindow.enteredWorldMs<=target&&item.retailWindow.leftWorldMs>target);
+ assert.equal((item.retailWindow.leftWorldMs-item.retailWindow.enteredWorldMs)/60000,48);
+ assert.ok(!dto.plans.some(p=>p.modelId===item.modelId));assert.equal(item.cid,undefined);assert.equal(item.ordinal,undefined);
+ assert.ok(g.geometry.sampleLegal(item.door));
+ const result=filterMaterializedAnonymousStreet(dto,readAnonymousStreetOrdinalCandidates(dto,A),A);
+ assert.equal(result.retailStays.length,0);assert.equal(result.plans.length,0);assert.equal(result.materializedOmitted,dto.plans.length+1);
+ const old=await r.read({scope:scope(target+300001),mode:'live-v1',...g},A);assert.equal(old.available,false);assert.equal(old.retailStays,undefined);
+ console.log(JSON.stringify({genuineSeal:dto.sealSequence,nearbyPhase10:dto.retailStays.length,modeledMinutes:48,verifiedDoorGeometry:true,actualCustomers:null}));
+});
