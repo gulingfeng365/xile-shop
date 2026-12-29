@@ -1,0 +1,92 @@
+{
+  "scope": "additional-original-public-door-footway-national-durable-summary-v1",
+  "districtCount": 296,
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceRefCount": 24161,
+  "sampledSourceRefCount": 1581,
+  "exactSourceLotMarkerCount": 1581,
+  "axes": [
+    {
+      "axis": "horizontal",
+      "pointEvidenceCount": 296,
+      "nativeRunEvidenceCount": 296,
+      "distinctOldRepresentativeTileCount": 130,
+      "unknownCount": 0,
+      "unknownReasons": {}
+    },
+    {
+      "axis": "vertical",
+      "pointEvidenceCount": 130,
+      "nativeRunEvidenceCount": 129,
+      "distinctOldRepresentativeTileCount": 107,
+      "unknownCount": 166,
+      "unknownReasons": {
+        "no-additional-distinct-original-A-public-door-after-other-axis": 166
+      }
+    }
+  ],
+  "twoDistinctDoorDistricts": 130,
+  "twoDistinctTileDistricts": 120,
+  "formalWriteAuthorized": false,
+  "sourceSummaryDigest": "6e83594690e64aa478a4adfef9862c98c253058669484d76dac1b879d4e28659",
+  "districtColumns": [
+    "districtId",
+    "districtDigest",
+    "sourceRefCount",
+    "sourceEligibleRefCount",
+    "oldExcludedRefCount",
+    "unresolvedOriginalRefs",
+    "sampledSourceRefCount",
+    "exactSourceLotMarkerCount",
+    "distinctSelectedDoorCount",
+    "distinctSelectedTileCount",
+    "districtReviewDigest"
+  ],
+  "axisColumns": [
+    "axis",
+    "sourceCandidateRunCount",
+    "attemptCount",
+    "status",
+    "reason"
+  ],
+  "selectedColumns": [
+    "id",
+    "tileKey",
+    "side",
+    "run",
+    "queryDigest",
+    "pointProofDigest",
+    "continuityDigest",
+    "pointDistanceMetres",
+    "continuityDistanceMetres",
+    "originalRepresentativeTile",
+    "status"
+  ],
+  "districtRowColumns": [
+    "shardDigest",
+    "districtId",
+    "districtDigest",
+    "sourceRefCount",
+    "sourceEligibleRefCount",
+    "oldExcludedRefCount",
+    "unresolvedOriginalRefs",
+    "sampledSourceRefCount",
+    "exactSourceLotMarkerCount",
+    "distinctSelectedDoorCount",
+    "distinctSelectedTileCount",
+    "districtReviewDigest",
+    "axes"
+  ],
+  "axisRowColumns": [
+    "axis",
+    "sourceCandidateRunCount",
+    "attemptCount",
+    "status",
+    "reason",
+    "selected"
+  ]
+}

@@ -1,0 +1,729 @@
+{
+  "scope": "candidate-original-campus-registry-refresh-v1",
+  "oldRegistryDigest": "b7fcf4e3cba1a32f53f05d32b3e64679fc8b2d7da5808760b6c7c1817708e0a6",
+  "newRegistryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+  "oldDManifestDigest": "fc3571f0205b6b971929074c1d7714818f34f091db21767cac1e9c65fba3c777",
+  "totals": {
+    "sourceCandidates": 1417,
+    "originalGeometryLocalAccessPreserved": 1417,
+    "oldRegistry": 1416,
+    "newRegistry": 1417,
+    "oldBus": 2,
+    "newBus": 5,
+    "newGapExact": 3
+  },
+  "sourceChanges": [
+    {
+      "id": "road-965959729",
+      "oldSourceEvidenceDigest": "4a97058a135b0f47104ec80514a25b6b81a18917f1fc6fa33f4bf6c185296181",
+      "newSourceEvidenceDigest": "5b31f52496e706e5001f5271d9a973952b34d4c33d67dfa27c4a0c3b94ecca39",
+      "newBuildingRecordDigest": "e51281628fa759445f5804606c20695d9ecc7e8885deac05d2040cdbc7b27a12",
+      "newEntranceRecordDigest": "7fcec2115f233ffee5a54d52681bd44d9a5f71f1768bd9dc42e9c9324d388518"
+    }
+  ],
+  "oldUnknown": [
+    "road-965959729"
+  ],
+  "newUnknown": [],
+  "newProofs": [
+    {
+      "sourceBuildingId": "road-758618988",
+      "districtId": "YD-BC-04-D01",
+      "sourceEvidenceDigest": "0b4620c1e41669e66b723a9b34fa8ab73ce45a71543468555a600e03440541c2",
+      "originalOldGapEvidenceDigest": "d28a14de99bc1b6a7229642ce0a9bef45f46852376295c393bbf8db088813a33",
+      "oldGapPathMatches": true,
+      "originalConnection": {
+        "stationId": "stop189654747",
+        "originalBusRecordDigest": "528b4279f8273c0057fa6f7babbb78b34b5bc9e975e31dc46b421044d2e344f3",
+        "sourceRouteKeys": [
+          "city-physical-bus:ne-civic-campus:36"
+        ],
+        "sourceRoutePins": [
+          {
+            "routeKey": "city-physical-bus:ne-civic-campus:36",
+            "routeSourceDigest": "36787cda65fd63aff037a040875344571174ab7fb02f837f3171dc51cd44a3b8"
+          }
+        ],
+        "sourceStationMarker": [
+          14726340,
+          6555249
+        ],
+        "originalBerthPose": {
+          "point": [
+            14726376,
+            6555284
+          ],
+          "heading": 3.141592653589793,
+          "staticOriginalBusHull": true
+        },
+        "walk": {
+          "doorId": "road-758618988",
+          "doorPoint": [
+            14726210,
+            6555240
+          ],
+          "stationId": "stop189654747",
+          "stationPoint": [
+            14726340,
+            6555249
+          ],
+          "apronKind": "original-painted-apron-short-lip-review",
+          "apronRoadSamples": 26,
+          "path": [
+            [
+              14726210,
+              6555240
+            ],
+            [
+              14726208,
+              6555240
+            ],
+            [
+              14726216,
+              6555240
+            ],
+            [
+              14726224,
+              6555240
+            ],
+            [
+              14726232,
+              6555240
+            ],
+            [
+              14726240,
+              6555240
+            ],
+            [
+              14726248,
+              6555240
+            ],
+            [
+              14726256,
+              6555240
+            ],
+            [
+              14726264,
+              6555240
+            ],
+            [
+              14726272,
+              6555240
+            ],
+            [
+              14726280,
+              6555240
+            ],
+            [
+              14726288,
+              6555240
+            ],
+            [
+              14726296,
+              6555240
+            ],
+            [
+              14726304,
+              6555240
+            ],
+            [
+              14726312,
+              6555240
+            ],
+            [
+              14726312,
+              6555232
+            ],
+            [
+              14726316,
+              6555236
+            ],
+            [
+              14726316,
+              6555249
+            ],
+            [
+              14726340,
+              6555249
+            ]
+          ],
+          "pathDigest": "17f47babeb94ce2484b2837a3ccecadaadb0e2e2ee24b8defcbc69275aacfb7e",
+          "distanceMetres": 6.527368927062182,
+          "formalArrival": false,
+          "sourceStationKind": "original-mapped-bus-stop-marker",
+          "stationMarkerOnly": true,
+          "boardingBerthVerified": false,
+          "indoorAdmission": null,
+          "actualAccessPermission": null
+        },
+        "actualBoardingPermission": null,
+        "actualTravelTime": null
+      }
+    },
+    {
+      "sourceBuildingId": "road-911496296",
+      "districtId": "YD-JH-03-D01",
+      "sourceEvidenceDigest": "6b7c8b7bf07dc0f02d515e22d1c163a40e8d165111fa80f7bb012af081260954",
+      "originalOldGapEvidenceDigest": "4ebb7875fbc52bde8c0f2b7577a1d799f6d49f2e29b8e224d03a201bcf476826",
+      "oldGapPathMatches": true,
+      "originalConnection": {
+        "stationId": "stop227874074",
+        "originalBusRecordDigest": "7d8c1ad920719ed39c2d03b48cc8628a4139ad566d2ee8fac59e09a9fd554961",
+        "sourceRouteKeys": [
+          "city-physical-bus:ne-civic-campus:24"
+        ],
+        "sourceRoutePins": [
+          {
+            "routeKey": "city-physical-bus:ne-civic-campus:24",
+            "routeSourceDigest": "5379eb6a06309072d061987581efe746465c2885680804d71059938e9a1d7e25"
+          }
+        ],
+        "sourceStationMarker": [
+          13140362,
+          7876449
+        ],
+        "originalBerthPose": {
+          "point": [
+            13140398,
+            7876484
+          ],
+          "heading": 3.141592653589793,
+          "staticOriginalBusHull": true
+        },
+        "walk": {
+          "doorId": "road-911496296",
+          "doorPoint": [
+            13140246,
+            7876440
+          ],
+          "stationId": "stop227874074",
+          "stationPoint": [
+            13140362,
+            7876449
+          ],
+          "apronKind": "original-painted-apron-short-lip-review",
+          "apronRoadSamples": 26,
+          "path": [
+            [
+              13140246,
+              7876440
+            ],
+            [
+              13140248,
+              7876440
+            ],
+            [
+              13140256,
+              7876440
+            ],
+            [
+              13140264,
+              7876440
+            ],
+            [
+              13140272,
+              7876440
+            ],
+            [
+              13140280,
+              7876440
+            ],
+            [
+              13140288,
+              7876440
+            ],
+            [
+              13140296,
+              7876440
+            ],
+            [
+              13140304,
+              7876440
+            ],
+            [
+              13140312,
+              7876440
+            ],
+            [
+              13140320,
+              7876440
+            ],
+            [
+              13140328,
+              7876440
+            ],
+            [
+              13140336,
+              7876440
+            ],
+            [
+              13140336,
+              7876432
+            ],
+            [
+              13140338,
+              7876436
+            ],
+            [
+              13140338,
+              7876449
+            ],
+            [
+              13140362,
+              7876449
+            ]
+          ],
+          "pathDigest": "b1c334dfac4954deb01c91543a6cd34d8603d833f6137795c121b42773c10b31",
+          "distanceMetres": 5.811338998124982,
+          "formalArrival": false,
+          "sourceStationKind": "original-mapped-bus-stop-marker",
+          "stationMarkerOnly": true,
+          "boardingBerthVerified": false,
+          "indoorAdmission": null,
+          "actualAccessPermission": null
+        },
+        "actualBoardingPermission": null,
+        "actualTravelTime": null
+      }
+    },
+    {
+      "sourceBuildingId": "road-689358220",
+      "districtId": "YD-YL-04-D01",
+      "sourceEvidenceDigest": "e7f8dd24ade4eaca0137fc29899d66d96ade17a8d6ad4214323e704b83ffca75",
+      "originalOldGapEvidenceDigest": "f37c416bd2922ac9610519210946fdac0de13ca90224e14c50f2d905d55331ca",
+      "oldGapPathMatches": true,
+      "originalConnection": {
+        "stationId": "stop172339555",
+        "originalBusRecordDigest": "963a2c3860623d06e475418eaf50305af6df37553ca56c56c9267aaf33b5cabd",
+        "sourceRouteKeys": [
+          "city-physical-bus:ne-civic-campus:20"
+        ],
+        "sourceRoutePins": [
+          {
+            "routeKey": "city-physical-bus:ne-civic-campus:20",
+            "routeSourceDigest": "b9cbba26f11883ef9f591e28e1a2572ee2b7433d7df0334d3e42fc45d512a4fa"
+          }
+        ],
+        "sourceStationMarker": [
+          9440208,
+          5956929
+        ],
+        "originalBerthPose": {
+          "point": [
+            9440244,
+            5956964
+          ],
+          "heading": 3.141592653589793,
+          "staticOriginalBusHull": true
+        },
+        "walk": {
+          "doorId": "road-689358220",
+          "doorPoint": [
+            9440094,
+            5956896
+          ],
+          "stationId": "stop172339555",
+          "stationPoint": [
+            9440208,
+            5956929
+          ],
+          "apronKind": "original-painted-apron-short-lip-review",
+          "apronRoadSamples": 26,
+          "path": [
+            [
+              9440094,
+              5956896
+            ],
+            [
+              9440096,
+              5956896
+            ],
+            [
+              9440104,
+              5956896
+            ],
+            [
+              9440112,
+              5956896
+            ],
+            [
+              9440120,
+              5956896
+            ],
+            [
+              9440128,
+              5956896
+            ],
+            [
+              9440136,
+              5956896
+            ],
+            [
+              9440144,
+              5956896
+            ],
+            [
+              9440152,
+              5956896
+            ],
+            [
+              9440160,
+              5956896
+            ],
+            [
+              9440168,
+              5956896
+            ],
+            [
+              9440176,
+              5956896
+            ],
+            [
+              9440184,
+              5956896
+            ],
+            [
+              9440184,
+              5956929
+            ],
+            [
+              9440208,
+              5956929
+            ]
+          ],
+          "pathDigest": "b06549233eb4df3f6f0e89275f2d6144b52fe2876fe684cb4f4870c57b926c19",
+          "distanceMetres": 6.125,
+          "formalArrival": false,
+          "sourceStationKind": "original-mapped-bus-stop-marker",
+          "stationMarkerOnly": true,
+          "boardingBerthVerified": false,
+          "indoorAdmission": null,
+          "actualAccessPermission": null
+        },
+        "actualBoardingPermission": null,
+        "actualTravelTime": null
+      }
+    }
+  ],
+  "newCampusDualEntryProofCount": 0,
+  "sourceOnly": true,
+  "candidateOnly": true,
+  "formalWriteAuthorized": false,
+  "actualTransitOperation": null,
+  "actualTravelTime": null,
+  "actualBoardingPermission": null,
+  "actualSeatAvailability": null,
+  "actualCampusPlacement": null,
+  "actualLandRights": null,
+  "reviewDigest": "adec20714e7ab4c7f20ff5aac25f0fb47da3eed613d10c49146b33117b8a3983",
+  "districtColumns": [
+    "districtId",
+    "sourceCandidates",
+    "originalGeometryLocalAccessPreserved",
+    "oldRegistry",
+    "newRegistry",
+    "oldBus",
+    "newBus",
+    "newGapExact",
+    "oldDistrictEvidenceDigest",
+    "newDistrictEvidenceDigest"
+  ],
+  "districts": [
+    ["YD-BC-01-D01",23,23,23,23,0,0,0,"7b56b506e0d3fb72d5e006e29feee29869d9c625659a3b2ce44d3e0567e5b100","009a09290b9ed546068e6abd319120b5b1823169693809cd04b84ee2d77e7ad7"],
+    ["YD-BC-01-D02",0,0,0,0,0,0,0,"9a3928fd550967047cd31d7aed0338c4e2612962b92ef5f19f014a7268b7d1ec","9a3928fd550967047cd31d7aed0338c4e2612962b92ef5f19f014a7268b7d1ec"],
+    ["YD-BC-01-D03",0,0,0,0,0,0,0,"5caa889d39a3aa7d1cbe3b944d3f10949e46c09767b347092e3a8b6bf51ba137","5caa889d39a3aa7d1cbe3b944d3f10949e46c09767b347092e3a8b6bf51ba137"],
+    ["YD-BC-01-D04",0,0,0,0,0,0,0,"387f52a27703a24d83a97e1ae6b3ed8f4d7e0552a6bc9d2ad8b68b20b74a5c58","387f52a27703a24d83a97e1ae6b3ed8f4d7e0552a6bc9d2ad8b68b20b74a5c58"],
+    ["YD-BC-01-D05",0,0,0,0,0,0,0,"5deae93dc7358a4efd404548bbb04b3182aaccdbc13bdbff985c4e8420acef1a","5deae93dc7358a4efd404548bbb04b3182aaccdbc13bdbff985c4e8420acef1a"],
+    ["YD-BC-01-D06",0,0,0,0,0,0,0,"7b4d1cab35b95552432642d2a7e899ec52ccf2ebc6fbf967bbf71bb2d3bb72c3","7b4d1cab35b95552432642d2a7e899ec52ccf2ebc6fbf967bbf71bb2d3bb72c3"],
+    ["YD-BC-02-D01",22,22,22,22,0,0,0,"7d83e9f3378d6af9ace6fd1249701e9fd98baed934b58e2ad5bebc2cf70eaafa","5ffaec96db41bcbc89bec65a796ffa389acbc57316e6773afe472596bb5fdc07"],
+    ["YD-BC-02-D02",0,0,0,0,0,0,0,"0dafff9b7539275b4c07b35702b9db2a4ca6229f07174fdd26c5df8d39ffa5d4","0dafff9b7539275b4c07b35702b9db2a4ca6229f07174fdd26c5df8d39ffa5d4"],
+    ["YD-BC-02-D03",0,0,0,0,0,0,0,"7368e39a3e32d7894a0b12f517224dca93ce1d7bf38eb914743b6719feb4f2e1","7368e39a3e32d7894a0b12f517224dca93ce1d7bf38eb914743b6719feb4f2e1"],
+    ["YD-BC-02-D04",0,0,0,0,0,0,0,"4d86c3e3b0b270fe603093bdb48691bdc85a3183e3c2153ea5e0bd357ff6bb1a","4d86c3e3b0b270fe603093bdb48691bdc85a3183e3c2153ea5e0bd357ff6bb1a"],
+    ["YD-BC-02-D05",0,0,0,0,0,0,0,"36dbd975aa89385343420bc8a71436966a886584dbae9b17fedef412c3f35b97","36dbd975aa89385343420bc8a71436966a886584dbae9b17fedef412c3f35b97"],
+    ["YD-BC-03-D01",22,22,22,22,0,0,0,"7ceba1237483c11cf716e1e60f0b56fde829657412e3ce4a1d1743138e9d8c9d","028085492d2e6cd3b361d577bbdc01f10acb28d72960192fd51b73d142b70b39"],
+    ["YD-BC-03-D02",0,0,0,0,0,0,0,"253ccc0d658fbafcd451befc50af421e04bb8476968eb30aa8ff0dd8b5b06961","253ccc0d658fbafcd451befc50af421e04bb8476968eb30aa8ff0dd8b5b06961"],
+    ["YD-BC-03-D03",0,0,0,0,0,0,0,"a84c73d5333bc6a4b6eddb4863d931a481a27b6a095f94a169f366466b9fecad","a84c73d5333bc6a4b6eddb4863d931a481a27b6a095f94a169f366466b9fecad"],
+    ["YD-BC-03-D04",0,0,0,0,0,0,0,"49d7b332ca10aada2f7667e7f2c8b6985cb5344c57678047d61f2783a0d4c0ec","49d7b332ca10aada2f7667e7f2c8b6985cb5344c57678047d61f2783a0d4c0ec"],
+    ["YD-BC-03-D05",0,0,0,0,0,0,0,"173b991c91f4793588e921fdfd448a530d8534e1709d5df403372439716822c0","173b991c91f4793588e921fdfd448a530d8534e1709d5df403372439716822c0"],
+    ["YD-BC-04-D01",22,22,22,22,0,1,1,"80a7d60566bdacbc803afbad16ca78b65e03363a4b221c15de02525380ee2dc8","dcdc8a89bfbbefde62aaa2f9b5095ebd89d71bdb32789d83cb049867c11b6680"],
+    ["YD-BC-04-D02",0,0,0,0,0,0,0,"5ead650dab70d54fc68f2011bb759d024cd4844166a5bef6ca4eb19dbd8e14de","5ead650dab70d54fc68f2011bb759d024cd4844166a5bef6ca4eb19dbd8e14de"],
+    ["YD-BC-04-D03",0,0,0,0,0,0,0,"7f45e7c361c1134961510596386be243c2700edfda90748d2bc5a7b195965571","7f45e7c361c1134961510596386be243c2700edfda90748d2bc5a7b195965571"],
+    ["YD-BC-04-D04",0,0,0,0,0,0,0,"06272c3913ba4f3ac15ff7bdd2b5aa269e768b61fc9edc3d0fb57cad3efb6dc6","06272c3913ba4f3ac15ff7bdd2b5aa269e768b61fc9edc3d0fb57cad3efb6dc6"],
+    ["YD-CG-01-D01",23,23,23,23,0,0,0,"0d856dff2f45342b233de715652fdef30e384a9cba8ac962e9cc66263751ef99","55b46b3fd6854c225e6ff7849de652f68316678d36c2ff4c12a44ffaa65a8a8a"],
+    ["YD-CG-01-D02",0,0,0,0,0,0,0,"35a13abd8712bc10790fc5bff910e5c1a6eb85e474df895df997da5ddaedf45b","35a13abd8712bc10790fc5bff910e5c1a6eb85e474df895df997da5ddaedf45b"],
+    ["YD-CG-01-D03",0,0,0,0,0,0,0,"eabc84f4e86d4409570cbc74d3b482b3796b92d72b1dfa9ce6162fd6558bb7b7","eabc84f4e86d4409570cbc74d3b482b3796b92d72b1dfa9ce6162fd6558bb7b7"],
+    ["YD-CG-01-D04",0,0,0,0,0,0,0,"2933b24d54148d826396e6d0ac3e3959e174333b594b634aafcdea2064a6e5bc","2933b24d54148d826396e6d0ac3e3959e174333b594b634aafcdea2064a6e5bc"],
+    ["YD-CG-01-D05",0,0,0,0,0,0,0,"2368ddf017addf842f3441682dad4c8ec3e1fd96efa5a575ae9b2cbfc48d26e8","2368ddf017addf842f3441682dad4c8ec3e1fd96efa5a575ae9b2cbfc48d26e8"],
+    ["YD-CG-01-D06",0,0,0,0,0,0,0,"e47cbd156200aa9c4775d1f0577022bfa2e1e2e5f6dbf6c95cf3baf45bbd01d7","e47cbd156200aa9c4775d1f0577022bfa2e1e2e5f6dbf6c95cf3baf45bbd01d7"],
+    ["YD-CG-02-D01",22,22,22,22,0,0,0,"ff59844638e8f2c183a367400386eb4cc0187e21ee3bf22ee686c70f8bd0e947","707262b9d784e278ab65fcc7284e17aab23dbaebb644990102295c12aa54e1ff"],
+    ["YD-CG-02-D02",0,0,0,0,0,0,0,"f4399a0887ec384538cad41537404d0a6107158dc4a07df548fc905bedced181","f4399a0887ec384538cad41537404d0a6107158dc4a07df548fc905bedced181"],
+    ["YD-CG-02-D03",0,0,0,0,0,0,0,"8ec9adbf449ac3940317fd8ff20ba6991b05b78e22858e10ee6ea9cb302ec7cf","8ec9adbf449ac3940317fd8ff20ba6991b05b78e22858e10ee6ea9cb302ec7cf"],
+    ["YD-CG-02-D04",0,0,0,0,0,0,0,"6e63f4816d56999d5bccc58a5e2a9d921c8e970d0e7073889032ae656419d7f7","6e63f4816d56999d5bccc58a5e2a9d921c8e970d0e7073889032ae656419d7f7"],
+    ["YD-CG-02-D05",0,0,0,0,0,0,0,"caad19cbdfd4fe557444ff248c0b5651012fc904036b827e8f81fcdd928c0a23","caad19cbdfd4fe557444ff248c0b5651012fc904036b827e8f81fcdd928c0a23"],
+    ["YD-CG-03-D01",22,22,22,22,0,0,0,"5f93b72248b9a873935eb8b3c25a9e60f43f682ef52e6a979bb0ce1fb7003c6e","8b7dcd83c2952dfb3e14f9a09cfca0415da4d3173f509c09f03eefa8948c992b"],
+    ["YD-CG-03-D02",0,0,0,0,0,0,0,"23c100e4ec563f066f190b719a8bf3089cc75becdbae878b5a5714e4c4d48054","23c100e4ec563f066f190b719a8bf3089cc75becdbae878b5a5714e4c4d48054"],
+    ["YD-CG-03-D03",0,0,0,0,0,0,0,"df7a2cf014057f092f69ede4450ad90f3072c7079103c14a2a4fe2d63424b421","df7a2cf014057f092f69ede4450ad90f3072c7079103c14a2a4fe2d63424b421"],
+    ["YD-CG-03-D04",0,0,0,0,0,0,0,"be9466735998ca111bffce033d7fb76582c46af719e632c777a0787b38b20db1","be9466735998ca111bffce033d7fb76582c46af719e632c777a0787b38b20db1"],
+    ["YD-CG-03-D05",0,0,0,0,0,0,0,"8457cd2ee3d8a9a12f17664490e7eb573a1a5fa92c2e9f52b96845f5b0b7868b","8457cd2ee3d8a9a12f17664490e7eb573a1a5fa92c2e9f52b96845f5b0b7868b"],
+    ["YD-CG-04-D01",22,22,22,22,0,0,0,"64134eb35e8a3079f639837037e9fac7eb02f288aafbe34295b274d5a2dad155","02f915344f8baac14a8386aefde1ff5eca01bc8bcd4e4b5d9e72d29abd6379d2"],
+    ["YD-CG-04-D02",0,0,0,0,0,0,0,"40ddac617f9c0b253f21ccb81b8f0b415f36863a4de76a55d4bd28e7e40b9834","40ddac617f9c0b253f21ccb81b8f0b415f36863a4de76a55d4bd28e7e40b9834"],
+    ["YD-CG-04-D03",0,0,0,0,0,0,0,"1f78ebd3464e7ac3d7dda18cad8e63de346be81794f7b75a42bb84bf48f262c1","1f78ebd3464e7ac3d7dda18cad8e63de346be81794f7b75a42bb84bf48f262c1"],
+    ["YD-CG-04-D04",0,0,0,0,0,0,0,"14743c077725bbfa832e6cba460b0201a2a58a12633ab955d40324aa061d06ea","14743c077725bbfa832e6cba460b0201a2a58a12633ab955d40324aa061d06ea"],
+    ["YD-CG-05-D01",22,22,22,22,0,0,0,"4df09b6cd288477b765657d09fd7721bc4deaeb2533b4543d92045566f7e2825","ed493739ea16f2d68e9020474ce5932b8d37236b50c465c2be82d4f4e2f543e1"],
+    ["YD-CG-05-D02",0,0,0,0,0,0,0,"ba8ae913ce0a72de4890181f8a749113148b0db1bd2d350d2b1fe69c308c2701","ba8ae913ce0a72de4890181f8a749113148b0db1bd2d350d2b1fe69c308c2701"],
+    ["YD-CG-05-D03",0,0,0,0,0,0,0,"e9b03c1ae4fcca65dd0fc5993a8ac58ba504434febca03c6af96325e918cdaa3","e9b03c1ae4fcca65dd0fc5993a8ac58ba504434febca03c6af96325e918cdaa3"],
+    ["YD-CG-05-D04",0,0,0,0,0,0,0,"e0004729cc2842fe11556dabee6a5d13e7fc3cb2c22fa807b6007b16550791a9","e0004729cc2842fe11556dabee6a5d13e7fc3cb2c22fa807b6007b16550791a9"],
+    ["YD-CG-06-D01",22,22,22,22,0,0,0,"eeecac56b90f1f3ec7b16936595777940b74699ef48c9e71b142946a0c0fe941","2994f432b2c108966e8249114b0b5ded5dd71ea17b2be33525d89383204dddda"],
+    ["YD-CG-06-D02",0,0,0,0,0,0,0,"b911a424a6553f637a23ec6dc48ad2f0479e02f1d3f9606c8bf6851d1ec15abe","b911a424a6553f637a23ec6dc48ad2f0479e02f1d3f9606c8bf6851d1ec15abe"],
+    ["YD-CG-06-D03",0,0,0,0,0,0,0,"0ea779be46394d6280d6cefb12655639e17c412f82556afac05006536b197b9f","0ea779be46394d6280d6cefb12655639e17c412f82556afac05006536b197b9f"],
+    ["YD-FY-01-D01",23,23,23,23,0,0,0,"d574c3e62e2c98ee3344fb06bab39211548ea1dc870c84d2c9436770d52ead22","5b4858731c9dde76d1f3fd3a3387e6d585ccb55ced7883f974ea6fbeed876e70"],
+    ["YD-FY-01-D02",0,0,0,0,0,0,0,"1db9874f557044e7986798c99677220cacc9ed1cb05d9361ea60823f3e3409c3","1db9874f557044e7986798c99677220cacc9ed1cb05d9361ea60823f3e3409c3"],
+    ["YD-FY-01-D03",0,0,0,0,0,0,0,"1ddbc2e83aa6e9a39b4f6348f571a2ad80a5e5e84aa7fc38082ce6d11b807e10","1ddbc2e83aa6e9a39b4f6348f571a2ad80a5e5e84aa7fc38082ce6d11b807e10"],
+    ["YD-FY-01-D04",0,0,0,0,0,0,0,"07ae898f74ff503f39a4283145d687d1cd2c72d6a77615c0e3b6045cc255d612","07ae898f74ff503f39a4283145d687d1cd2c72d6a77615c0e3b6045cc255d612"],
+    ["YD-FY-01-D05",0,0,0,0,0,0,0,"a36e9ca9768496cbf468777a54ed6f1daaaee3f6106cb8962e68f8bf9aa1ee4f","a36e9ca9768496cbf468777a54ed6f1daaaee3f6106cb8962e68f8bf9aa1ee4f"],
+    ["YD-FY-01-D06",0,0,0,0,0,0,0,"5e0bfc89bdd86113705ecc3b543927f9a84c78d46a6cb3074b94503216e549a1","5e0bfc89bdd86113705ecc3b543927f9a84c78d46a6cb3074b94503216e549a1"],
+    ["YD-FY-02-D01",22,22,22,22,0,0,0,"3581e15de8552b7b8fb58118b35f7bc78f2289e2f1d0511009f3e0b5d234df1f","b0373e97b8e94a4bfa93c1bce695eff5156187da9363d7c071100454909fa5a0"],
+    ["YD-FY-02-D02",0,0,0,0,0,0,0,"f0e6af9c599a83790d0f82409c5d6323ecfde09779cb64aa9de11521295faf4f","f0e6af9c599a83790d0f82409c5d6323ecfde09779cb64aa9de11521295faf4f"],
+    ["YD-FY-02-D03",0,0,0,0,0,0,0,"09a955396d840b71740df78ddb3b24deb9e0ac30f2b83d8e601b4bebe99d2378","09a955396d840b71740df78ddb3b24deb9e0ac30f2b83d8e601b4bebe99d2378"],
+    ["YD-FY-02-D04",0,0,0,0,0,0,0,"4269c388d2636a642a82b8c6638ce3d0194e03fefa36bb32f6ac19af8318baaf","4269c388d2636a642a82b8c6638ce3d0194e03fefa36bb32f6ac19af8318baaf"],
+    ["YD-FY-02-D05",0,0,0,0,0,0,0,"5d5b83817d9bd36bf4a41805da1cb8813fda60e9e7ba20903ad5c32c0c0d8832","5d5b83817d9bd36bf4a41805da1cb8813fda60e9e7ba20903ad5c32c0c0d8832"],
+    ["YD-FY-03-D01",22,22,22,22,0,0,0,"965a605f8a30c5966e8c771aaf14bbb109922b42e19f0e56975e217bcdf7c7e9","e56a181e3baa94042da500950d2b7aac7dbcdcb94af491b31acdba94e286ee59"],
+    ["YD-FY-03-D02",0,0,0,0,0,0,0,"eb7c853df9bf09310df735ace12ccfd37ddd168189308c2c016c5dd8c3db0773","eb7c853df9bf09310df735ace12ccfd37ddd168189308c2c016c5dd8c3db0773"],
+    ["YD-FY-03-D03",0,0,0,0,0,0,0,"2be43f31cb7ef8595e7ce30c309402f0240882df7f9911c1922c145d996e832e","2be43f31cb7ef8595e7ce30c309402f0240882df7f9911c1922c145d996e832e"],
+    ["YD-FY-03-D04",0,0,0,0,0,0,0,"151518ee23a56059900784a332753ee86435f13a98bb10391e6cb9ccebdc222f","151518ee23a56059900784a332753ee86435f13a98bb10391e6cb9ccebdc222f"],
+    ["YD-FY-03-D05",0,0,0,0,0,0,0,"2362ad4ec64375d08dfdec9a33cb5bc7b04daf3b9a0190da24150a8d9cfd001b","2362ad4ec64375d08dfdec9a33cb5bc7b04daf3b9a0190da24150a8d9cfd001b"],
+    ["YD-FY-04-D01",22,22,22,22,0,0,0,"c6eeff13b97fd94ae417ed86776b08a5a80c12ed52b22864c3ddaf9ec94418d9","e9f292b862fff975a0b0ec5d2622e9103a2bf3025d437df6f0e1598fe56c8947"],
+    ["YD-FY-04-D02",0,0,0,0,0,0,0,"d63cb59966133f620e07de9367a7a4909b3c96c310c3d3597397c469d2aab680","d63cb59966133f620e07de9367a7a4909b3c96c310c3d3597397c469d2aab680"],
+    ["YD-FY-04-D03",0,0,0,0,0,0,0,"9e4f5253609d7b36c9a536faf8e57e369a5baab620159f212298e4bc89867dc9","9e4f5253609d7b36c9a536faf8e57e369a5baab620159f212298e4bc89867dc9"],
+    ["YD-FY-04-D04",0,0,0,0,0,0,0,"6ad1955d8e5139b5ff5db53daf6c76d7c3c2d3e8ad2f8bc17cb9aeafac3a5dc7","6ad1955d8e5139b5ff5db53daf6c76d7c3c2d3e8ad2f8bc17cb9aeafac3a5dc7"],
+    ["YD-FY-05-D01",22,22,22,22,0,0,0,"39e57a3c62f224d5676bfb2319e446b2801492bd8fe7be6c8fc41d35229729cc","78aa44a33d35f932f6596ac3827b22c8ecd385e1424d719c286910f4786f0ebe"],
+    ["YD-FY-05-D02",0,0,0,0,0,0,0,"488644c26978189850eefe4b1e4e4f86936a99eacfce78277c1950153c86561e","488644c26978189850eefe4b1e4e4f86936a99eacfce78277c1950153c86561e"],
+    ["YD-FY-05-D03",0,0,0,0,0,0,0,"2ed4bddf0653a0bf9b3c5acc07f7ec6fae1a5387adf43f7c0a6c160042a3f7a8","2ed4bddf0653a0bf9b3c5acc07f7ec6fae1a5387adf43f7c0a6c160042a3f7a8"],
+    ["YD-FY-05-D04",0,0,0,0,0,0,0,"dc5efc9070d0d886c41e847f83c429a2fe0d57ee3d3bf4bede72f3b50db681d5","dc5efc9070d0d886c41e847f83c429a2fe0d57ee3d3bf4bede72f3b50db681d5"],
+    ["YD-HT-01-D01",24,24,24,24,0,0,0,"af8b15cc74dd1d8abbc130f03187776928ae985e22fd9a59a366ca28888f8594","cbc4df9b2c3a56b96cc3d5319f9770cefa5d0a8ea71c6f79688afe5129a8e4b6"],
+    ["YD-HT-01-D02",0,0,0,0,0,0,0,"d5d2dc59cfb8a77ade7ec670c46be6821b75a5f9eb5d9088a220a472a9d39e9d","d5d2dc59cfb8a77ade7ec670c46be6821b75a5f9eb5d9088a220a472a9d39e9d"],
+    ["YD-HT-01-D03",0,0,0,0,0,0,0,"ed0e75fad26b6d66549fcd93cb0bef8e71d579788f5b3f5f332646aacfe731dc","ed0e75fad26b6d66549fcd93cb0bef8e71d579788f5b3f5f332646aacfe731dc"],
+    ["YD-HT-01-D04",0,0,0,0,0,0,0,"6912bfa09a7121c864ae27063aacf8e90e244bdf616c8b7f13cf8a5ca0056dc5","6912bfa09a7121c864ae27063aacf8e90e244bdf616c8b7f13cf8a5ca0056dc5"],
+    ["YD-HT-01-D05",0,0,0,0,0,0,0,"9d4287ee7a5b58caaf0e2516f3abf6099da3d69e07fd4e665b2751474682d9f2","9d4287ee7a5b58caaf0e2516f3abf6099da3d69e07fd4e665b2751474682d9f2"],
+    ["YD-HT-01-D06",0,0,0,0,0,0,0,"08a9cfe3ce1e6eae536c1b1343689933513a05d74b1d0ba233eef821fe8c8869","08a9cfe3ce1e6eae536c1b1343689933513a05d74b1d0ba233eef821fe8c8869"],
+    ["YD-HT-02-D01",24,24,24,24,0,0,0,"0507302d9ba6f39caebef6ffaa58edf0010da0dc31337d4faf463164c037fe1f","8b07828712ffa0f2af9aca1c9698027f26fcdb54b8943bf80bd5f47499229575"],
+    ["YD-HT-02-D02",0,0,0,0,0,0,0,"d9878a9604ecf83eee57a13e2aecedb0737fc035f4b8f5711ec6d5b46b5bcefc","d9878a9604ecf83eee57a13e2aecedb0737fc035f4b8f5711ec6d5b46b5bcefc"],
+    ["YD-HT-02-D03",0,0,0,0,0,0,0,"6fbfdb1c9eb3f401ccfed0cbc078fd6ba92f7f3a4c8eff20852bb942472c6fb1","6fbfdb1c9eb3f401ccfed0cbc078fd6ba92f7f3a4c8eff20852bb942472c6fb1"],
+    ["YD-HT-02-D04",0,0,0,0,0,0,0,"e5d5ff1a2850222b4119ab051a82271c00cb634f07041418a5552fd069acc940","e5d5ff1a2850222b4119ab051a82271c00cb634f07041418a5552fd069acc940"],
+    ["YD-HT-02-D05",0,0,0,0,0,0,0,"3b854bd1ae4e40368635fb6188479da5b01a18814eb247edede1b4da90d787af","3b854bd1ae4e40368635fb6188479da5b01a18814eb247edede1b4da90d787af"],
+    ["YD-HT-03-D01",24,24,24,24,0,0,0,"72460a8a2d4ff3bab2dcce404dad11b7a3fab46bccde4a0a1228ec2389d2ce82","55a8fa1169c34e7ebee28c44e33911c080987fe62cb577d37322ec3106f4e568"],
+    ["YD-HT-03-D02",0,0,0,0,0,0,0,"520513296e26637cf0a818a687e52546dc76613ff56352f216180a65b4e14e2d","520513296e26637cf0a818a687e52546dc76613ff56352f216180a65b4e14e2d"],
+    ["YD-HT-03-D03",0,0,0,0,0,0,0,"e28e49c23b35b69aaa626bf7b64c35bed57812404f4e562a7df43073cbece7c1","e28e49c23b35b69aaa626bf7b64c35bed57812404f4e562a7df43073cbece7c1"],
+    ["YD-HT-03-D04",0,0,0,0,0,0,0,"d90b87fd8544a6273f34dbd40b619ca384ab5563503bee0b4831a1a46fb4d787","d90b87fd8544a6273f34dbd40b619ca384ab5563503bee0b4831a1a46fb4d787"],
+    ["YD-HT-03-D05",0,0,0,0,0,0,0,"d68930678e5b190cf9ce45721e42a97993d6928e324a402cca73ff0977734842","d68930678e5b190cf9ce45721e42a97993d6928e324a402cca73ff0977734842"],
+    ["YD-HT-04-D01",24,24,24,24,0,0,0,"bc8cabd4470c32c3ed1df92568c399e4226633a5d25f02d349bea6f90da3fea5","9b6abdbf2b920f4c99d3538ff1979021b9256a2d427f5a3498412b016477e3da"],
+    ["YD-HT-04-D02",0,0,0,0,0,0,0,"1f5122a1a58a2da1e4ff644eddd02f2bced75a77376ad47aedc8a46de39fa5f6","1f5122a1a58a2da1e4ff644eddd02f2bced75a77376ad47aedc8a46de39fa5f6"],
+    ["YD-HT-04-D03",0,0,0,0,0,0,0,"1c416f49de64a1dc1b16d7463f3f0e5ed81618281c7650e855891529dcda9526","1c416f49de64a1dc1b16d7463f3f0e5ed81618281c7650e855891529dcda9526"],
+    ["YD-HT-04-D04",0,0,0,0,0,0,0,"708efdfe9e9bebb225ab9b94ab79c9cb724fc111f405d3a985a7e549d4afa395","708efdfe9e9bebb225ab9b94ab79c9cb724fc111f405d3a985a7e549d4afa395"],
+    ["YD-HT-05-D01",22,22,22,22,0,0,0,"3d5a4533f34568508a2d64e263c9e67ca83e96af01fbb8110deeec18780c7246","4dbae99d9953583a0c8c250323725fabc997d39fde09b5e527ba75c532651205"],
+    ["YD-HT-05-D02",0,0,0,0,0,0,0,"fcc995b424f0c03996c0fa731ff44ded87119304a1a2961f1ba8b0631dbaecd8","fcc995b424f0c03996c0fa731ff44ded87119304a1a2961f1ba8b0631dbaecd8"],
+    ["YD-HT-05-D03",0,0,0,0,0,0,0,"d49de6fd4fa41eed269131714b33851824604929c95e8ef23bb8f914fe430a2a","d49de6fd4fa41eed269131714b33851824604929c95e8ef23bb8f914fe430a2a"],
+    ["YD-HT-05-D04",0,0,0,0,0,0,0,"fad9d56cae3eb5b9eda58be10c32d8b33cb1da5479915342262690f90ace1bef","fad9d56cae3eb5b9eda58be10c32d8b33cb1da5479915342262690f90ace1bef"],
+    ["YD-HT-06-D01",22,22,22,22,0,0,0,"292a76c7fd5532a205d29736214c7cafdc3ac1a8d0b46b1515d95fc3a0b8fb98","795733abd36c613edd00bf19ae9312c2ea6284036422bb0ad8c336a9c4be15ca"],
+    ["YD-HT-06-D02",0,0,0,0,0,0,0,"308c29570d16c97fd0fd29041c87fa204528495a86ecd399516cabbc9bcc9bea","308c29570d16c97fd0fd29041c87fa204528495a86ecd399516cabbc9bcc9bea"],
+    ["YD-HT-06-D03",0,0,0,0,0,0,0,"3c698a4d548a2b6bb4c53ffb2a761e6e6af5e1cb9aa64e2d127e91bd49ef5282","3c698a4d548a2b6bb4c53ffb2a761e6e6af5e1cb9aa64e2d127e91bd49ef5282"],
+    ["YD-JC-01-D01",23,23,23,23,0,0,0,"91ee2a97c2e4f0b885b50996221a7c7ba8bb85e2abcd7d6142b4590f58e257a6","c2d580c00a35845e989c33b117e60c11de618a3793d9aadf976cd56e31615076"],
+    ["YD-JC-01-D02",0,0,0,0,0,0,0,"b9efe87e1b29852ebdbbef4c83f0525998ed28629835ec48e5a56a4a0edd935b","b9efe87e1b29852ebdbbef4c83f0525998ed28629835ec48e5a56a4a0edd935b"],
+    ["YD-JC-01-D03",0,0,0,0,0,0,0,"4c01b012dcb1080e09cdd111751ba0fae6fb55bfa11ca920efce5af65cfd9471","4c01b012dcb1080e09cdd111751ba0fae6fb55bfa11ca920efce5af65cfd9471"],
+    ["YD-JC-01-D04",0,0,0,0,0,0,0,"8543a1bd7bc713e25a77a1b3a4674f2f51c11399cb8c2fc0c71e47fe0f7fe83a","8543a1bd7bc713e25a77a1b3a4674f2f51c11399cb8c2fc0c71e47fe0f7fe83a"],
+    ["YD-JC-01-D05",0,0,0,0,0,0,0,"8c26b0a2e0f71266d62113c694ecb905f32ae8acbd21af29c9cc2daa33367942","8c26b0a2e0f71266d62113c694ecb905f32ae8acbd21af29c9cc2daa33367942"],
+    ["YD-JC-01-D06",0,0,0,0,0,0,0,"86576d6fe18024fba8ec5fc05bad3fad62154cadbe160acba9c1abb53c56b75b","86576d6fe18024fba8ec5fc05bad3fad62154cadbe160acba9c1abb53c56b75b"],
+    ["YD-JC-02-D01",22,22,22,22,0,0,0,"e8703375d1e6ae578b1713a5c6ccd8424b8c5cca3257876bc195e3d663ea1405","b9ec4876be372e676dbec2e70ca9843673b1ed186543e745e73feb2cd1b09db8"],
+    ["YD-JC-02-D02",0,0,0,0,0,0,0,"9e040cd3af069da8470e88f497b1053286479dbec82f0296a12730055bfb6758","9e040cd3af069da8470e88f497b1053286479dbec82f0296a12730055bfb6758"],
+    ["YD-JC-02-D03",0,0,0,0,0,0,0,"039c6ac1ed99c16198801b9a8a57f9fb10963f32523c9155a56aa18796368ac8","039c6ac1ed99c16198801b9a8a57f9fb10963f32523c9155a56aa18796368ac8"],
+    ["YD-JC-02-D04",0,0,0,0,0,0,0,"a776184abefce8167a78a9d6b1cfd19d9c083a423fb044a5b790853c4706502c","a776184abefce8167a78a9d6b1cfd19d9c083a423fb044a5b790853c4706502c"],
+    ["YD-JC-02-D05",0,0,0,0,0,0,0,"818bb44777c6cf3ebe6f7fdf67a69650408380a44bb1932d35bf887663a0af7e","818bb44777c6cf3ebe6f7fdf67a69650408380a44bb1932d35bf887663a0af7e"],
+    ["YD-JC-03-D01",22,22,22,22,0,0,0,"799ddc62a68bc75c96a2c9befd5616b771e8c14f6a000cfdfe72ada8b1982423","97422420953e769313a0857533bd55a81e8ed9dad9cf8f53e1e0faad52267a51"],
+    ["YD-JC-03-D02",0,0,0,0,0,0,0,"d0bfb52fa96829ffca61349cfa4c8083e509891513dfd7533554b416d7b79e7b","d0bfb52fa96829ffca61349cfa4c8083e509891513dfd7533554b416d7b79e7b"],
+    ["YD-JC-03-D03",0,0,0,0,0,0,0,"80e9394d60717d61e315937c807ee3523f4196885ca6209cd05b4d78310621a1","80e9394d60717d61e315937c807ee3523f4196885ca6209cd05b4d78310621a1"],
+    ["YD-JC-03-D04",0,0,0,0,0,0,0,"e897c452cf41225a4eb487ea234a9cec678c0f48128cd2a3bf7f65f52c631ce0","e897c452cf41225a4eb487ea234a9cec678c0f48128cd2a3bf7f65f52c631ce0"],
+    ["YD-JC-03-D05",0,0,0,0,0,0,0,"5909b546da63cb31cb665a8a4b578f1f35ae062aa107214956738e16375d8760","5909b546da63cb31cb665a8a4b578f1f35ae062aa107214956738e16375d8760"],
+    ["YD-JC-04-D01",22,22,22,22,0,0,0,"c424009f11615201531e3c3ad171fd7ffe0198ffacd0e4a6a803e95d837298b4","40a69d477aa107191340409fcf5c622e7841aaeb2604d65290e388a1cfedba97"],
+    ["YD-JC-04-D02",0,0,0,0,0,0,0,"c4040eb27c15c96191420b7dd70547db0f66e34eabddd572b4dbe5605277c9fb","c4040eb27c15c96191420b7dd70547db0f66e34eabddd572b4dbe5605277c9fb"],
+    ["YD-JC-04-D03",0,0,0,0,0,0,0,"9f66b2dec30ae4d40c8614b5a24c5d9f63031137038987125899f10d621e6800","9f66b2dec30ae4d40c8614b5a24c5d9f63031137038987125899f10d621e6800"],
+    ["YD-JC-04-D04",0,0,0,0,0,0,0,"ddd74d2a2eefac9e15db670e64c8ddefc6ea77c7cbf593c1ca390ff084615d7f","ddd74d2a2eefac9e15db670e64c8ddefc6ea77c7cbf593c1ca390ff084615d7f"],
+    ["YD-JC-05-D01",22,22,22,22,0,0,0,"b7b68a79a6432a976e4bd21af3b59b6b7c11c87a142e2c1526e30166ca7429f3","8a48d6707c61d4bdba39ef235a721d7ea2488765aa6a04b96cf1ad382c39042d"],
+    ["YD-JC-05-D02",0,0,0,0,0,0,0,"d9145ae0d2cbc29ccb8b880d84ce89024172f88468a3ccb695e56459eb57fe64","d9145ae0d2cbc29ccb8b880d84ce89024172f88468a3ccb695e56459eb57fe64"],
+    ["YD-JC-05-D03",0,0,0,0,0,0,0,"76c7144fb7f23ccfb711b1f8be1e009f408d4963a14f53742976e8252548e9be","76c7144fb7f23ccfb711b1f8be1e009f408d4963a14f53742976e8252548e9be"],
+    ["YD-JC-05-D04",0,0,0,0,0,0,0,"ce165d2d4383d7e75f0d751531cf7b4c9e92b968b589a63d62a86e09a3d05053","ce165d2d4383d7e75f0d751531cf7b4c9e92b968b589a63d62a86e09a3d05053"],
+    ["YD-JC-06-D01",22,22,22,22,0,0,0,"4c8f4f8662b74bc6fef3e3666da8e84702a84292fd4f97f97090d74021b41f73","abe913deb097b8fa0fbce63d4e8ca1918a41c2e82f4074d4f59ea63b31c286f8"],
+    ["YD-JC-06-D02",0,0,0,0,0,0,0,"7a85632d1fd36ffb7e61a7dc74229347970f86020779a59814ea2fa34bcabda5","7a85632d1fd36ffb7e61a7dc74229347970f86020779a59814ea2fa34bcabda5"],
+    ["YD-JC-06-D03",0,0,0,0,0,0,0,"c618c1409a10331fb15c4f2778ae1e40dc5c8d0fe9f235bf8b8ed396a8c21e0b","c618c1409a10331fb15c4f2778ae1e40dc5c8d0fe9f235bf8b8ed396a8c21e0b"],
+    ["YD-JH-01-D01",23,23,23,23,0,0,0,"c052c85a23de38b12839a8b81fcaaba12fac1ce551440cde9e8e60bd2abe4f13","36f9e3602643e5aa65d3603d82beeb57fcf816f3548458dde9e98912b24f52ea"],
+    ["YD-JH-01-D02",0,0,0,0,0,0,0,"09c3914b0801ea39e84989f7dc16263dd2e1b9f5e27824f0341558397111568b","09c3914b0801ea39e84989f7dc16263dd2e1b9f5e27824f0341558397111568b"],
+    ["YD-JH-01-D03",0,0,0,0,0,0,0,"309877e59c7512d0770eb5890cfe06debe8a2f488a33fa55fa27a6fab36afceb","309877e59c7512d0770eb5890cfe06debe8a2f488a33fa55fa27a6fab36afceb"],
+    ["YD-JH-01-D04",0,0,0,0,0,0,0,"2c66b198178a47fb862d54e2e01f603862c6ed295faa7d1415d2d79fc4403121","2c66b198178a47fb862d54e2e01f603862c6ed295faa7d1415d2d79fc4403121"],
+    ["YD-JH-01-D05",0,0,0,0,0,0,0,"0fb592f4637677d316cac0c5f95084528e2164cd1884ff28dce53168c1804d9b","0fb592f4637677d316cac0c5f95084528e2164cd1884ff28dce53168c1804d9b"],
+    ["YD-JH-01-D06",0,0,0,0,0,0,0,"2e60959ad8c4eb75e9acb97a3273b4c7f47c5da2501bea84bfc4618e169dc522","2e60959ad8c4eb75e9acb97a3273b4c7f47c5da2501bea84bfc4618e169dc522"],
+    ["YD-JH-02-D01",22,22,22,22,0,0,0,"3af31fec29eb27b6ad8b9070d4587a85abb258d9ba9908ced812b7ddb7cc7e7f","f476ce0569a460d0b1b8f8e7af7e5d4b5e7c9bd0f0078118d66ab231a2dbb876"],
+    ["YD-JH-02-D02",0,0,0,0,0,0,0,"f0939df46db40ed29d382079e742751eddf78b5aaf94851e101a475cc7aee4b1","f0939df46db40ed29d382079e742751eddf78b5aaf94851e101a475cc7aee4b1"],
+    ["YD-JH-02-D03",0,0,0,0,0,0,0,"7def8a533093ec7d8688f576c0083da3bf2102f2d281d0cad98c4d753a763a3a","7def8a533093ec7d8688f576c0083da3bf2102f2d281d0cad98c4d753a763a3a"],
+    ["YD-JH-02-D04",0,0,0,0,0,0,0,"29e0173a6217fe6c2e7f2229deca157d953aa7d9405ff8456ef1f6d943410b47","29e0173a6217fe6c2e7f2229deca157d953aa7d9405ff8456ef1f6d943410b47"],
+    ["YD-JH-02-D05",0,0,0,0,0,0,0,"5e5f505e2f89c367bd265f782f496934d360ac8271a4f7293bc7f68bbf0af076","5e5f505e2f89c367bd265f782f496934d360ac8271a4f7293bc7f68bbf0af076"],
+    ["YD-JH-03-D01",22,22,22,22,0,1,1,"bfabfc18815057be459c35721e07b1442da967c00e239ca2a6c9af3e268331ad","e76b5b0c5967d3955a92637f5f34ca21169a9a6d7babf43353fa7495f8ba16dc"],
+    ["YD-JH-03-D02",0,0,0,0,0,0,0,"06964cb19f30c26eed8f0dbaf9bf0c4dea52806f85c857b4509ad1ef85637d37","06964cb19f30c26eed8f0dbaf9bf0c4dea52806f85c857b4509ad1ef85637d37"],
+    ["YD-JH-03-D03",0,0,0,0,0,0,0,"e41ea7e64cbba2b100389ed3ecf2af0dded4477d6d35f958ac65271ff834bc1c","e41ea7e64cbba2b100389ed3ecf2af0dded4477d6d35f958ac65271ff834bc1c"],
+    ["YD-JH-03-D04",0,0,0,0,0,0,0,"32f0def9bf678f54ec67a0b7be73c6ea17d0e79349aebc97025afc6b8dab9127","32f0def9bf678f54ec67a0b7be73c6ea17d0e79349aebc97025afc6b8dab9127"],
+    ["YD-JH-03-D05",0,0,0,0,0,0,0,"3a1c93ef07d449331d06e5f88f20369f7bb22402affb2c3800c5bd93a727f0b1","3a1c93ef07d449331d06e5f88f20369f7bb22402affb2c3800c5bd93a727f0b1"],
+    ["YD-JH-04-D01",22,22,22,22,0,0,0,"08bad2f8c8f4ee06e78e75753b1841bcfa21c3cd0121a00e953aad7b73d8887e","b6a4213dab3a06fc3ca931e3de0ba5a484d5bc0d8caeb2c1d3365283a1858e87"],
+    ["YD-JH-04-D02",0,0,0,0,0,0,0,"58e1a4a94627a507e916fa09758ea182e7958ad82342ead78612efcf7af86e5b","58e1a4a94627a507e916fa09758ea182e7958ad82342ead78612efcf7af86e5b"],
+    ["YD-JH-04-D03",0,0,0,0,0,0,0,"9002ea7e8394e08a464a7555fe38cdf0e2a7f3137ce80f125d17446f3dbbde8b","9002ea7e8394e08a464a7555fe38cdf0e2a7f3137ce80f125d17446f3dbbde8b"],
+    ["YD-JH-04-D04",0,0,0,0,0,0,0,"e5cc12c3d771bfaa59f168b61399d3b6547f8ace73609f18e1c3ec4bdd3b6212","e5cc12c3d771bfaa59f168b61399d3b6547f8ace73609f18e1c3ec4bdd3b6212"],
+    ["YD-JH-05-D01",22,22,22,22,0,0,0,"0b5e9c8063000e8e157200eb03228117e57e0358845126a8846e99fa6f7917ee","deece20969f1930ee48dfc7664cedd194947edd6b34c4056b00d10bc7d56a850"],
+    ["YD-JH-05-D02",0,0,0,0,0,0,0,"2ffdb057bff92f88bc22f9b2a1dc1cfdcc38411c23d0ed6b744008109bef2f63","2ffdb057bff92f88bc22f9b2a1dc1cfdcc38411c23d0ed6b744008109bef2f63"],
+    ["YD-JH-05-D03",0,0,0,0,0,0,0,"afa928779eccfc272eb79f039b1d4cfef2a44ffb393d1f98cc82bd1c6b42507e","afa928779eccfc272eb79f039b1d4cfef2a44ffb393d1f98cc82bd1c6b42507e"],
+    ["YD-JH-05-D04",0,0,0,0,0,0,0,"0318f4bb55a63169064d5c38132cd846099c24d24a366222a788c91342bf66b1","0318f4bb55a63169064d5c38132cd846099c24d24a366222a788c91342bf66b1"],
+    ["YD-QL-01-D01",23,23,23,23,0,0,0,"9b444a99c9ff536eaacf0aea829888c04c44b5e8e2011071077584582e01ca6f","63b521a72aafbb2f77832c7f95e6a4fb4c1a55511558655550758550d007c019"],
+    ["YD-QL-01-D02",0,0,0,0,0,0,0,"e4ccbba65c5c4ec150ba0037ef8564866fc7e45ff599609d0eda9f0662ed4823","e4ccbba65c5c4ec150ba0037ef8564866fc7e45ff599609d0eda9f0662ed4823"],
+    ["YD-QL-01-D03",0,0,0,0,0,0,0,"0f943b31a224734e66c1b3c454ffd3f071653bc1180e8a15da91db0771ff3396","0f943b31a224734e66c1b3c454ffd3f071653bc1180e8a15da91db0771ff3396"],
+    ["YD-QL-01-D04",0,0,0,0,0,0,0,"0423a24259e6fcf25df094ca7c1260acd21915d9f7332331e2b7f42242758043","0423a24259e6fcf25df094ca7c1260acd21915d9f7332331e2b7f42242758043"],
+    ["YD-QL-01-D05",0,0,0,0,0,0,0,"87526be412b281076585b9a48b89836f8d3bab6431d6b7e8d5d2fd0871ee72a1","87526be412b281076585b9a48b89836f8d3bab6431d6b7e8d5d2fd0871ee72a1"],
+    ["YD-QL-01-D06",0,0,0,0,0,0,0,"bad8725663f96a6046fc986ac36ad5c928b09d4604e29ba9c513f3f704c3eee9","bad8725663f96a6046fc986ac36ad5c928b09d4604e29ba9c513f3f704c3eee9"],
+    ["YD-QL-02-D01",22,22,22,22,0,0,0,"75d3191a87f7df9ad70acbd3462e51ee4a267c00e716faf65415b2b48569ee4e","938148cbb304cb273504ac9172e6cf654902e10fa78119e54bac98f285dd39fb"],
+    ["YD-QL-02-D02",0,0,0,0,0,0,0,"35509979cd61e5eae8a92a434a4896d1784a853bc0197f3dfb2da619089ba137","35509979cd61e5eae8a92a434a4896d1784a853bc0197f3dfb2da619089ba137"],
+    ["YD-QL-02-D03",0,0,0,0,0,0,0,"3dc5679231ee9b0c22c4426e3d873633029d52b4be7a6022821626d95cc88018","3dc5679231ee9b0c22c4426e3d873633029d52b4be7a6022821626d95cc88018"],
+    ["YD-QL-02-D04",0,0,0,0,0,0,0,"580d08b6d00602d10066b507f90ca71084eb0398cdfc8b88bbe61cf24fc0258e","580d08b6d00602d10066b507f90ca71084eb0398cdfc8b88bbe61cf24fc0258e"],
+    ["YD-QL-02-D05",0,0,0,0,0,0,0,"3c5a00f127718ce60045d087bbae8b11243ffeae0cff78760bb4279338983894","3c5a00f127718ce60045d087bbae8b11243ffeae0cff78760bb4279338983894"],
+    ["YD-QL-03-D01",22,22,22,22,0,0,0,"11455a29158095123f954139d5560af3f9a23ef0008a8f73cafc8adf1ae67e7c","8838abdac55125ed7d5f900d4ffa18396b1edcbd335df5f3ea95fc1b2475f48b"],
+    ["YD-QL-03-D02",0,0,0,0,0,0,0,"42af7b7bf6bb53672827ceb29645cf9a5c5434d7d977d568cdecab56dd3afe35","42af7b7bf6bb53672827ceb29645cf9a5c5434d7d977d568cdecab56dd3afe35"],
+    ["YD-QL-03-D03",0,0,0,0,0,0,0,"3df66eda6542836d9228c0d2271af87ee7aa2ac477ab16bdef814177d3b7feeb","3df66eda6542836d9228c0d2271af87ee7aa2ac477ab16bdef814177d3b7feeb"],
+    ["YD-QL-03-D04",0,0,0,0,0,0,0,"604b330fdd95db5715a217ee4dc24da76a445af7a0b0641e03de96cccd79b817","604b330fdd95db5715a217ee4dc24da76a445af7a0b0641e03de96cccd79b817"],
+    ["YD-QL-03-D05",0,0,0,0,0,0,0,"dfc9fd9ebc677c642c05300e74416cec8c4d2abd8450aa2306dca79d21a8df75","dfc9fd9ebc677c642c05300e74416cec8c4d2abd8450aa2306dca79d21a8df75"],
+    ["YD-QL-04-D01",22,22,22,22,0,0,0,"c6a4efdcd08f12be9ea27f4e49d67b21e9a59ce1057e3b06849d7b4992b3e217","b42e395ceccb6aba7377979687952fb7b56a0fdad08e6a71728959e9ee8017f3"],
+    ["YD-QL-04-D02",0,0,0,0,0,0,0,"86a3a598e041377b47574da6bfc4c6f03359b59dc5d673d5eed39f5048eace58","86a3a598e041377b47574da6bfc4c6f03359b59dc5d673d5eed39f5048eace58"],
+    ["YD-QL-04-D03",0,0,0,0,0,0,0,"a911bfa316103dc023e4afda4d06d02334d22c6541391cb319dbbca4d6c50724","a911bfa316103dc023e4afda4d06d02334d22c6541391cb319dbbca4d6c50724"],
+    ["YD-QL-04-D04",0,0,0,0,0,0,0,"571c9a4c1396acec555dd6fc798389c098f98cefddf94b53a596c4206d2b1e25","571c9a4c1396acec555dd6fc798389c098f98cefddf94b53a596c4206d2b1e25"],
+    ["YD-QL-05-D01",22,22,22,22,0,0,0,"89936dfeca2a0f6a91b1114cecf0d50426cdd26d17ec50dcb24f19ef64c1f497","815b4c985e8835274d458ccba83dc3ad561c7540ddd4d999d8f0299c12ece293"],
+    ["YD-QL-05-D02",0,0,0,0,0,0,0,"68c3bf260a1e1f892814443876fc051b79da14f214d78d9f36acbf09c380af46","68c3bf260a1e1f892814443876fc051b79da14f214d78d9f36acbf09c380af46"],
+    ["YD-QL-05-D03",0,0,0,0,0,0,0,"aefaf4b0868751ab33e44a82ca84aa42c3fe724a125557329143c036cf213759","aefaf4b0868751ab33e44a82ca84aa42c3fe724a125557329143c036cf213759"],
+    ["YD-QL-05-D04",0,0,0,0,0,0,0,"a6f06b797c8753375c5d4308a310cad906ff8395d1ca6244c370cb464bd774f4","a6f06b797c8753375c5d4308a310cad906ff8395d1ca6244c370cb464bd774f4"],
+    ["YD-SY-01-D01",23,23,23,23,0,0,0,"14ee32972abbba7d9254146e677cd1753730e6fa938e663c265e46a4f2548944","8607800f3702edf58bd9ed5fe817aa284f60c7707fc3af403306708834be69da"],
+    ["YD-SY-01-D02",0,0,0,0,0,0,0,"bde5de91ae0b801d0b3573f1e6e38a0ff5114932c15369e62b6e79a15c78dbf8","bde5de91ae0b801d0b3573f1e6e38a0ff5114932c15369e62b6e79a15c78dbf8"],
+    ["YD-SY-01-D03",0,0,0,0,0,0,0,"5f4690cae2b21fd3abed1ebe3cc5f74564f26a65cbb2d6362d7111144850abd2","5f4690cae2b21fd3abed1ebe3cc5f74564f26a65cbb2d6362d7111144850abd2"],
+    ["YD-SY-01-D04",0,0,0,0,0,0,0,"9009207d1fcc89109a4a40d469bbdab835b2a3b501cc5bb13f9e026bf9acdb97","9009207d1fcc89109a4a40d469bbdab835b2a3b501cc5bb13f9e026bf9acdb97"],
+    ["YD-SY-01-D05",0,0,0,0,0,0,0,"f64b74cd3a021eacbcbf5825a8083eecd4d36dcc6f2b0164c56b4c4f974e6824","f64b74cd3a021eacbcbf5825a8083eecd4d36dcc6f2b0164c56b4c4f974e6824"],
+    ["YD-SY-01-D06",0,0,0,0,0,0,0,"250ce297d9c24b2adb23053905f83eec3a3e17b1e74af551f2e30aa12440b7c2","250ce297d9c24b2adb23053905f83eec3a3e17b1e74af551f2e30aa12440b7c2"],
+    ["YD-SY-02-D01",22,22,22,22,0,0,0,"9596ca071b5bc52fde4af08d2ba3b724f6fec0c2a8f564ae784e51f715a95567","b02baf7855f8c71d3f148386987f3f80737f034d5f997f4d8a10eac8211e878e"],
+    ["YD-SY-02-D02",0,0,0,0,0,0,0,"48bcc22a86086ad37290ae584d13e1ff2f9774ca1238a49237acc96ba0bf06ed","48bcc22a86086ad37290ae584d13e1ff2f9774ca1238a49237acc96ba0bf06ed"],
+    ["YD-SY-02-D03",0,0,0,0,0,0,0,"815e11113e945430d3087a14456368cbfc2e925d9fc0c2189643a4a22590189f","815e11113e945430d3087a14456368cbfc2e925d9fc0c2189643a4a22590189f"],
+    ["YD-SY-02-D04",0,0,0,0,0,0,0,"0d84958bf5c2ebf4c78f0c7bdaac3922a359073df421a4036f62c23797c50043","0d84958bf5c2ebf4c78f0c7bdaac3922a359073df421a4036f62c23797c50043"],
+    ["YD-SY-02-D05",0,0,0,0,0,0,0,"753bfe4a7c1ab087030fb90185df83e16a9d25302398acb6d39fbd9ce76fe3e8","753bfe4a7c1ab087030fb90185df83e16a9d25302398acb6d39fbd9ce76fe3e8"],
+    ["YD-SY-03-D01",22,22,22,22,0,0,0,"bd90d0ff7033d1046687ad73aa9801d299106e3ea5c2885472740da14205df66","a57ba93f6ae7055e40942a8a1f73805fb9612f340d0dd2b08a16556fe1c32535"],
+    ["YD-SY-03-D02",0,0,0,0,0,0,0,"ec9aa8dd6244be828f34615d091e2bf0cd683f8e5604b36deceb5f2850509d25","ec9aa8dd6244be828f34615d091e2bf0cd683f8e5604b36deceb5f2850509d25"],
+    ["YD-SY-03-D03",0,0,0,0,0,0,0,"24f161aef29b758ea5d499213297db8055792ec3df9c554dbcb758d884c1f6db","24f161aef29b758ea5d499213297db8055792ec3df9c554dbcb758d884c1f6db"],
+    ["YD-SY-03-D04",0,0,0,0,0,0,0,"d22c75206ce58e7c01c9331e1a7d63864eb1392148cb87b0db1f8c3eb202a9d4","d22c75206ce58e7c01c9331e1a7d63864eb1392148cb87b0db1f8c3eb202a9d4"],
+    ["YD-SY-03-D05",0,0,0,0,0,0,0,"0bd876b9d265bb68a5761426e304e2544dd286ec8f6b4bdd04e1f4f31c300d57","0bd876b9d265bb68a5761426e304e2544dd286ec8f6b4bdd04e1f4f31c300d57"],
+    ["YD-SY-04-D01",22,22,22,22,0,0,0,"018c88324cc9d78d4a51bd335dde6bc1b8a036023154a93ddbbb9a3653e19e29","250e3594dcd2850d3b85a2e7bc38e9206333ff4f85dd7ff0f7d37a703a1b7663"],
+    ["YD-SY-04-D02",0,0,0,0,0,0,0,"f95735af102ab786d19694911adb7b6d96f2fe616473ab2dd3ca8a301184fbd8","f95735af102ab786d19694911adb7b6d96f2fe616473ab2dd3ca8a301184fbd8"],
+    ["YD-SY-04-D03",0,0,0,0,0,0,0,"657ae5228ad0cc80822f70086dc9280c9a1416307a87b4db46cd0ac9b202f7b4","657ae5228ad0cc80822f70086dc9280c9a1416307a87b4db46cd0ac9b202f7b4"],
+    ["YD-SY-04-D04",0,0,0,0,0,0,0,"53fbd651cf6e161b33999282afc52e624406d0b8bd70e33caf5ba1f9a3a138ca","53fbd651cf6e161b33999282afc52e624406d0b8bd70e33caf5ba1f9a3a138ca"],
+    ["YD-SY-05-D01",22,22,22,22,0,0,0,"fa46ee3b0224746e1a3f856a5669f06d6b8ef2597805a66b695d05773dcbc419","b7a15bd7f009c398062ff882f7cbbc6637f0e66cb9bf02bf60f1a6d609bae36f"],
+    ["YD-SY-05-D02",0,0,0,0,0,0,0,"fdc88bb979bd101b941fb8176a55e28e20bc3687bf0a3896e64935fae9628da4","fdc88bb979bd101b941fb8176a55e28e20bc3687bf0a3896e64935fae9628da4"],
+    ["YD-SY-05-D03",0,0,0,0,0,0,0,"2f691ae1fa0dfe55051d8ef16fb53de1eb6d9d5baf3e8fc380291dc28da3e7da","2f691ae1fa0dfe55051d8ef16fb53de1eb6d9d5baf3e8fc380291dc28da3e7da"],
+    ["YD-SY-05-D04",0,0,0,0,0,0,0,"b555686f95314e3e39ce97369448261d5ad29846ac73b5a012a9042bf0c88f63","b555686f95314e3e39ce97369448261d5ad29846ac73b5a012a9042bf0c88f63"],
+    ["YD-XL-02-D01",24,24,24,24,2,2,0,"c2e49ae4ddf62546b767d65978b3e1bfaed0dcfaf138da152dffc95631f0b77f","f6a6227488ddac452efe29e3d9cd260abea21091b7e5d259f1acac338b3bb5db"],
+    ["YD-XL-02-D02",0,0,0,0,0,0,0,"268816074217cfcb448df504ed2b7c52dc3f36034005c058807dfa4407e685db","268816074217cfcb448df504ed2b7c52dc3f36034005c058807dfa4407e685db"],
+    ["YD-XL-02-D03",0,0,0,0,0,0,0,"4719ee5b49bce0d8a9f2d97a1adfb9fdfc732c4241ae2ac17d8a55ee33defdf8","4719ee5b49bce0d8a9f2d97a1adfb9fdfc732c4241ae2ac17d8a55ee33defdf8"],
+    ["YD-XL-02-D04",0,0,0,0,0,0,0,"9c257c077f1fe563f56cd32cc49fae8df6d7e906f50d47017364ee8c064d0c7a","9c257c077f1fe563f56cd32cc49fae8df6d7e906f50d47017364ee8c064d0c7a"],
+    ["YD-XL-02-D05",0,0,0,0,0,0,0,"75e60d8f7156ba888e9b8767985462edd9f603aa343630d28fd5d7c2aabcb27c","75e60d8f7156ba888e9b8767985462edd9f603aa343630d28fd5d7c2aabcb27c"],
+    ["YD-XL-03-D01",24,24,24,24,0,0,0,"98a251fd16176d473ca0c596d9ae2344e8f2501228d5d8d0a21c09e77c4f56a5","970dd03bebf81d3aafdeec4e05cbffc218548be54650cd012c86a97cfed3bdd1"],
+    ["YD-XL-03-D02",0,0,0,0,0,0,0,"a4054aa6471f44e12dc404d9b35861ea205a298fd621ef7d48501ea59f541adc","a4054aa6471f44e12dc404d9b35861ea205a298fd621ef7d48501ea59f541adc"],
+    ["YD-XL-03-D03",0,0,0,0,0,0,0,"4aad30f2e243b262cd2d370d1e0f81b846ac63790276d599cc5f19437605dfd4","4aad30f2e243b262cd2d370d1e0f81b846ac63790276d599cc5f19437605dfd4"],
+    ["YD-XL-03-D04",0,0,0,0,0,0,0,"a96a05f789319a7fb309be4657a2cb0a4a378a03f90bae0132f089003909dc8c","a96a05f789319a7fb309be4657a2cb0a4a378a03f90bae0132f089003909dc8c"],
+    ["YD-XL-03-D05",0,0,0,0,0,0,0,"1789a0baba5b961dbd873cb55912177667df8bd4cc9234225a1c949f04410ea8","1789a0baba5b961dbd873cb55912177667df8bd4cc9234225a1c949f04410ea8"],
+    ["YD-XL-04-D01",24,24,24,24,0,0,0,"01ad317023ce262552db96b7032c4f3d465e5a54c004f2e43fc7082f59071570","1799382bb31fed0d16b9af9a485561c0a1eab7669a8ff30a3774bae31f0c35a5"],
+    ["YD-XL-04-D02",0,0,0,0,0,0,0,"067f722f3189332521726d06ef3f55a4776be82c961dd80675fb021aa6becd30","067f722f3189332521726d06ef3f55a4776be82c961dd80675fb021aa6becd30"],
+    ["YD-XL-04-D03",0,0,0,0,0,0,0,"2e8f435c740f41dd727f4959a4bd9a564193e914ab1e4b3ad19205f092dd52ff","2e8f435c740f41dd727f4959a4bd9a564193e914ab1e4b3ad19205f092dd52ff"],
+    ["YD-XL-04-D04",0,0,0,0,0,0,0,"95535a763bcc2be5764fe2bf741c430ed5f6cb43062771ac0cdc9f90eca4cdcf","95535a763bcc2be5764fe2bf741c430ed5f6cb43062771ac0cdc9f90eca4cdcf"],
+    ["YD-XL-05-D01",24,24,24,24,0,0,0,"1e6518c835310f24152bad15bc877220d0463d91dd12ebd5f084f13eb099cd81","184415a685abdf9197722ad0dff303148469aece2fc50c03a42e33437c47fb3d"],
+    ["YD-XL-05-D02",0,0,0,0,0,0,0,"d34405eb93eb372c516e342933e8678d3b1126f9233d7455de3a283709843806","d34405eb93eb372c516e342933e8678d3b1126f9233d7455de3a283709843806"],
+    ["YD-XL-05-D03",0,0,0,0,0,0,0,"dab5eea79d8f8ddfb0cb3827aa8d487929735d6ba8d31c542a888163855ebba7","dab5eea79d8f8ddfb0cb3827aa8d487929735d6ba8d31c542a888163855ebba7"],
+    ["YD-XL-05-D04",0,0,0,0,0,0,0,"fcf805e081c4605e32aa062f1c378f10eed265e7b0d7d27363916bb44e56b518","fcf805e081c4605e32aa062f1c378f10eed265e7b0d7d27363916bb44e56b518"],
+    ["YD-XL-06-D01",24,24,24,24,0,0,0,"b91e5a5c3d6eae9e01a9c247d10827d9b0c86040b7387f9cd033232bd243abee","fb58ee6ae217230daf912d517d999c6cb8e658e3c832fb0938b651c3c04dda25"],
+    ["YD-XL-06-D02",0,0,0,0,0,0,0,"1b17238b07f520d44ca413c30e19ff287242b9fc9eb99f377d4a8b82cc6aedcc","1b17238b07f520d44ca413c30e19ff287242b9fc9eb99f377d4a8b82cc6aedcc"],
+    ["YD-XL-06-D03",0,0,0,0,0,0,0,"271f71a462e84978751a3852b59ff31598c17f9c993fdf6e69f5469d10938163","271f71a462e84978751a3852b59ff31598c17f9c993fdf6e69f5469d10938163"],
+    ["YD-XL-XLC-D05",0,0,0,0,0,0,0,"8adeddf5b903e5398d3168f19e80c0a1445dd90ec479137ede1a041e873efa38","8adeddf5b903e5398d3168f19e80c0a1445dd90ec479137ede1a041e873efa38"],
+    ["YD-XL-XLC-D06",0,0,0,0,0,0,0,"87df1c3ecf647f721e1497fff499703abd8f66c3422f5cc2d48ff3f669f2b360","87df1c3ecf647f721e1497fff499703abd8f66c3422f5cc2d48ff3f669f2b360"],
+    ["YD-XL-XLC-DH",0,0,0,0,0,0,0,"f045e6ab8380aee2b912baec83987416ccfb37ddb0d6b493af048d633caf789e","f045e6ab8380aee2b912baec83987416ccfb37ddb0d6b493af048d633caf789e"],
+    ["YD-XL-XLC-NW",0,0,0,0,0,0,0,"26b17b5ac7627dd983b24be0bd6c002e6f50bd81847887cf40fb29fbd59b76b0","26b17b5ac7627dd983b24be0bd6c002e6f50bd81847887cf40fb29fbd59b76b0"],
+    ["YD-XL-XLC-SQ",0,0,0,0,0,0,0,"40852f2579d700a49f4f23dab365cfc88fb927e97c212f6e9a2f4de3a1225eca","40852f2579d700a49f4f23dab365cfc88fb927e97c212f6e9a2f4de3a1225eca"],
+    ["YD-XL-XLC-YX",25,25,24,25,0,0,0,"c95f1446f17cb82a044fd8b9be96d2834f1e83328789fb132349ce77820b96d9","47514430322cd509be6347c0f3cd4e5a93cb9f843c34403d0061de7069036b14"],
+    ["YD-XL2-01-D01",23,23,23,23,0,0,0,"73db7bc0e92150013f1987a2162c8df59b5e5cf694d9f1d04d403e9752c05ab9","7bf18e112ab36b3cd71c7b2d5190030d1a3fd90f146552924bb7e46f1a6a1e24"],
+    ["YD-XL2-01-D02",0,0,0,0,0,0,0,"fb52618ce536b2c87036744eff4786e59d080cb198a076828b1737e601912415","fb52618ce536b2c87036744eff4786e59d080cb198a076828b1737e601912415"],
+    ["YD-XL2-01-D03",0,0,0,0,0,0,0,"21c6e3e7211bb7fe71e5707770328287e1194278b379d2e41d0fbc9ce13c4df0","21c6e3e7211bb7fe71e5707770328287e1194278b379d2e41d0fbc9ce13c4df0"],
+    ["YD-XL2-01-D04",0,0,0,0,0,0,0,"c6505254ab10a810400efaf55dd7c207cf4b5e26ab3f91dd8099c3c617e5247e","c6505254ab10a810400efaf55dd7c207cf4b5e26ab3f91dd8099c3c617e5247e"],
+    ["YD-XL2-01-D05",0,0,0,0,0,0,0,"20fa16e464dc52ccaf495889f17899ae2b579498b1e962c23de44702d68be7ca","20fa16e464dc52ccaf495889f17899ae2b579498b1e962c23de44702d68be7ca"],
+    ["YD-XL2-01-D06",0,0,0,0,0,0,0,"f51b70e8e0a4713e80f4557bff596cea6554a534f14742dd8160584879c6b53d","f51b70e8e0a4713e80f4557bff596cea6554a534f14742dd8160584879c6b53d"],
+    ["YD-XL2-02-D01",22,22,22,22,0,0,0,"c09457b1c9f7065e58b809e82fe4552e40c2b52e8f37866b4a47d8fe3af52dc9","9651d0d95aec7c2726e0b7613fc589315d95414b157c9a505ea9e925dcf1bdd6"],
+    ["YD-XL2-02-D02",0,0,0,0,0,0,0,"ef18d5a747b7e912e1b3fdf4afaff7e0ba1b68a78c8b37691ad6942f93395314","ef18d5a747b7e912e1b3fdf4afaff7e0ba1b68a78c8b37691ad6942f93395314"],
+    ["YD-XL2-02-D03",0,0,0,0,0,0,0,"8f687b5f87196819177d1202a29151199681ca6f64f32c1e3ae3b7eed4c7da84","8f687b5f87196819177d1202a29151199681ca6f64f32c1e3ae3b7eed4c7da84"],
+    ["YD-XL2-02-D04",0,0,0,0,0,0,0,"daa2e3aa00c34174ce5267ac95f5dfa98557376f6660182f3c1df542879a0fb7","daa2e3aa00c34174ce5267ac95f5dfa98557376f6660182f3c1df542879a0fb7"],
+    ["YD-XL2-02-D05",0,0,0,0,0,0,0,"88cdb4294193d4772a8e956dcc5f5d84297b52c43f995534c52590fa5cdde88e","88cdb4294193d4772a8e956dcc5f5d84297b52c43f995534c52590fa5cdde88e"],
+    ["YD-XL2-03-D01",22,22,22,22,0,0,0,"a4ec0a46ca9218b053c06f17cef1c343baf871f8e4304db01b044041ebd9b183","63ec2d9d982ccf0fcb7a660f87c35beafab68dab4d2c846ba70405a17f89d26b"],
+    ["YD-XL2-03-D02",0,0,0,0,0,0,0,"70c88ea01b3f202b8d78be5f9c4406e06bc0c67691b78e653f7659c54ee0aad9","70c88ea01b3f202b8d78be5f9c4406e06bc0c67691b78e653f7659c54ee0aad9"],
+    ["YD-XL2-03-D03",0,0,0,0,0,0,0,"9a20ea8b5b8fb2e0c7b18a704c959f2ad6a686a1b7b708d622d80674f8b92af2","9a20ea8b5b8fb2e0c7b18a704c959f2ad6a686a1b7b708d622d80674f8b92af2"],
+    ["YD-XL2-03-D04",0,0,0,0,0,0,0,"19a46d8fd3fa007e24219989626519b33f86ac79d073111353abcf75de211cd2","19a46d8fd3fa007e24219989626519b33f86ac79d073111353abcf75de211cd2"],
+    ["YD-XL2-03-D05",0,0,0,0,0,0,0,"af0e5c5b9fb60b1dfbd13b87baecb983c41c6a65fffd47aaff6cc5988077ae6d","af0e5c5b9fb60b1dfbd13b87baecb983c41c6a65fffd47aaff6cc5988077ae6d"],
+    ["YD-XL2-04-D01",22,22,22,22,0,0,0,"89da3b6b5cffdd6fd550fe7b83e3be15dd8950756626e304102952626c6f993c","ed37ec9749fecd42881e8bd66e96471e81ee14b6d81163377e2b8be5fc1b9916"],
+    ["YD-XL2-04-D02",0,0,0,0,0,0,0,"d9d6152d20c2175f5e811952fd88523ec6151b6668d97aa96b4dd9fb7d763450","d9d6152d20c2175f5e811952fd88523ec6151b6668d97aa96b4dd9fb7d763450"],
+    ["YD-XL2-04-D03",0,0,0,0,0,0,0,"ec07f9e2b6a19604a4c98088c601606dbff9ac2362754c08859ba7bce8306a05","ec07f9e2b6a19604a4c98088c601606dbff9ac2362754c08859ba7bce8306a05"],
+    ["YD-XL2-04-D04",0,0,0,0,0,0,0,"15d8ada561527f4a7f1b4c58a3745a1e99bf5669631f76c6decee6aed7ce5ccc","15d8ada561527f4a7f1b4c58a3745a1e99bf5669631f76c6decee6aed7ce5ccc"],
+    ["YD-XL2-05-D01",22,22,22,22,0,0,0,"8909000b8da31e9e1a849c3487efc880628d7e44fb0bc6705796639f04e26a92","cd44a5f50c9c10e991359f356f6033fde377abb7776dd3287d2b546bb6c526ea"],
+    ["YD-XL2-05-D02",0,0,0,0,0,0,0,"15df3d878618805a25d9c057dd9a53da422bfa864ac2573057ae1fec22089225","15df3d878618805a25d9c057dd9a53da422bfa864ac2573057ae1fec22089225"],
+    ["YD-XL2-05-D03",0,0,0,0,0,0,0,"8f04d3ca41a5d460fd75a1b5bc3fd19437d42dbda4e7dd1c39a62c809ed45aaf","8f04d3ca41a5d460fd75a1b5bc3fd19437d42dbda4e7dd1c39a62c809ed45aaf"],
+    ["YD-XL2-05-D04",0,0,0,0,0,0,0,"ff01af17d9e6858b1fc6d9de4d54af019fa69a6b3d06ae099fddc35bb8adf4cf","ff01af17d9e6858b1fc6d9de4d54af019fa69a6b3d06ae099fddc35bb8adf4cf"],
+    ["YD-YJ-01-D01",23,23,23,23,0,0,0,"7b75f4969fc393f66d72cb3e5f541153db919b4f2d5bf418b48fb5d08bb9cc1f","11e6d3fed3d532cacda396f284e6baa091d3f55c4fa2299e923cf1ea593aaafb"],
+    ["YD-YJ-01-D02",0,0,0,0,0,0,0,"03eb0f50fa9933d7d763a610c1e5ba47fa9aa1e47562afd4b928c935df9c72ee","03eb0f50fa9933d7d763a610c1e5ba47fa9aa1e47562afd4b928c935df9c72ee"],
+    ["YD-YJ-01-D03",0,0,0,0,0,0,0,"bbd69419c9131971ae9554ce9e74a28dce0ea631fa6de05401bb9143cd472423","bbd69419c9131971ae9554ce9e74a28dce0ea631fa6de05401bb9143cd472423"],
+    ["YD-YJ-01-D04",0,0,0,0,0,0,0,"949f58f5e9ed90d06728cb649c6ada822f7e5d21841e4f090fec2aac70cf1871","949f58f5e9ed90d06728cb649c6ada822f7e5d21841e4f090fec2aac70cf1871"],
+    ["YD-YJ-01-D05",0,0,0,0,0,0,0,"3f1c17592168c898103a109f2b3d5f6c5b16978ea85888c8ee988f42846bd216","3f1c17592168c898103a109f2b3d5f6c5b16978ea85888c8ee988f42846bd216"],
+    ["YD-YJ-01-D06",0,0,0,0,0,0,0,"0e6e31af33e4460cea1573a3e8fd46a3cf13931a9629fe3a49e8b321f34d39d7","0e6e31af33e4460cea1573a3e8fd46a3cf13931a9629fe3a49e8b321f34d39d7"],
+    ["YD-YJ-02-D01",22,22,22,22,0,0,0,"46c978b124338ff325472d8966813be8751cfb6747d4b33be121a4fa5b8bd76e","4e6938ff4b9f1776002e64ad2d629bae38446ac5bbf1b933d1e90e84dc1cdf86"],
+    ["YD-YJ-02-D02",0,0,0,0,0,0,0,"fb67c6fdbd692f72aae4e65d7232b69a740e55173147b0f6b714ff8337a2c65a","fb67c6fdbd692f72aae4e65d7232b69a740e55173147b0f6b714ff8337a2c65a"],
+    ["YD-YJ-02-D03",0,0,0,0,0,0,0,"217388178cf74d5374c22cbec0f8e775bca7336fd9695ce3fed2ced72ddc7704","217388178cf74d5374c22cbec0f8e775bca7336fd9695ce3fed2ced72ddc7704"],
+    ["YD-YJ-02-D04",0,0,0,0,0,0,0,"9d38bf029aec6954fc746736a209d2fe845a4a6894042d92423c78987e923d16","9d38bf029aec6954fc746736a209d2fe845a4a6894042d92423c78987e923d16"],
+    ["YD-YJ-02-D05",0,0,0,0,0,0,0,"49d39b8be210d9c5edbc146b7f5f95bcca4f0e20439517f41118dbe9e28d055f","49d39b8be210d9c5edbc146b7f5f95bcca4f0e20439517f41118dbe9e28d055f"],
+    ["YD-YJ-03-D01",22,22,22,22,0,0,0,"a5fb03d787e337a76b0e90e060191f7077de808f9d81d4832831feaaff58fb3e","94cd05c2b8cb10039d0e140a8e4590187a4dcb7e345fe9b7a3546eeecc1dd8e0"],
+    ["YD-YJ-03-D02",0,0,0,0,0,0,0,"81f38c8063606fcc7564b04a8498b76d439dbd9bb8bbcbe523f1343afad29200","81f38c8063606fcc7564b04a8498b76d439dbd9bb8bbcbe523f1343afad29200"],
+    ["YD-YJ-03-D03",0,0,0,0,0,0,0,"e788f5d45003ff0f3ef899f2c76d8e6a606a913b024af9f5e673aec2ce987ca6","e788f5d45003ff0f3ef899f2c76d8e6a606a913b024af9f5e673aec2ce987ca6"],
+    ["YD-YJ-03-D04",0,0,0,0,0,0,0,"90a153d7c1101ae7e2d10dff98d103700320afa944d843b1d3dbfa0d2b825950","90a153d7c1101ae7e2d10dff98d103700320afa944d843b1d3dbfa0d2b825950"],
+    ["YD-YJ-03-D05",0,0,0,0,0,0,0,"abc6c783e90b9edb596e7fb7fef401adcffb2bf39e791f7a8207a3c109e623a0","abc6c783e90b9edb596e7fb7fef401adcffb2bf39e791f7a8207a3c109e623a0"],
+    ["YD-YJ-04-D01",22,22,22,22,0,0,0,"68a369cad439326a9582549163b21cfbec83fcff6ba808bbee7d8cf851622a62","ec72aab73bdbef03c8c7290a7242e2e7fb79c1276ab9b00cdb9da8e7e15d3095"],
+    ["YD-YJ-04-D02",0,0,0,0,0,0,0,"64370d6cc5b789628913c7640958744b274219edd3dc31773aec15064ceb0f6f","64370d6cc5b789628913c7640958744b274219edd3dc31773aec15064ceb0f6f"],
+    ["YD-YJ-04-D03",0,0,0,0,0,0,0,"c17385406a3fa6c245c144f45cead014b222ee349421f5e58bd05e18372f67d6","c17385406a3fa6c245c144f45cead014b222ee349421f5e58bd05e18372f67d6"],
+    ["YD-YJ-04-D04",0,0,0,0,0,0,0,"69689143c40cea6d509b123885be6dc942b17e230506a4881eb09eb0505c5c16","69689143c40cea6d509b123885be6dc942b17e230506a4881eb09eb0505c5c16"],
+    ["YD-YJ-05-D01",22,22,22,22,0,0,0,"3277345d7debbc2cc2615414d57272dffa14c7de6bd82fc2859e505e586a6713","573eadee55d036a6f94d70cb04a989266f659a71b961441bd7a29cfdedd33edb"],
+    ["YD-YJ-05-D02",0,0,0,0,0,0,0,"ecc744bdc01d54ff572d941effe78c71936aaf0562f4cb6b7198d799f45dcc43","ecc744bdc01d54ff572d941effe78c71936aaf0562f4cb6b7198d799f45dcc43"],
+    ["YD-YJ-05-D03",0,0,0,0,0,0,0,"c57d45819d94df70f459c842efbe17ea4b030cb02ef2a26d660dc1c2ca458ec2","c57d45819d94df70f459c842efbe17ea4b030cb02ef2a26d660dc1c2ca458ec2"],
+    ["YD-YJ-05-D04",0,0,0,0,0,0,0,"cdaa923a2933ca4715b3e72187d5360f290cf256fdc4a02de42e8e9833701dcc","cdaa923a2933ca4715b3e72187d5360f290cf256fdc4a02de42e8e9833701dcc"],
+    ["YD-YL-01-D01",23,23,23,23,0,0,0,"bb218a93aefb58fc69f00ed258cb009a2af7d87ffcb5ae6b499b317c79280346","93ff350fb3290314286df0ab4f761af0b32def811a3a297dac0c582476896517"],
+    ["YD-YL-01-D02",0,0,0,0,0,0,0,"ee30138ecf2cc7bc612f123f2de5279bd10bbb6f966bf1e825445c2082f5b035","ee30138ecf2cc7bc612f123f2de5279bd10bbb6f966bf1e825445c2082f5b035"],
+    ["YD-YL-01-D03",0,0,0,0,0,0,0,"a367e1ca5eb01d673f4f9c1024c4d01c8289f78ed2b10c670727358b43acbc64","a367e1ca5eb01d673f4f9c1024c4d01c8289f78ed2b10c670727358b43acbc64"],
+    ["YD-YL-01-D04",0,0,0,0,0,0,0,"a14f6ca52b27041a2f2628765693540309a1b293c43491a02b45ed4ee499d34b","a14f6ca52b27041a2f2628765693540309a1b293c43491a02b45ed4ee499d34b"],
+    ["YD-YL-01-D05",0,0,0,0,0,0,0,"e6ac209f3fb07ec3ad7e36340679523c076f0994a5faa10ab56cba19a769c367","e6ac209f3fb07ec3ad7e36340679523c076f0994a5faa10ab56cba19a769c367"],
+    ["YD-YL-01-D06",0,0,0,0,0,0,0,"000d0d31e2a8133fde6a8f93d14b3cbdcb0680e0afbff4a814720e084abd1454","000d0d31e2a8133fde6a8f93d14b3cbdcb0680e0afbff4a814720e084abd1454"],
+    ["YD-YL-02-D01",22,22,22,22,0,0,0,"88ce6c9eeff768ce417dec40157f785b986e6a2613d31dccfb0fd5865e911c37","f09e41dec34d3fc8a498ccf1186d1eefb353726d5ac88feec85921cbe0ab21b7"],
+    ["YD-YL-02-D02",0,0,0,0,0,0,0,"17957799eed123849f77a253df57d18d2c5d68edcaa47613709e91d58259bacb","17957799eed123849f77a253df57d18d2c5d68edcaa47613709e91d58259bacb"],
+    ["YD-YL-02-D03",0,0,0,0,0,0,0,"ce0b0a4ab70967727eff220c22caf9370de32d63028f72654afee6c512797ed2","ce0b0a4ab70967727eff220c22caf9370de32d63028f72654afee6c512797ed2"],
+    ["YD-YL-02-D04",0,0,0,0,0,0,0,"d9e2a981e290dc2fc48f6522fd6f2a21e4d4222a3b669e35e07bba5bf3ee71a6","d9e2a981e290dc2fc48f6522fd6f2a21e4d4222a3b669e35e07bba5bf3ee71a6"],
+    ["YD-YL-02-D05",0,0,0,0,0,0,0,"ac3dac1114c969bad0c48f20ee7a22434fdb358e8ecabaa0ccb397536be8042c","ac3dac1114c969bad0c48f20ee7a22434fdb358e8ecabaa0ccb397536be8042c"],
+    ["YD-YL-03-D01",22,22,22,22,0,0,0,"1e2b42a33e8951e28d7ecbdc596c9b924c44afa5f20490102d7716132b1d2df4","1a12de567c69d91ae1a46dc523e7d8a58e666a6fc571fbeb1ea41d1f226c9183"],
+    ["YD-YL-03-D02",0,0,0,0,0,0,0,"93164d0d3e5b8be2f08bd0f4bde9b039dc75b84fe8424a6c5abec17ca12ea882","93164d0d3e5b8be2f08bd0f4bde9b039dc75b84fe8424a6c5abec17ca12ea882"],
+    ["YD-YL-03-D03",0,0,0,0,0,0,0,"96b185bc39b6f377796bc5771a771248eaef51c21634e5024a22b0638a302034","96b185bc39b6f377796bc5771a771248eaef51c21634e5024a22b0638a302034"],
+    ["YD-YL-03-D04",0,0,0,0,0,0,0,"34097976c49535e0c24d17aacb3d556cf0c680c06a6e376412bbdee3cd8c3783","34097976c49535e0c24d17aacb3d556cf0c680c06a6e376412bbdee3cd8c3783"],
+    ["YD-YL-03-D05",0,0,0,0,0,0,0,"f991ec16dbc50bc8af44b2da9203f77fc1e8bab9293281128672505ebb69b744","f991ec16dbc50bc8af44b2da9203f77fc1e8bab9293281128672505ebb69b744"],
+    ["YD-YL-04-D01",22,22,22,22,0,1,1,"055aa5b16cf1833deaa6e3b19cfd3dca718fab7277c5a4d15be09c988f3296a4","7d9b0f3cfccb4f8963c22be5168ec943f13eed77f86a64b3e217bf6c668deb08"],
+    ["YD-YL-04-D02",0,0,0,0,0,0,0,"1a0fab4eb56c0f447d689e2a8e3885d8e2182bbe736ed502f1ea1177d5d2ae4b","1a0fab4eb56c0f447d689e2a8e3885d8e2182bbe736ed502f1ea1177d5d2ae4b"],
+    ["YD-YL-04-D03",0,0,0,0,0,0,0,"ecd747f035d9f1e0571d169ffab359b779eb7200174723cd2abff3c38570869a","ecd747f035d9f1e0571d169ffab359b779eb7200174723cd2abff3c38570869a"],
+    ["YD-YL-04-D04",0,0,0,0,0,0,0,"b638adfcba93754c319c1161b1e1609554e699076137858f46b5ab8df15f05b2","b638adfcba93754c319c1161b1e1609554e699076137858f46b5ab8df15f05b2"],
+    ["YD-YL-05-D01",22,22,22,22,0,0,0,"2312e7d5f891ec6ee059636c25dfd6919434f4aad972deed588d7599caadc43d","b7851eee3f8166d0b69cb81c3b55d6f61798c2caa060f95c10d03775575de22f"],
+    ["YD-YL-05-D02",0,0,0,0,0,0,0,"03caf603b5441c003e70bbd827ba1d86896658a95d91ad24f5da08cf4b269c28","03caf603b5441c003e70bbd827ba1d86896658a95d91ad24f5da08cf4b269c28"],
+    ["YD-YL-05-D03",0,0,0,0,0,0,0,"085b75b8568373eb9a2bdb1ced581117c703a5444f1610db285f118417415a61","085b75b8568373eb9a2bdb1ced581117c703a5444f1610db285f118417415a61"],
+    ["YD-YL-05-D04",0,0,0,0,0,0,0,"b082c22594430199b673b0a6e12c9b3efabd8b2d1aabee14826407131c8b2cbe","b082c22594430199b673b0a6e12c9b3efabd8b2d1aabee14826407131c8b2cbe"]
+  ]
+}

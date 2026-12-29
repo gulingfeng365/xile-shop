@@ -1,0 +1,36 @@
+{
+  "scope": "original-mounted-map-only-public-use-source-pairs-absent-A32-durable-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceCatalogueDigest": "5a58b2b9ac820c50dbe6ab80b951a48c2839a0c99007c9ff8e8b214359fed51f",
+  "sourcePairCount": 1328,
+  "columns": [
+    "id",
+    "districtId",
+    "sourceUse",
+    "sourceFrame",
+    "sourceSettlementId",
+    "originalFootprint",
+    "originalMarker",
+    "originalFacing",
+    "originalCollisionRect",
+    "sourceMapRightsAssigned",
+    "originalGeometryDigest"
+  ],
+  "recordSetDigest": "89dc41036fc830f064f9e243806f85258c6e1f42aec184731859a0642fbc9daf",
+  "sourceOnly": true,
+  "candidateOnly": true,
+  "originalMapOnlyBuilding": true,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "constructionEligible": false,
+  "publicationApproved": false,
+  "actualLandRights": null,
+  "actualServiceOperation": null,
+  "actualDoorAccessPermission": null,
+  "actualRoadClearance": null,
+  "actualResidentialAddress": null
+}
