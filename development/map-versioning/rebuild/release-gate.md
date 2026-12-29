@@ -79,16 +79,21 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$RE
 ## 离线回归
 
 ```sh
+set -e
 export WORKER_BUNDLE="$OUT" WORKER_PIN="$PIN" WORKER_DIGEST="$DIGEST"
 export WORKER_GEOMETRY="$GEOMETRY" WORKER_COMPAT="$COMPAT"
 export REGIONAL_BASE REGIONAL_TARGET="$SOURCE" REGIONAL_PIN="$PIN"
-export REVISE_ROOT="$SOURCE" REVISE_PIN="$PIN"
+export REVISE_ROOT="$SOURCE" REVISE_PIN="$PIN" COVERAGE_BUNDLE="$SOURCE" DOOR_SEARCH_FULL=1
+cmp "$PIN" "$SOURCE/pin.json"
 CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/map-versioning/rebuild/compat-ledger.test.mjs \
   development/map-versioning/rebuild/compat-regional.test.mjs \
   development/map-versioning/rebuild/compat-passage.test.mjs \
+  development/map-versioning/rebuild/compat-station.test.mjs \
+  development/map-versioning/rebuild/door-search.test.mjs \
   development/map-versioning/rebuild/compat-coverage.test.mjs \
   development/map-versioning/rebuild/compat-holders.test.mjs
+cmp "$PIN" "$SOURCE/pin.json"
 CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/map-versioning/rebuild/worker-bundle.test.mjs \
   development/map-versioning/rebuild/release-gate.test.mjs
