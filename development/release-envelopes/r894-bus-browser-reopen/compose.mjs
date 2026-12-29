@@ -1,0 +1,54 @@
+// Source-only composer; does not deploy or write Cloudflare resources.
+export const browserBusCityChanges=[
+  [
+    "import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';",
+    "import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,checkpointBrowserBusQueue,takeBrowserBusOffer,browserBusOfferMatches,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39-browser-bus-offer-v1';"
+  ],
+  [
+    "const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});",
+    "let browserBusOffer=null;\nconst browserBusContinue=button('继续上次公交行程',()=>{\n const offer=browserBusOffer,data=society?.tradeSnapshot();\n if(!browserBusOfferReady(offer,offer?.proofPose,data)){\n  clearBrowserBusOffer();tell('上次公交路线已过期或角色状态改变，请重新规划。');return\n }\n clearBrowserBusOffer();\n autoTrip=offer.trip;\n if(autoTrip.runAfterWait===true)setFootRunning(true);\n busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;\n busCaption.textContent='正在核对候车点「'+autoTrip.leg.from+'」和实车班次。';\n});browserBusContinue.hidden=true;\nconst busCancel=button('取消出行',()=>{clearBrowserBusOffer();if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});"
+  ],
+  [
+    "busHud.append(busCaption,busBoard,busLastWalk,busCancel);",
+    "busHud.append(busCaption,busBoard,busLastWalk,browserBusContinue,busCancel);"
+  ],
+  [
+    "function rememberStreetView(force=false){\n if(motionModalActive())return;",
+    "function clearBrowserBusOffer(){\n if(!browserBusOffer)return;\n browserBusOffer=null;browserBusContinue.hidden=true;\n if(!autoTrip&&!busWait)busHud.hidden=true\n}\nfunction browserBusOfferReady(offer,proofPose,data){\n const me=data?.me,life=me?.generation??data?.life?.generation,scope=society?.visualReturnScope();\n return !!offer&&browserBusOfferMatches(offer,scope,proofPose,x,y)&&scope===visualScope&&\n  data?.visualReturnScope===scope&&typeof me?.cid==='string'&&!!me.cid&&\n  Number.isSafeInteger(life)&&life>0&&(data.life?.generation==null||life===data.life.generation)&&\n  !me.deceased&&me.lifeStatus!=='deceased'&&!me.ride&&!me.busRide&&!me.railJourney&&!me.coastRide&&\n  !me.serverDrive&&!me.assignment&&!readBoardedRide(sessionStorage,scope)&&\n  society.live()===true&&!society.sessionRejected()&&society.roadClockPaused()===false&&\n  stableStreetView(data)&&!autoTrip&&!waypoint&&!busWait&&!path.length&&!nav&&canPlanAtFeet()&&walkable(x,y,0)\n}\nfunction rememberStreetView(force=false){\n if(browserBusOffer&&!browserBusOfferReady(browserBusOffer,browserBusOffer.proofPose,society?.tradeSnapshot()))clearBrowserBusOffer();\n if(motionModalActive())return;"
+  ],
+  [
+    " const checkpointTravel=()=>{\n  if(!mapEntryPainted)return;",
+    " const checkpointTravel=(event)=>{\n  if(!mapEntryPainted)return;"
+  ],
+  [
+    "  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,waiting?busWait:null,waiting&&running,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));",
+    "  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,waiting?busWait:null,waiting&&running,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));\n  // Only an actual exit checkpoints a cross-tab itinerary offer. Closing a\n  // tab does not create a fare/seat or alter server position. Ordinary\n  // same-tab restoration retains the existing session owner.\n  if(event?.type==='pagehide'&&!event.persisted)\n   checkpointBrowserBusQueue(()=>localStorage,()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));"
+  ],
+  [
+    "  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));",
+    "  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));\n  // Consume the browser offer even if the original tab's session queue\n  // survives. Thus it cannot become an additional automatic queue.\n  const reopenedBus=takeBrowserBusOffer(()=>localStorage,visualScope,pose,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));"
+  ],
+  [
+    "   if(!deferRuralRoute(target.name,target.x,target.y,resume))resume();\n  }\n }\n}\nfunction frame(t){",
+    "   if(!deferRuralRoute(target.name,target.x,target.y,resume))resume();\n  }\n  if(reopenedBus&&!queued&&!target&&!hallGoal&&!approach&&browserBusOfferReady(reopenedBus,pose,data)){\n   browserBusOffer={...reopenedBus,proofPose:pose};\n   busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;\n   browserBusContinue.hidden=false;\n   busCaption.textContent='上次未登车的公交行程 · '+reopenedBus.trip.leg.from+' → '+reopenedBus.trip.leg.to+'。继续后重新核对实车。';\n  }\n }\n}\nfunction frame(t){"
+  ]
+];
+export const browserBusHelperAddition="// Controlled same-profile handoff after page exit. This is an itinerary\n// offer only, never a seat, fare receipt, path, authority, or current pose.\n// A different browser profile deliberately has no recovery claim.\nconst browserBusQueuePrefix='xile.world63.browser-bus-offer.v1:';\nconst browserBusOfferMaxAge=15*60*1000;\nfunction validatedBusQueueRaw(raw,scope,pose,continues){\n if(typeof raw!=='string'||raw.length>100000)return null;\n const plan=takeBusQueue(()=>({getItem:()=>raw,removeItem:()=>{}}),scope,pose,continues);\n return plan&&!plan.manual?plan:null\n}\nexport function checkpointBrowserBusQueue(local,session,scope,pose,continues,now=Date.now()){\n if(!validScope(scope))return false;\n try{\n  const key=browserBusQueuePrefix+scope,storage=local();\n  storage.removeItem(key);\n  const raw=session().getItem(busQueueKey);\n  if(!Number.isFinite(now)||!validatedBusQueueRaw(raw,scope,pose,continues))return false;\n  storage.setItem(key,JSON.stringify({raw,savedAt:now}));\n  return true\n }catch{return false}\n}\nexport function takeBrowserBusOffer(local,scope,pose,continues,now=Date.now()){\n if(!validScope(scope))return null;\n try{\n  const key=browserBusQueuePrefix+scope,storage=local(),raw=storage.getItem(key);\n  storage.removeItem(key);\n  if(!raw||!pose||!Number.isFinite(now)||raw.length>200000)return null;\n  const envelope=JSON.parse(raw),age=now-envelope.savedAt;\n  if(!Number.isFinite(envelope.savedAt)||age<0||age>browserBusOfferMaxAge)return null;\n  const trip=validatedBusQueueRaw(envelope.raw,scope,pose,continues);\n  return trip?{trip,at:pose.at,x:pose.x,y:pose.y,expiresAt:envelope.savedAt+browserBusOfferMaxAge}:null\n }catch{return null}\n}\nexport function browserBusOfferMatches(offer,scope,pose,x,y,now=Date.now()){\n return !!offer&&validScope(scope)&&offer.trip?.scope===scope&&pose?.scene==='auto'&&\n  pose.at===offer.at&&pose.x===offer.x&&pose.y===offer.y&&x===offer.x&&y===offer.y&&\n  Number.isFinite(now)&&Number.isFinite(offer.expiresAt)&&now<=offer.expiresAt&&\n  now>=offer.expiresAt-browserBusOfferMaxAge\n}\n";
+export async function composeR894BrowserReopen({cloudflare,accountId}){const p='/accounts/'+accountId+'/workers/scripts/xile-world63-official',x=await cloudflare.request({method:'GET',path:p+'/content/v2'}),t=typeof x==='string'?x:new TextDecoder().decode(x),b=t.slice(0,t.indexOf('\r\n')),parts=t.split(b).filter(q=>/name="[^"]+"/.test(q)).map(q=>{let i=q.indexOf('\r\n\r\n');return{name:q.slice(0,i).match(/name="([^"]+)"/)[1],code:q.slice(i+4,-2)}}),main=parts.find(x=>x.name==='worker.js').code,as=new Map([...main.matchAll(/"([^"\r\n]+)"\s*:\s*"(H4sI[A-Za-z0-9+/=]+)"/g)].map(x=>[x[1],x[2]])),dec=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),c=await dec(as.get('/city2d.js'));
+ const d=await cloudflare.request({method:'GET',path:p+'/deployments'}),vers=d.result.deployments[0].versions;
+ const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join(''),pack=async s=>{let g=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let b='';for(let i=0;i<g.length;i+=8192)b+=String.fromCharCode(...g.slice(i,i+8192));return btoa(b)};
+ const v=await dec(as.get('/city2d-visual-return.js')),h=await dec(as.get('/open-world.html')),expected=["ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b","987e1840f9d2c859e9a861f4d2890796d078a1a65e07c036fc646c8b643296ce","1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29","055903b44fb704021deaefdc823e97236f40cc30f6775355f820a41a82727f4d"];
+ if(vers.length!==1||vers[0].version_id!=="e8bf22ad-3096-41ab-9a46-f098007d0a46"||vers[0].percentage!==100||parts.length!==62||as.size!==271||(await Promise.all([main,c,v,h].map(sha))).some((s,i)=>s!==expected[i]))throw Error('base drift');
+ const changes=browserBusCityChanges,helperAddition=browserBusHelperAddition,anchor='// Persist only the remaining itinerary.';
+ let city=c;for(const [before,after] of changes){if(city.split(before).length!==2||city.includes(after))throw Error('city anchor drift: '+before.slice(0,80));city=city.replace(before,after)}
+ if(v.split(anchor).length!==2)throw Error('helper anchor drift');
+ const view=v.replace(anchor,helperAddition+'\n'+anchor);
+ const tags=[...h.matchAll(/city2d\.js\?v=[^"'\s]+/g)];if(tags.length!==1)throw Error('html cache anchor mismatch');
+ const tag=tags[0][0],newTag=tag+'-browser-bus-offer-v1',html=h.replace(tag,newTag);
+ if([...changes].reverse().reduce((s,[before,after])=>s.replace(after,before),city)!==c||view.replace(helperAddition+'\n','')!==v||html.replace(newTag,tag)!==h)throw Error('inverse asset mismatch');
+ const before=['/city2d.js','/city2d-visual-return.js','/open-world.html'].map(k=>as.get(k)),after=await Promise.all([city,view,html].map(pack));if(before.some(z=>main.split(z).length!==2))throw Error('asset duplicate');
+ const changed=before.reduce((s,z,i)=>s.replace(z,after[i]),main);
+ if(after.reduce((s,z,i)=>s.replace(z,before[i]),changed)!==main)throw Error('main inverse mismatch');
+ const hashes=await Promise.all([changed,city,view,html].map(sha));if(hashes.some((s,i)=>s!==["ad07e7ed61b534b8711a22a10b52085c16e0821d83de641c746c4c00b43a4014","6afcefd6fd66e1e5831d80953f987148ef178c674feb003c7242b3744897d50b","a7a7e060a520e35430a910551a5317fd0c2d5fed18fced5e5cedc450f0cc994a","1390302f7afbff68df86d40ae8051dc90fdcf484c175030d122a832e587aae8c"][i]))throw Error('candidate drift');
+ return{proof:{source:vers[0].version_id,expected,after:await Promise.all([changed,city,view,html].map(sha)),modules:parts.length,assets:as.size,changed:3,exactInverse:true},parts:parts.map(q=>q.name==='worker.js'?{...q,code:changed}:q)}
+}
