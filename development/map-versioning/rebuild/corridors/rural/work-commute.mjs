@@ -45,7 +45,7 @@ export function loadedSegments(arm,run,info){
 // contenders receive the same deterministic ordering in every replay.
 // A passenger remaining on board consumes a seat in every intervening
 // section, but remains a single request when counting a denied ride.
-export function firstCalls(requests){
+export function firstCalls(requests,recordPlan){
   const usage=new Map(),legs=new Map(),duties=new Set();
   let first=0,excess=0,fit=0,firstFit=0,exposure=0,best=0,bodyM=0;
   let worst=0,total=0,waiting=0;
@@ -61,6 +61,7 @@ export function firstCalls(requests){
       served=Math.min(served,record.seats-record.served);
     }
     assert(served>=0);
+    recordPlan?.(q,served);
     first+=served;excess+=n-served;
     fit+=q.fit?n:0;firstFit+=q.fit?served:0;
     total+=q.durationMs*n;waiting+=q.waitMs*n;worst=Math.max(worst,q.durationMs);
