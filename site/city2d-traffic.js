@@ -486,11 +486,26 @@ export function junctionTraffic(){
     let lanes=queues.get(node.key);
     if(lights[axis]===2&&!lanes?.[key].length)continue;
     if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
-    const lane=lanes[key],last=lane.at(-1);
-    const radius=Math.max(64,roadVehicleFootprint(car).halfLength+13);
-    const stop=last?last.pos-last.radius-radius-vehicleFollowingGap:-bar-4-radius;
-    if(dist<stop-32)continue;
-    lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
+    const lane=lanes[key],last=lane.at(-1),body=roadVehicleFootprint(car);
+    if(!body)continue;
+    // A queue's comfort spacing is not the physical front bumper. The old
+    // minimum 64 plus a 13-unit margin moved compact cars backwards when
+    // emergency all-red took effect while their nose was still outside.
+    const front=axis?Math.abs(body.s)*body.halfLength+Math.abs(body.c)*body.halfWidth:
+     Math.abs(body.c)*body.halfLength+Math.abs(body.s)*body.halfWidth;
+    const radius=Math.max(64,body.halfLength+13);
+    // If the nose already crosses the real bar, keep the nominal target:
+    // the downstream swept signal guard distinguishes a committed vehicle
+    // from an unadmitted sample. Never pull a committed car back through it.
+    if(dist+front> -bar+1e-7)continue;
+    const ownStop=Math.max(-bar-4-front,dist);
+    const queueStop=last?last.pos-last.radius-radius-vehicleFollowingGap:ownStop;
+    if(dist<queueStop-32)continue;
+    // Do not fabricate a rearward slot for a new sample that is already
+    // closer than the retained leader's queue envelope. Its actual swept
+    // solver will wait outside the real occupied body until room exists.
+    if(last&&dist>queueStop+1e-7)continue;
+    lane.push({car,radius,stop:ownStop,pos:dist,at:time,speed:0});
     diverted.set(car.route,time+45000);
     queued=true;
     break
@@ -507,7 +522,7 @@ export function junctionTraffic(){
      const u=axis?'y':'x',v=axis?'x':'y';
      const dt=Math.max(0,Math.min(.25,(time-entry.at)/1000));
      entry.at=time;
-     const stop=-node.bars[axis]-4-radius;
+     const stop=entry.stop;
      const permitted=entry.pos>stop||lights[axis]===2;
      let limit=permitted?Infinity:stop;
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-vehicleFollowingGap);
