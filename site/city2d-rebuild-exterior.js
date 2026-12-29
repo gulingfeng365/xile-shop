@@ -2,6 +2,7 @@
 // measured map. The host owns moving actors, vehicle occupancy and projection.
 import {clip} from './city2d-rebuild-physics.js';
 import {channelHalf} from './city2d-rebuild-links.js';
+import {isRetailStore} from './city2d-rebuild-services.js';
 import {metre} from './city2d-grid.js';
 import {directions,lane,parkingDepth,pavement,walkLine,overlaps} from './city2d-rebuild-block.js';
 
@@ -337,6 +338,10 @@ function emblem(c,use,x,y) {
   } else if(use==='education') {
     polygon(c,ink,x-10,y-7,x-1,y-5,x-1,y+7,x-10,y+5);
     polygon(c,ink,x+1,y-5,x+10,y-7,x+10,y+5,x+1,y+7);
+  } else if(use==='lodging') {
+    rect(c,ink,x-10,y-7,2,15,1);rect(c,ink,x+8,y,2,8,1);
+    oval(c,ink,x-5,y-2,2.5);rect(c,ink,x-1,y-4,10,5,2);
+    rect(c,ink,x-9,y+1,18,3,1);
   } else if(use==='retail') {
     rect(c,'#a4512e',x-8,y-3,16,11,2);
     rect(c,'#a4512e',x-5,y-8,10,6,2);rect(c,cream,x-3,y-6,6,3);
@@ -362,7 +367,7 @@ function nameplate(c,lot,w,h,color) {
   const width=Math.min(w-38,56+17*name.length);
   const x=(w-width)/2,y=h/2;
   rect(c,shade,x+4,y-15,width,38,9);rect(c,color,x,y-19,width,38,9);
-  emblem(c,spec.use,x+19,y);
+  emblem(c,spec.type==='lodging'?'lodging':spec.use,x+19,y);
   label(c,name,x+width/2+15,y,17,width-43);
 }
 function building(c,lot,local) {
@@ -443,7 +448,7 @@ function entrance(c,lot,local,flat) {
     rect(c,colors[1],-width/2,-17,width,16);
     for(const dx of [-width/2+2,2])rect(c,'#a6d4c6',dx,-14,width/2-4,8);
     rect(c,'#f4c874',-1,-11,2,10);
-    if(lot.spec.use==='retail') {
+    if(isRetailStore(lot.spec)) {
       for(let i=0;i<10;i++)rect(c,i%2?cream:colors[2],-35+i*7,-28,7,13,[0,0,3,3]);
     } else {
       rect(c,colors[0],-width/2-6,-24,width+12,7,2);

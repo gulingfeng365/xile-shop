@@ -1,6 +1,7 @@
 // Local visual pedestrians only. The host supplies its existing person()
 // appearance sampler and the same npcSceneSample used by the street scene.
 // These models do not create households, duties, visits or vehicle claims.
+import {isRetailStore} from './city2d-rebuild-services.js';
 import {blockKey,metre} from './city2d-grid.js';
 import {DAY_SECONDS,clampWalkSpeed} from './city2d-npc-activity.js';
 import {contains} from './city2d-rebuild-block.js';
@@ -88,7 +89,7 @@ function active(trip,t,scale) {
 
 function walker(person,trip,{wave,x,y,dir,step,reverse,progress}) {
   const {key,i}=trip,from=reverse?trip.b:trip.a,to=reverse?trip.a:trip.b;
-  const shop=to.spec.use==='retail',intent=shop?'shop':to.spec.kind==='housing'?'visit':'travel';
+  const shop=isRetailStore(to.spec),intent=shop?'shop':to.spec.kind==='housing'?'visit':'travel';
   const activity='走向'+to.name+'门口';
   const slot=i+wave*16;
   const art=person?.(key,slot,shop?'retail':'stroll',x,y,dir,step)??{};

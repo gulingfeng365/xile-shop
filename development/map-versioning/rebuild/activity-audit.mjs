@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {readArtifact} from './artifact.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor,housingSlots} from '../../../site/city2d-rebuild-housing.js';
-import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
+import {serviceFloor,isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {expand} from '../../../site/city2d-roam.js';
@@ -14,10 +14,11 @@ import {createRebuildActivity} from '../../../site/city2d-rebuild-activity.js';
 import {unitId} from '../../../site/city2d-map-contract.js';
 
 const uses=new Map([['residential','home'],['office','work'],['education','school'],['retail','shop']]);
+const purpose=s=>s.use==='retail'&&!isRetailStore(s)?null:uses.get(s.use);
 function examples(shard) {
   // Select one settlement with all four real uses. Work in compact codes
   // when finding nearby test doors, expanding only the selected blocks.
-  const kinds=shard.specs.map(s=>uses.get(s.use));
+  const kinds=shard.specs.map(purpose);
   for(const place of shard.places) {
     const byUse=new Map();
     for(const r of place.blocks)for(const row of [r[5],r[6]])for(const code of row) {
@@ -32,7 +33,7 @@ function examples(shard) {
     const candidates=new Map();
     for(const [kind,rows] of byUse) {
       const record=[...rows].reduce((a,b)=>distance(a)<=distance(b)?a:b);
-      const block=readBlock(shard,place,record),lot=block.lots.find(l=>uses.get(l.spec.use)===kind);
+      const block=readBlock(shard,place,record),lot=block.lots.find(l=>purpose(l.spec)===kind);
       const {spec}=lot;
       let homeId=null,unit=null;
       if(kind==='home'){

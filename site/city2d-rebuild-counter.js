@@ -2,6 +2,7 @@ import {hallId} from './city2d-rebuild-native.js';
 // Rebuilt rooms are physical locations. Only the original venue registry
 // can designate a school, business, institution or service post. Never set
 // the legacy locationId, room, counter presence, ownership or customer data.
+import {isRetailStore} from './city2d-rebuild-services.js';
 import {metre} from './city2d-grid.js';
 import {sameRevision} from './city2d-map-contract.js';
 import {contains} from './city2d-rebuild-block.js';
@@ -217,7 +218,7 @@ export function openRebuildCounter(request,current,ui) {
         if(district&&r.sector>=3)office('查看经营',2);
       }
     }
-    if(spec.use==='retail'&&level===1&&r?.kind!=='shop'){
+    if(isRetailStore(spec)&&level===1&&r?.kind!=='shop'){
       const q={...retail(venue)};
       if(q?.id===door&&q.body)lines.push(q.body);
       if(q?.mode==='firm-food'&&q.id===door&&r?.sector===6&&q.city===r.city&&

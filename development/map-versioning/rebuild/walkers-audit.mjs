@@ -2,6 +2,7 @@
 // Inspect actual street samples, never identities or entitlement rows.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readArtifact} from './artifact.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
@@ -18,6 +19,7 @@ export function checkWalkers(block,people,ground) {
     assert.ok(from&&to&&from!==to);
     assert.equal(from.name,p.origin);
     assert.equal(to.name,p.destination);
+    assert.equal(p.intent==='shop',isRetailStore(to.spec));
     assert.deepEqual(to.point,p.door);
     assert.equal(p.home,null);
     assert.equal(p.workplace,null);
@@ -41,8 +43,8 @@ export function auditWalkers(root) {
     search:for(const place of shard.places)for(const row of place.blocks) {
       const codes=[...row[5],...row[6]];
       if(codes.length<2)continue;
-      const uses=codes.map(n=>shard.specs[n<0?shard.legacy[-n-1][1]:n].use);
-      const kind=row[9]?'station':uses.includes('retail')?'retail':uses.includes('residential')?'housing':null;
+      const specs=codes.map(n=>shard.specs[n<0?shard.legacy[-n-1][1]:n]);
+      const kind=row[9]?'station':specs.some(isRetailStore)?'retail':specs.some(s=>s.kind==='housing')?'housing':null;
       if(kind&&!byType.has(kind))byType.set(kind,readBlock(shard,place,row));
       if(byType.size===3)break search;
     }

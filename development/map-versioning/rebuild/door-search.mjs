@@ -6,6 +6,7 @@ import {across,deep,national,streetTop} from '../../../site/city2d-grid.js';
 import {buildingPrefix,requirePin,sameRevision} from '../../../site/city2d-map-contract.js';
 import {streetX,streetY} from '../../../site/city2d-rebuild-block.js';
 import {checkDistrictHeader,readBlock} from '../../../site/city2d-rebuild-district.js';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {territories} from '../../../site/city2d-territories.js';
 
 const areaNames=new Map(territories.map(a=>[a.id,a.name]));
@@ -38,7 +39,8 @@ function requireIndex(condition) {
 
 function category(spec,index) {
   const label=housing[spec.type]??spec.label??spec.type;
-  const words=[publicName(label),spec.type,spec.use,...(uses[spec.use]??'').split(' '),
+  const use=spec.use==='retail'&&!isRetailStore(spec)?null:spec.use;
+  const words=[publicName(label),spec.type,use,...(uses[use]??'').split(' '),
     ...(aliases[spec.type]??'').split(' ')].filter(Boolean).map(fold);
   // Cheap prefilters for broad national queries. A future 65th style
   // may share a bit, but the final match always compares the full style.

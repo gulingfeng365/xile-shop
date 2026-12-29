@@ -72,6 +72,18 @@ test('approved plan, observed path and observed progress are independent and use
   assert.equal(replan.actual.visits.school.inside,false);
 });
 
+test('retail zoning cannot send the shopping planner to a lodging, even when it is a valid workplace',async()=>{
+  const venue=layoutBlock(streetRect(480,1000,4,4),false,
+    [lot('road-1001',designService('lodging'))],[]).lots[0];
+  const result=await read({...frame,addresses:{shop:ref(venue),work:ref(venue)},plan:{target:'shop'}},
+    {locate:(d,id)=>d===district&&id===venue.id?venue:null});
+  assert.ok(result.ok);
+  assert.equal(result.addresses.work.door,venue.id);
+  assert.equal(result.addresses.shop,null);
+  assert.equal(result.plan.route,null);
+  assert.equal(result.actual.visits.shop.atDoor,null);
+});
+
 test('no straight fallback, mixed endpoints, stale legs or passage through buildings',async()=>{
   for(const route of [()=>null,()=>leg([work.point,work.sidewalk]),
     (a,b)=>({...leg([a,b]),distanceM:0}), (a,b)=>leg([a,work.threshold,b])]) {
