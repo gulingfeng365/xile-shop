@@ -125,3 +125,40 @@ test('authenticated rural visit rejects the old lift as a boarding mark and retu
     assert(end.ok,end.reason);
     assert.deepEqual(end.land,leg.destination.street);assert.equal(charged.length,1);
   });
+
+test('the duty file is immutable, preserves the former stops and rebalances after a held line',
+  {skip:!od},async()=>{
+    const {ruralSource}=await import('../rural-roads.mjs');
+    const {plans,dispatchAll}=await import('./dispatch.mjs');
+    const {estimates}=await import('./economy.mjs');
+    const {accessTimes}=await import('./access.mjs');
+    const {serviceHistory}=await import('./history.mjs');
+    const {plan,env,receipt,files}=await open();
+    const source=ruralSource(od),{a,rows}=source;
+    const selected=new Map(plan.rows.map(r=>[r.line,r]));
+    const subset=rows.filter(q=>selected.has(q.line));
+    const prev=await serviceHistory({a,rows:subset});
+    const shard=a.district(subset[0].district);
+    const access={rows:subset.map((q,i)=>accessTimes(q,prev.rows[i],shard,env.view,env.g))};
+    const exclude=new Set(rows.filter(q=>!selected.has(q.line)).map(q=>q.line));
+    const survey={pin:a.pin,rows:rows.map(q=>selected.get(q.line)??{line:q.line,district:q.district})};
+    const links={pin:a.pin,rows:plan.links.map(e=>({...e,district:subset[0].district}))};
+    const run=async()=>dispatchAll(plans(source,survey,links,30,exclude),30);
+    const all=await run();
+    assert.equal(all.groups.length,1);
+    assert.equal(all.retained.size,3524);
+    const report=estimates(rows,all,prev,access);
+    assert.equal(report.summary.covered,2);
+    assert.equal(report.summary.vehicleCount,1);
+    assert.equal(report.summary.interlinedGroups,1);
+    exclude.add(subset[0].line);
+    const one=await run();
+    assert.equal(one.groups.length,1);
+    assert.equal(one.groups[0].calls.length,2);
+    assert.notEqual(one.groups[0].dispatchTag,all.groups[0].dispatchTag);
+    assert.equal(one.retained.get(subset[0].line),'explicit-hold');
+    const reader=ruralDirectory({pin:a.pin,view:{pin:a.pin},ruralTablePin:receipt.ruralTablePin,read:k=>files.get(k)});
+    const lookup=await reader.replacement(subset[0].line);
+    assert.throws(()=>{lookup.stops[0].anchor[0]++});
+    assert.deepEqual(lookup.stops[0].anchor,subset[0].stops[0].point);
+  });

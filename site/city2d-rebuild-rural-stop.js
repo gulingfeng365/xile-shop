@@ -76,6 +76,9 @@ export async function verifyRuralStop(original,s,groundAt,group){
       t.dir===s.dir&&same(t.street,s.street)&&same(t.anchor,s.anchor)))return false;
   const g=await groundAt(s.street);
   if(!g||groundAt.stable?.()===false||!checkedRuralBerth(g,s,group.fleet))return false;
+  const info=g.lookup(Math.floor(s.anchor[0]/840),streetRow(s.anchor[1]));
+  if(!info?.blocks?.some(b=>b.stations?.some(entry=>entry.id===s.anchorId&&
+    entry.district===group.district&&same(entry.point,s.anchor))))return false;
   if(![s.anchor,s.approach,s.street,s.axisPoint,s.door].every(p=>
     groundAt.districtAt(...p)===group.district))return false;
   return true;

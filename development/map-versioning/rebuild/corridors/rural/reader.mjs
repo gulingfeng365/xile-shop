@@ -97,6 +97,13 @@ async function inflate(envelope,size){
   return JSON.parse(decoder.decode(buffer));
 }
 
+function immutable(data){
+  if(data&&typeof data==='object'){
+    for(const key of Object.keys(data))immutable(data[key]);
+    Object.freeze(data);
+  }
+  return data;
+}
 const cache=new WeakMap();
 export function ruralDirectory({read,view,pin,ruralTablePin}={}){
   if(!ruralTablePin||typeof read!=='function')return null;
@@ -134,7 +141,7 @@ export function ruralDirectory({read,view,pin,ruralTablePin}={}){
       const g=await inflate(await readChecked(read,ref),ref.raw);
       verify(validRuralGroup(g)&&g.key===key&&g.city===ref.city&&
         g.dispatchTag===ref.tag&&g.dispatchTag===await dispatchTag(g));
-      state.route=loaded={digest:ref.digest,group:g};
+      state.route=loaded={digest:ref.digest,group:immutable(g)};
     }
     const g=loaded.group;
     return g.stations.some(s=>s.siteId===siteId)?g:null;
@@ -150,7 +157,7 @@ export function ruralDirectory({read,view,pin,ruralTablePin}={}){
       if(loaded?.digest!==ref.digest){
         const data=await readChecked(read,ref);
         verify(data.city===ref.city&&Array.isArray(data.stops)&&data.stops.length===ref.stops);
-        state.city=loaded={digest:ref.digest,stops:data.stops};
+        state.city=loaded={digest:ref.digest,stops:immutable(data.stops)};
       }
       for(const [siteId,name,u,v,service,anchorId,anchor,routeName,fleet,headwayMs,approach] of loaded.stops){
         if(Math.hypot(x-u,y-v)>d)continue;

@@ -36,9 +36,12 @@ test('two different full-size vehicles, real curved turns and matching direction
     for(const c of g.calls)assert(c.rows.length>40&&c.rows.some(p=>Math.abs(Math.sin(p[3]))>.1&&Math.abs(Math.cos(p[3]))>.1));
     const station=g.stations[0],ground={segment:()=>({restrictions:[]}),lookup:()=>({blocks:[]}),clear:()=>true};
     const access=Object.assign(async()=>ground,{districtAt:()=>g.district});
+    assert(!await verifyRuralStop({},station,access,g));
+    const stations=[{id:station.anchorId,point:station.anchor,district:g.district}];
+    ground.lookup=()=>({blocks:[{stations,lots:[]}]});
     assert(await verifyRuralStop({},station,access,g));
     assert(!await verifyRuralStop({},{...station,door:station.street},access,g));
-    ground.lookup=()=>({blocks:[{lots:[{bays:[[...station.street,100,100]]}]}]});
+    ground.lookup=()=>({blocks:[{stations,lots:[{bays:[[...station.street,100,100]]}]}]});
     assert(!await verifyRuralStop({},station,access,g));
     for(const change of [x=>x.calls[0].rows[3][1]+=1,x=>x.calls[1].offset++,
         x=>x.stations[1].name=x.stations[0].name,x=>x.vehicles.push(x.vehicleId)]){
@@ -69,4 +72,29 @@ test('bounded route reads require an independently selected map and exact bytes'
   const file=files.get([...files.keys()].find(k=>k.includes('g-')));
   file[4]^=1;
   await assert.rejects(bad.group(s.siteId));
+});
+
+test('the physical cutoff rounds up a split odd cycle without inventing lost seat-km',async()=>{
+  const {ruralReplacements}=await import('./replacement.mjs');
+  const g=await fixture();
+  g.stations[0].anchorId='xlr-odd-from';g.stations[1].anchorId='xlr-odd-to';
+  if(g.period%2===0){
+    g.period++;
+    const last=g.calls.at(-1);
+    last.travel++;last.rows.at(-1)[0]++;
+  }
+  g.vehicles.push('v2');
+  g.dispatchTag=await dispatchTag(g);
+  assert(validRuralGroup(g));
+  const [record]=ruralReplacements(g);
+  const half=g.period/2;
+  assert.equal(record.headwayMs,half);
+  assert(!Number.isInteger(half));
+  assert.equal(record.cost.seatsPerDirectionPerMotionHour,16*3600000/half);
+  assert.equal(record.cost.vehicleKmPerMotionHour,record.cost.cycleM*3600/half);
+  for(const [i,q] of record.legs.entries()){
+    const deadline=9000-350-25-record.stops[i].doorMs;
+    assert.equal(q.worstWaitMs,Math.ceil(half)-1+350-deadline);
+    assert.equal(q.worstMs-q.meanMs,Math.ceil(half)-1-(half-1)/2);
+  }
 });
