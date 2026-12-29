@@ -25,7 +25,8 @@ export function duration(ms){
   return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒';
 }
 export const stationTitle=s=>(s.source==='rural'?'乡村小巴':modes[s.kind])+' · '+s.name+(s.canStart?' · 在此':s.lowerM!=null?' · 直线 '+metres(s.lowerM):'');
-export const serviceTitle=l=>l.mode==='bus'?(l.source==='rural'?'乡村小巴 · ':'')+l.name+(l.shortTurn?' · 区间':l.retiming?' · 绕行':''):l.mode==='rail'?'普铁 '+l.service:
+const busRevision=r=>r.tramPriority==='clock'?'错峰':r.tramPriority==='road'?'绕行错峰':'绕行';
+export const serviceTitle=l=>l.mode==='bus'?(l.source==='rural'?'乡村小巴 · ':'')+l.name+(l.shortTurn?' · 区间':l.retiming?' · '+busRevision(l.retiming):''):l.mode==='rail'?'普铁 '+l.service:
   l.mode==='hsr'?'高铁 '+l.service:l.service;
 
 function rect(c,x,y,w,h,fill,r=0){
@@ -464,7 +465,7 @@ function info(v){
     return {mode:a.mode,title:s.name+'  →  '+a.to,sub:serviceTitle(a),top:'选择目的站',
       time:metres(a.km*1000),cost:a.stops?'乘坐 '+a.stops+' 站':'直达',
       note:a.shortTurn?'本班往返'+a.shortTurn.origin+'与'+a.shortTurn.terminal+'，只停靠所列站点。':
-        a.retiming?'绕行后班距 '+duration(a.retiming.periodMs)+'，原班距 '+duration(a.retiming.formerMs):
+        a.retiming?busRevision(a.retiming)+'后班距 '+duration(a.retiming.periodMs)+'，原班距 '+duration(a.retiming.formerMs):
         a.mode==='rail'?'从普铁检票口进入，使用独立班次。':'查看真实进站路径、班次和应付票价。'};
   }
   const name=v.choice?.name;
