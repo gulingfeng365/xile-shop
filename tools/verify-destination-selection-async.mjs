@@ -28,7 +28,8 @@ const near=[100,200];
 const A={key:'door:a',name:'甲住宅',detail:'原门牌甲',measured:'A',near,current:()=>valid,resolveMeasured:()=>new Promise(r=>doorA.push(r))};
 const B={key:'door:b',name:'乙住宅',detail:'原门牌乙',measured:'B',near,resolveMeasured:()=>new Promise(r=>doorB.push(r))};
 const R={key:'rural:physical',name:'丙住宅',detail:'原民居入口',ruralVisitPhysical:true,near};
-const catalogue=[A,B,R];
+const E={key:'expansion:physical',name:'丁住宅',detail:'正式扩建入口',expansionPhysical:true,near:[110,220]};
+const catalogue=[A,B,R,E];
 const button=(name,run)=>{const b=document.createElement('button');b.textContent=name;b.onclick=run;return b};
 const indoor=()=>false,indoorFinderReadOnly=()=>false,blockIndoorFinderRoute=()=>false,allowedFormalFinderRoad=()=>true;
 const regionalBus={requestFinder(){},finderStatus:()=>null},campusFederalValidation=regionalBus;
@@ -81,6 +82,8 @@ for(const viewport of [{width:360,height:780},{width:390,height:844}]){
  ['closed Finder prevents late address selection',async()=>{await begin();await tap('door:a');await p.getByRole('button',{name:'关闭查找'}).tap();await cmd('resolveA');await check()}],
  ['close and reopen same query before deferred reset invalidates previous open',async()=>{await begin();await tap('door:a');await p.getByRole('button',{name:'关闭查找'}).tap();await p.locator('#finder').tap();await cmd('resolveA');await check()}],
  ['old rural tile callback cannot override later failed B',async()=>{await begin();await tap('rural:physical');await tap('door:b');await cmd('resolveB');await cmd('resolveR');await check()}],
+ ['old expansion tile callback cannot override later failed B',async()=>{await begin();await tap('expansion:physical');await tap('door:b');await cmd('resolveB');await cmd('resolveR');await check()}],
+ ['valid single expansion callback retains original point',async()=>{await begin();await tap('expansion:physical');await cmd('resolveR');await check([],['丁住宅']);assert.deepEqual((await state()).arrivals[0].point,[110,220])}],
  ['valid single rural callback retains original actual point',async()=>{await begin();await tap('rural:physical');await cmd('resolveR');await check([],['丙住宅']);assert.deepEqual((await state()).arrivals[0].point,[100,200])}],
  ['older in-flight navigation current guard revoked by new B',async()=>{await begin();await cmd('hold');await tap('door:a');await cmd('resolveA');await tap('door:b');await cmd('resolveB');await cmd('resolveNav');await check(['A'],[])}],
  ['scope/current guard still rejects changed legitimate address',async()=>{await begin();await tap('door:a');await cmd('invalidate');await cmd('resolveA');await check()}],
