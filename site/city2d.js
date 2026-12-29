@@ -488,9 +488,12 @@ function rebuild(){
   else Object.assign(street,oldStreet);
   function register(tile,add){
     if(rebuilt)tile=rebuilt.world.project(tile);
+    // A tile can have no doors (wide frontage, link road, bridge). Its
+    // baked image is still obsolete when its geometry is unmounted.
+    if(!add){cache.delete(tile.key);grounds.delete(tile.key)}
     for(const [id,point] of Object.entries(tile.stops)){
       if(rebuilt&&!tile.rebuild&&rebuilt.measuredKey('door:'+id))continue;
-      if(!add){cache.delete(tile.key);grounds.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
+      if(!add){delete street[id];delete locNames[id];delete guideLines[id];continue}
       street[id]=point;
       locNames[id]=id==='入口'?'湖畔公园':point[2];
       guideLines[id]=point[3]+'。'
@@ -2807,8 +2810,12 @@ function draw(t){
       if(!reuse&&visibleGround(tile,cam,w,h,x,y)){
        const store=yawAngle?grounds:cache;
        let img=tile.key||yawAngle?store.get(tile.key):back.street();
-       if(!img||tile.key&&img.fieldPhase!==fieldAt(tile)){
+       // A neighbouring district or revised native street profile can
+       // replace a tile under the same stable key. The old raster belongs
+       // to the previous actual tile object, not just to that address.
+       if(!img||tile.key&&(img.sourceTile!==tile||img.fieldPhase!==fieldAt(tile))){
         img=blockArt(renderedBlock(tile),!!yawAngle,2,fieldAt(tile));
+        img.sourceTile=tile;
         store.set(tile.key,img);
         if(store.size>16)store.delete(store.keys().next().value);
        }
