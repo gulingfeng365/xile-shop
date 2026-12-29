@@ -4197,12 +4197,12 @@ canvas.addEventListener('pointerup',e=>{
   (e.clientY-rect.top-cam.sy)/cam.scale,true).filter(id=>street[id]);
  if(stack.length<2)return;
  blockTap=performance.now()+450;
- stop();clearInput();
+ clearInput();
  $('title').textContent='要去哪一栋？';
  $('body').textContent='按从近到远的顺序排列。选好后步行到门口。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  $('rides').replaceChildren(...stack.map(id=>button(locNames[id]||street[id][2],()=>{
-  modal.close();plan(id)
+  modal.close();if(autoTrip&&!cancelAutoTrip())return;plan(id)
  })));
  modal.showModal()
 });
