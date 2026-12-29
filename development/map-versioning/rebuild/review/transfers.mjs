@@ -9,7 +9,7 @@ import {districtIndex,hydrography,retainedWorld,surveyTiles} from '../settlement
 import {replay,accessMetres} from '../itinerary-audit.mjs';
 import {streetGround} from '../../../../site/city2d-rebuild-ground.js';
 import {national} from '../../../../site/city2d-grid.js';
-import {createRebuildMetro} from '../../../../site/city2d-rebuild-metro.js';
+import {createRebuildMetro,transferAction} from '../../../../site/city2d-rebuild-metro.js';
 import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {planItinerary} from '../../../../site/city2d-rebuild-itinerary.js';
 
@@ -21,7 +21,7 @@ export function verifyInterchanges(root,pin,proofDir,receipt=new URL('evidence/s
   assert.ok(survey.ok&&national);
   const start=17982110634,clock=()=>({protocol:railMotionProtocol,motionMs:start,paused:false});
   const sorted=[],seen=new Set(),plots=new Set();
-  let secondary=0,alternatePlots=0,maxChangeM=0;
+  let secondary=0,alternatePlots=0,maxChangeM=0,internalDirections=0;
   for(const d of survey.districts){
     if(!d.total.transfer)continue;
     const bytes=readFileSync(join(proofDir,d.id+'.json'));
@@ -47,7 +47,19 @@ export function verifyInterchanges(root,pin,proofDir,receipt=new URL('evidence/s
         const crossings=p.legs.filter(l=>l.kind==='enter'||l.kind==='exit');
         const rides=p.legs.filter(l=>l.kind==='ride');
         assert.deepEqual(rides.map(l=>l.lineId),order);
-        assert.deepEqual(crossings.map(q=>q.kind),['enter','exit','enter','exit']);
+        const inner=p.legs.filter(l=>l.kind==='transfer'&&l.segments);
+        if(inner.length){
+          assert.equal(inner.length,1);
+          const [change]=inner;
+          assert.deepEqual(crossings.map(q=>q.kind),['enter','exit']);
+          assert.equal(change.actionId,transferAction(change.to.lineId,change.to.stationId));
+          assert.equal(change.outdoorM,0);assert.equal(change.viaM,12);
+          assert.ok(change.segments.length>0&&change.distanceM<=800);
+          // These are the two station-side endpoints of the gallery.
+          // Neither endpoint counts as a new boarding or exterior gate.
+          crossings.splice(1,0,change.from,change.to);
+          internalDirections++;
+        }else assert.deepEqual(crossings.map(q=>q.kind),['enter','exit','enter','exit']);
         const legs=rides.map((r,i)=>{
           const [a,b]=crossings.slice(2*i,2*i+2);
           assert.equal(a.lineId,r.lineId);assert.equal(a.stationId,r.from);
@@ -59,7 +71,7 @@ export function verifyInterchanges(root,pin,proofDir,receipt=new URL('evidence/s
           }
           return [r.lineId,a.exitId,b.exitId];
         });
-        return {legs,metres:accessMetres(p).map(round)};
+        return {legs,metres:accessMetres(p).map(round),internal:!!inner.length,rideMs:rides.map(l=>l.durationMs)};
       }
       const out=verify(from,to,ids),back=verify(to,from,ids.toReversed());
       assert.deepEqual(out.metres.map((m,i)=>Math.max(m,back.metres[2-i])),[entryM,changeM,exitM]);
@@ -72,7 +84,7 @@ export function verifyInterchanges(root,pin,proofDir,receipt=new URL('evidence/s
   }
   assert.equal(seen.size,survey.stats.transfer);
   return {pin,scope:'shopping-interchanges',motionMs:start,homes:seen.size,directions:2*seen.size,
-    secondary,alternatePlots,plots:plots.size,maxChangeM,journeys:sorted,writes:0};
+    secondary,alternatePlots,internalDirections,plots:plots.size,maxChangeM,journeys:sorted,writes:0};
 }
 if(import.meta.main){
   const [root,pinFile,proofDir,receipt]=process.argv.slice(2);

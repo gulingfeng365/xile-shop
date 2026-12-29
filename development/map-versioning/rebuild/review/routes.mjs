@@ -33,9 +33,10 @@ export function routeIndex(shard,bytes,receipt,connections){
     assert.ok(isRetailStore(district.locate(id)?.spec),'not a retail destination '+id);
     retail.add(id);
   }
-  function destination(id,legs=[],exit=null,change=null){
+  function destination(id,legs=[],exit=null,change=null,internal=false){
     store(id);
-    const data=[id,legs,exit,change],key=JSON.stringify(data);
+    const data=[id,legs,exit,change],key=JSON.stringify(data)+(internal?'/inside':'');
+    if(internal)data.push(true);
     if(!registered.has(key))registered.set(key,destinations.push(data)-1);
     return registered.get(key);
   }
@@ -92,7 +93,8 @@ export function routeIndex(shard,bytes,receipt,connections){
       if(slot<0){
         assert.ok(rural?.line&&slot===-1);
         const {stations}=lines.get(rural.line);
-        assert.equal(stations.length,2);
+        if(stations.length!==2)assert.ok(rural.line.startsWith('xlr-through-')&&stations.length>2&&
+          rural.entryId&&rural.exitId&&rural.entryId!==rural.exitId,'missing through gate pair');
         service=[rural.line,rural.entryId??stations[0].id,rural.exitId??stations[1].id,rural.targetDoor];
       }else{
         assert.equal(assignments.get(id),slot);
@@ -112,7 +114,8 @@ export function routeIndex(shard,bytes,receipt,connections){
       // A public lift can be on the next plot over from the settlement
       // centre. Verify the actual landing blocks and direction separately.
       const first=metro.lines.find(q=>q.id===ids[0]).stations,second=lines.get(ids[1]).stations;
-      assert.ok(first.length===2&&second.length===2);
+      assert.ok(first.length===2&&(second.length===2||second.length>2&&ids[1].startsWith('xlr-through-')&&
+        rural.entryId&&rural.exitId));
       const centre=first.find(s=>s.id.endsWith('-centre')),extension=first.find(s=>s.id.endsWith('-extension'));
       const inExtension=(door,outer)=>{
         const lot=district.locate(door);
@@ -130,9 +133,9 @@ export function routeIndex(shard,bytes,receipt,connections){
       const legs=forward.legs.map(q=>ride(...q));
       assert.ok([extension,...extension.exits??[]].some(s=>s.id===legs[0].enter));
       assert.equal(legs[0].exit,centre.id);
-      assert.equal(legs[1].enter,second[0].id);
-      assert.equal(legs[1].exit,second[1].id);
-      assigned(id,destination(goal,legs,measure(out),measure(change)),m);
+      assert.equal(legs[1].enter,rural.entryId??second[0].id);
+      assert.equal(legs[1].exit,rural.exitId??second[1].id);
+      assigned(id,destination(goal,legs,measure(out),measure(change),forward.internal),m);
       count.rail++;count.transfer++;
     }
     assert.equal(via.size,0);

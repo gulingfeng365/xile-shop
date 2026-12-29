@@ -59,6 +59,16 @@ function timing(station,stop,via){
  return {samples,duration:ms+walk(point,stop.shaft)+approach(stop)};
 }
 
+test('a bent interchange includes both deep lift stages and the walk from the public shaft',()=>{
+ const a={depthM:30,galleryDepthM:18,shaft:[0,0],access:[[-24,0],[0,0],[0,-336]]};
+ const b={depthM:24,shaft:[336,336],access:[[336,336]]};
+ const corner=[336,0];
+ // At 24 units per metre each 14 m leg takes ten seconds. Each change
+ // of lift adds a four-second door cycle, including the gallery change.
+ assert.deepEqual(timing(a,b,[corner]),{samples:[{ms:37000,bend:corner}],duration:57000});
+ assert.deepEqual(timing(b,a,[corner]),{samples:[{ms:20000,bend:corner}],duration:57000});
+});
+
 async function direction({view,area,lookup,original},line,station,target,stop){
  const {pin}=view;
  let now=2000000;

@@ -23,7 +23,7 @@
     <label>州<select id="province" aria-label="选择州"></select></label>
     <label>市<select id="city" aria-label="选择市"></select></label>
     <label>区<select id="district" aria-label="选择区"></select></label>
-    <form id="search"><input id="query" aria-label="查找地区、门牌或线路" placeholder="地名、门牌 ID、线路 ID 或本区楼名" maxlength="256" autocomplete="off"><button>查找</button></form>
+    <form id="search"><input id="query" aria-label="查找地区、门牌、线路、车站或场站" placeholder="地名、门牌、线路、站名或场站 ID" maxlength="256" autocomplete="off"><button>查找</button></form>
   </section>
   <div id="message" role="status">正在读取全国目录…</div>
   <div id="matches" hidden></div>
@@ -58,6 +58,7 @@
   <p>点街区的建筑可换楼。金色线框圈出所选楼，圆点是门前落脚点。图内按实际地面尺寸绘制，车位按编号保留，装饰车辆不代表真实占用。室内按楼层显示户型设计，图上正门统一朝下。</p>
   <p>可用面积合计各功能房间，不计公共交通空间。可走面积按半径 8 游戏单位的角色中心可站立范围计算，扣除固定墙体和家具，包含可通行的公共空间。两项统计口径不同。</p>
   <h3>地铁和住房</h3>
+  <p>输入全国线路名、站名、站口 ID 或场站 ID 可跨区查找。旧线路编号也能查接续方案。点击「看站表与场站」可查看全线车站、出入口方向、换乘和库区调车演示。调车演示使用独立时钟。</p>
   <p>在街区选住宅可查购物目的地。逐楼路线列出步行距离、车程和需要换乘的线路。进出站按往返较长一侧核算，包含升降井和地下通道。每段接驳最多 800 米，轨道里程单独计算。点击店名查看门牌。</p>
   <p>输入线路 ID 可以跨区定位。虚线从地面站口连到站台。铺轨长度分别计入去回轨道，共用轨道只计一次。发车间隔根据本版时刻表的车数和往返周期计算。模型家庭分组以六档收入和家庭人数的边际统计估算，不含个人收入。所有容量均为设计值。</p>
   <h3>边界与版本</h3>

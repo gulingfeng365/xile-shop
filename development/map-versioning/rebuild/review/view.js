@@ -6,7 +6,9 @@ import {metre,pixelsPerKm,streetRow} from './city2d-grid.js';
 import {housingSlots,housingFloor} from './city2d-rebuild-housing.js';
 import {serviceFloor} from './city2d-rebuild-services.js';
 import {measureFloor} from './city2d-rebuild-area.js';
-import {createStreetNetwork} from './city2d-rebuild-streets.js';
+import {streetGround} from './city2d-rebuild-ground.js';
+import {openLinePanel} from './city2d-rebuild-line-panel.js';
+import {railYardGeometry} from './city2d-rebuild-yard.js';
 import {drawRebuildExterior} from './city2d-rebuild-exterior.js';
 import {drawRebuildInterior} from './city2d-rebuild-interior.js';
 import {contains} from './city2d-rebuild-block.js';
@@ -19,7 +21,7 @@ const journeyTime=ms=>{
   const s=Math.ceil(ms/1000);
   return (s>=60?Math.floor(s/60)+' 分 ':'')+s%60+' 秒';
 };
-const routeType=id=>id.startsWith('xlr-local-')?'区内接驳':({
+const routeType=id=>district.metro.crossTown?.includes(id)?'市内联络':id.startsWith('xlr-through-')?'贯通线':id.startsWith('xlr-local-')?'区内接驳':({
   xlu:'城市通勤',xlt:'客运枢纽',xlm:'外扩街区',xlr:'城乡接驳'
 })[id.slice(0,3)];
 const homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};
@@ -110,7 +112,7 @@ async function select(id,next=mode,door=null,floor=1,unit=null,lineId=null){
     const data=view.ref(id);
     const first=d.blocks().next().value;
     if(!first)throw Error('此区没有可显示的街区。');
-    ref=data;district=d;network=createStreetNetwork(d);access=index;origin=null;
+    ref=data;district=d;network=streetGround(d);access=index;origin=null;
     lines=[...(d.metro?.lines??[])].sort((a,b)=>b.stations.length-a.stations.length||b.lengthM-a.lengthM);
     line=lineId?lines.find(l=>l.id===lineId):lines[0];
     if(lineId&&!line)throw Error('线路与分区清单不一致。');
@@ -122,6 +124,7 @@ async function select(id,next=mode,door=null,floor=1,unit=null,lineId=null){
     jumpRow($('district'),'id','city');
     $('message').textContent='';
     show(next==='metro'&&!line?'country':next);
+    return ticket===epoch;
   }catch(e){if(ticket===epoch)$('message').textContent='无法读取分区。'+e.message}
 }
 function boundary(d){
@@ -166,6 +169,26 @@ function showLeg(id){
   line=lines.find(q=>q.id===id);
   show('metro');
 }
+function servingYard(){
+  const site=district.metro.yards?.find(y=>y.feeds.some(f=>f[0]===line.id));
+  return site?railYardGeometry(site,lines):null;
+}
+function inspectDepot(yard){
+  const feed=yard.feeds.find(f=>f.lineId===line.id);
+  homeRect=bounds(feed.polygon);
+  $('key').replaceChildren(...['绿色 · 停车位','橙色 · 检修位','点线 · 工务通道','复位返回全线'].map(t=>node('span',t)));
+  fit();
+}
+function inspectStop(s){
+  homeRect=bounds([s.platform??s.shaft,s.shaft,...entrances(s).map(g=>g.point),
+    ...(s.transfers??[]).flatMap(t=>[...t.via??[],t.shaft])]);
+  for(let axis=0;axis<2;axis++){
+    const padding=Math.max(0,65*metre-homeRect[axis+2])/2;
+    homeRect[axis]-=padding;homeRect[axis+2]+=2*padding;
+  }
+  $('key').replaceChildren(...[s.name,'虚线 · 进出站','橙色 · 站内换乘','复位返回全线'].map(t=>node('span',t)));
+  fit();
+}
 function journeyCard(trip){
   const route=group('journey'),{legs,passages,targetDoor,approachM,exitM,changeM}=trip;
   const metres=n=>fmt(n,2)+' m';
@@ -175,7 +198,7 @@ function journeyCard(trip){
   else{
     route.append(node('div','住宅至站台 '+metres(approachM)));
     for(const [i,leg] of legs.entries()){
-      if(i)route.append(node('div','换乘 '+metres(changeM)));
+      if(i)route.append(node('div',(trip.internal?'站内换乘 ':'出站换乘 ')+metres(changeM)));
       const link=button('',()=>showLeg(leg.id),'leg');
       link.append(node('span',leg.from+' →'),' ',node('span',leg.to));
       link.append(node('small',(legs.length>1?(i?'第二程 · ':'第一程 · '):'')+'车程 '+journeyTime(leg.rideMs)));
@@ -206,10 +229,10 @@ function selectType(){
   return options(e,[...types].map(([k,[name]])=>[k,name]).sort(typeSort),lot.spec.type,id=>inspect(types.get(id)[1]));
 }
 function listOf(list,current,target){
-  return group('list',...list.map(([id,title],n)=>{
+  return group('list',...list.map(([id,title,ordinal],n)=>{
     const b=button(title,()=>target(id));b.title=title;
     b.setAttribute('aria-pressed',id===current?'true':'false');
-    b.prepend(node('span',String(n+1).padStart(2,'0')));return b;
+    b.prepend(node('span',String(ordinal??n+1).padStart(2,'0')));return b;
   }));
 }
 function details(){
@@ -224,7 +247,8 @@ function details(){
         ['住宅',fmt(h.buildings)+' 栋  ·  '+fmt(h.units)+' 套'],['非住宅',fmt(s.buildings)+' 栋'],
         ['街区占地',fmt(r.landM2/1e6,2)+' km²'],['建筑占地',fmt((s.footprintM2+h.footprintM2)/1e6,2)+' km²'],
         ['停车位',fmt(r.parking)+' 个'],['地铁 / 铺轨',fmt(r.metroLines)+' 条  ·  '+km(r.railLengthM)],
-        ['聚落',fmt(ref.settlements)+' 个']),
+        r.railYards&&['车辆段 / 停车检修库',fmt(r.railDepots)+' / '+fmt(r.railWorkshops)+' 座'],
+        r.connectionPairs&&['可换乘线路对',fmt(r.connectionPairs)+' 对'],['聚落',fmt(ref.settlements)+' 个']),
       node('h3','公共设施与生产能力'),table(['学校学位',fmt(s.schoolSeats)],['医院床位',fmt(s.hospitalBeds)],
         ['工厂工位',fmt(s.factoryStations)],['商场顾客位',fmt(s.mallCustomerPlaces)],['办公工位',fmt(s.officeWorkstations)]),
       longestTrip());
@@ -243,6 +267,18 @@ function details(){
         ['返程车程',journeyTime(backMs)],['发车间隔',fmt(headwayMs/1000,1)+' 秒'],
         ['配车',fmt(trains)+' 列'],['轨道',line.returnTrack?'双向分轨':'单轨往返'],
         ['停靠站',fmt(line.stations.length)+' 座'],['隧道埋深',fmt(line.depthM,1)+' m']));
+    const yard=servingYard(),links=line.stations.flatMap((s,i)=>
+      (s.transfers??[]).map(t=>[i+1,s,t]));
+    if(yard){
+      el.append(groupButtons(['看站表与场站',()=>openLinePanel(document.body,district.metro,
+        {lineId:line.id,stationId:line.stations[0].id,reference:true},[],null),'go'],
+        ['定位库区',()=>inspectDepot(yard)]),
+        hint(yard.name+' · 停车 '+yard.capacity+' 位 · 检修 '+yard.inspection+' 位'+(yard.common?' · 共用工务间':'')));
+    }
+    if(links.length){
+      el.append(node('h3','站内换乘 · '+new Set(links.map(q=>q[1].id)).size+' 站'),
+        group('journey',...links.map(([n,s,t])=>button(n+'　'+s.name+' → '+t.lineName,()=>showLeg(t.lineId),'leg'))));
+    }
     if(trip)el.append(groupButtons(['起点住宅',()=>inspect(trip.sourceDoor)],['目的商店',()=>showShop(trip),'go']));
     if(trip?.legs?.length===2){
       const first=trip.legs[0].id===line.id;
@@ -251,12 +287,14 @@ function details(){
     const gates=line.stations.flatMap(entrances);
     const leg=trip?.legs?.find(q=>q.id===line.id);
     el.append(node('h3',gates.length!==line.stations.length?'沿线站点及站口':'沿线站点'),
-      listOf(gates.map(g=>[g.id,g.name+(g.id===leg?.enter?' · 进站':g.id===leg?.exit?' · 出站':'')]),
+      listOf(line.stations.flatMap((s,i)=>entrances(s).map((g,j)=>[g.id,
+        s.name+(s.exits?.length?(j+1)+'号口':'')+
+        (g.id===leg?.enter?' · 进站':g.id===leg?.exit?' · 出站':''),i+1])),
         leg?.enter,id=>inspectGate(gates.find(g=>g.id===id))),
       hint('车程按始发到终点计算，进出站和候车另计。选择站点可查邻近楼栋。'+
-        (trip?'购物路线的门牌单独列出。':'原客运检票口和新候车厅分别定位。')),node('code',line.id));
+        (trip?'购物路线的门牌单独列出。':'同站各出入口共用站序。')),node('code',line.id));
     if(line.id!==longest.id)el.append(longestTrip());
-    legend('实线 · 轨道','虚线 · 站台到入口','点线路切换');
+    legend('金色站点 · 换乘','橙色虚线 · 换乘通道','点击站点查出入口','点击线路切换');
   }else{
     const sp=buildingSpace(lot),home=lot.spec.kind==='housing';
     el.append(...heading(place(ref),lot.name,lot.id));
@@ -422,37 +460,64 @@ function drawMetro(){
   const shape=paths.find(d=>d.id===ref.id);
   ctx.save();transform();ctx.scale(pixelsPerKm,pixelsPerKm);
   ctx.fillStyle='#dcebdd';ctx.fill(shape.path,'evenodd');ctx.restore();
-  for(const l of lines)if(l!==line)track(l.track,'#97b9af',2.5);
+  const connects=new Set(line.stations.flatMap(s=>(s.transfers??[]).map(t=>t.lineId)));
+  for(const l of lines)if(l!==line)track(l.track,connects.has(l.id)?'#8297ab':'#adc9c1',connects.has(l.id)?3:2);
+  const yard=servingYard();
+  if(yard){
+    const feed=yard.feeds.find(f=>f.lineId===line.id);
+    const outline=(points,color,w)=>track(points.concat([points[0]]),color,w);
+    ctx.fillStyle='#fff4dfbb';outline(feed.polygon,'#9b6012',1.4);ctx.fill();
+    for(const t of feed.tracks)track(t.points,'#985226',2.2);
+    for(const b of feed.bays){
+      const repair=b.kind==='inspection';
+      outline(b.polygon,repair?hot:blue,1.8);
+      ctx.fillStyle=repair?'#fec28b':'#9ad6c5';ctx.fill();
+      if(b.pit)track(b.pit,'#a34720',1.6);
+    }
+    track(feed.staff.walk,'#465379',1.7,[2,3]);
+    for(const coords of [feed.staff.spine,...feed.staff.aisles])track(coords,'#465379',1.2,[2,3]);
+  }
   track(line.track,paper,10);track(line.track,blue,6);
   track(line.returnTrack,blue,2);
   const labels=[],fixed=[],extras=[],scores=new Map();
-  for(const s of line.stations){
+  const stations=line.stations;
+  const numbered=stations.length>2;
+  for(const [index,s] of stations.entries()){
     const a=s.platform??s.shaft;
+    for(const t of s.transfers??[])track([a,s.shaft,...t.via??[],t.shaft],hot,2.6,[5,3]);
     const [x,y]=point(a);
     fixed.push([x,y]);
     for(const g of entrances(s)){
       const [u,v]=point(g.point);
-      if(Math.hypot(x-u,y-v)>6){
+      if(Math.hypot(x-u,y-v)>(numbered?20:10)){
         fixed.push([u,v]);
         track(g.access??[a,g.point],ink,1.7,[4,4]);
-        dot(g.point,g===s?3.5:5,gold,ink,1.5);
-        if(g!==s)extras.push([u,v,g.name.slice(s.name.length)||g.name]);
+        dot(g.point,4.7,paper,blue,2);
+        extras.push([u,v,(entrances(s).indexOf(g)+1)+'号口']);
       }
     }
-    dot(a,5.8,slot(s)?gold:paper,ink,2.5);
+    const close=[stations[index-1],stations[index+1]].some(q=>q&&
+      Math.hypot(...point(q.platform??q.shaft).map((p,i)=>p-[x,y][i]))<22);
+    const large=numbered&&!close;
+    dot(a,large?10:5.8,slot(s)?gold:paper,ink,large?2:2.5);
+    if(large){
+      ctx.font='bold 11px system-ui';ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(index+1,x,y+.2);
+    }
     scores.set(s,{x,y,a});
   }
-  const ordered=[line.stations[0],line.stations.at(-1),...line.stations.slice(1,-1)];
+  const middle=stations.slice(1,-1);
+  const ordered=[stations[0],stations.at(-1),...middle.filter(slot),...middle.filter(s=>!slot(s))];
   const vertical=homeRect[2]<homeRect[3]*.65;
   function placeLabel(x,y,text,hot,sign,side){
     if(x<-8||x>width+8||y<-8||y>height+8)return;
     ctx.font='600 '+(hot?14:12)+'px "Noto Sans CJK SC",sans-serif';
     const half=ctx.measureText(text).width/2+8,h=hot?14:9;
-    const across=[[x+sign*(half+14),y],[x-sign*(half+14),y]];
-    const above=[[x,y+sign*28],[x,y-sign*28]];
+    const across=[[x+sign*(half+16),y],[x-sign*(half+16),y]];
+    const above=[[x,y+sign*31],[x,y-sign*31]];
     for(const [a,b] of side?[...across,...above]:[...above,...across]){
       const u=Math.max(half,Math.min(width-half,a)),v=Math.max(17,Math.min(height-17,b));
-      if(fixed.some(([p,q])=>Math.abs(p-u)<half+8&&Math.abs(q-v)<h+7))continue;
+      if(fixed.some(([p,q])=>Math.abs(p-u)<half+10&&Math.abs(q-v)<h+11))continue;
       if(labels.some(([p,q,w,d])=>Math.abs(p-u)<half+w+4&&Math.abs(q-v)<h+d+4))continue;
       caption(world([u,v]),text,hot);
       labels.push([u,v,half,h]);
@@ -463,10 +528,11 @@ function drawMetro(){
   // platform and gate before placing station names or exit numbers.
   for(const [i,s] of ordered.entries()){
     const {x,y}=scores.get(s);
-    placeLabel(x,y,s.name,i<2,i%2?1:-1,vertical);
+    if(i<2||slot(s)||stations.length<=8||ratio*metre>.11)
+      placeLabel(x,y,s.name,i<2,i%2?1:-1,vertical||numbered);
   }
   for(const [x,y,text] of extras)placeLabel(x,y,text,false,1,true);
-  function slot(s){return s.hub&&district.metro.city?.stations.find(r=>r.id===s.hub)?.lines?.length>1}
+  function slot(s){return s.transfers?.length||s.hub&&district.metro.city?.stations.find(r=>r.id===s.hub)?.lines?.length>1}
 }
 const pxy=e=>{
   const rect=canvas.getBoundingClientRect();
@@ -486,6 +552,10 @@ function hit(p){
     const rooms={living:'起居室',kitchen:'厨房',bedroom:'卧室',bathroom:'卫生间',lobby:'门厅',lounge:'公共空间',study:'书房',garden:'花园'};
     if(r)return {title:(r.unit?r.unit+' 室 · ':'')+(r.label??rooms[r.kind]??'功能区')+'　'+area(r.rect[2]*r.rect[3]/metre**2)};
   }else{
+    for(const s of line.stations){
+      const [x,y]=point(s.platform??s.shaft);
+      if(Math.hypot(x-p[0],y-p[1])<=11)return {title:s.name+' · 查看站口',click:()=>inspectStop(s)};
+    }
     for(const g of line.stations.flatMap(entrances)){
       const [x,y]=point(g.point);
       if(Math.hypot(x-p[0],y-p[1])<=7)return {title:g.name,click:()=>inspectGate(g)};
@@ -545,7 +615,7 @@ canvas.onpointerleave=()=>$('tip').hidden=true;
 canvas.onpointercancel=()=>{drag=null};
 canvas.onwheel=e=>{if(district){e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0015),pxy(e))}};
 $('in').onclick=()=>changeZoom(1.4);$('out').onclick=()=>changeZoom(1/1.4);
-$('fit').onclick=()=>fit();
+$('fit').onclick=()=>mode==='metro'?show('metro'):fit();
 $('about').onclick=()=>$('method').showModal();
 for(const b of document.querySelectorAll('button[data-mode]'))b.onclick=()=>show(b.dataset.mode);
 new ResizeObserver(redraw).observe(canvas);
@@ -555,6 +625,17 @@ function search(){
   if(!term||!view||!ref)return;
   const rail=all.find(row=>row.lines.includes(term));
   if(rail)return select(rail.id,'metro',null,1,null,term);
+  const review=view.manifest.stationReview;
+  const replacement=review?.through?.find(q=>q.members.includes(term));
+  if(replacement)return select(replacement.district,'metro',null,1,null,replacement.id);
+  const closure=review?.decisions.find(q=>q.line===term);
+  if(closure){
+    const {line:next,targetDoor}=closure.service;
+    return select(closure.district,next?'metro':'street',next?null:targetDoor,1,null,next).then(ok=>{
+      if(!ok)return;
+      $('message').textContent=next?'旧线已撤，显示接续线路。':'旧线已撤，显示替代步行路线所到的商店。';
+    });
+  }
   const exact=term.match(/^([^:#]+)(?:(?:#([1-9]\d{0,2})0([1-4]))|(?::([1-9]\d{0,2})))?$/);
   const id=exact?.[1],region=view.districtFor(id);
   if(region){
@@ -567,7 +648,26 @@ function search(){
     if(signature(name(row.id))===term||signature(row.id)===term)results.unshift([title,()=>select(row.id,'country')]);
     else if(signature(title).includes(term)||signature(row.id).includes(term))results.push([title,()=>select(row.id,'country')]);
   }
-  for(const l of lines)if(signature(l.name+' '+l.id).includes(term))results.push([l.name,()=>{line=l;show('metro')}]);
+  // Search all lines, not only those in the currently displayed district.
+  const exactRail=[],otherRail=[];
+  for(const [id,lineId,title,yard,stops] of railSearch){
+    const atYard=yard&&signature(yard)===term;
+    const byName=signature(title),byLine=byName.includes(term);
+    const same=s=>s.some(v=>v&&signature(v)===term);
+    const exactStop=stops.find(same);
+    const stop=exactStop??(!byLine&&stops.find(s=>signature(s[0]).includes(term)));
+    if(!byLine&&!atYard&&!stop)continue;
+    const order=stop?stops.indexOf(stop):-1;
+    const label=name(id)+' · '+title+(atYard?' · 场站':stop?' · '+(order+1)+' '+stop[0]:'');
+    const bucket=atYard||exactStop||byName===term?exactRail:otherRail;
+    bucket.push([label,async()=>{
+      if(!await select(id,'metro',null,1,null,lineId))return;
+      if(atYard)inspectDepot(servingYard());
+      else if(stop)inspectStop(line.stations[order]);
+    }]);
+  }
+  if(exactRail.length)results.unshift(...exactRail);
+  else results.push(...otherRail);
   if(!results.length)outer:for(const b of district.blocks())for(const q of b.lots){
     if(signature(q.name+' '+label(q)+' '+q.id).includes(term)){
       results.push([q.name,()=>inspect(q.id)]);

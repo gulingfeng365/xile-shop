@@ -23,7 +23,8 @@ function portable(code) {
     if(!Object.hasOwn(imports,key)){
       imports[key]=null;
       const source=portable(read(name==='lookup.js'?name:'../../../../site/'+name));
-      requireOK(!/\bimport\s*\(|\bfrom\s*['"](?!map\/)/.test(source),'unexpected module path '+name);
+      // A quoted field name such as ['line','from','to'] isn't an import.
+      requireOK(!/\bimport\s*[(\x27"]|(?<!['"])\bfrom\s*['"](?!map\/)/.test(source),'unexpected module path '+name);
       imports[key]='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
     }
     return "from '"+key+"'";
@@ -49,6 +50,7 @@ if(proofDir){
   assert.equal(connections.size,survey.stats.transfer);
 }
 let longest=null;
+const railSearch=[];
 function add(path,digest){
   const bytes=readFileSync(join(root,path));
   requireOK(sha(bytes)===digest,'changed '+path);
@@ -69,9 +71,12 @@ for(const row of manifest.districts){
     files['access/'+row.id]=gzipSync(data,{level:9}).toString('base64');
     for(const [k,n] of Object.entries(count))routes[k]=(routes[k]??0)+n;
   }
-  // Only ship the compiled timetable, not game session or vehicle code.
+  // The search index points at the existing, digest-checked district data.
+  const yards=new Map((shard.metro.yards??[]).flatMap(q=>q.feeds.map(f=>[f[0],q.id])));
   for(const source of shard.metro.lines){
     const line=compileMetroLine(source);
+    railSearch.push([row.id,line.id,line.name,yards.get(line.id),
+      line.stations.map(s=>[s.name,s.id,s.hub,...s.exits.flatMap(g=>[g.name,g.id])])]);
     requireOK(!Object.hasOwn(schedule,line.id)&&row.lines.includes(line.id),'invalid line '+line.id);
     const from=line.stations[0].id,to=line.stations.at(-1).id;
     const out=nextMetroDeparture(line,from,to,0),back=nextMetroDeparture(line,to,from,0);
@@ -89,9 +94,12 @@ for(const row of manifest.districts){
 }
 requireOK(Object.keys(schedule).length===manifest.summary.streets.metroLines,'missing metro timetable');
 if(proofDir)assert.equal(routes.homes,manifest.summary.housing.buildings);
-const main='const schedule='+json(schedule)+',longest='+json(longest)+',accessDigests='+json(accessDigests)+';\n'+
+const main='const schedule='+json(schedule)+',longest='+json(longest)+',railSearch='+json(railSearch)+',accessDigests='+json(accessDigests)+';\n'+
   portable(read('view.js')),map=json({imports});
-const source=read('page.html').replace('%%STYLE%%',()=>read('style.css'))
+const controls=read('../../../../site/city2d-rebuild.css');
+const panel=controls.indexOf('#xlRailPanel{');
+requireOK(panel>0,'missing railway inspection styles');
+const source=read('page.html').replace('%%STYLE%%',()=>read('style.css')+'\n'+controls.slice(panel))
   .replace('%%MAP%%',()=>map).replace('%%SCRIPT%%',()=>main)
   .replace('%%HASHES%%',()=>cspHash(map)+' '+cspHash(main))
   .replace('%%DATA%%',()=>json({pin,files,examples}));

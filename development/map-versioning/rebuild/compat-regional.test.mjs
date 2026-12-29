@@ -29,11 +29,16 @@ async function snapshot() {
 test('every real regional landing requires the correct platform, plot and exit and stays inside the bounded district cache',enabled,async()=>{
   const {view,pin,loads}=await snapshot();
   const start=performance.now();
-  let host,count=0;
+  let host,count=0,regional=0,other=0,secondary=0;
   for(const ref of view.manifest.districts){
     const area=await view.district(ref.id,pin);
-    for(const line of area.metro?.lines??[])if(line.id.startsWith('xlr-')){
-      for(const s of line.stations){
+    for(const line of area.metro?.lines??[]){
+      if(!line.id.startsWith('xlr-')){
+        for(const station of line.stations)other+=1+(station.exits?.length??0);
+        continue;
+      }
+      regional++;
+      for(const station of line.stations)for(const s of [station,...station.exits??[]]){
         assert.equal(view.lineDistrict(line.id),ref.id);
         assert.equal(view.districtAt(...s.point),ref.id);
         const initial=area.locate(s.plotId);
@@ -41,8 +46,14 @@ test('every real regional landing requires the correct platform, plot and exit a
           host=createPoseHost({pin,view,initial,clock:()=>clock(72000)});
           assert.equal(host.read(scope(1)).seq,0);
         }
-        const proof={stage:'outside',depthM:0,point:s.point,lineId:line.id,stationId:s.id,exitId:s.id};
+        const proof={stage:'outside',depthM:0,point:s.point,lineId:line.id,stationId:station.id,exitId:s.id};
         assert.equal(host.land(scope(1),s.point,{...proof,exitId:'other'}),null);
+        assert.equal(host.land(scope(1),s.point,{...proof,stationId:line.stations[station===line.stations[0]?1:0].id}),null);
+        if(station!==s){
+          secondary++;
+          assert.equal(host.land(scope(1),s.point,{...proof,exitId:station.id}),null);
+          assert.equal(host.land(scope(1),s.point,{...proof,stationId:s.id}),null);
+        }
         const arrived=host.land(scope(1),s.point,proof);
         assert.equal(arrived?.seq,++count,line.id+' '+s.id);
         assert.deepEqual(arrived.point,s.point);
@@ -51,9 +62,14 @@ test('every real regional landing requires the correct platform, plot and exit a
     }
     assert(view.loaded().length<=6);
   }
-  assert.equal(count,view.manifest.summary.streets.regionalLines*2);
+  const {regionalLines,stationLifts,throughLines=0,throughMembers=0,throughStops=0,
+    crossTownLines=0,crossTownEntrances=0}=view.manifest.summary.streets;
+  assert.equal(regional,regionalLines);
+  assert.equal(count+other,stationLifts);
+  assert.equal(count,2*(regionalLines-throughLines-crossTownLines+throughMembers)+crossTownEntrances);
+  assert(secondary>=2*throughMembers-throughStops);
   assert.equal(loads.length,296);
-  console.log({count,districts:loads.length,elapsedMs:Math.round(performance.now()-start),peakKiB:process.resourceUsage().maxRSS});
+  console.log({count,secondary,districts:loads.length,elapsedMs:Math.round(performance.now()-start),peakKiB:process.resourceUsage().maxRSS});
 });
 
 test('busy regional scene boards from a measured footpath and stages active guests without opening the other 295 districts',enabled,async()=>{

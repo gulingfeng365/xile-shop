@@ -116,7 +116,8 @@ for sheet in workbook.worksheets[1:]:
         trips = {q["id"]: q for q in changes["journeys"]}
         assert len(values) == changes["directions"]
         assert Counter((r[5], r[4]) for r in values) == Counter((k, x) for k in trips for x in ("去程", "回程"))
-        assert sum(r[11] == "跨地块" for r in values) == changes["alternatePlots"] * 2
+        assert sum(r[11].endswith("跨地块") for r in values) == changes["alternatePlots"] * 2
+        assert sum(r[11].startswith("站内通道") for r in values) == changes.get("internalDirections", 0)
         for r in values:
             witness = trips[r[5]]
             q = witness["out" if r[4] == "去程" else "back"]
@@ -124,10 +125,14 @@ for sheet in workbook.worksheets[1:]:
             assert list(r[12:15]) == q["metres"]
             calls = [gates[line, k] for line, a, b in q["legs"] for k in (a, b)]
             assert [c[18] for c in calls] == list(r[7:11])
-            assert (calls[1][12] != calls[2][12]) == (r[11] == "跨地块")
+            assert (calls[1][12] != calls[2][12]) == r[11].endswith("跨地块")
+            assert q.get("internal", False) == r[11].startswith("站内通道")
             for i, (line, a, b) in enumerate(q["legs"]):
-                assert r[17+i] == line and timing[line][9] == 2
-                close(r[15+i], timing[line][19 if gates[line, a][6] == 1 else 20])
+                assert r[17+i] == line
+                if "rideMs" in q:
+                    close(r[15+i], q["rideMs"][i] / 1000)
+                if timing[line][9] == 2:
+                    close(r[15+i], timing[line][19 if gates[line, a][6] == 1 else 20])
         close(max(r[13] for r in values), changes["maxChangeM"])
     verified[name] = {"rows": len(values), "subtotals": len(totals)}
 workbook.close()

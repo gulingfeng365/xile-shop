@@ -15,6 +15,20 @@ const button=(id,name,action)=>{
   return b;
 };
 const primaryMetro=actions=>actions.find(a=>!a.id.startsWith('choose:'));
+// The diagram can stay open through several background clock reads. Join
+// the existing read, then validate just the stop choice against the new
+// platform. Never queue boarding, transfer, alighting or another write.
+export async function selectPanelStop(session,opened,id){
+  if(session.locked()||opened?.stage!=='platform'||!id.startsWith('choose:'))return false;
+  const metro=session.metro();
+  if(metro.pending()&&!await metro.sync())return false;
+  const now=metro.pose();
+  if(session.locked()||metro!==session.metro()||now?.stage!=='platform'||
+    now.lineId!==opened.lineId||now.stationId!==opened.stationId)return false;
+  if(id==='choose:'+now.toId)return true;
+  if(now.toId!==opened.toId||!metro.actions().some(a=>a.id===id&&!a.disabled))return false;
+  return session.transition('ride',{id});
+}
 function selector(id,label,choose){
   const el=document.createElement('select');
   el.id=id;el.setAttribute('aria-label',label);
@@ -202,7 +216,9 @@ export async function prepareRebuildGame(binding) {
       const route=button('line-panel','线路与场站',()=>{
         const current=session.metro().pose();
         if(current?.stage==='platform'&&!session.metro().pending()){
-          openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),id=>void act(id));
+          openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),async id=>{
+            if(!await selectPanelStop(session,current,id))context.tell('站台状态已更新，请重新选站。');
+          });
         }
       });
       route.disabled=session.metro().pending();

@@ -55,7 +55,8 @@ for(const ref of manifest.districts){
   const localHubs=new Set();
   let trains=0,rail=0;
   for(const src of shard.metro.lines){
-    const line=compileMetroLine(src),kind=service(src.id),stops=src.stations;
+    const line=compileMetroLine(src),stops=src.stations;
+    const kind=shard.metro.crossTown?.includes(src.id)?'市内联络':src.id.startsWith('xlr-through-')?'贯通线':service(src.id);
     assert.ok(!lineIds.has(line.id)&&ref.lines.includes(line.id)&&kind&&line.district===id);
     lineIds.add(line.id);
     const lengthM=line.lengthM+(line.returnTrack?line.returnLengthM:0);

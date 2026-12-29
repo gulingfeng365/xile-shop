@@ -64,8 +64,12 @@ const base={async fetch(req){
  return Response.json({ok:false},{status:404});
 }};
 const {attachNational}=await import(pathToFileURL(join(root,'scene.mjs')));
+// Freeze the version-specific name index for every cold restart. The build
+// folder can receive the next release while this passenger is still riding.
+const names=readFileSync(join(root,'places.b64'),'utf8');
+assert.equal(JSON.parse(gunzipSync(Buffer.from(names,'base64')))[0],pin.manifestDigest);
 const build=()=>attachNational(base,{bundle,bundleDigest:sha(file('handoff.json')),releaseDigest,
- names:readFileSync(join(root,'places.b64'),'utf8'),prior:[],patched:Object.fromEntries(
+ names,prior:[],patched:Object.fromEntries(
  Object.entries(files).map(([k,v])=>['/'+k.slice(priorPrefix.length),v])),
  readRelease:()=>releaseDigest});
 const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:d1,

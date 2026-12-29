@@ -15,6 +15,7 @@ export function lookupRoute(index,id,settlementId){
   }
   if(!slot)return null;
   const [destination,distance,via]=slot;
-  const [targetDoor,legs,exitM,changeM]=index.destinations[destination];
-  return {sourceDoor:id,targetDoor,legs,exitM,changeM,approachM:distance,passages:via??0};
+  const [targetDoor,legs,exitM,changeM,internal]=index.destinations[destination];
+  return {sourceDoor:id,targetDoor,legs,exitM,changeM,approachM:distance,passages:via??0,
+    ...(internal?{internal:true}:{})};
 }

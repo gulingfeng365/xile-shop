@@ -202,11 +202,15 @@ if len(proofs) == 2:
             for line_id, a, b in plan["legs"]:
                 src, dest = gates[line_id, a], gates[line_id, b]
                 track = lines[line_id]
-                if track[3] != trip["district"] or track[9] != 2 or {src[6], dest[6]} != {1, 2}:
-                    raise ValueError("missing terminal pair " + line_id)
+                if track[3] != trip["district"] or not (0 < src[6] <= track[9] and 0 < dest[6] <= track[9]) or src[6] == dest[6]:
+                    raise ValueError("invalid station pair " + line_id)
+                if track[9] != 2 and "rideMs" not in plan:
+                    raise ValueError("missing through journey time " + line_id)
                 calls.extend([src, dest])
                 ids.append(line_id)
-                rides.append(track[19 if src[6] == 1 else 20])
+                elapsed = plan["rideMs"][len(rides)] / 1000 if "rideMs" in plan else track[19 if src[6] == 1 else 20]
+                assert elapsed > 0
+                rides.append(elapsed)
             if len(calls) != 4 or any(not 0 <= n <= 800 for n in plan["metres"]):
                 raise ValueError("unverified connection")
             cross = calls[1][12] != calls[2][12]
@@ -215,16 +219,17 @@ if len(proofs) == 2:
             if any(r[10] == "附加口" for r in calls):
                 secondary.add(trip["id"])
             interchanges.append(calls[0][:4] + [direction, trip["id"], trip["target"]] +
-                                [r[18] for r in calls] + ["跨地块" if cross else "同地块"] +
+                                [r[18] for r in calls] + [("站内通道" if plan.get("internal") else "出站步行") +
+                                                          (" · 跨地块" if cross else " · 同地块")] +
                                 plan["metres"] + rides + ids)
     assert all(homes[k] == t["transfer"] for k, t in by_id.items())
     assert audit["homes"] == len({q[5] for q in interchanges}) == rail["stats"]["transfer"]
     assert len(interchanges) == audit["directions"] == 2 * audit["homes"]
     assert len(different) == audit["alternatePlots"] and len(secondary) == audit["secondary"]
-    sheet("换乘明细", "每个住宅门牌各列去回一行。四个站口按乘车顺序排列。距离含升降和通道，乘车时间按方向列出，候车另计。",
-          regions + ["方向", "住宅门牌 ID", "商店门牌 ID", "第一程进站口", "第一程出站口", "第二程进站口", "第二程出站口",
-                     "换乘位置", "起点接驳 m", "换乘 m", "终点接驳 m", "第一程 秒", "第二程 秒", "第一程线路 ID", "第二程线路 ID"],
-          size + [11, 40, 40] + [39]*4 + [14] + [16]*5 + [42, 42], interchanges,
+    sheet("换乘明细", "每个住宅门牌分列去回程。站内换乘的两个交接点沿用所连站口的编号，乘客无需出站。距离含升降和通道，候车另计。",
+          regions + ["方向", "住宅门牌 ID", "商店门牌 ID", "第一程进站口", "第一程换乘点", "第二程换乘点", "第二程出站口",
+                     "换乘方式及位置", "起点接驳 m", "换乘 m", "终点接驳 m", "第一程 秒", "第二程 秒", "第一程线路 ID", "第二程线路 ID"],
+          size + [11, 40, 40] + [39]*4 + [26] + [16]*5 + [42, 42], interchanges,
           exact=range(12, 17), bars=[13], fixed=3)
 ws = overview
 ws.hide_gridlines(2)

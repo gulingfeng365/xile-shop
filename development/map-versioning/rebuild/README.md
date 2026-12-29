@@ -1,5 +1,7 @@
 # 全国地图重建 · XL-MAP-02
 
+地铁贯通、换乘、出入口和车辆场站的后续修订见[地铁复核说明](review/stations/README.md)、[新版全国分片](rail-map/)及[对应凭据](review/stations/evidence/)。`candidate` 保留为原发布版和旧行程迁移依据。下列统计与回执对应第一次全国切换。
+
 本目录交付原耽国 **12 州、63 市、296 区、18,138 个聚落** 的全国统一版本。原始地图和交接资料均不含玩家存档。代码、地图和官网部署分别核对，以发布回执和实际验收为准。
 
 2026 年 12 月 29 日 13:06 UTC，官网 `/open-world` 一次切换至本修订。发布时 Cloudflare 回读该版本占 100% 流量。入口仍需原官网账号。原有角色由服务端接入新版，未建角色沿用原登记流程。见 [发布回执](review/evidence/official-release.json) 和 [#32 交接](https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8186549821)。这两份记录描述本次切换时的状态，后续发布前要重新核实当前版本。

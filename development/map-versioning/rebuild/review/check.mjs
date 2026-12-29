@@ -36,10 +36,55 @@ try{
     const jump=async mode=>{await page.locator('[data-mode="'+mode+'"]').click();await ready(mode);await shot(mode)};
     const search=async term=>{await page.fill('#query',term);await page.locator('#search button').click()};
     try{
-      await page.goto(url);
+      // Playwright has to copy the entire national file through its
+      // isolated request handler before Chromium can parse the document.
+      await page.goto(url,{timeout:120000});
       await ready('country');
       await shot('country');
       for(const mode of ['street','floor','metro'])await jump(mode);
+      const revised=await page.getByRole('button',{name:'定位库区'}).count()===1;
+      if(revised){
+        const paper=page.locator('aside');
+        const xyl='xlr-through-d452178842c3fc21a999';
+        assert.equal(await paper.locator('select').inputValue(),xyl);
+        assert.match(await paper.textContent(),/停靠站20 座.*站内换乘 · 5 站/);
+        const links=paper.locator('.journey .leg');
+        assert.equal(await links.count(),5);
+        await paper.getByRole('button',{name:'看站表与场站'}).click();
+        const modal=page.locator('#xlRailPanel[open]');
+        await modal.waitFor();
+        assert.equal(await modal.locator('.xlRailStops li').count(),20);
+        assert.equal(await modal.locator('.xlRailLink').count(),5);
+        assert.equal(await modal.getByText('选站',{exact:true}).count(),0);
+        await shot('station-list');
+        await modal.getByRole('button',{name:'车辆段与停车库'}).click();
+        assert.equal(await modal.locator('select option').count(),20);
+        await modal.locator('select').selectOption({index:19});
+        await modal.locator('canvas').waitFor();
+        await shot('depot');
+        await modal.getByRole('button',{name:'关闭'}).click();
+        await links.first().click();
+        assert.equal(await paper.locator('select').inputValue(),'xlu-yd-xl-xlc-main-0001-l1');
+        await search('xlr-yd-bc-01-hamlet-0008');
+        await ready('metro','YD-BC-01-D02');
+        assert.equal(await paper.locator('select').inputValue(),'xlr-through-8078c100261ba41088cc');
+        await search('xlr-local-xlb-yd-cg-03-main-0001-962');
+        await page.waitForSelector('#drawing[data-ready="YD-CG-03-D01/metro"]');
+        assert.match(await page.locator('#message').textContent(),/旧线已撤.*接续线路/);
+        assert.equal(await paper.locator('select').inputValue(),'xlr-local-xlb-yd-cg-03-main-0001-9t5');
+        await search('xlr-local-xlb-yd-bc-02-town-0012-4n');
+        await page.waitForSelector('#drawing[data-ready="YD-BC-02-D04/street"]');
+        assert.match(await page.locator('#message').textContent(),/旧线已撤.*步行/);
+        assert.match(await paper.textContent(),/road-727450164/);
+        await search('喜乐城北·1站');
+        await ready('metro');
+        assert.equal(await paper.locator('select').inputValue(),xyl);
+        await search('xly-'+xyl+'-0');
+        await page.waitForFunction(()=>document.querySelector('#message').textContent==='');
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await shot('depot-track');
+        await page.click('[data-mode=metro]');
+      }
       await page.click('#in');await page.click('#out');await page.click('#fit');
       await search('road-597308753#101');
       await ready('floor','YD-BC-02-D01');
@@ -81,7 +126,9 @@ try{
         await search('xlb-yd-xl-04-village-0174-1p');
         await ready('street','YD-XL-04-D04');
         const trip=panel.locator('.journey');
-        assert.match(await trip.textContent(),/换乘一次.*126 m.*第一程.*换乘 69\.46 m.*第二程.*51\.88 m/);
+        assert.match(await trip.textContent(),revised?
+          /换乘一次.*126 m.*第一程.*站内换乘 41\.54 m.*第二程.*51\.88 m/:
+          /换乘一次.*126 m.*第一程.*换乘 69\.46 m.*第二程.*51\.88 m/);
         await page.evaluate(()=>window.scrollTo(0,0));
         await shot('transfer');
         if(mobile&&destination)await trip.screenshot({path:join(destination,'phone-route.png')});
