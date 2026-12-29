@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {prepareCurrentRenewalEntries,signCurrentRenewalForPrivateDeployment,currentRenewalManifestSQL,currentRenewalManifestPageSQL} from './world63-current-model-renewal-preflight.mjs';
+import {prepareCurrentRenewalEntries,prepareCurrentRenewalRegistration,signCurrentRenewalForPrivateDeployment,currentRenewalManifestSQL,currentRenewalManifestPageSQL} from './world63-current-model-renewal-preflight.mjs';
 const h=x=>String(x).padStart(64,'0'),head={epochId:'national-initial-world.formal.v2',epochAt:1000,manifestId:h(1),sourceIdentityRoot:h(2),allocationHash:h(3),baseRangePlanHash:h(4),appendTrancheId:h(5),baselineWorldVersion:100,baselineWorldMs:10000000};
 const previousScopeId='fixture-closed-scope',clock={source:'formal-committed-processed-clock-v1',ok:true,readyForActualActivities:true,paused:false,worldVersion:100,processedWorldMs:10000000,epochId:head.epochId,epochAt:1000,clockRevision:4,authoritativeWorldMs:10000100};
 const rows=Array.from({length:1291},(_,i)=>({...head,stateId:h(i+10),receiptId:h(i+2000),stateHash:h(i+4000),initializationApprovalId:'synthetic-init',initializationApprovalHash:h(i+6000),originDistrict:'YD-XL-01-D01',firstOrdinal:i*512+1,lastOrdinal:i*512+(i<747?454:453),initializedCount:i<747?454:453,oldSequence:1,oldHash:h(i+8000),oldThroughWorldMs:2000,oldClockRevision:1,oldClockWorldMs:2000,previousScopeId,currentSequence:1+i%2,currentHash:h(i+10000),currentThroughWorldMs:9000000+i,currentClockRevision:3,currentClockWorldMs:9000000+i}));
@@ -14,4 +14,14 @@ const opts={scopeId:'fixture-next',databaseHash:h(9),migrationApprovalReceipt:'s
 const signed=await signCurrentRenewalForPrivateDeployment(base,opts),s=JSON.parse(signed.scopeJson);
 assert.equal(s.entries[0].previousScopeId,previousScopeId);assert.equal(s.entries.at(-1).currentHash,rows.at(-1).currentHash);assert.equal(signed.deploymentApproval.scopeDigest,s.scopeDigest);
 await assert.rejects(()=>signCurrentRenewalForPrivateDeployment(base,{...opts,scopeId:previousScopeId}));
-console.log(JSON.stringify({checks:20,partitions:s.entries.length,people:s.approvedInitializedCount,productionWrites:0,synthetic:true}));
+const committedHead={source:'formal-committed-head-only-v1',worldVersion:100,processedWorldMs:10000000,epochId:head.epochId,epochAt:1000};
+const registration=prepareCurrentRenewalRegistration(rows,{previousScopeId,committedHead});
+assert.equal(registration.registrationClockPolicy,'committed-head-only');
+assert.equal(registration.baselineClockRevision,3);assert.equal(registration.baselineClockWorldMs,10000000);
+assert.equal(registration.entries[0].currentThroughWorldMs,9000000);
+assert.throws(()=>prepareCurrentRenewalRegistration(rows,{previousScopeId,committedHead:{...committedHead,worldVersion:101}}));
+assert.throws(()=>prepareCurrentRenewalRegistration([{...rows[0],currentClockWorldMs:10300001},...rows.slice(1)],{previousScopeId,committedHead}));
+const registered=await signCurrentRenewalForPrivateDeployment(registration,opts);
+assert.equal(JSON.parse(registered.scopeJson).registrationClockPolicy,'committed-head-only');
+assert.notEqual(JSON.parse(registered.scopeJson).scopeDigest,s.scopeDigest);
+console.log(JSON.stringify({checks:28,partitions:s.entries.length,people:s.approvedInitializedCount,productionWrites:0,synthetic:true}));
