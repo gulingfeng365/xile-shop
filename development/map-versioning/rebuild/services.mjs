@@ -5,7 +5,9 @@ import {markets} from '../../../site/city2d-employment.js';
 import {areaAt} from '../../../site/city2d-atlas.js';
 import {seats} from '../../../site/city2d-nation-data.js';
 import {expansion} from '../../../site/city2d-cities.js';
-import {address} from '../../../site/city2d-jobs.js';
+import {address,towns,industries} from '../../../site/city2d-jobs.js';
+import {post} from '../../../site/city2d-service.js';
+import {landmarks as institutions} from '../../../site/city2d-institutions.js';
 import {measureFloor} from '../../../site/city2d-rebuild-area.js';
 import {serviceFloor,serviceShell} from '../../../site/city2d-rebuild-services.js';
 import {classifyVerifiedSpecialization} from '../xl-map-02-d-specialized-programmes.mjs';
@@ -110,6 +112,9 @@ for (const r of markets) {
 export function serviceType(source) {
   const {id,use,sector,branch,schoolIndex,schoolStage,officeCode}=source;
   if (!uses.has(use)) throw Error('unclassified service use');
+  if (sector!=null && (!Number.isSafeInteger(sector)||!industries[sector]) ||
+      source.city!=null && (!Number.isSafeInteger(source.city)||!towns[source.city]) ||
+      schoolIndex!=null && use!=='education') throw Error('invalid service registry value');
   const fixed=classifyVerifiedSpecialization(source,{...source,plotId:id});
   if (fixed) return fixed.key;
   if (schoolIndex!=null || schoolStage!=null || source.sunnyMall)
@@ -117,8 +122,11 @@ export function serviceType(source) {
   if (landmarks.has(id)) return landmarks.get(id);
   if (source.lodging || lodgings.has(id)) return 'lodging';
   if (campuses.has(id) && use==='education') return 'university';
-  if (officeCode!=null) return 'institutional-'+officeCode;
-  if (branch===1) return 'public-reception';
+  if (officeCode!=null) {
+    if (!institutions.some(b=>b.code===officeCode && b.id===id)) throw Error('unverified public office');
+    return 'institutional-'+officeCode;
+  }
+  if (branch===1 && source.city!=null && post(source.city,branch).id===id) return 'public-reception';
   if (branch!=null) throw Error('unverified service post');
   if (source.terminalMode!=null) {
     if (source.terminalMode==='航空') return 'airport';
@@ -200,6 +208,7 @@ function sizeGroup(type, demand, initial, first, max) {
 export function planServices({district,settlements,services=[]}) {
   const jobs=sectors.get(district.id);
   if (!national || metre!==24 || jobs?.length!==12 || sum(jobs,n=>n)!==district.jobs ||
+      ![district.population,district.schoolSeats,district.clinicVisitsDay].every(count) ||
       !Array.isArray(services) || !settlements.length ||
       settlements.length!==district.settlementCount ||
       new Set(settlements.map(s=>s.id)).size!==settlements.length ||
@@ -227,6 +236,7 @@ export function planServices({district,settlements,services=[]}) {
   }
   for (const s of [...services].sort(order)) {
     if (typeof s.id!=='string' || !s.id || seen.has(s.id) || s.district!==district.id ||
+        [s.levels,s.accessibleLevels].some(n=>n!=null && (!count(n)||n<1)) ||
         s.point?.length!==2 || !s.point.every(Number.isFinite)) throw Error('invalid original service door');
     seen.add(s.id);
     const row=s.settlementId==null ? nearest(rows,s.point) : byId.get(s.settlementId);

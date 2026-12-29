@@ -160,6 +160,8 @@ const profiles = {
   ],2)
 };
 
+export const serviceTypes = Object.freeze(Object.keys(profiles));
+
 export function serviceShell(type, {use, levels = 1, programLevels = 1} = {}) {
   if (!Object.hasOwn(profiles,type) || ![levels,programLevels].every(n => Number.isSafeInteger(n) && n > 0 && n <= 99))
     throw Error('invalid service programme');
@@ -248,7 +250,7 @@ function furnish(room, fixtures, north, unit, type) {
   } else if (kind==='office' || kind==='design') {
     // Up to seven workstations per office, at least 8 m² each.
     const n = Math.min(kind==='design' ? 6 : 7,Math.floor(w*h/(metre**2*8)));
-    grid('workstation',n,35,19);
+    grid('workstation',n,Math.min(35,Math.floor((w-32)/2)),19);
     count(desks,n);
   } else if (kind==='tenant'||kind==='sales') {
     grid('shelf',w>=200 ? 6 : 2,18,h-60,w>=200 ? 3 : 1);
