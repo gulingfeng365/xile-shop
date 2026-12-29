@@ -347,3 +347,32 @@ test('the interchange chooser walks to the selected reachable line from a signed
   assert.ok(route.points.every((p,i)=>!i||ground.clear(route.points[i-1],p)));
   assert.notDeepEqual(route.points.at(-1),point);
 });
+
+test('native board gesture uses current formal stop and option, never creates a local ride or charge',async()=>{
+ for(const leg of [bus,tram]){
+   const c=client(leg);
+   const intent={mode:leg.mode,from:leg.from,to:leg.to,siteId:leg.siteId,service:leg.service};
+   assert.equal(await c.game.openNative({...intent,to:'unavailable stop'}),true);
+   assert.equal(c.canvas.dataset.linkStage,'list');
+   assert.equal(c.state(),null);assert.equal(c.grants.length,0);
+   assert.equal(c.game.close(),true);
+   assert.equal(await c.game.openNative(intent),true);
+   assert.equal(c.canvas.dataset.linkStage,'plan');
+   assert.equal(c.state(),null);assert.equal(c.grants.length,0);
+   assert.equal(c.requests.some(r=>r?.id==='board'||r?.id==='wait'),false);
+   await c.click('wait');
+   await c.step(c.run.openMs-2500);
+   await c.click('board');
+   await c.step(c.run.openMs+1);
+   assert.equal(c.grants.length,1,'one real formal owner authorization');
+   assert.ok(c.state()?.trip);
+   assert.equal(c.requests.filter(r=>r?.id==='board').length,1);
+   c.reload();assert.equal(c.game.active(),true);
+   await c.step(c.run.alightMs);await c.click('alight');
+   await c.step(c.run.clearMs);await c.click('exit');
+   await c.step(c.reply().pose.stageEndsMs+5);
+   assert.deepEqual(c.landed,[leg.destination.street]);
+   assert.equal(c.grants.length,1);assert.equal(c.requests.filter(r=>r?.id==='ack').length,1);
+   assert.equal(c.game.active(),false);c.game.dispose();
+ }
+});

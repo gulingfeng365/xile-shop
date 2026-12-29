@@ -554,6 +554,9 @@ export async function prepareRebuildGame(binding) {
   }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     drawAirShaft,crossing:createCrossingGuard(),
+    // Existing street boarding controls can enter the formal owner without
+    // issuing a native local ride or a coordinate-bearing handoff request.
+    publicTransport:intent=>link?link.openNative(intent):Promise.resolve(false),
     measuredKey,search:async term=>{
       const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
       const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);

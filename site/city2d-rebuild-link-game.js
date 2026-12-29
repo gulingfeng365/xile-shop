@@ -209,6 +209,33 @@ export function createLinkGame(options){
     }
     return true;
   }
+  // A native street vehicle is only an intent. Opening the current official
+  // owner never reserves a seat, charges, creates a trip or adopts the raw
+  // bus/tram position. Only its measured stop, live option and wait/board
+  // flow may move the actor. Ambiguous/missing services stay in the chooser.
+  async function openNative(intent){
+    if(!intent||!['bus','tram'].includes(intent.mode)||typeof intent.from!=='string'||
+       typeof intent.to!=='string'||intent.to===intent.from||
+       intent.mode==='bus'&&typeof intent.service!=='string'||
+       intent.mode==='tram'&&typeof intent.siteId!=='string')return false;
+    nextStation=null;
+    if(!await open())return false;
+    if(journey||held||!survey||page!=='list')return true;
+    const rows=survey.stations.filter(s=>s.kind===intent.mode&&s.name===intent.from);
+    const pair=intent.mode==='bus'?oldStopPair(survey.stations,intent):null;
+    const possible=intent.mode==='tram'?rows.filter(s=>s.siteId===intent.siteId):
+      pair?[pair.from]:rows;
+    if(possible.length!==1){note('原站点暂时无法唯一核对，请从当前正式站点中选择。');return true}
+    choice=possible[0];await inspect();
+    if(!station||station.siteId!==choice.siteId||page!=='station')return true;
+    const matches=station.options.filter(o=>o.mode===intent.mode&&o.from===intent.from&&o.to===intent.to&&
+      (intent.service==null||o.service===intent.service));
+    if(matches.length!==1||pair&&!sameOldStops(pair,station)){
+      list();note('该车次尚未关联正式线路，请从当前车次中重新选择。');return true
+    }
+    option=matches[0];await planTrip();
+    return true;
+  }
   async function oldWalk(){
     if(!usable()||busy||!hint||page!=='list')return;
     // Inspect only a public stop id from the last server response.
@@ -517,5 +544,5 @@ export function createLinkGame(options){
     closeView();
   }
   received();
-  return Object.freeze({open,draw,step,close,active,dispose});
+  return Object.freeze({open,openNative,draw,step,close,active,dispose});
 }
