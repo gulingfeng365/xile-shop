@@ -118,3 +118,106 @@ preflight SHA 10962e4b540cc9443e716bbad7c9ebb3d1cd3e718368b16f29f6e99d7145308f
 is not a deployment artefact and must not be uploaded. Final closure still
 requires independently confirmed remote receipts. Actual Workerd HTTP/website
 acceptance has not happened.
+
+
+## Current official resource preflight, 29 December 2026 (16:33 resumption)
+
+The original R898 release-envelope comment about bindings/cron is **superseded**
+by the actual active version, not a deployment instruction. R896 was restored
+at the original 15:11 deadline with 85 bindings, zero temporary controls and
+zero schedules. The owner independently approved a new one-hour scope at
+16:33; actual main Worker version `617be15f-44e8-4465-9c13-e5114ea6d943`
+has 88 bindings and one existing scope-limited timer expiring at 17:33:17.
+The original main/statistics bytes still match the pinned source. The
+integration must preserve **only** the actual active resource set and any
+later valid scope (never restore expired old R898 bindings). At this deadline
+the scope/timer may be retired without rolling back the model reader. Select
+the active version for bindings, not last uploaded settings. Do not create
+new timers. This reader has no independent scheduled work.
+
+The original packed clock adapter
+`pop-formal-world-catchup-runtime.mjs` SHA
+`fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775`
+has a separate `inspect` function: it performs readClock plus a D1 SELECT
+of the committed head/epoch without checking the temporary catchup mode,
+scope, or writing business/clock state. Static opening inspection remains
+valid even if the actual lag exceeds the threshold for new formal activities.
+
+`compose-current-opening-release.mjs` accepts the original verified main
+and statistics bytes and the actual current versions of both. It builds the
+existing protected statistics dispatch addition and the independent #1627
+factory change from the same original main. Both composition orders generate
+byte-identical dual-source output; inverse replacements recover the original.
+The exact original and independently amended main variants are the only
+permitted inputs. Never select populationEnabled=true without independent
+authorization, scope verification and runtime deployment requirements
+specified by #1627. A false choice cannot disable an already-active
+population change. The additional renderer inserts one owner economy panel,
+zero new fetches or routes. Existing `w4` UI previously ignored the new
+response field. Stats source SHA after the exact panel addition:
+`7b64dcde4eb6979aa91ac4494ffd6c35f9c5bb346dbb8e1ed7f90f88f88dd5f1`.
+The main SHA depends on the actual remote storage closure. Never use the
+isolated synthetic seal hash as a production pin.
+
+The sole integrator can compose the opening reader only with
+`populationEnabled:false`, or combine it with the independently verified
+#1627 runtime with `populationEnabled:true`; re-read actual live version
+before staging and before activation. Preserve all other original modules and
+assets and apply the one proposed private R2 binding (not a public endpoint).
+A formal dual scope contains private data and must not enter GitHub.
+Keep the matching non-temporary version ready for exact timer retirement;
+retiring the expiring catchup scope must not discard either accepted source
+change.
+
+### Actual isolated Workerd evidence
+
+`current-opening-workerd.test.mjs` (run with explicit original fixture,
+Miniflare module and exact packed clock module; no access to production):
+```sh
+XILE_OPENING_FIXTURE_DIR=/authorized/local/original/opening \
+R896_PACKED_CLOCK_MODULE=/authorized/local/packed/pop-formal-world-catchup-runtime.mjs \
+MINIFLARE_MODULE=/local/miniflare/dist/src/index.js \
+node development/society/current-opening-r2/current-opening-workerd.test.mjs
+```
+17 HTTP positive and negative cases passed with actual Workerd R2/D1, the
+exact original packed clock inspector, all 296 logical anonymous fixture
+hashes, all 297 physical objects inserted into the **isolated** emulator,
+and simulated manifest/closure inserted last. Largest object exact #1631
+physical part lengths 2,337,000 and 2,340,978. National GETs=2, ordinary
+district=3, split district=4. No scope and invalid synthetic scope both
+read successfully despite 7,200,000ms authoritative lag. Repeat authorization,
+changed head, tampered payload, unconfirmed seal, wrong closure and request
+gates fail closed; the original report remains intact. D1 synthetic fixture
+head version and receipt count unchanged. Node actual original fixture 3/3
+also passed. No production writes, server tokens or raw individual model
+objects used.
+
+Note that the Workerd test wrapper exercises the exact reader/clock module,
+not the entire official main worker. Production deployment and acceptance
+remain the sole integrator's separate responsibilities.
+
+### Official browser acceptance (read-only, no extra network replay)
+
+1. Only after the authorized uploader's actual 296 logical/297 physical
+   storage closure is complete, verify remote sealed manifest/closure hashes,
+   exact complete list, private bucket access, actual active version/resource
+   preflight, unique anchor and rollback. The reader independently rechecks
+   both JSON seals on each requested owner country report.
+2. On the existing signed-in station-owner website tab, navigate to
+   `https://喜乐.shop/api/world/world63/society?feed=national-statistics`
+   normal browser HTML, click **民生与经济** and wait for actual report. Do
+   not use browser hidden APIs, retrieve cookies, or manually inject headers.
+3. A verified report visibly presents **全国当前匿名模型基线**, model
+   population **25,000,000**, **13,227,834** model households, **296 / 296区**,
+   model assigned posts, baseline version and current committed difference;
+   actual street/attendance/wages/assets **未核验**. Existing original economy
+   records persist and refresh normally. Absence of this panel is not success.
+4. If an existing authorized ordinary QA account session is available, open
+   the same normal statistics HTML route and verify owner economy is absent;
+   no account manipulation or private data reads. The exact API unauthorized
+   negative paths are already isolated-tested above, not production claimed.
+5. After deadline, verify the exact current deployed source including the
+   new reader and renderer remains active, while only the temporary scope
+   and its matching schedule are removed. Confirm the same owner panel
+   without reactivating scope. No financial settlement, identity admission,
+   actual activity, or clock mutation is part of this read.
