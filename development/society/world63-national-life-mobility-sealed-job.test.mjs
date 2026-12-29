@@ -4,7 +4,7 @@ import {createMobilitySealedJobDriver,mobilityJobId,mobilitySealedJobAuthority a
 import {createNationalMobilityMaterializer,mobilityCacheAuthority} from './world63-national-life-mobility-cache.mjs';
 const root='a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5',sourceSeal='8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4',
  reportHash='7dab0384e6ae7940e564c8f70a3998db34ed48714d3e85b7d649d4436be0d1b2';
-const scope={epochId:'national-initial-world.formal.v2',epochAt:1699804800000,root,sourceDay:1,sourceSeal,reportHash};
+const scope={epochId:'national-initial-world.formal.v2',epochAt:1802479753842,root,sourceDay:1,sourceSeal,reportHash};
 const job={kind:'national-life-mobility-sealed-job-v1',...scope,phase:'district',district:0};
 test('exact bounded job identity and stale seal cannot schedule another source',()=>{
  assert.ok(mobilityJobId(job));assert.equal(mobilityJobId({...job}),mobilityJobId(job));assert.notEqual(mobilityJobId({...job,district:1}),mobilityJobId(job));
@@ -16,7 +16,7 @@ test('private driver exact approved source only; absent original source cannot t
  let archiveReads=0,cacheReads=0,cacheWrites=0;
  const key=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
  const options={enabled:true,root,epochId:scope.epochId,epochAt:scope.epochAt,approvedSeal:sourceSeal,approvedReportHash:reportHash,approvedDay:1,
-  readScope:async()=>({ok:true,source:'formal-committed-processed-clock-v1',root,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:1,processedWorldMs:1700006400000,readyForActualActivities:true,paused:false}),
+  readScope:async()=>({ok:true,source:'formal-committed-processed-clock-v1',root,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:6569,processedWorldMs:1804993124059,readyForActualActivities:true,paused:false}),
   inputs:{get:async()=>{throw Error('input before original seal unavailable')}},archive:{get:async key=>{assert.match(key,/\/progress$/);archiveReads++;return null}},
   cache:{get:async()=>{cacheReads++;return null},put:async()=>{cacheWrites++;throw Error('unexpected write')}},key};
  const driver=createMobilitySealedJobDriver(options,auth);assert.ok(driver);
