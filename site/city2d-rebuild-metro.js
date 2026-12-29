@@ -425,6 +425,7 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     const now=running(),plan=access(id,sid,exitId),entering=kind==='enter';
     if (now==null||active||job&&now<job.readyMs||!plan||!near(entering?plan.point:plan.platform,p))
       return null;
+    if (job&&(entering?job.kind!=='exit':job.kind==='exit'||!equal(job.end,plan.platform))) return null;
     intent=arrival=null;
     job=freeze({...plan,...stamp,kind,startedMs:now,readyMs:now+plan.durationMs,
       segments:entering?plan.segments:reverseSteps(plan.segments),
@@ -439,7 +440,8 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
   });
   const wait=read((id,from,to,p,runId)=>{
     const now=running(),l=all.get(id);
-    if (now==null||active||!l||job&&now<job.readyMs) return null;
+    if (now==null||active||!l||job&&(now<job.readyMs||job.kind==='exit'||
+        job.lineId!==id||(job.stationId??job.from)!==from)) return null;
     const d=nextMetroDeparture(l,from,to,now);
     if (!d||runId!=null&&runId!==d.runId||!near(platformAt(stationAt(l,from),d.direction),p))
       return null;
