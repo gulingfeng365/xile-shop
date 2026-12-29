@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {blockKey,blockCoords,metre,national} from '../../../site/city2d-grid.js';
 import {streetX,streetY,walkLine} from '../../../site/city2d-rebuild-block.js';
+import {riverAxes,lakeSurfaces} from '../../../site/city2d-rebuild-links.js';
 import {readArtifact,hash} from './artifact.mjs';
 import {siteConstraints} from './land.mjs';
 import {auditSettlements,hydrography,retainedWorld} from './settlement-audit.mjs';
@@ -88,7 +89,10 @@ export function replaySettlementLinks(root,{resurvey=false,output,progress}={}){
   }
   const retained=retainedWorld(parent),water=hydrography();
   const boundaries=new Map(world('administrative-boundaries.geojson').features.map(p=>[p.id,p.geometry]));
-  const constraints=siteConstraints(world('hydrology.json'),world('transport-network.json'));
+  const hydrology=world('hydrology.json');
+  assert(isDeepStrictEqual(riverAxes,hydrology.rivers.map(r=>r.path.map(p=>p.slice(0,2))))&&
+    isDeepStrictEqual(lakeSurfaces,hydrology.lakes.map(q=>q.slice(1,5))),'changed water survey');
+  const constraints=siteConstraints(hydrology,world('transport-network.json'));
   const districts=[],totals={};
   for(const {id} of parent.manifest.districts){
     const shard=parent.district(id),source=prior.get(id),implicit=incisions(shard,water);

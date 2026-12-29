@@ -60,3 +60,28 @@ test('an orphan, doubled or malformed bridge cannot acquire a roadway',()=>{
   assert.throws(()=>settlementStreets({roads:[edge],bridges:[bridge,bridge]}),/invalid/);
   assert.throws(()=>settlementStreets({roads:[edge],bridges:[{...bridge,channel:[[0,1],[0,1]]}]}),/invalid/);
 });
+
+test('the browser water index reproduces the national source and rejects the former unmarked river shortcut',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {crossesWater,riverAxes,lakeSurfaces}=await import('../../../site/city2d-rebuild-links.js');
+  const read=f=>JSON.parse(readFileSync(new URL(f,import.meta.url)));
+  const source=read('../../../design/world/hydrology.json');
+  assert.deepEqual(riverAxes,source.rivers.map(q=>q.path.map(p=>p.slice(0,2))));
+  assert.deepEqual(lakeSurfaces,source.lakes.map(p=>p.slice(1,5)));
+  const a=[14721840,6572766],b=[14722094,6572766];
+  assert.equal(crossesWater(a,b),true);
+  assert.equal(crossesWater(b,a),true);
+  const areas=read('./settlement-roads.json').districts;
+  const projected=streetGround({...empty,footways:areas.find(q=>q.district==='YD-BC-04-D01').footways});
+  assert.equal(projected.clear(a,b),false);
+  assert.equal(projected.clear(b,a),false);
+  const deck=areas.find(q=>q.district==='YD-CG-01-D02').footways;
+  const bridge=streetGround({...empty,footways:deck});
+  for(const sign of [-1,1]){
+    const start=[streetX(14199)+walkLine,streetY(4040)+sign*walkLine];
+    const end=[streetX(14200)-walkLine,start[1]];
+    assert.equal(crossesWater(start,end),true);
+    assert.equal(bridge.clear(start,end),true);
+    assert.equal(bridge.clear(end,start),true);
+  }
+});
