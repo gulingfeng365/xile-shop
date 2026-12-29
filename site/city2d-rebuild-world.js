@@ -158,6 +158,7 @@ export function measuredTile(ground,area,i,j) {
 
 export function createRebuildWorld(map,{maxTiles=144}={}) {
   const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id)});
+  let directory=map.view().manifest.directory.digest;
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
@@ -226,19 +227,26 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return job;
   }
   map.subscribe('scene',event=>{
-    generation++;requested=null;projection.invalidate();
-    if(!active.some(view=>event.districts.some(d=>d.district===view.district))){
+    generation++;requested=null;
+    const view=map.view();
+    if(directory!==view.manifest.directory.digest){
+      directory=view.manifest.directory.digest;projection.invalidate();
+    }
+    const affected=new Set(event.districts.map(d=>d.district));
+    if(!active.some(r=>affected.has(r.district))){
       rev=event.current;
       return;
     }
     // Only replace the resident district references which actually changed.
     // A missing payload holds the frame until ensure() can reacquire it.
-    const loaded=active.map(view=>map.view().cached(view.district));
+    const loaded=active.map(r=>affected.has(r.district)?view.cached(r.district):r);
     if(loaded.some(r=>!r)){localKey='';return}
     rev=event.current;active=loaded;
     area=combine(active);ground=streetGround(area,native);
-    for(const tile of tiles.values())if(event.districts.some(d=>overlaps(d.bounds,tile.rebuild.bounds,metre*9)))
-      remove(tile);
+    for(const tile of tiles.values()){
+      const near=p=>overlaps(p.bounds,tile.rebuild.bounds,metre*9);
+      if(event.districts.some(d=>near(d)&&d.parts.some(near)))remove(tile);
+    }
   });
   return Object.freeze({
     install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,

@@ -83,3 +83,38 @@ test('cross-border move invalidates both plots, route dependencies, only affecte
   assert.throws(()=>mapUpdate(pin(1),pin(2),[...changes,...changes]));
   off();bus.apply(pin(3),changes,pin(2));assert.equal(seen.length,1);
 });
+
+test('two distant edits in the same district only refresh served plots, streets and actual footprints',()=>{
+  const bus=createMapUpdates(pin(1)),notices=[],scope={plots:['old-shop'],streets:['commute']};
+  bus.subscribe('economy',e=>notices.push(e.districts[0]),['d1'],scope);
+  // This district is also served by the changed line, beyond the map area.
+  bus.subscribe('population',e=>notices.push(e.districts[0]),['d3'],{streets:['commute']});
+  bus.subscribe('transit',e=>notices.push(e.districts[0]),['d1']);
+  bus.subscribe('navigation',()=>assert.fail('unaffected gap'),['d1'],{bounds:[600,620,60,60]});
+  bus.subscribe('economy',()=>assert.fail('other block'),null,{plots:['unaffected']});
+  assert.throws(()=>bus.subscribe('physics',()=>{},null,{bounds:[1,0,0,0]}));
+  assert.throws(()=>bus.subscribe('assets',()=>{},null,{}));
+  scope.plots.length=scope.streets.length=0;
+  const changes=[
+    {kind:'door',id:'shop',layer:'interiors',before:side('d1',20,['old-shop'],['old'])},
+    {kind:'street',id:'bridge',layer:'streets',after:side('d1',900,['crossing'],['via'])},
+    {kind:'line',id:'train',layer:'transit',
+      after:{...side('d1',1500,['new'],['commute']),dependencies:['d3'],occupant:'private'}},
+    {kind:'water',id:'river',layer:'terrain',after:side('d1',1200,[],['via'])}
+  ];
+  const both=bus.apply(pin(2),changes,pin(1));
+  assert.deepEqual(both.failures,[]);
+  assert.equal(notices.length,3);
+  assert.deepEqual(notices[0].objects,['door/shop','line/train']);
+  assert.deepEqual(notices[1].objects,['line/train']);
+  assert.deepEqual(notices[2].objects,['line/train','street/bridge','water/river']);
+  assert.equal(both.event.districts[0].parts.length,4);
+  changes[0].before.bounds[0]=999;
+  assert.equal(notices[0].parts[0].bounds[0],20);
+  assert.throws(()=>{notices[0].parts[1].plots[0]='bad'});
+  assert(!JSON.stringify(notices).includes('private'));
+  const extra=[];
+  bus.subscribe('economy',e=>extra.push(e.districts[0]),['d1'],{streets:['via']});
+  assert.deepEqual(bus.apply(pin(3),changes.slice(1),pin(2)).failures,[]);
+  assert.deepEqual(extra[0].layers,['streets','terrain']);
+});
