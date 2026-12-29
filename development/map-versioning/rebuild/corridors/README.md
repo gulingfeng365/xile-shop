@@ -88,3 +88,31 @@ cmp "$work/nation/summary.json" corridors/national-summary.json
 node corridors/reach.test.mjs
 node corridors/frequency.test.mjs
 ```
+
+## 逐户出行成本和四口两站比较
+
+[70 组复核摘要](choice-summary.json) 只对门到门时间初筛合格的候选展开。每栋住宅同时检验往返，保持始发地、目的商店和旧门牌不变。没有从票务服务读取乘客。按聚居点出行总量与人口比例，将 C38 匿名家庭投影按收入和户型重新匹配到实际房屋，再按每栋对应人口给行程加权。另按原套数配额、床位全部用足各算一次。三者是独立情景。保留 25%、50%、100% 出行占比下的净变化、仅受损出行的额外乘客分钟、单程第 95 百分位和最长延误。没有规划人口的 3 个选项保留空值。
+
+- 70 个组合在三种权重下分别有 2、2、1 个单程平均更快。三种情景都更快的仅荷城 4og 改走 5lh。原站口直接互达和住宅实际到店有不同的时间成本。
+- 另有 48 条支线能找到同一聚居点、用途和容量单位相同、设计容量不低的其他商店。936 个候选中 581 个全程可走，10 个比同一替代下继续去原店更快。仅 2 条线的 6 个选项在假设所有原住户转来时，每一容量单位所分摊的住宅套数不高于原店。没有一项比改线前更快。这些选项只供自愿选择，不会写入正式指引。此处没有推断商家开业、空位或经营权。
+- 65 组邻线选择，涉及既有换乘或替代服务的 19 组及两条既有干线保持原状。12 组两口的井距不在 8 至 190 米范围。剩下 32 组去重是 26 对。先固定目标轨道、车辆和时刻，原线两口改为副口，28 组可保留实址及到店接续，1 组平均更快。再逐对试四种主井组合，重建两站之间实际双线，104 个方案中有 75 个通过几何、时刻和住宅复核。
+- 双线按实际加减速、两端最短停站用时和一个完整循环配置一列车。仅减少额外折返等候。两端保留全部旧地面口，并通过原井或实测支廊接入。一般廊道取 12 米层。更深廊道另行复算完整几何，和在用水平结构错层至少 12 米或满足水平缓冲，井口与其他井轨保持 7 米净距，基础覆土按既有保守模型校核。更深落井属于待建工程，开工前需清空受影响列车与在途行程、停用旧轨，并复核现场基础、转接井和既有构筑物。
+- 报价仍取游戏公开基础价。需维持原始住址和商店、一币基本票价、所有既有换乘，原站口及各户单程多用不超过 75 秒，运行里程和日常配车均减少。各对以三种需求加权后的净时间均有改善为优先条件，60 乘客分钟只作对照。筛得 3 项并完成 1,104 次独立宿主复演，石院的两个方案互斥。选定不重复的两项共 816 次复演，覆盖 200 栋 936 套住宅和两对线路各自的旧站口。均未切图或签发车票。
+
+| 地点 | 保留井口 | 每小时少跑列车公里 | 住宅均值变化 | 最慢单户增加 | 原井间最多增加 | 取舍 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 石院区卫星城 1wn、1zl | 4 | 18.532 | −9.154 秒 | 47.582 秒 | 64.439 秒 | 两侧三种权重下均更快 |
+| 荷城市 5lh、4og | 4 | 27.864 | −6.604 秒 | 61.664 秒 | 70.849 秒 | 5lh 套数均值增加 19.169 秒，4og 减少 37.257 秒。需下延 12 米并接 42 米夹层 |
+
+表中均值按住宅套数。荷城先试过的保轨方案站口间多用 191.701 秒，改为 4og 居住井和 5lh 商贸井作主要站口后缩短。现有批复内的换乘与所有地面门号保持原址。选线替换必须由业务持有人按发布前和回退时的实际版本重新核验，旧轨道上的行程不得原地转换到新轨道。
+
+```sh
+for name in timed markets dual mixed-review
+do
+  node "corridors/$name.mjs" "$work/current" "$work/two-stops.json" "$work/screen.json" "$work/reach.json" "$work/$name.json"
+done
+node corridors/mixed-audit.mjs "$work/current" "$work/two-stops.json" "$work/screen.json" "$work/mixed-review.json" "$work/audit.json"
+node corridors/choice-proof.mjs "$work/timed.json" "$work/markets.json" "$work/dual.json" "$work/mixed-review.json" "$work/audit.json" "$work/choices.json"
+cmp "$work/choices.json" corridors/choice-summary.json
+CORRIDOR_DOORS="$work/current" CORRIDOR_PAIRS="$work/two-stops.json" CORRIDOR_SCREEN="$work/screen.json" CORRIDOR_MIXED="$work/mixed-review.json" node corridors/choices.test.mjs
+```

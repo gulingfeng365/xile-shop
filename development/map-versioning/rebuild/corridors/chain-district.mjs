@@ -46,7 +46,7 @@ export function preserveGalleries(view,lines,links,line){
   return true;
 }
 
-function adapt(area,members,line,lines){
+export function adapt(area,members,line,lines){
   const old=area.shard,retired=new Map(members.map(l=>[l.id,l]));
   const regional=old.metro.regional.map(r=>{
     const previous=retired.get(r.line);
@@ -81,7 +81,7 @@ export function verifyGates(area,members,line,trial){
   return mapping;
 }
 
-function inspect(area,proposal,ctx,prior,members,line){
+export function inspect(area,proposal,ctx,prior,members,line){
   const {links}=planRailLinks(proposal,ctx);
   const matched=new Map(links.map(t=>[split(t),t]));
   if(!prior.every(t=>same(t,matched.get(split(t)))))return {reason:'lost-interchange'};
