@@ -12,19 +12,24 @@ export function ownerFundedOfferQuote(policy,s,f,i,role,authority){
  if(authority!==ownerFundedEconomyAuthority||!policy||!issued.has(policy)||!N(i)||s?.firms?.[i]!==f||!N(role)||role>4||!N(f?.cash)||!N(s?.now))return null;
  try{
   const original=policy.jobAt(f,role);if(!key(original?.title)||!N(original.pay)||!original.pay)return null;
-  let q=original,cash=f.cash,source='original-role-quote-v1';
+  let q=original,cash=f.cash,source='original-role-quote-v1',cashBasis='original-firm-cash-v1';
+  // A linked build with its gameplay switch off still protects outstanding
+  // deposit obligations using its real operating-cash owner. An old build
+  // without that owner cannot safely spend against persisted linked deposits.
+  if(typeof policy.operatingCash==='function'){cash=policy.operatingCash(s,f);cashBasis='linked-operating-cash-v1'}
+  else if(!s.people||Object.values(s.people).some(p=>p?.finance?.term!=null))return null;
   if(policy.mode==='linked'){
    // The original linked owner provides a non-personal quote and its actual
    // own operating-cash function. No fabricated applicant, owner skills,
    // forecasted earnings, deposit, or plain cash fallback is permitted.
    if(policy.roleOnStrike(s,f,role)!==false)return null;
-   cash=policy.operatingCash(s,f);q=policy.jobOffer(s,f,role,undefined,i);
+   q=policy.jobOffer(s,f,role,undefined,i);
    if(!q||q.blocked!==null||q.educationPay!==0||q.certificatePay!==0||q.experiencePay!==0||
     !N(q.technologyPay)||!N(q.contractPay))return null;
    source='linked-nonpersonal-role-quote-v1';
   }
   if(!N(cash)||cash>f.cash||!key(q?.title)||!N(q?.pay)||q.pay<=0||q.pay>10000000)return null;
-  return {source,role,title:q.title,quote:q.pay,operatingCash:cash,canFund:cash>=q.pay,
+  return {source,cashBasis,role,title:q.title,quote:q.pay,operatingCash:cash,canFund:cash>=q.pay,
    individualQualificationAndWageUnknown:true,actualVacancy:null,authorizesPay:false}
  }catch{return null}
 }
