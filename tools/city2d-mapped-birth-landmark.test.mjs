@@ -5,6 +5,8 @@ import {openDistrict} from '../site/city2d-rebuild-district.js';
 import {housingSlots} from '../site/city2d-rebuild-housing.js';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
+import {destinationDistanceLabel} from '../site/city2d-destination-search.js';
+import {metresFor} from '../site/city2d-grid.js';
 import {residentialUnits} from '../site/city2d-residential-units.js';
 
 const host=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -75,4 +77,24 @@ test('actual finder branch validates mapped birth room before invoking ordinary 
    assert.deepEqual(calls,valid?[[door,'walkTrip',true]]:[]);
    if(!valid)assert.match(count.textContent,/原门牌及房号/);
  }
+});
+
+test('real finder labels pending personal landmark without fictitious distance or suppressing a public door',()=>{
+ const f=fixture(),entry=f.birthLandmark(),at=[7844110,8347160];
+ const start=host.indexOf('function distinguishMapDoors('),end=host.indexOf('// Read-only graph index.',start);
+ assert.ok(start>=0&&end>start);
+ const distinguish=new Function('destinationDistanceLabel','metresFor',host.slice(start,end)+';return distinguishMapDoors')(destinationDistanceLabel,metresFor);
+ const pub={key:'door:'+door,name:'桂香里',near:[...lot.point,'门口'],detail:'公开入口'};
+ const namesake={key:'door:namesake',name:pub.name,near:[lot.point[0]+240,lot.point[1],'门口'],detail:'同名入口'};
+ const pending=distinguish([entry,pub,namesake],at);
+ assert.equal(pending[0],entry);
+ assert.equal(pending.length,3);
+ assert.equal(pending[1].detail.includes('公里'),true);
+ assert.equal(pending[2].detail.includes('公里'),true);
+ const loaded={...entry,name:pub.name,near:[...lot.point]};
+ const exact=distinguish([loaded,pub,namesake],at);
+ assert.deepEqual(exact.map(q=>q.key),[entry.key,namesake.key]);
+ assert.match(exact[0].detail,/公里/);
+ for(const near of [null,[],[NaN,0],[1,Infinity]])assert.equal(distinguish([{...entry,near}],at)[0].detail,entry.detail);
+ assert.deepEqual(distinguish([entry,pub],null),[entry,pub]);
 });
