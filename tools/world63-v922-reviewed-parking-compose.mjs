@@ -1,9 +1,9 @@
-// Target exact v922 (fde629e8-6e94-4d20-bad9-7966e8b5ed07), not generic
+// Target the exact v923 staged entry (a1deef1d-b472-43bd-8bf9-f948e0db380a) and v922 owner modules, not generic
 // packed source. All edits are unique, local and reversible. Shared helper
 // is imported by SAME module specifier by both old owners, not bundled twice.
 const W='worker.js',V='vehicle-parking-runtime.mjs',M='world63-map296-runtime.mjs',E='world63-map296-entry.mjs';
 const importLine='import * as __xlMapPark from "./world63-reviewed-park-handoff.mjs";\n';
-export const sourceHashes=Object.freeze({[W]:'3ad3aefd2662e2cb2199e56ff3e7fab7523fc9163de3aad16bc43c8e3d400ba2',[V]:'44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9',[M]:'1a6383f07f080e99c0062b7c7fa76da4ae001489c25b9988cb799ac5eb5b222c',[E]:'a4671a5a6ac28fc993246e7282f8d6b7b83da7a90d631b5906b27288836e112d'});
+export const sourceHashes=Object.freeze({[W]:'3ad3aefd2662e2cb2199e56ff3e7fab7523fc9163de3aad16bc43c8e3d400ba2',[V]:'44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9',[M]:'1a6383f07f080e99c0062b7c7fa76da4ae001489c25b9988cb799ac5eb5b222c',[E]:'54735e07d236587e801565396006cdba16b6ad2eb6d27798d97cda0798cbb035'});
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
 const edits=[];
 const add=(module,old,replacement)=>edits.push({module,old,replacement});
