@@ -65,6 +65,13 @@ test('reconcile the original pinned survey against every district and actual ret
     assert.equal(report.districts,296);
     assert.equal(report.doors,report.newDoors+report.oldDoors);
     assert.equal(report.retiredParking,retired.length);
+    const book=JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
+    if(book.format===2){
+      assert.equal(report.retiredParking,0,'independent side lifts cannot consume any existing bay');
+      const edited=structuredClone(book);
+      edited.baseDigests[Object.keys(edited.baseDigests)[0]]='f'.repeat(64);
+      assert.throws(()=>regionalBaseline(baseRoot,edited),/digest list/);
+    }
     assert.equal(report.retiredParkingDigest,hash(retired));
     assert.equal(new Set(retired).size,retired.length);
     assert.throws(()=>reviewRegionalIdentity({...args,expected:report.basePin}),/stale/);

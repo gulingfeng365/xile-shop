@@ -107,7 +107,7 @@ function originalEntrance(old,hall,terminal) {
 function projector({
   pin,readPin=()=>pin,sourceRevision,legacy,locate,marker,parking,floorPlan,streetClear,
   indoorClear,authorize=deny,relocateStreet,marketDoor,verifyRecord=deny,vehicleSize,
-  terminal,authorizeTerminal=deny
+  terminal,authorizeTerminal=deny,aliasDoor
 }={},prior=null) {
   const bound = snapshot(requirePin(pin)), revision = bound.revision;
   const verifyRevision = () => {
@@ -148,7 +148,14 @@ function projector({
     check(old?.id===door && validId(old.district) && point(old.point),'legacy-source-unavailable');
     const oldTop = Math.max(old.levels??0,old.accessibleLevels??0);
     check(positive(oldTop) && level<=oldTop,'legacy-floor-unavailable');
-    const building = locate(door);
+    // A private supplemental address keeps its source key and old owner
+    // scope. The target is an already allocated building, never a synthetic
+    // lot with a second ID. Revision-to-revision moves cannot use aliases.
+    const canonical = prior ? null : aliasDoor?.(door);
+    const mapped = canonical!=null;
+    if (mapped) check(/^(?:road|front)-/.test(door) && !old.marker && !old.terminalMode &&
+      validId(canonical) && canonical.startsWith('xlb-') && !locate(door),'invalid-door-alias');
+    const building = locate(canonical??door);
     if (!prior && /^metro-(0|[1-9]\d*)$/.test(door) && !old.marker) {
       check(!home && level===1,'station-floor-unavailable');
       const gate=originalEntrance(old,building,terminal);
@@ -159,14 +166,14 @@ function projector({
     check(!old.marker || !building,'ambiguous-station');
     const station = !building && old.marker===true && /^metro-(0|[1-9]\d*)$/.test(door) && marker?.(door);
     const target = building || station;
-    check(target?.id===door && target.district===old.district && point(target.point),'target-unavailable');
+    check(target?.id===(canonical??door) && target.district===old.district && point(target.point),'target-unavailable');
     check(streetClear(...target.point)===true,'unreachable-door');
     let plan=null,unit=null;
     if (station) check(!home && level===1,'marker-has-no-interior');
     else {
       verifyLot(building);
       const spec = building.spec;
-      check(building.plotId===door && level<=spec.levels,'target-floor-unavailable');
+      check(building.plotId===(canonical??door) && level<=spec.levels,'target-floor-unavailable');
       check(!old.use || spec.use===old.use,'target-use-conflict');
       if (home) {
         check(Array.isArray(old.keys) && old.keys.includes(home) && spec.kind==='housing','unknown-home');
@@ -176,7 +183,8 @@ function projector({
         unit=matches[0];
       }
     }
-    return {old,building,plan,unit,ref:{...parsed,district:old.district,buildingId:building?.id??null,point:[...target.point]}};
+    return {old,building,plan,unit,ref:{...parsed,district:old.district,buildingId:building?.id??null,
+      ...(mapped?{targetHome:home?unitId(canonical,room):null}:{}),point:[...target.point]}};
   }
   function resolve(address) {
     return guarded(()=>({ok:true,...mapping(address).ref}));
@@ -217,7 +225,7 @@ function projector({
     check((!alias && pose.kind!=='station') || gate,'invalid-station-pose');
     check(ref.door===door && (!home || ref.home===home) && (!visit || old.rural===true),'mismatched-home');
     const {streetX,streetY}=pose;
-    if (streetX!=null || streetY!=null || visit || prior) {
+    if (streetX!=null || streetY!=null || visit || prior || building && building.id!==door) {
       check(coordinate(streetX) && coordinate(streetY) &&
         Math.hypot(streetX-old.point[0],streetY-old.point[1])<29,'mismatched-original-door');
     }
@@ -249,7 +257,7 @@ function projector({
       (!indoorClear || indoorClear(plan,...destination)===true),'blocked-interior');
     const [x,y]=destination;
     return {ok:true,reason:ref.home ? 'same-home' : 'same-floor',pose:{...base,scene:'indoor',x,y,
-      locationId:door,floor:level,streetX:ref.point[0],streetY:ref.point[1]}};
+      locationId:building.id,floor:level,streetX:ref.point[0],streetY:ref.point[1]}};
   }
   function restore(pose,options) {
     if (!validPose(pose)) return failed(new Rejected('invalid-pose'));
@@ -345,12 +353,12 @@ function projector({
         return records(kind,rows,record=>{
           const item=dwelling(kind,record);
           unique('asset',item.assetId);
-          const group=tenures.get(item.door) ?? [];
+          const group=tenures.get(item.buildingId) ?? [];
           const conflict=group.some(p=>p.exclusiveScope==='building' || item.exclusiveScope==='building' ||
-            p.level===item.level && (p.exclusiveScope==='floor' || item.exclusiveScope==='floor' || p.home===item.home));
+            p.level===item.level && (p.exclusiveScope==='floor' || item.exclusiveScope==='floor' || p.room===item.room));
           check(!conflict,'conflicting-tenure');
           group.push(item);
-          tenures.set(item.door,group);
+          tenures.set(item.buildingId,group);
           return item;
         });
       }
