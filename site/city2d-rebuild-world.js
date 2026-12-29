@@ -239,7 +239,12 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const target=desired(x,y);
     if(requested?.name===target.name&&sameRevision(requested.pin,map.pin()))return requested.job;
     const ticket=++generation,pin=map.pin();
-    const job=Promise.all(target.ids.map(id=>map.district(id,pin))).then(loaded=>{
+    // The current scene owns its verified immutable districts even when
+    // an unrelated address/route query evicts them from the reader's LRU.
+    // Reuse only within exactly the same pin; across revisions every
+    // district must be obtained through the verified replacement reader.
+    const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;
+    const job=Promise.all(target.ids.map(id=>retained?.get(id)??map.district(id,pin))).then(loaded=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
       active=loaded;rev=pin;localKey=target.name;
       reset();lastError=null;
