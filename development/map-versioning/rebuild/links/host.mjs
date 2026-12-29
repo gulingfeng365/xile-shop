@@ -1,0 +1,237 @@
+// The actor opens a verified scope and commits this result with its ground
+// pose and ticket ledger. A browser may ask for one named action. Neither
+// its coordinates nor its clock, receipt or serialized journey are input.
+import {expectRevision} from '../../../../site/city2d-map-contract.js';
+import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
+import {isLinkPoint,motionTime,samePoint} from '../../../../site/city2d-rebuild-link-motion.js';
+import {linkCall,linkVehicle,linkPose,stationEntry} from '../../../../site/city2d-rebuild-link-visit.js';
+import {linkCatalog} from './catalog.mjs';
+
+const format='world63-physical-links-v1';
+const number=motionTime;
+const token=s=>typeof s==='string'&&s.length>0&&s.length<=240&&!/[\u0000-\u001f]/.test(s);
+const own=(o,k)=>Object.hasOwn(o,k);
+const actionKeys={
+  nearby:[],inspect:['siteId'],plan:['siteId','service','to'],wait:['siteId','service','to'],
+  board:['runId'],cancel:[],alight:[],exit:[],ack:[]
+};
+const questions=new Set(['nearby','inspect','plan']);
+const labels={
+  'invalid-operation':'请刷新后重试。','unverified-actor':'请先确认当前角色。','invalid-clock':'等待交通时钟同步。',
+  'stale-clock':'交通时钟已变化，请重新同步。','paused':'当前交通时钟暂停。','stale-visit':'行程已更新，请刷新。',
+  'changed-map':'地图版本已变化，请刷新。','busy':'请先完成当前行程。','not-on-street':'请先回到街面。',
+  'not-here':'请步行到实际站口或候车位置。','unavailable':'这段交通服务暂未通过现场核验。',
+  'closed':'当前班次尚未开门或已过检票时间。','wrong-run':'车次已经变化，请核对新班次。',
+  'no-payment':'当前票务无法确认，未上车。','bad-receipt':'票据未通过核验，未上车。',
+  'invalid-phase':'当前行程不支持这个操作。','recovery':'行程待核实，请重新同步。'
+};
+class Refusal extends Error{}
+const check=(condition,reason)=>{if(!condition)throw new Refusal(reason)};
+const checkMap=(a,b)=>{
+  try{expectRevision(a,b)}catch{throw new Refusal('changed-map')}
+};
+const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  new TextEncoder().encode(JSON.stringify(data)))),x=>x.toString(16).padStart(2,'0')).join('');
+function actor({subject:s,scope}){
+  check(typeof scope==='string'&&/^[0-9a-f]{64}$/.test(scope)&&s&&token(s.epochId)&&number(s.epochAt)&&
+    token(s.cid)&&number(s.generation)&&s.generation>0,'unverified-actor');
+  return [scope,s.epochId,s.epochAt,s.cid,s.generation];
+}
+function validBody(body,seq){
+  if(body===null)return;
+  check(body&&typeof body==='object'&&!Array.isArray(body)&&own(body,'id')&&
+    typeof body.id==='string'&&own(actionKeys,body.id),'invalid-operation');
+  const keys=actionKeys[body.id];
+  check(Object.keys(body).length===keys.length+2&&own(body,'seq')&&keys.every(k=>own(body,k)&&token(body[k])),
+    'invalid-operation');
+  check(body.seq===seq,'stale-visit');
+}
+function verifyTime(options,state){
+  const {clock:t,nowMs,tick,ground}=options;
+  check(number(tick)&&number(nowMs)&&t&&t.motionMs===nowMs&&number(t.worldMs)&&
+    t.protocol===railMotionProtocol&&number(t.revision)&&typeof t.paused==='boolean','invalid-clock');
+  check(ground&&number(ground.seq)&&number(ground.motionMs)&&ground.motionMs<=nowMs,'stale-clock');
+  if(state)check(number(state.tick)&&state.tick<=tick&&number(state.motionMs)&&state.motionMs<=nowMs&&
+    number(state.revision)&&state.revision<=t.revision&&number(state.worldMs)&&state.worldMs<=t.worldMs,'stale-clock');
+}
+const requestOf=(l,run)=>({mode:l.mode,from:l.from,to:l.to,km:l.km,service:l.service,runId:run.runId});
+function quote(tickets,l,run){
+  try{
+    const q=tickets?.quote?.(requestOf(l,run));
+    if(q&&number(q.amount)&&q.currency==='联邦币'&&typeof q.payable==='boolean'&&
+      (q.amount>0?q.free!==true:q.free===true)){
+      const fee={amount:q.amount,currency:q.currency,free:q.free===true,payable:q.payable};
+      if(token(q.notice))fee.notice=q.notice;
+      for(const key of ['base','transfer','cap'])if(number(q[key]))fee[key]=q[key];
+      return fee;
+    }
+  }catch{}
+  return {payable:false,notice:labels['no-payment']};
+}
+function receiptFor(r,request){
+  return !!r&&token(r.id)&&number(r.amount)&&['runId','mode','service','from','to'].every(k=>r[k]===request[k]);
+}
+function admit(tickets,l,run,fee){
+  check(fee.payable,'no-payment');
+  const request=requestOf(l,run);
+  let ticket;
+  try{ticket=tickets.authorize({...request})}catch{}
+  check(ticket?.ok===true,'no-payment');
+  const r=ticket.receipt;
+  check(ticket.amount===fee.amount&&ticket.free===fee.free&&receiptFor(r,request)&&r.amount===fee.amount,
+    'bad-receipt');
+  return {id:r.id,amount:r.amount,mode:r.mode,service:r.service,from:r.from,to:r.to,runId:r.runId};
+}
+function checkAnchor(visit,ground){
+  check(ground.scene==='street'&&visit.anchorSeq===ground.seq&&visit.district===ground.district&&
+    samePoint(ground.point,visit.start),'recovery');
+}
+function verifyHistory(s,l,visit,original){
+  const valid=x=>number(x)&&x>=visit.enteredMs&&x<=s.motionMs;
+  check(number(visit.enteredMs)&&visit.enteredMs<=s.motionMs&&
+    (visit.cancelMs==null||valid(visit.cancelMs)),'recovery');
+  if(visit.boardedMs==null){
+    check(visit.receipt==null&&visit.runId==null&&visit.alightedMs==null&&visit.exitMs==null,'recovery');
+    return;
+  }
+  check(valid(visit.boardedMs)&&visit.cancelMs==null&&
+    visit.boardedMs>=visit.enteredMs+stationEntry(l,visit).durationMs,'recovery');
+  const run=linkCall(l,visit.boardedMs);
+  check(run&&run.runId===visit.runId&&linkVehicle(l,run,visit.boardedMs,original)?.canBoard&&
+    receiptFor(visit.receipt,requestOf(l,run)),'recovery');
+  if(visit.alightedMs!=null)check(valid(visit.alightedMs)&&
+    linkVehicle(l,run,visit.alightedMs,original)?.canAlight,'recovery');
+  if(visit.exitMs!=null)check(valid(visit.exitMs)&&
+    linkPose(l,{...visit,exitMs:null},visit.exitMs,original)?.stage==='platform','recovery');
+}
+const action=(id,label,disabled=false,fields={})=>({id,label,disabled,...fields});
+function current(leg,trip,pose,{clock,tickets}){
+  const actions=[],{stage,vehicle,run}=pose;
+  let fare;
+  if(stage==='wait'||stage==='enter'){
+    fare=quote(tickets,leg,run);
+    if(stage==='wait'){
+      actions.push(action('board',fare.payable?'上车 · '+(fare.free?'免付':fare.amount+' 币'):'票务待确认',
+        !vehicle?.canBoard||!fare.payable,{runId:run.runId}));
+    }
+    actions.push(action('cancel','取消候车并返回'));
+  }else if(stage==='ride'){
+    actions.push(action('alight','到站下车',!vehicle?.canAlight));
+  }else if(stage==='platform'){
+    actions.push(action('exit','步行出站'));
+  }else if(stage==='outside'){
+    actions.push(action('ack','返回街面'));
+  }
+  if(clock.paused)for(const a of actions)a.disabled=true;
+  const {enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,receipt}=trip;
+  return {pose,actions,fare,receipt,model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs}}};
+}
+
+async function consultation(body,catalog,options){
+  if(body.id==='nearby')return catalog.nearby();
+  if(body.id==='inspect'){
+    const station=await catalog.station(body.siteId);
+    check(station,'unavailable');
+    return {station};
+  }
+  const l=await catalog.resolve(body);
+  check(l,'unavailable');
+  const here=await catalog.canStart(l.origin.street);
+  const access=stationEntry(l,{start:here?options.ground.point:l.origin.street});
+  const run=linkCall(l,options.nowMs+access.durationMs);
+  check(run,'unavailable');
+  const fare=quote(options.tickets,l,run);
+  const {mode,label,from,to,siteId,service,km,name,stops,origin,destination}=l;
+  const plan={mode,label,from,to,siteId,service,km,name,stops,fromPoint:origin.street,
+    toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
+    exitM:destination.access.distanceM,exitMs:destination.access.durationMs,
+    canStart:here,run,fare};
+  return {plan,actions:[action('wait','进站候车',!here||options.clock.paused,{siteId,service,to})]};
+}
+
+// No asynchronous action is taken by a read. The automatic alighting pose
+// after a missed door is derived from the last real crossing opportunity.
+// The verified owner must still commit exit and street handoff explicitly.
+export async function linkStep(options){
+  const {body=null,record=null,nowMs,pin,original,ground,clock,tick,tickets}=options;
+  let seq=0,held=false;
+  const failure=reason=>({ok:false,reason,changed:false,state:record,
+    reply:{ok:false,pin,seq,nowMs,pose:null,actions:[],held,reason,notice:labels[reason]}});
+  try{
+    const identity=actor(options);
+    checkMap(options.view?.pin,pin);checkMap(ground?.pin,pin);
+    verifyTime(options,record);
+    if(record){
+      check(record.format===format&&number(record.seq)&&record.seq<Number.MAX_SAFE_INTEGER&&
+        record.owner===await digest(identity),'unverified-actor');
+      checkMap(record.pin,pin);
+      seq=record.seq;held=!!record.trip;
+    }
+    validBody(body,seq);
+    const id=body?.id,writing=!!body&&!questions.has(id);
+    const base={ok:true,pin,seq,nowMs,paused:clock.paused,pose:null,actions:[]};
+    if(!body&&!held)return {ok:true,state:record,changed:false,reply:base};
+    if(writing)check(!clock.paused,'paused');
+    check(ground.scene==='street'&&isLinkPoint(ground.point),'not-on-street');
+    const catalog=linkCatalog(options);
+    if(questions.has(id)){
+      check(!held,'busy');
+      const info=await consultation(body,catalog,options);
+      check(catalog.groundAt.stable(),'unavailable');
+      return {ok:true,state:record,changed:false,reply:{...base,...info}};
+    }
+    if(writing)check(!options.journeyBusy&&!options.rights?.vehicle,'busy');
+    let trip=record?.trip?{...record.trip}:null,leg,pose,land;
+    if(id==='wait'){
+      check(!trip,'busy');
+      leg=await catalog.resolve(body);
+      check(leg,'unavailable');
+      check(await catalog.canStart(leg.origin.street),'not-here');
+      const {siteId,service,to}=leg;
+      trip={siteId,service,to,enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district};
+    }else{
+      check(trip,'invalid-phase');
+      checkAnchor(trip,ground);
+      leg=await catalog.resolve(trip);
+      check(leg&&await catalog.canStart(leg.origin.street),'recovery');
+      verifyHistory(record,leg,trip,original);
+      pose=linkPose(leg,trip,nowMs,original);
+      check(pose,'recovery');
+      const {stage,vehicle,run}=pose;
+      if(id==='cancel'){
+        check(stage==='wait'||stage==='enter','invalid-phase');
+        trip.cancelMs=nowMs;
+      }else if(id==='board'){
+        check(stage==='wait','invalid-phase');
+        check(body.runId===run.runId,'wrong-run');
+        check(vehicle?.canBoard&&vehicle.runId===run.runId&&vehicle.vehicleId===run.vehicleId,'closed');
+        check(catalog.groundAt.stable(),'unavailable');
+        const receipt=admit(tickets,leg,run,quote(tickets,leg,run));
+        trip={...trip,boardedMs:nowMs,runId:run.runId,receipt};
+      }else if(id==='alight'){
+        check(stage==='ride'&&vehicle?.canAlight,'closed');
+        trip.alightedMs=nowMs;
+      }else if(id==='exit'){
+        check(stage==='platform','invalid-phase');
+        trip.exitMs=nowMs;
+      }else if(id==='ack'){
+        check(stage==='outside','invalid-phase');
+        const end=trip.cancelMs!=null?trip.start:leg.destination.street;
+        check(samePoint(end,pose.point)&&(await catalog.groundAt(end))?.clear(end),'unavailable');
+        land=[...end];
+        trip=null;
+      }
+    }
+    check(catalog.groundAt.stable(),'unavailable');
+    if(trip){
+      pose=linkPose(leg,trip,nowMs,original);
+      check(pose,'recovery');
+    }
+    const state=writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
+      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip}:record;
+    const reply={...base,seq:state.seq,...(trip?current(leg,trip,pose,options):{settled:true})};
+    return {ok:true,state,changed:writing,reply,...(land?{land}:{})};
+  }catch(error){
+    return failure(error instanceof Refusal?error.message:'unavailable');
+  }
+}

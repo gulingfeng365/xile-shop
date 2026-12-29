@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {linksFixture} from './fixture.mjs';
+import {linkGround} from './net.mjs';
+import {linkStep} from './host.mjs';
+import {railSites,railOptions,railLeg} from '../../../../site/city2d-rebuild-link-rail.js';
+import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
+import {silverGroup} from './bus.mjs';
+import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
+import {linkPose} from '../../../../site/city2d-rebuild-link-visit.js';
+import {metresBetween} from '../../../../site/city2d-rebuild-link-motion.js';
+
+const fixture=await linksFixture(),{pin,view,original}=fixture;
+const groundAt=linkGround(fixture);
+const rails=railSites.flatMap(s=>railOptions(s.siteId).map(o=>railLeg(original,o)));
+const trams=await Promise.all([tramSites[0],tramSites[21]].map(s=>tramLeg(original,
+  tramOptions(s.siteId).find(r=>r.stops===21),groundAt)));
+const silver=await silverGroup(original,groundAt);
+const buses=silver.stations.map(s=>busLeg(silver,busOptions(silver,s.siteId)[0]));
+const initial=742_000;
+const clock=motionMs=>({motionMs,worldMs:motionMs*50,paused:false,rate:50,revision:3,protocol:'world63-dual-phase-v1'});
+const scope='1'.repeat(64);
+const subject={epochId:'offline-links',epochAt:0,cid:'sample-rider',generation:2};
+const args=leg=>({siteId:leg.siteId,service:leg.service,to:leg.to});
+
+function client(leg,point=leg.origin.street){
+  const ground={point,scene:'street',pin,seq:41,motionMs:initial-1,district:view.districtAt(...point)};
+  const prices=[],auth=[];
+  const price=leg.mode==='tram'?0:5;
+  const tickets={
+    quote(q){prices.push(q);return {payable:true,currency:'联邦币',amount:price,free:!price}},
+    authorize(q){
+      auth.push(q);
+      return {ok:true,free:!price,amount:price,receipt:{...q,amount:price,id:'test-ticket/'+q.runId,private:'unused'}};
+    }
+  };
+  let state=null;
+  async function call(t,id,fields={},over={}){
+    const body=id?{id,seq:state?.seq??0,...fields}:null;
+    const result=await linkStep({...fixture,ground,scope,subject,tick:2,clock:clock(t),nowMs:t,record:state,
+      body,rights:{vehicle:false},tickets,journeyBusy:false,...over});
+    if(result.ok&&result.changed)state=JSON.parse(JSON.stringify(result.state));
+    return result;
+  }
+  const success=async(...a)=>{
+    const result=await call(...a);
+    assert.ok(result.ok,a[1]+' '+leg.service+' '+result.reason);
+    assert.equal(result.reply.seq,state?.seq??0);
+    assert.equal(JSON.stringify(result.reply).includes(subject.cid),false);
+    assert.equal(JSON.stringify(result.reply).includes('unused'),false);
+    return result;
+  };
+  return {call,success,prices,auth,ground,tickets,record:()=>state};
+}
+
+test('live actor enters, boards exactly one verified door, rides and walks out in all rail directions',async()=>{
+  for(const l of [...rails,...trams,...buses]){
+    const {success,call,auth,record}=client(l);
+    const check=await success(initial,'inspect',{siteId:l.siteId});
+    assert.ok(check.reply.station.canStart);
+    assert.equal(check.changed,false);
+    const estimate=await success(initial,'plan',args(l));
+    assert.equal(estimate.changed,false);
+    assert.deepEqual(estimate.reply.plan.fromPoint,l.origin.street);
+    assert.deepEqual(estimate.reply.plan.toPoint,l.destination.street);
+    const begin=await success(initial,'wait',args(l));
+    assert.equal(begin.reply.seq,1);
+    assert.deepEqual(begin.reply.pose.point,l.origin.street);
+    const {readyMs,run}=begin.reply.pose;
+    assert.deepEqual(estimate.reply.plan.run,run);
+    const t=Math.max(run.openMs,readyMs);
+    const offered=await success(t);
+    assert.equal(offered.changed,false);
+    assert.equal(offered.reply.pose.stage,'wait');
+    assert.equal(offered.reply.actions[0].disabled,false);
+    assert.equal(auth.length,0);
+    assert.equal((await call(t,'board',{runId:'old'})).reason,'wrong-run');
+    const boarded=await success(t,'board',{runId:run.runId});
+    assert.equal(auth.length,1);
+    assert.deepEqual(auth[0],{mode:l.mode,service:l.service,from:l.from,to:l.to,km:l.km,runId:run.runId});
+    assert.equal(boarded.reply.receipt.amount,l.mode==='tram'?0:5);
+    assert.equal(boarded.reply.pose.stage,'board');
+    assert.equal((await call(t,'board',{runId:run.runId,seq:1})).reason,'stale-visit');
+    assert.equal((await call(t,'board',{runId:run.runId})).reason,'invalid-phase');
+    assert.equal(auth.length,1);
+    const middle=Math.floor((run.departMs+run.arriveMs)/2);
+    const riding=await success(middle);
+    assert.equal(riding.reply.pose.stage,'ride');
+    assert.ok(riding.reply.pose.progress>0&&riding.reply.pose.progress<1);
+    const {model}=riding.reply;
+    assert.deepEqual(linkPose(model.leg,model.visit,middle),riding.reply.pose);
+    assert.equal((await call(middle,'alight')).reason,'closed');
+    const exitDoor=await success(run.alightMs,'alight');
+    assert.equal(exitDoor.reply.pose.stage,'alight');
+    assert.equal((await call(run.alightMs,'exit')).reason,'invalid-phase');
+    const platform=await success(exitDoor.reply.pose.stageEndsMs);
+    assert.equal(platform.reply.pose.stage,'platform');
+    assert.deepEqual(platform.reply.pose.point,l.destination.platform);
+    const out=await success(exitDoor.reply.pose.stageEndsMs,'exit');
+    const end=out.reply.pose.stageEndsMs;
+    if(out.reply.pose.stage==='exit')assert.equal((await call(end-1,'ack')).reason,'invalid-phase');
+    const outside=await success(end);
+    assert.equal(outside.reply.pose.stage,'outside');
+    assert.equal(outside.land,undefined);
+    const ack=await success(end,'ack');
+    assert.deepEqual(ack.land,l.destination.street);
+    assert.equal(ack.reply.settled,true);
+    assert.equal(record().trip,null);
+    assert.equal(auth.length,1);
+    assert.equal((await call(end,'ack')).ok,false);
+  }
+});
+
+test('scope, gate, clock, input schema, receipts and interlocks fail closed',async()=>{
+  const l=rails[0],{call,success,auth,record,tickets,ground}=client(l);
+  const remote=client(l,l.destination.street);
+  assert.equal((await remote.call(initial,'wait',args(l))).reason,'not-here');
+  for(const extra of [{point:l.origin.street},{clock:0},{receipt:{}},{boardedMs:initial},{me:subject},{saved:{}}]){
+    assert.equal((await call(initial,'wait',{...args(l),...extra})).reason,'invalid-operation');
+  }
+  assert.equal((await call(initial,'wait',{...args(l),siteId:l.siteId.replace('station/','hall/')})).ok,false);
+  assert.equal((await call(initial,'wait',args(l),{journeyBusy:true})).reason,'busy');
+  assert.equal((await call(initial,'wait',args(l),{rights:{vehicle:true}})).reason,'busy');
+  assert.equal((await call(initial,'wait',args(l),{clock:{...clock(initial),paused:true}})).reason,'paused');
+  const begin=await success(initial,'wait',args(l));
+  const {readyMs,run}=begin.reply.pose;
+  const board={runId:run.runId},t=Math.max(readyMs,run.openMs);
+  for(const extra of [{scope:'2'.repeat(64)},{subject:{...subject,generation:3}},{subject:{...subject,cid:'other'}},
+    {record:{...record(),pin:{...pin,manifestDigest:'c'.repeat(64)}}},{ground:{...ground,seq:42}},
+    {ground:{...ground,point:l.destination.street}},{clock:{...clock(t),revision:0}}])
+    assert.equal((await call(t,'board',board,extra)).ok,false);
+  assert.equal((await call(t,'board',board,{tickets:null})).reason,'no-payment');
+  assert.equal((await call(t,'board',board,{tickets:{...tickets,quote:()=>({amount:0,currency:'联邦币',payable:true})}})).reason,'no-payment');
+  assert.equal((await call(t,'board',board,{tickets:{...tickets,authorize:()=>({ok:true})}})).reason,'bad-receipt');
+  for(const key of ['id','amount','mode','service','from','to','runId']){
+    const broken={...tickets,authorize:q=>({ok:true,free:false,amount:5,receipt:{...q,id:'trial',amount:5,[key]:null}})};
+    assert.equal((await call(t,'board',board,{tickets:broken})).reason,'bad-receipt');
+  }
+  assert.equal(auth.length,0);
+  assert.equal(record().seq,1);
+  await success(t,'board',board);
+  for(const patch of [{receipt:null},{boardedMs:run.departMs},{runId:'stale'},{exitMs:t},{alightedMs:t}]){
+    const state={...record(),trip:{...record().trip,...patch}};
+    assert.equal((await call(run.clearMs,null,null,{record:state})).ok,false);
+  }
+  assert.equal(auth.length,1);
+});
+
+test('missed doors never charge, a committed passenger still leaves at the booked station',async()=>{
+  for(const leg of [rails[1],trams[1],buses[0]]){
+    const {call,success,auth}=client(leg);
+    const a=await success(initial,'wait',args(leg));
+    const missed=a.reply.pose.run;
+    assert.equal((await call(missed.departMs,'board',{runId:missed.runId})).reason,'wrong-run');
+    assert.equal(auth.length,0);
+    const later=(await success(missed.departMs)).reply.pose.run;
+    await success(later.openMs,'board',{runId:later.runId});
+    const t=later.clearMs+99_000_000;
+    const recovered=await success(t);
+    assert.equal(recovered.reply.pose.automatic,true);
+    assert.equal(recovered.reply.pose.stage,'platform');
+    assert.equal(recovered.reply.pose.alightedMs,later.alightUntilMs);
+    assert.deepEqual(recovered.reply.pose.point,leg.destination.platform);
+    assert.ok(!recovered.land);
+    const end=(await success(t,'exit')).reply.pose.stageEndsMs;
+    assert.deepEqual((await success(end,'ack')).land,leg.destination.street);
+    assert.equal(auth.length,1);
+  }
+});
+
+test('cancel reverses the actual entrance walk, elevators stop at a landing first',async()=>{
+  for(const leg of [rails[0],trams[0],buses[0]]){
+    const p=[leg.origin.street[0]+1,leg.origin.street[1]];
+    const {success,auth}=client(leg,p);
+    const start=await success(initial,'wait',args(leg));
+    const lift=leg.origin.access.spans.find(s=>s.vertical);
+    const t=initial+(lift?lift.start+1100:Math.floor((start.reply.pose.readyMs-initial)/2));
+    const before=await success(t);
+    const turn=await success(t,'cancel');
+    assert.ok(metresBetween(turn.reply.pose.point,before.reply.pose.point)<1e-6);
+    const end=turn.reply.pose.stageEndsMs;
+    assert.equal((await success(end)).reply.pose.stage,'outside');
+    assert.deepEqual((await success(end,'ack')).land,p);
+    assert.equal(auth.length,0);
+  }
+});
