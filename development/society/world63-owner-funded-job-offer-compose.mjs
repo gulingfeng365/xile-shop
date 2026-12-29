@@ -14,7 +14,7 @@ const edits=[
 [" case 'invest':check(own&&f.open);", " case 'jobOffer':{\n  check(formalWorld63===true,'仅限正式企业原入口');\n  const offer=applyOwnerFundedOffer(s,id,a,ownerFundedOfferAuthority);check(offer.ok,'岗位、工位或实际企业资金不满足条件');\n  message=offer.status==='cancelled'?'已撤回招聘及退回企业预留资金':'已发布企业出资招聘，待独立空缺与候选资格核实';break\n }\n case 'invest':check(own&&f.open);"],
 [" p.history.unshift(message);p.history.length=Math.min(12,p.history.length);"," reconcileOwnerFundedOffers(s,ownerFundedOfferAuthority);\n p.history.unshift(message);p.history.length=Math.min(12,p.history.length);"],
 ["firms:s.firms.map(({formalPopPosts,owner,staff,violations", "firms:s.firms.map(({fundedJobOffer,formalPopPosts,owner,staff,violations"],
-["...f,...(f.sector===4?{formalSanitation:", "...f,...(fundedJobOffer?{fundedJobOffer:viewOwnerFundedOffer(s.firms[i],i,id,s.now)}:{}),...(f.sector===4?{formalSanitation:"]
+["...f,...(f.sector===4?{formalSanitation:", "...f,...(owner===id&&f.privateOwner===true&&Array.isArray(f.sites)&&f.sites.length?{ownerFundedJobOfferAvailable:true}:{}),...(fundedJobOffer?{fundedJobOffer:viewOwnerFundedOffer(s.firms[i],i,id,s.now)}:{}),...(f.sector===4?{formalSanitation:"]
 ];
 for(const [a,b] of edits){if(s.split(a).length!==2)throw Error('shared model anchor changed: '+a.slice(0,100));s=s.replace(a,b)}
 writeFileSync(output,s);console.log(createHash('sha256').update(s).digest('hex'));
