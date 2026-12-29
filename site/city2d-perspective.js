@@ -21,7 +21,7 @@ const near=5;
 const rise=heightFactor(groundPitch);
 export function buildingSolid(tile,lot){
  const levels=floorCount(lot),depth=footprint(lot);
- const height=lot.tower?levels*metre*storeyMetres(lot):facadeHeight(lot)/rise;
+ const height=lot.tower||lot.measured?levels*metre*storeyMetres(lot):facadeHeight(lot)/rise;
  return {x:tile.x+lot.u-lot.w/2,y:tile.y+lot.v-depth,width:lot.w,depth,height,levels}
 }
 // 与街面画法一致，优先使用同一地块的真实停靠点。四面依次为北东南西。
@@ -200,6 +200,31 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }});
   }
   function streetGround(tile){
+   if(tile.rebuild){
+    const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
+    const patch=([x,y,width,depth],colour,z)=>{
+     const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
+     if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);
+    };
+    for(const s of segments){
+     const [[x,y],[u,v]]=s.points,r=localLane;
+     patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
+     for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
+     for(const p of s.crossings)for(let n=0;n<6;n++){
+      const [a,b,w,d]=p;
+      patch(x===u?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
+     }
+    }
+    for(const b of blocks){
+     for(const plot of b.lots){
+      for(const p of plot.bays)patch(p,'#6b7b6f',.09);
+      patch(plot.approach,'#ece2c5',.10);
+     }
+     for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
+      boxShape(...e.rect,72,'#227e74','#f7d270');
+    }
+    return;
+   }
    const end=560+tile.dy;
    const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
    function strip(vertical,start,end,sectionAt){

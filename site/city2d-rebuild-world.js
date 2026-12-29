@@ -1,0 +1,239 @@
+// Mount verified geometry on the existing national world.at interface. A
+// frame always sees a complete neighbourhood, even across district seams.
+import {across,deep,streetRow,streetTop,streetInset,blockKey,metre,pixelsPerKm} from './city2d-grid.js';
+import {nearestSeat} from './city2d-nation.js';
+import {districtScenePolygons} from './city2d-district-infill-polygons.js';
+import {lane,contains,overlaps,streetX,streetY} from './city2d-rebuild-block.js';
+import {streetGround} from './city2d-rebuild-ground.js';
+import {drawRebuildExterior} from './city2d-rebuild-exterior.js';
+import {housingSlots} from './city2d-rebuild-housing.js';
+import {bayId,sameRevision} from './city2d-map-contract.js';
+
+const extents=districtScenePolygons.map(([id,,type,coords])=>{
+  const parts=type==='Polygon'?[coords]:coords;
+  const boxes=parts.map(([shell])=>{
+    let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+    for(const [x,y] of shell){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+    return [l*pixelsPerKm,t*pixelsPerKm,(r-l)*pixelsPerKm,(b-t)*pixelsPerKm];
+  });
+  return {id,boxes};
+});
+const column=x=>Math.floor(x/840);
+const tileKey=(x,y)=>blockKey(column(x),streetRow(y));
+const within=([x,y,w,h],[u,v])=>x<=u&&u<x+w&&y<=v&&v<y+h;
+const expanded=([x,y,w,h],d)=>[x-d,y-d,w+2*d,h+2*d];
+
+export function districtWindow(x,y) {
+  if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('invalid map focus');
+  // Overscan also covers the base of a tall building beyond the viewport.
+  // Intersect whole polygons' bounding boxes, never sample just the centre.
+  const rect=expanded([column(x)*840,streetTop(streetRow(y)),840,720],840*9);
+  return extents.filter(p=>p.boxes.some(b=>overlaps(b,rect))).map(p=>p.id).sort();
+}
+function combine(districts) {
+  const gates=new Map(),links=[],lines=[];
+  for(const view of districts){
+    for(const line of view.metro?.lines??[]){
+      lines.push(line);
+      for(const station of line.stations)for(const entry of [station,...(station.exits??[])])
+        gates.set(entry.id,{stationId:station.id,lineId:line.id,exitId:entry.id,line,station,entry});
+    }
+    links.push(...(view.metro?.links??[]));
+  }
+  return Object.freeze({
+    at(x,y){
+      for(const district of districts){const b=district.at(x,y);if(b)return b}
+      return null;
+    },
+    around:box=>districts.flatMap(d=>d.around(box)),
+    metro:{gates,links,lines}
+  });
+}
+function nativeLot(b,x,y,city) {
+  const [u,v,w,h]=b.rect,{spec:s}=b,source=b.source??{};
+  // Older visual styles use a numeric variation seed. Never use it as the
+  // address or storage key. Only plotId identifies the actual building.
+  let seed=0;
+  for(const c of b.id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  const home=s.kind==='housing',units=[];
+  if(home)for(let l=1;l<=s.levels;l++)units.push(...housingSlots(s,l));
+  return {...source,id:source.lotId??seed,plotId:b.id,name:b.name,city:source.city??city,
+    u:u-x+w/2,v:v-y+h,w,h,depth:h,footprint:h,levels:s.levels,facing:b.facing,
+    variant:source.variant??seed%4,zone:'urban',use:s.use,
+    ...(home?{units:s.units,residentialFloors:s.levels,measuredUnits:units}:{}),
+    measured:b};
+}
+
+function streets(ground,i,j,bounds){
+  const segments=[],road=[],crossings=[];
+  for(let row=j-1;row<=j+1;row++)for(let col=i-1;col<=i+1;col++)for(const axis of [0,1]){
+    if(col<0||row<0||col+1-axis>=across||row+axis>=deep)continue;
+    const x=streetX(col),y=streetY(row);
+    const box=[x-lane,y-lane,(axis?0:840)+lane*2,(axis?streetY(row+1)-y:0)+lane*2];
+    if(!overlaps(bounds,box,204))continue;
+    const segment=ground.segment(col,row,axis);
+    if(!segment)continue;
+    segments.push(segment);
+    if(segment.restrictions.includes('closed'))continue;
+    road.push({box,axis,segment});
+    if(!segment.restrictions.some(r=>r==='no-walk'||r==='no-crossing'))crossings.push(...segment.crossings);
+  }
+  const on=(x,y)=>road.some(r=>contains(r.box,x,y));
+  function through(axis,direction){
+    const sides=road.filter(r=>r.axis===axis&&
+      !r.segment.restrictions.some(s=>s==='no-drive'||s===(direction>0?'reverse-only':'forward-only')));
+    return [-1,1].every(k=>sides.some(({box})=>contains(box,streetX(i)+k*(1-axis)*144,streetY(j)+k*axis*144)));
+  }
+  return {segments,through,
+    place:(x,y)=>crossings.some(r=>contains(r,x,y))?'zebra':on(x,y)?'road':null,
+    onRoad:(x,y)=>road.some(r=>contains(r.box,x,y)&&!r.segment.restrictions.includes('no-drive'))};
+}
+
+// A street door lives in exactly one tile. A wall, wide building or bay
+// intersecting a seam supplies collision information on BOTH sides.
+export function measuredTile(ground,area,i,j) {
+  const {bounds,changed}=ground.lookup(i,j);
+  if(!changed)return null;
+  const [x,y]=bounds,key=blockKey(i,j),streetsAt=streets(ground,i,j,bounds);
+  const blocks=area.around(expanded(bounds,204));
+  const stops=Object.create(null),lots=[],boxes=[],bays=[],parking=[],gates=new Map();
+  const city=nearestSeat(x+420,streetY(j));
+  function solid(rect,kind){
+    if(overlaps(bounds,rect,8))boxes.push([rect[0]-x,rect[1]-y,rect[2],rect[3],kind]);
+  }
+  for(const block of blocks){
+    for(const b of block.lots){
+      solid(b.rect,'building');
+      for(const [index,rect] of b.bays.entries()){
+        const [a,d,w,h]=rect,point=[a+w/2,d+h/2];
+        if(overlaps(bounds,rect))parking.push(rect);
+        if(!within(bounds,point))continue;
+        const vertical=h>w,dir=b.facing==='N'||b.facing==='E'?1:-1;
+        bays.push({id:bayId(b.id,index+1),x:point[0]-x,y:point[1]-y,length:Math.max(w,h),
+          width:Math.min(w,h),dir,axis:+vertical,angle:(vertical?Math.PI/2:0)+(dir===1?0:Math.PI),rect});
+      }
+      if(!within(bounds,b.point))continue;
+      const lot=nativeLot(b,x,y,city);
+      lots.push(lot);
+      stops[b.id]=[...b.point,b.name,b.spec.kind==='housing'?'进入住宅':'进入'+b.name,[...b.rect]];
+    }
+    for(const e of block.stations??[]){
+      solid(e.rect,'lift');
+      if(!within(bounds,e.point))continue;
+      const gate=area.metro.gates.get(e.id);
+      if(!gate)throw Error('missing station connection');
+      gates.set(e.id,gate);stops[e.id]=[...e.point,e.name,'进地铁站',[...e.rect]];
+    }
+  }
+  const rebuild={...streetsAt,bounds,blocks,bays,gates,
+    onRoad:(u,v)=>streetsAt.onRoad(u,v)||parking.some(r=>contains(r,u,v)),
+    paint(c,flat){
+      c.save();
+      try {
+        c.translate(-x,-y);
+        drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,flat});
+      } finally {c.restore()}
+    }};
+  return {x,y,dy:streetInset(j),key,lots,boxes,stops,trees:[],streetLights:[],towers:[],
+    urbanCity:city,area:blocks[0]?.lots[0]?.district??'接驳路',zone:'urban',rural:false,rebuild};
+}
+
+export function createRebuildWorld(map,{maxTiles=144}={}) {
+  let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
+  let generation=0,rev=map.pin(),lastError=null;
+  const tiles=new Map(),doors=new Map(),gates=new Map();
+  function remove(tile) {
+    register(tile,false);
+    for(const l of tile.lots){
+      if(world.venues.get(l.plotId)===l)world.venues.delete(l.plotId);
+      doors.delete(l.plotId);
+    }
+    for(const id of tile.rebuild.gates.keys())gates.delete(id);
+    tiles.delete(tile.key);
+  }
+  function reset(){
+    for(const tile of tiles.values())remove(tile);
+    area=combine(active);ground=streetGround(area,native);
+  }
+  function install(next,add) {
+    if(world)for(const tile of tiles.values())remove(tile);
+    world=next;register=add;
+    native={at:next.at};
+    reset();
+    world.at=at;
+    return world;
+  }
+  function at(x,y) {
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<world.top||x>=world.w||y>=world.h)return;
+    const key=tileKey(x,y);
+    let tile=tiles.get(key);
+    if(tile){tiles.delete(key);tiles.set(key,tile);return tile}
+    const i=column(x),j=streetRow(y);
+    if(!ground.lookup(i,j).changed)return native.at(x,y);
+    tile=measuredTile(ground,area,i,j);
+    if(tiles.size>=maxTiles)remove(tiles.values().next().value);
+    for(const lot of tile.lots){
+      world.venues.set(lot.plotId,lot);
+      doors.set(lot.plotId,lot.measured);
+    }
+    for(const [id,gate] of tile.rebuild.gates)gates.set(id,gate);
+    tiles.set(key,tile);
+    register(tile,true);
+    return tile;
+  }
+  function desired(x,y){
+    const key=tileKey(x,y);
+    if(focus?.key===key)return focus;
+    const ids=districtWindow(x,y);
+    return focus={key,ids,name:ids.join('|')};
+  }
+  function ready(x,y) {
+    return sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;
+  }
+  async function ensure(x,y) {
+    if(ready(x,y))return true;
+    const target=desired(x,y);
+    if(requested?.name===target.name&&sameRevision(requested.pin,map.pin()))return requested.job;
+    const ticket=++generation,pin=map.pin();
+    const job=Promise.all(target.ids.map(id=>map.district(id,pin))).then(loaded=>{
+      if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
+      active=loaded;rev=pin;localKey=target.name;
+      reset();lastError=null;
+      return true;
+    }).catch(err=>{if(generation===ticket)lastError=err;throw err})
+      .finally(()=>{if(generation===ticket)requested=null});
+    requested={name:target.name,job,pin};
+    return job;
+  }
+  map.subscribe('scene',event=>{
+    generation++;requested=null;
+    if(!active.some(view=>event.districts.some(d=>d.district===view.district))){
+      rev=event.current;
+      return;
+    }
+    // Only replace the resident district references which actually changed.
+    // A missing payload holds the frame until ensure() can reacquire it.
+    const loaded=active.map(view=>map.view().cached(view.district));
+    if(loaded.some(r=>!r)){localKey='';return}
+    rev=event.current;active=loaded;
+    area=combine(active);ground=streetGround(area,native);
+    for(const tile of tiles.values())if(event.districts.some(d=>overlaps(d.bounds,tile.rebuild.bounds,metre*9)))
+      remove(tile);
+  });
+  return Object.freeze({
+    install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
+    districtIds:()=>active.map(a=>a.district),ground:()=>ground,area:()=>area,
+    door:id=>doors.get(id)??null,gate:id=>gates.get(id)??null,
+    nearby:([x,y],radius=600)=>{
+      const rows=[];
+      for(const block of area.around([x-radius,y-radius,2*radius,2*radius])){
+        for(const row of [...block.lots,...(block.stations??[])]){
+          const distance=Math.hypot(x-row.point[0],y-row.point[1]);
+          if(distance<=radius)rows.push({row,distance});
+        }
+      }
+      return rows.sort((a,b)=>a.distance-b.distance);
+    },
+    walk:(a,b,options)=>ground.walk(a,b,options),drive:(a,b,options)=>ground.drive(a,b,options)
+  });
+}

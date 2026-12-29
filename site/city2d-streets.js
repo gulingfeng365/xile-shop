@@ -18,7 +18,7 @@ export function layout(block={}){
  const rural=!!block.rural&&!place;
  const walk=!!place?.promenade;
  const cx=420+(place?.bend||0),cy=280+dy;
- return {cx,cy,city,rural,walk,signal:!rural&&!walk&&!block.lake,stop:Math.min(240,cx-185),end:560+dy}
+ return {cx,cy,city,rural,walk,signal:!rural&&!walk&&!block.lake&&!block.rebuild,stop:Math.min(240,cx-185),end:560+dy}
 }
 function turning(c,x,y,s,t){
  c.save();c.translate(x,y);c.scale(s,t);c.translate(23,26);
@@ -313,6 +313,7 @@ export function boulevardZebraOffset(tile){
  return 86+(tile?.avenue?.tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0);
 }
 export function pedestrianRoadPlace(tile,x,y){
+ if(tile?.rebuild)return tile.rebuild.place(x,y);
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
  if(tile.avenue){
@@ -596,6 +597,7 @@ export function roadCenter(tile,v){
 }
 // Bay coordinates drive striping, parking assistance and the driving envelope.
 export function parkingBays(block){
+ if(block.rebuild)return block.rebuild.bays;
  const {cx,cy,rural}=layout(block);
  if(rural||block.lake||block.avenue||block.fourLane||block.busCourt)return [];
  const slots=[];
@@ -611,6 +613,7 @@ export function parkingBays(block){
  return slots
 }
 export function onRoad(tile,x,y){
+ if(tile?.rebuild)return tile.rebuild.onRoad(x,y);
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
  if(tile.fourLane)return Math.abs(dy)<=roadHalf(tile,0,u)||Math.abs(u-420)<=roadHalf(tile,1,v);
