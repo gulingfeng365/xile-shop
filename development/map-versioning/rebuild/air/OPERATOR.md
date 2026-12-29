@@ -32,3 +32,25 @@ const menu=airQualifications(prior?.air);
 - `await airServices.reserveDuty({...run,role})` 在值勤窗口内从现场签入，返回 `{ok:true,runId,role}`。签入前取消不占岗位。签入后保持到该班任务结束，断线恢复原任务，不提前清空岗位。
 
 主机仅在 `owner.finish` 重新核对同版、同人、时钟、班次、资格和价格后，一次性条件提交实名乘机或值勤名额、必要的支付凭据及场景记录。座位、岗位分别按运营版本加班次加座号或岗位唯一，两者另按运营版本加班次加主体合用一个互斥键。任何冲突整单回退，已超时的写入先只读确认结果。客户端看不到他人的名字、账户、岗位凭据或登记数据。
+
+## 排班、交接和供给登记
+
+```js
+import {airSupply,airScheduleRevision,airRun,dutyClose} from './schedule.mjs';
+const supply=airSupply();
+const run=airRun('air/XL101/0/a');
+const dutyCutoff=dutyClose(run);
+```
+
+- `airScheduleRevision` 绑定地图版本、机型、座位、航路、轨迹、场站、运行时分和分隔规则。登记时使用 `airSupply()`，返回 `{revision,cycleMs,capacity,routes,aircraft,runs}`。每条 `routes` 含 `{service,a,b}`，`aircraft` 含 `{aircraftId,service}`。每个 `runs` 模板含 `{service,direction,aircraftId,from,to,capacity,boardOpenMs,boardCloseMs,departMs,arriveMs,km}`。
+- 每趟有指定原机场、航路、机位和机号。27 架客机各执飞一对航段。每轮 7,200,000 交通毫秒，54 个方向，共 432 个可登记乘客席位。模板按登机窗口的开启时刻分轮次，起飞或到达可跨轮。计划中的游戏载具不写入旧资产目录。轮转表须由实际运营方另行核准，未核准时不能作为开放客运或上岗依据。
+- `airRun(runId)` 只接受标准 `air/<XL航线号>/<十进制轮次>/<a或b>`，如 `air/XL101/0/a`。轮次从 0 起，a 表示从 a 端开往 b 端，b 相反。无效输入返回 `null`。输出绝对时间，机位撤轮挡时为 `departMs`，到达停妥时为 `arriveMs`。座位可售时段为 `boardOpenMs <= nowMs < boardCloseMs`，即撤轮挡前 5 分至前 45 秒。值勤签入截止为 `nowMs < dutyClose(run)`，即撤轮挡前 90 秒。
+- 运营版本须显式确认。收费或免费座位、四种岗位均在机坪登机口现场签入。没有先扣款的远程预约。航站楼选择只保留个人行程意向，计算所选机位的到站时间和最迟出发提醒，并另预留 15 秒交互时间。错过最后一班可接续的捷运时改看下一班。窗口截止、供给或报价变动不可扣费。
+- 每架客机先停场再出发，上一班停妥至下一班开窗有至少 120 秒周转余量。地面机动、两端 6.5 公里起降走廊与前后各 12 秒的保护时段不与其他客机共用。对同时移动的客机按整段速度上界递归检查，要求游戏内横向 900 米或垂直 150 米间隔。任意时刻可用 `scheduledJet(aircraftId,nowMs)` 还原真实停泊机位或运动位置。是否展示运营班次由主机核准状态决定。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/rotation-survey.mjs
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/schedule.test.mjs
+```
+
+首条命令重编比对，另加 `--write` 才更新候选排班。编译器不开放运营。第二条核对首末班、跨轮飞行、机号周转、全部登机口、双重截止时间和无效班次拒绝。
