@@ -84,7 +84,12 @@ test('game session survives reloads, rejects an invented foot and hands off only
   const previous=Object.getOwnPropertyDescriptor(globalThis,'location');
   Object.defineProperty(globalThis,'location',{value:{hostname:host},configurable:true});
   t.after(()=>{if(previous)Object.defineProperty(globalThis,'location',previous);else delete globalThis.location});
-  t.mock.method(globalThis,'fetch',localFetch);
+  let observeLanding;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    const reply=await localFetch(url,options);
+    if(observeLanding&&url.endsWith('/scene/pose'))observeLanding();
+    return reply;
+  });
   const load=()=>openRebuildSession({mode:'managed-memory',pin});
   let session=await load();
   assert.deepEqual(session.street(),initial.point);
@@ -129,7 +134,19 @@ test('game session survives reloads, rejects an invented foot and hands off only
   assert.deepEqual((await api('pose')).pose.point,station.point);
   session=await load();
   assert.equal(session.metro().pose().stage,'outside');
+  let checked=false;
+  observeLanding=()=>{
+    // The transport mirror was cleared by the receipt, but the response
+    // containing our new street position has yet to reach the renderer.
+    assert.equal(session.metro().pose(),null);
+    assert.equal(session.scene(),'metro');
+    assert.equal(session.locked(),true);
+    assert.deepEqual(session.street(),station.point);
+    checked=true;
+  };
   assert(await session.transition('landing'));
+  observeLanding=null;
+  assert(checked);
   assert.equal((await api('metro',ack)).ok,false);
   const otherStop=route.stations.find(s=>s.id===ride.pose.trip.to);
   assert.notEqual(station.id,otherStop.id);

@@ -45,7 +45,7 @@ export async function openRebuildSession(binding) {
   if(!initial.ok||!trip.ok||!/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
   const scope=initial.scope,world=createRebuildWorld(map);
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
-  let sending=null,locked=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
@@ -140,11 +140,14 @@ export async function openRebuildSession(binding) {
       if(action==='landing'){
         const end=metro.pose();
         if(end?.stage!=='outside')return false;
+        // Acknowledging the visit clears its transport mirror. Keep the
+        // old scene until the ground owner confirms the very same landing.
+        landing=true;
         await world.ensure(...end.point);
         if(!await metro.acknowledge())throw Error('unconfirmed landing');
         const result=await exchange('pose');
         if(!result.ok||!same(result.pose?.point,end.point))throw Error('wrong landing');
-        await restore(result);onChange('scene');
+        await restore(result);landing=false;onChange('scene');
         return true;
       }
       return await write(action,fields);
@@ -174,6 +177,6 @@ export async function openRebuildSession(binding) {
     pin,map,world,scope,advance,ready,flush,mark,transition,
     listen(fn){onChange=fn},
     fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
-    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>metro.pose()?'metro':floor?'floor':'street'
+    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>landing||metro.pose()?'metro':floor?'floor':'street'
   });
 }

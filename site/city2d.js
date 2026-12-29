@@ -293,7 +293,7 @@ function preparePrivateMotion(){
  }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
 }
 function prepareFormalEncounter(){
- if(rebuilt&&rebuildBinding&&JSON.parse(rebuildBinding.textContent).mode==='managed-memory')return;
+ if(rebuilt?.managed)return;
  if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
  if(formalEncounterView){formalEncounterView.refresh();return}
  if(formalEncounterLoad)return;formalEncounterLoad=true;
@@ -2083,9 +2083,15 @@ function steer(a,b,manual=false){
    return coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
    ?!blocker('street',u,v,world,true,true):walkable(u,v)
   };
-  if(a&&!hitX&&fits(nx,y))x=nx;
+  if(a&&!hitX&&fits(nx,y)){
+   x=nx;
+   if(rebuilt&&!indoor()&&!car)rebuilt.session.mark([x,y]);
+  }
   const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
-  if(b&&!hitY&&fits(x,ny))y=ny;
+  if(b&&!hitY&&fits(x,ny)){
+   y=ny;
+   if(rebuilt&&!indoor()&&!car)rebuilt.session.mark([x,y]);
+  }
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
 // A planned outdoor segment was swept along its actual line. Manual steer()
@@ -2103,6 +2109,7 @@ function steerPlannedFoot(a,b){
  const n=Math.max(1,Math.ceil(Math.hypot(a,b)/2));
  for(let i=1;i<=n;i++)if(!walkable(x+a*i/n,y+b*i/n))return;
  x=nx;y=ny;
+ if(rebuilt&&!indoor())rebuilt.session.mark([x,y]);
 }
 
 let walkingMarch=0;
@@ -3741,6 +3748,7 @@ function draw(t){
          atHeight(tile.x+u,tile.y+v,z,56)
        }else{
         for(const lot of tile.lots)if(lot.use){
+         if(lot.measured){atHeight(...lot.measured.threshold,36,58);continue}
          const u=tile.x+lot.u,v=tile.y+lot.v;
          if(tile.center&&lot===tile.lots[0])atHeight(u,v,226,98);
          if(Math.cos(yawAngle)>0)atHeight(u,v,34,62);
@@ -3760,6 +3768,7 @@ function draw(t){
       }else{
         if(!tile.streetLights)light(tile.x+526,tile.y+tile.dy+155,112);
         for(const lot of tile.lots)if(lot.use){
+          if(lot.measured){light(...lot.measured.threshold,58);continue}
           const X=tile.x+lot.u,Y=tile.y+lot.v;
           if(lot.tower&&[...blocks].some(z=>z.y>tile.y&&z.towers?.some(l=>Math.abs(z.x+l.u-X)<l.w/2&&(towerExtent(l)-150)>z.y+l.v-Y)))continue;
           light(X,Y-19,lot.tower?48:72);
@@ -10952,10 +10961,18 @@ if(rebuilt)rebuilt.bind({
  viewport:worldViewport,canvas,ctx,tell,point:()=>[x,y],go:id=>plan(id),
  invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
  hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
- avatar:(c,p)=>figure(c,p.x,p.y,'#316dac',0,false,0),
+ appearance:()=>({shirt:['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4],
+   avatar:society?.tradeSnapshot()?.avatar}),
+ avatar(c,p,stride,direction){
+  const {shirt,avatar}=this.appearance(),flat=c.flatOrbit;
+  c.flatOrbit=true;
+  try{figure(c,p.x,p.y,shirt,stride,false,direction,{avatar})}
+  finally{c.flatOrbit=flat}
+ },
  place:point=>{
   [x,y]=point;clearInput();path=[];nav='';lastPaint='';groundView='';
   world.at(x,y);pedestrianRoadFramePending=true;
+  if(!rebuilt.inside()){destinations();refresh()}
  },
  restoreUI:()=>{destinations();refresh();pad()}
 });

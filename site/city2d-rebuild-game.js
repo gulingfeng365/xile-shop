@@ -21,6 +21,7 @@ export async function prepareRebuildGame(binding) {
   css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css',import.meta.url);
   document.head.append(css);
   let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
+  let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   const inside=()=>session.scene()!=='street';
   const active=()=>inside()||session.locked();
@@ -78,6 +79,8 @@ export async function prepareRebuildGame(binding) {
     for(const field of ['metroStage','metroStatus','mapFloor','mapDoor','mapRemaining','mapLevel','mapStop','mapLine'])
       delete canvas.dataset[field];
     $('action').disabled=mode!=='street';
+    if(mode==='floor')context.tell('点击可用空间行走，靠近楼梯换层，从门口离开。');
+    if(mode==='metro')context.tell('到站台后选择候车。车门开启时可以上下车。');
     if(mode==='street')context.restoreUI();
     if(mode==='metro')set($('action'),'地铁行程');
     if(mode==='floor')set($('action'),'室内行走');
@@ -228,13 +231,16 @@ export async function prepareRebuildGame(binding) {
   }
   function renderFloor(visit,dt,options) {
     const {canvas,ctx}=context,{width,height,scale,input,run,paused}=options;
+    const start=visit.pose();
     if(!paused&&!session.locked())move(visit,input,dt,run);
-    const p=visit.pose();
+    const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
+    if(p.x!==start.x)face=Math.sign(p.x-start.x);
+    stride=moved?stride+moved*.15:0;
     if(first)first.frame();
     else{
       const fit=Math.min((width-32)/(p.spec.frontage+32),(height-74)/(p.spec.depth+32));
       projection=visit.draw(ctx,{width,height,scale:Math.max(1.08,Math.min(2.65,fit))*scale,
-        avatar:context.avatar});
+        avatar:(c,p)=>context.avatar(c,p,Math.sin(stride)*2.6,face)});
     }
     canvas.dataset.mapDoor=session.lot().id;canvas.dataset.mapLevel=p.level;
     canvas.dataset.mapFloor=p.spec.type;
@@ -245,7 +251,7 @@ export async function prepareRebuildGame(binding) {
     const metro=session.metro(),p=metro.pose(),{canvas,ctx}=context;
     if(!p||p.stage==='outside')return;
     const {width,height}=options;
-    metro.draw(ctx,{width,height,bottomInset:Math.min(92,height*.22)});
+    metro.draw(ctx,{width,height,...context.appearance(),bottomInset:Math.min(92,height*.22)});
     canvas.dataset.metroStage=p.stage;canvas.dataset.metroStatus=p.status??'';
     canvas.dataset.mapStop=p.stationId;canvas.dataset.mapLine=p.lineId;
     canvas.dataset.mapRemaining=Math.ceil((p.remainingMs??0)/1000);
@@ -277,7 +283,7 @@ export async function prepareRebuildGame(binding) {
     set(shortcut,arrived?'进站 · '+entry.name:'地铁　'+entry.name+'　'+describe(route.distanceM));
   }
   function frame(options) {
-    const {canvas,ctx,tell}=context,{time,ratio}=options;
+    const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time);
     if(session.fault()) {context.halt(session.fault());return true}
@@ -302,6 +308,6 @@ export async function prepareRebuildGame(binding) {
     if(item){world.at(...item.point);return item.id}
     return null;
   }
-  return Object.freeze({session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+  return Object.freeze({managed:binding.mode==='managed-memory',session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     turn:amount=>first?.turn(amount),cancel:()=>{floorPath=[]}});
 }
