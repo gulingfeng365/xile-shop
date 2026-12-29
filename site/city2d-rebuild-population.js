@@ -25,6 +25,14 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
   task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;
   status=s;notify();
  }
+ // A scene may bypass the street renderer entirely (floor, rail or air).
+ // Retire the old request/packet synchronously; a late response cannot
+ // re-enter the former street scope on return. Do not change selected mode.
+ function suspend(){
+  if(hidden&&!packet&&!task&&!last)return;
+  hidden=true;
+  clear(!enabled?'not-enabled':mode==='off'?'off':'idle');
+ }
  function setMode(m){
   if(!modes.includes(m))return false;
   mode=m;clear(m==='off'?'off':'idle');return true;
@@ -74,8 +82,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  function sample({active,x,y,worldMs}){
   if(!enabled||mode==='off')return [];
   if(!active||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(worldMs)){
-   if(!hidden)clear('idle');
-   hidden=true;return [];
+   suspend();return [];
   }
   hidden=false;
   const p=[x,y],view=session.map.view(),d=view.districtAt(x,y),stamp=now();
@@ -106,8 +113,15 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  }
  function rendered(n){if(shown!==n){shown=n;notify()}}
  function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
- return {sample,watch,setMode,rendered,snapshot,ambient,
+ return {sample,watch,setMode,rendered,snapshot,ambient,suspend,inViewport:anonymousStreetFigureInViewport,
   historical:()=>mode==='historical-v1',close:()=>clear('idle')};
+}
+// Same conservative standing-figure envelope as the existing registered
+// street actors. Canvas clipping handles partial figures; this does not admit
+// any plan outside the owner viewport, route, radius or freshness gates.
+export function anonymousStreetFigureInViewport(sx,sy,w,h,scale){
+ return [sx,sy,w,h,scale].every(Number.isFinite)&&w>0&&h>0&&scale>0&&
+   sx>=-70*scale&&sx<=w+70*scale&&sy>=-10*scale&&sy<=h+80*scale;
 }
 export function streetPopulationText({mode,status,plans,shown,seal,time,fallback}){
  if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
