@@ -5,6 +5,7 @@ import {crown} from './city2d-avatar.js';
 import {stationEntry} from './city2d-rebuild-link-visit.js';
 import {clamp01} from './city2d-rebuild-link-motion.js';
 import {busFleet} from './city2d-rebuild-link-bus.js';
+import {drawRailCrossing,drawRailDisplay} from './city2d-rebuild-link-rail-view.js';
 import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
 
 const ink='#10373b',deep='#0b2e34',paper='#fffae9',mint='#8fe2c8',gold='#ffd071';
@@ -164,7 +165,7 @@ function blueprint(c,v,w,h){
 // vertical. Time on a lift includes opening and closing at the landings.
 function accessView(c,v,w,h){
   const {leg,visit}=v.model,p=v.pose;
-  const forward=p.stage==='enter',back=!!p.cancelled;
+  const forward=p.stage==='enter'||!!p.finishingLift,back=!!p.cancelled;
   const way=forward||back?stationEntry(leg,visit):leg.destination.access;
   const rise=Math.max(0,...way.nodes.map(n=>n[2]??0));
   const length=way.nodes.reduce((n,q,i)=>n+(i?gap(way.nodes[i-1],q):0),0);
@@ -260,8 +261,9 @@ function body(c,{mode,color,doors,inside,title,phase}){
     rect(c,x+4,-34,5,11,'#da601f',2);
     rect(c,x+54,-111,83,10,'#77939b',4);
   }
-  rect(c,x+11,-39,Math.min(103,-x-40),13,band,2);
-  text(c,title,x+15,-32.5,9,paper,Math.min(96,-x-45));
+  const flag=bus||tram?x+11:-123;
+  rect(c,flag,-39,Math.min(103,-x-40),13,band,2);
+  text(c,title,flag+4,-32.5,9,paper,Math.min(96,-x-45));
   rect(c,-21,-89,42,81,'#273d44',2);
   rect(c,-18,-86,36,76,'#203e40',2);
   rect(c,-16,-84,32,9,'#f8e6b8',2);
@@ -493,8 +495,12 @@ export function drawLinkView(c,v){
     if(bodyH>72&&w>145)clipped(c,0,top+header,w,bodyH,(u,z)=>{
       if(v.page==='visit'&&v.pose){
         if(v.pose.stage==='legacy')legacyDisplay(c,v,u,z);
-        else if(['enter','exit','outside'].includes(v.pose.stage))accessView(c,v,u,z);
-        else platform(c,v,u,z);
+        else if(['enter','exit','outside'].includes(v.pose.stage)){
+          if(!drawRailCrossing(c,v,u,z,{rect,line,text,poly,gradient,city,player,hues,metres}))accessView(c,v,u,z);
+        }else{
+          const inset=z>137&&u>227?drawRailDisplay(c,v,u,z,{rect,line,text,dot,metres,hues}):0;
+          clipped(c,0,inset,u,z-inset,(width,height)=>platform(c,v,width,height));
+        }
       }else if(v.page==='plan'||v.page==='station'){
         drawLinkPlan(c,v,u,z,{rect,text,line,dot,clipped,serviceTitle,hues,busFleet});
       }else blueprint(c,v,u,z);

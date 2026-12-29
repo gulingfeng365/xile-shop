@@ -55,7 +55,7 @@ export function linkPose(leg,visit,nowMs,original){
     const end=leave+turn;
     const p=nowMs<leave?linkWalker(enter,nowMs-entered):reverse(enter,turn-(nowMs-leave));
     return {...base,...p,stage:nowMs>=end?'outside':'exit',status:nowMs>=end?'已返回原地':
-      nowMs<leave?'电梯到层后返回':'沿进站路线返回',stageEndsMs:end,cancelled:true};
+      nowMs<leave?'电梯到层后返回':'沿进站路线返回',stageEndsMs:end,cancelled:true,finishingLift:nowMs<leave};
   }
   const paid=visit.boardedMs!=null;
   if(leg.mode==='tram'&&!paid&&visit.disrupted){
