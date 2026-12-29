@@ -193,6 +193,40 @@ const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 // a rebuilt block. Use the measured map's road surface for ordinary traffic
 // admission and every accepted local movement. Manual driving, scheduled
 // transit, and legacy tiles keep their own existing semantics.
+// Published rebuilt edges run west-to-east or north-to-south. The analytic
+// source already honors one-way rules. Its in-view continuation must also
+// honor them, even when an intersecting open road makes onRoad return true.
+// Cache only restricted arms on immutable, revision-scoped tile objects.
+const restrictedArms=new WeakMap();
+function directionClear(rebuild,x,y,body){
+ let arms=restrictedArms.get(rebuild);
+ if(!arms){
+  arms=[];
+  for(const segment of rebuild.segments??[]){
+   const r=segment.restrictions??[],closed=r.includes('closed')||r.includes('no-drive');
+   if(!closed&&!r.includes('forward-only')&&!r.includes('reverse-only'))continue;
+   const a=segment.points?.[0],b=segment.points?.at(-1),width=segment.lanes?.[0]?.width;
+   if(!a||!b||!(width>0))continue;
+   const axis=a[0]===b[0]?1:0;
+   if(a[1-axis]!==b[1-axis]||a[axis]===b[axis])continue;
+   arms.push({axis,lo:Math.min(a[axis],b[axis]),hi:Math.max(a[axis],b[axis]),
+    middle:a[1-axis],width,sign:Math.sign(b[axis]-a[axis]),
+    forward:closed||r.includes('reverse-only'),reverse:closed||r.includes('forward-only')});
+  }
+  restrictedArms.set(rebuild,arms);
+ }
+ for(const arm of arms){
+  const along=arm.axis?body.s:body.c,across=arm.axis?body.c:body.s;
+  // Only this longitudinal carriageway. An orthogonal passage across a
+  // one-way road is not a trip down the prohibited arm.
+  if(Math.abs(along)<Math.SQRT1_2||!(along*arm.sign>0?arm.forward:arm.reverse))continue;
+  const u=arm.axis?y:x,v=arm.axis?x:y;
+  if(Math.abs(v-arm.middle)>arm.width)continue;
+  const reach=Math.abs(along)*body.halfLength+Math.abs(across)*body.halfWidth;
+  if(u+reach>arm.lo&&u-reach<arm.hi)return false;
+ }
+ return true;
+}
 function ordinaryRebuildRoad(world,route,bus,from,to){
  if(bus||!streetRoute.test(route)||typeof world?.at!=='function')return true;
  const a=world.at(from.x,from.y),b=world.at(to.x,to.y);
@@ -201,7 +235,7 @@ function ordinaryRebuildRoad(world,route,bus,from,to){
  for(let i=0;i<=count;i++){
   const f=i/count,x=from.x+(to.x-from.x)*f,y=from.y+(to.y-from.y)*f;
   const tile=i===0?a:i===count?b:world.at(x,y);
-  if(tile?.rebuild&&!tile.rebuild.onRoad?.(x,y))return false
+  if(tile?.rebuild&&(!tile.rebuild.onRoad?.(x,y)||!directionClear(tile.rebuild,x,y,to)))return false
  }
  return true
 }
