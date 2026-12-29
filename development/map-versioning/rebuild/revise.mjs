@@ -12,7 +12,8 @@ import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
 import {floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {streetId} from '../../../site/city2d-rebuild-streets.js';
-import {districtPath,encode,hash,prepareDirectory,put,readArtifact,seal,sha} from './artifact.mjs';
+import {districtPath,encode,hash,prepareDirectory,put,railSurvey,readArtifact,seal,sha} from './artifact.mjs';
+import {reviewedRailDistricts} from './rail-amendment.mjs';
 import {nationalIndex} from './build.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {landIndex,siteConstraints} from './land.mjs';
@@ -195,6 +196,10 @@ function measure(shard,inputs) {
       } else if(capacities.has(s.type))services[capacities.get(s.type)]+=s.capacity.amount;
     }
   }
+  if(inputs.rail){
+    inputs.rail(shard,housing,streets);
+    return {housing,services,streets};
+  }
   Object.assign(streets,auditSettlementLinks(shard,inputs,inputs.constraints));
   if(shard.passages)Object.assign(streets,auditPassages(shard,inputs));
   if(shard.shopping)Object.assign(streets,auditShopping(shard,inputs));
@@ -256,7 +261,9 @@ function directoryIndex(parent,base) {
 function prepare(parent,edits) {
   const {base,regions}=nationalIndex();
   const hydrology=world('hydrology.json'),transport=world('transport-network.json');
-  const {revision,summary,status,format,amendment,...body}=parent.manifest;
+  const {revision,summary,status,format,amendment,stationReview,...body}=parent.manifest;
+  const survey=railSurvey(parent.manifest);
+  const reviewed=survey&&reviewedRailDistricts(parent,survey);
   assert(body.sourceRevision===base.sourceRevision && body.sourceManifestDigest===base.manifestDigest &&
     body.sourceGeometryVersion===base.sourceGeometryVersion && body.seams===base.seams.length &&
     body.waterDigest===hash(hydrology) && body.transportDigest===hash(transport),'unverified land or transport source');
@@ -276,6 +283,7 @@ function prepare(parent,edits) {
     const {shard,changes:affected}=previewGeometry(old,requests.get(id));
     const inputs={settlements:places[id],boundary:source.get(id).payload.boundary,footprints:footprints[id],landCells:cells[id],
       constraints,expansionKm2:region.constructionKm2.expansion};
+    if(reviewed)inputs.rail=reviewed(id,inputs);
     const summary=reconcile(row.summary,measure(old,inputs),measure(shard,inputs),region);
     const bytes=encode(shard);
     changes.push(...affected);
@@ -283,7 +291,7 @@ function prepare(parent,edits) {
     return {...row,summary,digest:sha(bytes),bytes:bytes.length};
   });
   assert(shards.size===requests.size,'unknown district');
-  body.amendment={parent:parent.pin,edits,dirty:[...shards.keys()],changes};
+  body.amendment={parent:parent.pin,edits,dirty:[...shards.keys()],changes,...(survey?{railSurvey:survey}:{})};
   return {body,shards};
 }
 

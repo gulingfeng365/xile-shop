@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {closeSync,openSync,writeFileSync} from 'node:fs';
 import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
-import {readArtifact} from './artifact.mjs';
+import {railSurvey,readArtifact} from './artifact.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
@@ -145,7 +145,7 @@ export function auditItineraries(root,output,policy='automatic') {
   const original=itineraryWorld(artifact);
   const startMs=17982110634;
   const doors=new Set();
-  const independent=new Set((artifact.manifest.stationReview?.crossTown??[]).map(q=>q.id));
+  const independent=new Set((railSurvey(artifact.manifest)?.crossTown??[]).map(q=>q.id));
   let trainPairs=0;
   // Stream optional evidence by direction. The summary and closing bracket
   // are only appended once the entire pinned source has been verified.

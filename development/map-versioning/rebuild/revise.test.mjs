@@ -12,7 +12,7 @@ import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor,housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
-import {districtPath,readArtifact} from './artifact.mjs';
+import {districtPath,railSurvey,readArtifact} from './artifact.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {designService} from './services.mjs';
 import {previewGeometry,revise,rollbackRevision} from './revise.mjs';
@@ -181,6 +181,13 @@ test('real amended and restored national snapshots stay independently readable',
   assert.deepEqual(child.directory(),parent.directory());
   assert.deepEqual(child.manifest.amendment.parent,expected);
   assert.deepEqual(child.manifest.amendment.changes,result.changes);
+  assert.equal(child.manifest.stationReview,undefined);
+  assert.deepEqual(railSurvey(child.manifest),railSurvey(baseline));
+  if(railSurvey(baseline)){
+    assert.deepEqual(child.manifest.amendment.railSurvey,railSurvey(baseline));
+    assert.deepEqual(child.district(district).metro,parent.district(district).metro);
+    assert.throws(()=>railSurvey({...child.manifest,stationReview:railSurvey(baseline)}),/ambiguous/);
+  }
   assert.deepEqual(baseline.districts.filter((r,n)=>r.digest!==child.manifest.districts[n].digest)
     .map(r=>r.id),[district]);
   assert.equal(child.manifest.summary.housing.units,baseline.summary.housing.units);

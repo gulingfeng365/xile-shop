@@ -475,7 +475,11 @@ function verifyDistrict(shard,ref,input,ctx) {
     ensure(place.highWater===serial && !oldStock.size && [...newStock.values()].every(n=>n===0),
       'unfulfilled settlement programme or serial ledger');
   }
-  const station=ctx.station?.district(shard,ref,boundary,constraints);
+  // Replay the sealed station change first. lineage() has independently
+  // replayed every subsequent lot amendment against this exact edition.
+  const stationBase=ctx.station&&ctx.railBase;
+  const station=ctx.station?.district(stationBase?stationBase.district(ref.id):shard,
+    stationBase?ctx.railRefs.get(ref.id):ref,boundary,constraints);
   const initial=station?.prior??shard;
   Object.assign(stats,auditSettlementLinks(initial,input,constraints));
   if(shard.shopping||ctx.expectShopping)Object.assign(stats,auditShopping(initial,input));
@@ -501,7 +505,12 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoo
   const counts=newCounts();
   const ctx={...chain,constraints,counts,expectPassages:!!manifest.summary.streets.passages,
     expectShopping:!!manifest.summary.streets.shoppingDoors,interiors:new Map(),occupy:occupiedCells()};
-  ctx.station=stationVerifier(artifact);
+  ctx.station=stationVerifier(chain.original);
+  if(ctx.station&&chain.original!==artifact){
+    ctx.railBase=chain.original;
+    ctx.railRefs=new Map(chain.original.manifest.districts.map(r=>[r.id,r]));
+    ensure(same(manifest.amendment.railSurvey,chain.original.manifest.stationReview),'lost rail ancestry');
+  }
   const rows=[];
   for(const [n,ref] of manifest.districts.entries()){
     expectRevision(readPin(root),pin);
@@ -519,7 +528,7 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoo
   }
   ensure(!chain.edited.size,'unresolved revision');
   ctx.station?.finish();
-  const physical=sumDistricts(rows,manifest.stationReview);
+  const physical=sumDistricts(rows,chain.original.manifest.stationReview);
   matches(physical,manifest.summary);
   const {housing,services,streets}=physical;
   ensure(counts.parcels===streets.buildings && counts.entrances===counts.parcels &&

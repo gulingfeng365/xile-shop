@@ -3,7 +3,7 @@
 // Verification always reads the installed links and never attaches any.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {hash,readArtifact} from './artifact.mjs';
+import {hash,railSurvey,readArtifact} from './artifact.mjs';
 import {hydrography} from './settlement-audit.mjs';
 import {planRailLinks} from './rail-link.mjs';
 import {auditRailClearance} from './rail-link-check.mjs';
@@ -86,7 +86,7 @@ export function surveyRailLinks(artifact,{verify=false}={}){
   const data={pin:artifact.pin,stats,districts,protectedStations:[...pins].sort()};
   if(verify){
     data.linkDigest=hash(approved);
-    assert.equal(data.linkDigest,artifact.manifest.stationReview?.linkDigest,'unverified national transfer inventory');
+    assert.equal(data.linkDigest,railSurvey(artifact.manifest)?.linkDigest,'unverified national transfer inventory');
   }
   return data;
 }

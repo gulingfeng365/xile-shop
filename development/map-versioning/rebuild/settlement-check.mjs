@@ -10,7 +10,7 @@ import {clip} from '../../../site/city2d-rebuild-physics.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
-import {readArtifact,hash} from './artifact.mjs';
+import {readArtifact,hash,railSurvey} from './artifact.mjs';
 import {hydrography,retainedWorld,surveyTiles,auditSettlements} from './settlement-audit.mjs';
 import {settlementParent,settlementRailAccess,topologyDigest} from './settlement-plan.mjs';
 import {settlementComponents} from './settlement-components.mjs';
@@ -169,7 +169,7 @@ export function checkSettlementAccess(root,{previous,stage=false,progress,observ
   ensure(revision===settlementParent.revision&&digest===hash({revision,districts}),'invalid connection inventory');
   const evidence=witnesses(previous,districts);
   const a=readArtifact(root,stage?settlementParent:null),retained=retainedWorld(a),water=hydrography();
-  const baseline=originalStations(a),review=a.manifest.stationReview;
+  const baseline=originalStations(a),review=railSurvey(a.manifest);
   const records=[...districts],visited=new Set(districts.map(r=>r.district));
   const projects=Map.groupBy(review?.decisions??[],q=>q.district);
   for(const [district,edits] of projects)if(!visited.has(district)&&edits.some(e=>e.plots||e.roads)){

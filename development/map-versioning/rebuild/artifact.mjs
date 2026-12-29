@@ -29,6 +29,13 @@ export function prepareDirectory(output) {
   return path;
 }
 
+// A building amendment has exactly one immediate parent and event. Keep the
+// national rail survey as historical evidence, never as the current event.
+export function railSurvey(manifest){
+  if(manifest.stationReview&&manifest.amendment)throw Error('ambiguous map change');
+  return manifest.stationReview??manifest.amendment?.railSurvey;
+}
+
 export function sumDistricts(rows,review=null) {
   const summary={districts:rows.length,cities:new Set(rows.map(r=>r.city)).size,
     states:new Set(rows.map(r=>r.state)).size,settlements:0,housing:{},services:{},streets:{}};
@@ -86,7 +93,7 @@ export function sumDistricts(rows,review=null) {
 // All districts and the door directory must exist before a readable pin
 // can be produced. A failed job leaves only an unpinned staging directory.
 export function seal(root,body) {
-  const summary=sumDistricts(body.districts,body.stationReview);
+  const summary=sumDistricts(body.districts,railSurvey(body));
   for(const row of body.districts)load(districtPath(root,row.id),row);
   load(join(root,'directory.json'),body.directory);
   const data={format:mapFormat,status:'candidate',...body,summary};
@@ -106,7 +113,7 @@ export function readArtifact(root,expected=null) {
   if(sha(bytes)!==pin.manifestDigest)throw Error('unverified national manifest');
   const manifest=JSON.parse(bytes);
   expectRevision(pin,{...manifest.format,revision:manifest.revision,manifestDigest:sha(bytes)});
-  if(manifest.status!=='candidate'||hash(sumDistricts(manifest.districts,manifest.stationReview))!==hash(manifest.summary))
+  if(manifest.status!=='candidate'||hash(sumDistricts(manifest.districts,railSurvey(manifest)))!==hash(manifest.summary))
     throw Error('invalid candidate');
   const byId=new Map(manifest.districts.map(d=>[d.id,d]));
   function district(id){

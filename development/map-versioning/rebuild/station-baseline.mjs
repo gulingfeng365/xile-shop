@@ -2,12 +2,12 @@
 // Keep the original route ledger and its station numbering authoritative.
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {readArtifact} from './artifact.mjs';
+import {railSurvey,readArtifact} from './artifact.mjs';
 import {parentPin} from './station-scan.mjs';
 
 const root=fileURLToPath(new URL('./candidate',import.meta.url));
 export function originalStations(artifact){
-  const review=artifact.manifest.stationReview;
+  const review=railSurvey(artifact.manifest);
   if(!review)return null;
   assert.deepEqual(review.parent,parentPin,'unverified station ancestor');
   const original=readArtifact(root,parentPin);
