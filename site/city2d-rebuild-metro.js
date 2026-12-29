@@ -21,6 +21,9 @@ const freeze=Object.freeze;
 const copy=p=>{if(!point(p))throw Error('invalid metro point');return freeze([...p]);};
 const axis=p=>freeze(p.map(copy));
 const compiled=new WeakMap();
+// Paths and segments are immutable attributes of one compiled gate. Timed
+// passage receipts and an actor's progress always belong to a fresh visit.
+const passages=new WeakMap();
 
 // Index of the last element whose key does not exceed x.
 function before(list,x,key) {
@@ -338,6 +341,8 @@ function accessPlan(line,id,exitId,direction=1) {
   const platform=platformAt(station,direction);
   const points=equal(platform,gate.platform)?gate.access:gate===station?station.returnAccess:null;
   if (!points) return null;
+  const cache=passages.get(gate),face=points===gate.access?0:1;
+  if(cache?.[face])return cache[face];
   const {depthM,shaft,galleryDepthM}=gate,steps=[];
   const first=points.findIndex(p=>equal(p,shaft));
   if (first<0) return null;
@@ -351,9 +356,13 @@ function accessPlan(line,id,exitId,direction=1) {
     }
   }
   const horizontalM=routeMetres(points);
-  return freeze({lineId:line.id,stationId:id,exitId:gate.id,point:gate.point,platform,shaft,points,
+  const plan=freeze({lineId:line.id,stationId:id,exitId:gate.id,point:gate.point,platform,shaft,points,
     depthM,galleryDepthM,horizontalM,distanceM:horizontalM+depthM,durationMs:sumMs(steps),
     segments:freeze(steps)});
+  const plans=cache??[];
+  plans[face]=plan;
+  if(!cache)passages.set(gate,plans);
+  return plan;
 }
 
 // Only matching geometry grants an underground transfer. A distinct

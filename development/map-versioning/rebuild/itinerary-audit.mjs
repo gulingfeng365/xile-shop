@@ -2,7 +2,7 @@
 // Public candidate geometry and a synthetic service clock. This writes
 // no actor record, route preference or live transport transaction.
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {closeSync,openSync,writeFileSync} from 'node:fs';
 import {readArtifact} from './artifact.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
@@ -42,7 +42,8 @@ export function replay(plan,lines,ground) {
       assert.deepEqual(actual.streets,leg.streets);
     } else if (leg.kind==='enter') {
       const {lineId,stationId,exitId}=leg;
-      if(!entries++)assert.deepEqual(plan.entry,{lineId,stationId,exitId});
+      if(!entries)assert.deepEqual(plan.entry,{lineId,stationId,exitId});
+      entries++;
       const p=act('enter',{lineId,stationId,exitId});
       assert.equal(p.proof.readyMs,leg.endMs);
     } else if (leg.kind==='wait') {
@@ -91,63 +92,126 @@ export function itineraryWorld(artifact) {
 
 export function auditItineraries(root,output) {
   const artifact=readArtifact(root),{pin}=artifact;
-  const shards=artifact.manifest.districts.filter(r=>r.summary.streets.extraBlocks||r.lines.length)
-    .map(row=>artifact.district(row.id));
   const original=itineraryWorld(artifact);
-  const lines=shards.flatMap(s=>s.metro.lines.map(compileMetroLine));
   const startMs=17982110634;
-  const metro=createRebuildMetro({pin,lines,clock:()=>tick(startMs)});
-  const routes=[],doors=new Set();
+  const doors=new Set();
+  // Stream optional evidence by direction. The summary and closing bracket
+  // are only appended once the entire pinned source has been verified.
+  const file=output?openSync(output,'wx',0o600):null;
+  let first=true;
+  function save(plan){
+    if(file==null)return;
+    writeFileSync(file,(first?'':',')+JSON.stringify(plan));first=false;
+  }
   const summary={doors:0,metro:0,walk:0,secondaryEntrances:0,verifiedDirections:0,
     metroTrips:0,maxStreetWalkM:0,maxAccessM:0,maxWaitMs:0,maxDurationMs:0};
-  for (const shard of shards) {
-    const view=openDistrict(shard),ground=streetGround(view,original);
-    for (const row of shard.metro.access) {
-      // The catalogue selects the requested destination door only. Never
-      // feed the recorded mode, branch, settlement or entrance to the router.
-      const place=shard.places.find(p=>p.id===row.settlement);
-      const target=view.locate(row.destination);
-      const lots=place.blocks.filter(r=>r[8]===1).flatMap(r=>readBlock(shard,place,r).lots);
-      for (const source of lots) {
-        assert.ok(!doors.has(source.id));doors.add(source.id);
-        for (const [from,to] of [[source,target],[target,source]]) {
-          const plan=planItinerary({pin,from,to,metro,lines,ground});
-          assert.ok(plan,'unreachable door '+source.id);
-          assert.equal(plan.mode,row.mode);
-          if (row.mode==='metro') {
-            assert.equal(plan.entry.lineId,row.line);
-            assert.equal(plan.legs.at(-2).lineId,row.line);
-            summary.metroTrips++;
+  const regional=summary.regional={pairs:0,rural:0,local:0,gap:0,directions:0,train:0,walk:0,
+    preferredAlternatives:0,maxAccessM:0,maxRideM:0,maxWaitMs:0};
+  try{
+    if(file!=null)writeFileSync(file,JSON.stringify({pin,mode:'offline-candidate',startMs}).slice(0,-1)+',"routes":[');
+    // All regional assignments stay inside their owning district. Load its
+    // entire network just once, including any alternative train or interchange.
+    for(const ref of artifact.manifest.districts){
+      const shard=artifact.district(ref.id);
+      const assigned=shard.metro?.regional??[];
+      if(!assigned.length&&!shard.metro?.access.length){
+        assert.ok(!ref.summary.streets.extraBuildings&&!ref.lines.some(id=>id.startsWith('xlr-')));
+        continue;
+      }
+      const lines=shard.metro.lines.map(compileMetroLine);
+      const metro=createRebuildMetro({pin,lines,clock:()=>tick(startMs)});
+      const view=openDistrict(shard),ground=streetGround(view,original);
+      for(const row of assigned){
+        const from=view.locate(row.sourceDoor),to=view.locate(row.targetDoor);
+        const reserved=lines.find(l=>l.id===row.line);
+        assert.ok(['rural','local','gap'].includes(row.kind));
+        assert.equal(from?.settlementId,row.settlement);
+        assert.equal(to?.settlementId,row.destination);
+        if(row.kind!=='gap'){
+          assert.equal(from.spec.kind,'housing');
+          assert.equal(to.spec.use,'retail');
+        }
+        if(row.line!==null)assert.ok(reserved,'unresolved regional train '+row.line);
+        regional.pairs++;regional[row.kind]++;
+        for(const [a,b] of [[from,to],[to,from]]){
+          const args={pin,from:a,to:b,metro,lines,ground};
+          const selected=planItinerary(args);
+          assert.ok(selected,'no regional journey '+a.id+' to '+b.id);
+          // An earlier alternative is valid. Prove the designated branch too,
+          // rather than silently crediting it with the alternative's doorstep.
+          let plan=selected;
+          if((reserved&&(selected.entry?.lineId!==row.line||selected.transfers))||(!reserved&&selected.mode!=='walk')){
+            replay(selected,lines,ground);regional.preferredAlternatives++;
+            plan=planItinerary({...args,requireMetro:!!reserved,lines:reserved?[reserved]:[]});
           }
+          assert.ok(plan,'unverified regional link '+a.id+' to '+b.id);
+          assert.equal(plan.mode,reserved?'metro':'walk');
+          assert.equal(plan.entry?.lineId??null,row.line);assert.equal(plan.transfers,0);
           replay(plan,lines,ground);
-          if (from===source) {
-            summary.doors++;
-            summary[plan.mode]++;
-            if (plan.entry&&plan.entry.exitId!==plan.entry.stationId) summary.secondaryEntrances++;
+          regional[reserved?'train':'walk']++;
+          regional.directions++;
+          regional.maxRideM=Math.max(regional.maxRideM,plan.rideM);
+          for(const [i,leg] of plan.legs.entries()){
+            if(leg.kind==='wait')regional.maxWaitMs=Math.max(regional.maxWaitMs,leg.durationMs);
+            if(leg.kind!=='walk')continue;
+            const access=reserved?plan.legs[i?i-1:i+1].distanceM:0;
+            regional.maxAccessM=Math.max(regional.maxAccessM,leg.distanceM+access);
           }
-          for (const [i,leg] of plan.legs.entries()) {
-            if (leg.kind==='wait') summary.maxWaitMs=Math.max(summary.maxWaitMs,leg.durationMs);
-            if (leg.kind!=='walk') continue;
-            const access=plan.mode==='metro'?plan.legs[i?i-1:i+1].distanceM:0;
-            summary.maxStreetWalkM=Math.max(summary.maxStreetWalkM,leg.distanceM);
-            summary.maxAccessM=Math.max(summary.maxAccessM,leg.distanceM+access);
+          save({...plan,regional:row.kind,preferredLine:selected.entry?.lineId??null});
+        }
+      }
+      const planned=new Set(assigned.map(a=>a.line));
+      for(const l of lines)if(l.id.startsWith('xlr-'))assert.ok(planned.has(l.id),'unused regional line '+l.id);
+      for (const row of shard.metro.access) {
+        // The catalogue selects the requested destination door only. Never
+        // feed the recorded mode, branch, settlement or entrance to the router.
+        const place=shard.places.find(p=>p.id===row.settlement);
+        const target=view.locate(row.destination);
+        const lots=place.blocks.filter(r=>r[8]===1).flatMap(r=>readBlock(shard,place,r).lots);
+        for (const source of lots) {
+          assert.ok(!doors.has(source.id));doors.add(source.id);
+          for (const [from,to] of [[source,target],[target,source]]) {
+            const plan=planItinerary({pin,from,to,metro,lines,ground});
+            assert.ok(plan,'unreachable door '+source.id);
+            assert.equal(plan.mode,row.mode);
+            if (row.mode==='metro') {
+              assert.equal(plan.entry.lineId,row.line);
+              assert.equal(plan.legs.at(-2).lineId,row.line);
+              summary.metroTrips++;
+            }
+            replay(plan,lines,ground);
+            if (from===source) {
+              summary.doors++;
+              summary[plan.mode]++;
+              if (plan.entry&&plan.entry.exitId!==plan.entry.stationId) summary.secondaryEntrances++;
+            }
+            for (const [i,leg] of plan.legs.entries()) {
+              if (leg.kind==='wait') summary.maxWaitMs=Math.max(summary.maxWaitMs,leg.durationMs);
+              if (leg.kind!=='walk') continue;
+              const access=plan.mode==='metro'?plan.legs[i?i-1:i+1].distanceM:0;
+              summary.maxStreetWalkM=Math.max(summary.maxStreetWalkM,leg.distanceM);
+              summary.maxAccessM=Math.max(summary.maxAccessM,leg.distanceM+access);
+            }
+            summary.maxDurationMs=Math.max(summary.maxDurationMs,plan.durationMs);
+            summary.verifiedDirections++;
+            save(plan);
           }
-          summary.maxDurationMs=Math.max(summary.maxDurationMs,plan.durationMs);
-          summary.verifiedDirections++;
-          if (output) routes.push(plan);
         }
       }
     }
-  }
-  const totals=artifact.manifest.summary.streets;
-  assert.equal(summary.doors,totals.extraBuildings);
-  assert.equal(summary.metro,totals.metroDoors);
-  assert.equal(summary.walk,totals.walkDoors);
-  assert.equal(summary.verifiedDirections,2*totals.extraBuildings);
-  assert.ok(summary.maxAccessM<=800);
-  readArtifact(root,pin);
-  if (output) writeFileSync(output,JSON.stringify({pin,mode:'offline-candidate',startMs,summary,routes})+'\n',
-    {flag:'wx',mode:0o600});
-  return {pin,startMs,summary};
+    const totals=artifact.manifest.summary.streets;
+    assert.equal(summary.doors,totals.extraBuildings);
+    assert.equal(summary.metro,totals.metroDoors);
+    assert.equal(summary.walk,totals.walkDoors);
+    assert.equal(summary.verifiedDirections,2*totals.extraBuildings);
+    assert.ok(summary.maxAccessM<=800);
+    assert.equal(regional.directions,2*regional.pairs);assert.ok(regional.maxAccessM<=800);
+    for(const k of ['rural','local','gap'])assert.equal(regional[k],totals[k+'Routes']??0);
+    assert.equal(regional.train,2*(totals.regionalLines??0));
+    assert.equal(regional.walk,2*(totals.ruralWalks??0));
+    readArtifact(root,pin);
+    if(file!=null)writeFileSync(file,'],"summary":'+JSON.stringify(summary)+'}\n');
+    return {pin,startMs,summary};
+  }finally{if(file!=null)closeSync(file)}
 }
 if (import.meta.main) console.log(JSON.stringify(auditItineraries(process.argv[2],process.argv[3]),null,2));

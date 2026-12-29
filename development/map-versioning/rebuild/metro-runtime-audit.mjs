@@ -3,6 +3,8 @@
 // repeating cycle. No request to an account, booking or service owner.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {availableParallelism} from 'node:os';
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import {readArtifact} from './artifact.mjs';
 import {siteConstraints} from './land.mjs';
 import {auditMetro} from './metro-plan.mjs';
@@ -200,18 +202,21 @@ function intermediateStops(line,from,to,d){
   return order.length-2;
 }
 
-export async function auditMetroRuntime(root) {
-  const artifact=readArtifact(root),{pin}=artifact;
+async function auditRows(root,pin,districts) {
+  const artifact=readArtifact(root,pin);
   const totals=artifact.manifest.summary.streets;
   const world=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
   const places=Object.groupBy(world('settlements.json'),s=>s.districtId);
   const bounds=new Map(world('administrative-boundaries.geojson').features.map(f=>[f.id,f.geometry]));
   const constraints=siteConstraints(world('hydrology.json'),world('transport-network.json'));
-  const stats={lines:0,stations:0,entrances:0,galleries:0,intermediateCalls:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,hostedVisits:0,
+  const stats={lines:0,regional:0,singleTracks:0,undersea:0,stations:0,entrances:0,galleries:0,intermediateCalls:0,
+    vehicles:0,runs:0,resumedTrips:0,visitRestores:0,hostedVisits:0,
     metroDoors:0,walkDoors:0,maxAccessM:0,trackM:0,minHeadwayMs:Infinity,maxHeadwayMs:0,
-    minRideMs:Infinity,maxRideMs:0,livePassengers:null,admissions:null};
+    minRideMs:Infinity,maxRideMs:0};
   const runs=new Set(),vehicles=new Set(),stations=new Set(),hubs=new Set(),entrances=new Set();
+  const selected=new Set(districts);
   for (const row of artifact.manifest.districts) {
+    if(!selected.delete(row.id))continue;
     const input={settlements:places[row.id],boundary:bounds.get(row.id)};
     const shard=artifact.district(row.id);
     assert.deepEqual(row.lines,shard.metro?.lines.map(l=>l.id)??[]);
@@ -228,13 +233,21 @@ export async function auditMetroRuntime(root) {
     for (const source of shard.metro.lines) {
       const line=compileMetroLine(source);
       assert.equal(line.district,row.id);
-      assert.ok(line.returnTrack);
+      const regional=line.id.startsWith('xlr-');
+      if(regional)stats.regional++;
+      if(source.undersea){assert.ok(regional);stats.undersea++}
       close(line.lengthM,source.lengthM);
-      close(line.returnLengthM,source.returnLengthM);
+      if(line.returnTrack)close(line.returnLengthM,source.returnLengthM);
+      else{
+        assert.ok(regional&&line.vehicles.length===1&&source.returnTrack===null);
+        assert.equal(source.returnLengthM,0);
+        close(line.returnLengthM,line.lengthM);
+        stats.singleTracks++;
+      }
       if(source.id.startsWith('xlu-'))assert.ok(line.stations.length>=3);
       else assert.equal(line.stations.length,2);
       stats.lines++;
-      stats.trackM+=line.lengthM+line.returnLengthM;
+      stats.trackM+=line.lengthM+(line.returnTrack?line.returnLengthM:0);
       for (const s of line.stations) {
         stations.add(s.id);hubs.add(s.hub??s.id);entrances.add(s.hub??s.id);
         for(const exit of s.exits)entrances.add(exit.id);
@@ -274,6 +287,44 @@ export async function auditMetroRuntime(root) {
       }
     }
   }
+  assert.equal(selected.size,0);
+  return {stats,ids:{runs,vehicles,stations,hubs,entrances}};
+}
+
+// Split by district, never by a subset of cars. Preserve the identity sets
+// across workers so an accidental cross-district alias still fails the run.
+function dispatch(root,pin,districts){
+  const worker=new Worker(new URL(import.meta.url),{workerData:{task:'metro-runtime',root,pin,districts}});
+  return new Promise((resolve,reject)=>{
+    let report;
+    worker.once('message',result=>{report=result});
+    worker.once('error',reject);
+    worker.once('exit',code=>code||!report?reject(Error('incomplete metro audit worker '+code)):resolve(report));
+  });
+}
+
+export async function auditMetroRuntime(root,{workers}={}){
+  const artifact=readArtifact(root),{pin}=artifact;
+  const totals=artifact.manifest.summary.streets;
+  const count=workers??(totals.metroLines>500?Math.min(2,availableParallelism()):1);
+  assert.ok(Number.isSafeInteger(count)&&count>0&&count<=artifact.manifest.districts.length);
+  const groups=Array.from({length:count},()=>[]);
+  const ordered=artifact.manifest.districts.toSorted((a,b)=>b.bytes-a.bytes);
+  for(const [i,row] of ordered.entries())groups[i%count].push(row.id);
+  const parts=await Promise.all(groups.map(rows=>count===1?auditRows(root,pin,rows):dispatch(root,pin,rows)));
+  const stats={livePassengers:null,admissions:null},ids={};
+  for(const part of parts){
+    for(const [key,value] of Object.entries(part.stats)){
+      if(key.startsWith('max'))stats[key]=Math.max(stats[key]??0,value);
+      else if(key.startsWith('min'))stats[key]=Math.min(stats[key]??Infinity,value);
+      else stats[key]=(stats[key]??0)+value;
+    }
+    for(const [key,keys] of Object.entries(part.ids)){
+      const all=ids[key]??=new Set();
+      for(const id of keys)all.add(id);
+    }
+  }
+  const {runs,vehicles,stations,hubs,entrances}=ids;
   // Line-specific platforms can share a measured lobby and public shaft.
   stats.physicalStations=hubs.size;
   stats.publicEntrances=entrances.size;
@@ -284,13 +335,22 @@ export async function auditMetroRuntime(root) {
   assert.equal(stats.runs,runs.size);
   assert.equal(stats.runs,2*stats.vehicles);
   assert.equal(stats.lines,totals.metroLines);
+  assert.equal(stats.regional,totals.regionalLines??0);
+  assert.equal(stats.singleTracks,totals.regionalSingleTracks??0);
+  assert.equal(stats.undersea,totals.underseaLines??0);
   assert.equal(stats.entrances,totals.stationLifts);
   assert.equal(stats.metroDoors,totals.metroDoors);
   assert.equal(stats.walkDoors,totals.walkDoors);
   assert.equal(stats.metroDoors+stats.walkDoors,totals.extraBuildings);
-  close(stats.trackM,totals.railLengthM);
+  close(stats.trackM,totals.railLengthM,1e-5);
   readArtifact(root,pin);
   return {pin,stats};
 }
 
-if (import.meta.main) console.log(JSON.stringify(await auditMetroRuntime(process.argv[2]),null,2));
+if(!isMainThread&&workerData?.task==='metro-runtime'){
+  const {root,pin,districts}=workerData;
+  parentPort.postMessage(await auditRows(root,pin,districts));
+}else if(import.meta.main){
+  const workers=process.argv[3]==null?undefined:Number(process.argv[3]);
+  console.log(JSON.stringify(await auditMetroRuntime(process.argv[2],{workers}),null,2));
+}

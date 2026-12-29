@@ -128,7 +128,7 @@ function result(path,pin,startMs,from,to) {
 // landing earlier always permits waiting for a later service. Explore
 // downstream stops on the same run before considering another line.
 export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground,
-  walkLimitM=800,walkMps=1.4}) {
+  walkLimitM=800,walkMps=1.4,requireMetro=false}) {
   const fixed=freeze({...requirePin(pin)});
   const check=()=>expectRevision(currentPin(),fixed);
   check();
@@ -149,7 +149,9 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
     if (!time||time.paused) return null;
     const startMs=time.motionMs,walk=walkReader(ground,fixed,walkLimitM,walkMps);
     const start={time:startMs,changes:0,walkM:0,legs:[]};
-    const direct=walk(a.point,b.point);
+    // A traveller explicitly selecting a train can also check that option
+    // when a shorter road has reopened. The ordinary fastest route is unchanged.
+    const direct=requireMetro?null:walk(a.point,b.point);
     let best=direct?streetLink(start,direct):null;
     const stops=[],seen=new Set();
     for (const source of lines??[]) {

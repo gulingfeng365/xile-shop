@@ -40,6 +40,7 @@ test('selects a measured pedestrian path when faster and refuses a missing or di
   ground.connect(x,y,[x.point[0],50],[y.point[0],50]);
   const direct=route();
   assert.equal(direct.mode,'walk');
+  assert.equal(route({requireMetro:true}).mode,'metro');
   assert.equal(direct.entry,null);
   assert.deepEqual(kinds(direct),['walk']);
   assert.ok(direct.distanceM>150);
@@ -141,5 +142,27 @@ test('no cross-revision result or guessed timetable from a paused or missing clo
   for (const c of [null,{...clock(0),paused:true}]) {
     const metro=createRebuildMetro({pin,lines:[l],clock:()=>c});
     assert.equal(plan([l],ground,x,y,{metro}),null);
+  }
+});
+
+test('one reversible car uses the same physical rail for both short-shuttle directions',()=>{
+  const a=gate('left',0),b=gate('right',255);
+  const stations=[a,b].map((g,trackIndex)=>{
+    const platform=[g.point[0],96];
+    return {...g,trackIndex,depthM:18,platform,access:[g.point,g.shaft,platform]};
+  });
+  const raw={id:'xlr-short',name:'短接驳线',mode:'地铁',district:'test',stations,
+    track:stations.map(s=>[s.point[0],96+2.1*metre]),returnTrack:null,returnLengthM:0,headwayMs:360000};
+  const l=compileMetroLine(raw);
+  assert.equal(l.vehicles.length,1);
+  const ground=streets();
+  for(const [from,to] of [[a,b],[b,a]]){
+    const source=door('a',from),target=door('b',to);
+    ground.connect(source,from);ground.connect(to,target);
+    const q=plan([l],ground,source,target,{requireMetro:true});
+    assert.equal(q.mode,'metro');assert.equal(q.rideM,255);
+    const ride=q.legs.find(x=>x.kind==='ride');
+    assert.equal(ride.vehicleId,l.vehicleId);
+    assert.equal(metroTrainAt(l,ride.alightMs,l.vehicleId).atStop,to.id);
   }
 });
