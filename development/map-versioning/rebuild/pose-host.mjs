@@ -252,6 +252,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       const position=[p.x,p.y];
       check(point(position),'invalid-point');
       if(p.scene==='street')return {credit:0,position,district:await street([position])};
+      check(p.kind!=='station','station-owner-required');
       check(p.scene==='indoor' && typeof p.locationId==='string' &&
         Number.isSafeInteger(p.floor) && p.floor>=1,'invalid-migration');
       const lot=await view.locate(p.locationId,bound);

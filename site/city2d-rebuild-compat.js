@@ -2,6 +2,9 @@
 // vehicle reservations or gameplay actions. The caller owns identity and must
 // keep each actor's pose and rollback copy in its original private scope.
 import {bayId,expectRevision,requireId,requirePin,unitId,verifyLot} from './city2d-map-contract.js';
+import {blocker} from './city2d-geometry.js';
+import {blockKey,streetRow} from './city2d-grid.js';
+import {seats} from './city2d-nation-data.js';
 import {floorClear} from './city2d-rebuild-physics.js';
 import {housingSlots} from './city2d-rebuild-housing.js';
 
@@ -79,9 +82,32 @@ function priorBuilding(prior,id,legacy) {
   return old;
 }
 
+// A passenger terminal and its new urban waiting hall use the same text
+// identifier in two different namespaces. Only the old terminal had a ticket
+// gate. The original map owner supplies terminal(id) = originalTerminal(map,id).
+// Never infer this station from a measured lot, a name or an indoor vector.
+function originalEntrance(old,hall,terminal) {
+  const station=terminal?.(old.id);
+  check(station?.kind==='station' && station.id===old.id && station.room===old.id+':1' &&
+    station.district===old.district && station.name===old.name && station.mode===old.terminalMode &&
+    ['高铁','航空'].includes(station.mode) && Number.isInteger(station.city) &&
+    seats[station.city] && old.district.startsWith(seats[station.city].id+'-') &&
+    (old.city==null || old.city===station.city) &&
+    station.i===old.tileI && station.j===old.tileJ && station.i===Math.floor(old.point[0]/840) &&
+    station.j===streetRow(old.point[1]) && station.id==='metro-'+blockKey(station.i,station.j) &&
+    same(old.point,station.point) && Array.isArray(old.rect) && old.rect.length===4 &&
+    same(old.rect,station.rect),'unverified-station');
+  check(hall?.id===old.id && hall.plotId===old.id && hall.district===old.district &&
+    hall.name===old.name && hall.spec.use===old.use && hall.source?.terminalMode===station.mode &&
+    hall.spec.type===(station.mode==='航空'?'airport':'terminal'),'unverified-waiting-hall');
+  verifyLot(hall);
+  return snapshot(station);
+}
+
 function projector({
   pin,readPin=()=>pin,sourceRevision,legacy,locate,marker,parking,floorPlan,streetClear,
-  indoorClear,authorize=deny,relocateStreet,marketDoor,verifyRecord=deny,vehicleSize
+  indoorClear,authorize=deny,relocateStreet,marketDoor,verifyRecord=deny,vehicleSize,
+  terminal,authorizeTerminal=deny
 }={},prior=null) {
   const bound = snapshot(requirePin(pin)), revision = bound.revision;
   const verifyRevision = () => {
@@ -123,6 +149,14 @@ function projector({
     const oldTop = Math.max(old.levels??0,old.accessibleLevels??0);
     check(positive(oldTop) && level<=oldTop,'legacy-floor-unavailable');
     const building = locate(door);
+    if (!prior && /^metro-(0|[1-9]\d*)$/.test(door) && !old.marker) {
+      check(!home && level===1,'station-floor-unavailable');
+      const gate=originalEntrance(old,building,terminal);
+      check(streetClear(...gate.point)===true,'unreachable-station');
+      return {old,gate,ref:{...parsed,kind:'station',stationId:door,district:old.district,
+        buildingId:null,point:[...gate.point]}};
+    }
+    check(!old.marker || !building,'ambiguous-station');
     const station = !building && old.marker===true && /^metro-(0|[1-9]\d*)$/.test(door) && marker?.(door);
     const target = building || station;
     check(target?.id===door && target.district===old.district && point(target.point),'target-unavailable');
@@ -169,17 +203,35 @@ function projector({
       return street(p,'relocated-street');
     }
 
+    // Never let an indoor station snapshot re-enter through the independent
+    // waiting-hall owner while switching between two measured map revisions.
+    check(!prior || pose.kind!=='station','station-owner-required');
     const visit=pose.locationId.startsWith('rural-visit/');
     const location=visit ? pose.locationId.slice('rural-visit/'.length) : pose.locationId;
     const parsed=parseAddress(location);
-    check(visit ? parsed.room==='101' && (!home || location===home) : parsed.door===location,'invalid-indoor-location');
+    const alias=!prior && !visit && /^metro-(0|[1-9]\d*):1$/.test(location);
+    check(visit ? parsed.room==='101' && (!home || location===home) : parsed.door===location || alias,
+      'invalid-indoor-location');
     const level=pose.floor, door=parsed.door;
-    const {old,building,ref,unit,plan:primary}=mapping(visit ? location : home??(door+':'+level));
+    const {old,building,gate,ref,unit,plan:primary}=mapping(visit ? location : home??(door+':'+level));
+    check((!alias && pose.kind!=='station') || gate,'invalid-station-pose');
     check(ref.door===door && (!home || ref.home===home) && (!visit || old.rural===true),'mismatched-home');
     const {streetX,streetY}=pose;
     if (streetX!=null || streetY!=null || visit || prior) {
       check(coordinate(streetX) && coordinate(streetY) &&
         Math.hypot(streetX-old.point[0],streetY-old.point[1])<29,'mismatched-original-door');
+    }
+    if (gate) {
+      check(!visit && !home && level===1 && pose.mapManifestDigest==null,'invalid-station-pose');
+      if (streetX!=null) check(streetClear(streetX,streetY)===true,'unreachable-station');
+      // Retain an authorized visual return only. The old station controller
+      // owns this floor, its transport actions and all tickets independently.
+      if (validId(actorId) && !blocker(gate.room,pose.x,pose.y,null,true) &&
+          authorizeTerminal({station:gate,actorId,pose})===true) {
+        return {ok:true,reason:'same-station-interior',pose:{...base,scene:'indoor',kind:'station',
+          locationId:door,floor:1,x:pose.x,y:pose.y,streetX:gate.point[0],streetY:gate.point[1]}};
+      }
+      return street(ref.point,'station-entrance');
     }
     if (!building) return street(ref.point,'station-entrance');
     const {spec}=building;

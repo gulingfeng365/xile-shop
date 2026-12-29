@@ -223,7 +223,7 @@ export function sourceForAddress(map,address,byId=new Map()) {
   if (!m) return null;
   const source = byId.get(m[1]) ?? resolveProceduralSource(map,m[1]);
   if (!source || m[2] && !source.keys?.includes(address) ||
-      m[3] && +m[3] > Math.max(source.levels ?? 0,source.accessibleLevels ?? 0)) return null;
+      m[3] && +m[3] > (source.terminalMode ? 1 : Math.max(source.levels ?? 0,source.accessibleLevels ?? 0))) return null;
   return source;
 }
 

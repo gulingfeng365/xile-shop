@@ -9,6 +9,8 @@ import {createRebuildCompatibility} from '../../../site/city2d-rebuild-compat.js
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {verifyRegisteredFloorGeometry} from '../../society/world63-residential-geometry.mjs';
@@ -143,13 +145,16 @@ export async function openCoverageCatalogue(root,expectedPin,authority) {
   }
   ensure(prior.length===manifest.sourceSurvey.suppliedBuildings);
   expectRevision(readPin(),pin);
-  let current,reader;
+  let current,reader,station;
   function resolve(id,address) {
+    station=null;
     if (current?.district!==id) {
       current=openDistrict(district(id));
+      const ground=streetGround(current,original);
       reader=createRebuildCompatibility({pin,sourceRevision:base.sourceRevision,legacy:key=>sourceById.get(key),
-        locate:current.locate,floorPlan:housingFloor,
-        streetClear:(x,y)=>blockClear(current.at(x,y),[x,y])});
+        locate:current.locate,floorPlan:housingFloor,terminal:key=>station=originalTerminal(original,key),
+        streetClear:(x,y)=>blockClear(current.at(x,y),[x,y]) ||
+          !!station && same(station.point,[x,y]) && ground.clear([x,y],[x,y],8)});
     }
     const projected=reader.resolve(address);
     if (!projected.ok || !projected.home) return projected;

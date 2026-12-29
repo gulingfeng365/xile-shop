@@ -207,6 +207,9 @@ test('an incomplete or unauthorized projection never grants a floor or consumes 
     assert.equal((await host.recover(a)).ok,false);
     assert.equal(host.read(a),start);
   }
+  projection={...exported,kind:'station'};
+  assert.equal((await host.recover(a)).reason,'station-owner-required');
+  assert.equal(host.read(a),start);
   projection=exported;
   assert.equal((await host.recover(b)).reason,'access-denied');
   assert.equal(host.read(b).seq,0);

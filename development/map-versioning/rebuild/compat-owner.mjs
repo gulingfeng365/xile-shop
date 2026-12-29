@@ -6,6 +6,7 @@ import {fleet} from '../../../site/city2d-fleet.js';
 import {streetStops} from '../../../site/city2d-geometry.js';
 import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-contract.js';
 import {createRebuildCompatibility} from '../../../site/city2d-rebuild-compat.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {residentialUnits} from '../../../site/city2d-residential-units.js';
 import {models} from '../../../site/city2d-vehicles.js';
 import {vehicleInstanceId} from '../../society/world63-registered-vehicle-key.mjs';
@@ -81,7 +82,7 @@ export async function reviewOwnerMigration({env,scope,pin,readPin,sourceRevision
     }
     const reader=createRebuildCompatibility({...geometry,pin:expected,readPin,sourceRevision,
       marketDoor:n=>apartment(n).id,
-      legacy:id=>checkedSource(map,legacy(id,map)),
+      legacy:id=>checkedSource(map,legacy(id,map)),terminal:id=>originalTerminal(map,id),
       verifyRecord:(kind,r)=>verified.get(kind+'/'+r.id)===JSON.stringify(r),
       vehicleSize:r=>models[fleet[r.model]?.[4]]?.slice(0,2)
     });

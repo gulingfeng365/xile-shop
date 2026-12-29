@@ -10,6 +10,10 @@ import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
+import {region,simulate} from '../../../site/city2d-region.js';
+import {expand} from '../../../site/city2d-roam.js';
 import {readArtifact} from './artifact.mjs';
 import {nationalIndex} from './build.mjs';
 import {collectSources} from './sources.mjs';
@@ -19,7 +23,8 @@ function ensure(condition,message) {
 }
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 const blank = () => ({doors:0,oldFloors:0,oldHomeKeys:0,marketListings:0,oldRuralBuildings:0,
-  movedDoors:0,reorientedDoors:0,syntheticRoundTrips:0,designBaysAtLegacyBuildings:0});
+  movedDoors:0,reorientedDoors:0,syntheticRoundTrips:0,designBaysAtLegacyBuildings:0,
+  retainedStationEntrances:0,stationFacadeOnlyFloors:0,restorableFloors:0});
 
 function cachedPlans() {
   const cache = new WeakMap();
@@ -34,24 +39,33 @@ function cachedPlans() {
   };
 }
 
-export function auditCompatibilityDistrict({pin,sourceRevision,shard,sources}) {
+export function auditCompatibilityDistrict({pin,sourceRevision,shard,sources,map}) {
   const district = openDistrict(shard), stats=blank();
   const entries = [...sources.housing,...sources.services];
   const indexed = new Map(entries.map(source=>[source.id,source]));
   ensure(district.district===sources.id && indexed.size===entries.length &&
     district.info().legacy===entries.length,'legacy district inventory mismatch');
   const floorPlan=cachedPlans();
-  let block;
+  let block,station;
+  const ground=map?streetGround(district,map):null;
   const geometry = {
     pin,sourceRevision,floorPlan,legacy:id=>indexed.get(id),locate:district.locate,
-    streetClear:(x,y)=>blockClear(block,[x,y])
+    terminal:id=>originalTerminal(map,id),
+    streetClear:(x,y)=>blockClear(block,[x,y]) ||
+      !!station && same(station.point,[x,y]) && ground.clear([x,y],[x,y],8)
   };
   const publicView = createRebuildCompatibility(geometry);
-  const probe = createRebuildCompatibility({...geometry,authorize:()=>true});
+  const probe = createRebuildCompatibility({...geometry,authorize:()=>true,authorizeTerminal:()=>true});
   function roundTrip(reader,pose,options,scene) {
     const result = reader.restore(pose,options);
     ensure(result.ok && result.pose.scene===scene && same(reader.undo(result.rollback),pose),
       'synthetic pose or rollback failed ('+(result.reason??'unknown')+')');
+    if (station) {
+      const p=result.pose;
+      ensure(scene==='street'?same([p.x,p.y],station.point):
+        p.kind==='station' && p.locationId===station.id && p.floor===1 &&
+        p.x===pose.x && p.y===pose.y && same([p.streetX,p.streetY],station.point),'station pose collision');
+    }
     stats.syntheticRoundTrips++;
   }
   for (const src of entries) {
@@ -61,8 +75,15 @@ export function auditCompatibilityDistrict({pin,sourceRevision,shard,sources}) {
     block=district.at(...b.point);
     ensure(block?.lots.some(l=>l.id===src.id) && blockClear(block,b.point,b.sidewalk) &&
       blockClear(block,b.sidewalk,b.corner),'blocked original doorway');
+    station=src.terminalMode?originalTerminal(map,src.id):null;
+    if (src.terminalMode) {
+      ensure(station && !ground.lookup(station.i,station.j).changed && same(station.point,src.point),
+        'original passenger gate unavailable');
+      stats.retainedStationEntrances++;
+    }
     const address=publicView.resolve(src.id);
-    ensure(address.ok && same(address.point,b.point),'unresolved original door');
+    ensure(address.ok && same(address.point,station?.point??b.point) &&
+      (!station || address.kind==='station' && address.buildingId===null),'unresolved original door');
     const bays=parkingSpaces(b);
     ensure(new Set(bays.map(q=>q.id)).size===bays.length &&
       bays.every(q=>q.buildingId===b.id && q.district===src.district && q.occupied===null && q.assignedTo===null),
@@ -77,9 +98,19 @@ export function auditCompatibilityDistrict({pin,sourceRevision,shard,sources}) {
     roundTrip(publicView,pose,{},'street');
     for (let level=1;level<=Math.max(src.levels??0,src.accessibleLevels??0);level++) {
       const floor=publicView.resolve(src.id+':'+level);
-      ensure(floor.ok && floor.level===level && floor.home===null,'lost floor alias');
-      roundTrip(probe,{...pose,floor:level},{},'indoor');
       stats.oldFloors++;
+      if (station && level>src.accessibleLevels) {
+        // Two storeys were drawn, but subway() exposed only room :1. Check
+        // the new structural storey without inventing an old passenger pose.
+        const saved={...pose,floor:level},denied=probe.restore(saved);
+        ensure(!floor.ok && !denied.ok && same(probe.undo(denied.rollback),saved) &&
+          b.spec.levels>=level && floorPlan(b.spec,level).core,'invalid historical station storey');
+        stats.stationFacadeOnlyFloors++;
+        continue;
+      }
+      ensure(floor.ok && floor.level===level && floor.home===null,'lost floor alias');
+      roundTrip(probe,{...pose,floor:level},station?{actorId:'offline-station-probe'}:{},'indoor');
+      stats.restorableFloors++;
     }
     for (const home of src.keys??[]) {
       const room=publicView.resolve(home);
@@ -103,6 +134,7 @@ export async function auditCompatibilityBundle(root,{expectedPin,extraAddresses=
   const listing=directory(), directoryById=new Map(listing.map(d=>[d.id,d]));
   ensure(listing.length===296 && directoryById.size===296,'missing or duplicate district in address directory');
   const lineage=new Map(original.shards.map(s=>[s.districtId,s]));
+  map??=expand(region(simulate(0)),0,()=>{});
   const {districts,summary}=await collectSources({extraAddresses,map});
   ensure(same(manifest.sourceSurvey,summary),'legacy source coverage changed');
   const references=new Map(manifest.districts.map(r=>[r.id,r]));
@@ -119,11 +151,12 @@ export async function auditCompatibilityBundle(root,{expectedPin,extraAddresses=
     const row=directoryById.get(sources.id);
     ensure(row && same(row.doors,[...sources.housing,...sources.services].map(x=>x.id).sort()) &&
       same(row.places,shard.places.map(p=>p.id).sort()),'address directory mismatch');
-    const counts=auditCompatibilityDistrict({pin,sourceRevision,shard,sources});
+    const counts=auditCompatibilityDistrict({pin,sourceRevision,shard,sources,map});
     for (const key of Object.keys(totals)) totals[key]+=counts[key];
     expectRevision(readPin(),pin);
   }
   ensure(!references.size && totals.doors===summary.housing+summary.services &&
+    totals.oldFloors===totals.restorableFloors+totals.stationFacadeOnlyFloors &&
     totals.oldRuralBuildings===summary.rural && totals.oldHomeKeys===summary.homeKeys &&
     totals.marketListings===summary.marketListings,'legacy reconciliation failed');
   return {pin,sourceRevision,sourceManifestDigest,districts:districts.length,...totals,
