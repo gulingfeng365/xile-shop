@@ -54,7 +54,8 @@ test('bounded route reads require an independently selected map and exact bytes'
   const options={read:k=>files.get(k),pin:approved,view,ruralTablePin};
   assert.equal(ruralDirectory({...options,ruralTablePin:null}),null);
   const service=ruralDirectory(options),s=g.stations[0];
-  assert.equal((await service.nearby(s.street,2))[0].siteId,s.siteId);
+  const first=(await service.nearby(s.street,2))[0];
+  assert.deepEqual([first.siteId,first.fleet,first.headwayMs,first.routeName],[s.siteId,g.fleet,g.period,'测试']);
   assert.deepEqual(await service.group(s.siteId),g);
   assert.equal(await service.group('rural:..:0'),null);
   assert.equal(await service.group(ruralSiteId(g.key,2)),null);

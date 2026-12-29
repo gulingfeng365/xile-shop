@@ -38,9 +38,9 @@ export function corner(origin,incoming,outgoing){
   const sign=u[0]*v[1]-u[1]*v[0];
   assert.equal(Math.abs(sign),1);
   const crossing=step(step(junction(origin),normal(u),36),normal(v),36);
-  const r=sign===1?84:156,centre=step(step(crossing,u,-r),v,r);
+  const r=sign===1?108:114,centre=step(step(crossing,u,-r),v,r);
   return {start:step(crossing,u,-r),end:step(crossing,v,r),centre,r,u,v,sign,
-    speed:Math.sqrt(lateral*r)};
+    speed:Math.min(50,Math.sqrt(lateral*r))};
 }
 
 export function trace(from,to,turns){

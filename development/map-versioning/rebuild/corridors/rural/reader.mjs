@@ -38,7 +38,9 @@ export function validRuralGroup(g){
        ![s.anchor,s.approach,s.street,s.door,s.axisPoint,s.prev,s.next].every(point))return false;
     names.add(s.name);
   }
-  let t=0;
+  const startTime=g.phaseMs??0;
+  if(!int(startTime)||startTime>=g.period/g.vehicles.length)return false;
+  let t=startTime;
   for(const [i,c] of g.calls.entries()){
     const a=g.stations[c?.from],b=g.stations[c?.to];
     if(!c||!a||!b||a===b||!int(c.from)||!int(c.to)||!safe(c.service)||identities.has(c.service)||
@@ -62,7 +64,8 @@ export function validRuralGroup(g){
     }
     t+=9000+c.travel;
   }
-  return seen.size===g.stations.length&&t===g.period;
+  return seen.size===g.stations.length&&t-startTime===g.period&&
+    g.stations.every((s,i)=>g.calls.find(c=>c.from===i).service===s.service);
 }
 
 async function readChecked(read,ref){
@@ -143,10 +146,11 @@ export function ruralDirectory({read,view,pin,ruralTablePin}={}){
         verify(data.city===ref.city&&Array.isArray(data.stops)&&data.stops.length===ref.stops);
         state.city=loaded={digest:ref.digest,stops:data.stops};
       }
-      for(const [siteId,name,u,v,service,anchorId,anchor] of loaded.stops){
+      for(const [siteId,name,u,v,service,anchorId,anchor,routeName,fleet,headwayMs] of loaded.stops){
         if(Math.hypot(x-u,y-v)>d)continue;
-        verify(refs.get(ruralGroupKey(siteId))?.city===ref.city&&point([u,v])&&point(anchor));
-        rows.push({kind:'bus',siteId,name,city:ref.city,point:[u,v],service,anchorId,anchor});
+        verify(refs.get(ruralGroupKey(siteId))?.city===ref.city&&point([u,v])&&point(anchor)&&
+          ruralModel(fleet)&&int(headwayMs,9100)&&typeof routeName==='string'&&routeName);
+        rows.push({kind:'bus',siteId,name,city:ref.city,point:[u,v],service,anchorId,anchor,routeName,fleet,headwayMs});
       }
     }
     return rows;

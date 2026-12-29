@@ -35,9 +35,10 @@ export async function ruralPack(pin,groups,write){
       assert(!services.has(c.service));services.add(c.service);
     }
     if(!byCity.has(city))byCity.set(city,[]);
-    for(const s of group.stations){
+    for(const [index,s] of group.stations.entries()){
       assert(!stops.has(s.siteId));stops.add(s.siteId);
-      byCity.get(city).push([s.siteId,s.name,...s.street,s.service,s.anchorId,s.anchor]);
+      byCity.get(city).push([s.siteId,s.name,...s.street,s.service,s.anchorId,s.anchor,
+        group.calls.find(c=>c.from===index).name,group.fleet,Math.ceil(group.period/group.vehicles.length)]);
     }
     const bytes=encode(group),z=gzipSync(bytes,{level:9});
     assert(bytes.length<=4_000_000);
