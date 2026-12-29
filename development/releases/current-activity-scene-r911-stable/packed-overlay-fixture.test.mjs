@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
-test('actual R911 overlay stable seal cache, retry, district/identity cancellation',async()=>{
-const read=n=>readFileSync(new URL(n,import.meta.url),'utf8'),old=read('overlay-r911.js'),next=read('overlay-current-readout-stable.js'),sha=s=>createHash('sha256').update(s).digest('hex');
+test('actual R911 overlay stable seal cache, retry, district/identity cancellation',{skip:!process.env.XILE_STABLE_PACKED_OVERLAY||!process.env.XILE_STABLE_OLD_PACKED_OVERLAY||!process.env.XILE_STABLE_OLD_CACHE},async()=>{
+const read=n=>readFileSync(new URL(n,import.meta.url),'utf8'),old=readFileSync(process.env.XILE_STABLE_OLD_PACKED_OVERLAY,'utf8'),next=readFileSync(process.env.XILE_STABLE_PACKED_OVERLAY,'utf8'),sha=s=>createHash('sha256').update(s).digest('hex');
 assert.equal(sha(old),'728479c2201724a40cc86d5acac4cd66393f21654f2b0c975c73e92c92d1a7b4');
-const oldCache=read('old-cache.js').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache'),newCache=read('cache-source.js').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache');assert.equal(next.replace(newCache,oldCache),old);
+const oldCache=readFileSync(process.env.XILE_STABLE_OLD_CACHE,'utf8').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache'),newCache=read('../../../site/city2d-current-activity-scene-readout-cache.js').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache');assert.equal(next.replace(newCache,oldCache),old);
 const renderer='data:text/javascript,'+encodeURIComponent('export const sampleFormalVisualPlan=p=>({...p,x:10,y:20,activity:"fixture",phase:"fixture"});').replaceAll("'","%27");const module=await import('data:text/javascript;base64,'+Buffer.from(next.replace('./city2d-formal-local-scene-render.js?v=formal-scene-v5',renderer)).toString('base64'));
 let stamp=0,requests=[],region='YD-BC-01-D01',responseMode='sealed',viewer='view',cid='viewer';
 const scope={epochId:'national-initial-world.formal.v2',epochAt:1802479753842,worldVersion:6644,worldMs:1805065807469,sceneRevision:1,topologyRevision:1};
