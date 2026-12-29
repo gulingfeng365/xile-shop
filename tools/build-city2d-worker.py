@@ -84,6 +84,8 @@ def map_shell(content):
 assets = {}
 for name in ('city2d-formal-encounter.js',
              'city2d-rebuild-activity.js', 'city2d-rebuild-area.js',
+             'city2d-rebuild-metro-book.js', 'city2d-rebuild-metro-atlas.js',
+             'city2d-rebuild-air-place.js', 'city2d-rebuild-link-plan.js',
              'city2d-rebuild-access.js', 'city2d-rebuild-fares.js',
              'city2d-rebuild-weapon-detail.js', 'city2d-rebuild-armor-art.js',
              'city2d-rebuild-damage.js', 'city2d-rebuild-impact-art.js',

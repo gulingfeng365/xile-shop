@@ -8,6 +8,7 @@ import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
+import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
 import {streetFinder} from './city2d-rebuild-place-finder.js';
 import {createStreetAccess} from './city2d-rebuild-access.js';
@@ -138,6 +139,8 @@ export async function prepareRebuildGame(binding) {
       settleLegacy:()=>ui.settleLegacy?.(session.journey('link')?.legacyCommand)??false,
       readLegacyIntent:()=>legacyBusIntent(ui.readLegacyRide?.(),session.scope)});
     const actions=()=>[
+      {id:'metro',label:'地铁',hint:'查线路、站口、换乘和场站',
+       start:()=>openMetroAtlas({session,context:ui,cancelGuide,enter:interact})},
       ...(link?[{id:'link',label:'公交、电车与铁路',hint:'附近站点、车次、站台和换乘',start:()=>link.open()}]:[]),
       ...(air?[{id:'air',label:'航空与直升机',hint:'机场、机组训练和市内通航点',start:()=>air.open()}]:[])
     ];

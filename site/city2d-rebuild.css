@@ -210,3 +210,70 @@ main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scen
   #xl-link-controls :is(button,select){font-size:13px;min-height:38px;padding:7px 9px}
   #xl-link-controls{max-height:40%;padding:5px}
 }
+
+/* The same modal works over both a small embedded phone and fullscreen. */
+dialog#xlMetroAtlas{
+  color:#123d39;background:#f8f6eb;box-sizing:border-box;position:fixed;inset:0;
+  width:min(95vw,620px);height:min(91dvh,850px);max-height:calc(100% - 14px);
+  max-width:calc(100% - 12px);margin:auto;padding:0;border:0;border-radius:22px;
+  box-shadow:0 22px 72px #05292666;overflow:hidden;isolation:isolate;
+  font:15px/1.38 "Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;text-align:left;
+}
+#xlMetroAtlas[open]{display:flex;flex-direction:column}
+#xlMetroAtlas::backdrop{background:#072e2ab0;backdrop-filter:blur(5px)}
+#xlMetroAtlas *{box-sizing:border-box;letter-spacing:0;touch-action:manipulation}
+#xlMetroAtlas [hidden]{display:none!important}
+#xlMetroAtlas :is(h2,h3,p){padding:0;margin:0;font-family:inherit;line-height:1.35;text-align:left}
+#xlMetroAtlas :is(button,select,input){position:static;display:block;flex:none;max-width:100%;min-width:0;
+  color:inherit;background:#fffdf6;border:1px solid #1b483b29;margin:0;box-shadow:none;
+  width:auto;height:auto;min-height:40px;padding:8px 12px;font:inherit;font-weight:700;white-space:normal;
+  border-radius:11px;cursor:pointer;line-height:1.35}
+#xlMetroAtlas :is(button,select,input):focus-visible{outline:3px solid #e89d36;outline-offset:1px}
+#xlMetroAtlas :is(header,.xl-ma-loc,.xl-ma-back,.xl-ma-gate,.xl-ma-filters){
+  display:flex;align-items:center;justify-content:space-between;gap:6px}
+#xlMetroAtlas header{padding:12px 16px;background:#104741;color:#fff9e5;flex:none}
+#xlMetroAtlas h2{font-size:20px;font-weight:850;color:inherit}
+#xlMetroAtlas .xl-ma-close{color:#fff8e4;border-color:#a8dace59;background:#ffffff13}
+#xlMetroAtlas .xl-ma-loc{padding:12px 14px 0}
+#xlMetroAtlas select{flex:1 1 100px;padding:7px}
+#xlMetroAtlas .xl-ma-tools{padding:9px 14px 11px}
+#xlMetroAtlas .xl-ma-summary{font-size:13px;color:#507467;padding:0 1px 8px}
+#xlMetroAtlas input[type=search]{width:100%;min-height:44px;font-size:16px;cursor:text}
+#xlMetroAtlas .xl-ma-filters{margin-top:9px}
+#xlMetroAtlas .xl-ma-filters button{flex:1;padding:8px 4px;font-size:14px}
+#xlMetroAtlas .xl-ma-main,#xlMetroAtlas .xl-ma-filters button[aria-pressed=true]{color:#fffdf4;background:#146052}
+#xlMetroAtlas .xl-ma-body{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:0 14px 14px}
+#xlMetroAtlas .xl-ma-route{display:flex;align-items:center;justify-content:space-between;gap:11px;
+  width:100%;padding:13px 11px;text-align:left;border-radius:15px;margin-bottom:8px}
+#xlMetroAtlas .xl-ma-route:hover,#xlMetroAtlas .xl-ma-station:hover{background:#edf4e6}
+#xlMetroAtlas .xl-ma-bubble{align-self:center;text-align:center;flex:none;font-size:13px;
+  background:#d9ece2;padding:7px;border-radius:9px;color:#1a5847;min-width:48px}
+#xlMetroAtlas .xl-ma-desc{flex:1;overflow-wrap:anywhere}
+#xlMetroAtlas strong{font-weight:850}
+#xlMetroAtlas small{display:block;color:#526d67;font-weight:500;font-size:13px;margin-top:3px}
+#xlMetroAtlas .xl-ma-change{color:#197262;font-weight:800}
+#xlMetroAtlas .xl-ma-back{margin:10px 0}
+#xlMetroAtlas .xl-ma-map{background:#123d40;color:#fff9e8;padding:12px 12px 4px;border-radius:16px;
+  position:relative;overflow:hidden}
+#xlMetroAtlas .xl-ma-map strong{font-size:17px;line-height:1.3}
+#xlMetroAtlas .xl-ma-map small{color:#bbe5d7}
+#xlMetroAtlas svg{display:block;width:100%;height:auto;max-width:430px;margin:3px auto;cursor:pointer;
+ overflow:hidden;font-family:inherit}
+#xlMetroAtlas .xl-ma-stop{padding:12px;background:#fffdf7;border-radius:15px;border:1px solid #1b483b29;margin-top:8px}
+#xlMetroAtlas h3{font-size:16px;font-weight:850}
+#xlMetroAtlas .xl-ma-gate{margin-top:8px;font-size:14px}
+#xlMetroAtlas .xl-ma-xfer{width:100%;margin-top:7px;text-align:left;font-size:14px;background:#e5f1e4}
+#xlMetroAtlas .xl-ma-kicker{padding:14px 0 8px;color:#557368;font-weight:700;font-size:13px}
+#xlMetroAtlas .xl-ma-station{display:grid;align-items:center;grid-template-columns:27px 1fr auto;
+  width:100%;margin:0;text-align:left;padding:10px;gap:8px;border-width:0 0 1px;border-radius:0}
+#xlMetroAtlas .xl-ma-station[aria-pressed=true]{background:#fceabd}
+#xlMetroAtlas .xl-ma-station:first-child{border-radius:14px 14px 0 0}
+#xlMetroAtlas .xl-ma-station:last-child{border-radius:0 0 14px 14px}
+#xlMetroAtlas .xl-ma-index{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;
+  background:#176151;color:#fdfbeb;font-size:12px;font-variant-numeric:tabular-nums}
+#xlMetroAtlas output{color:#7b3713;background:#fff0ce;padding:11px 15px;font-size:14px;font-weight:700}
+@media(max-height:480px){
+ #xlMetroAtlas[open]{display:block;overflow-y:auto;overscroll-behavior:contain}
+ #xlMetroAtlas .xl-ma-body{overflow:visible}
+ #xlMetroAtlas header{padding:7px 14px}
+}

@@ -27,7 +27,8 @@ const {db,d1,set}=database({after:f=>clean.push(f)});
 const directory=process.argv.includes('--directory');
 const combat=process.argv.includes('--combat');
 const mobility=process.argv.includes('--mobility');
-const rail=process.argv.includes('--rail')||directory||combat||mobility;
+const atlas=process.argv.includes('--atlas');
+const rail=process.argv.includes('--rail')||directory||combat||mobility||atlas;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
 const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
@@ -121,7 +122,10 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(mobility){
+ if(atlas){
+  const {playAtlas}=await import('./play-atlas.mjs');
+  console.log('atlas',JSON.stringify(await playAtlas({page,click,shot,scene,desktop,trialDistrict})));
+ }else if(mobility){
   const {playMobility}=await import('./play-mobility.mjs');
   console.log('mobility',JSON.stringify(await playMobility({page,click,shot,scene,desktop})));
  }else if(combat){
