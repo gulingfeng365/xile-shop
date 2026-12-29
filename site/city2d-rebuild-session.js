@@ -136,6 +136,45 @@ export async function openRebuildSession(binding) {
   }
   await restore(initial);
   await attachMetro(trip);
+  // A native registered park may already have committed before this tab
+  // receives a response. Never submit a second native transaction or a
+  // guessed map location. Read the current owner and claim only its marker.
+  async function confirmRegisteredPark(expected=null,first=null){
+    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street')return false;
+    locked=true;
+    try{
+      if(!await flush())return false;
+      const bind=r=>{
+        if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))
+          throw Error('parking owner unavailable');
+        const p=verified(r);
+        if(p.scene!=='street'||p.seq<saved.seq)throw Error('parking owner changed');
+        return p;
+      };
+      const before=first??await exchange('pose'),p=bind(before),seq=p.seq;
+      if(before.parkArrivalPending!==true){
+        if(!expected||!same(p.point,expected))return false;
+        await restore(before);return true;
+      }
+      if(seq!==saved.seq||!same(p.point,saved.point))return false;
+      let reply;
+      try{reply=await exchange('pose',{action:'handoff',pin,seq,points:[]})}
+      catch(e){
+        if(e?.status===401||e?.status===403)throw e;
+        // Only a read can settle an ambiguous write; never repeat POST here.
+        reply=await exchange('pose');
+      }
+      const next=bind(reply);
+      if(reply.parkArrivalPending===true||next.seq!==seq+1||
+          expected&&!same(next.point,expected))return false;
+      await restore(reply);return true;
+    }finally{locked=false}
+  }
+  if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
+    // Do not restore the stale departure as a usable street if the active
+    // native park has not been reconciled. A subsequent reload can read it.
+    if(!await confirmRegisteredPark(null,initial))throw Error('parking position unavailable');
+  }
 
   async function search(term) {
     if(typeof term!=='string'||!term.trim()||term.length>80)return [];
@@ -356,7 +395,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
