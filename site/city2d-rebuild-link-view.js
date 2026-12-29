@@ -5,6 +5,7 @@ import {crown} from './city2d-avatar.js';
 import {stationEntry} from './city2d-rebuild-link-visit.js';
 import {clamp01} from './city2d-rebuild-link-motion.js';
 import {busFleet} from './city2d-rebuild-link-bus.js';
+import {drawSurfaceDisplay} from './city2d-rebuild-link-surface-view.js';
 import {drawRailCrossing,drawRailDisplay} from './city2d-rebuild-link-rail-view.js';
 import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
 
@@ -500,7 +501,8 @@ export function drawLinkView(c,v){
         else if(['enter','exit','outside'].includes(v.pose.stage)){
           if(!drawRailCrossing(c,v,u,z,{rect,line,text,poly,gradient,city,player,hues,metres}))accessView(c,v,u,z);
         }else{
-          const inset=z>137&&u>227?drawRailDisplay(c,v,u,z,{rect,line,text,dot,metres,hues}):0;
+          const board={rect,line,text,dot,metres,hues,duration};
+          const inset=z>137&&u>227?(drawRailDisplay(c,v,u,z,board)||drawSurfaceDisplay(c,v,u,z,board)):0;
           clipped(c,0,inset,u,z-inset,(width,height)=>platform(c,v,width,height));
         }
       }else if(v.page==='plan'||v.page==='station'){
