@@ -318,3 +318,18 @@ dialog#xlMetroAtlas{
 #xlCityGuide .xl-people-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:14px 0}
 #xlCityGuide .xl-people-switch button{justify-content:center;border:1px solid #b8ccc2;padding:0;font-size:14px}
 #xlCityGuide .xl-people-switch button[aria-pressed=true]{background:#185c51;color:#fffcee;border-color:#185c51}
+
+/* Ordinary authorized floor visitors use the exact existing personal-item
+   shortcuts. Do not restore street navigation/actions or passenger tools. */
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){
+  display:flex!important;top:max(12px,env(safe-area-inset-top));right:8px;bottom:auto;left:auto;transform:none;z-index:10;gap:2px;padding:3px;width:max-content;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :not(:is(#pocket,#equipmentShortcut)){
+  display:none!important;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :is(#pocket,#equipmentShortcut):not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{
+  left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;
+}
