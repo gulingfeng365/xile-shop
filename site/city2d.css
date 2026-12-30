@@ -1364,6 +1364,18 @@ body[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,
 body:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}
 body[data-world63-fixture-play] #npcOpen{display:none!important}
 
+/* The street camera already requests native fullscreen before loading.
+   Keep its exit accessible after the view menu closes. Interior scenes
+   have their own camera. Phone, fixture and read-only controls stay gated. */
+body[data-world63-owner-play]:not([data-world63-fixture-play],[data-world63-auth-readonly],[data-world63-map-loading],.handling,.competing,.driving-tram)
+ .world[data-map-scene="street"][data-view-tools-open]:not(.riding,.flying,.onHighway,.eye-level):has(> #game[data-map-scene="street"]:not([data-car="true"],[data-passenger]))
+ #tools:not([hidden],.inside) > #eyeToggle[aria-pressed="false"]:not([hidden]),
+body[data-world63-owner-play]:not([data-world63-fixture-play],[data-world63-auth-readonly])
+ .world.eye-level #tools:not([hidden]) > #eyeToggle[aria-pressed="true"]:not([hidden]){
+ display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;
+ background:#ffd379;color:#153e33
+}
+
 body[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}
 
 /* G10 direct equipment access and compact status: retain all actual data and
