@@ -20,7 +20,7 @@
     {
       "ref": "world63_www_game_aliases",
       "description": "喜乐.shop 副域名全国地图入口",
-      "expression": "(http.host eq \"www.xn--fjqs1p.shop\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/map\" \"/map/\" \"/map.html\" \"/open-world\" \"/open-world/\" \"/open-world.html\"})",
+      "expression": "(http.host eq \"www.xn--fjqs1p.shop\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/map\" \"/map/\" \"/map.html\" \"/city2d\" \"/city2d/\" \"/open-world\" \"/open-world/\" \"/open-world.html\"})",
       "action": "redirect",
       "action_parameters": {
         "from_value": {
