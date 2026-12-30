@@ -1,0 +1,92 @@
+{
+  "productionRelease": "R1122",
+  "sourceBase": "a559b7aeb2de6a95457cc80691242f21895f925d",
+  "scope": "Ordinary legacy fixed-fixture contact camera presentation only. Reuse published national optional measured fixture observer and cosmetic contact episode. Preserve existing physical microstep, brake timing, drive surface, water sampling and authorized movement/position; nonordinary path retains original behavior.",
+  "variants": [
+    {
+      "asset": "city2d.js",
+      "member": "worker.js",
+      "before": "e92f95387cc02569d8025045f831881eb7079e93d2c8c35f842e6b73ca384340",
+      "after": "a285c493bf20d5e1ab41b4bfca5ae11a1c5f8999513602d78763a925722b84a2",
+      "reverse": "e92f95387cc02569d8025045f831881eb7079e93d2c8c35f842e6b73ca384340",
+      "edits": [
+        [
+          "easingDriveHull,approachDriveFixture,driveSurface,",
+          "easingDriveHull,approachDriveFixture,createDriveFixtureCue,driveSurface,"
+        ],
+        [
+          "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1'",
+          "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1-legacy-fixed-camera-r1120-v1'"
+        ],
+        [
+          "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();",
+          "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes(),fixedFixtureCue=createDriveFixtureCue();"
+        ],
+        [
+          "  if(car){\n    const [,normalTop,accel,turn]=cars[garage.selected];",
+          "  if(car){\n    if(world63OwnerPlay&&civilController)fixedFixtureCue.observe(drivenStreetModel(),x,y,bodyYaw);\n    const [,normalTop,accel,turn]=cars[garage.selected];"
+        ],
+        [
+          "       let movingContact=null;\n       const settled=world63OwnerPlay&&approachDriveFixture",
+          "       let movingContact=null,fixedFixtures=null;\n       const settled=world63OwnerPlay&&approachDriveFixture"
+        ],
+        [
+          "         return !movingContact\n        });\n       if(settled){",
+          "         return !movingContact\n        },boxes=>fixedFixtures=boxes);\n       if(settled){"
+        ],
+        [
+          "         if(now>=staticContactUntil){\n          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;\n          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }",
+          "         if(now>=staticContactUntil){\n          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;\n          if(!civilController)tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }\n         if(civilController&&fixedFixtureCue.enter(fixedFixtures)){\n          driveCameraContactUntil=now+550;\n          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }"
+        ],
+        [
+          "  drivingLook.reset();driveCameraContactUntil=0;if(car!==on)roadContactEpisodes.reset();car=on;",
+          "  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;"
+        ]
+      ]
+    },
+    {
+      "asset": "city2d-drive-ground.js",
+      "member": "worker.js",
+      "before": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+      "after": "541ed6610e9889e2a30a512cd304d8bd82b24bd40279474dcc8e6a129132889a",
+      "reverse": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+      "edits": [
+        [
+          "export function approachDriveFixture(world,model,from,to,permitted){",
+          "export function approachDriveFixture(world,model,from,to,permitted,observeFixtures){"
+        ],
+        [
+          " const fixture=sampleHull(world,model,u,v,heading,true);\n if(!fixture?.size)return null;\n let point=from;",
+          " const fixture=sampleHull(world,model,u,v,heading,true);\n if(!fixture?.size)return null;\n // Absolute collision boxes, not tile identity or guessed obstacle position.\n observeFixtures?.(fixture);\n let point=from;"
+        ],
+        [
+          "  point=q\n }\n return point\n}\n",
+          "  point=q\n }\n return point\n}\n\n// Cosmetic contact episodes only. Retain immutable measured rectangles until\n// the driver's real hull leaves a small clearance margin; missing samples or\n// a clock expiry cannot assert separation. Never alter driving geometry.\nexport function createDriveFixtureCue(){\n const contacts=new Map();\n return {\n  reset:()=>contacts.clear(),\n  observe(model,x,y,angle){\n   if(!contacts.size)return;\n   const [length,width]=model??[];\n   if(![length,width,x,y,angle].every(Number.isFinite)||length<=0||width<=0)return;\n   const expanded={x,y,c:Math.cos(angle),s:Math.sin(angle),halfLength:length+6,halfWidth:width+6};\n   for(const [key,box] of contacts)if(!stationaryRoadOverlap(expanded,box))contacts.delete(key);\n  },\n  enter(fixtures){\n   if(!(fixtures instanceof Map)||!fixtures.size)return false;\n   let fresh=false;\n   for(const [key,box] of fixtures){\n    if(contacts.has(key))continue;\n    contacts.set(key,{...box});fresh=true;\n   }\n   return fresh;\n  }\n };\n}\n"
+        ]
+      ]
+    }
+  ],
+  "nativeInputs": {
+    "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "city2d-traffic.js": "0eef2fbbf5d8567669650359e13f0110714fbddd89e8f3b1baedd35c78abc718",
+    "city2d-drive-ground.js": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-orbit.js": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+    "city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "city2d-network.js": "f3a66f93d2252a959133865b0e7cf3970c8676b3ea250f1f064b5432f58e9937",
+    "city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "city2d-projection.js": "f043aca781d601b6d711519dec2ea14d97fe486ab575be7487529b10fd812861",
+    "city2d-junction.js": "a5c405b56c0de157cb212799335c1ec75e0fd28c6f9e37f321b79002fd0f2eff",
+    "city2d-boulevard.js": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c"
+  },
+  "retained": {
+    "projection": "f043aca781d601b6d711519dec2ea14d97fe486ab575be7487529b10fd812861",
+    "ambient": "180783612a27a775f4049a023c175ee05b9b2195b1f844e88b69c135d139d150",
+    "steering": "11d42198f3b2920ed54f399828ecd5f96a4c2ab1b3abb7481c406e50f3d85fe4"
+  }
+}
