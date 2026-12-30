@@ -1,0 +1,23 @@
+{
+  "kind": "official-retained-shop-search-name",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "3c641929-5c45-469c-aeef-31e9e4cfec00",
+  "baselineDeployment": "9db9d061-db57-41e0-899e-160ed77069cf",
+  "asset": "city2d-rebuild-session.js",
+  "before": "47f15d91b5aab7dfe445331c3703981f34f7f777f7afe681b5483c271187d596",
+  "after": "f0d664fd48d006b5bce694baa9fc3e6c40e53792fdbe48db3bc12c49a9c7c262",
+  "reverse": "47f15d91b5aab7dfe445331c3703981f34f7f777f7afe681b5483c271187d596",
+  "edits": [
+    {
+      "before": "    const result=await exchange('search',{term});\n",
+      "after": "    // Preserve the original shop name as an alias of its measured public door.\n    const query=term.trim()==='喜乐超市'?'shop':term;\n    const result=await exchange('search',{term:query});\n"
+    }
+  ],
+  "scope": "The exact former public name 喜乐超市 resolves to the existing signed shop door in the in-game Finder and street guide. Keep the official result title 超市 and the original measured address.",
+  "officialEvidence": {
+    "before": "The ordinary account's live Finder returned no match for 喜乐超市. The exact query shop returned the public door shop, titled 超市 at 喜乐城银杏区藤峰路241号.",
+    "acceptance": "After coordinated release, verify 喜乐超市 and shop resolve to the same existing public entrance and the visible result title remains 超市. Verify other searches and legal route handling retain their original behavior."
+  }
+}
