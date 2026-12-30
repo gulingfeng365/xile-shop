@@ -3,6 +3,12 @@
 import {roadMotion} from './city2d-highway.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+// Ordinary physical touch only: continuous axis dead zone, progressive
+// low-speed precision and full response at the existing stick limit.
+function touchAxis(value,dead,linear){
+ const u=clamp((Math.abs(value)-dead)/(1-dead),0,1);
+ return Math.sign(value)*u*(linear+(1-linear)*u);
+}
 export function streetInput(keys,a,b){
  const left=keys.has('KeyA'),right=keys.has('KeyD');
  const forward=keys.has('KeyW'),braking=keys.has('KeyS');
@@ -19,7 +25,14 @@ export function steerStreet(input,dt,heading,speed,turn,reverse,yawRate,wheelTur
  // speed corner. Reversing the wheels inverts the chassis yaw only.
  const limit=clamp(turn,1.9,7)/(1+pace*pace*2.45);
  const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);
- const target=input.direct?input.steer*limit*Math.min(1,speed/80)*(reverse?-1:1):
+ const analog=input.direct&&Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;
+ const travel=Math.max(0,speed),physical=analog?travel/input.touchWheelbase*Math.tan(wheel):0;
+ // A real ordinary touch car cannot yaw around its own centre at parking
+ // speed. Use the same visible wheel angle and model-scaled wheelbase,
+ // smoothly approaching the original yaw limit / 5 m/s² side grip.
+ const comfort=travel>0?Math.min(limit,120/travel):limit;
+ const touchYaw=analog?physical/Math.hypot(1,physical/comfort):0;
+ const target=input.direct?(analog?touchYaw:input.steer*limit*Math.min(1,speed/80))*(reverse?-1:1):
   clamp(delta*10,-limit,limit);
  const decay=target===0?22:Math.sign(target)*yawRate<0?26:16;
  const k=-Math.expm1(-decay*dt);
@@ -46,7 +59,9 @@ export function streetMotion(speed,dt,input,braking,limit,accel,heading){
   const next=v-t*decel;
   return {speed:next,distance:(v+next)*t/2+next*(dt-t)}
  }
- return roadMotion(speed,dt,true,false,cap,accel*(.45+.55*effort))
+ const touch=Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;
+ // Gentle creep without reducing the original full-throttle acceleration.
+ return roadMotion(speed,dt,true,false,cap,accel*(touch ? .24+.76*effort : .45+.55*effort))
 }
 
 // Local D/R selection policy. No gear ratios, speed override or motion
@@ -62,7 +77,7 @@ export function saveTransmissionPreference(storage,mode){
 export function createStreetTransmission(){
  let pending=null,still=0;
  const reset=()=>{pending=null;still=0};
- return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){
+ return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null,touchWheelbase=null}){
   const prior=streetInput(keys,a,b);
   if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}
   const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;
@@ -71,24 +86,28 @@ export function createStreetTransmission(){
   // Legacy callers without raw axes keep their original geometric policy.
   const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);
   const direct=manualSteering||screen;
-  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;
-  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);
+  const keyboard=manualSteering||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k));
+  const analog=screen&&!keyboard&&Number.isFinite(touchWheelbase)&&touchWheelbase>0;
+  const profile=analog?{touchWheelbase:clamp(touchWheelbase,30,250)}:{};
+  const steer=manualSteering?prior.steer:screen?(analog?touchAxis(inputX,.06,.60):clamp(inputX,-1,1)):prior.steer;
+  const rawStrength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);
+  const strength=analog?Math.abs(touchAxis(inputY,.12,.65)):rawStrength;
   const angle=direct||strength<.12?null:Math.atan2(b,a);
   const opposed=f&&r||screen&&(f||keys.has('ArrowUp'))&&(r||keys.has('ArrowDown'));
   let desired=null;
   if(!brake&&!keys.has('Space')&&!opposed){
    if(f||r)desired=r;
    else if(screen){
-    if(strength>=.12)desired=inputY>0;
+    if(rawStrength>=.12)desired=inputY>0;
    }else if(angle!==null){
     const delta=Math.abs(wrap(angle-heading));
     // Older direct-coordinate callers retain the geometric hysteresis.
     desired=delta>(reverse?Math.PI*.55:Math.PI*.75);
    }
   }
-  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});
+  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true,...profile});
   if(brake||keys.has('Space')||opposed){reset();return {input:hold(),shiftTo:null}}
-  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}
+  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false,...profile},shiftTo:null}}
   if(desired!==reverse){
    if(speed>0){reset();return {input:hold(),shiftTo:null}}
    if(pending!==desired){pending=desired;still=0}
@@ -98,7 +117,7 @@ export function createStreetTransmission(){
   }
   reset();
   const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));
-  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}
+  return {input:{direct,steer,brake:false,strength,target,...profile},shiftTo:null}
  }};
 }
 
