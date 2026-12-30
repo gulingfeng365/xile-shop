@@ -1109,7 +1109,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  // existing buttons, preserving their handlers/hidden states and anchors.
  const directions=world.closest('main')?.querySelector(':scope > .directions');
  const frame=world.closest('.frame'),win=doc.defaultView;
- const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');
+ const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px)');
  const anchors=new Map();
  let cameraTray=null,extraTray=null;
  const cameraIds=['zoom','orbit','mapPresentationEnter'],extraIds=['headlamp','rampAssist','parkAssist','operate','horn'];
