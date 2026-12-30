@@ -1,0 +1,16 @@
+{
+  "base": "d3163518652ff28c57e09c6dcb58961e0341dead",
+  "assets": [
+    {
+      "path": "/city2d-rebuild.css",
+      "oldSha256": "b20e39a65e093a246bec4d879dabd392f3d1fe12d272204feb4249aeb0b9f93b",
+      "newSha256": "d238b10b2f0e6872f9ae41daaf2c7b33d779429b6b4219916770d267e2b7f9eb",
+      "hunks": [
+        {
+          "before": "\n#xlCityGuide .xl-people-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:14px 0}\n#xlCityGuide .xl-people-switch button{justify-content:center;border:1px solid #b8ccc2;padding:0;font-size:14px}\n#xlCityGuide .xl-people-switch button[aria-pressed=true]{background:#185c51;color:#fffcee;border-color:#185c51}\n",
+          "after": "\n#xlCityGuide .xl-people-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:14px 0}\n#xlCityGuide .xl-people-switch button{justify-content:center;border:1px solid #b8ccc2;padding:0;font-size:14px}\n#xlCityGuide .xl-people-switch button[aria-pressed=true]{background:#185c51;color:#fffcee;border-color:#185c51}\n\n/* Ordinary authorized floor visitors use the exact existing personal-item\n   shortcuts. Do not restore street navigation/actions or passenger tools. */\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){\n  display:flex!important;top:max(12px,env(safe-area-inset-top));right:8px;bottom:auto;left:auto;transform:none;z-index:10;gap:2px;padding:3px;width:max-content;\n}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :not(:is(#pocket,#equipmentShortcut)){\n  display:none!important;\n}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :is(#pocket,#equipmentShortcut):not([hidden]){\n  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px;\n}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{\n  left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;\n}\n"
+        }
+      ]
+    }
+  ]
+}
