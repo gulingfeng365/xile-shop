@@ -1,3 +1,4 @@
+import {schoolSceneCommand,validSchoolOpening,readSchoolSceneCandidate} from '../map-versioning/rebuild/official/school-scene-shared-entry.mjs';
 import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
@@ -116,9 +117,19 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
-  let delta=0,replay=false,payout,parkingFence;
+  let delta=0,replay=false,payout,parkingFence,schoolProof;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   // Explicit opt-in isolated signed school candidate. No provider is
+   // installed in the live entry. Ordinary legacy commands remain unchanged;
+   // an invalid claimed new receipt never falls back to stale old presence.
+   const signedSchool=schoolSceneCommand(command);
+   let schoolScope=null;
+   if(signedSchool){
+    const person=s.people[user];
+    schoolScope=env[existingWorld63]===true?await world63VisualReturnScope(db,user,person):null;
+    if(!validSchoolOpening(command,person,schoolScope))throw new RuleError('学校位置或原角色未核实');
+   }
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    // Authenticate the existing passage even for a repeated request. No client
    // scope, new receipt or historical identity is manufactured on a replay.
@@ -159,6 +170,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
+    if(signedSchool){
+     schoolProof=await readSchoolSceneCandidate(env,user,command,s.people[user],schoolScope,row.version,clock);
+     if(!schoolProof)throw new RuleError('学校位置或原角色未核实');
+    }
     if(command.type==='vehicleWater'){at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(at){
       try{
@@ -295,7 +310,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const witnessedPark=env[existingWorld63]===true&&command.type==='vehicleParking'&&['depart','park'].includes(command.op)?s.people[user]?.caravan?.vehicleParking:null;
     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
-     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null,schoolProof?.location??null);
     if(witnessedPark&&delta===0){
      parkingFence=combineStaticMotionFences(parkingFence,await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock));
     }
@@ -326,6 +341,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
+   if(posted&&schoolProof){
+    const f=await schoolProof.finish();
+    if(!f)throw new RuleError('学校位置已变化，请重新核实');
+    parkingFence=combineStaticMotionFences(parkingFence,f);
+   }
    try{
     await db.batch([
      posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):

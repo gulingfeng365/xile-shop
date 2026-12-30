@@ -9,7 +9,14 @@ import {expand} from '../../../../site/city2d-roam.js';
 import {region,simulate} from '../../../../site/city2d-region.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
 import {installRegisteredParkMap} from './registered-park-handoff.mjs';
-import {liveActor,playableAccount} from './actor.mjs';
+import {liveActor,playableAccount,lifeScope} from './actor.mjs';
+import {requirePin} from '../../../../site/city2d-map-contract.js';
+import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
+import {createFloorVisit} from '../../../../site/city2d-rebuild-floor.js';
+import {contains} from '../../../../site/city2d-rebuild-block.js';
+import {schools} from '../../../../site/city2d-schools.js';
+import {localDay} from '../../../../site/city2d-leisure.js';
+import {registerReviewedSchoolSceneProvider} from './school-scene-shared-entry.mjs';
 import {openNames,serverDoorSearch} from './search.mjs';
 import {createPublicAssetByteCache} from './public-asset-byte-cache.mjs';
 
@@ -111,6 +118,7 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
     const owner=await openActor(nativeEnv,{user,pin,action:'pose',bundleDigest,releaseDigest});
     return owner.parkingCheckpoint();
    });
+   if(env.XILE_DB&&url.pathname==='/api/world/world63/society')registerReviewedSchoolSceneProvider(env.XILE_DB,{asset:key,pin,bundleDigest,releaseDigest,activeRelease,open,contracts:{lifeScope,requirePin,readPublicClock,createFloorVisit,contains,schools,localDay,walkingPresenceMs:18000}});
    installArmoryMap(key,open);
    installArmoryMap(env.XILE_DB,open);
    if(env.XILE_DB&&(url.pathname==='/api/world/world63/society'||url.pathname==='/api/world/world63/society/presence'))
