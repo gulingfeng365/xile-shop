@@ -32,7 +32,8 @@ const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,o
 export function taperConflict(b,q){
  if(!b?.route||!q?.route||b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
  const a=b.route[0],z=q.route[0];
- if((a!=='h'&&a!=='v')||(z!=='h'&&z!=='v'))return false;
+ const civil=(prefix,route)=>prefix==='h'||prefix==='v'||/^a[0-9]+\/-?[0-9]+\/[0-9]+\/-?1$/.test(route);
+ if(!civil(a,b.route)||!civil(z,q.route))return false;
  // A turning vehicle keeps its original route ID. Once it aligns
  // with the receiving street, measure the taper on that street.
  const h=Math.abs(b.c)>Math.abs(b.s);
@@ -197,9 +198,13 @@ function measuredTurnApproach(tile,car){
  return {axis,d,x,y,at,radius,measured:true}
 }
 function parkApproach(world,car){
- if(!/^[hv][0-9]/.test(car.route)||car.parkTurn)return;
+ if(!/^[hva][0-9]/.test(car.route)||car.parkTurn)return;
  const t=world?.at?.(car.x,car.y);
+ // An actual avenue taper can feed the same measured terminal arm as an
+ // ordinary native street. Keep the original avenue identity after its
+ // legal merge; do not apply legacy park assumptions to the avenue itself.
  if(t?.rebuild)return measuredTurnApproach(t,car);
+ if(!/^[hv][0-9]/.test(car.route))return;
  const far=
     Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180;
  if(far&&car.axis!==1)return;
