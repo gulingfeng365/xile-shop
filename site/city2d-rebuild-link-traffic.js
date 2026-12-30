@@ -76,9 +76,14 @@ function sign(ctx,stop,label){
 
 export function createLinkTraffic({read,pin,districtAt,now=()=>performance.now()}){
   if(typeof read!=='function'||typeof districtAt!=='function')throw Error('缺少街面交通接口');
-  let stopped=false,epoch=0,busy=null,area=null,frame=null,prior=null,point=null,phase=0,paused=false,nextCheck=0;
+  let stopped=false,busy=null,area=null,frame=null,prior=null,point=null,phase=0,paused=false,nextCheck=0;
+  function retireRead(){
+    const request=busy;
+    busy=null;
+    request?.controller.abort();
+  }
   function clear(){
-    epoch++;busy=area=frame=prior=point=null;nextCheck=0;
+    retireRead();area=frame=prior=point=null;nextCheck=0;
   }
   function current(t){
     if(!area||!validPhase(t))return null;
@@ -93,14 +98,18 @@ export function createLinkTraffic({read,pin,districtAt,now=()=>performance.now()
     if(district!==area||motionMs<phase||hold!==paused)clear();
     point=p;area=district;phase=motionMs;paused=hold;
     const time=now();
+    // Wall time keeps a stalled read from blocking refresh even if scene
+    // time is paused. Retry only from a subsequent active street frame.
+    if(busy&&time>=busy.deadline)retireRead();
     if(busy||time<nextCheck)return;
     // Preserve at least the 12.6 seconds used by the original priority
     // lookahead. Movement triggers an earlier refresh on a long street.
     if(frame&&phase<frame.end-16000&&metresBetween(p,frame.data.point)<frame.data.rangeM*.35)return;
-    const key=epoch;
+    const request={controller:new AbortController(),deadline:time+8000};
+    busy=request;
     nextCheck=time+650;
-    busy=Promise.resolve().then(()=>stopped||key!==epoch?null:read()).then(r=>{
-      if(stopped||key!==epoch)return;
+    Promise.resolve().then(()=>busy===request?read(request.controller.signal):null).then(r=>{
+      if(busy!==request||now()>=request.deadline)return;
       const q=prepare(r,pin,district);
       if(!q||q.end<=phase||q.data.paused!==paused||q.start>phase+3500||
         frame&&(frame.start>q.start||frame.data.groundSeq>q.data.groundSeq)){
@@ -108,7 +117,7 @@ export function createLinkTraffic({read,pin,districtAt,now=()=>performance.now()
       }
       prior=current(phase);
       frame=q;
-    }).catch(()=>{if(key===epoch)nextCheck=now()+2000}).finally(()=>{if(key===epoch)busy=null});
+    }).catch(()=>{if(busy===request)nextCheck=now()+2000}).finally(()=>{if(busy===request)busy=null});
   }
   function sample(route,t){
     const packet=current(t),v=packet?.vehicles.get(route);

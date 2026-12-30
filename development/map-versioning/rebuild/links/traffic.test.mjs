@@ -90,3 +90,24 @@ test('the street layer ignores late replies, stale samples and expired authority
   t+=500;step({motionMs:q.nowMs+2000});await settle();assert.equal(queries.length,0);
   layer.dispose();assert.equal(layer.sample('links/van1',q.nowMs),null);
 });
+
+test('a stalled street read cannot pin the layer or supersede a newer read',async()=>{
+  const q=await readTraffic(options);
+  assert.equal(q.ok,true);
+  const queries=[];let t=0;
+  const layer=createLinkTraffic({pin,districtAt:view.districtAt,now:()=>t,
+    read:signal=>new Promise(resolve=>queries.push({signal,resolve}))});
+  const step=(active=true)=>layer.step({point,district,motionMs:q.nowMs,active});
+  step();await settle();
+  t=7999;step();await settle();assert.equal(queries.length,1);
+  t=8000;step();await settle();assert.equal(queries.length,2);
+  assert.equal(queries[0].signal.aborted,true);
+  const reply=name=>({...q,traffic:{...q.traffic,stops:[{siteId:'rural:1',source:'rural',name,point}]}});
+  queries[0].resolve(reply('old'));await settle();assert.deepEqual(layer.stops(),[]);
+  t+=700;step();await settle();assert.equal(queries.length,2);
+  queries[1].resolve(reply('new'));await settle();assert.equal(layer.hit(...point)?.name,'new');
+  step(false);step();await settle();assert.equal(queries.length,3);
+  step(false);assert.equal(queries[2].signal.aborted,true);
+  queries[2].resolve(reply('hidden'));await settle();assert.deepEqual(layer.stops(),[]);
+  step();await settle();layer.dispose();assert.equal(queries[3].signal.aborted,true);
+});

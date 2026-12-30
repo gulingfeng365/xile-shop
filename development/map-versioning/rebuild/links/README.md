@@ -78,7 +78,7 @@ node "$L/bus-tram-audit.mjs" "$next" "$next/links-bus-pin.json" "$safe" "$safe_p
 
 `readTraffic(options)` 在原角色服务核实账号、角色、存档序号之后独立读取。只接受 `{id:'traffic',seq}`，使用角色已经确认的街面点和交通时钟。回执不含可写状态。车站、车辆和车体轨迹只在本区、视野半径内及随后的 30 秒钟有效。已退役的旧表没有街面查询权限。浏览器按 `motionMs` 插值，车辆到达实际站牌才显示门位。票务、座位和候车仍由单独的进站操作核验。
 
-`createLinkTraffic({read,pin,districtAt})` 的 `read` 是独立只读请求。用 `step({point,district,motionMs,paused,active})` 更新街面，隐屏、切换场景或角色离开时传 `active:false`。以 `nearby(motionMs,x,y,cam)` 返回的同一组车辆进行绘制和接触检查，公交优先通行使用 `sample(route,motionMs)` 的未来位置。对现有的车体绘制和地面碰撞函数，均先执行 `linkChassis(v)`，让乡村小巴采用实际车型。站牌使用 `drawStops(ctx,cam,motionMs)`，命中 `hit(x,y,motionMs)` 后可打开 `link.open(stop.siteId)` 查看该站正式班次。
+`createLinkTraffic({read,pin,districtAt})` 的 `read(signal)` 是独立只读请求。请求适配器应把 AbortSignal 传给网络读取。真实时间满 8 秒仍未返回时，下一次可见街面更新会放弃旧请求。退出、切区、暂停切换时取消在途读取。旧回复不能替换当前数据。用 `step({point,district,motionMs,paused,active})` 更新街面，隐屏、切换场景或角色离开时传 `active:false`。以 `nearby(motionMs,x,y,cam)` 返回的同一组车辆进行绘制和接触检查，公交优先通行使用 `sample(route,motionMs)` 的未来位置。对现有的车体绘制和地面碰撞函数，均先执行 `linkChassis(v)`，让乡村小巴采用实际车型。站牌使用 `drawStops(ctx,cam,motionMs)`，命中 `hit(x,y,motionMs)` 后可打开 `link.open(stop.siteId)` 查看该站正式班次。
 
 ```sh
 node "$L/bus-window-build.mjs" "$next" "$next/links-bus-pin.json" "$next_proof" "$next_proof_sha" "$index"
