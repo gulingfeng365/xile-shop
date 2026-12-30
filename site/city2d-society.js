@@ -577,8 +577,20 @@ function ordinaryCallDefiniteRejection(command,response,result){
  return command?.type==='legal'&&command.op==='call'&&response?.status===409&&response.redirected!==true&&
   responseFormat(response)==='JSON'&&typeof result?.error==='string'&&ordinaryCallRejectedReasons.has(result.error)
 }
+// Existing highway business denials from the original pre-write owner.
+const highwayRejectedReasons=new Set([
+ '请先核对正式车辆及当前角色','请驾驶实际车辆到现场，等待位置同步','已有城际行程，请先恢复',
+ '当前车辆没有此已核实行程','行程道路已变化','ETC状态无效','实际车辆不在本次道路位置',
+ '道路位置不连续，不能瞬移通行','尚未缴纳当前收费站，不能通过','请驶到当前未缴费收费口并完成同步',
+ '请人工停车或ETC低速通过','请退回实际入口、停车后退出','尚未抵达真实道路终点',
+ '请检查银行开户、冻结状态和存款余额','正式高速收费尚未获准','世界时钟已暂停'
+]);
+function highwayCommandDefiniteRejection(command,response,result){
+ return command?.type==='highwayJourney'&&response?.status===409&&response.redirected!==true&&
+  responseFormat(response)==='JSON'&&typeof result?.error==='string'&&highwayRejectedReasons.has(result.error)
+}
 function societyCommandFailure(command,error,rejected=false){
- return command?.type==='legal'&&command.op==='call'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
+ return command?.type==='legal'&&command.op==='call'||command?.type==='highwayJourney'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
 }
 // A malformed/redirected edge response is not a gameplay restriction.
 // Never log its body, URL, headers or credentials, and do not retry a write.
@@ -3342,7 +3354,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(!res.ok){
     if(command&&!heartbeat&&res.status<500)pending=null;
-    ordinaryCallRejected=ordinaryCallDefiniteRejection(command,res,result);
+    ordinaryCallRejected=ordinaryCallDefiniteRejection(command,res,result)||highwayCommandDefiniteRejection(command,res,result);
     throw Error(result.error||'连接失败')
    }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
