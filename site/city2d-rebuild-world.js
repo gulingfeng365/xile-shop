@@ -8,7 +8,7 @@ import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-seam-appr
 import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=mixed-walkway-seam-approach-v1';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
-import {nativeProjection,hallId,hallName} from './city2d-rebuild-native.js';
+import {nativeProjection,hallId,hallName,historicFacadesEnabled} from './city2d-rebuild-native.js?v=historic-physical-v1';
 
 const extents=districtScenePolygons.map(([id,,type,coords])=>{
   const parts=type==='Polygon'?[coords]:coords;
@@ -214,7 +214,7 @@ export function measuredTile(ground,area,i,j) {
 }
 
 export function createRebuildWorld(map,{maxTiles=144}={}) {
-  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id)});
+  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id),pin:()=>map.pin()});
   let directory=map.view().manifest.directory.digest;
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
@@ -338,8 +338,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   map.subscribe('scene',event=>{
     generation++;requested=null;
     const view=map.view();
-    if(directory!==view.manifest.directory.digest){
+    if(directory!==view.manifest.directory.digest||historicFacadesEnabled(rev)!==historicFacadesEnabled(event.current)){
       directory=view.manifest.directory.digest;projection.invalidate();
+      ground?.invalidate(); // collision + road caches may contain old facade projection
     }
     const affected=new Set(event.districts.map(d=>d.district));
     if(!active.some(r=>affected.has(r.district))){
