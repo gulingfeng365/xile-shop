@@ -36,7 +36,7 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={}){
+function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,recoveredAck=false}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
@@ -88,6 +88,14 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
     if(q.ok)latest=q.reply;
     if(q.changed)record=JSON.parse(JSON.stringify(q.state));
     if(q.land){landed.push(q.land);ground.point=[...q.land];ground.seq++}
+    if(q.land&&recoveredAck&&fields?.id==='ack'){
+      const current=await linkStep({...fixture,clock,nowMs:time,tick:1,subject,scope,ground,record,tickets,
+        rights:{vehicle:false,tramDelayUntil},journeyBusy:false,body:null});
+      assert.ok(current.ok);assert.equal(current.reply.settled,undefined);assert.equal(current.reply.pose,null);
+      // Browser session's exact same-owner dual-CAS validation is independently
+      // exercised in official/link-landing-recovery.test.mjs.
+      return latest={...current.reply,recoveredLanding:true};
+    }
     return q.reply;
   }
   function act(fields){
@@ -499,8 +507,8 @@ test('another page cannot adopt a local native remainder merely by boarding the 
  assert.equal(arrivals.length,0);c.game.dispose();
 });
 
-async function originalBoarded(leg,destination){
- const c=client(leg),arrivals=[];
+async function originalBoarded(leg,destination,options){
+ const c=client(leg,options),arrivals=[];
  const intent={mode:leg.mode,from:leg.from,to:leg.to,siteId:leg.siteId,service:leg.service};
  assert.equal(await c.game.openNative(intent,a=>arrivals.push(a),destination),true);
  assert.equal(c.stored.size,0);
@@ -564,4 +572,16 @@ test('valid real owner board receipt cannot retain an expired or withdrawn navig
  assert.equal(matchesNativeResume(q,{...r,receipt:null},c.session),false);
  c.reload();assert.ok(c.game.active());c.stored.delete(key);await c.sync();await c.step();
  await actualLand(c,bus);assert.equal(c.resumes.length,0);c.game.dispose();
+});
+
+test('original cold boarded bus and tram retain their explicit remaining destination after a verified missing ack response',async()=>{
+ for(const leg of [bus,tram]){
+  const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),destination={name:home.name,x:home.point[0],y:home.point[1]};
+  const {c,arrivals}=await originalBoarded(leg,destination,{recoveredAck:true});
+  await c.step(c.run.departMs+5);await c.sync();c.reload();assert.ok(c.game.active());
+  await actualLand(c,leg);assert.equal(arrivals.length,0);
+  assert.deepEqual(c.resumes.map(q=>q.destination),[destination]);assert.deepEqual(c.resumes[0].arrival.point,leg.destination.street);
+  assert.equal(c.stored.size,0);c.reload();await c.step();assert.equal(c.resumes.length,1);
+  assert.equal(c.grants.length,1);c.game.dispose();
+ }
 });
