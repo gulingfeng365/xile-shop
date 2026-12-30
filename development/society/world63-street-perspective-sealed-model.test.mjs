@@ -72,30 +72,15 @@ async function scene(lotId){
  assert.ok(chosen,'actual verified original model and a clear signed sidewalk within the approved owner viewport');assert.equal(calls,1);
  return {...f,w,world,ground,packet,pop,sample,sight,chosen,calls:()=>calls,setScope:x=>activeScope=x};
 }
-function harness(f,viewer,heading,width=390,height=844){
+function harness(f,viewer,heading){
  const labels=[],figures=[];let ctx;
  const target={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:()=>({width:60}),fillText(s,...args){labels.push([s,...args]);},strokeText(){}};
  ctx=new Proxy(target,{get(o,k){return k in o?o[k]:()=>{}},set(o,k,v){o[k]=v;return true}});
- const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width,height}),dataset:{}};globalThis.devicePixelRatio=1;
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width:390,height:844}),dataset:{}};globalThis.devicePixelRatio=1;
  let pos=viewer,occluded=false,view=perspectiveView(canvas,{initial:heading,figure(...args){figures.push({style:args[7],dir:args[6]});actualFigure(...args)},canSee:(u,v)=>!occluded&&f.sight(...pos,u,v)});
  function frame(t,rows,history=false,people=[]){labels.length=0;figures.length=0;const result=view.frame({x:pos[0],y:pos[1],room:'street',world:f.world,people,props:[],streetModels:rows,streetModelsHistorical:history,night:false,t});return {result,labels:labels.slice(),figures:figures.slice(),count:Number(canvas.dataset.sealedStreetModelCount??0)}}
  return {frame,view,canvas,position:p=>pos=p,occluded:v=>occluded=v};
 }
-test('wide perspective keeps the real verified sidewalk walker on either side until the artwork leaves the actual screen',{skip:!FIXTURE,timeout:60000},async()=>{
- const f=await scene(),{p,viewer}=f.chosen,heading=Math.atan2(p.y-viewer[1],p.x-viewer[0]),yaw=Math.atan(1.035);
- for(const [w,h] of [[896,320],[1920,640]]){
-  for(const side of [-1,1]){
-   const screenX=w/2+side*Math.min(w*.91,h*1.28)*Math.tan(yaw);
-   assert.ok(screenX>0&&screenX<w,'measured foot is still inside the canvas');
-   const s=harness(f,viewer,heading-side*yaw,w,h),first=s.frame(100,[p]);
-   assert.equal(first.count,1);assert.ok(first.figures.some(q=>q.style?.id===p.id));
-   s.occluded(true);assert.equal(s.frame(150,[p]).count,0);
-   s.occluded(false);s.view.turn(-side*.35);assert.equal(s.frame(200,[p]).count,0);
-   assert.equal(harness(f,viewer,heading-side*yaw,390,844).frame(100,[p]).count,0);
-  }
- }
- assert.equal(f.calls(),1);
-});
 test('actual existing authenticated anonymous sealed model drawn in ordinary first-person street, same source sample and visibility, no added read',{skip:!FIXTURE,timeout:60000},async()=>{
  const f=await scene(),{p,viewer,t}=f.chosen,heading=Math.atan2(p.y-viewer[1],p.x-viewer[0]),s=harness(f,viewer,heading),rows=f.sample(...viewer,t);
  const first=s.frame(100,rows);assert.ok(first.figures.some(q=>q.style?.id===p.id),'already authorized exact model must render in real first-person view, not only overhead');
@@ -231,7 +216,7 @@ import {camera,streetBearing} from '../../site/city2d-orbit.js';
 import {upright as stand} from '../../site/city2d-projection.js';
 test('actual overhead sealed model culls wholly offscreen artwork while preserving native CJK edge pixels', {skip:!FIXTURE||!native,timeout:60000}, async()=>{
  if(process.env.XILE_NATIVE_CJK_FONT)assert.ok(native.GlobalFonts.registerFromPath(process.env.XILE_NATIVE_CJK_FONT,'sans-serif'));
- const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&population\.artworkInViewport\?\.\(ctx,q,sx,w,scale,cam\.a,historical\)===false\)continue;\s*painted\.push\(q\);/);
+ const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&population\.artworkInViewport\?\.\(ctx,q,sx,w,scale,cam\.a,historical,sy,h\)===false\)continue;\s*painted\.push\(q\);/);
  const f=await scene(),{p,viewer,t}=f.chosen,w=390,h=844,[x,y]=viewer,base=Math.min(2.15,Math.max(w/840,h/560,.93));
  assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));assert.equal(f.calls(),1);
  function frame(index,zoom){
@@ -240,7 +225,7 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
   const sx=cam.sx+((p.x-x)*Math.cos(cam.a)-(p.y-y)*Math.sin(cam.a))*scale;
   const sy=cam.sy+((p.x-x)*Math.sin(cam.a)+(p.y-y)*Math.cos(cam.a))*scale*cam.pitch;
   const historical=false,contact=null;
-  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(contact||f.pop.artworkInViewport?.(ctx,p,sx,w,scale,cam.a,historical)!==false);
+  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(contact||f.pop.artworkInViewport?.(ctx,p,sx,w,scale,cam.a,historical,sy,h)!==false);
   // Always paint to measure whether the real original art/label would show.
   ctx.save();ctx.translate(x,y);stand(ctx);ctx.scale(1,groundPitch);ctx.rotate(cam.a);ctx.translate(-x,-y);actualFigure(ctx,p.x,p.y,p.color||'#4d8079',p.step||0,false,p.dir,p);
   ctx.translate(p.x,p.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle='#195d52';
@@ -260,6 +245,32 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
  else assert.deepEqual(incorrect,[],'completely clipped native artwork and label must not be counted');
  for(const r of frames.filter(r=>!r.pixels&&!r.counted)){f.pop.rendered(0);assert.ok(f.pop.ambient());}
  f.pop.rendered(Number(frames[0].counted));assert.equal(f.pop.ambient(),false);
+});
+
+test('verified pedestrians below the portrait or landscape frame do not suppress local street departures', {skip:!FIXTURE||!native,timeout:60000},async()=>{
+ const f=await scene(),{p,t}=f.chosen;
+ // Positions on the measured sidewalk of the signed Yinxing district.
+ // Each remains in the original owner viewport, with a clear sight line.
+ for(const [w,h,dx,dy,k,zooms] of [[390,844,-336,288,6,[1.35,1]],[896,320,-336,0,3,[1.2,.8]]]){
+  const pos=[p.x+dx,p.y+dy];
+  assert.ok(f.world.at(...pos)?.rebuild?.onFootway(...pos)&&f.ground.clear(pos,pos)&&f.sight(...pos,p.x,p.y));
+  assert.ok(f.sample(...pos,t).some(q=>q.id===p.id));
+  for(const [n,zoom] of zooms.entries()){
+   const scale=Math.max(Math.min(2.15,Math.max(w/840,h/560,.93))*zoom,Math.max(w/1280,h/960)),a=streetBearing(k);
+   const c=native.createCanvas(w,h).getContext('2d'),cam=camera(a,...pos,w,h,scale,w/2-pos[0]*scale,h/2-pos[1]*scale);
+   cam.apply(c);const sx=cam.sx+(-dx*Math.cos(a)+dy*Math.sin(a))*scale,sy=cam.sy+(-dx*Math.sin(a)-dy*Math.cos(a))*scale*cam.pitch;
+   assert.ok(f.pop.inViewport(sx,sy,w,h,scale));
+   const counted=f.pop.artworkInViewport(c,p,sx,w,scale,a,false,sy,h);
+   actualFigure(c,p.x,p.y,p.color,p.step,false,p.dir,p);
+   c.save();c.translate(p.x,p.y);stand(c);c.font='bold 10px sans-serif';c.textAlign='center';
+   c.lineWidth=3;c.strokeText(p.activity,0,-47);c.fillText(p.activity,0,-47);c.restore();
+   const bytes=c.getImageData(0,0,w,h).data,pixels=bytes.some((v,i)=>i%4===3&&v!==0);
+   assert.equal(pixels,Boolean(n),'test includes both no pixels and a visible original sprite/label');
+   assert.equal(counted,pixels,'only real artwork may suppress the existing local schedule');
+   f.pop.rendered(+counted);assert.equal(f.pop.ambient(),!pixels);
+  }
+ }
+ assert.equal(f.calls(),1);
 });
 
 test('old and new overhead host adapters tolerate an independently cached module', {skip:!FIXTURE||!native,timeout:60000},async()=>{

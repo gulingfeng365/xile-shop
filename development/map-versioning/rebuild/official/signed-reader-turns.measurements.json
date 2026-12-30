@@ -1,0 +1,422 @@
+{
+  "description": "Isolated browser, real pinned input bytes already resident, no account/network/official startup timing. Median n=2 per cell, alternated, variable shared host. Slowdown can improve max pause without reducing wall time.",
+  "rows": [
+    {
+      "browser": "158.0.8127.0",
+      "signedOutput": {
+        "frozen": 58507,
+        "samples": [
+          {
+            "district": "YD-XL-XLC-YX",
+            "door": "xlb-yd-xl-xlc-dispersed-0001-1",
+            "point": [
+              8112492,
+              8514764
+            ],
+            "buckets": 2351,
+            "legacy": 1161
+          },
+          {
+            "district": "YD-XL-XLC-D05",
+            "door": "xlb-yd-xl-xlc-dispersed-0052-1",
+            "point": [
+              7344146.5,
+              8744152
+            ],
+            "buckets": 1052,
+            "legacy": 1598
+          },
+          {
+            "district": "YD-XL-XLC-SQ",
+            "door": "xlb-yd-xl-xlc-dispersed-0006-1",
+            "point": [
+              7814100,
+              7512392
+            ],
+            "buckets": 1392,
+            "legacy": 22
+          },
+          {
+            "district": "YD-XL-XLC-DH",
+            "door": "xlb-yd-xl-xlc-dispersed-0043-1",
+            "point": [
+              7573860,
+              9047272
+            ],
+            "buckets": 671,
+            "legacy": 547
+          },
+          {
+            "district": "YD-XL-XLC-NW",
+            "door": "xlb-yd-xl-xlc-dispersed-0025-1",
+            "point": [
+              8321102.5,
+              8049512
+            ],
+            "buckets": 1394,
+            "legacy": 1840
+          },
+          {
+            "district": "YD-XL-XLC-D06",
+            "door": "xlb-yd-xl-xlc-dispersed-0065-1",
+            "point": [
+              8158868,
+              8900392
+            ],
+            "buckets": 859,
+            "legacy": 391
+          },
+          {
+            "district": "YD-XL-03-D01",
+            "door": "xlb-yd-xl-03-dispersed-0001-1",
+            "point": [
+              7260732,
+              8368632
+            ],
+            "buckets": 490,
+            "legacy": 455
+          }
+        ]
+      }
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "old",
+      "wall": 2446,
+      "frames": 0,
+      "long": [
+        2451
+      ],
+      "peak": 2451
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "new",
+      "wall": 741,
+      "frames": 7,
+      "long": [
+        51,
+        113
+      ],
+      "peak": 113
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "new",
+      "wall": 1103,
+      "frames": 9,
+      "long": [
+        83,
+        144,
+        58,
+        56,
+        51
+      ],
+      "peak": 144
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "old",
+      "wall": 3608,
+      "frames": 0,
+      "long": [
+        3609
+      ],
+      "peak": 3609
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "old",
+      "median": {
+        "wall": 3027.0,
+        "peak": 3030.0,
+        "frames": 0.0
+      }
+    },
+    {
+      "rate": 1,
+      "parallel": false,
+      "variant": "new",
+      "median": {
+        "wall": 922.0,
+        "peak": 128.5,
+        "frames": 8.0
+      }
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "old",
+      "wall": 1678,
+      "frames": 0,
+      "long": [
+        1678
+      ],
+      "peak": 1678
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "new",
+      "wall": 1388,
+      "frames": 8,
+      "long": [
+        53,
+        103,
+        435,
+        64,
+        65
+      ],
+      "peak": 435
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "new",
+      "wall": 4004,
+      "frames": 18,
+      "long": [
+        125,
+        57,
+        86,
+        681,
+        441,
+        134,
+        256,
+        179,
+        68,
+        423,
+        95,
+        58,
+        130,
+        84,
+        87,
+        173
+      ],
+      "peak": 681
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "old",
+      "wall": 1703,
+      "frames": 0,
+      "long": [
+        1703
+      ],
+      "peak": 1703
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "old",
+      "median": {
+        "wall": 1690.5,
+        "peak": 1690.5,
+        "frames": 0.0
+      }
+    },
+    {
+      "rate": 1,
+      "parallel": true,
+      "variant": "new",
+      "median": {
+        "wall": 2696.0,
+        "peak": 558.0,
+        "frames": 13.0
+      }
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "old",
+      "wall": 3256,
+      "frames": 0,
+      "long": [
+        3257
+      ],
+      "peak": 3257
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "new",
+      "wall": 5974,
+      "frames": 25,
+      "long": [
+        59,
+        342,
+        66,
+        133,
+        164,
+        106,
+        75,
+        50,
+        63,
+        66,
+        104,
+        313,
+        93,
+        97,
+        74,
+        306,
+        451,
+        1078,
+        130,
+        51,
+        74,
+        93
+      ],
+      "peak": 1078
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "new",
+      "wall": 6981,
+      "frames": 25,
+      "long": [
+        85,
+        265,
+        69,
+        157,
+        1612,
+        646,
+        187,
+        245,
+        956,
+        96,
+        540,
+        67
+      ],
+      "peak": 1612
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "old",
+      "wall": 7084,
+      "frames": 0,
+      "long": [
+        7084
+      ],
+      "peak": 7084
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "old",
+      "median": {
+        "wall": 5170.0,
+        "peak": 5170.5,
+        "frames": 0.0
+      }
+    },
+    {
+      "rate": 4,
+      "parallel": false,
+      "variant": "new",
+      "median": {
+        "wall": 6477.5,
+        "peak": 1345.0,
+        "frames": 25.0
+      }
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "old",
+      "wall": 6795,
+      "frames": 0,
+      "long": [
+        6817
+      ],
+      "peak": 6817
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "new",
+      "wall": 2860,
+      "frames": 21,
+      "long": [
+        162,
+        100,
+        88,
+        71,
+        51,
+        85,
+        50,
+        149,
+        60,
+        58,
+        61,
+        183
+      ],
+      "peak": 183
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "new",
+      "wall": 2752,
+      "frames": 20,
+      "long": [
+        175,
+        60,
+        55,
+        51,
+        105,
+        55,
+        74,
+        68,
+        95,
+        77,
+        65,
+        114,
+        155,
+        126,
+        122,
+        94,
+        54
+      ],
+      "peak": 175
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "old",
+      "wall": 7506,
+      "frames": 0,
+      "long": [
+        7526
+      ],
+      "peak": 7526
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "old",
+      "median": {
+        "wall": 7150.5,
+        "peak": 7171.5,
+        "frames": 0.0
+      }
+    },
+    {
+      "rate": 4,
+      "parallel": true,
+      "variant": "new",
+      "median": {
+        "wall": 2806.0,
+        "peak": 179.0,
+        "frames": 20.5
+      }
+    }
+  ]
+}
