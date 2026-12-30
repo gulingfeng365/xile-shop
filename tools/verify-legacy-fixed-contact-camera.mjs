@@ -52,18 +52,18 @@ for(const f of proof){
 console.log(JSON.stringify({actualGroundChecks:1000,oldLookups:18000,newLookups:18000,fixtures:proof.map(f=>[f.i,f.j,f.surface])}));
 const part=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i,a);return s.slice(i,j)},frags={};
 for(const [kind,src]of [['old',oldHost],['candidate',newHost]]){
- const observation=src.split('\n').find(l=>l.includes('fixedFixtureCue.observe(drivenStreetModel()'));
+ const observation=src.split('\n').find(l=>l.includes('fixedFixtureCue?.observe(drivenStreetModel()')||l.includes('fixedFixtureCue.observe(drivenStreetModel()'));
  frags[kind]={body:part(src,'function inTunnel(','let roadTrip=null,roadPosting=false;'),physical:src.slice(src.indexOf('       let movingContact=null'),src.indexOf('       throttle=0;break',src.indexOf('       let movingContact=null'))),sample:part(src,'  const [driveLookX,driveLookY]','  const shake=armory?.cameraShake?.();'),observation:observation??''};
 }
 const browserCode=`(async()=>{
  const [R,W,T,grid,orbit,corridor,network,V,streets,projection,oldD,newD]=await Promise.all(['city2d-region','city2d-roam','city2d-traffic','city2d-grid','city2d-orbit','city2d-corridors','city2d-network','city2d-vehicles','city2d-streets','city2d-projection','city2d-drive-ground','city2d-drive-ground-fixed-candidate'].map(n=>import('/site/'+n+'.js')));
  const {proof,frags}=await(await fetch('/fixture')).json(),world=W.expand(R.region(R.simulate(0)),0,()=>{}),{coreX,coreY}=grid,{rail,express}=corridor,{arterialHalf}=network,{onRoad}=streets,{camera}=orbit,{createDrivingLook}=projection,model=V.models.sedan,canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),result={};
- for(const [kind,f]of Object.entries(frags)){
-  const ground=kind==='old'?oldD:newD,resultCases=[];
+ for(const [kind,f,ground]of [['old',frags.old,oldD],['candidate',frags.candidate,newD],['oldHostNewGround',frags.old,newD],['newHostOldGround',frags.candidate,oldD]]){
+  const resultCases=[];
   const make=new Function('api', 'const {world,model,from,point,ground,coreX,coreY,rail,express,arterialHalf,onRoad,createDrivingLook,camera,canvas,ctx,drawTraffic,civilController}=api,{clearDriveHull,easingDriveHull,waterHullClear,approachDriveFixture}=ground;'+
    'const world63OwnerPlay=true,ruralTerrain=false,coastService=false,drivenStreetModel=()=>model,carContactAt=()=>null,stopOnVehicleContact=()=>{throw Error("no moving car")};'+
    'const car=true,roadTrip=null,scene=null,drawingLandscape=false,yaw=0,perspective=false,indoor=()=>false,drivingRegistered=null,drivenStreetStyle=()=>"sedan",isSpecialStreetShape=()=>false,flatTrainCabin=()=>false,angle=()=>0,reverse=false,w=390,h=844,scale=1.5;'+
-   'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), $=id=>document.getElementById(id),drivingLook=createDrivingLook(),garage={distance:0},fixedFixtureCue=ground.createDriveFixtureCue?.();'+
+   'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), $=id=>document.getElementById(id),drivingLook=createDrivingLook(),garage={distance:0},fixedFixtureCue=ground.createDriveFixtureCue?.()??null;'+
    'let x=from.x,y=from.y,heading=from.heading,bodyYaw=heading,hullAngle=heading,now=0,throttle=0,brakeUntil=0,staticContactUntil=0,driveCameraContactUntil=0,messages=0,wheelRoll=0,direction=1,nx,ny,cam;const performance={now:()=>now},tell=()=>messages++;'+
    f.body+'\\n'+
    'return {paint(time,speed){let t=now=time;throttle=speed;'+f.sample+'\\n'+
@@ -82,13 +82,38 @@ const browserCode=`(async()=>{
   }
   result[kind]=resultCases;
  }
- window.result=result;
+ const graph=[];
+ for(const host of ['old','candidate'])for(const ground of ['old','candidate']){
+  const module=await import('/mixed/'+host+'/'+ground+'/probe.mjs'),p=proof[0];
+  const legal=module.clearDriveHull(world,model,p.from.x,p.from.y,p.from.heading),stopped=module.approachDriveFixture(world,model,p.from,p.to,q=>module.clearDriveHull(world,model,q.x,q.y,q.heading));
+  graph.push({host,ground,ready:module.cueReady,legal,stopped});
+ }
+ result.graph=graph;window.result=result;
 })().catch(e=>window.fail=String(e.stack||e));`;
-const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/fixture')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({proof,frags}));if(u.pathname==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><html data-nation="63"><meta name=viewport content="width=device-width,initial-scale=1"><canvas id=scene width=390 height=844></canvas><button id=orbit></button><script type=module>'+browserCode+'</script>');if(u.pathname==='/site/city2d-drive-ground-fixed-candidate.js')return res.writeHead(200,{'Content-Type':'application/javascript'}).end(newGround);if(u.pathname.startsWith('/site/')){try{return res.writeHead(200,{'Content-Type':'application/javascript'}).end(readFileSync(join(root,u.pathname.slice(6))))}catch{}}res.writeHead(404).end()});
+// Resolve the exact original production entry import declarations under each
+// mixed asset context. The candidate namespace and original named imports
+// must request one and the same versioned ground URL.
+const graphSources={},groundUrls={};
+for(const [kind,src]of [['old',oldHost],['candidate',newHost]]){
+ const lines=src.split('\n').filter(l=>l.startsWith('import ')&&l.includes('city2d-drive-ground.js'));
+ assert.ok(lines.length===1||lines.length===2);
+ const urls=lines.map(l=>l.match(/from '([^']+)'/)[1]);assert.ok(urls.every(u=>u===urls[0]));
+ groundUrls[kind]=urls[0].replace(/^\.\//,'');
+ const traffic=src.split('\n').find(l=>l.startsWith('import ')&&l.includes('createRoadClearance,createRoadContactEpisodes'));
+ const decl=src.split('\n').find(l=>l.startsWith('const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes()'));
+ assert.ok(traffic&&decl);
+ const trafficUrl=traffic.match(/from '([^']+)'/)[1];
+ graphSources[kind]=lines.join('\n')+'\nimport {createRoadClearance,createRoadContactEpisodes} from '+JSON.stringify(trafficUrl)+';\n'+decl+'\nexport const cueReady=typeof fixedFixtureCue!=="undefined"&&fixedFixtureCue!==null;export {clearDriveHull,approachDriveFixture};';
+}
+const graphRequests=new Map();
+const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');const mixed=u.pathname.match(/^\/mixed\/(old|candidate)\/(old|candidate)\/(.+)$/);if(mixed){const [,host,ground,file]=mixed;if(file==='probe.mjs')return res.writeHead(200,{'Content-Type':'application/javascript'}).end(graphSources[host]);if(file==='city2d-drive-ground.js'){const key=host+'/'+ground+'/'+file+u.search;graphRequests.set(key,(graphRequests.get(key)??0)+1);return res.writeHead(200,{'Content-Type':'application/javascript'}).end(ground==='old'?oldGround:newGround)}try{return res.writeHead(200,{'Content-Type':'application/javascript'}).end(readFileSync(join(root,file)))}catch{return res.writeHead(404).end()}}if(u.pathname==='/fixture')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({proof,frags}));if(u.pathname==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><html data-nation="63"><meta name=viewport content="width=device-width,initial-scale=1"><canvas id=scene width=390 height=844></canvas><button id=orbit></button><script type=module>'+browserCode+'</script>');if(u.pathname==='/site/city2d-drive-ground-fixed-candidate.js')return res.writeHead(200,{'Content-Type':'application/javascript'}).end(newGround);if(u.pathname.startsWith('/site/')){try{return res.writeHead(200,{'Content-Type':'application/javascript'}).end(readFileSync(join(root,u.pathname.slice(6))))}catch{}}res.writeHead(404).end()});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
-try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.result||window.fail,null,{timeout:45000});const {result,fail}=await page.evaluate(()=>({result:window.result,fail:window.fail}));assert.ok(!fail,fail);
+try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.result||window.fail,null,{timeout:90000});const {result,fail}=await page.evaluate(()=>({result:window.result,fail:window.fail}));assert.ok(!fail,fail);
  const physical=({messages,driveCameraContactUntil,...state})=>state;
- for(let i=0;i<proof.length;i++){const o=result.old[i],n=result.candidate[i];assert.ok(o.initial>3);assert.equal(n.initial,0);assert.equal(n.held,true);assert.ok(n.max<=3.001);
+ assert.equal(result.graph.length,4);
+ for(const q of result.graph){assert.equal(q.ready,q.host==='candidate'&&q.ground==='candidate');assert.equal(q.legal,true);assert.deepEqual(q.stopped,proof[0].stopped);assert.equal(graphRequests.get(q.host+'/'+q.ground+'/'+groundUrls[q.host]),1,'exact namespace/named same URL fetched once');}
+ console.log(JSON.stringify({mixedEntryGraphs:result.graph}));
+ for(let i=0;i<proof.length;i++){const o=result.old[i],n=result.candidate[i];assert.deepEqual(result.oldHostNewGround[i],o,'old host/new ground must retain old physical and camera presentation');assert.deepEqual(result.newHostOldGround[i],o,'new host/old ground must fall back to original physical and camera presentation');assert.ok(o.initial>3);assert.equal(n.initial,0);assert.equal(n.held,true);assert.ok(n.max<=3.001);
   for(const phase of ['first','repeated','returned','reset'])assert.deepEqual(physical(o[phase]),physical(n[phase]),phase+' unchanged actual physical stop');
   assert.equal(o.first.messages,1);assert.equal(o.repeated.messages,2);assert.equal(n.first.messages,1);assert.equal(n.repeated.messages,1);assert.equal(n.first.driveCameraContactUntil,n.repeated.driveCameraContactUntil);assert.equal(n.returned.messages,2);assert.equal(n.reset.messages,3);assert.deepEqual(n.excluded,o.excluded);
   console.log(JSON.stringify({i:n.i,j:n.j,surface:n.surface,oldImpact:o.initial,newImpact:n.initial,oldPeak:o.max,newPeak:n.max,repeat:[o.repeated.messages,n.repeated.messages],samePhysical:true,first:[n.first.x,n.first.y],renewedOnTrueSeparation:n.returned.driveCameraContactUntil,reset:new Date(0).getTime()+n.reset.driveCameraContactUntil}));
