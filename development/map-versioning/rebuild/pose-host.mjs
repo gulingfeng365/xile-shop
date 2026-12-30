@@ -12,8 +12,10 @@ import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {cityEntrance,serviceLift} from '../../../site/city2d-rebuild-metro-city.js';
 import {originalTerminal,terminalHall} from '../../../site/city2d-rebuild-transit-station.js';
-import {blocker} from '../../../site/city2d-geometry.js';
-import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
+import {blocker,lakeFooting,parkLakeSurface} from '../../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../../site/city2d-streets.js';
+import {crossesWater} from '../../../site/city2d-rebuild-links.js';
+import {blockClear,floorClear,terrainClear} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 
 const defaultScope=key=>typeof key==='string' && /^[0-9a-f]{64}$/.test(key);
@@ -35,6 +37,37 @@ function pathLength(path) {
   let d=0;
   for(let n=1;n<path.length;n++)d+=distance(path[n-1],path[n]);
   return d;
+}
+
+// A dry navigation graph is not the authority over a foot that has
+// already waded into a native park. Admit only the original painted shore
+// and its eight-unit bank contact. This lives in the ordinary pose owner:
+// it adds no route, no client flag, no water rescue and no vehicle permit.
+function nativeShore(network,a,b){
+  const i=Math.floor(a[0]/840),j=streetRow(a[1]);
+  if(i!==Math.floor(b[0]/840)||j!==streetRow(b[1]))return false;
+  const cell=network.lookup(i,j),{tile,terrain,bounds}=cell;
+  if(cell.changed||!tile?.lake||!Array.isArray(tile.water)||
+    !equal(tile.water,parkLakeSurface)||terrain?.water?.length!==1||!bounds||
+    ![a,b].every(p=>contains(bounds,...p,8))||crossesWater(a,b))return false;
+  const [u,v,rx,ry]=parkLakeSurface,cx=tile.x+u,cy=tile.y+v;
+  const relative=p=>[(p[0]-cx)/rx,(p[1]-cy)/ry];
+  const [ax,ay]=relative(a),[bx,by]=relative(b),dx=bx-ax,dy=by-ay,d=dx*dx+dy*dy;
+  // In normalized ellipse coordinates the perpendicular projection is
+  // the deepest point of the whole segment, not just a sampled endpoint.
+  const k=d?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/d)):0;
+  const at=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+  if(lakeFooting(tile,...at(k))?.kind==='deep')return false;
+  if(terrainClear({water:terrain.water},a,b,{radius:8})||
+    !terrainClear({solids:terrain.solids},a,b,{radius:8}))return false;
+  // Keep the entire exception in the local lakeside enclosure. Never use
+  // the water contact to cross a dry road or skip a neighbouring obstacle.
+  const n=Math.max(1,Math.ceil(distance(a,b)/2));
+  for(let k=0;k<=n;k++){
+    const p=at(k/n);
+    if(pedestrianRoadPlace(tile,...p))return false;
+  }
+  return true;
 }
 
 // read and land are synchronous. Preload the destination district before
@@ -119,7 +152,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     cache.set(district,{revision,network});
     return network;
   }
-  async function street(path,acceptPrefix=false) {
+  async function street(path,acceptPrefix=false,ordinaryFoot=false) {
     let end,previousDistrict;
     const loaded=new Map();
     for(let n=0;n<path.length;n++) {
@@ -139,7 +172,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       }
       // Check the complete segment even if submitted as one long movement.
       for(const network of traversed){
-        if(network.clear(a,b,8))continue;
+        if(network.clear(a,b,8)||ordinaryFoot&&nativeShore(network,a,b))continue;
         // Never skip the obstruction or authorize an unvalidated suffix.
         // A prefix requires actual displacement, not a new seq at the origin.
         if(acceptPrefix&&n>1&&!same(path[0],a))return {district:previousDistrict,count:n-1};
@@ -213,11 +246,11 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         }
         const credit=budget(scope,record,t,path);
         if(request.acceptPrefix===true){
-          const {district,count}=await street(path,true);
+          const {district,count}=await street(path,true,true);
           if(count<points.length)return {credit:budget(scope,record,t,path.slice(0,count+1)),district,position:path[count],acceptedPoints:count};
           return {credit,district,position:path.at(-1)};
         }
-        const district=await street(path);
+        const district=await street(path,false,!entering);
         if(!entering)return {credit,district,position:path.at(-1)};
         check(district===lot.district,'wrong-district');
         const inside=visit(scope,lot);
@@ -374,7 +407,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       if(p.scene==='indoor'){
         lot=await view.locate(p.door,bound);
         check(lot?.id===p.door&&lot.district===p.district,'unavailable-lot');
-      }else check(p.scene==='street'&&await street([p.point])===p.district,'unavailable-street');
+      }else check(p.scene==='street'&&await street([p.point],false,true)===p.district,'unavailable-street');
       const row=prepare(bound,{pose:{seq:p.seq-1}},{ms:p.motionMs,revision},credit,p.point,p.district,lot,p.level);
       check(equal(p,row.pose)&&!transition&&valid(scope)&&!records.has(scope),'invalid-checkpoint');
       checkMap();
@@ -467,10 +500,10 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     try {
       const begun=time(),before=topology(),after=nextOriginal?.busGroundRevision?.();
       const nextGrounds=new WeakMap(),targets=new Map(),rows=new Map();
-      function validGround(snapshot,district,p,network) {
+      function validGround(snapshot,district,p,network,ordinaryFoot=false) {
         check(point(p)&&snapshot.districtAt(...p)===district.district,'wrong-district');
         const cell=network.lookup(Math.floor(p[0]/840),streetRow(p[1]));
-        check((cell.changed||cell.tile)&&network.clear(p,p,8),'blocked-street');
+        check((cell.changed||cell.tile)&&(network.clear(p,p,8)||ordinaryFoot&&nativeShore(network,p,p)),'blocked-street');
       }
       function remapDoor(from,to,id,network,updated) {
         const a=from.locate(id),b=to.locate(id);
@@ -536,7 +569,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
             continue;
           }
           const p=pose.point;
-          validGround(previous,from,p,network);
+          validGround(previous,from,p,network,true);
           const stations=gates(from,p);
           const lots=from.at(...p)?.lots.filter(q=>same(q.point,p))??[];
           check(lots.length<=1,'ambiguous-door');
@@ -549,7 +582,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
             if(!rail)position=b.point;
           }
           check(sameLanding(stations,gates(to,position)),'changed-station');
-          validGround(current,to,position,updated);
+          validGround(current,to,position,updated,true);
           targets.set(scope,{old,position});
         }
       }
