@@ -4157,7 +4157,7 @@ function draw(t){
     if(!node?.signal)return null;
     return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;
    };
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
