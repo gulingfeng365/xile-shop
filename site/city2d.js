@@ -37,7 +37,7 @@ import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuel
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
-import {ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';
+import {unsignedCabinIdentity,unsignedCabinJournal,ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
@@ -5450,6 +5450,8 @@ let reviewedDriveBoot=null,reviewedDriveResumeWaiting=false;
 const mountedReviewedDrive=q=>!!(q&&car&&drivingRegistered===q.title.key&&atOrdinaryDrive(q,{x,y,angle:bodyYaw}));
 function reviewedVehiclePresenceAllowed(){
  if(!rebuilt)return true;
+ if(unsignedCabinBoot&&(society?.sessionRejected()||society?.visualReturnScope()&&society.visualReturnScope()!==unsignedCabinBoot.scope))retireLocalCabinView();
+ if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed)return false;
  if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;
  if(!reviewedMapIdentityReady())return false;
  if(!registeredDriveGap&&mapEntryPainted&&reviewedRegisteredDriveGap())return false;
@@ -5459,7 +5461,71 @@ function reviewedVehiclePresenceAllowed(){
   sameOrdinaryDrive(reviewedDriveBoot.expected,verifiedOrdinaryDrive(society?.tradeSnapshot(),reviewedDriveBoot.scope,i=>society.canDrive(i))));
  return rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot());
 }
+// Pending historical cabins are local, not a substitute for today's on-server signed drive.
+const unsignedCabin=unsignedCabinJournal(()=>localStorage,crypto.randomUUID());
+let unsignedCabinBoot=null,unsignedCabinBound=null,lastCabinSave=0;
+function unsignedBinding(scope){return rebuilt&&unsignedCabinIdentity(society?.tradeSnapshot(),scope,i=>society.canDrive(i),rebuilt.session.pin,rebuilt.session.saved())}
+function rememberUnsignedCabin(force=false){
+ if(!rebuilt||!world63OwnerPlay||!car||!mapEntryPainted||!drivingRegistered||registeredParkingReady===drivingRegistered||society?.sessionRejected()||
+    (!force&&performance.now()-lastCabinSave<180)||document.hidden&&!force)return;
+ const current=society?.tradeSnapshot()?.me,observed=society?.visualReturnScope(),scope=observed??unsignedCabinBound?.scope,bound=unsignedBinding(scope);
+ // When a temporary network break withholds fresh views, use only the
+ // already verified local identity+vehicle, never bind another actor.
+ const b=bound??(scope&&scope===unsignedCabinBound?.scope&&rebuilt.session.scope===scope&&
+  (!current||current.cid===unsignedCabinBound.cid&&current.generation===unsignedCabinBound.generation&&current.caravan?.plate===unsignedCabinBound.title.plate&&!current.caravan.vehicleParking)?unsignedCabinBound:null);
+ if(!b||b.title.key!==drivingRegistered)return;
+ const pose={x,y,angle:bodyYaw};if(unsignedCabin.owns(b))unsignedCabin.save(b,pose);
+ else if(bound&&!unsignedCabinBoot&&!document.hidden)unsignedCabin.acquire(bound,pose);
+ unsignedCabinBound=b;lastCabinSave=performance.now();
+}
+function localCabinPane(b,held){
+ const dialog=document.createElement('dialog');dialog.setAttribute('aria-label','找回上次驾驶位置');
+ dialog.style.cssText='width:min(90vw,430px);padding:16px;border:1px solid #748996;border-radius:12px;color:#edf3f1;background:#19282e';
+ const h=document.createElement('h2'),point=document.createElement('p'),status=document.createElement('p'),preview=document.createElement('canvas');
+ h.textContent='上次驾驶的位置';point.textContent='本机最后看到：'+Number(held.pose.x.toFixed(2))+'，'+Number(held.pose.y.toFixed(2));
+ status.textContent='旧行程没有服务器出发回执。你的本机位置已保留，未向其他玩家广播，也不会变成停车或交易凭据。';
+ preview.width=540;preview.height=230;preview.style.cssText='display:block;width:100%;height:auto;background:#293a40;touch-action:none';
+ const c=preview.getContext('2d');let dx=0,dy=0,scale=1,drag=null;
+ function draw(){if(!c)return;const {x:cx,y:cy,angle}=held.pose;c.fillStyle='#24383e';c.fillRect(0,0,540,230);c.strokeStyle='#4d626a';
+  for(let i=-1;i<12;i++){const u=(i*54+dx)%594,v=(i*54+dy)%324;c.beginPath();c.moveTo(u,0);c.lineTo(u,230);c.stroke();c.beginPath();c.moveTo(0,v);c.lineTo(540,v);c.stroke()}
+  c.save();c.translate(270+dx,115+dy);c.scale(scale,scale);c.rotate(angle);c.fillStyle='#9cdbc6';c.fillRect(-16,-7,32,14);c.fillStyle='#263e45';c.fillRect(3,-5,5,10);c.restore();
+  c.font='16px sans-serif';c.fillStyle='#dfeae8';c.fillText('私有位置标记 · 非全市实时位置',12,23);try{if(Math.abs(cx)<1e9&&Math.abs(cy)<1e9){const tile=world?.at?.(cx,cy);if(tile?.area)c.fillText(String(tile.area).slice(0,40),12,213)}}catch{}
+ }
+ preview.onpointerdown=e=>{drag=[e.clientX,e.clientY];preview.setPointerCapture(e.pointerId)};
+ preview.onpointermove=e=>{if(!drag)return;dx=Math.max(-235,Math.min(235,dx+(e.clientX-drag[0])*540/Math.max(1,preview.clientWidth)));dy=Math.max(-85,Math.min(85,dy+(e.clientY-drag[1])*230/Math.max(1,preview.clientHeight)));drag=[e.clientX,e.clientY];draw()};preview.onpointerup=preview.onpointercancel=()=>{drag=null};
+ const action=(label,run)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.style.margin='4px';btn.onclick=e=>{e.preventDefault();e.stopPropagation();void run()};return btn};
+ const center=action('居中',()=>{dx=dy=0;scale=1;draw()}),zoom=action('放大/缩小',()=>{scale=scale===1?1.5:1;draw()});
+ const check=action('核对本人车辆',async()=>{check.disabled=true;try{
+  const fresh=await society.refreshResidents(),q=verifiedOrdinaryDrive(fresh,b.scope,i=>society.canDrive(i));
+  if(society.sessionRejected()||fresh?.visualReturnScope!==b.scope||fresh?.me?.cid!==b.cid||fresh?.me?.generation!==b.generation){status.textContent='当前身份尚未核实；本机记录没有变更。';return}
+  if(!q||q.title.key!==b.title.key){status.textContent='还没有这辆车的权威行驶记录，本机位置仍保留。你也可以继续操作已确认的角色。';return}
+  if(!atOrdinaryDrive(q,{x:Math.round(held.pose.x),y:Math.round(held.pose.y),angle:held.pose.angle})){status.textContent='服务端另有同车位置；本机记录未覆盖。如要回到服务器已确认的位置，请点下方按钮。';return}
+  end('已核实原驾车位置，正在按原行程恢复。');
+ }catch{status.textContent='暂时无法核对；本机位置未丢失，可稍后重试。'}finally{check.disabled=false}});
+ function end(msg){if(unsignedCabinBoot?.dialog!==dialog)return;unsignedCabinBoot.dismissed=true;dialog.close();dialog.remove();tell(msg);queueMainFrame()}
+ const continueGame=action('继续操作已确认的角色（保留本机记录）',()=>end('已按你的选择继续原角色；本机上次驾驶位置仍保留。'));
+ dialog.oncancel=e=>e.preventDefault();for(const type of ['keydown','keyup','pointerdown','pointerup','click'])dialog.addEventListener(type,e=>e.stopPropagation());
+ dialog.append(h,point,preview,center,zoom,status,check,continueGame);document.body.append(dialog);dialog.showModal();draw();return dialog;
+}
+function retireLocalCabinView(){unsignedCabinBoot?.dialog?.remove();unsignedCabinBoot=null;unsignedCabinBound=null}
+function pendingCabinBoot(scope){
+ const job=unsignedCabinBoot,now=society?.tradeSnapshot(),me=now?.me;
+ if(job&&(society.sessionRejected()||scope&&job.scope!==scope||me&&(job.cid!==me.cid||job.generation!==me.generation))){retireLocalCabinView();return false}
+ if(job?.dismissed)return false;
+ if(job){
+  const q=verifiedOrdinaryDrive(now,scope,i=>society.canDrive(i));
+  if(q&&q.title.key===job.titleKey&&atOrdinaryDrive(q,{x:Math.round(job.pose.x),y:Math.round(job.pose.y),angle:job.pose.angle})){
+    job.dismissed=true;job.dialog?.remove();return false
+  }
+  reviewedDriveResumeWaiting=true;return true;
+ }
+ if(!reviewedMapIdentityReady()||society.sessionRejected()||ordinaryDrivePending(now))return false;
+ const b=unsignedBinding(scope),held=b&&unsignedCabin.read(b);if(!b||!held)return false;
+ if(!document.hidden){unsignedCabinBoot={scope,cid:b.cid,generation:b.generation,titleKey:b.title.key,pose:held.pose};unsignedCabinBoot.dialog=localCabinPane(b,held)}
+ reviewedDriveResumeWaiting=true;return true;
+}
 function reviewedNativeDriveBoot(scope){
+ if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed&&pendingCabinBoot(scope))return false;
  if(mapEntryPainted)return true;
  if(!reviewedDriveBoot&&society?.tradeSnapshot()?.me?.highwayJourney&&!roadTrip&&!car){
   const restored=restoreHighwayJourney(true);
@@ -5482,6 +5548,7 @@ function reviewedNativeDriveBoot(scope){
   if(reviewedDriveBoot.stage==='ready')blocked(reviewedDriveBoot);
   reviewedDriveResumeWaiting=true;return false
  }
+ if(rebuilt.session.scene()==='street'&&!ordinaryDrivePending(society?.tradeSnapshot())&&pendingCabinBoot(scope))return false;
  if(rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot()))return true;
  if(document.hidden){reviewedDriveResumeWaiting=true;return false}
  const expected=current(),job=reviewedDriveBoot={scope,stage:'load',expected};
@@ -5614,7 +5681,7 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
- if(rebuilt)return;
+ if(rebuilt){rememberUnsignedCabin(force);return}
  if(motionModalActive())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
@@ -5649,6 +5716,7 @@ function hallWalkAllowed(pose){
   pose?.scene==='indoor'&&inMetro()&&metro?.mode==='高铁'&&floor===1&&here()===pose.locationId&&
   x===pose.x&&y===pose.y&&walkable(x,y,1);
 }
+if(rebuilt){addEventListener('pagehide',()=>rememberUnsignedCabin(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberUnsignedCabin(true)})}
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
  const checkpointTravel=()=>{
@@ -8626,6 +8694,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}
   else if(parkingTitle())void beginRegisteredParkingMotion();
 }
