@@ -333,3 +333,14 @@ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-
 body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{
   left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;
 }
+
+
+/* In a phone portrait presentation the actual exit-fullscreen button is
+   in the frame's top-right corner. Keep the existing authorized floor
+   shortcuts fully below it; do not move them in the ordinary or landscape
+   layout, or restore any hidden/unauthorized control. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame[data-map-presentation]:has(> #mapPresentationExit:not([hidden])) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){
+  top:calc(max(12px,env(safe-area-inset-top)) + 48px)
+ }
+}
