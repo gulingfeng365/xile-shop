@@ -73,7 +73,7 @@ check('车门开放、离站、到达、同车续乘及折返按站序连续',()
    const exact=service.nextArrival(world,1800000000000,r.r.key,r.from);
    assert.equal(service.at(world,exact,r.r.key)?.atStop,r.from);
    assert.equal(service.nextArrival(world,exact,r.r.key,r.from),exact);
-   const t=base+r.board+1,b=service.at(world,t,r.r.key);
+   const t=base+r.open+1,b=service.at(world,t,r.r.key);
    assert.equal(b.vehicleId,line.key);
    assert.equal(b.atStop,r.from);
    assert.equal(b.nextStop,r.to);
@@ -102,7 +102,7 @@ check('显示的全程距离等于沿路逐点积分，计时不含等车和终�
   assert.equal(info.count,steps.length);
   const distance=steps.reduce((n,s)=>n+s.leg.poses.slice(1).reduce((m,p,k)=>m+Math.hypot(p.x-s.leg.poses[k].x,p.y-s.leg.poses[k].y),0),0);
   assert.ok(Math.abs(info.metres-distance/metre)<.01);
-  assert.equal(info.seconds,Math.ceil((b.end-a.board-9000)/1000));
+  assert.equal(info.seconds,Math.ceil((b.end+b.settle-a.board-9000+a.launch)/1000));
   assert.equal(service.journey(world,a.r.key,a.from,a.from),null);
   assert.equal(service.journey(world,a.r.key,a.from,'不存在'),null)
  }
