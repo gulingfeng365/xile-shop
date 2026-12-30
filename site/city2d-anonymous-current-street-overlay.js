@@ -7,7 +7,20 @@ const modelId=x=>typeof x==='string'&&/^anon-model-[a-f0-9]{64}$/.test(x);
 const modeAllowed=x=>['off','live-v1','historical-v1'].includes(x);
 const same=(a,b)=>a&&b&&a.actorScope===b.actorScope&&a.cid===b.cid&&a.generation===b.generation&&a.district===b.district&&a.topology===b.topology&&b.worldVersion>=a.worldVersion;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const validate=(p,scene)=>p?.source==='anonymous-current-sealed-street-plan-v1'&&modelId(p.modelId)&&p.mode===scene.mode&&p.district===scene.district&&p.epochId===scene.scope.epochId&&p.epochAt===scene.scope.epochAt&&p.topologyRevision===scene.scope.topologyRevision&&p.sealSequence===scene.sealSequence&&p.sealAsOfWorldMs===scene.sealAsOfWorldMs&&p.formalPresence===false&&p.formalResidence===false&&p.formalAssignment===false&&p.formalPurchase===false&&p.interactable===false&&p.solid===false&&p.registeredCid===undefined&&p.cid===undefined&&p.ordinal===undefined&&p.routeProof==='verified-public-walk-no-car-lane-v1'&&(scene.samplingPolicy==='surveyed-parity-v2'?['surveyed-even-v2','public-odd-v2'].includes(p.samplingPartition):scene.samplingPolicy==='public-only-v1'&&p.samplingPartition==='public-only-v1')&&['outbound','return'].includes(p.direction)&&['education','job-search','shopping','leisure'].includes(p.intent)&&N(p.startWorldMs)&&N(p.endWorldMs)&&p.startWorldMs<=p.sealAsOfWorldMs&&p.sealAsOfWorldMs<p.endWorldMs&&p.endWorldMs-p.startWorldMs<=14400000&&p.destination?.confirmedVisit===false&&S(p.destination.venue)&&S(p.destination.name)&&p.origin?.confirmedHome===false&&Array.isArray(p.pathPoints)&&p.pathPoints.length>=2&&p.pathPoints.length<=MAX_POINTS&&p.pathPoints.every(xy)&&!!geometry(p.pathPoints,p.routeSegments);
+// Exactly one later-starting current route is supported: a known
+// sealed shopping phase may leave its same verified shop at its original
+// deterministic boundary. This never displays the model before departure,
+// extends the seal freshness, or treats future plans as formal presence.
+function validSealedWindow(p,scene){
+ const seal=scene.sealAsOfWorldMs;
+ if(p.transitionProof===undefined)return p.startWorldMs<=seal&&seal<p.endWorldMs;
+ const w=p.retailWindow;
+ return p.transitionProof==='sealed-shop-phase10-return-v1'&&scene.mode==='live-v1'&&p.direction==='return'&&p.intent==='shopping'&&
+  w?.kind==='sealed-model-shopping-window-v1'&&w.modelOnly===true&&w.confirmedVisit===false&&w.formalPurchase===false&&
+  N(w.enteredWorldMs,scene.scope.epochAt)&&N(w.leftWorldMs)&&w.enteredWorldMs<=seal&&seal<w.leftWorldMs&&
+  w.leftWorldMs-w.enteredWorldMs<=14400000&&p.startWorldMs===w.leftWorldMs&&p.startWorldMs-seal<=LAG&&p.endWorldMs>p.startWorldMs;
+}
+const validate=(p,scene)=>p?.source==='anonymous-current-sealed-street-plan-v1'&&modelId(p.modelId)&&p.mode===scene.mode&&p.district===scene.district&&p.epochId===scene.scope.epochId&&p.epochAt===scene.scope.epochAt&&p.topologyRevision===scene.scope.topologyRevision&&p.sealSequence===scene.sealSequence&&p.sealAsOfWorldMs===scene.sealAsOfWorldMs&&p.formalPresence===false&&p.formalResidence===false&&p.formalAssignment===false&&p.formalPurchase===false&&p.interactable===false&&p.solid===false&&p.registeredCid===undefined&&p.cid===undefined&&p.ordinal===undefined&&p.routeProof==='verified-public-walk-no-car-lane-v1'&&(scene.samplingPolicy==='surveyed-parity-v2'?['surveyed-even-v2','public-odd-v2'].includes(p.samplingPartition):scene.samplingPolicy==='public-only-v1'&&p.samplingPartition==='public-only-v1')&&['outbound','return'].includes(p.direction)&&['education','job-search','shopping','leisure'].includes(p.intent)&&N(p.startWorldMs)&&N(p.endWorldMs)&&validSealedWindow(p,scene)&&p.endWorldMs-p.startWorldMs<=14400000&&p.destination?.confirmedVisit===false&&S(p.destination.venue)&&S(p.destination.name)&&p.origin?.confirmedHome===false&&Array.isArray(p.pathPoints)&&p.pathPoints.length>=2&&p.pathPoints.length<=MAX_POINTS&&p.pathPoints.every(xy)&&!!geometry(p.pathPoints,p.routeSegments);
 const purposes={education:'教育设施', 'job-search':'求职',shopping:'购物',leisure:'休闲'};
 export function sampleAnonymousCurrentStreetPlan(plan,scene,worldMs){
  if(!validate(plan,scene)||!N(worldMs,scene.scope.epochAt)||worldMs<scene.sealAsOfWorldMs)return null;

@@ -50,7 +50,7 @@ export async function readStreetProjection({env,context,body,owner,view,original
  const deadline=Date.now()+5500;
  const current=await view.district(district,pin);
  const geometry=streetGeometry(current,position,original);
- const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true});
+ const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true,includeVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1'});
  let timer,scene;
  try{
   scene=await Promise.race([reader.read({scope,mode,observer,geometry,deadline},authority),

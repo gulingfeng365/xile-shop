@@ -1,0 +1,41 @@
+{
+  "baseSource": "e2f94fb814cabd4b86eb01d66ef8546236fff42d",
+  "retailSource": "5fed7513cfbd3fa4185eceda23df8a5cf83801f6",
+  "data": "Original sealed anonymous model only, no formal writes, unchanged actual source read gates",
+  "esbuild": "0.25.12",
+  "buildTool": "tools/world63-combined-owner-build.mjs",
+  "shared": {
+    "parking": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0",
+    "water": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc",
+    "societySourceOnly": "ae63d5a3e56f2d741a35487e27fb7ac4f465261ad0c09545f03a23c09e2df940"
+  },
+  "delta": {
+    "before": "e6d7f7291f355e0d8ccda0589d66cd049a0cc2cf4c959cec8ab3d476c3afe928",
+    "after": "a271fb74fc5a8f15b5b082d78f0e3a996495cdf18073450cb8bd082f6546a811",
+    "gzip": "e832a82a5b0566b8ebd48884ae3abf69ab0d812d2edd7d5323a6e1a6d9ccadcf",
+    "oldBytes": 2162856,
+    "newBytes": 2163384,
+    "deltaBytes": 56328,
+    "ops": 7460,
+    "expanded": 110027
+  },
+  "fullOwnerTests": {
+    "protectedWorkerd": 2,
+    "actualCompiledMapSameModelTests": 3,
+    "formalWrites": 0,
+    "unchangedReadBytes": 348490,
+    "unchangedGETs": 13,
+    "unchangedLanes": 2,
+    "oldPaths": 4,
+    "newPaths": 5,
+    "oldPlans": 1,
+    "newPlans": 2
+  },
+  "entryAssetsRequired": [
+    "site/city2d-anonymous-current-street-overlay.js",
+    "site/city2d-rebuild-population.js",
+    "site/city2d-sealed-shop-threshold.js"
+  ],
+  "rollback": "Use the previous exact deployment map digest e6d7 and corresponding three original browser assets; never mix new runtime with old frontend.",
+  "qualification": "Candidate, not an activation or production write; no change to main worker, parking or water; current real main is not the society source-only compile."
+}
