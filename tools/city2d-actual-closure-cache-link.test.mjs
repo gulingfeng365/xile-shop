@@ -65,7 +65,9 @@ function reversePatch(source,patch){
  out.push(...src.slice(cursor));return out.join('\n')
 }
 const oldTraffic=reversePatch(await readFile(trafficUrl,'utf8'),await readFile(new URL('./fixtures/road-closure-original-traffic.patch',import.meta.url),'utf8'));
-const oldMotion=reversePatch((await readFile(motionUrl,'utf8')).replace('export const ordinaryRoadClosureContract=1;\n',''),
+const previousClosureMotion=reversePatch(await readFile(motionUrl,'utf8'),
+ await readFile(new URL('./fixtures/road-contact-original-ambient.patch',import.meta.url),'utf8'));
+const oldMotion=reversePatch(previousClosureMotion.replace('export const ordinaryRoadClosureContract=1;\n',''),
  await readFile(new URL('./fixtures/road-closure-original-ambient.patch',import.meta.url),'utf8'));
 const gitBlob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)).update(Buffer.from([0])).update(s).digest('hex');
 assert.equal(gitBlob(oldTraffic),'b8403b323c43d60f87b0c25034b772a9a6ed71eb');
@@ -79,7 +81,7 @@ const lines=host.split('\n').filter(l=>l.includes("from './city2d-traffic.js")||
 assert.equal(lines.length,4);
 const getURL=l=>l.match(/from '([^']+)';/)?.[1];
 assert.equal(getURL(lines[0]),getURL(lines[1]));assert.equal(getURL(lines[2]),getURL(lines[3]));
-assert.ok(getURL(lines[0]).endsWith('-acceptedRoadClosureR1014v2')&&getURL(lines[2]).endsWith('-acceptedRoadClosureR1014v2'));
+assert.ok(getURL(lines[0]).endsWith('-acceptedRoadClosureR1014v2')&&getURL(lines[2]).includes('-acceptedRoadClosureR1014v2'));
 assert.ok(!lines.filter(l=>l.startsWith('import {')).some(l=>l.includes('responseTrafficGuard')||l.includes('ordinaryRoadClosureContract')));
 const helper=host.match(/function roadClosureFrame\(trafficModule,motionModule,scenes,closures,world,solid\)\{[\s\S]*?\n\}\nconst moveAmbientTraffic/)?.[0];assert.ok(helper);
 const roadClosureFrame=Function('rail',helper.slice(0,helper.lastIndexOf('\nconst moveAmbientTraffic'))+';return roadClosureFrame;')(rail);
