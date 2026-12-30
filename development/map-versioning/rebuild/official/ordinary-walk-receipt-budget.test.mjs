@@ -55,12 +55,11 @@ async function setup(t,{slow=false}={}){
  return {session,replies,posts:()=>posts,begin,release,clock,set,call,actual:async()=>(await call()).json(),
   tick:ms=>{clock.motionMs+=ms;clock.worldMs+=Math.round(ms*1.5)}};
 }
-test('the actual original owner rejects the old unbounded 120-second client path, despite genuine elapsed time',async t=>{
- const {session,tick,actual,replies}=await setup(t);
- tick(120000);
- for(const p of path)session.mark(p);
- assert.equal(await session.flush(),false);
- assert.equal(replies[0].reason,'too-fast');
+test('the actual original owner rejects the old unbounded 120-second HTTP path, despite genuine elapsed time',async t=>{
+ const {session,tick,actual,call}=await setup(t);
+ const initial=await actual();tick(120000);
+ const r=await call('pose',{pin,action:'move',seq:initial.pose.seq,points:path,acceptPrefix:true});
+ const body=await r.json();assert.equal(body.reason,'too-fast');
  assert.deepEqual((await actual()).pose.point,from.point);
  assert.deepEqual(session.saved().point,from.point);
 });
