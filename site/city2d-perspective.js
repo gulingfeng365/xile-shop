@@ -244,6 +244,40 @@ export function nativeUrbanMarks(tile){
  }
  const marks={key,groups:[stripes,seams,stops],cx,cy};nativeUrbanMarkCache.set(tile,marks);return marks;
 }
+// A visual material join is allowed only when an actual loaded signed
+// two-lane segment spans this exact native edge at the same axis/width.
+// Do not infer a road from adjacency, a portal, or a missing district.
+export function nativeSignedRoadSeam(tile,neighbor,vertical,dir){
+ if(!nativeUrbanMarks(tile)||tile.water||tile.roadWorks||![-1,1].includes(dir)||!neighbor?.rebuild)return null;
+ const {segments,bounds,onRoad:measuredRoad,waterRects}=neighbor.rebuild;
+ if(!Array.isArray(segments)||!Array.isArray(bounds)||typeof measuredRoad!=='function'||!Array.isArray(waterRects))return null;
+ const axis=vertical?1:0,perp=1-axis,{cy}=layout(tile),length=vertical?560+tile.dy:840,start=vertical?tile.y:tile.x;
+ const boundary=start+(dir>0?length:0),center=vertical?tile.x+roadCenter(tile,dir>0?length:0):tile.y+cy;
+ if((dir>0?bounds[axis]:bounds[axis]+bounds[axis+2])!==boundary||
+    bounds[perp]>center-localLane||bounds[perp]+bounds[perp+2]<center+localLane)return null;
+ const matches=segments.filter(s=>{
+  if(!Array.isArray(s.points)||s.points.length!==2||!Array.isArray(s.restrictions)||s.restrictions.length||!Array.isArray(s.lanes)||s.lanes.length!==2)return false;
+  const [a,b]=s.points;if(a[perp]!==center||b[perp]!==center||Math.min(a[axis],b[axis])>boundary-192||Math.max(a[axis],b[axis])<boundary+192)return false;
+  const directions=new Set(s.lanes.map(l=>l.direction));
+  return directions.has('forward')&&directions.has('reverse')&&s.lanes.every(l=>l.width===localLane&&Array.isArray(l.points)&&l.points.length===2&&
+    l.points[0][perp]===l.points[1][perp]&&Math.abs(l.points[0][perp]-center)===localLane/2&&
+    Math.min(l.points[0][axis],l.points[1][axis])===Math.min(a[axis],b[axis])&&Math.max(l.points[0][axis],l.points[1][axis])===Math.max(a[axis],b[axis]));
+ });
+ if(matches.length!==1)return null;
+ const segment=matches[0],offsets=segment.lanes.map(l=>l.points[0][perp]-center).sort((a,b)=>a-b);
+ if(offsets[0]!==-localLane/2||offsets[1]!==localLane/2)return null;
+ const point=(p,d)=>vertical?[center+p,boundary+d]:[boundary+d,center+p];
+ for(const p of [-localLane+1,0,localLane-1])
+  if(!onRoad(tile,...point(p,-dir))||!measuredRoad(...point(p,dir)))return null;
+ // A nearby signed wet/bridge surface is not this ordinary continuous
+ // dry pavement. Only the original common dry road band is eligible.
+ const low=Math.min(boundary,boundary+dir*144),high=Math.max(boundary,boundary+dir*144);
+ for(const r of waterRects){
+  const x=neighbor.x+r[0],y=neighbor.y+r[1],a=vertical?y:x,b=a+r[axis+2],c=vertical?x:y,d=c+r[perp+2];
+  if(a<high&&b>low&&c<center+localLane&&d>center-localLane)return null;
+ }
+ return {id:segment.id,boundary,center,vertical,dir};
+}
 // Port markings are the original clipped 2D cells, not the generic
 // native street marks. Cache the two ordinary immutable rural alignments
 // only; a future differently configured port is sampled from its own tile.
@@ -969,6 +1003,82 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       if(any)ctx.fill();
      };
      paint(4,curb);paint(0,lane);
+     // Finite, visual-only asphalt feather on the native side of a
+     // verified common signed road. Each fill is made from exactly the
+     // original road cells; no grass, footway, mark or other tile expands.
+     const lineProject=(a,b)=>{
+      if(a[2]<near&&b[2]<near)return null;
+      if(a[2]<near||b[2]<near){
+       const f=(near-a[2])/(b[2]-a[2]);
+       const q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,near];
+       if(a[2]<near)a=q;else b=q;
+      }
+      return [project(a),project(b)];
+     };
+     const fadeColor=t=>{const a=[83,101,98],b=[116,127,119];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*Math.max(0,Math.min(1,t)))).join(',')+')'};
+     for(const dir of [-1,1]){
+      const part=dir<0?cells.slice(0,3):cells.slice(-3);
+      if(!part.length)continue;
+      const pieces=[];
+      for(const {a,b,i,r,j,s} of part){
+       const camera=[point(a,i-r),point(a,i+r),point(b,j+s),point(b,j-s)].map(p=>view(...p));
+       if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+          camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+       const pts=clip(camera).map(project);if(pts.length)pieces.push({a,b,i,j,pts});
+      }
+      if(!pieces.length)continue;
+      const edge=dir<0?part[0].a:part.at(-1).b,inner=dir<0?part.at(-1).b:part[0].a;
+      const [ec]=sectionAt(edge),[ic]=sectionAt(inner),atEdge=point(edge+dir,ec);
+      const neighbor=world.at(atEdge[0],atEdge[1]);
+      if(!nativeSignedRoadSeam(tile,neighbor,vertical,dir))continue;
+      const edgeLine=lineProject(view(...point(edge,ec-localLane)),view(...point(edge,ec+localLane)));
+      const innerLine=lineProject(view(...point(inner,ic-localLane)),view(...point(inner,ic+localLane)));
+      let gradient=null;
+      if(edgeLine&&innerLine&&ctx.createLinearGradient){
+       const [a,b]=edgeLine,dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+       if(d>.001){
+        let u=-dy/d,v=dx/d;
+        const distance=p=>(p[0]-a[0])*u+(p[1]-a[1])*v;
+        if(innerLine.reduce((sum,p)=>sum+distance(p),0)<0){u=-u;v=-v}
+        const span=Math.min(...innerLine.map(distance));
+        if(span>.001){
+         // A gradient normal to the actual projected edge has the exact
+         // signed color all along the shared edge, and reaches the native
+         // color before either endpoint of the inner boundary.
+         gradient=ctx.createLinearGradient(a[0],a[1],a[0]+u*span,a[1]+v*span);
+         gradient.addColorStop(0,'#536562');gradient.addColorStop(1,'#747f77');
+        }
+       }
+      }
+      if(!gradient&&ctx.createLinearGradient){
+       // If a complete cross-section crosses/vanishes behind the near
+       // plane, use a clipped longitudinal edge line. Its visible color
+       // range is interpolated at that actual clip, never restarted.
+       for(const offset of [0,-localLane,localLane]){
+        let a=view(...point(edge,ec+offset)),b=view(...point(inner,ic+offset)),from=0,to=1;
+        if(a[2]<near&&b[2]<near)continue;
+        if(a[2]<near||b[2]<near){
+         const f=(near-a[2])/(b[2]-a[2]),q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,near];
+         if(a[2]<near){a=q;from=f}else{b=q;to=f}
+        }
+        const p=project(a),q=project(b);
+        if(Math.hypot(p[0]-q[0],p[1]-q[1])<=.001)continue;
+        gradient=ctx.createLinearGradient(...p,...q);
+        gradient.addColorStop(0,from===0?'#536562':fadeColor(from));
+        gradient.addColorStop(1,to===1?'#747f77':fadeColor(to));break;
+       }
+      }
+      if(gradient){
+       ctx.fillStyle=gradient;ctx.beginPath();
+       for(const {pts} of pieces){ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath()}
+       ctx.fill();
+      }else{
+       // A near-plane edge may be completely behind the eye. Keep the
+       // same visible polygons and conservative per-cell color rather
+       // than projecting an invalid or unbounded screen gradient.
+       for(const {a,b,pts} of pieces)polygon(ctx,pts,fadeColor(Math.abs((a+b)/2-edge)/Math.abs(inner-edge)));
+      }
+     }
      // The original vertical dash shapes remain separate; the horizontal
      // approach marks are still drawn from their original true source.
      if(vertical)for(const {a,b,i,j} of cells)if(Math.floor(a/48)%2===0)
