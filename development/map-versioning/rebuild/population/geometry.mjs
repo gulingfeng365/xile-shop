@@ -77,8 +77,13 @@ export function streetGeometry(district,position,original=null){
     const blocks=district.around([Math.min(a[0],b[0])-8,Math.min(a[1],b[1])-8,
      Math.abs(b[0]-a[0])+16,Math.abs(b[1]-a[1])+16]);
     if(!blocks.length||blocks.some(t=>t.lots.some(l=>l.bays.some(r=>clip(r,a,b,8))))){safe=false;break}
-    // Only the two door approaches may leave the marked pavement.
-    if(k>1&&k<p.length-1&&!covered(a,b,blocks.flatMap(t=>[...t.walks,...t.crossings])))safe=false;
+    // The measured block's crossing apron is the existing explicitly
+    // reserved footway extension through the 2.5m parking strip. Include
+    // only those signed rectangles, never the entire strip or roadway.
+    // Every segment must still avoid every individual parking bay above,
+    // pass the ground collision proof, and be wholly covered. Only the two
+    // door approaches may otherwise leave the marked pedestrian surface.
+    if(k>1&&k<p.length-1&&!covered(a,b,blocks.flatMap(t=>[...t.walks,...t.crossings,...(t.aprons??[])])))safe=false;
    }
    paths.set(key,safe&&length>10&&Math.abs(path.distanceM*metre-length)<1e-5?p.map(x=>x.slice()):null);
   }
