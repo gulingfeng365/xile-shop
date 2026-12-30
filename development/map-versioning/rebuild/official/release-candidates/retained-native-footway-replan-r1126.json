@@ -1,0 +1,49 @@
+{
+  "schema": "xile-retained-native-footway-replan-r1126-v1",
+  "status": "inactive",
+  "releaseApproved": false,
+  "baseline": {
+    "source": "8503be9db326ae8339e70b798db7f26428b2b6d5",
+    "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "officialAssets": "https://xn--fjqs1p.shop/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/"
+  },
+  "scope": "Permit a fallback start or finish connection from the retained original horizontal painted sidewalk when its actual curb offset is inside the standard measured grid threshold. Preserve existing geometric sweeps, edges, closures, pedestrian crossing rules and vehicle traversal.",
+  "activeAssets": {
+    "ground": {
+      "path": "/city2d-rebuild-ground.js",
+      "before": "4c5f7692507a4f82f89e57da82d10f979f743cabc5e2060f04fea990275583e2",
+      "after": "040a0ea9ae97a389d7ede004536ac1bb9a410a91367d298c66e65424c6544b66",
+      "edits": [
+        [
+          "  const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));\n  function footways(p){\n",
+          "  function retainedFootwayContact(p,side){\n    const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));\n    if(changed||!tile?.key||tile.avenue||tile.fourLane||tile.lake||tile.water||tile.harbor||tile.busCourt||\n       tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||\n       pedestrianRoadPlace(tile,x,y)!==null)return null;\n    const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;\n    // A saved foot can be just outside the paint at a parking bypass. Keep\n    // that approach within the existing pedestrian clearance and on this side.\n    if(!span||offset<span[0]-8||offset>span[1]+8)return null;\n    const contact=[x,tile.y+(span[0]+span[1])/2];\n    return onRoad(tile,...contact)||pedestrianRoadPlace(tile,...contact)!==null||\n      pedestrianWalkingPenalty(tile,...contact)!==0?null:contact;\n  }\n  const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));\n  function footways(p){\n"
+        ],
+        [
+          "  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,\n    footways});\n  function walkwayTransitions(i,j){\n",
+          "  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,\n    footways,retainedFootwayContact});\n  function walkwayTransitions(i,j){\n"
+        ]
+      ]
+    },
+    "streets": {
+      "path": "/city2d-rebuild-streets.js",
+      "before": "93afe77e8d53220ace7b1fc83e8cebb57bea6d25e35768de230208dd30eed3f0",
+      "after": "6fc3a37ac31929b868d26cd4140fcaeb6cf022a3db3020388460f15674d0753a",
+      "edits": [
+        [
+          "export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],\n  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,\n  driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,\n  neighbourCacheSize=0}={}) {\n",
+          "export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],\n  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,\n  retainedFootwayContact,\n  driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,\n  neighbourCacheSize=0}={}) {\n"
+        ],
+        [
+          "      const offset=bounded(t,walkLine,e.length-walkLine);\n      const contact=e.side(sign*walkLine,offset);\n      if(!clear(p,q)||!clear(q,contact))continue;\n      if(!door&&Math.abs(normal)<walkLine-pavement/2&&\n        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2))continue;\n      for(const end of [0,1]){\n",
+          "      const offset=bounded(t,walkLine,e.length-walkLine);\n      let contact=e.side(sign*walkLine,offset);\n      if(!door&&Math.abs(normal)<walkLine-pavement/2&&\n        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2)){\n        // The original horizontal footway can be narrower than the measured grid.\n        contact=axis?null:retainedFootwayContact?.(q,sign);\n        if(!contact)continue;\n      }\n      if(!clear(p,q)||!clear(q,contact))continue;\n      for(const end of [0,1]){\n"
+        ]
+      ]
+    }
+  },
+  "officialEvidence": {
+    "route": "The actual saved ordinary final surface leg was eastbound to 喜乐西站, after an earlier zebra crossing cleared normally. The original stop and 2.57m eastward follow-up remained at y8343906 and the same public resume control rejected both starts.",
+    "coordinates": "Owner seq 575 [7890006.096952467,8343906] and seq 579 [7890067.894552483,8343906] are on the south side of the retained horizontal street, 106 units from the live road center and under the measured 132-unit anchor threshold. They are not at mapped corner-crossing offsets and not close enough to the vertical graph. The candidate accepts a retained, otherwise unmodified footway only, with an at most 8-unit approach to mapped paint and the existing swept connector.",
+    "acceptance": "At the genuine original point, use Continue to 喜乐西站. Verify the route starts from the exact current authority point, takes the existing same-side footway and follows ordinary vehicle yielding. Confirm strict painted crossings and no shortcuts in a carriageway or water, and the unchanged drive path. Repeat from seq 579 or its later genuinely committed continuation when available. No isolated application runtime was used."
+  },
+  "publication": "Combine both active assets against the exact current signed release. No release was made. If combined with native footway edge projection, compute a new ground result digest; the retained anchor edits do not modify its projection implementation."
+}

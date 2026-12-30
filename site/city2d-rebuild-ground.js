@@ -422,6 +422,19 @@ export function streetGround(view,original=null) {
     }
     return true;
   }
+  function retainedFootwayContact(p,side){
+    const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));
+    if(changed||!tile?.key||tile.avenue||tile.fourLane||tile.lake||tile.water||tile.harbor||tile.busCourt||
+       tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+       pedestrianRoadPlace(tile,x,y)!==null)return null;
+    const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;
+    // A saved foot can be just outside the paint at a parking bypass. Keep
+    // that approach within the existing pedestrian clearance and on this side.
+    if(!span||offset<span[0]-8||offset>span[1]+8)return null;
+    const contact=[x,tile.y+(span[0]+span[1])/2];
+    return onRoad(tile,...contact)||pedestrianRoadPlace(tile,...contact)!==null||
+      pedestrianWalkingPenalty(tile,...contact)!==0?null:contact;
+  }
   const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));
   function footways(p){
     const port=coastPortFootway(p);
@@ -440,7 +453,7 @@ export function streetGround(view,original=null) {
     return t.anchors;
   }
   const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
-    footways});
+    footways,retainedFootwayContact});
   function walkwayTransitions(i,j){
     if(!lookup(i,j).changed)return [];
     const result=[];

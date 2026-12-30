@@ -128,6 +128,7 @@ function arc(a,b,center) {
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
   groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,
+  retainedFootwayContact,
   driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
@@ -290,10 +291,14 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const sign=Math.sign(normal),t=q[axis]-e.start[axis];
       if(t<0||t>e.length)continue;
       const offset=bounded(t,walkLine,e.length-walkLine);
-      const contact=e.side(sign*walkLine,offset);
-      if(!clear(p,q)||!clear(q,contact))continue;
+      let contact=e.side(sign*walkLine,offset);
       if(!door&&Math.abs(normal)<walkLine-pavement/2&&
-        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2))continue;
+        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2)){
+        // The original horizontal footway can be narrower than the measured grid.
+        contact=axis?null:retainedFootwayContact?.(q,sign);
+        if(!contact)continue;
+      }
+      if(!clear(p,q)||!clear(q,contact))continue;
       for(const end of [0,1]){
         const forward=end?-1:1;
         const n=node(i+end*(1-axis),j+end*axis,axis?sign:forward,axis?forward:sign);
