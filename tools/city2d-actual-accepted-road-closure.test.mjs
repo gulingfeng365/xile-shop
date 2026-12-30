@@ -99,7 +99,7 @@ function replay(start,useGuard,withFoot=false){
 test('the live ordinary traffic solver uses the same original closure rectangles for its nominal and actual body path',()=>{
  assert.ok(/trafficModule\.responseTrafficGuard\(scenes,closures,world\)/.test(host));
  assert.ok(/closurePermit:closureFrame\.permit/.test(host));
- assert.ok(/responseTraffic\(manageQueues\(traffic,rules,ambientTime\?\?streetTime,world,\s*world63OwnerPlay\?watchedRoadCar:undefined\),scenes,closures,world\)/.test(host));
+ assert.ok(/responseTraffic\(manageQueues\(traffic,rules,ambientTime\?\?streetTime,world,\s*world63OwnerPlay\?watchedRoadCar:undefined,readRetainedRoadSignal\),scenes,closures,world\)/.test(host));
  // Scheduled public services are still appended separately, not granted
  // a new arbitrary movement by the ordinary background closure guard.
  assert.ok(/moving\.push\(\.\.\.localBuses\)/.test(host));
