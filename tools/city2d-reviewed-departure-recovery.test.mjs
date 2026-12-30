@@ -71,7 +71,8 @@ test('actual ordinary movement entry freezes car in pending departure before eit
  function probe(car,registeredParkingPending){
   let throttle=5,streetControlBrake=true,moved=0,bridgeRide=false,world63OwnerPlay=true,pedestrianRoadFramePending=false,
    cycleRide=false,cab=false,passage=false,trainRide=false,streetTramRide=false,roadTrip=false,silverRide=false,coastRide=false;
-  const registeredParkAwaitingCurrent=()=>false,registeredDepartureAwaitingCurrent=()=>false,motionModalActive=()=>false,
+  const canvas={dataset:{}},reviewedGroundAwaiting=()=>false,reviewedGroundWalk=()=>false,tell=()=>{},
+   registeredParkAwaitingCurrent=()=>false,registeredDepartureAwaitingCurrent=()=>false,motionModalActive=()=>false,
    footRoutePaused=()=>false,indoor=()=>false;
   const run=eval(prefix+'moved++;};update');run(.04);return {moved,throttle};
  }

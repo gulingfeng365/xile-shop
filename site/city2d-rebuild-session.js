@@ -13,6 +13,17 @@ import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+// The original street owner permits at most three seconds of movement at
+// 240 units/s in one request. Keep speculative walking below two seconds,
+// with room for the next existing short physics stride. Do not change the
+// owner's speed, collision or clock policy.
+const reviewedStreetQueueLimit=456;
+function distanceAlong(origin,points){
+ let total=0,at=origin;
+ for(const p of points){total+=Math.hypot(p[0]-at[0],p[1]-at[1]);at=p;}
+ return total;
+}
+
 function append(steps,a,b){
   if(!point(b)||same(a,b))return;
   const previous=steps.at(-2);
@@ -251,6 +262,8 @@ export async function openRebuildSession(binding) {
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,steps=[],lastSave=0,onChange=()=>{};
+  let queuedMotionDistance=0,inFlightMotionDistance=0;
+  const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
@@ -269,7 +282,7 @@ export async function openRebuildSession(binding) {
     const foot=home?home.point:p.point;
     await world.ensure(...foot);
     if(!stillCurrent())return false;
-    lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];
+    lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
   }
   async function attachMetro(remote){
     const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
@@ -413,6 +426,7 @@ export async function openRebuildSession(binding) {
 
   function mark(p) {
     if(locked||fault||riding()||metro.pose()||!point(p)||same(position,p))return;
+    queuedMotionDistance+=Math.hypot(p[0]-position[0],p[1]-position[1]);
     append(steps,position,p);
     position=[...p];
     if(!floor)street=[...p];
@@ -422,6 +436,8 @@ export async function openRebuildSession(binding) {
     if(fault)return false;
     if(action==='move'&&!steps.length)return true;
     const points=steps.splice(0,512);
+    inFlightMotionDistance=distanceAlong(saved.point,points);
+    queuedMotionDistance=Math.max(0,queuedMotionDistance-inFlightMotionDistance);
     const request={pin,action,seq:saved.seq,points,...fields};
     // Negotiate with the actual owner: older hosts reject unknown fields.
     if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
@@ -486,7 +502,7 @@ export async function openRebuildSession(binding) {
       }
     })();
     sending=flight;
-    try{return await flight}finally{if(sending===flight)sending=null}
+    try{return await flight}finally{if(sending===flight){sending=null;inFlightMotionDistance=0}}
   }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
   function retireMovementFault(){
@@ -648,7 +664,7 @@ export async function openRebuildSession(binding) {
       if(p.stage==='outside'&&!locked)void transition('landing');
       return;
     }
-    if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160)){
+    if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160||movementBackpressure())){
       // One checkpoint per heartbeat. flush() drains on purpose before a
       // transition or page exit; chasing new animation frames here turns a
       // 500ms heartbeat into one write per network round trip.
@@ -664,7 +680,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

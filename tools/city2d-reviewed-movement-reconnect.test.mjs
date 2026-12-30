@@ -53,5 +53,5 @@ test('denied identity and hidden document never send a recovery read or preview'
  assert.equal(h.record(),null);assert.equal(h.reads(),0);assert.deepEqual(h.output,[]);assert.equal(record.control.removed,true);
 });
 test('background navigation explicitly gates a held formal ground fault',()=>{
- assert.match(source,/const ready=!!route&&mapEntryPainted&&!!world&&(?:!reviewedFrontageHold&&)?!rebuilt\?\.session\.fault\(\)/);
+ assert.match(source,/const ready=!!route&&mapEntryPainted&&!!world&&(?:!reviewedFrontageHold&&)?(?:!reviewedGroundAwaiting\(\)&&)?!rebuilt\?\.session\.fault\(\)/);
 });
