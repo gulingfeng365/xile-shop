@@ -186,7 +186,7 @@ const rebuildBinding=world63OwnerPlay&&national&&document.getElementById('nation
 async function loadRebuild(){
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -7542,26 +7542,39 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
  if(registeredPickupPending)return;
  const scope=society?.visualReturnScope(),person=society?.tradeSnapshot()?.me,title=person?.caravan,key=depot.key,point={x:Math.round(x),y:Math.round(y)};
  if(!scope||!title||registeredTitle(depot.model)?.key!==key)return;
- const reviewed=rebuilt?.session.scope===scope;
+ const session=rebuilt?.session,reviewed=session?.scope===scope;
  registeredPickupPending=true;registeredPickupPermit=null;
- let permitted=false,legacyFallback=!reviewed,issued=false,foot=null,footSeq=null;
- const current=()=>scope===society.visualReturnScope()&&registeredTitle(depot.model)?.key===key&&!car&&Math.hypot(x-point.x,y-point.y)<=2;
+ let permitted=false,legacyFallback=!reviewed,issued=false,foot=null,footSeq=null,footHold=null,mountAllowed=false,expired=false,deadline=null;
+ const localCurrent=()=>scope===society.visualReturnScope()&&registeredTitle(depot.model)?.key===key&&!car&&Math.hypot(x-point.x,y-point.y)<=2&&
+  (!reviewed||rebuilt?.session===session&&reviewedMapIdentityReady()&&!document.hidden&&canPlanAtFeet()&&session.scene()==='street'&&
+  society.tradeSnapshot()?.me?.cid===person?.cid&&society.tradeSnapshot()?.me?.generation===person?.generation);
+ const current=()=>!expired&&localCurrent()&&(!reviewed||!footHold||footHold.current());
  const holdPickup=()=>{
+  if(reviewed&&(scope!==society.visualReturnScope()||rebuilt?.session!==session))return;
   if(foot)registeredPickupAwaiting={scope,key,cid:person?.cid,generation:person?.generation,foot:[...foot],footSeq};
   tell('原提车许可尚未确认，步行位置已保留。再次点击上车将先核对原许可，不会自动重新提交。');
  };
  try{
   if(reviewed){
    clearInput();stop();
-   if(!await rebuilt.session.flush()||!current()){
+   footHold=await session.holdStreetFoot?.();
+   if(!footHold||!current()){
     tell('真实到门位置尚未确认，请停稳后重新上车。');return;
    }
-   const saved=rebuilt.session.saved();
+   const saved=session.saved();
    if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Array.isArray(saved.point)||saved.point.length!==2||!saved.point.every(Number.isFinite)||
       Math.hypot(x-saved.point[0],y-saved.point[1])>2){
     tell('本人原步行位置暂未核实，请先核对当前位置。');return;
    }
+   if(saved.seq!==footHold.seq||saved.point.some((v,i)=>v!==footHold.point[i]))return;
    foot=[...saved.point];footSeq=saved.seq;
+   deadline=setTimeout(()=>{
+    expired=true;footHold.release();
+    if(scope===society.visualReturnScope()&&rebuilt?.session===session){
+     if(issued)holdPickup();
+     else tell('原提车位置核对超时，尚未提交提车；已恢复合法步行。');
+    }
+   },15000);
   }
   {
    const held=registeredPickupAwaiting;
@@ -7614,7 +7627,7 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
      }
      if(current()){
       registeredPickupPermit={id:pickup.id,key,scope,claim:reviewed?{...claim,ground:{point:[...foot],seq:footSeq}}:null};registeredPickupAwaiting=null;permitted=true
-     }
+     }else if(reviewed){holdPickup();return}
     }else if(reviewed){
      // Preserve only the original explicit allowance for ordinary legacy
      // driving; a transport failure or other owner refusal is not that grant.
@@ -7626,9 +7639,10 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
  }catch{
   if(reviewed){if(issued)holdPickup();else tell('登记车辆到门尚未核验，已保留步行位置。');return}
  }finally{
-  registeredPickupPending=false;
+  mountAllowed=current();clearTimeout(deadline);footHold?.release();registeredPickupPending=false;
+  if(!mountAllowed){registeredPickupPermit=null;if(reviewed&&issued)holdPickup()}
  }
- if(!current()||!permitted&&!legacyFallback)return;
+ if(!mountAllowed||!localCurrent()||!permitted&&!legacyFallback)return;
  registeredPickupFallback=!permitted;
  try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}
  finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}
