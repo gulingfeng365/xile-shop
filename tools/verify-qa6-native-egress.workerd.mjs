@@ -13,6 +13,7 @@ try{
  seed.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
  for(const [id,cid]of [[a.id,'fixture-a-cid'],[b.id,'fixture-b-cid']])seed.db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid',?,'$.generation',1) WHERE kind='people' AND entity_id=?").run(cid,id);
  for(const file of ['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql','world63-c38-formal-allocation-candidate.sql','world63-formal-motion-encounter-candidate.sql'])seed.db.exec(await readFile(run+'/development/society/'+file,'utf8'));seed.db.exec(await readFile(run+'/development/map-versioning/rebuild/official/journeys.sql','utf8'));
+ seed.db.exec(await readFile(run+'/database/migrations/account-tools.sql','utf8'));
  seed.db.prepare("UPDATE users SET username='xile_qa_06' WHERE id=?").run(a.id);
  const ddl=seed.db.prepare("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 ELSE 2 END, rowid").all();await db.batch(ddl.filter(r=>r.type==='table').map(row=>db.prepare(row.sql)));
  for(const row of ddl.filter(r=>r.type==='table')){

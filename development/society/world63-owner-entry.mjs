@@ -1,4 +1,5 @@
 import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
+import {qa6DriveWriteAllowed} from './world63-qa6-native-egress.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
@@ -75,7 +76,7 @@ export function world63OwnerEntry(files){
     }catch{return unavailable()}
    }
    const qaGate=await gateQaManufacturingWrite(request,env,authorizeWorld63);
-   if(qaGate.handled&&!qaGate.allowed)return qaGate.response;
+   if(qaGate.handled&&!qaGate.allowed&&!await qa6DriveWriteAllowed(request,env,authorizeWorld63))return qaGate.response;
    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
    if(url.pathname===formalEncounterPath)return encounter(request,env);
