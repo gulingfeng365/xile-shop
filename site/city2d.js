@@ -2219,6 +2219,14 @@ function update(dt){
   // A new frame without lawful street control is not a held brake input.
   streetControlBrake=false;
   if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
+  if(reviewedGroundAwaiting()){
+   if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');
+   canvas.dataset.groundReceiptWaiting='true';return;
+  }
+  if(canvas.dataset.groundReceiptWaiting){
+   delete canvas.dataset.groundReceiptWaiting;
+   if(reviewedGroundWalk())tell(path.length?'位置已核对，继续原步行路线。':'位置已核对，可以继续行走。');
+  }
   if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -5398,11 +5406,10 @@ function frame(t){
   }
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.(true);refreshFinderBusLookup?.(true)}
   else if(finderXuelin||$('travel').open&&(regionalBus.finderStatus(world)||campusFederalValidation.finderStatus(world)))refreshFinderBusLookup?.();
-  updateSilverApproachWait();
-  maybeValidateCivic();updateAutoTrip();updateSilverBus();updateStreetTramRide();updateMetro2();
+  if(!reviewedGroundAwaiting()){updateSilverApproachWait();updateAutoTrip()}
+  maybeValidateCivic();updateSilverBus();updateStreetTramRide();updateMetro2();
  }
- updateBridgeApproach(manual);
- transitGuide?.tick({manual});
+ if(!reviewedGroundAwaiting()){updateBridgeApproach(manual);transitGuide?.tick({manual})}
   // Only deliberate movement returns to the aisle. A held object or an old
   // navigation path must not continually force the interior camera.
   if(exterior()&&manual)passage.view(true);
@@ -5444,7 +5451,7 @@ function frame(t){
    const raw=Math.max(0,(t-last)/1000);
    const direct=directNamedFootRoute();
    const elapsed=(direct&&raw>.16&&!backgroundAutoNavSample().ready?0:
-    autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:direct?NAMED_FOOT_CATCHUP_SECONDS:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
+    autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:direct||reviewedGroundWalk()?NAMED_FOOT_CATCHUP_SECONDS:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
    const count=Math.max(1,Math.ceil(elapsed/.04));
    if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
   }
@@ -8195,6 +8202,11 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
 // separate transit marker. Continue it in the background under the same
 // identity and scene checks, but never classify a vehicle or onboard leg.
 const NAMED_FOOT_CATCHUP_SECONDS=2;
+function reviewedGroundWalk(){
+ return !!rebuilt&&world63OwnerPlay&&!rebuilt.inside()&&rebuilt.session.scene()==='street'&&
+  !indoor()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide&&!bridgeRide&&!trainRide&&!roadTrip;
+}
+function reviewedGroundAwaiting(){return reviewedGroundWalk()&&rebuilt.session.movementBackpressure()}
 const directNamedFootRoute=()=>world63OwnerPlay&&rebuilt&&!autoTrip&&!waypoint&&
  !!nav&&path.length>0&&canPlanAtFeet()&&!streetTramRide?path:null;
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide||!!directNamedFootRoute();
@@ -9112,7 +9124,7 @@ function backgroundAutoNavSample(){
  const direct=directNamedFootRoute();
  const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide??direct;
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
- const ready=!!route&&mapEntryPainted&&!!world&&!reviewedFrontageHold&&!rebuilt?.session.fault()&&(!world63OwnerPlay||
+ const ready=!!route&&mapEntryPainted&&!!world&&!reviewedFrontageHold&&!reviewedGroundAwaiting()&&!rebuilt?.session.fault()&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
   society?.visualReturnPending()===false&&!visualReturn?.locked()&&reviewedMapIdentityReady())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
@@ -9129,12 +9141,12 @@ function advanceAutoNavByElapsed(elapsedSeconds){
  // A frozen browser cannot establish road conditions for the entire gap.
  // Keep the original bounded physics steps and resume the remaining route
  // from the last verified feet instead of replaying minutes in one paint.
- const budget=direct?Math.min(elapsedSeconds,NAMED_FOOT_CATCHUP_SECONDS):elapsedSeconds;
+ const budget=direct||reviewedGroundWalk()?Math.min(elapsedSeconds,NAMED_FOOT_CATCHUP_SECONDS):elapsedSeconds;
  for(const dt of integrateElapsedSteps(budget)){
-  if(direct&&directNamedFootRoute()!==direct)break;
+  if(direct&&directNamedFootRoute()!==direct||reviewedGroundAwaiting())break;
   update(dt)
  }
- if(!direct){
+ if(!direct&&!reviewedGroundAwaiting()){
   transitGuide?.tick({manual:false});
   updateAutoTrip();updateSilverBus();updateMetro2();
   if(coastService)updateCoastRide()
@@ -9146,6 +9158,10 @@ function pumpAutoNavBackground(){
  if(!autoNavKeepsMoving()){
   clearInterval(autoNavTimer);autoNavTimer=null;lastAutoNavAdvance=null;return
  }
+ // The coherent original heartbeat must also drain the pending signed
+ // foot queue when browser policy throttles visible animation frames.
+ if(reviewedGroundWalk()&&!reviewedFrontageHold&&reviewedMapIdentityReady()&&!rebuilt.session.fault())
+  rebuilt.session.advance(performance.now());
  const now=backgroundAutoNavSample();
  const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,now);
  lastAutoNavAdvance=now;
