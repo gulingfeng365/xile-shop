@@ -605,6 +605,7 @@ function ordinaryCallDefiniteRejection(command,response,result){
 // Existing highway business denials from the original pre-write owner.
 const highwayRejectedReasons=new Set([
  '请先核对正式车辆及当前角色','请驾驶实际车辆到现场，等待位置同步','已有城际行程，请先恢复',
+ '无效城际路线','没有有效道路','当前车型没有核实道路尺寸','请到已核实的真实高速入口',
  '当前车辆没有此已核实行程','行程道路已变化','ETC状态无效','实际车辆不在本次道路位置',
  '道路位置不连续，不能瞬移通行','尚未缴纳当前收费站，不能通过','请驶到当前未缴费收费口并完成同步',
  '请人工停车或ETC低速通过','请退回实际入口、停车后退出','尚未抵达真实道路终点',
@@ -613,6 +614,13 @@ const highwayRejectedReasons=new Set([
 function highwayCommandDefiniteRejection(command,response,result){
  return command?.type==='highwayJourney'&&response?.status===409&&response.redirected!==true&&
   responseFormat(response)==='JSON'&&typeof result?.error==='string'&&highwayRejectedReasons.has(result.error)
+}
+// An original highway begin may carry this one locally generated request
+// identifier so a later owner read can verify that very action, not another
+// tab's journey. All other ordinary request IDs retain their old generation.
+export function highwayBeginRequestId(command){
+ return command?.type==='highwayJourney'&&command.op==='begin'&&typeof command.request==='string'&&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(command.request)?command.request:null
 }
 function societyCommandFailure(command,error,rejected=false){
  return command?.type==='legal'&&command.op==='call'||command?.type==='highwayJourney'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
@@ -3390,7 +3398,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
-   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
+   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():highwayBeginRequestId(command)??crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
