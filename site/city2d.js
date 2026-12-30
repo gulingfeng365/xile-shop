@@ -4143,7 +4143,14 @@ function draw(t){
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
    for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   // Reuse the exact current overhead/traffic rule, including an all-red
+   // synchronization wait. The eye view must never run another clock.
+   const signalAt=tile=>{
+    const node=installation(tile);
+    if(!node?.signal)return null;
+    return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;
+   };
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
