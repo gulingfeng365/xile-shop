@@ -297,11 +297,25 @@ function ordinaryRebuildRoad(world,route,bus,from,to){
 // For ordinary street traffic the block sampler can first see a legal
 // timetable slot after a queue clears. A clear road is not an on-screen
 // entrance: preserve cold starts, camera reveals, and an inward edge step.
-const inView=(r,x,y)=>r&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom;
+// A rendered civilian vehicle has a physical body, not a centre pixel.
+// The longest existing ordinary coach is 132 world units either side;
+// the host's 120-unit centre fringe cannot cover its visible tail.
+function bodyInView(r,b,x=b?.x,y=b?.y){
+ if(!r||!b||![x,y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite))return false;
+ const wx=Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth,
+  wy=Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+ if(x+wx<=r.left||x-wx>=r.right||y+wy<=r.top||y-wy>=r.bottom)return false;
+ // Separate along the two car axes as well; a diagonal box near a
+ // viewport corner is not exposed just because its bounding boxes touch.
+ const a=(r.right-r.left)/2,e=(r.bottom-r.top)/2,
+  dx=r.left+a-x,dy=r.top+e-y;
+ return Math.abs(dx*b.c+dy*b.s)<b.halfLength+a*Math.abs(b.c)+e*Math.abs(b.s)&&
+  Math.abs(-dx*b.s+dy*b.c)<b.halfWidth+a*Math.abs(b.s)+e*Math.abs(b.c)
+}
 const ordinaryStreet=car=>!!car&&!car.bus&&!car.parked&&!car.selfParked&&!car.depotKey&&streetRoute.test(car.route);
 function alreadyExposed(oldView,view,body,reach){
  const {x,y,c,s}=body;
- return inView(view,x,y)&&inView(oldView,x,y)&&inView(oldView,x-c*reach,y-s*reach);
+ return bodyInView(view,body)&&bodyInView(oldView,body)&&bodyInView(oldView,body,x-c*reach,y-s*reach);
 }
 // Measured replacement streets do not inherit legacy signal fixtures.
 // Reserve an unsignalised crossing before a vehicle's nose enters it.
@@ -415,15 +429,16 @@ export function createAmbientMotion(){
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
   if(typeof footprint!=='function')return [];
+  const visible=(car,body)=>isVisible(car)||ordinaryStreet(car)&&bodyInView(viewport,body);
   if(!Number.isFinite(now)){
    // No clock means no motion or new nominal actors, not that the visible
    // metal vanished. Keep only already committed ordinary street cars;
    // a timetable bus, another scene, or hidden traffic is never invented.
    lastTime=null;
    const frozen=[];
-   for(const [key,{car}] of previous){
+   for(const [key,{car,body}] of previous){
     if(ordinaryStreet(car)){
-     if(isVisible(car))frozen.push({...car,stopped:true,brake:true});
+     if(visible(car,body))frozen.push({...car,stopped:true,brake:true});
      else previous.delete(key);
     }
    }
@@ -478,7 +493,7 @@ export function createAmbientMotion(){
    const {car,body}=entry;
    const turn=car.parkTurn||parkApproach(world,car);
    const divert=turn&&turn.at>=-localLane/2-turn.radius-(turn.measured?52:0);
-   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
+   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!visible(car,body)||
       !streetRoute.test(key)||
       (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
@@ -571,7 +586,7 @@ export function createAmbientMotion(){
   const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
-   if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&isVisible(entry.car)))continue;
+   if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&visible(entry.car,entry.body)))continue;
    unmoved.set(key,entry.body)
   }
   const sample=[...pending].sort(([a,va],[b,vb])=>{
@@ -584,7 +599,7 @@ export function createAmbientMotion(){
    const entry=previous.get(key),current=entry?.car;
    const wantedBody=bodyAt(wanted);
    // A transient incomplete nominal pose cannot remove an already drawn car.
-   if(!wantedBody){if(!(ordinaryStreet(current)&&isVisible(current)))unmoved.delete(key);continue}
+   if(!wantedBody){if(!(ordinaryStreet(current)&&visible(current,entry.body)))unmoved.delete(key);continue}
    unmoved.delete(key);
    const rule=approach(current??wanted);
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
@@ -606,7 +621,7 @@ export function createAmbientMotion(){
        dt*ambientLimit(wanted,world)))continue;
     // A missed timetable slot must wait outside the crossing.
     // No signal guard exists for the two decks of an overpass.
-    if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
+    if(previous.size&&visible(wanted,wantedBody)&&/^[av][0-9]/.test(key)){
      const b=wantedBody;
      const extent=wanted.axis?Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth:
       Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
@@ -646,7 +661,7 @@ export function createAmbientMotion(){
     // A coach may reach a side street before the tail has cleared the
     // preceding signal. The local give-way rule is additional, never a
     // substitute for the signal's full-length entry reservation.
-    const arriving=previous.size>0&&isVisible(wanted);
+    const arriving=previous.size>0&&visible(wanted,wantedBody);
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
@@ -747,7 +762,7 @@ export function createAmbientMotion(){
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if((e.held||ordinaryStreet(e.car))&&isVisible(e.car)){
+   if((e.held||ordinaryStreet(e.car))&&visible(e.car,body)){
     const car={...e.car,brake:true,stopped:true};
     output.push(car);nextFrame.set(key,ordinaryStreet(e.car)?{...e,car,body,held:true,heldSince:e.heldSince??now,speed:0}:{...e,car,body})
    }
