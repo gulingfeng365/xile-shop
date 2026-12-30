@@ -67,7 +67,7 @@ export function produceTrade(s,p,a,spot,check){
   const basket=p.basket??={};basket[q.item]=(basket[q.item]||0)+1;
   bonds[id]=Math.min(8,trust+1);
   n.marketStory='刚卖出一份'+q.item+'。';
-  return [-q.price,'买到'+q.item+' · '+q.price+' 元']
+  return [-q.price,'买到'+q.item+' · '+q.price+' 联邦币']
  }
  const stall=p.stall;
  check(stall?.city===city,'请先在本市摆摊');
@@ -84,7 +84,7 @@ export function produceTrade(s,p,a,spot,check){
  f.stock--;f.cash+=12;stall.left++;stall.lastDeal=s.tick;
  stall.event='partner';stall.vendor=index;
  n.marketStory='凑够一车了，这班我给你带客。';
- return [-12,stall.story=q.name+'帮你拼单，12 元购入一份小麦']
+ return [-12,stall.story=q.name+'帮你拼单，12 联邦币购入一份小麦']
 }
 
 // Deterministic per shift, so retrying a shared write never redraws the outcome.

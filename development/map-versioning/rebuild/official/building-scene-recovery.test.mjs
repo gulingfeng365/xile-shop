@@ -27,12 +27,17 @@ async function setup(t,operation,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async()=>{const r=await call();assert.equal(r.status,200);return r.json()};
- let posts=0,reads=0,lost=false,before=null,inject=false,override=null;
+ let posts=0,reads=0,lost=false,before=null,inject=false,override=null,lateCommit=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,match=inject&&action==='pose'&&body?.action===operation;
   if(match){posts++;if(error==='auth')return new Response(null,{status:403});
+    if(error==='late-owner'){
+      const originalHeaders=Object.fromEntries(new Headers(options.headers));
+      lateCommit=async()=>{assert.ok(lateCommit);lateCommit=null;const r=await call(action,body,originalHeaders);assert.equal(r.status,200);const q=await r.json();assert.ok(q.ok,q.reason);return q};
+      lost=true;return new Response(null,{status:504})
+    }
     if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}}
   if(match&&error==='competing-page'){
     // A second legitimate page commits the original scene action before
@@ -87,7 +92,7 @@ async function setup(t,operation,error){
  before=await actual();inject=true;
  advance(clock.motionMs+100);
  const fields=operation==='enter'?{door:hospital.id}:operation==='level'?{level:2}:{};
- return {session,before,db,actual,fields,setOverride:value=>override=value,counts:()=>({posts,reads})};
+ return {session,before,db,actual,fields,setOverride:value=>override=value,lateCommit:()=>lateCommit(),counts:()=>({posts,reads})};
 }
 for(const [action,error] of [['enter','normal'],['enter','lost'],['enter','stale-first'],['exit','lost'],['level','lost'],['level','first-read-503']])
 test('actual original public hospital '+action+' recovered after '+error+' without resetting the confirmed scene',async t=>{
@@ -126,7 +131,11 @@ for(const [action,error] of [['enter','dual-read-auth'],['enter','dual-read-scop
 test('actual original '+action+' held scene refuses '+error+' without relocating or replay',async t=>{
  const {session,before,fields,counts}=await setup(t,action,error);
  assert.equal(await session.transition(action,fields),false);assert(session.canRecoverBuilding());
- assert.equal(await session.recoverBuildingFault(),false);assert.equal(session.canRecoverBuilding(),false);
+ assert.equal(await session.recoverBuildingFault(),false);
+ // A genuinely unchanged original owner after an unknown write is
+ // unresolved, not a definitive refusal. Only that same-old case retains
+ // the read-only candidate; invalid identity/room/seq still retires it.
+ assert.equal(session.canRecoverBuilding(),error==='dual-read-uncommitted');
  assert.deepEqual(session.saved(),before.pose);assert.ok(session.locked());
  assert.deepEqual(counts(),{posts:1,reads:error==='dual-read-uncommitted'?4:3});
 });
@@ -169,4 +178,18 @@ test('actual same-page invalid floor with unchanged original owner checkpoint st
  assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
  assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.equal(session.floor().pose().level,before.pose.level);
  assert.equal(events.length,1);assert.equal(events[0][0],'rejected');assert.deepEqual(counts(),{posts:1,reads:0});
+});
+
+for(const operation of ['enter','exit','level'])test('actual public hospital '+operation+' two unchanged owner reads before late original commit preserve recoverable scene',async t=>{
+ const {session,before,fields,counts,actual,lateCommit}=await setup(t,operation,'late-owner'),events=[];
+ const oldScene=session.scene();session.listen((...args)=>events.push(args));
+ assert.equal(await session.transition(operation,fields),false);assert.ok(session.fault());assert.ok(session.locked());assert.ok(session.canRecoverBuilding());
+ assert.deepEqual(session.saved(),before.pose);assert.equal(session.scene(),oldScene);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(events,[]);
+ assert.deepEqual(counts(),{posts:1,reads:2});
+ assert.equal(await session.recoverBuildingFault(),false);assert.ok(session.canRecoverBuilding());assert.deepEqual(events,[]);
+ assert.deepEqual(counts(),{posts:1,reads:4});assert.deepEqual(session.saved(),before.pose);assert.equal(session.scene(),oldScene);
+ const committed=await lateCommit();assert.equal(committed.pose.seq,before.pose.seq+1);assert.ok(await session.recoverBuildingFault());
+ assert.deepEqual(session.saved(),committed.pose);assert.deepEqual((await actual()).pose,committed.pose);
+ assert.equal(session.scene(),operation==='exit'?'street':'floor');assert.equal(session.fault(),null);assert.equal(session.locked(),false);
+ assert.deepEqual(counts(),{posts:1,reads:5});assert.deepEqual(events,[['scene']]);
 });
