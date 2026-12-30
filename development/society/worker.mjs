@@ -20,6 +20,7 @@ import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
+import {stationSession} from './world63-hall-return.mjs';
 import {presence,walkingPresenceSince} from './presence.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
@@ -385,7 +386,7 @@ export default {
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     },env[existingWorld63]===true);
+     },env[existingWorld63]===true,env[existingWorld63]===true?stationSession(token,hash):null);
      return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);

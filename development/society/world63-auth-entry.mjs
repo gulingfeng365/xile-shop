@@ -10,6 +10,7 @@ import {national} from '../../site/city2d-grid.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {readAuthority} from './authority-read.mjs';
 import {trafficClockProjection} from './world-clock-contract.mjs';
+import {readHall,stationSession} from './world63-hall-return.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
@@ -32,6 +33,7 @@ import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 const root='/world63-assets/';
 export const ownerAk47DisplayPath='/api/world/world63/society/owner-ak47-display';
 const sessionCookie='__Host-xile_session=';
+const sessionToken=request=>request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(sessionCookie))?.slice(sessionCookie.length);
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
  'Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
@@ -44,7 +46,7 @@ export async function authorizeWorld63(request,env){
  if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare)
   return unavailable();
  if(!env.WORLD_CLOCK?.fetch)return authorityError('clock-unavailable');
- const token=request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(sessionCookie))?.slice(sessionCookie.length);
+ const token=sessionToken(request);
  if(!token)return reply('请先登录官网账号。',401);
  const row=await env.XILE_DB.prepare(`SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
@@ -70,7 +72,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,hallSession){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
@@ -187,6 +189,10 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
+ if(visualReturnScope&&hallSession&&!authority.clock.paused&&!url.searchParams.has('feed')){
+  const hall=await readHall(env.XILE_DB,user,player,visualReturnScope,hallSession);
+  if(hall)projected.ordinaryIndoorReturn=hall;
+ }
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
@@ -227,7 +233,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
      if(url.searchParams.getAll('feed').includes('occupation-workforce-capacity')){const M=await import('./pop-formal-workforce-capacity-runtime.mjs');return M.fetchFormalWorkforceCapacity(request,env,{authorize:authorizeWorld63,readAuthority})}
      if(url.searchParams.getAll('feed').includes('occupation-initial-income')){const M=await import('./pop-formal-income-runtime.mjs');return M.fetchFormalInitialIncome(request,env,{authorize:authorizeWorld63,readAuthority,readC38Summary:async env=>{const C=await import('./world63-c38-identity-bridge.mjs'),H=await readFormalC38Bridge(env);return H?.bridge?.readVerifiedManifestSummary(C.identityBridgeAuthority)},encoded:M.initialIncomeEncoded})}
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,ownerVisualReturn?stationSession(sessionToken(request),hash):null):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';
