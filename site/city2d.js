@@ -81,7 +81,7 @@ import {capitals,cityNames,wilds} from './city2d-cities.js?v=w63owner2-r149-pr71
 import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,layout as streetLayout,localFootwaySpan,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
-import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js?v=w63owner2-r149-pr71';
@@ -132,7 +132,7 @@ import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71'
 import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-civilRailBridgeEye-v1';
 import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-store-counter-offer-v1-school-door-finder-v1-capital-finder-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
@@ -1329,7 +1329,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1-civilRailBridgeEye-v1');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -2782,8 +2782,9 @@ function streetRails(blocks){
   const at=stationing(r,x,y);
   if(at< -2000||at>r.length+2000)continue;
   const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);
-  paintAlignment(ctx,r,surface,piers,underpasses);
-  if(surface.length)profiles.push({r,surface})
+  const eyeBridge=world63OwnerPlay&&perspective&&!drawingLandscape?[]:null;
+  paintAlignment(ctx,r,surface,piers,underpasses,eyeBridge);
+  if(surface.length)profiles.push({r,surface,...(eyeBridge?{eyeBridge}:{})})
  }
  return profiles
 }
@@ -4451,7 +4452,7 @@ function draw(t){
    const civilFerries=coastPilotEnabled&&coastService&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{
     const q=actor.civilFerryVisual;return q?.painted?[q]:[]
    }):[];
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes.concat(civilEyeAmbient),civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes.concat(civilEyeAmbient),civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,civilRailBridge:railLayers.flatMap(q=>q.eyeBridge||[]),item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
