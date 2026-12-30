@@ -211,6 +211,8 @@ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefi
 const CART_MAX_TYPES=20,CART_MAX_PER_ITEM=20; // Keep these limits aligned with the checkout contract.
 const storage={wish:'xile-shop-wishlist-v2',bookmarks:'xile-research-bookmarks',notes:'xile-shop-notes',cart:'xile-shop-cart-v1',cartRequest:'xile-shop-cart-request-v1'};
 let checkoutPending=null;
+// An unconfirmed original request may only be retried by its opening account on this page.
+let checkoutUnresolved=null;
 let wishes=[],bookmarks=new Set(),category='全部',storeCatalog=new Map(),cart=[],account=null,accountState='connecting',walletLedger=[],purchaseOrders=[],inventoryItems=[],historyError='',cartRequestId=crypto.randomUUID(),cartMessage='';
 // Observe the item list and its idempotency key together. Never write just to mirror another tab.
 let cartRevision='';
@@ -648,40 +650,86 @@ async function refreshSession(){try{const result=await api('/api/session');accou
 function showAccount(mode='register'){const form=document.querySelector('#account-dialog');document.querySelector('#account-title').textContent=mode==='login'?'欢迎回来':'加入喜乐便利店';document.querySelector('#account-message').textContent=accountState==='unavailable'?'服务器账户服务尚未启用，接通后即可注册和领取奖励。':mode==='login'?'登录后继续使用你的服务器钱包和虚拟商品订单。':'注册新账户即可领取 100 联邦币。';document.querySelectorAll('.auth-tab').forEach(button=>{const active=button.dataset.authTab===mode;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});document.querySelector('#register-form').hidden=mode!=='register';document.querySelector('#login-form').hidden=mode!=='login';document.querySelectorAll('.auth-form [type=submit]').forEach(button=>button.disabled=accountState==='unavailable');if(!form.open)form.showModal();}
 function setAccount(user){account=user;inventoryItems=[];accountState='online';renderWallet();loadWalletHistory();refreshArenaStore();document.querySelector('#account-dialog').close();}
 async function submitAuth(form,kind){const submit=form.querySelector('[type=submit]'),message=document.querySelector('#account-message'),data=new FormData(form);submit.disabled=true;message.textContent=kind==='register'?'正在创建账户并记入注册奖励…':'正在登录…';try{const result=await api('/api/auth/'+kind,{method:'POST',body:JSON.stringify({username:data.get('username'),password:data.get('password'),notBijiChu:data.get('notBijiChu')=== 'on'})});form.reset();setAccount(result.user);cartMessage=kind==='register'?'注册成功，100 联邦币已记入服务器钱包。':'已登录，可以继续结账。';renderCart();}catch(error){message.textContent=error.message;}finally{submit.disabled=false;}}
+// Read the authoritative same-origin session; a cached page is not payment authorization.
+async function checkoutSession(){
+ try{
+  const result=await api('/api/session'),user=result.user;
+  if(user===null)return {known:true,user:null,state:'guest'};
+  if(typeof user?.id==='string'&&user.id)return {known:true,user,state:'online'};
+ }catch(error){return {known:false,user:null,state:error.status===503?'unavailable':'offline'};}
+ return {known:false,user:null,state:'offline'};
+}
+function adoptCheckoutSession(session){
+ // Clear all old private rows before rendering a different or unknown account.
+ account=null;accountState='connecting';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';arenaCheckout=false;renderWallet();
+ account=session.user;accountState=session.state;renderWallet();
+ if(account&&branch==='arena')void refreshArenaStore();
+}
+function settleCheckoutCart(){
+ // A newer cart may contain edits made after submission. Never clear or replay those rows.
+ if(syncSharedCart('settled'))return true;
+ cart=[];cartRequestId=crypto.randomUUID();persistCart();return false;
+}
 async function checkout(){
  if(checkoutPending||syncSharedCart())return;
  if(!account){showAccount('register');document.querySelector('#account-message').textContent='先注册或登录，购物车会为你保留。';return;}
  if(cartCannotCheckout())return;
+ const expectedUserId=account.id;
+ if(typeof expectedUserId!=='string'||!expectedUserId){cartMessage='当前账号未确认，请重新登录后结账。';renderCart();return;}
+ if(checkoutUnresolved?.requestId===cartRequestId&&checkoutUnresolved.userId!==expectedUserId){
+  cartMessage='原账号的结账回执尚未确认。请先登录原账号核对订单，不要用其他账号重付这份清单。';renderCart();return;
+ }
  const payControl=document.querySelector('#pay-method');
  const value=payControl?.value||'wallet';
  const payment=Object.hasOwn(checkoutLabel,value)?value:'wallet';
  const items=cart.map(({id,quantity})=>({id,quantity}));
- checkoutPending={requestId:cartRequestId,items,payment,zone:branch,storeVisit:storeVisit||undefined,
+ const pending=checkoutPending={requestId:cartRequestId,items,payment,zone:branch,storeVisit:storeVisit||undefined,expectedUserId,
   shownTotal:items.reduce((total,row)=>total+row.quantity*storeCatalog.get(row.id).price,0)};
  saveCartRequest();cartMessage='';renderCart();
+ const same=session=>session.known&&session.user?.id===expectedUserId&&account?.id===expectedUserId;
+ let posted=false;
  try{
-  const result=await api('/api/checkout',{method:'POST',body:JSON.stringify(checkoutPending)});
-  account=result.user;
+  const before=await checkoutSession();
+  if(!same(before)){
+   adoptCheckoutSession(before);
+   cartMessage=before.known?'付款账号已变化。本次未提交，请核对当前账号和购物车后重新结账。':'未能确认付款账号。本次未提交，请恢复登录后重试。';return;
+  }
+  if(syncSharedCart('settled')){cartMessage='购物车已在其他页面更新。本次未提交，请核对商品和金额。';return;}
+  posted=true;
+  const result=await api('/api/checkout',{method:'POST',body:JSON.stringify(pending)});
+  if(result.user?.id!==expectedUserId||typeof result.order?.id!=='string')throw Object.assign(new Error('原账号的结账回执无法确认。'),{uncertain:true});
+  checkoutUnresolved=null;
+  const after=await checkoutSession();
+  if(!same(after)){
+   adoptCheckoutSession(after);
+   const newer=settleCheckoutCart();
+   cartMessage='原账号结账已确认，当前账号已变化或未确认。请在原账号查看订单记录。';
+   if(newer)cartMessage+=' 其他页面的新清单已保留。';return;
+  }
+  account=after.user;
+  const newer=settleCheckoutCart();
   if(payControl)payControl.value='wallet';
   const source={wallet:'钱包扣除 ',debit:'银行卡扣除 ',credit:'信用卡记账 '}[result.order.payment||payment];
   cartMessage='下单成功，'+source+result.order.total+' 联邦币。订单号：'+result.order.id.slice(0,8);
-  // A newer cart may contain edits made after submission. Never clear or replay those rows.
-  if(syncSharedCart('settled')){
-   cartMessage+=' 其他页面已更新购物车，已保留新清单。请对照订单记录，避免重复购买。';
-  }else{
-   cart=[];cartRequestId=crypto.randomUUID();persistCart();
-  }
+  if(newer)cartMessage+=' 其他页面已更新购物车，已保留新清单。请对照订单记录，避免重复购买。';
   void loadWalletHistory();
  }catch(error){
-  if(error.data?.balance!==undefined&&account)account={...account,balance:error.data.balance};
-  if(error.data?.priceChanged){
-   try{const fresh=await api(storePath);for(const product of fresh.products||[])storeCatalog.set(product.id,product);renderProducts();}catch{}
+  const uncertain=posted&&(error.uncertain||!error.status||error.status>=500);
+  if(uncertain)checkoutUnresolved={requestId:pending.requestId,userId:expectedUserId};
+  const checked=await checkoutSession();
+  if(error.data?.accountChanged||!same(checked)){
+   adoptCheckoutSession(checked);
+   cartMessage=uncertain?'原账号的结账回执尚未确认。请在原账号核对订单；不要用其他账号重复支付。':'付款账号已变化或未确认，请核对当前账号后重新操作。';
+  }else{
+   account=checked.user;
+   if(posted&&!uncertain&&checkoutUnresolved?.userId===expectedUserId&&checkoutUnresolved.requestId===pending.requestId)checkoutUnresolved=null;
+   if(error.data?.priceChanged){
+    try{const fresh=await api(storePath);for(const product of fresh.products||[])storeCatalog.set(product.id,product);renderProducts();}catch{}
+   }
+   cartMessage=uncertain?'结账回执尚未确认，请核对原账号订单；重新确认时仍使用同一购物请求。':error.message;
+   if(error.data?.arenaAccess===false)arenaCheckout=false;
   }
-  cartMessage=error.message;
-  if(syncSharedCart('settled')){
-   cartMessage+=' 其他页面已更新购物车，请先核对订单记录，再决定是否购买新清单。';
-  }
-  if(error.data?.arenaAccess===false)arenaCheckout=false;
+  if(syncSharedCart('settled'))cartMessage+=' 其他页面已更新购物车，请先核对订单记录，再决定是否购买新清单。';
   renderWallet();
  }finally{checkoutPending=null;renderCart();}
 }

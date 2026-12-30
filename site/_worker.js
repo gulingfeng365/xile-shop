@@ -7504,6 +7504,8 @@ async function onRequestPost5({ request, env }) {
   if (current.error) return json({ error: current.error }, 503);
   if (!current.user) return json({ error: '请先登录，再使用联邦币结账。' }, 401);
   const body = await readJson(request);
+  // The optional client snapshot only constrains the authenticated cookie owner; it never selects a payer.
+  if(body?.expectedUserId!==undefined&&(typeof body.expectedUserId!=='string'||body.expectedUserId!==current.user.id))return json({error:'付款账号已变化，请重新确认当前账号。',accountChanged:true},409);
   if(body?.payment!==undefined&&!["wallet","debit","credit"].includes(body.payment))return json({error:"不支持这个付款方式。"},400);
   const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
   if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: '购物请求无效，请清空购物车后重试。' }, 400);
