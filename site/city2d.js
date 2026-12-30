@@ -3754,7 +3754,7 @@ function draw(t){
    const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
    const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
-   if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
+   if(world63OwnerPlay&&!indoor()&&interactiveNpc(p)&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
     (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
    if(interactiveNpc(p))aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
