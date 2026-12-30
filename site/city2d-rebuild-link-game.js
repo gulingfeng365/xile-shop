@@ -140,6 +140,8 @@ export function createLinkGame(options){
       const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+
         '/'+!!r.pose.disrupted+'/'+!!r.pose.retired+'/'+(lookup(r,'board')?.offer??'');
       if(k===stamp&&(!confirmed||!held))return;
+      // The first accepted visit replaces street feedback. Transit notices use note().
+      if(!journey)context.tell('');
       if(journey?.pose.disrupted&&!r.pose.disrupted&&r.pose.stage==='wait')note('电车已恢复，请重新确认本班。');
       stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;
       held=false;page='visit';retryAfter=failures=0;
