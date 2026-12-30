@@ -3069,6 +3069,8 @@ function draw(t){
   // This stays local to this frame; never add peer/registered parking
   // visuals to the ambient interaction/inspection list.
   const civilEyeExtras=[];
+  // Distant current traffic is a view-only projection, not another road body.
+  const civilEyeAmbient=[];
   const appendCivilEye=(body,shape,color,brake,npcOwned=false)=>{
    if(!body||body.level!=='surface'||!perspective?.civilRoadStyle?.(shape))return;
    const {x,y,c,s,halfLength,halfWidth,level}=body;
@@ -3482,10 +3484,31 @@ function draw(t){
       if(body)farNpcOccupiedBodies.push(body)
      }
     }
+    // Keep the original 410-unit interaction envelope, but an actual
+    // painted ordinary vehicle may fit the eye frustum well beyond it.
+    // Never promote a held/historical visual or an uncertain source clock.
+    const farAmbientEye=world63OwnerPlay&&!!perspective&&!drawingLandscape&&!visualOnly&&
+     !v.visualOnly&&!v.historical&&!v.held&&Number.isFinite(v.bus&&localBuses.includes(v)?busPhase:ambientTime)&&
+     (Math.abs(v.x-x)>410||Math.abs(v.y-y)>410);
+    let ambientEyeAdded=false;
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
      if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
      drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});
-     if(visualOnly)ctx.restore()
+     if(visualOnly)ctx.restore();
+     if(farAmbientEye&&!ambientEyeAdded){
+      ambientEyeAdded=true;
+      const shape=v.shape??v.style;
+      if(v.bus||(!v.special&&!isSpecialStreetShape(shape)&&perspective?.civilRoadStyle?.(shape))){
+       const body=localRoadBody(v);
+       if(body?.level==='surface'){
+        const {x,y,c,s,halfLength,halfWidth,level}=body;
+        // Only current anonymous physical appearance; do not copy route,
+        // occupancy, identity, authorization or other business fields.
+        civilEyeAmbient.push({x,y,c,s,halfLength,halfWidth,level,shape,bus:!!v.bus,color:v.color,
+         brake:!!v.brake,special:!!v.bus,npcOwned:!!v.npcOwned})
+       }
+      }
+     }
     }});
    }
    if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
@@ -4428,7 +4451,7 @@ function draw(t){
    const civilFerries=coastPilotEnabled&&coastService&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{
     const q=actor.civilFerryVisual;return q?.painted?[q]:[]
    }):[];
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes.concat(civilEyeAmbient),civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
