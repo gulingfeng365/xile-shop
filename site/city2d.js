@@ -1267,7 +1267,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -3723,8 +3723,10 @@ function draw(t){
     ctx.fillText((q.committedRoutine?'已提交日程 · ': '日程推演 · ')+(q.waiting?'等候 ':'步行 ')+q.ordinal,0,-47);ctx.restore();formalLocalScene.observeRenderCost(performance.now()-started)
    }});
   }
+  let perspectiveStreetModels=[],perspectiveStreetModelsHistorical=false;
   if(rebuilt?.population){
-   const population=rebuilt.population,painted=[],contacts=[];
+   const population=rebuilt.population,painted=[],contacts=[],validatedStreetIds=new Set();
+   perspectiveStreetModelsHistorical=population.historical();
    const models=population.sample({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&
     !document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&
     !silverRide&&!coastRide&&!data?.me?.suspended&&society?.visualReturnScope()===rebuilt.session.scope&&data?.visualReturnScope===rebuilt.session.scope,
@@ -3732,7 +3734,9 @@ function draw(t){
    for(const q of models){
     // Physical map and owner-view eligibility are unchanged. Proximity
     // alone is only a visual overlap: no identity or model is removed.
-    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||painted.some(p=>p.id===q.id))continue;
+    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||validatedStreetIds.has(q.id))continue;
+    validatedStreetIds.add(q.id);
+    if(perspective){perspectiveStreetModels.push(q);continue;}
     const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
     const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
     if(!population.inViewport(sx,sy,w,h,scale))continue;
@@ -3753,13 +3757,12 @@ function draw(t){
      ctx.strokeText(tag,0,-47);ctx.fillText(tag,0,-47);ctx.restore();
     }});
    }
-   population.rendered(painted.length);
-   canvas.dataset.sealedStreetCount=String(painted.length);
+   if(!perspective){population.rendered(painted.length);canvas.dataset.sealedStreetCount=String(painted.length);}
   }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
   const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
   canvas.dataset.people=visiblePeople;
-  canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);
+  if(!perspective)canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
@@ -4138,7 +4141,11 @@ function draw(t){
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
    for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
-   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
+    rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
+    canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
+   }
   }
   armory.finishFrame(canvas);
   const hurt=playerImpact||data?.me;
