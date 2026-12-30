@@ -31,8 +31,8 @@ function fixture(dir=FIXTURE){
   return {...full,origins:ps=>full.origins(ps).filter(o=>o.placeId===slot.placeId&&o.index===slot.index),
    route:(o,place,ordinal,...rest)=>{const r=full.route(o,place,ordinal,...rest);if(r)routeWitness.set(idFor(ordinal),r.pathPoints);return r}};
  }
- async function read(t,{floor=false,mode='live-v1',transition=true,full=false}={}){
-  const reader=make({archive,input:archive,enabled:()=>true,includeRetailWindows:floor,enableVerifiedRouteSegments:true,includeVerifiedShopReturn:transition});
+ async function read(t,{floor=false,mode='live-v1',transition=true,prefetch=false,full=false}={}){
+  const reader=make({archive,input:archive,enabled:()=>true,includeRetailWindows:floor,enableVerifiedRouteSegments:true,includeVerifiedShopReturn:transition,prefetchVerifiedShopReturn:prefetch});
   const observer={room:'street',city:0,position:lot.point,surface:floor?'retail-floor':'street',...(floor?{venue:lot.id}:{})};
   return reader.read({scope:scope(t),mode,observer,geometry:full?streetGeometry(map,lot.point):geometry()},A);
  }
@@ -84,7 +84,7 @@ test('actual immutable phase10 shopping model leaves its exact original measured
 test('full original eligible origins via authenticated owner, actual immutable lane supplements only, return recheck and materialized guard',{skip:!FULL,timeout:30000},async()=>{
  const f=fixture(FULL),before=await f.owner(left-1000,true),stay=before.retailStays?.find(p=>p.modelId===id);
  assert.ok(before.ok&&before.available&&stay,JSON.stringify({ok:before.ok,reason:before.reason,stays:before.retailStays?.length}));
- const streetBefore=await f.owner(left-1);assert.ok(streetBefore.ok&&streetBefore.available);assert.ok(!streetBefore.plans.some(p=>p.modelId===id));
+ const streetBefore=await f.owner(left-1);assert.ok(streetBefore.ok&&streetBefore.available);assert.ok(!streetBefore.plans.some(p=>p.modelId===id&&sampleAnonymousCurrentStreetPlan(p,streetBefore,left-1)));
  const after=await f.owner(left),p=after.plans?.find(p=>p.modelId===id);
  assert.ok(after.ok&&after.available&&p,JSON.stringify({ok:after.ok,reason:after.reason,plans:after.plans?.length}));
  assert.equal(p.formalPresence,false);assert.deepEqual(p.pathPoints.at(-1),stay.door);assert.deepEqual(p.retailWindow,stay.retailWindow);
@@ -106,4 +106,53 @@ test('same full measured observer retains existing three-lane/eight-route read b
   recovered:{gets:modern.reads.length,bytes:modern.getBytes(),lanes:b.lanesRead,paths:b.routeAttempts,plans:b.plans.length}};
  console.log(JSON.stringify({trueMeasuredReadBudget:measurement,formalWrites:0}));
  assert.ok(modern.reads.length<=old.reads.length+2,'no extra lane fetch; at most one existing bounded descriptor pair if needed');
+});
+
+import {createStreetPopulation} from '../../site/city2d-rebuild-population.js';
+test('real owner prefetches one immediately adjacent sealed model return; same door appears at departure between ordinary reads',{skip:!FULL,timeout:30000},async()=>{
+ const f=fixture(FULL),t=left-1000,inside=await f.owner(t,true),stay=inside.retailStays?.find(p=>p.modelId===id);
+ assert.ok(stay,'actual same shopper was inside before leaving');
+ const early=await f.owner(t),p=early.plans?.find(p=>p.modelId===id);
+ assert.ok(early.ok&&early.available&&p,'original deterministic adjacent return must be safely pre-cached');
+ assert.equal(p.transitionProof,'sealed-shop-phase10-return-v1');assert.deepEqual(p.retailWindow,stay.retailWindow);
+ assert.equal(early.plans.filter(q=>q.startWorldMs>t).length,1);
+ assert.equal(sampleAnonymousCurrentStreetPlan(p,early,t),null);
+ assert.equal(sampleAnonymousCurrentStreetPlan(p,early,left-1),null);
+ const floor={level:1,spec:f.lot.spec,plan:serviceFloor(f.lot.spec,1)},fv={...inside.scope,active:true,mode:'live-v1',scene:'floor',viewerScope:viewer,district,city:0,venue:f.lot.id,pin:f.pin,level:1,worldMs:t,sealSequence:inside.sealSequence,sealAsOfWorldMs:inside.sealAsOfWorldMs};
+ assert.equal(projectSealedShopThreshold({packet:inside,plan:stay,lot:f.lot,floor,view:fv})?.id,id);
+ assert.equal(projectSealedShopThreshold({packet:inside,plan:stay,lot:f.lot,floor,view:{...fv,worldMs:left}}),null);
+ const session={scope:viewer,pin:f.pin,map:{view:()=>({pin:f.pin,districtAt:()=>district})},scene:()=> 'street',world:{ground:()=>f.ground}};
+ let stamp=0,calls=0;session.population=async()=>{calls++;return early};
+ const client=createStreetPopulation(session,{now:()=>stamp}),sampleAt=worldMs=>client.sample({active:true,x:f.lot.point[0],y:f.lot.point[1],worldMs});
+ sampleAt(t);await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(!sampleAt(t).some(q=>q.id===id));assert.ok(!sampleAt(left-1).some(q=>q.id===id));
+ stamp=20;const first=sampleAt(left).find(q=>q.id===id);assert.ok(first);
+ assert.deepEqual([first.x,first.y],stay.door);stamp=40;const next=sampleAt(left+1000).find(q=>q.id===id);
+ assert.ok(next&&next.formalPresence===false&&Math.hypot(next.x-first.x,next.y-first.y)>0);
+ assert.ok(f.ground.clear([first.x,first.y],[next.x,next.y]));assert.equal(calls,1,'no extra polling');
+ assert.ok(!sampleAt(left-1).some(q=>q.id===id),'real rollback clears cache');
+ client.setMode('off');assert.deepEqual(sampleAt(left),[]);
+ assert.equal(sampleAnonymousCurrentStreetPlan(p,early,seal+300001),null);
+ const material=await f.owner(t,false,true);assert.equal(material.plans.length,0);
+ assert.ok(!(await f.owner(t,false,false,'historical-v1')).plans.some(q=>q.modelId===id));
+ const denied=await f.owner(t,false,false,'live-v1',a=>({...a,record:{...a.record,ground:{pose:{...a.record.ground.pose,point:[a.record.ground.pose.point[0]+421,a.record.ground.pose.point[1]]}}}}));assert.equal(denied.ok,false);
+ const wrong=createStreetPopulation({...session,scope:'other-scope'},{now:()=>stamp});
+ wrong.sample({active:true,x:f.lot.point[0],y:f.lot.point[1],worldMs:t});await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(wrong.sample({active:true,x:f.lot.point[0],y:f.lot.point[1],worldMs:left}),[]);
+ assert.equal(early.formalWrites,0);assert.equal(early.actualPositions,null);assert.equal(early.actualAttendance,null);
+ console.log(JSON.stringify({sourceSeal:2,actualShop:f.lot.name,sameAnonymousEntranceAndExit:true,noPredepartureStreetVisibility:true,firstDoor:stay.door,clientReads:1,originalFreshness:300000,formalWrites:0}));
+});
+
+test('prefetch uses only spare real route budget and does not displace current plans or fetch extra objects',{skip:!FULL,timeout:30000},async()=>{
+ const old=fixture(FULL),modern=fixture(FULL),t=left-1000,a=await old.read(t,{full:true}),b=await modern.read(t,{full:true,prefetch:true});
+ assert.ok(a.available&&b.available);const pending=b.plans.filter(p=>p.startWorldMs>t);
+ assert.equal(pending.length,1);assert.equal(pending[0].modelId,id);
+ assert.deepEqual(b.plans.filter(p=>p.startWorldMs<=t),a.plans,'all already eligible current plans retained exactly');
+ assert.ok(b.routeAttempts<=ANON_STREET_CAPS.routeAttempts&&b.lanesRead<=ANON_STREET_CAPS.lanes&&b.plans.length<=ANON_STREET_CAPS.plans);
+ assert.deepEqual(modern.reads,old.reads,'prefetch reuses exact already-read sealed phase, no new R2 read');
+ const m={old:{gets:old.reads.length,bytes:old.getBytes(),paths:a.routeAttempts,plans:a.plans.length},
+ prefetched:{gets:modern.reads.length,bytes:modern.getBytes(),paths:b.routeAttempts,plans:b.plans.length}};
+ assert.equal(m.prefetched.bytes,m.old.bytes);assert.equal(b.formalWrites,0);
+ assert.ok(!(await modern.read(t,{full:true,prefetch:true,mode:'historical-v1'})).plans.some(p=>p.modelId===id));
+ console.log(JSON.stringify({originalSpareBudget:m,formalWrites:0}));
 });
