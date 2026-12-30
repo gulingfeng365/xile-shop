@@ -1087,8 +1087,12 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
    if(!same(n)||pendingCalls.get(requestScope)!==attempt)return;
    attempt.phase='sending';status.textContent=callPendingNotice(attempt);render();
    const result=await submit(command);
-   attempt.phase=result?.error?'rejected':result?.me?'accepted':'uncertain';
-   attempt.feedback=result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'已核对到本人的正式接警记录。');
+   // The shared owner adapter marks only a known pre-write denial. A
+   // bare {error} can instead carry its real unknown-result warning.
+   const denied=result?.commandOutcome==='rejected'&&typeof result?.error==='string'&&!!result.error;
+   const accepted=!!result?.me&&!result?.error;
+   attempt.phase=denied?'rejected':accepted?'accepted':'uncertain';
+   attempt.feedback=denied?result.error:accepted?'请求已提交，回执以接警台记录为准。':'已核对到本人的正式接警记录。';
    if(currentScope())await read(attempt.feedback)
   }catch{
    if(attempt.phase==='locating'){
