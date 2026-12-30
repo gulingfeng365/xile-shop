@@ -1,0 +1,95 @@
+{
+  "base": "R1104 100% official legacy worker.js exact current members, source 1f59ee1d58e06398d4f24ac7381d78d8afc491a4. #2099 authoritative signal selection already deployed; conservative drive query reuse has no effect on that logic.",
+  "gitBase": "1f59ee1d58e06398d4f24ac7381d78d8afc491a4",
+  "scope": "Legacy native civilian direct driving and ordinary ambient traffic hotspot only. Static national polygon cell certification conservative; reuse nine already-resolved current synchronous hull tile references, never retain dynamic hull position or fixture cache across calls. Preserve old manual-water path, full collision and road/boundary checks; no world data, rights or active map change.",
+  "variants": [
+    {
+      "n": "city2d-drive-ground.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "80952aa7dd34912eec0ede2316dfc98566effbdb725cdaf6be5a3a865bd28858",
+      "after": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3"
+    },
+    {
+      "n": "city2d-ambient-motion.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515",
+      "after": "dbf45a9c64abafa4272afb12242ee10466a3f69d2d90c98bdfbd14c7b8ad215c"
+    },
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "1d46e6992cd9646746a8197446029e1347091243d504735b14063fd367325609",
+      "after": "4f1d5e4e4600699749b7db15400c95cb4bf8a2fdb2062b7f11b055320090317e"
+    }
+  ],
+  "legacyDriveGround": [
+    [
+      "function clipBody(body,a,b){",
+      "// A static land cell can be certified only when its entire rectangle is\n// disjoint from every national shoreline edge's bounding box and its centre\n// is inland. This is conservative even around holes/islands: uncertain\n// cells always use the original exact corner/shore/bridge path below.\nconst dryLandCellSize=2400,dryLandCells=new Map();\nconst shoreBounds=shoreEdges.map(([p,q])=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]);\nfunction certifiedDryLand(u,v,wx,wy){\n const l=Math.floor((u-wx)/dryLandCellSize),r=Math.floor((u+wx)/dryLandCellSize),\n  t=Math.floor((v-wy)/dryLandCellSize),b=Math.floor((v+wy)/dryLandCellSize);\n if((r-l+1)*(b-t+1)>16)return false;\n for(let i=l;i<=r;i++)for(let j=t;j<=b;j++){\n  const key=i+':'+j;\n  let dry=dryLandCells.get(key);\n  if(dry===undefined){\n   const x=i*dryLandCellSize,y=j*dryLandCellSize,endX=x+dryLandCellSize,endY=y+dryLandCellSize;\n   dry=!shoreBounds.some(([a,c,d,e])=>a<=endX&&d>=x&&c<=endY&&e>=y)&&\n    inland(...project(x+dryLandCellSize/2,y+dryLandCellSize/2));\n   if(dryLandCells.size>=512)dryLandCells.delete(dryLandCells.keys().next().value);\n   dryLandCells.set(key,dry)\n  }\n  if(!dry)return false\n }\n return true\n}\nfunction clipBody(body,a,b){"
+    ],
+    [
+      "export function waterHullClear(world,model,u,v,a){\n const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);\n if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;\n const body={x:u,y:v,c,s,L,W};\n const corners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([i,j])=>[u+i*c-j*s,v+i*s+j*c]);\n const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;\n const tiles=new Set();\n for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){\n  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)\n }\n for(const tile of tiles){\n  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return false\n }\n // Artificial unit fixtures use small worlds. The formal world is nationwide.\n if(national&&world.w>1000000){\n  const isBridge=(x,y)=>paintedBridge(world.at(x,y),x,y);\n  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return false;\n  for(const [p,q] of shoreEdges){\n   if(Math.max(p[0],q[0])<u-wx||Math.min(p[0],q[0])>u+wx||\n      Math.max(p[1],q[1])<v-wy||Math.min(p[1],q[1])>v+wy)continue;\n   const cut=clipBody(body,p,q);if(!cut)continue;\n   // An authorized bridge must cover the complete intersecting shore span.\n   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return false\n  }\n }\n return true\n}\n",
+      "function sampleWaterHull(world,model,u,v,a){\n const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);\n if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return null;\n const body={x:u,y:v,c,s,L,W};\n const corners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([i,j])=>[u+i*c-j*s,v+i*s+j*c]);\n const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;\n const tiles=new Set();\n for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){\n  const tile=world.at(x,y);if(!tile)return null;tiles.add(tile)\n }\n for(const tile of tiles){\n  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return null\n }\n // Artificial unit fixtures use small worlds. The formal world is nationwide.\n if(national&&world.w>1000000&&!certifiedDryLand(u,v,wx,wy)){\n  const isBridge=(x,y)=>paintedBridge(world.at(x,y),x,y);\n  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return null;\n  for(const [p,q] of shoreEdges){\n   if(Math.max(p[0],q[0])<u-wx||Math.min(p[0],q[0])>u+wx||\n      Math.max(p[1],q[1])<v-wy||Math.min(p[1],q[1])>v+wy)continue;\n   const cut=clipBody(body,p,q);if(!cut)continue;\n   // An authorized bridge must cover the complete intersecting shore span.\n   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return null\n  }\n }\n return {tiles,wx,wy}\n}\nexport function waterHullClear(world,model,u,v,a){\n return sampleWaterHull(world,model,u,v,a)!==null\n}\n"
+    ],
+    [
+      "function sampleHull(world,model,u,v,a,collect=false,allowWater=false){\n const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;\n if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||(!allowWater&&!waterHullClear(world,model,u,v,a)))return null;\n // Ground can retain the existing curb clearance. Solid props use the whole\n // vehicle footprint; a narrow post needn't coincide with a fixed probe.\n const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);\n for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])\n  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;\n const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;\n const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();\n for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){\n  const tile=world.at(x,y);if(tile)tiles.add(tile)\n }\n",
+      "function sampleHull(world,model,u,v,a,collect=false,allowWater=false){\n const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;\n if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;\n // The water check already visited the identical nine bounding-hull\n // points. Reuse those synchronous tile references for solid fixtures;\n // do not ask the map to look up the same hull a second time.\n const water=allowWater?null:sampleWaterHull(world,model,u,v,a);\n if(!allowWater&&!water)return null;\n // Ground can retain the existing curb clearance. Solid props use the whole\n // vehicle footprint; a narrow post needn't coincide with a fixed probe.\n const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);\n for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])\n  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;\n const wx=water?.wx??(Math.abs(c)*length+Math.abs(s)*half),wy=water?.wy??(Math.abs(s)*length+Math.abs(c)*half);\n const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=water?.tiles??new Set();\n if(!water)for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){\n  const tile=world.at(x,y);if(tile)tiles.add(tile)\n }\n"
+    ]
+  ],
+  "legacyAmbient": [
+    [
+      "./city2d-drive-ground.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';",
+      "./city2d-drive-ground.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1';"
+    ]
+  ],
+  "legacyHost": [
+    [
+      "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';",
+      "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1';"
+    ],
+    [
+      "./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-visible-hull-r1099-v1';",
+      "./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-visible-hull-r1099-v1-legacy-drive-query-reuse-r1102-v1';"
+    ]
+  ],
+  "publicLegacyDependencies": {
+    "site/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "site/city2d-nation.js": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "site/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "site/city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "site/city2d-boulevard.js": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c",
+    "site/city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "site/city2d-junction.js": "a5c405b56c0de157cb212799335c1ec75e0fd28c6f9e37f321b79002fd0f2eff",
+    "site/city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "site/city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "site/city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "site/city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "site/city2d-projection.js": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+    "site/city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "site/city2d-engine.mjs": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550",
+    "site/city2d-cities.js": "760e59c2559e6a53ecddb1bd4b7931431ed3fb1464e797565277bd4f4e3c8f12",
+    "site/city2d-orbit.js": "e55e9590550e74fed980909bd7eb33b74e6c1087eafdea4292c5bf5b84f2fa8f",
+    "site/city2d-drive-ground.js": "80952aa7dd34912eec0ede2316dfc98566effbdb725cdaf6be5a3a865bd28858",
+    "site/city2d-coast-ferry.js": "ea584789c082901cd30ccdda9c9b93884ef00f5e73af61e0518de6be8e5348be",
+    "site/city2d-traffic.js": "0eef2fbbf5d8567669650359e13f0110714fbddd89e8f3b1baedd35c78abc718"
+  },
+  "activeSourceHistory": {
+    "reference1675Head": "e76ebb5d298570b5008b50e04d8c593cc88fa124",
+    "currentAuditedActiveSourceBlob": "26668e82eeab5d06a8cffabb32cf2c1f303ecb29",
+    "currentAuditedActiveSourceCommit": "1f59ee1d58e06398d4f24ac7381d78d8afc491a4",
+    "unchanged": "Current active already has the exact equivalent static polygon certificate and same-call query reuse; do not overwrite active measured water/fixture policy."
+  },
+  "predecessorAlternate": {
+    "before": "e18eceb94b4603fb3197e561c8484eabd44425bf949f12c211a035e8d0987d92",
+    "after": "08b6a1391e3dafb546926fba627c60d0bd91b4f0441fa991fc2ce96ff5e1df72",
+    "signal2099": [
+      [
+        "const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,",
+        "const traffic=!Number.isFinite(roadTime)?[]:blocks.flatMap(tile=>flows(tile,roadTime,"
+      ]
+    ]
+  }
+}
