@@ -2399,11 +2399,18 @@ function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
  const civil=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
- const roads=civil?portalRoadPeers(world,from,to,roadBodies):roadBodies;
- const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,roadBodies):roads;
+ // A parked street body is not necessarily this driver's own previous
+ // rendered car. Keep all other parked/civilian vehicle bodies solid.
+ const ownDepot=civil&&typeof drivingRegistered==='string'&&drivingRegistered||null;
+ const ownStreet=civil&&!ownDepot&&hijackedCar&&!hijackedCar.parked&&
+  typeof hijackedCar.route==='string'&&hijackedCar.route||null;
+ const peers=civil&&(ownDepot||ownStreet)?roadBodies.filter(body=>!(body?.kind==='car'&&(
+  ownDepot&&body.depotKey===ownDepot||ownStreet&&body.route===ownStreet))):roadBodies;
+ const roads=civil?portalRoadPeers(world,from,to,peers):peers;
+ const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,peers):roads;
  roadContactEpisodes.observe(from,observed);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roads,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(roads,from,to,{ignoreSelfParked:!civil})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
