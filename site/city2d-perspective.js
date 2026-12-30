@@ -594,6 +594,18 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       rectangle(u,v,365,174,'#559eaa',.17);
       rectangle(u+475,v,365,174,'#559eaa',.17);
      }
+     // Retained ordinary canal bridges already have these exact two
+     // banks and a dry central deck. Only accept matching original
+     // bank geometry; widened/other alignments keep their own surfaces.
+     if(!tile.rebuild&&!tile.fourLane&&!tile.avenue&&tile.place?.canal&&!tile.place.promenade&&
+        tile.boxes?.some(q=>q[0]===0&&q[1]===0&&q[2]===339&&q[3]===91)&&
+        tile.boxes?.some(q=>q[0]===501&&q[1]===0&&q[2]===339&&q[3]===91)){
+      for(const a of [0,501]){
+       rectangle(u+a,v,339,91,'#936443',.16);
+       rectangle(u+a,v,339,87,'#4d999f',.17);
+      }
+      rectangle(u+339,v,162,97,'#737e76',.18);
+     }
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
