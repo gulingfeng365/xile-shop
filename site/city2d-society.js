@@ -348,6 +348,7 @@ export function renderCityShopOffers(firms,city,{body,card,action,el}){
    const price=q.price===null?'报价待核实':'报价 '+q.price+' 联邦币/份';
    const recommend=q.lowest?(q.tied?' · 并列最低价':' · 已核实最低价'):'';
    const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);
+   if(box.dataset)box.dataset.cityShopFirm=String(q.index);
    // Still a manually chosen original owner-side purchase, with its own
    // up-to-date quote/stock guard; no click or reservation is synthesized.
    if(q.available)action(box,'购买 · '+q.price+' 联邦币','shop',{firm:q.index,price:q.price});
@@ -364,6 +365,19 @@ export function currentCityShopPurchase(snapshot,city,args){
  const f=snapshot.firms?.[args.firm];
  return !!f&&f.city===city&&isMarketStock(f.sector)&&f.open===true&&!f.sealed&&
   Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;
+}
+// The physical counter only opens the existing ordinary shop offer. It
+// never submits a purchase or extends the original owner's eligibility.
+export function currentRetailShopOffer(snapshot,intent){
+ if(!intent||intent.schema!=='official-firm-food-offer-v1'||snapshot?.preview!==false||
+    snapshot.visualReturnScope!==intent.scope||!/^[a-f0-9]{64}$/.test(intent.scope??'')||
+    typeof intent.cid!=='string'||!intent.cid||snapshot.me?.cid!==intent.cid||
+    !Number.isSafeInteger(intent.generation)||intent.generation<1||(snapshot.me?.generation??snapshot.life?.generation)!==intent.generation||
+    !Number.isSafeInteger(intent.city)||!towns[intent.city]||!Number.isSafeInteger(intent.firm)||intent.firm<0)return false;
+ const f=snapshot.firms?.[intent.firm];
+ if(f?.sector!==6||f.city!==intent.city||!currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price}))return false;
+ if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6;
+ return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);
 }
 // The same existing home right and address check used by the formal Finder.
 // No coordinates, new rights, entry or room are invented by the market card.
@@ -3915,6 +3929,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(c!=null){city=c;sector=k;firm=index??city*12+sector}
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()
  }
+ // Stay on existing market pages. A stale offer cannot open another
+ // character's shop selection; buying still requires that card's own click.
+ const shopOfferReady=intent=>world63OwnerPlay&&!world63ReadOnly&&!dialog.open&&!document.hidden&&
+  !sessionRejected&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed'&&
+  visualReturnScope===intent?.scope&&currentRetailShopOffer(data,intent);
+ function openShopOffers(intent){
+  if(!shopOfferReady(intent))return false;
+  open(intent.city,6,intent.firm,5);
+  body.querySelector('[data-city-shop-firm="'+intent.firm+'"]')?.scrollIntoView?.({block:'start'});
+  return true
+ }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
@@ -4019,7 +4044,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return {error:'当前正式建设订单未提交，请核对当前角色与地块。'};
   return sync(command);
  };
- return {developmentOrderReady,tryDevelopmentOrder,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,mapScopeReadState:()=>mapScopeReadState,mapScopeReadEpoch:()=>observeMapScopeRead.epoch(),roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||
