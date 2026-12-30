@@ -3,7 +3,7 @@ import {createLinkGame} from './city2d-rebuild-link-game.js?v=link-wait-owner-re
 import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
-import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057';
+import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
@@ -340,8 +340,10 @@ export async function prepareRebuildGame(binding) {
     return p?JSON.stringify([session.scope,owner.sequence?.(),p.stage,p.lineId,p.stationId,p.toId,p.status,p.blocked,
       p.runId,p.atStop,p.exitId,p.openMs,p.departMs,p.arriveMs,p.proof]):null;
   }
-  const metroControlCurrent=view=>!!view&&session.metro()===view.owner&&!session.locked()&&!view.owner.pending()&&
+  const metroControlCurrent=(view,id=null)=>!!view&&session.metro()===view.owner&&!session.locked()&&
+    (!view.owner.pending()||id==='alight'&&view.owner.canAlightIntent?.())&&
     metroControlKey(view.owner,view.owner.pose())===view.key;
+  const staleAlightNotice=()=>context.tell('原车门或行程状态已变化，本次下车未提交。请在原目的站车门开启时再操作。');
   function installMetroTouchGuard(bar){
     // Only the existing metro control row. A live owner read may replace a
     // button or its run while a finger is down; never replay that gesture.
@@ -353,7 +355,7 @@ export async function prepareRebuildGame(binding) {
     bar.addEventListener('pointerdown',e=>{
       const id=e.pointerId??'primary';forget(presses.get(id));lastPress=null;
       const el=target(e),view=metroRendered;
-      if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view)||offerOf(view,el)!==renderedOffer(view,el))return;
+      if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view,el.dataset.mapAction)||offerOf(view,el)!==renderedOffer(view,el))return;
       const press={id,el,owner:view.owner,key:view.key,offer:renderedOffer(view,el),at:Date.now()};
       presses.set(id,press);lastPress=press;setTimeout(()=>forget(press),30000)
     },true);
@@ -366,8 +368,9 @@ export async function prepareRebuildGame(binding) {
       if(!view&&!press)return; // ordinary floor controls retain original behavior
       forget(press);
       if(!press||!view||!el||press.el!==el||el.disabled||!el.isConnected||
-        view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){
-        e.preventDefault();e.stopImmediatePropagation()
+        view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view,el.dataset.mapAction)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(el?.dataset.mapAction==='alight'||press?.el?.dataset.mapAction==='alight')staleAlightNotice()
       }
     },true);
   }
@@ -378,7 +381,9 @@ export async function prepareRebuildGame(binding) {
     metroRendered=view;
     const run=id=>{
       if(!view)return act(id);
-      if(!metroControlCurrent(view)||metroRendered?.owner!==owner||metroRendered.key!==key)return;
+      if(!metroControlCurrent(view,id)||metroRendered?.owner!==owner||metroRendered.key!==key){
+        if(id==='alight')staleAlightNotice();return
+      }
       if(id==='board'&&metroRendered.boardOffer!==(owner.fare()?.offer??null))return;
       return act(id)
     };
@@ -477,7 +482,7 @@ export async function prepareRebuildGame(binding) {
       }
     }
     if(!await session.transition('ride',{id,approval}))
-      context.tell(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。');
+      context.tell((id==='alight'&&session.metroRideNotice?.())||(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。'));
   }
   function controls(visit,pose){
     const n=visit.near(),out=[];
@@ -499,16 +504,21 @@ export async function prepareRebuildGame(binding) {
     return main;
   }
   function interact(id){
-    if(session.locked()||session.metro().pending()||['air','link'].includes(current()))return true;
+    if(session.locked()||['air','link'].includes(current()))return true;
+    const metro=session.metro(),pending=metro.pending();
+    if(pending&&!metro.canAlightIntent?.()){
+      if(metro.pose()?.stage==='ride'&&metro.pose()?.status==='ready-to-alight')staleAlightNotice();
+      return true
+    }
     const v=session.floor();
     if(v){
       const primary=controls(v,v.pose());
       if(primary)void act(primary.id);
       return true;
     }
-    if(session.metro().pose()){
-      const primary=primaryMetro(session.metro().actions());
-      if(primary&&!primary.disabled)void act(primary.id);
+    if(metro.pose()){
+      const primary=primaryMetro(metro.actions());
+      if(primary&&!primary.disabled&&(!pending||primary.id==='alight'))void act(primary.id);
       return true;
     }
     if(id?.startsWith('former/')){context.find(id.slice(7));return true}
@@ -590,7 +600,8 @@ export async function prepareRebuildGame(binding) {
     const here=p.stage+'/'+p.lineId+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
     if(stationKey!==here){stationKey=here;suggestion=guide.exitOptions(p)}
     const best=!connection&&suggestion?.best;
-    const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
+    const rideNotice=p.stage==='ride'&&session.metroRideNotice?.();
+    const message=rideNotice||(p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
       p.stage==='passage'?'沿人行地道步行，电梯会在对侧出口停靠。':
       p.stage==='transfer'?'正在站内换乘，到达另一站台后可继续候车。':
       p.stage==='enter'?'正在下行，到站台后选择候车。':
@@ -600,7 +611,7 @@ export async function prepareRebuildGame(binding) {
       p.status==='waiting'?'请在站台候车，车门开启后可以上车。':
       connection?'按导航换乘'+connection.targetLineName+'，不用出站。':
       best?'推荐从'+best.dir+'侧 '+best.number+' 号口出站，出站后还需步行 '+walkLabel(best.surfaceM)+'。':
-      '选好下车站后候车，或从本站出站。';
+      '选好下车站后候车，或从本站出站。');
     if(travelNotice!==message){travelNotice=message;context.tell(message)}
     if(suggestion)for(const action of actions){
       const dir=suggestion.directions.get(action.id);
@@ -612,8 +623,9 @@ export async function prepareRebuildGame(binding) {
     const inset=bar.hidden||!bar.childElementCount?12:
       Math.ceil((canvas.clientHeight-bar.offsetTop+6)*height/(canvas.clientHeight||height));
     metro.draw(ctx,{width,height,...context.appearance(),bottomInset:Math.min(inset,height*.48)});
-    readout.hidden=!p.blocked;
-    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
+    readout.hidden=!p.blocked&&!rideNotice;
+    if(rideNotice)set(readout,rideNotice);
+    else if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
     const primary=primaryMetro(actions);
     set($('action'),primary?.label??'通道内');$('action').disabled=!primary||primary.disabled;
   }
