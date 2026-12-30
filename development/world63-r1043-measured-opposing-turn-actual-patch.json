@@ -1,0 +1,63 @@
+{
+  "source": "f98c69c52f8cc4e52493dd327c9784cb93c0cedb",
+  "module": "city2d-ambient-motion.js",
+  "actualOldSha256": "69ed351b61dff8669af69b1e5d592a55fe9312fd516cf86f71f00824bd9bf1e9",
+  "sourceOldSha256": "f96db168e6574e731539e2bd767b7a74cd466fe7d9a64a0ebaec20cb6c42b945",
+  "sourceNewSha256": "3552670e7d127ab18d94705ae0040de9c5b44a32dd6a5bd9f1858d080ba6fa64",
+  "patches": [
+    {
+      "old": "function measuredTurnApproach(tile,car){\n if(!tile?.rebuild||car.bus||![0,1].includes(car.axis)||Math.abs(car.d)!==1)return;\n const {axis,d}=car,x=tile.x+420,y=tile.y+280+tile.dy,point=[x,y],radius=84;\n const at=(axis?car.y-y:car.x-x)*d,begin=-localLane/2-radius;\n const side=(axis?car.x-x:car.y-y)*d*(axis?-1:1);\n // Reserve the tangent ahead of a delayed (up to 200ms) render step.\n // A vehicle already beyond the old tangent must not be moved backwards.\n if(at<begin-52||at>begin+12||Math.abs(side-localLane/2)>8)return;\n",
+      "new": "function measuredTurnApproach(tile,car,body){\n if(!body||!tile?.rebuild||car.bus||![0,1].includes(car.axis)||Math.abs(car.d)!==1)return;\n const {axis,d}=car,x=tile.x+420,y=tile.y+280+tile.dy,point=[x,y],radius=84;\n const at=(axis?car.y-y:car.x-x)*d,begin=-localLane/2-radius;\n const entry=Math.min(begin-4,-localLane-body.halfLength-8),approach=entry-52;\n const side=(axis?car.x-x:car.y-y)*d*(axis?-1:1);\n // Reserve the tangent ahead of a delayed (up to 200ms) render step.\n // A vehicle already beyond the old tangent must not be moved backwards.\n if(at<Math.min(begin-52,approach)||at>begin+12||Math.abs(side-localLane/2)>8)return;\n"
+    },
+    {
+      "old": "if(t?.rebuild)return measuredTurnApproach(t,car);",
+      "new": "if(t?.rebuild)return measuredTurnApproach(t,car,body??getBody?.(car));"
+    },
+    {
+      "old": "function coastTurnReservations(){\n",
+      "new": "function coastTurnReservations(kind='coast'){\n // The original coastline and signed measured turn have independent\n // reservations. Only their already certified right-turn geometry is used.\n const accepts=turn=>!!turn?.[kind]&&(kind==='measured'||Number.isFinite(turn.entry));\n"
+    },
+    {
+      "old": "   const {car,body}=prior,turn=car.parkTurn?.coast?car.parkTurn:intents.get(key)??(wanted.parkTurn?.coast?wanted.parkTurn:null);\n   if(!turn||body.level!=='surface')continue;\n",
+      "new": "   const {car,body}=prior,intent=intents.get(key),raw=accepts(car.parkTurn)?car.parkTurn:\n    accepts(intent)?intent:accepts(wanted.parkTurn)?wanted.parkTurn:null;\n   if(!raw||body.level!=='surface')continue;\n   // The measured entry margin is local reservation metadata only. Keep\n   // the pre-existing rendered parkTurn object and all unrelated frames.\n   const turn=kind==='measured'?{...raw,entry:Math.min(-localLane/2-raw.radius-4,-localLane-body.halfLength-8)}:raw;\n"
+    },
+    {
+      "old": "committed:!!car.parkTurn?.coast||at>turn.entry+.01",
+      "new": "committed:accepts(car.parkTurn)||at>turn.entry+.01"
+    },
+    {
+      "old": "   for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);\n   const {turn,body}=chosen,main=1-turn.axis,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];\n   for(const row of streets){\n    const {car,body:b}=row,d=car.d;\n    if(rows.some(r=>r.key===row.key)||car.axis!==main||Math.abs(d)!==1||Math.abs(main?b.s:b.c)<.9||Math.abs(b[v]-turn[v])>100)continue;\n    const position=(b[u]-turn[u])*d;if(Math.abs(position)>500)continue;\n    const z=conflictZone(turn,poses,b,main,d);if(!z||position>=z.exit)continue;\n    mainRows.push({row,d,position,z,inside:!!row.prior&&position>z.entry+1e-6});\n   }\n",
+      "new": "   if(kind==='coast')for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);\n   const {turn,body}=chosen,main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];\n   for(const row of streets){\n    const {car,body:b}=row,d=car.d;\n    if(rows.some(r=>r.key===row.key)||car.axis!==main||Math.abs(d)!==1||Math.abs(main?b.s:b.c)<.9||Math.abs(b[v]-turn[v])>100||\n       kind==='measured'&&d!==-right)continue;\n    const position=(b[u]-turn[u])*d;if(Math.abs(position)>500)continue;\n    const z=conflictZone(turn,poses,b,main,d);if(!z||position>=z.exit)continue;\n    mainRows.push({row,d,position,z,inside:!!row.prior&&position>z.entry+1e-6});\n   }\n   if(kind==='measured'&&mainRows.length)for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);\n"
+    },
+    {
+      "old": "reserveCoast=coastTurnReservations();",
+      "new": "reserveCoast=coastTurnReservations(),reserveMeasuredTurn=coastTurnReservations('measured');"
+    },
+    {
+      "old": "closurePermit.inside?new Set():null,coastIntents=new Map();",
+      "new": "closurePermit.inside?new Set():null,coastIntents=new Map(),measuredIntents=new Map();"
+    },
+    {
+      "old": "   if(divert&&turn.coast)coastIntents.set(key,turn);",
+      "new": "   if(divert&&turn.coast)coastIntents.set(key,turn);\n   if(turn?.measured)measuredIntents.set(key,turn);"
+    },
+    {
+      "old": "coastGrant=reserveCoast(world,pending,previous,bodyAt,now,coastIntents);",
+      "new": "coastGrant=reserveCoast(world,pending,previous,bodyAt,now,coastIntents),measuredGrant=reserveMeasuredTurn(world,pending,previous,bodyAt,now,measuredIntents);"
+    },
+    {
+      "old": "!coastGrant(key,null,wantedBody)||",
+      "new": "!coastGrant(key,null,wantedBody)||!measuredGrant(key,null,wantedBody)||"
+    },
+    {
+      "old": "coastGrant(key,entry.body,b)&&rebuiltGrant(",
+      "new": "coastGrant(key,entry.body,b)&&measuredGrant(key,entry.body,b)&&rebuiltGrant("
+    },
+    {
+      "old": "    const z=conflictZone(turn,poses,b,main,d);if(!z||position>=z.exit)continue;\n    mainRows.push({row,d,position,z,inside:!!row.prior&&position>z.entry+1e-6});",
+      "new": "    const z=conflictZone(turn,poses,b,main,d);if(!z||position>=z.exit)continue;\n    if(kind==='measured'){\n     // The ordinary measured junction already handles bodies inside\n     // its crossing. Extend its approach only when the actual turn\n     // sweep also conflicts with a fully lawful opposing STOP-line hull.\n     const stop=-localLane-12-extent(b,main?0:1,main?1:0);\n     if(!(z.entry<stop&&stop<z.exit))continue;\n    }\n    mainRows.push({row,d,position,z,inside:!!row.prior&&position>z.entry+1e-6});"
+    }
+  ],
+  "cache": "No new exports. Optional cache-version suffix on the current actual city2d.js sole ambient import: append -measured-opposing-turn-v1 without replacing current existing suffix; old/new cache host remains API-compatible. Root calculates exact actual target SHA after all 12 unique anchors and exact inverse; no server/data writes.",
+  "sourceNewGit": "b7c719acabafdeb14b981e3b7bab310c25497c43"
+}
