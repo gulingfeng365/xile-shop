@@ -46,7 +46,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63ow
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -2971,6 +2971,18 @@ function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked)
  return prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
   visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)
 }
+// A confirmed forward authority catch-up can exhaust the ordinary
+// anonymous car's 30s *visual* cache despite a short real painted frame.
+// This proof is not an elapsed-world or transport clock adjustment.
+function npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){
+ if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||
+    ![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
+    current.at<prior.at||current.at-prior.at>250||current.clock-prior.clock<=30000||
+    !sameCrossingScene(prior,current,current.at-prior.at))return null;
+ const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
+  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));
+ return routes.size?{routes,fromClock:prior.clock,toClock:current.clock,advance:paused?0:current.at-prior.at}:null
+}
 function sameCrossingScene(a,b,elapsed=0){
  // Opaque local scene affinity, not an identity or position snapshot.
  // A long interrupted frame needs a still-confirmed formal role scope.
@@ -3106,6 +3118,7 @@ function draw(t){
   const npcRoadScene=footScene&&!indoor()&&!perspective&&!document.hidden&&Number.isFinite(roadTime)
    ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;
   const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
+  const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());
   const nextNpcBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
@@ -3457,7 +3470,7 @@ function draw(t){
    }
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:rebuilt?blocks.filter(t=>!t.rebuild):blocks,crowd,ms:roadTime??npcArtTime,
-    buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world
+    buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);

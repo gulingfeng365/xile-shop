@@ -47,7 +47,8 @@ async function setup(t,kind,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false;
+ let acks=0,reads=0,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false;
+ const activeAction=error.startsWith('active-loss-')?error.split('-')[2]:null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
@@ -55,10 +56,30 @@ async function setup(t,kind,error){
   const wait=action==='link'&&body?.id==='wait'&&error.startsWith('wait-loss');
   if(wait){waitPosts++;if(waitPosts===1&&error==='wait-loss-uncommitted'){waitLost=true;return new Response(null,{status:503})}}
   if(action==='link'&&!body&&waitLost){waitReads++;if(waitReads===1&&error==='wait-loss-repeat')return new Response(null,{status:503})}
+  const activeWrite=action==='link'&&!!body&&body.id===activeAction;
+  if(activeWrite){activePosts++;if(activePosts===1&&error.endsWith('-uncommitted')){activeLost=true;return new Response(null,{status:503})}}
+  if(action==='link'&&!body&&activeLost){activeReads++;if(activeReads===1&&error.endsWith('-repeat'))return new Response(null,{status:503})}
+  if(action==='pose'&&!body&&activeLost){activeGroundReads++;
+   if(error.endsWith('-scope')){const q=await call(action);return Response.json({...await q.json(),scope:'f'.repeat(64)})}
+   if(error.endsWith('-receipt')){const q=await call(action),x=await q.json();return Response.json({...x,link:{...x.link,receipt:{...x.link.receipt,id:'wrong-receipt'}}})}
+  }
   if(action==='pose'&&!body&&waitLost&&error==='wait-loss-scope'){const actual=await call(action);return Response.json({...await actual.json(),scope:'f'.repeat(64)})}
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
     if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(activeWrite&&activePosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);activeLost=true;return new Response(null,{status:503})}
+  if(action==='link'&&!body&&activeLost&&activeReads===1&&error.endsWith('-race')){
+   // Original owner read captured the admitted vehicle. A separate same-
+   // identity page completes its real itinerary before that reply arrives.
+   const stale=await r.clone().json(),run=stale.pose.run;assert.ok(stale.receipt?.id);
+   advance(run.alightMs);
+   const alight=await call('link',{id:'alight',seq:stale.seq});const a=await alight.json();assert.ok(a.ok,a.reason);
+   advance(a.pose.stageEndsMs);
+   const exit=await call('link',{id:'exit',seq:a.seq});const e=await exit.json();assert.ok(e.ok,e.reason);
+   advance(e.pose.stageEndsMs);
+   const ack=await call('link',{id:'ack',seq:e.seq});const done=await ack.json();assert.ok(done.settled,done.reason);
+   return r
+  }
   if(wait&&waitPosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);waitLost=true;return new Response(null,{status:503})}
   if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503')return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
@@ -87,10 +108,14 @@ async function setup(t,kind,error){
  }
  advance(Math.max(begin.pose.readyMs,begin.pose.run.openMs));
  const menu=await session.travel('link');const choice=menu.actions.find(a=>a.id==='board');assert.ok(choice&&!choice.disabled);
+ const activeBase=()=>({session,db,leg,actual,clock,advance,counts:()=>({activePosts,activeReads,activeGroundReads})});
+ if(activeAction==='board')return {...activeBase(),action:{id:'board',runId:choice.runId,offer:choice.offer}};
  const onboard=await session.travel('link',{id:'board',runId:choice.runId,offer:choice.offer});assert.ok(onboard?.ok,JSON.stringify(onboard));assert.ok(onboard.receipt.id);
  const run=onboard.pose.run;advance(run.alightMs);
  assert.equal((await session.travel('link')).pose.stage,'ride');
+ if(activeAction==='alight')return {...activeBase(),action:{id:'alight'}};
  const alight=await session.travel('link',{id:'alight'});assert.ok(alight?.ok);advance(alight.pose.stageEndsMs);
+ if(activeAction==='exit')return {...activeBase(),action:{id:'exit'}};
  const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok);advance(exit.pose.stageEndsMs);
  session=await openRebuildSession(binding);before=await actual();
  assert.equal(session.journey('link').pose.stage,'outside');assert.deepEqual(before.link.pose.point,leg.destination.street);
@@ -282,4 +307,56 @@ test('actual free-pilot ferry wait with lost ACK uses only explicit old owner sy
  await click('refresh');assert.equal(canvas.dataset.linkStage,'hold');assert.ok(find('refresh'));assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});
  await click('refresh');assert.ok(['enter','wait'].includes(canvas.dataset.linkStage));assert.equal(find('wait'),undefined);
  assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:2});assert.equal(game.close(),false);game.dispose();
+});
+
+for(const [kind,action] of [['bus','board'],['tram','board'],['ferry','board'],['ferry','alight'],['ferry','exit']])
+test('actual '+kind+' lost '+action+' read validates current original owner and exact visit without duplicate charges',async t=>{
+ const q=await setup(t,kind,'active-loss-'+action),{session,db,actual,counts}=q,before=await actual();
+ const originalBalance=kind==='bus'?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
+ assert.equal(await session.travel('link',q.action),null);const after=await actual();assert.equal(after.link.seq,before.link.seq+1);assert.equal(after.pose.seq,before.pose.seq);assert.deepEqual(after.pose.point,before.pose.point);
+ const receipt=after.link.receipt;assert.ok(receipt?.id);const currentBalance=kind==='bus'?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
+ if(kind==='bus')assert.equal(currentBalance,originalBalance-receipt.amount);
+ assert.equal(await session.travel('link',q.action),null);assert.deepEqual(counts(),{activePosts:1,activeReads:0,activeGroundReads:0});
+ const read=await session.travel('link');assert.ok(read?.ok);assert.equal(read.receipt.id,receipt.id);assert.equal(read.seq,after.link.seq);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.linkRecoveryPending(),false);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:1});
+ if(kind==='bus')assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,currentBalance);
+});
+test('actual bus board unknown but not committed reads unchanged visit, no assumed ticket or debit',async t=>{
+ const q=await setup(t,'bus','active-loss-board-uncommitted'),{session,db,actual,counts}=q,before=await actual(),cash=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit;
+ assert.equal(await session.travel('link',q.action),null);const current=await session.travel('link');assert.equal(current.seq,before.link.seq);assert.equal(current.receipt,undefined);assert.equal(session.linkRecoveryPending(),false);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:1});assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,cash);
+});
+test('actual original boarding unknown then wrong combined scope cannot release the unconfirmed onboard view',async t=>{
+ const q=await setup(t,'bus','active-loss-board-scope'),{session,actual,counts}=q,before=await actual();
+ assert.equal(await session.travel('link',q.action),null);assert.ok((await actual()).link.receipt?.id);
+ assert.equal(await session.travel('link'),null);assert.equal(session.linkRecoveryPending(),true);assert.deepEqual(session.saved().point,before.pose.point);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:1});
+});
+test('actual original boarding reply captured before another same-role page settles cannot release stale in-car view',async t=>{
+ const q=await setup(t,'bus','active-loss-board-race'),{session,leg,db,actual,counts}=q,before=await actual();
+ assert.equal(await session.travel('link',q.action),null);const boarded=await actual();assert.ok(boarded.link.receipt?.id);
+ const balance=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit;
+ assert.equal(await session.travel('link'),null);const after=await actual();assert.equal(after.link.pose,null);assert.equal(after.pose.seq,before.pose.seq+1);assert.deepEqual(after.pose.point,leg.destination.street);
+ assert.equal(session.linkRecoveryPending(),true);assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'link');
+ assert.equal(await session.travel('link',q.action),null);assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:1});
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
+ assert.equal(await session.travel('link'),null);assert.ok(session.fault());assert.deepEqual(session.saved().point,before.pose.point);
+});
+
+test('actual original ferry boarding unknown refuses a different real-visit receipt identifier before unlocking',async t=>{
+ const q=await setup(t,'ferry','active-loss-board-receipt'),{session,actual,counts}=q,before=await actual();
+ assert.equal(await session.travel('link',q.action),null);assert.ok((await actual()).link.receipt?.id);
+ assert.equal(await session.travel('link'),null);assert.equal(session.linkRecoveryPending(),true);assert.deepEqual(session.saved().point,before.pose.point);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:1});
+});
+test('actual free-pilot ferry boarding repeat outage holds the original and a valid later read/reload keeps exactly the same real vessel receipt',async t=>{
+ const q=await setup(t,'ferry','active-loss-board-repeat'),{session,actual,counts}=q,before=await actual();
+ assert.equal(await session.travel('link',q.action),null);const current=await actual();assert.ok(current.link.receipt?.id);
+ assert.equal(await session.travel('link'),null);assert.equal(session.linkRecoveryPending(),true);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:1,activeGroundReads:0});
+ const read=await session.travel('link');assert.equal(read.receipt.id,current.link.receipt.id);assert.equal(session.linkRecoveryPending(),false);
+ assert.deepEqual(counts(),{activePosts:1,activeReads:2,activeGroundReads:1});
+ const reload=await openRebuildSession(binding);assert.equal(reload.scene(),'link');assert.equal(reload.journey('link').receipt.id,current.link.receipt.id);
+ assert.deepEqual(reload.street(),before.pose.point);assert.equal((await actual()).pose.seq,before.pose.seq);assert.equal(counts().activePosts,1);
 });

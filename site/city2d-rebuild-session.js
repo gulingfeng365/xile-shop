@@ -136,6 +136,21 @@ export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>ne
   throw Error('unconfirmed link arrival');
 }
 
+// The stable current visit and its original receipt are separate from
+// time-projected doors, pose, or transient actions. No local ticket is made.
+const ordinaryLinkVisit=r=>!!(r?.pose&&['bus','tram','ferry'].includes(r.model?.leg?.mode)&&r.model?.visit&&!r.model.visit.legacy);
+function sameOrdinaryVisit(a,b){
+  if(!ordinaryLinkVisit(a)||!ordinaryLinkVisit(b))return false;
+  const x=a.model,y=b.model;
+  return point(x.visit.start)&&point(y.visit.start)&&Number.isSafeInteger(x.visit.enteredMs)&&
+    x.visit.enteredMs>=0&&same(x.visit.start,y.visit.start)&&x.visit.enteredMs===y.visit.enteredMs&&
+    ['mode','siteId','service','from','to'].every(k=>x.leg[k]===y.leg[k])
+}
+function sameOrdinaryReceipt(a,b){
+  if(!a||!b)return !a&&!b;
+  return typeof a.id==='string'&&!!a.id&&
+    ['id','amount','mode','service','from','to','runId'].every(k=>a[k]===b[k])
+}
 // Civilian terminal visitors and boarded passengers only. A job, training
 // or helicopter action is never inferred from this ordinary street landing.
 function civilianAirExit(last){
@@ -775,19 +790,34 @@ export async function openRebuildSession(binding) {
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
           response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
       if(!response.ok)return response;
-      if(mode==='link'&&!request&&linkWriteUnknown&&!last.pose){
-        // An unknown initial wait has no confirmed visit yet. The link
-        // mirror alone cannot prove which role owns the old street foot.
-        // Resolve only the current authenticated combined snapshot; a
-        // different ground sequence/scene or scope stays held.
+      if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){
+        // A delayed link GET can describe a real but already obsolete
+        // visit if another same-role page commits ground before its reply.
+        // Prove the held original street foot in the authenticated combined
+        // read, not merely the independent transport mirror.
         if(response.held)return response;
         const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;
         if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||
            snapshot.parkArrivalPending===true||inTransit(snapshot.air)||
-           p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
-           !link?.ok||link.held&&!link.pose||link.seq!==response.seq||link.nowMs<last.nowMs||
-           !!link.pose!==!!response.pose)throw Error('unconfirmed waiting position');
+           p.scene!=='street'||!link?.ok||link.held&&!link.pose||
+           link.seq!==response.seq||link.nowMs<last.nowMs||
+           !!link.pose!==!!response.pose)throw Error('unconfirmed transport position');
         expectRevision(link.pin,pin);
+        if(last.pose){
+          // Only one uncertain write was sent by this tab. An independently
+          // completed or replaced visit requires a normal owner reconnect;
+          // never call it our arrival or copy a different page's position.
+          if(!link.pose||link.seq>last.seq+1||!sameOrdinaryVisit(last,link)){
+            fault='原交通行程已在其他页面改变，请重新连接核对当前位置。';
+            return null
+          }
+          if(!sameOrdinaryVisit(response,link)||
+             !sameOrdinaryReceipt(response.receipt,link.receipt)||
+             last.receipt&&!sameOrdinaryReceipt(last.receipt,link.receipt)||
+             link.receipt&&link.model.visit.runId!==link.receipt.runId)
+            throw Error('unconfirmed transport receipt');
+        }
+        if(p.seq!==saved.seq||!same(p.point,saved.point))throw Error('unconfirmed waiting position');
         transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;
         return link
       }
