@@ -18,7 +18,9 @@ async function setup(t,error,{keepalive=false}={}){
  const throttled=/^(408|429)-(committed|uncommitted)(?:-(read429|read403))?$/.exec(error);
  const throttleStatus=throttled?Number(throttled[1]):null;
  const prefixStart=[8105810,8508371],prefixCurb=[8105810,8508375],prefixRoad=[8105811,8508379];
- const start=error==='legal-prefix'?prefixStart:lot.point;
+ const late=error.startsWith('late-owner-');
+ const latePrefix=error==='late-owner-prefix';
+ const start=error==='legal-prefix'||latePrefix?prefixStart:lot.point;
  const {db,d1,set}=database(t);set(user);
  const env={XILE_DB:d1},clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[lot.district,[null,null,null,lot.id,null,[]]]])});
@@ -31,12 +33,23 @@ async function setup(t,error,{keepalive=false}={}){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async()=>{const r=await call();assert.equal(r.status,200);return r.json()};
- let posts=0,reads=0,lost=false;
+ let posts=0,reads=0,lost=false,lateCommit=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,move=action==='pose'&&body?.action==='move';
   if(move){posts++;
+    if(late){
+      const originalHeaders=Object.fromEntries(new Headers(options.headers));
+      lateCommit=async()=>{
+        assert.ok(lateCommit);lateCommit=null;
+        const r=await call(action,body,originalHeaders);assert.equal(r.status,200);
+        const q=await r.json();assert.ok(q.ok,q.reason);
+        if(latePrefix)assert.equal(q.acceptedPoints,1);
+        return q
+      };
+      lost=true;return new Response(null,{status:504})
+    }
     if(error==='rejected-competing'){
       // The other same actor page moves to the actual signed sidewalk,
       // then back to the original signed door before our POST arrives.
@@ -65,7 +78,7 @@ async function setup(t,error,{keepalive=false}={}){
   if(lost&&action==='pose'&&!body){reads++;
     if(reads===1&&throttled?.[3])return new Response(null,{status:throttled[3]==='read429'?429:403});
     if(error==='read-auth')return new Response(null,{status:403});
-    if(!throttled&&!['auto-competing','legal-prefix'].includes(error)&&!keepalive&&reads<=2)return new Response(null,{status:503});
+    if(!late&&!throttled&&!['auto-competing','legal-prefix'].includes(error)&&!keepalive&&reads<=2)return new Response(null,{status:503});
     if(error==='still-unavailable'&&reads===(keepalive?1:3))return new Response(null,{status:503});
     if(error==='wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
     if(error==='wrong-point'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:[q.pose.point[0]+100,q.pose.point[1]]}})}
@@ -76,16 +89,16 @@ async function setup(t,error,{keepalive=false}={}){
   return r;
  });
  const session=await openRebuildSession(binding),before=await actual(),events=[];session.listen((...v)=>events.push(v));
- if(error==='legal-prefix'){
+ if(error==='legal-prefix'||latePrefix){
    assert.deepEqual(before.pose.point,prefixStart);clock.motionMs+=1000;clock.worldMs+=1500;
    session.mark(prefixCurb);session.mark(prefixRoad);assert.equal(await session.flush(),false);
-   return {session,before,actual,events,db,prefixCurb,counts:()=>({posts,reads})};
+   return {session,before,actual,events,db,prefixCurb,lateCommit:()=>lateCommit(),counts:()=>({posts,reads})};
  }
  const distance=Math.hypot(next[0]-lot.point[0],next[1]-lot.point[1]);
  const elapsed=Math.ceil(distance*1000/120)+200;clock.motionMs+=elapsed;clock.worldMs+=Math.ceil(elapsed*1.5);
  session.mark(next);assert.equal(await session.flush(keepalive),false);assert.ok(session.fault());assert.equal(session.locked(),true);
  assert.deepEqual(session.saved().point,before.pose.point);
- return {session,before,actual,db,events,counts:()=>({posts,reads})};
+ return {session,before,actual,db,events,lateCommit:()=>lateCommit(),counts:()=>({posts,reads})};
 }
 for(const error of ['committed','uncommitted','still-unavailable'])
 test('genuine original double read outage '+error+' can be resolved from explicit later GET only',async t=>{
@@ -169,4 +182,26 @@ for(const status of [429,403])test('actual foreground rate limit explicit owner 
  if(status===429){assert.ok(await session.recoverMovementFault());assert.deepEqual(session.saved().point,next);assert.deepEqual(counts(),{posts:1,reads:2})}
  else{assert.equal(await session.recoverMovementFault(),false);assert.deepEqual(counts(),{posts:1,reads:1})}
  const after=await actual();assert.equal(after.pose.seq,before.pose.seq+1);assert.deepEqual(after.pose.point,next);
+});
+
+for(const kind of ['full','prefix','never'])test('actual original foreground 504 with two real unchanged owner reads retains uncertain '+kind+' move until receipt proof',async t=>{
+ const {session,before,actual,events,lateCommit,prefixCurb,counts}=await setup(t,'late-owner-'+kind);
+ const attempted=session.street();assert.notDeepEqual(attempted,before.pose.point);
+ assert.deepEqual(counts(),{posts:1,reads:2});assert.ok(session.canRecoverMovement());assert.ok(session.fault());assert.ok(session.locked());
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(events,[]);assert.deepEqual((await actual()).pose,before.pose);
+ assert.equal(await session.recoverMovementFault(),false);assert.ok(session.canRecoverMovement());
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(session.street(),attempted);assert.deepEqual(events,[]);
+ assert.deepEqual(counts(),{posts:1,reads:3});
+ if(kind==='never'){
+   // There is no known original completion. A fresh authorized page can
+   // independently load the actual same still-confirmed owner point.
+   const fresh=await openRebuildSession(binding);assert.deepEqual(fresh.street(),before.pose.point);
+   assert.equal(fresh.fault(),null);assert.equal(counts().posts,1);assert.deepEqual((await actual()).pose,before.pose);return
+ }
+ const committed=await lateCommit(),point=kind==='prefix'?prefixCurb:next;
+ assert.deepEqual(committed.pose.point,point);assert.equal(committed.pose.seq,before.pose.seq+1);
+ assert.ok(await session.recoverMovementFault());assert.equal(session.fault(),null);assert.equal(session.locked(),false);
+ assert.deepEqual(session.saved().point,point);assert.deepEqual(session.street(),point);
+ assert.deepEqual(counts(),{posts:1,reads:4});assert.deepEqual(events,[['rejected','movement-uncertain']]);
+ const after=await actual();assert.deepEqual(after.pose.point,point);assert.equal(after.pose.seq,before.pose.seq+1);
 });

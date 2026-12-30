@@ -689,8 +689,16 @@ export async function openRebuildSession(binding) {
             const {current,p,result}=await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
             if(result==='committed'){saved=p;return true}
             if(result==='restore'){
-              await restore(current);onChange('rejected','movement-uncertain');
-              return false;
+              // Two genuine unchanged reads can both precede a delayed
+              // original write. They are not a definitive refusal. Keep
+              // its exact request and the visible movement frozen until
+              // the original owner actually resolves that uncertainty.
+              if(p.seq===request.seq&&same(p.point,saved.point))
+                movementFault={saved,request,awaitingCommit:true};
+              else{
+                await restore(current);onChange('rejected','movement-uncertain');
+                return false
+              }
             }
             if(p.seq>request.seq||current.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
@@ -747,6 +755,12 @@ export async function openRebuildSession(binding) {
       if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
          result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
         retireMovementFault();return false;
+      }
+      if(candidate.awaitingCommit&&unchanged){
+        // A third (or later) real old checkpoint still does not settle
+        // the original in-flight write. No rewind, new POST or unlock.
+        fault='原移动结果仍待核实，已确认位置已保留。请再次核对或重新连接。';
+        return false
       }
       if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;
       movementFault=null;fault=null;
