@@ -167,7 +167,7 @@ function legacyCarMemory(tile,scope,id,geometry,ms,carry){
  // old visual cache for a cold entry, hidden scene or clock rollback.
  const carried=!!(national&&raw&&carry?.routes instanceof Set&&carry.routes.has(id)&&
   Number.isFinite(carry.advance)&&carry.advance>=0&&carry.advance<=250&&raw.at===carry.fromClock&&
-  ms===carry.toClock&&ms-raw.at>30000);
+  ms===carry.toClock&&ms>=raw.at&&(ms-raw.at>30000||carry.restoring===true));
  const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&(ms-raw.at<=30000||carried)?raw:null;
  return {prior,carriedMs:prior&&carried?carry.advance:null,save(state){
   state={...state,at:ms,geometry};
@@ -312,13 +312,15 @@ export function scheduledBusRiders(buses,phase){
 
 export function sampleNpcStreetMobility({
  busPhase=null,
- tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[],continuityScope=null,carVisualCarry=null
+ tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[],continuityScope=null,carVisualCarry=null,carClock=undefined,carVisualHold=null
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
  const used=new Set();
  const claimed=[...(occupied||[])];
  const stolenIds=stolen instanceof Set?stolen:new Set(stolen||[]);
+ const roadCarTime=carClock===undefined?ms:carClock;
+ const carClockMissing=carClock!==undefined&&!Number.isFinite(roadCarTime);
 
  for(const tile of tiles){
   if(!tile||tile.rebuild||tile.lake||tile.avenue)continue;
@@ -328,14 +330,28 @@ export function sampleNpcStreetMobility({
   const seed=hash(tile.key||tile.x+':'+tile.y);
   const id='npc-car-'+(tile.key||seed);
   const geometry=JSON.stringify([tile.x,tile.y,tile.dy,!!tile.fourLane,!!tile.busCourt,layout(tile),slots.map(q=>[q.x,q.y,q.dir,q.length])]);
-  const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms,carVisualCarry);
+  // In the official host the road clock can transiently disappear while
+  // NPC-art scheduling continues on another axis. Never seed or advance
+  // a local car from that fallback. A confirmed visible prior body may
+  // be frozen without manufacturing a driver, trip, or new parking pose.
+  if(carClockMissing&&(!national||!(carVisualHold?.routes instanceof Set)||
+     !carVisualHold.routes.has(id)||!Number.isFinite(carVisualHold.clock)||stolenIds.has(id)))continue;
+  const localCarTime=carClockMissing?carVisualHold.clock:roadCarTime;
+  const memory=legacyCarMemory(tile,continuityScope,id,geometry,localCarTime,carVisualCarry);
   const previous=memory.prior;
+  if(carClockMissing){
+   if(!previous||previous.at!==localCarTime)continue;
+   const car={...previous.car,spin:0,yielding:!previous.car.selfParked};
+   cars.push(car);claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
+   if(previous.inside&&previous.driver?.id){used.add(previous.driver.id);hidden.add(previous.driver.id)}
+   memory.save({...previous});continue
+  }
   // A four-lane/rural/otherwise absent parking bay is not a cold origin.
   // Existing in-memory visual cars are handled below without relocating
   // them; the old non-national compatibility scene keeps its own bays.
   if(national&&!bays.length&&!previous)continue;
-  const dt=previous?memory.carriedMs??Math.min(500,ms-previous.at):0;
-  const modelMs=previous?previous.modelMs+dt:ms;
+  const dt=previous?memory.carriedMs??Math.min(500,localCarTime-previous.at):0;
+  const modelMs=previous?previous.modelMs+dt:localCarTime;
   const cycle=carCycle(modelMs,seed);
   const bayLength=Math.min(...slots.map(slot=>slot.length||126));
   const look=npcStreetCarLook(hash('look:'+id+':'+(tile.key||seed)),bayLength);
