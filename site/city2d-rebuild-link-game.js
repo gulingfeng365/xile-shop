@@ -21,7 +21,7 @@ export function createLinkGame(options){
   const now=options.now??(()=>performance.now());
   const resumeStore=nativeResumeStorage(options.nativeResumeStorage??(()=>doc.defaultView?.sessionStorage));
   let page=null,journey=null,pose=null,anchor=0,stamp='',lastRead=-Infinity;
-  let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
+  let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false,exitCheckStamp='';
   let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
   let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;
   let transfers=[],railTarget=null,connection=null,railIndex=0;
@@ -672,17 +672,28 @@ export function createLinkGame(options){
       disarm('本班已过或票价变动，请重新确认。');
     controlsForPage();
     if(busy)return;
-    if(usable()&&p.stage==='outside'&&!acknowledging){
+    // A projected animation finishing does not itself authorize a ground
+    // mutation. Read the original owner's outside state first.
+    if(usable()&&p.stage==='outside'&&journey.pose.stage==='outside'&&!acknowledging){
       acknowledging=true;void operate('ack');return;
     }
     if(usable()&&armed&&p.vehicle?.canBoard){
       void board(armed);return;
     }
     const prior=journey.model.visit.legacy;
-    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run?.runId!==p.run?.runId)||
+    const projectedExit=p.stage==='outside'&&journey.pose.stage!=='outside';
+    const exitKey=projectedExit?journey.seq+'/'+p.stageEndsMs:'';
+    // Check the first projected boundary promptly even near the previous
+    // poll. If the owner has not reached it, later frames use the old gap.
+    const firstExitCheck=projectedExit&&exitCheckStamp!==exitKey;
+    const changed=projectedExit||
+      p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run?.runId!==p.run?.runId)||
       prior?.phase==='ride'&&motion>=prior.arriveMs;
     const imminent=armed&&p.run?.openMs-motion<1500;
-    if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&local-lastRead>650)void send(null);
+    if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&(firstExitCheck||local-lastRead>650)){
+      if(projectedExit)exitCheckStamp=exitKey;
+      void send(null)
+    }
   }
   function draw(ctx,frame){
     if(!page)return;

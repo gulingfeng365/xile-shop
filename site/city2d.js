@@ -63,7 +63,7 @@ let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js?v=w63owner2-r149-pr71';
 import {stacks,libraryPanel,libraryFloor,libraryTable,librarySpread,tableReader,paintLibraryReadingBook} from './city2d-reading.js?v=w63owner2-r149-pr71';
 import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js?v=w63owner2-r149-pr71';
-import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-r149-pr71-produce-currency-v1';
 import {replay} from './city2d-replay.js?v=w63owner2-r149-pr71';
 import {workPanel} from './city2d-works.js?v=w63owner2-r149-pr71';
 import {drawStall,closeStall} from './city2d-stalls.js?v=w63owner2-r149-pr71';
@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -2321,12 +2321,50 @@ function drivenStreetModel(){
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:drivenStreetStyle()})
 }
+// Near an actual grade-separated portal the centre label changes before
+// the vehicle's full body clears the deck. Keep this projection local to
+// ordinary road contact; the original rendered pose, route and levels stay put.
+function portalRoadPeers(world,from,to,bodies){
+ if(!from||!to||!bodies.length||!world?.at)return bodies;
+ const t=world.at(to.x,to.y);
+ if(!t?.network?.tunnel||!t.network.spine||!t.avenue||t.avenue.tram||t.rebuild)return bodies;
+ const same=b=>{
+  if(b.x<t.x||b.x>=t.x+840||b.y<t.y||b.y>=t.y+560+(t.dy??0))return false;
+  const q=world.at(b.x,b.y);
+  return !!q?.network?.tunnel&&q.x===t.x&&q.y===t.y;
+ };
+ if(!same(from))return bodies;
+ const mid=t.y+rail.mid,lower=b=>Math.abs(b.s)>.98&&Math.abs(b.x-t.x-420)<arterialHalf,
+  upper=b=>Math.abs(b.c)>.98&&Math.abs(b.y-mid)<express.half,
+  portal=b=>lower(b)&&Math.abs(b.y-mid)<express.half+
+    Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+ const down=lower(from)&&lower(to),across=upper(from)&&upper(to);
+ if(!down&&!across)return bodies;
+ let projected;
+ for(let i=0;i<bodies.length;i++){
+  const q=bodies[i];
+  if(!q?.ordinary||q.kind!=='car'||q.parked||q.selfParked||!q.route||
+     !['surface','underpass'].includes(q.level))continue;
+  const v=/^v[0-9]/.test(q.route)&&lower(q),a=/^a[0-9]/.test(q.route)&&upper(q);
+  if(!v&&!a||!same(q))continue;
+  let level=q.level;
+  if(down&&v&&(portal(from)||portal(to)||portal(q)))level=to.level;
+  else if(down&&a&&(portal(from)||portal(to))||across&&v&&portal(q))level='separate';
+  if(level===q.level)continue;
+  projected??=bodies.slice();
+  projected[i]={...q,level};
+ }
+ return projected??bodies;
+}
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
- roadContactEpisodes.observe(from,roadBodies);
+ const civil=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
+ const roads=civil?portalRoadPeers(world,from,to,roadBodies):roadBodies;
+ const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,roadBodies):roads;
+ roadContactEpisodes.observe(from,observed);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(roads,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();

@@ -940,6 +940,11 @@ export async function openRebuildSession(binding) {
     const last=transfers[mode];
     try{
       if(!await flush())return null;
+      // A locally projected exit frame is not the authoritative owner
+      // endpoint. Older cached hosts may still ask prematurely; retain
+      // the original visit and allow their ordinary read before any ACK.
+      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage!=='outside')
+        return {ok:false,notice:'正在核对原出站位置，请稍后继续。'};
       const request=fields?{...fields,seq:last.seq}:null;
       if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){
         // One original write. Both the normal reply and a lost reply must
