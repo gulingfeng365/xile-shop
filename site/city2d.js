@@ -4334,6 +4334,15 @@ function restoreMapPickStatus(pick){
  const status=$('status');
  if(pick&&status.textContent===pick.hint)status.textContent=pick.priorStatus;
 }
+const mapPickStreetScene=()=>!indoor()&&!rebuilt?.inside()&&!car&&!cab&&!cycleRide&&!passage&&
+ !silverRide&&!streetTramRide&&!coastRide&&!bridgeRide&&!trainRide&&!roadTrip;
+function retireMapPickOutsideStreet(){
+ // Only a committed scene/vehicle state retires the temporary map picker.
+ // An ordinary modal or a refused door does not revoke a pending selection.
+ if(!pickingDestination||mapPickStreetScene())return;
+ restoreMapPickStatus(mapPickSearch);
+ pickingDestination=false;mapPickSearch=null;mapPickPress=null;
+}
 document.addEventListener('pointerdown',e=>{
  if(pickingDestination&&e.target!==canvas)mapPickPress=null
 },true);
@@ -4368,6 +4377,7 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
+  retireMapPickOutsideStreet();
   const ordinaryTap=ordinaryMapTapAllowed(e);
   if(!ordinaryTap&&rebuilt?.inside())return;
   if(rebuilt?.canvasClick(e))return;
@@ -5149,6 +5159,7 @@ function revealStreetView(){
  }
 }
 function frame(t){
+ retireMapPickOutsideStreet();
  preparePrivateMotion();prepareFormalEncounter();
  if(motionModalActive()){
   // The modal paints its own authoritative sample. The normal map frame,
@@ -11015,7 +11026,7 @@ if(world63OwnerPlay){
  });
  locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
-  if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
+  if(!canPlanAtFeet()||!mapPickStreetScene()){tell('请先回到街上，再从地图选点。');return}
   const hint=(mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。';
   mapPickSearch={term:$('findMapDestination')?.value??'',control:mode==='ground'?'findMapGround':'findMapMarker',
    hint,priorStatus:$('status').textContent};
@@ -11688,6 +11699,7 @@ if(rebuilt)rebuilt.bind({
  place:point=>{
   [x,y]=point;clearInput();path=[];nav='';lastPaint='';groundView='';
   world.at(x,y);pedestrianRoadFramePending=true;
+  retireMapPickOutsideStreet();
   if(!rebuilt.inside()){destinations();refresh()}
  },
  restoreUI:()=>{destinations();refresh();pad()}
