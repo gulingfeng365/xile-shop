@@ -10102,6 +10102,8 @@ function selectFormalDestination(name,point){
  if(mode==='walkTrip'){guideWalkingDestination(name,u,v);return}
  // A direction marker is never an automatic road journey or walking guide.
  // Same-city/unverified city in motorway mode retains only the requested arrow.
+ // An ordinary measured door path is not owned by transitGuide.cancel().
+ if(directNamedFootRoute())stop();
  setWaypoint({name,x:u,y:v});
  tell(mode==='motorwayMode'?'本地点仅设自驾指路方向，未启动城际自驾；请选择可核实的跨城公路目的地。':'已保留目的地方向，按箭头自行行驶，点击方向提示可取消。');
 }
