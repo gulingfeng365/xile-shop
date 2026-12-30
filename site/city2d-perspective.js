@@ -5,6 +5,7 @@ import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
 import {roadCenter,parkingBays,localFootwaySpan,countryClass} from './city2d-streets.js';
 import {coastCrossingTile} from './city2d-coast-port-access.js';
+import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -328,6 +329,11 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
   const project=([side,up,depth])=>[w*.5+side*lens/depth,horizon-up*lens/depth];
   const indoor=room!=='street';
+  // Conservative visibility rejection only; paintCoastFerry still owns
+  // the exact original bounded water/deck shapes.
+  const westPort=coastFerryStops[0],eastPort=coastFerryStops[1];
+  const coastVisible=!indoor&&x>westPort.x-2200&&x<eastPort.x+2200&&
+   y>Math.min(westPort.y,eastPort.y)-2200&&y<Math.max(westPort.y,eastPort.y)+2200;
   ctx.setTransform(d,0,0,d,0,0);
   const sky=ctx.createLinearGradient(0,0,0,horizon+100);
   const lightColor=(day,dark)=>'rgb('+day.map((v,i)=>Math.round(v+(dark[i]-v)*nightMix)).join(',')+')';
@@ -821,6 +827,30 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
    }
   }
+  // The original two-port painter owns the signed coastal outline and
+  // deck rectangles. Adapt its static ground shapes directly into eye
+  // space, after the underlying tile paint. No new map or water rule.
+  function coastGround(){
+   let path=[],paths=[],fillStyle,strokeStyle,lineWidth=1;
+   const band=(a,b,width,color,z)=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(!len)return;
+    const u=-dy*width/2/len,v=dx*width/2/len;
+    face([[a[0]+u,a[1]+v,z],[b[0]+u,b[1]+v,z],[b[0]-u,b[1]-v,z],[a[0]-u,a[1]-v,z]],color,null,true);
+   };
+   const adapter={
+    save(){},restore(){},clip(){},beginPath(){path=[];paths=[]},moveTo(u,v){if(path.length)paths.push(path);path=[[u,v]]},lineTo(u,v){path.push([u,v])},closePath(){},
+    get fillStyle(){return fillStyle},set fillStyle(v){fillStyle=v},get strokeStyle(){return strokeStyle},set strokeStyle(v){strokeStyle=v},
+    get lineWidth(){return lineWidth},set lineWidth(v){lineWidth=v},
+    fill(){if(fillStyle==='#599ca2')for(const p of [...paths,path])if(p.length>=3)face(p.map(([u,v])=>[u,v,.20]),fillStyle,null,true)},
+    // Fine wave lines are a two-dimensional texture; the authoritative
+    // shoreline, deck base, planks, deck edges and terminal outline are
+    // the original visible world dimensions, not a new walking surface.
+    stroke(){if(strokeStyle==='#d7c59b'||strokeStyle==='#eee2b2')for(const p of [...paths,path])for(let i=1;i<p.length;i++)band(p[i-1],p[i],lineWidth,strokeStyle,strokeStyle==='#d7c59b'?.21:.24)},
+    fillRect(u,v,w,h){if(fillStyle==='#9d663f'||fillStyle==='#e1b983')rectangle(u,v,w,h,fillStyle,fillStyle==='#9d663f'?.22:.23)},
+    strokeRect(u,v,w,h){if(strokeStyle!=='#f2e6c7')return;const q=[[u,v],[u+w,v],[u+w,v+h],[u,v+h],[u,v]];for(let i=1;i<q.length;i++)band(q[i-1],q[i],lineWidth,strokeStyle,.24)}
+   };
+   paintCoastFerry(adapter,{left:x-820,right:x+820,top:y-820,bottom:y+820});
+  }
   if(indoor){
    const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
    for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
@@ -890,9 +920,10 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
-     for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
+     for(const [a,b,style] of tile.key?tile.trees:trees)if(!coastVisible||tile.rebuild||!coastSea(u+a,v+b))tree(u+a,v+b,style);
     }
    }
+   if(coastVisible)coastGround();
   }
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
