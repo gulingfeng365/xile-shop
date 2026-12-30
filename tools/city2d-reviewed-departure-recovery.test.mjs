@@ -4,21 +4,22 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const start=source.indexOf('function registeredDepartureAwaitingCurrent(){'),end=source.indexOf('async function saveRegisteredParking(){',start);
 const block=source.slice(start,end);
-function harness({lost=true,delay=false,denied=false,missingClaim=false}={}){
- const scope='verified-role',key='registered-car',claim={revision:3},permit={id:'actual-permit',scope,key,claim:missingClaim?null:claim};
+function harness({lost=true,delay=false,denied=false,missingClaim=false,refused=false,wrongGround=false,wrongPark=false}={}){
+ const scope='verified-role',key='registered-car',claim={revision:3,priorStatus:'parked',ground:{point:[2,3],seq:7}},permit={id:'actual-permit',scope,key,claim:missingClaim?null:claim};
  let registeredPickupPermit=permit,registeredParkingPending=false,registeredParkingReady=null,registeredDepartureAwaiting=null;
- let car=true,drivingRegistered=key,x=10,y=20,bodyYaw=0,throttle=0,posts=0,reads=0,presence=0,readable=!delay;
- const rebuilt={session:{scope}},title={plate:'isolated',purchased:1};
+ let car=true,drivingRegistered=key,x=10,y=20,bodyYaw=0,throttle=0,posts=0,reads=0,presence=0,readable=!delay,exits=0;
+ const rebuilt={session:{scope,locked:()=>false,scene:()=> 'street',saved:()=>({scene:'street',point:[2,3],seq:wrongGround?8:7}),street:()=>[2,3],ready:()=>true},world:{ground:()=>({clear:()=>true})}},title={plate:'isolated',purchased:1};
  const q={scope,cid:'cid',generation:1,title:{key},revision:4,pose:{x,y,angle:bodyYaw}},output=[];
- const parkingTitle=()=>title,reviewedMapIdentityReady=()=>!denied,clearInput=()=>{},setCar=()=>{},tell=v=>output.push(v);
+ const parkingTitle=()=>title,reviewedMapIdentityReady=()=>!denied,clearInput=()=>{},setCar=(on,_a,_b,_c,exit)=>{if(!on&&exit){x=exit.x;y=exit.y;car=false;exits++}},tell=v=>output.push(v),walkable=()=>true,roadBodies=[],pedestrianVehicleBlocked=()=>false;
  const society={visualReturnScope:()=>scope,canDrive:()=>true,sessionRejected:()=>denied,
-  compete:async c=>{assert.equal(c.op,'depart');posts++;return lost?{error:'操作结果未确认，请先刷新记录核对，勿重复提交。'}:{me:{caravan:{vehicleParking:{status:'driving'}}}}},
+  compete:async c=>{assert.equal(c.op,'depart');posts++;if(refused)return {error:'请先取得实际车门的正式一次性提车许可'};return lost?{error:'操作结果未确认，请先刷新记录核对，勿重复提交。'}:{me:{caravan:{vehicleParking:{status:'driving'}}}}},
   refreshResidents:async()=>{reads++;return readable?q:null},tradeSnapshot:()=>q};
  const online={refresh:async()=>{presence++;return true}};
  const verifiedRegisteredDeparture=(fresh,c,p)=>fresh===q&&c===claim&&p.x===10&&p.y===20?q:null;
  const verifiedOrdinaryDrive=s=>s,sameOrdinaryDrive=(a,b)=>a===b,atOrdinaryDrive=(a,p)=>a.pose.x===p.x&&a.pose.y===p.y&&a.pose.angle===p.angle;
+ const knownRegisteredDepartureRefusal=m=>typeof m==='string'&&m.includes('请先取得实际车门'),verifiedUnstartedRegisteredDeparture=(s,c,p)=>!wrongPark&&s===q&&c===claim&&p.x===10&&p.y===20?q:null;
  const api=eval(block+';({begin:beginRegisteredParkingMotion,retry:retryRegisteredDepartureRead,held:registeredDepartureAwaitingCurrent})');
- return {...api,output,count:()=>({posts,reads,presence}),ready:()=>registeredParkingReady,makeReadable:()=>readable=true};
+ return {...api,output,count:()=>({posts,reads,presence}),ready:()=>registeredParkingReady,makeReadable:()=>readable=true,pose:()=>[x,y],exits:()=>exits};
 }
 test('lost committed departure response uses same existing owner read and one POST',async()=>{
  const h=harness();await h.begin();assert.equal(h.ready(),'registered-car');assert.equal(h.held(),false);
@@ -77,4 +78,15 @@ test('actual ordinary movement entry freezes car in pending departure before eit
  assert.deepEqual(probe(true,true),{moved:0,throttle:0});
  assert.deepEqual(probe(true,false),{moved:1,throttle:5});
  assert.deepEqual(probe(false,true),{moved:1,throttle:5});
+});
+
+test('definite reviewed refusal restores only original parked and unchanged signed ground, without departure reissue',async()=>{
+ const h=harness({refused:true});await h.begin();assert.equal(h.exits(),1);assert.deepEqual(h.pose(),[2,3]);
+ assert.equal(h.held(),false);assert.equal(h.ready(),null);assert.deepEqual(h.count(),{posts:1,reads:1,presence:1});
+});
+test('definite refusal without matching original parked or map ground receipt holds instead of teleporting or driving',async()=>{
+ for(const options of [{wrongGround:true},{wrongPark:true}]){
+  const h=harness({refused:true,...options});await h.begin();assert.equal(h.held(),true);assert.equal(h.exits(),0);
+  assert.deepEqual(h.pose(),[10,20]);await h.retry();assert.equal(h.exits(),0);assert.equal(h.count().posts,1);
+ }
 });

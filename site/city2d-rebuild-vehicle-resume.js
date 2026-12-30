@@ -58,9 +58,9 @@ export function registeredDepartureClaim(snapshot,scope,key,pickupId,mayDrive){
     !Number.isSafeInteger(me.generation)||me.generation<1||
     snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
     typeof pickupId!=='string'||!pickupId||park?.pickup?.id!==pickupId||
-    !Number.isSafeInteger(park.revision)||park.revision<1||!validPose(park.pose))return null;
+    !Number.isSafeInteger(park.revision)||park.revision<1||!['parked','driving'].includes(park.status)||!validPose(park.pose))return null;
  return {scope,cid:me.cid,generation:me.generation,key,pickupId,
-  revision:park.revision,pose:{...park.pose}};
+  revision:park.revision,priorStatus:park.status,pose:{...park.pose}};
 }
 export function verifiedRegisteredDeparture(snapshot,claim,localPose,mayDrive){
  if(!claim)return null;
@@ -68,4 +68,25 @@ export function verifiedRegisteredDeparture(snapshot,claim,localPose,mayDrive){
  return q&&q.cid===claim.cid&&q.generation===claim.generation&&q.title.key===claim.key&&
   q.revision===claim.revision+1&&!park?.pickup&&atOrdinaryDrive(claim,park.pose)&&
   atOrdinaryDrive(claim,q.pose)&&atOrdinaryDrive(claim,localPose)?q:null;
+}
+
+
+// A definite original business refusal is not an ordinary legacy driving
+// allowance. Unknown errors still require existing read-only confirmation.
+export const knownRegisteredDepartureRefusal=message=>typeof message==='string'&&!message.includes('操作结果未确认')&&[
+ '请先取得实际车门的正式一次性提车许可','车辆位置或原权威步行收据已变化','请从实际登记车门上车或在合法干地停车',
+ '当前登记车或驾驶资格已变更','该车位已被其他登记车辆使用','该车位有其他实际车辆'
+].some(reason=>message.includes(reason));
+
+export function verifiedUnstartedRegisteredDeparture(snapshot,claim,localPose,mayDrive){
+ const me=snapshot?.me,car=me?.caravan,park=car?.vehicleParking,title=activeDepotTitle(snapshot,mayDrive);
+ if(!claim||claim.priorStatus!=='parked'||snapshot?.visualReturnScope!==claim.scope||
+    me?.cid!==claim.cid||me?.generation!==claim.generation||
+    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
+    !title?.plate||title.key!==claim.key||park?.status!=='parked'||park.revision!==claim.revision||
+    park.pickup?.id!==claim.pickupId||me.verifiedVehicleResume||me.highwayJourney||me.ride||me.railJourney||
+    me.metro2Journey||me.tram||me.busRide||me.coastRide||me.incident||me.deceased||
+    me.lifeStatus==='deceased'||me.flight?.until>snapshot.now||car.waterIncident||
+    !atOrdinaryDrive(claim,park.pose)||!atOrdinaryDrive(claim,localPose))return null;
+ return {scope:claim.scope,cid:claim.cid,generation:claim.generation,title,revision:claim.revision,pose:park.pose};
 }

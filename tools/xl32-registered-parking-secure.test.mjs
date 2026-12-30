@@ -20,7 +20,7 @@ import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from 
 import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
 import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
-import {verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
+import {verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 test('real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
@@ -57,7 +57,7 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  const hold=async()=>{const c=await getContext(),h=await stepFormalPlayerMotion(env,a.id,{requestId:crypto.randomUUID(),expectedSeq:start.head.seq,direction:'hold'},c,formalMotionEncounterAuthority);assert.equal(h.ok,true,JSON.stringify(h));start=h;return c};
  await fresh(a,door,false);await hold();await fresh(a,door,false);
  const mapScenario=await openParkScenario({env,actor:a.id,world,door,clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
- const prep=await action(a,as,car,'preparePickup');const permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
+ const prep=await action(a,as,car,'preparePickup');let permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
  assert.equal((await own(a)).caravan.vehicleParking.pickup.proof.receiptId,start.head.lastRequest);
  // Ignore the original successful prepare envelope: the original same-life
  // read alone returns the exact existing once-only permit without a second
@@ -69,9 +69,36 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  assert.equal(prepareRows(),preparedCount);assert.deepEqual((await mapScenario.call()).pose,doorBefore.pose);
  await fresh(a,p);await action(a,as,car,'depart',409);
  const pickupRead=await call(a);
- const preparedClaim=registeredDepartureClaim(pickupRead,as,JSON.stringify([car.city,car.model,car.purchased,car.plate,car.rentedUntil??null]),permit,()=>true);
+ const key=JSON.stringify([car.city,car.model,car.purchased,car.plate,car.rentedUntil??null]);
+ let preparedClaim=registeredDepartureClaim(pickupRead,as,key,permit,()=>true);
  assert.ok(preparedClaim,'same-role real public pickup permit can be retained without private proof');
  assert.equal(registeredDepartureClaim(prep,as,preparedClaim.key,permit,()=>true),null,'unscoped command projection alone is not a recovery grant');
+ // The real original permit expires after ten actual seconds. Its rejected
+ // departure must not turn into a driver or a new ground checkpoint.
+ await new Promise(r=>setTimeout(r,10500));await fresh(a,p);
+ const expired=await action(a,as,car,'depart',409,{pickupId:permit});
+ assert.equal(knownRegisteredDepartureRefusal(expired.error),true,expired.error);
+ let unchanged=await call(a);
+ assert.ok(verifiedUnstartedRegisteredDeparture(unchanged,preparedClaim,p,()=>true));
+ assert.equal(verifiedUnstartedRegisteredDeparture(unchanged,{...preparedClaim,revision:preparedClaim.revision+1},p,()=>true),null);
+ assert.equal(verifiedUnstartedRegisteredDeparture(unchanged,{...preparedClaim,cid:'other'},p,()=>true),null);
+ assert.deepEqual((await mapScenario.call()).pose,doorBefore.pose);
+ // A fresh real foot proof can receive a new permit; the same proof cannot
+ // be retroactively used when the original foot receipt has then changed.
+ await fresh(a,door,false);await hold();await fresh(a,door,false);
+ let nextPrep=await action(a,as,car,'preparePickup');permit=nextPrep.me.caravan.vehicleParking.pickup.id;
+ preparedClaim=registeredDepartureClaim(await call(a),as,key,permit,()=>true);assert.ok(preparedClaim);
+ await fresh(a,door,false);await hold();await fresh(a,door,false);await fresh(a,p);
+ const changedFoot=await action(a,as,car,'depart',409,{pickupId:permit});
+ assert.equal(knownRegisteredDepartureRefusal(changedFoot.error),true,changedFoot.error);
+ unchanged=await call(a);assert.ok(verifiedUnstartedRegisteredDeparture(unchanged,preparedClaim,p,()=>true));
+ assert.equal(verifiedUnstartedRegisteredDeparture(unchanged,{...preparedClaim,pickupId:'wrong'},p,()=>true),null);
+ assert.equal(verifiedUnstartedRegisteredDeparture(unchanged,preparedClaim,{...p,x:p.x+1},()=>true),null);
+ assert.deepEqual((await mapScenario.call()).pose,doorBefore.pose);
+ // Explicit new actual pickup remains the original owner action after
+ // signed refusal, with a fresh foot proof; normal subsequent parking works.
+ await fresh(a,door,false);nextPrep=await action(a,as,car,'preparePickup');permit=nextPrep.me.caravan.vehicleParking.pickup.id;
+ preparedClaim=registeredDepartureClaim(await call(a),as,key,permit,()=>true);assert.ok(preparedClaim);await fresh(a,p);
  const dep=await action(a,as,car,'depart',200,{pickupId:permit});assert.equal(dep.me.caravan.vehicleParking.status,'driving');assert.equal(dep.me.caravan.vehicleParking.pickup,undefined);
  // No post-depart movement sample has been sent, yet restore the legitimate
  // committed departure anchor. Never restore a raw client position.
