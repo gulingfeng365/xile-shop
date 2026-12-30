@@ -86,6 +86,37 @@ async function publicDoors(index,view,pin,term,position) {
   return rows;
 }
 
+// Only a successful ordinary final ACK may be reopened once after the
+// original owner explicitly returns false. No boarding, legacy/native
+// arrival, worker duty, training, cancellation or staged posting qualifies.
+function ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckPark,tick}){
+  const state=mode==='link'?prior?.link:mode==='air'?prior?.air:null;
+  const trip=state?.trip,receipt=trip?.receipt;
+  if(!trip||body?.id!=='ack'||Object.keys(body).length!==2||body.seq!==state.seq||
+    heldMetro||prior.ground?.pose?.scene!=='street'||canCheckPark||tick.paused||
+    !services||services.occupied!==false||services.rights?.vehicle!==false||
+    services.legacy?.active||services.legacy?.unclaimedArrival||
+    typeof receipt?.id!=='string'||!receipt.id||receipt.runId!==trip.runId||
+    !step.ok||step.changed===false||step.reply?.settled!==true||
+    step.state?.seq!==state.seq+1||step.reply.seq!==state.seq+1||step.state.trip!==null||
+    !Array.isArray(step.land)||step.land.length!==2||!step.land.every(Number.isFinite)||
+    step.dutyResult||step.jobChange||services.commerce&&
+      services.commerce.hasPendingPosting?.()!==false)return null;
+  if(mode==='link'){
+    if(!['bus','tram','ferry'].includes(receipt.mode)||trip.legacy||trip.cancelMs!=null||
+      receipt.service!==trip.service||!Number.isSafeInteger(trip.boardedMs)||
+      !Number.isSafeInteger(trip.exitMs))return null;
+  }else if(mode==='air'){
+    if(!services.commerce||trip.kind!=='air'||trip.role!==null||trip.stage!=='aboard'||
+      receipt.mode!=='air'||!count(trip.seat)||trip.trial||trip.job||
+      !Array.isArray(trip.events)||trip.events.length||
+      step.state.lock!==null||!sameRecord(step.state.log,state.log))return null;
+  }else return null;
+  return {mode,seq:state.seq,receipt:structuredClone(receipt),point:[...step.land],
+    rights:structuredClone(services.rights),legacy:structuredClone(services.legacy??null),
+    coastPilot:!!services.coastPilot,occupied:services.occupied};
+}
+
 // openActor(env, context) is an internal capability. Its verified snapshot
 // supplies the character, tick, current rights, scene version and optional
 // original migration projection. finish() rechecks those facts and the
@@ -94,7 +125,7 @@ async function publicDoors(index,view,pin,term,position) {
 export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
-  async function execute(env,context,body,moveRetry=null) {
+  async function execute(env,context,body,moveRetry=null,landingRetry=null) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
@@ -113,6 +144,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     if(moveRetry&&(scope!==moveRetry.scope||version!==moveRetry.version||
       !sameRecord(actor,moveRetry.actor)||!sameRecord(prior,moveRetry.prior)))
       return reply(409,moveRetry.denial);
+    if(landingRetry&&(scope!==landingRetry.scope||version!==landingRetry.version||
+      !sameRecord(actor,landingRetry.actor)||!sameRecord(prior,landingRetry.prior)||
+      tick.paused||tick.revision!==landingRetry.tick.revision||tick.motionMs<landingRetry.tick.motionMs||
+      tick.worldMs<landingRetry.tick.worldMs))return reply(409,landingRetry.denial);
     if(first){
       check(version===0&&typeof owner.initialDoor==='string');
     }else{
@@ -185,7 +220,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       if(outcome.ok)arrival=requireId(proof.receiptId);
       return outcome;
     }
-    let result;
+    let result,landingProof=null;
     let changed=first||ground.seq!==prior.ground.pose.seq;
     let air=prior?.air??null,link=prior?.link??null;
     const services=owner.mobility;
@@ -219,12 +254,19 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const step=await travel(action,body);
       result=step.reply;
       if(body)commerce?.checkIn(step);
+      landingProof=ordinaryLandingProof({mode:action,body,prior,step,services,heldMetro,
+        canCheckPark:owner.canCheckPark,tick});
+      if(landingRetry&&(!landingProof||!sameRecord(landingProof,landingRetry.proof)))
+        return reply(409,landingRetry.denial);
       if(step.ok&&body&&step.changed!==false){
         if(step.land){
           check(step.reply.settled&&!step.state?.trip&&!heldMetro);
           const landed=await pose.handoff(scope,ground.seq,step.land);
           if(!landed.ok)return reply(409);
           ground=landed.pose;
+          if(landingProof&&(ground.scene!=='street'||ground.seq!==prior.ground.pose.seq+1||
+            !sameRecord(ground.point,landingProof.point)))landingProof=null;
+          if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);
         }
         if(action==='air')air=step.state;
         else link=step.state;
@@ -328,6 +370,11 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     expectRevision(view.pin,pin);
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
     if(accepted===true)return reply(200,result);
+    if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);
+    if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){
+      const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};
+      return execute(env,context,body,null,{denial,scope,actor,version,prior,tick,proof:landingProof});
+    }
     // Once only, reopen the original owner and validate a step known not to
     // have committed. A second CAS rejection is explicit, never a replay
     // grant. Exceptions (including unknown storage outcomes) do not retry.

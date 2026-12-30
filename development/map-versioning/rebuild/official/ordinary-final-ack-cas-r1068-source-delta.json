@@ -1,0 +1,61 @@
+{
+  "sourceBase": "695c50009f10882e0737a849b50741761950a431",
+  "release": "R1068",
+  "status": "SOURCE CANDIDATE ONLY. Candidate logic and integration tests persisted; actual environment offline; no actual execution beyond JS function-body parse (not module/Worker execution). Never publish without real signed fixture and exact current packed verification.",
+  "scope": "Final verified ordinary link bus/tram/ferry (already boarded) or passenger air role=null ACK only. Explicit original owner.finish false plus no real staged commerce posting; one same prior/role/rights/clock/receipt/point reopen. Unknown throw/status or any other action never retries. No financial authority, rights, owner CAS, ground validation, fees, paid boarding, legacy, parking, duty, training, or session changes.",
+  "source": [
+    {
+      "path": "development/map-versioning/rebuild/owner-scene.mjs",
+      "anchors": [
+        {
+          "old": "// openActor(env, context) is an internal capability.",
+          "new": "// Only a successful ordinary final ACK may be reopened once after the\n// original owner explicitly returns false. No boarding, legacy/native\n// arrival, worker duty, training, cancellation or staged posting qualifies.\nfunction ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckPark,tick}){\n  const state=mode==='link'?prior?.link:mode==='air'?prior?.air:null;\n  const trip=state?.trip,receipt=trip?.receipt;\n  if(!trip||body?.id!=='ack'||Object.keys(body).length!==2||body.seq!==state.seq||\n    heldMetro||prior.ground?.pose?.scene!=='street'||canCheckPark||tick.paused||\n    !services||services.occupied!==false||services.rights?.vehicle!==false||\n    services.legacy?.active||services.legacy?.unclaimedArrival||\n    typeof receipt?.id!=='string'||!receipt.id||receipt.runId!==trip.runId||\n    !step.ok||step.changed===false||step.reply?.settled!==true||\n    step.state?.seq!==state.seq+1||step.reply.seq!==state.seq+1||step.state.trip!==null||\n    !Array.isArray(step.land)||step.land.length!==2||!step.land.every(Number.isFinite)||\n    step.dutyResult||step.jobChange||services.commerce&&\n      services.commerce.hasPendingPosting?.()!==false)return null;\n  if(mode==='link'){\n    if(!['bus','tram','ferry'].includes(receipt.mode)||trip.legacy||trip.cancelMs!=null||\n      receipt.service!==trip.service||!Number.isSafeInteger(trip.boardedMs)||\n      !Number.isSafeInteger(trip.exitMs))return null;\n  }else if(mode==='air'){\n    if(!services.commerce||trip.kind!=='air'||trip.role!==null||trip.stage!=='aboard'||\n      receipt.mode!=='air'||!count(trip.seat)||trip.trial||trip.job||\n      !Array.isArray(trip.events)||trip.events.length||\n      step.state.lock!==null||!sameRecord(step.state.log,state.log))return null;\n  }else return null;\n  return {mode,seq:state.seq,receipt:structuredClone(receipt),point:[...step.land],\n    rights:structuredClone(services.rights),legacy:structuredClone(services.legacy??null),\n    coastPilot:!!services.coastPilot,occupied:services.occupied};\n}\n\n// openActor(env, context) is an internal capability."
+        },
+        {
+          "old": "async function execute(env,context,body,moveRetry=null) {",
+          "new": "async function execute(env,context,body,moveRetry=null,landingRetry=null) {"
+        },
+        {
+          "old": "    if(first){\n      check(version===0&&typeof owner.initialDoor==='string');",
+          "new": "    if(landingRetry&&(scope!==landingRetry.scope||version!==landingRetry.version||\n      !sameRecord(actor,landingRetry.actor)||!sameRecord(prior,landingRetry.prior)||\n      tick.paused||tick.revision!==landingRetry.tick.revision||tick.motionMs<landingRetry.tick.motionMs||\n      tick.worldMs<landingRetry.tick.worldMs))return reply(409,landingRetry.denial);\n    if(first){\n      check(version===0&&typeof owner.initialDoor==='string');"
+        },
+        {
+          "old": "    let result;\n    let changed=first",
+          "new": "    let result,landingProof=null;\n    let changed=first"
+        },
+        {
+          "old": "      if(body)commerce?.checkIn(step);\n      if(step.ok&&body&&step.changed!==false){",
+          "new": "      if(body)commerce?.checkIn(step);\n      landingProof=ordinaryLandingProof({mode:action,body,prior,step,services,heldMetro,\n        canCheckPark:owner.canCheckPark,tick});\n      if(landingRetry&&(!landingProof||!sameRecord(landingProof,landingRetry.proof)))\n        return reply(409,landingRetry.denial);\n      if(step.ok&&body&&step.changed!==false){"
+        },
+        {
+          "old": "          ground=landed.pose;\n        }\n        if(action==='air')",
+          "new": "          ground=landed.pose;\n          if(landingProof&&(ground.scene!=='street'||ground.seq!==prior.ground.pose.seq+1||\n            !sameRecord(ground.point,landingProof.point)))landingProof=null;\n          if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);\n        }\n        if(action==='air')"
+        },
+        {
+          "old": "    if(accepted===true)return reply(200,result);\n    // Once only, reopen",
+          "new": "    if(accepted===true)return reply(200,result);\n    if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);\n    if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){\n      const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};\n      return execute(env,context,body,null,{denial,scope,actor,version,prior,tick,proof:landingProof});\n    }\n    // Once only, reopen"
+        }
+      ],
+      "oldGitBlob": "4a7721f0cbca568ed420ca4b76f375e6ff82cd0b",
+      "newGitBlob": "d3860e82cdc1af2fd884a5f73bd3d5eb9d74606c"
+    },
+    {
+      "path": "development/map-versioning/rebuild/mobility/account.mjs",
+      "anchors": [
+        {
+          "old": " return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim};",
+          "new": " // Private observation only; a retry can never restage a pending charge.\n return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim,hasPendingPosting:()=>pending!==null};"
+        }
+      ],
+      "oldGitBlob": "490d26c15aecb740a9f2b7ca4c092ce3135a77ae",
+      "newGitBlob": "df0fb380cf66715fbc56d5efc75195e0d1c1a622"
+    }
+  ],
+  "test": {
+    "path": "development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs",
+    "gitBlob": "b1a347be181787a8c55720cda96e2dd7c274f47e",
+    "command": "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs",
+    "required": "old source should fail the single unrelated-revision cases; corrected source must pass all 8 and related original landing tests. Verify true actual airport and carrier fixtures, no fee/replay. Test injects synthetic SQLite owner revision race and an unknown finish outcome only; never production data."
+  },
+  "packed": "Not built or verified; current actual runtime changed independently. Prepare exact source owner + commerce function deltas against active runtime only after source test passes."
+}
