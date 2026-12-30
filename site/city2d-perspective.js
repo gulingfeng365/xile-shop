@@ -4,7 +4,7 @@ import {metre,localLane,national} from './city2d-grid.js';
 import {preparePerspectiveStreetModels,queuePerspectiveStreetModels,localStreetVisual,perspectiveModelStyle,visiblePerspectiveModel,paintPerspectiveModelLabel} from './city2d-perspective-model-layer.js?v=sealed-street-perspective-v1';
 import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
-import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad} from './city2d-streets.js';
+import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,streetZebraOffset} from './city2d-streets.js';
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
@@ -211,6 +211,38 @@ export function nativeFootways(tile,bays=parkingBays(tile)){
  }
  nativeFootwayCache.set(tile,{key,rails:rails.slice(),rects});
  return rects;
+}
+// Retained ordinary urban surface: its existing road classifier and
+// original 2D streetSurface agree on four marked arms. Exclude all
+// special level, port, lake, four-lane and surveyed alignments.
+const nativeUrbanMarkCache=new WeakMap();
+export function nativeUrbanMarks(tile){
+ if(!tile?.key||tile.rebuild||tile.fourLane||tile.avenue||tile.network||tile.lake||tile.harbor||tile.portBasin||tile.place?.canal||tile.place?.promenade||layout(tile).rural)return null;
+ const {cx,cy}=layout(tile),key=[tile.x,tile.y,cx,cy].join('/');
+ const prev=nativeUrbanMarkCache.get(tile);if(prev?.key===key)return prev;
+ const stripes=[],seams=[],stops=[];
+ const rect=(group,color,u,v,w,h,r=0)=>{
+  const x=tile.x+u,y=tile.y+v,z=.15,points=[];
+  if(r){
+   for(const [a,b,start] of [[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],[x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])
+    for(let i=0;i<=4;i++)points.push([a+r*Math.cos(start+i*Math.PI/8),b+r*Math.sin(start+i*Math.PI/8),z]);
+  }else points.push([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]);
+  group.push({color,rect:[x,y,w,h],radius:r,points});
+ };
+ for(const s of [-1,1]){
+  const a=cx+s*streetZebraOffset,b=cy+s*streetZebraOffset;
+  for(let k=0;k<14;k++){
+   rect(stripes,'#f9efd0',a-12,cy-68+k*10,24,5.8,1);
+   rect(stripes,'#f9efd0',cx-68+k*10,b-12,6.3,24,1);
+  }
+  // The original central lane separation is a narrow asphalt strip.
+  rect(seams,'#747f77',cx-1.95,b-15,3.9,30);
+  const u=cx+s*128,v=cy+s*128;
+  // Original approach-only stop bars, with butt ends (not a full road barricade).
+  rect(stops,'#f9efd0',u-1.75,Math.min(cy-s*2,cy-s*69),3.5,67);
+  rect(stops,'#f9efd0',Math.min(cx+s*3,cx+s*69),v-1.75,66,3.5);
+ }
+ const marks={key,groups:[stripes,seams,stops],cx,cy};nativeUrbanMarkCache.set(tile,marks);return marks;
 }
 // Port markings are the original clipped 2D cells, not the generic
 // native street marks. Cache the two ordinary immutable rural alignments
@@ -911,7 +943,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      if(any)ctx.fill();
     }
    }
-   const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
+   const ordinary=nativeUrbanMarks(tile);
+   const lane=ordinary?'#747f77':'#6d7773',curb=ordinary?'#f9efd0':'#f9e1b7',stripe=ordinary?'#f8d584':'#f3cd80';
    function strip(vertical,start,end,sectionAt){
     const point=(d,n)=>[tile.x+(vertical?n:d),tile.y+(vertical?d:n),.1];
     for(let a=start;a<end;a+=48){
@@ -919,7 +952,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const band=(l,h,u,v,k)=>face([point(a,i+l),point(a,i+h),point(b,j+v),point(b,j+u)],k,null,true);
      band(-r-4,r+4,-s-4,s+4,curb);
      band(-r,r,-s,s,lane);
-     if(Math.floor(a/48)%2===0)band(-2,2,-2,2,stripe)
+     if((vertical||!ordinary)&&Math.floor(a/48)%2===0)band(-2,2,-2,2,stripe)
     }
    }
    const cy=tile.dy+280,closed=tile.network?.closed;
@@ -930,6 +963,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     const {mid,half}=section(tile.avenue,u);
     return [mid,half]
    });
+   // Original horizontal approach dashes stop short of the junction.
+   if(ordinary)for(let u=0;u<840;u+=42)if(Math.abs(u+11-ordinary.cx)>=120)
+    rectangle(tile.x+u+8,tile.y+ordinary.cy-1.5,21,3,stripe,.11);
    // The retained road's actual parkingBays already define its parking
    // assistance/envelope and top-down slot markings. Paint that same
    // footprint in eye space; a parking apron is not empty bare ground.
@@ -943,7 +979,29 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      rectangle(Math.min(z,z+9*side),tip-1,9,2,'#f9efd0',.14);
     }
    }
-   for(const side of [-1,1])for(let k=-3;k<=3;k++){
+   if(ordinary){
+    const cx=tile.x+ordinary.cx,cy=tile.y+ordinary.cy;
+    const region=[[cx-130,cy-130],[cx+130,cy-130],[cx+130,cy+130],[cx-130,cy+130]].map(([x,y])=>view(x,y,.15));
+    if(region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||
+       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2))return;
+    // Paint the same four zebra groups, centre gaps and approach-only
+    // bars, keeping the original dimensions and one-unit round corners.
+    for(const group of ordinary.groups){
+     if(!ctx.moveTo){for(const q of group)face(q.points,q.color,null,true);continue}
+     ctx.fillStyle=group[0].color;ctx.beginPath();let any=false;
+     for(const q of group){
+      const [u,v,w,h]=q.rect,box=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([x,y])=>view(x,y,.15));
+      if(box.every(p=>p[2]<near)||box.every(p=>p[2]>1100)||
+         box.every(p=>p[0]>(p[2]+8)*1.2)||box.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const camera=q.points.map(p=>view(...p));
+      if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+         camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const pts=(box.every(p=>p[2]>=near)?camera:clip(camera)).map(project);if(!pts.length)continue;
+      any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+     }
+     if(any)ctx.fill();
+    }
+   }else for(const side of [-1,1])for(let k=-3;k<=3;k++){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
    }

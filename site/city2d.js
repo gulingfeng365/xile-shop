@@ -13047,16 +13047,19 @@ function syncStreetActions(){
  const board=$('streetBoard');
  board.streetTransitChoice=null;
  if(indoor()){
+  host.removeAttribute('data-public-transit-boarding');
   board.hidden=host.hidden=true;
   delete canvas.dataset.carjackTarget;
   return;
  }
  if(car||streetTramRide||silverRide){
+  host.removeAttribute('data-public-transit-boarding');
   host.hidden=false;board.hidden=false;board.textContent=registeredDepartureAwaitingCurrent()?'核对出发':'下车';
   return;
  }
  // A selected bus already owns the boarding control in silverBusHud.
  if(busWait){
+  host.removeAttribute('data-public-transit-boarding');
   board.hidden=host.hidden=true;delete canvas.dataset.carjackTarget;return;
  }
  board.textContent='上车';
@@ -13064,6 +13067,7 @@ function syncStreetActions(){
  // check as the map control, including the player's current ownership.
  const bus=nearbyBoardableBus(),tram=bus?null:nearbyBoardableTram();
  board.streetTransitChoice=streetTransitBoardChoice(bus,tram);
+ host.toggleAttribute('data-public-transit-boarding',!!board.streetTransitChoice);
  const boardTarget=bus||tram||readyOfficialVehicleDoor()||
   (hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58);
  if(boardTarget){
