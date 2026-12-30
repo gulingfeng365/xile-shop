@@ -186,10 +186,30 @@ const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
 // Only a national host with an explicit revision binding may mount a new
 // map. Leave the existing world, storage and resource graph alone otherwise.
 const rebuildBinding=world63OwnerPlay&&national&&document.getElementById('nationalMapBinding');
+// Temporary startup visibility for the specifically admitted QA5 page only.
+// No account, location, journey or returned private value is displayed.
+const qa5StartupDiagnostic=(()=>{if(location.origin!=='https://qa5.xn--fjqs1p.shop'||!rebuildBinding)return false;
+ try{return JSON.parse(rebuildBinding.textContent).mode==='approved'}catch{return false}})();
+function qa5StartupPhase(phase){
+ if(qa5StartupDiagnostic&&document.body.dataset.qa5StartupStage!==phase)document.body.dataset.qa5StartupStage=phase;
+}
+function qa5StartupFrame(state,changed,painted,waiting,society,locked){
+ if(!qa5StartupDiagnostic||painted)return;
+ const scope=society?.visualReturnScope?.(),read=society?.mapScopeReadState?.();
+ const value=JSON.stringify({state:['ready','waiting','identity-changed'].includes(state)?state:'unknown',
+  changed:!!changed,resumeWaiting:!!waiting,society:!!society,clockReady:!!society?.sceneClockReady?.(),
+  pending:!!society?.visualReturnPending?.(),scope:typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope),
+  hasMe:!!society?.tradeSnapshot?.()?.me,rejected:!!society?.sessionRejected?.(),locked:!!locked,hidden:!!document.hidden,
+  scopeRead:['initial','confirmed','transient','rejected','unavailable'].includes(read)?read:'unknown'});
+ if(document.body.dataset.qa5StartupFrame!==value)document.body.dataset.qa5StartupFrame=value;
+ qa5StartupPhase(waiting?'frame-resume-wait':changed?'frame-resume-change':state==='ready'?'frame-ready':'frame-waiting');
+}
+qa5StartupPhase('map-loading');
 async function loadRebuild(){
  if(typeof societyModule.registeredVehicleReleaseReason!=='function'){
   const note=document.getElementById('world63LoadingText');
   if(note)note.textContent='车辆交易与地图版本需要同步，请刷新页面。原存档及车辆记录均保留。';
+  qa5StartupPhase('map-module-incompatible');
   throw Error('registered vehicle release gate not loaded');
  }
  try{
@@ -199,10 +219,12 @@ async function loadRebuild(){
  }catch(error){
   const note=document.getElementById('world63LoadingText');
   if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';
+  qa5StartupPhase('map-rejected');
   throw error;
  }
 }
 const rebuilt=rebuildBinding?await loadRebuild():null;
+qa5StartupPhase('map-prepared');
 const ruralShardLoader=world63OwnerPlay&&national&&!rebuilt?createRuralDistrictShardLoader(ruralDistrictShards,{origin:location.origin,maxResident:8}):null;
 if(ruralShardLoader)configureRuralParcelShards(ruralShardLoader);
 const ruralDistrictCache=new Map();
@@ -5837,6 +5859,7 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  ruralResumeWaiting=false;
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
+ if(qa5StartupDiagnostic)qa5StartupFrame(state,changed,mapEntryPainted,ruralResumeWaiting||reviewedDriveResumeWaiting,society,visualReturn?.locked());
  if(ruralResumeWaiting||reviewedDriveResumeWaiting){last=t;queueMainFrame();return}
  if(state==='ready'&&!changed&&!rebuilt)restorePersistedBusRide();
  if(state!=='ready'||changed){

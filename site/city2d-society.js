@@ -316,6 +316,28 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/world63/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+// Temporary QA5 startup diagnosis, based only on the existing natural
+// authenticated overview. Do not copy any private field, string or error.
+function qa5OverviewEnabled(doc,origin){
+ if(!world63OwnerPlay||origin!=='https://qa5.xn--fjqs1p.shop'||!doc.body.hasAttribute('data-world63-map-loading'))return false;
+ try{return JSON.parse(doc.getElementById('nationalMapBinding')?.textContent??'null')?.mode==='approved'}catch{return false}
+}
+function qa5OverviewFields(report,result){
+ if(!report)return;
+ report.hasMe=!!result?.me;
+ report.hasClock=!!result?.trafficClock;
+ report.dualPhase=result?.trafficClock?.protocol==='world63-dual-phase-v1';
+ report.hasCalendar=!!result?.calendar;
+ report.hasScope=typeof result?.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope);
+ report.modeMismatch=result?.error==='地图运行模式不匹配。';
+ report.admission=['new-player','world-not-ready'].includes(result?.admission)?result.admission:'none';
+}
+function qa5OverviewEmit(doc,report,final=false){
+ if(!report)return;
+ const value=JSON.stringify(report);
+ doc.body.dataset.qa5StartupOverview=value;
+ if(final&&!doc.body.dataset.qa5StartupFirst)doc.body.dataset.qa5StartupFirst=value;
+}
 // Current city shop offers use exactly the original firm's public quote,
 // its single inventory and the original array index accepted by shop. Branch
 // names and model-only/advertised inventory are not additional offers.
@@ -3887,6 +3909,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(busy)return;
   if(!command)overviewGrace.clear();
+  const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?
+   {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;
+  qa5OverviewEmit(document,qa5Overview);
   let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
@@ -3907,11 +3932,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
    if(!command){
     overviewStatus=res.status;
+    if(qa5Overview){qa5Overview.httpStatus=Number.isInteger(res.status)&&res.status>=100&&res.status<=599?res.status:null;qa5Overview.stage='headers';qa5OverviewEmit(document,qa5Overview)}
     if(res.status===401||res.status===403)mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
    }
    if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);clearCampusVocational();workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
+   if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}
    if(!command){
     boardingIssue=departureIssue(res.status,result);admissionReceived=true;
     overviewScopeOutcome=overviewScopeReadState(overviewStatus,true,result.visualReturnScope,!!result.me);
@@ -4048,6 +4075,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
    if(!command)visualReturnPending=false;
+   if(qa5Overview){
+    qa5Overview.stage=responseDecoded?'decoded':overviewStatus===null?'no-response':'response-invalid';
+    qa5Overview.clockReady=!!sceneClock.ready();qa5Overview.clockAdmitted=!!effortClockAccepted;
+    qa5Overview.foreground=!!issuedInForeground;qa5Overview.hidden=!!document.hidden;
+    qa5Overview.scopeRead=['initial','confirmed','transient','rejected','unavailable'].includes(mapScopeReadState)?mapScopeReadState:'unknown';
+    qa5OverviewEmit(document,qa5Overview,true);
+   }
    busy=false;
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
