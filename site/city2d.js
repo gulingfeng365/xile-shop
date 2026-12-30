@@ -3221,7 +3221,7 @@ function draw(t){
   // Street camera look-ahead eases toward heading/speed. Collision still
   // zeros throttle on the same frame; only the cosmetic offset is damped.
   const [driveLookX,driveLookY]=drivingLook.sample(t,{
-   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale,contact:t<driveCameraContactUntil
+   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading:world63OwnerPlay&&reverse&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?heading+Math.PI:heading,speed:throttle,scale,contact:t<driveCameraContactUntil
   });
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
