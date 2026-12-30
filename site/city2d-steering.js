@@ -3,8 +3,9 @@
 import {roadMotion} from './city2d-highway.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-// Ordinary physical touch only: continuous axis dead zone, progressive
-// low-speed precision and full response at the existing stick limit.
+// Ordinary physical touch only. The visible stick already supplies the
+// main radial dead zone. Allow a small secondary axis tolerance, retain
+// near-linear progression and keep the existing full input limits.
 function touchAxis(value,dead,linear){
  const u=clamp((Math.abs(value)-dead)/(1-dead),0,1);
  return Math.sign(value)*u*(linear+(1-linear)*u);
@@ -26,12 +27,17 @@ export function steerStreet(input,dt,heading,speed,turn,reverse,yawRate,wheelTur
  const limit=clamp(turn,1.9,7)/(1+pace*pace*2.45);
  const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);
  const analog=input.direct&&Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;
- const travel=Math.max(0,speed),physical=analog?travel/input.touchWheelbase*Math.tan(wheel):0;
- // A real ordinary touch car cannot yaw around its own centre at parking
- // speed. Use the same visible wheel angle and model-scaled wheelbase,
- // smoothly approaching the original yaw limit / 5 m/s² side grip.
+ const travel=Math.max(0,speed);
+ // Map the existing maximum wheel angle to the smooth safe yaw envelope
+ // once, then scale that envelope by the actual angle. Saturating each
+ // partial command independently made a highway nudge almost full lock.
+ // A modest low-speed gain helps ordinary street corners; it fades at
+ // speed while the original 5 m/s² side-grip and yaw limits remain.
  const comfort=travel>0?Math.min(limit,120/travel):limit;
- const touchYaw=analog?physical/Math.hypot(1,physical/comfort):0;
+ const fullLock=Math.tan(.48);
+ const lowSpeedGain=1+1.1/(1+(travel/170)**2);
+ const fullPhysical=analog?travel/input.touchWheelbase*fullLock*lowSpeedGain:0;
+ const touchYaw=analog?Math.tan(wheel)/fullLock*fullPhysical/Math.hypot(1,fullPhysical/comfort):0;
  const target=input.direct?(analog?touchYaw:input.steer*limit*Math.min(1,speed/80))*(reverse?-1:1):
   clamp(delta*10,-limit,limit);
  const decay=target===0?22:Math.sign(target)*yawRate<0?26:16;
@@ -39,9 +45,9 @@ export function steerStreet(input,dt,heading,speed,turn,reverse,yawRate,wheelTur
  const rate=yawRate+(target-yawRate)*k;
  const integrated=target*dt+(yawRate-target)*k/decay;
  const step=aiming?Math.sign(delta)*clamp(Math.sign(delta)*integrated,0,Math.abs(delta)):
-  input.direct?integrated:0;
+  input.direct&&!(analog&&travel===0)?integrated:0;
  const done=aiming&&Math.abs(delta-step)<.001;
- return {heading:wrap(heading+(done?delta:step)),yawRate:done||(!aiming&&!input.direct)?0:rate,
+ return {heading:wrap(heading+(done?delta:step)),yawRate:done||(!aiming&&!input.direct)||analog&&travel===0?0:rate,
   wheelTurn:wheelTurn+(wheel-wheelTurn)*-Math.expm1(-15*dt)}
 }
 
@@ -52,16 +58,23 @@ export function streetMotion(speed,dt,input,braking,limit,accel,heading){
  const target=limit*Math.min(1,effort*(.45+.55*effort));
  // Let a light stick command approach parking speed without snapping
  // velocity down to a cap, and shed speed ahead of a sharp direction change.
- const cap=Math.min(target,Math.max(92,limit/(1+1.15*error*error)));
+ const touch=Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;
+ // A significant held corner eases the ordinary touch accelerator to
+ // the original lateral-grip envelope instead of accelerating until
+ // even full steering feels ineffective. No instantaneous speed change:
+ // the same distance-integrating gradual deceleration below owns it.
+ const wheelAngle=touch ? .48*Math.abs(input.steer) : 0;
+ const cornerCap=wheelAngle>0?Math.sqrt(120*input.touchWheelbase/Math.tan(wheelAngle)):Infinity;
+ const cap=Math.min(target,Math.max(92,limit/(1+1.15*error*error)),cornerCap);
  if(speed>cap){
   const decel=error>1.2?315:155;
   const v=Math.min(speed,limit),t=Math.min(dt,Math.max(0,(v-cap)/decel));
   const next=v-t*decel;
   return {speed:next,distance:(v+next)*t/2+next*(dt-t)}
  }
- const touch=Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;
- // Gentle creep without reducing the original full-throttle acceleration.
- return roadMotion(speed,dt,true,false,cap,accel*(touch ? .24+.76*effort : .45+.55*effort))
+ // A usable parking nudge and natural mid-stick pickup without changing
+ // full throttle or either keyboard acceleration law.
+ return roadMotion(speed,dt,true,false,cap,accel*(touch ? .52+.48*effort : .45+.55*effort))
 }
 
 // Local D/R selection policy. No gear ratios, speed override or motion
@@ -89,16 +102,20 @@ export function createStreetTransmission(){
   const keyboard=manualSteering||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k));
   const analog=screen&&!keyboard&&Number.isFinite(touchWheelbase)&&touchWheelbase>0;
   const profile=analog?{touchWheelbase:clamp(touchWheelbase,30,250)}:{};
-  const steer=manualSteering?prior.steer:screen?(analog?touchAxis(inputX,.06,.60):clamp(inputX,-1,1)):prior.steer;
+  const steer=manualSteering?prior.steer:screen?(analog?touchAxis(inputX,.04,.90):clamp(inputX,-1,1)):prior.steer;
   const rawStrength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);
-  const strength=analog?Math.abs(touchAxis(inputY,.12,.65)):rawStrength;
+  const strength=analog?Math.abs(touchAxis(inputY,.04,.90)):rawStrength;
   const angle=direct||strength<.12?null:Math.atan2(b,a);
   const opposed=f&&r||screen&&(f||keys.has('ArrowUp'))&&(r||keys.has('ArrowDown'));
   let desired=null;
   if(!brake&&!keys.has('Space')&&!opposed){
    if(f||r)desired=r;
    else if(screen){
-    if(rawStrength>=.12)desired=inputY>0;
+    const requestedReverse=inputY>0;
+    // Small same-direction commands can creep; neutral jitter must not
+    // request the opposite gear. Preserve the existing stationary shift.
+    const threshold=analog ? (requestedReverse===reverse ? .04 : .085) : .12;
+    if(rawStrength>=threshold)desired=requestedReverse;
    }else if(angle!==null){
     const delta=Math.abs(wrap(angle-heading));
     // Older direct-coordinate callers retain the geometric hysteresis.

@@ -214,7 +214,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -2548,8 +2548,8 @@ function update(dt){
   if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}
   if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
   if(reviewedRegisteredDriveGap()){throttle=0;return}
-  if(reviewedGroundAwaiting()){
-   if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');
+  if(reviewedGroundAwaiting()&&rebuilt?.session.localMovementAllowed?.()!==true){
+   if(!canvas.dataset.groundReceiptWaiting)tell('正在同步当前位置，原步行路线已保留。');
    canvas.dataset.groundReceiptWaiting='true';return;
   }
   if(canvas.dataset.groundReceiptWaiting){
@@ -5866,6 +5866,39 @@ function reviewedMapIdentityReady(){
  return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
   society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';
 }
+// A previously painted same-role ordinary foot may still use the real
+// local physical ground during a temporary authentication/clock read.
+// This path never pumps arrivals, equipment, business or owner writes.
+function pendingLocalFootFrame(t){
+ const session=rebuilt?.session;
+ if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
+    document.hidden||!session.ready(x,y))return false;
+ const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
+ if(elapsed>0&&!motionModalActive()&&!footRoutePaused()&&!pedestrianRoadFramePending&&!registeredFootMode){
+  const [inputX,inputY]=streetMovementInput(stick,down),pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
+  const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
+  const [a,b]=perspective?rotate(inputX,inputY,perspective.heading()+Math.PI/2):rotate(inputX*strength,inputY*strength/pitch,-angle());
+  for(let i=0;i<slices;i++){
+   const dt=elapsed/slices,waterBefore=manualLakeFooting(),wants=running||down.has('ShiftLeft')||down.has('ShiftRight');
+   const gait=footGait({wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:true,formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
+   const damage=armory.field.terrain(x,y,roomKey()).speed;
+   const pace=gait.pace*lakePace(waterBefore,waterBefore?.kind==='deep'&&currentLakeCondition()?.swimTrained===true)*damage;
+   const px=x,py=y;
+   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);}
+   else if(path.length&&!waterBefore){
+    let budget=dt*gait.pathPace*damage;
+    while(budget>0&&path.length){const [u,v]=path[0],d=Math.hypot(u-x,v-y);if(d<.01){path.shift();continue}
+     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d);
+     if(x===bx&&y===by)break;budget-=step;
+    }
+   }
+   if(x!==px||y!==py){wasMoving=true;footPaceThisFrame=pace;if(gait.sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt;}}
+  }
+ }
+ canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
+ lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
+}
 function reviewedScopeFrame(t){
  if(!rebuilt||!mapEntryPainted)return false;
  const state=reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
@@ -5882,29 +5915,27 @@ function reviewedScopeFrame(t){
  }
  if(state==='wait'){
   if(!reviewedScopeWait){
-   const nativeFoot=!!(!car&&!indoor()&&rebuilt.nativeArrivalViewActive?.());
-   const owns=!nativeFoot&&!document.body.hasAttribute('data-world63-map-loading');
-   reviewedScopeWait={owns,nativeFoot,aria:canvas.parentElement.getAttribute('aria-busy')};
+   const localFoot=reviewedGroundWalk()&&rebuilt.session.localMovementAllowed?.()===true;
+   const owns=!localFoot&&!document.body.hasAttribute('data-world63-map-loading');
+   reviewedScopeWait={owns,localFoot,aria:canvas.parentElement.getAttribute('aria-busy')};
    if(owns){
     document.body.setAttribute('data-world63-map-loading','');
     canvas.parentElement.setAttribute('aria-busy','true');
     $('world63Loading')?.removeAttribute('hidden');
     const note=$('world63LoadingText');
-    if(note){note.dataset.waiting='scope-temporary';note.textContent='共享状态暂时未核实，已暂停移动并保留原导航。正在重新连接。'}
+    if(note){note.dataset.waiting='scope-temporary';note.textContent='正在连接共享状态，原角色位置已保留。'}
    }
   }
+  if(reviewedScopeWait.localFoot&&pendingLocalFootFrame(t))return true;
   clearInput();throttle=0;yawRate=0;
-  if(reviewedScopeWait.nativeFoot&&!car&&!document.hidden&&rebuilt.session.world.ready(x,y)){
-   draw(t);lastPaint='native-arrival-scope';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
-  }
   lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
  }
- // A read outage may both begin and end while no paint occurs. Never
- // consume its elapsed movement budget on the first recovered frame.
- if(interrupted){clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
+ // A successful read after a temporary gap never clears a still-held
+ // ordinary walking direction. Do not consume the elapsed outage budget.
+ if(interrupted){if(!reviewedGroundWalk())clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
  if(reviewedScopeWait){
   const past=reviewedScopeWait;reviewedScopeWait=null;
-  clearInput();last=t;
+  if(!past.localFoot)clearInput();last=t;
   const note=$('world63LoadingText');
   if(past.owns&&!rebuilt.session.fault()&&note?.dataset.waiting==='scope-temporary'){
    delete note.dataset.waiting;
@@ -6009,6 +6040,7 @@ function frame(t){
  if(state==='ready'&&!changed&&!rebuilt)restorePersistedBusRide();
  if(state!=='ready'||changed){
   if(rebuilt)paintReviewedLawHud(false);
+  if(!changed&&mapEntryPainted&&reviewedMapIdentityReady()&&pendingLocalFootFrame(t))return;
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -6039,18 +6071,12 @@ function frame(t){
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
    outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
-  if(scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
-   // Native alight never screens over the actual map. Permit the original
-   // physical manual walking tick only on the ready local ground; its
-   // session journal holds the tail without granting any new map receipt.
+  if(scene==='ordinary-sync-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
+   // Keep the same physical local view and movement. No automatic
+   // boarding, business or arrival is dispatched while position is pending.
    paintReviewedLawHud();
-   if(!document.hidden){
-    if(scene==='native-arrival-view'&&!paused()&&!car&&!indoor()&&streetMovementInput(stick,down).some(Boolean)){
-     const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
-     if(elapsed>0)for(let i=0;i<slices;i++)update(elapsed/slices);
-    }
-    if(scene!=='native-arrival-hold'){draw(t);revealStreetView();lastPaint='native-arrival';lastTick=Math.floor(t/(perspective?50:1000/32))}
-   }
+   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t))return;
+   if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
    last=t;pad();queueMainFrame();return;
   }
   if(scene){
@@ -9386,7 +9412,7 @@ function reviewedGroundWalk(){
  return !!rebuilt&&world63OwnerPlay&&!rebuilt.inside()&&rebuilt.session.scene()==='street'&&
   !indoor()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide&&!bridgeRide&&!trainRide&&!roadTrip;
 }
-function reviewedGroundAwaiting(){return reviewedGroundWalk()&&rebuilt.session.movementBackpressure()}
+function reviewedGroundAwaiting(){return reviewedGroundWalk()&&(rebuilt.session.movementBackpressure()||rebuilt.session.canRecoverMovement?.()||!!rebuilt.session.nativeArrivalNotice?.())}
 const directNamedFootRoute=()=>world63OwnerPlay&&rebuilt&&!autoTrip&&!waypoint&&
  !!nav&&path.length>0&&canPlanAtFeet()&&!streetTramRide?path:null;
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide||!!directNamedFootRoute();
@@ -13246,7 +13272,7 @@ function holdRebuildFrame(message){
  const session=rebuilt?.session,note=$('world63LoadingText');
  const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),metroAlight=!!session?.canRecoverMetroAlight?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
  const transitLanding=linkLanding||metroLanding||airLanding;
- const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();
+ const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():false;
  const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();
  if(!recoverable)clearReviewedMoveRecovery();
  if(recoverable&&!reviewedMoveRecovery&&note){
@@ -13264,7 +13290,7 @@ function holdRebuildFrame(message){
   }
   const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
    {name:target.name,x:target.x,y:target.y}:null;
-  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{
+  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'核对原行程回执',async()=>{
    if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
       metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;
    record.control.disabled=true;
