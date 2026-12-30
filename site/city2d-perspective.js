@@ -15,6 +15,19 @@ const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
 const canvasColor='#dab987';
 const near=5;
+// Match the original top-down base materials, without painting a new
+// surface class or flattening a retained land-cover zone. (The detailed
+// original parcel and verge overlays still own their individual geometry.)
+const nativeLandBase=Object.freeze({coastal:'#dcc888',wetland:'#a4c285',alluvial:'#a6c57a',
+ woodland:'#abc879',conifer:'#90ab80',highland:'#b3bb81',alpine:'#c6d9d4',arid:'#d6ba83'});
+function streetBase(tile){
+ if(tile.rebuild)return '#b2ce75';
+ if(!tile.key||tile.lake||tile.avenue||tile.harbor)return canvasColor;
+ if(tile.place)return nativeLandBase[tile.landscape?.kind]??'#afcc77';
+ if(tile.rural)return nativeLandBase[tile.landscape?.kind]??
+  (tile.climate==='snow'?'#cbdeda':tile.zone==='coast'?'#efd095':tile.zone==='field'?'#c9d26f':'#9bbd6a');
+ return '#aacc77';
+}
 
 // The street artwork already contains vertical projection. Undo it exactly
 // once in eye space. Ground dimensions always remain in national map units.
@@ -573,7 +586,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const tile=world.at(i*width,originY(j));
      if(!tile)continue;
      const u=tile.x,v=tile.y;
-     rectangle(u,v,840,560+tile.dy,canvasColor);
+     rectangle(u,v,840,560+tile.dy,streetBase(tile));
      streetGround(tile);
      // The retained Cloud Port basin is a real, rectangular waterbody:
      // townGround and driveWater already use this exact water rectangle.
