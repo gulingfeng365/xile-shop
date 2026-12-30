@@ -1,0 +1,16 @@
+{
+  "base": "bbdae73719f1a440dc395dd2ff69dcf4e1ca21e3",
+  "assets": [
+    {
+      "path": "/city2d-rebuild.css",
+      "oldSha256": "d238b10b2f0e6872f9ae41daaf2c7b33d779429b6b4219916770d267e2b7f9eb",
+      "newSha256": "2a8537978b6b56dad9b7ef944f24957d2268b12adc4fc729f2f42757c5615b20",
+      "hunks": [
+        {
+          "before": "}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :is(#pocket,#equipmentShortcut):not([hidden]){\n  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px;\n}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{\n  left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;\n}\n",
+          "after": "}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :is(#pocket,#equipmentShortcut):not([hidden]){\n  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px;\n}\nbody[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{\n  left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;\n}\n\n\n/* In a phone portrait presentation the actual exit-fullscreen button is\n   in the frame's top-right corner. Keep the existing authorized floor\n   shortcuts fully below it; do not move them in the ordinary or landscape\n   layout, or restore any hidden/unauthorized control. */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){\n body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame[data-map-presentation]:has(> #mapPresentationExit:not([hidden])) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){\n  top:calc(max(12px,env(safe-area-inset-top)) + 48px)\n }\n}\n"
+        }
+      ]
+    }
+  ]
+}
