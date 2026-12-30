@@ -1,5 +1,5 @@
 {
-  "scope": "ordinary current model only; local visual signed door schedule, not national/fomal presence or actual duty. No production write, read, permission change, new plan, or retained actor coordinates. No city or shared session source changes.",
+  "scope": "Ordinary current local visual signed door schedule only, not a national/model population record, formal presence or actual duty. Adds no production read or write, permission change, new plan, or retained actor coordinates. No city or shared session source changes.",
   "actualBaseline": {
     "deployment": "de887ff4-5370-44f9-b93d-cb70f39a1838",
     "version": "724c29ed-f9bc-4812-ad69-b6e0ba1a72e2",
