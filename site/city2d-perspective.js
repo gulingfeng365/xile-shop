@@ -2,7 +2,7 @@ import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63ow
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
-import {roadCenter,parkingBays} from './city2d-streets.js';
+import {roadCenter,parkingBays,localFootwaySpan} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -89,6 +89,50 @@ function extraFootways(tile){
   rects.push(...pending);occupied.push(...pending);
  }
  extraFootwayCache.set(tile,{blocks,segments,bounds,rects});
+ return rects;
+}
+// Reuse the exact authored localFootwaySpan used by pedestrian exit
+// planning and the two-dimensional painter. Only coalesce identical
+// four-unit cells; curved edges, parking bypass and rail/water gaps
+// keep the original cell geometry. Four-lane and measured ground have
+// their own already-matched surfaces and never enter this path.
+const nativeFootwayCache=new WeakMap();
+export function nativeFootways(tile,bays=parkingBays(tile)){
+ if(!tile.key||tile.rebuild||tile.fourLane||tile.lake||tile.harbor||tile.avenue||tile.rural&&!tile.place)return [];
+ const rails=tile.footwayRail??[],place=tile.place,net=tile.network;
+ const key=JSON.stringify([tile.dy,tile.rural,place?.bend,place?.promenade,place?.canal,place?.city,
+  !!net?.spine,net?.edge,net?.closed,tile.water,bays]);
+ const saved=nativeFootwayCache.get(tile);
+ if(saved?.key===key&&rails.length===saved.rails.length&&rails.every((r,i)=>r===saved.rails[i]))return saved.rects;
+ const rects=[];
+ // Same exclusion as city2d-streets.paintLocalFootways: continuous
+ // footway spans may not paint over the extant pond or open track.
+ const dry=(axis,i,a,b)=>{
+  if(tile.water){
+   const [cx,cy,rx,ry]=tile.water;
+   const [u,v,r,t]=axis==='horizontal'?[cx,cy,rx,ry]:[cy,cx,ry,rx];
+   const j=Math.max(a,Math.min(b,v));
+   if(r>0&&t>0&&((i-u)/r)**2+((j-v)/t)**2<1)return false;
+  }
+  return !rails.some(clear=>[a,(a+b)/2,b].some(j=>!clear(axis==='horizontal'?i:j,axis==='horizontal'?j:i,3)));
+ };
+ for(const [axis,max] of [['horizontal',840],['vertical',560+(tile.dy||0)]])
+ for(const side of [-1,1]){
+  let prior=null;
+  for(let i=0;i<max;i+=4){
+   const span=localFootwaySpan(tile,axis,i,side,bays);
+   if(!span||!dry(axis,i+2,...span)){prior=null;continue}
+   const [a,b]=span,w=Math.min(4,max-i),d=b-a;
+   if(axis==='horizontal'){
+    if(prior&&prior[1]===a&&prior[3]===d&&prior[0]+prior[2]===i)prior[2]+=w;
+    else rects.push(prior=[i,a,w,d]);
+   }else{
+    if(prior&&prior[0]===a&&prior[2]===d&&prior[1]+prior[3]===i)prior[3]+=w;
+    else rects.push(prior=[a,i,d,w]);
+   }
+  }
+ }
+ nativeFootwayCache.set(tile,{key,rails:rails.slice(),rects});
  return rects;
 }
 function clip(points){
@@ -451,7 +495,30 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     return;
    }
    if(tile.fourLane){fourLaneGround(tile);return}
-   const end=560+tile.dy;
+   const end=560+tile.dy,bays=parkingBays(tile);
+   const footways=nativeFootways(tile,bays);
+   if(footways.length){
+    // All cells are one opaque material. Batch the projected, clipped
+    // subpaths instead of one Canvas fill per four-unit curved cell.
+    // A minimal Canvas adapter may expose only the original lineTo path.
+    if(!ctx.moveTo)for(const [x,y,w,h] of footways)rectangle(tile.x+x,tile.y+y,w,h,'#ebd9b7',.09);
+    else{
+     ctx.fillStyle='#ebd9b7';ctx.beginPath();
+     let any=false;
+     for(const [a,b,w,h] of footways){
+      const u=tile.x+a,v=tile.y+b;
+      const camera=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([x,y])=>view(x,y,.09));
+      if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+        camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const points=clip(camera).map(project);
+      if(!points.length)continue;
+      any=true;ctx.moveTo(...points[0]);
+      for(const p of points.slice(1))ctx.lineTo(...p);
+      ctx.closePath();
+     }
+     if(any)ctx.fill();
+    }
+   }
    const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
    function strip(vertical,start,end,sectionAt){
     const point=(d,n)=>[tile.x+(vertical?n:d),tile.y+(vertical?d:n),.1];
@@ -474,7 +541,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    // The retained road's actual parkingBays already define its parking
    // assistance/envelope and top-down slot markings. Paint that same
    // footprint in eye space; a parking apron is not empty bare ground.
-   for(const bay of parkingBays(tile)){
+   for(const bay of bays){
     const x=tile.x+bay.x-bay.length/2,y=tile.y+bay.y,dir=bay.dir;
     rectangle(x,y-14,bay.length,28,'#ada386',.12);
     rectangle(x+1,y-13,bay.length-2,26,'#858c7d',.13);
