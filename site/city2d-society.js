@@ -2748,8 +2748,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(tab===9){
    const q=me.tram;
+   const formalTram=world63OwnerPlay||world63ReadOnly;
+   const sameTramRole=!formalTram||mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&
+    !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&data.visualReturnScope===visualReturnScope&&
+    /^[a-f0-9]{64}$/.test(visualReturnScope??'')&&typeof me.cid==='string'&&!!me.cid&&Number.isSafeInteger(roleGeneration(data))&&roleGeneration(data)>0;
+   const tramTiming=q&&sameTramRole?careerShiftDisplay.timing(data,q.elapsed,{official:formalTram,accepted:enterpriseClockAccepted}):null;
    const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
-    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':
+    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · '+careerShiftDisplay.remainingText(tramTiming).replace('若连续在岗','若持续在线驾驶室值乘'):
     '往返八站，交通从业者 20 联邦币，其他居民 14 联邦币。消耗 8 点体力，须在驾驶室累计四小时。');
    if(q){
     button(train,q.leg===14?'回驾驶室交班':'进入驾驶室',()=>{dialog.close();cab.start(q)},data.paused);
