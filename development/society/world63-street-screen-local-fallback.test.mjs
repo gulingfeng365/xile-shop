@@ -42,7 +42,7 @@ test('a genuine nearby sealed plan outside the phone camera must not stop the al
  const visible=(q,c=cam,W=w,H=h,S=scale)=>anonymousStreetFigureInViewport(c.sx+((q.x-pt[0])*Math.cos(c.a)-(q.y-pt[1])*Math.sin(c.a))*S,c.sy+((q.x-pt[0])*Math.sin(c.a)+(q.y-pt[1])*Math.cos(c.a))*S*c.pitch,W,H,S);
  const actor={...base,clock:{...base.clock,rate:1.5},record:{...base.record,ground:{pose:{pin:f.pin,scene:'street',district,point:pt}}}};
  const packet=await f.call(actor),plans=packet.plans.map(p=>sampleAnonymousCurrentStreetPlan(p,packet,qms)).filter(Boolean);
- assert.equal(plans.length,1);assert.equal(plans[0].id,'anon-model-a2ff30465a1186496ff1fc0ba3563a0bac268af408f655efb3fa8f9bb095e374');
+ const ids=['anon-model-be5a7bb25e9b6713aa238d6aa00c04f8f87b5eb892751786ccd264ac9ae4b029','anon-model-a2ff30465a1186496ff1fc0ba3563a0bac268af408f655efb3fa8f9bb095e374'];assert.deepEqual(plans.map(q=>q.id),ids);
  assert.equal(plans.filter(q=>visible(q)).length,0,'verified nearby does not imply actually drawn');
  let stamp=0,calls=0,targetTime=qms,pending=null;
  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},world:{ground:()=>g},scene:()=> 'street',
@@ -55,7 +55,7 @@ test('a genuine nearby sealed plan outside the phone camera must not stop the al
  const rows=(sampler,admission,clock)=>blocks.flatMap(b=>sampler.sample({rebuild:{blocks:[b],bounds:b.envelope}},clock.artMs,clock.hour,slow,admission));
  const start=npcSceneSample(qms),oldInitial=rows(old,'start',start),newInitial=rows(candidate,'start',start);
  assert.deepEqual(oldInitial,newInitial);
- await pending;await settle();const first=pop.sample(ctx);assert.equal(first.length,1);assert.equal(pop.ambient(),false,'unpainted packet is not yet proven outside actual camera');pop.rendered(first.filter(q=>visible(q)).length);
+ await pending;await settle();const first=pop.sample(ctx);assert.deepEqual(first.map(q=>q.id),ids);assert.equal(pop.ambient(),false,'unpainted packet is not yet proven outside actual camera');pop.rendered(first.filter(q=>visible(q)).length);
  let oldVisible=0,newVisible=0,newStarts=[],newSeen=new Set(newInitial.map(p=>p.id)),firstCount=null;
  for(let t=100;t<=10000;t+=100){
   stamp=t;targetTime=qms+Math.round(t*1.5);const clock=npcSceneSample(targetTime);
@@ -67,7 +67,7 @@ test('a genuine nearby sealed plan outside the phone camera must not stop the al
   }
   const x=a.filter(q=>visible(q)).length,y=b.filter(q=>visible(q)).length;
   oldVisible+=Number(x>0);newVisible+=Number(y>0);if(y&&!firstCount)firstCount={at:t,ids:b.filter(q=>visible(q)).map(p=>p.id)};
-  const live=pop.sample({...ctx,worldMs:targetTime});assert.equal(live.length,1);assert.equal(live.filter(q=>visible(q)).length,0);pop.rendered(0);
+  const live=pop.sample({...ctx,worldMs:targetTime});assert.deepEqual(live.map(q=>q.id),ids);assert.equal(live.filter(q=>visible(q)).length,0);pop.rendered(0);
  }
  assert.equal(calls,1,'normal 11s request cadence unchanged');
  assert.ok(newStarts.includes('xl-walk-244447706-0-13929029'));
@@ -75,15 +75,15 @@ test('a genuine nearby sealed plan outside the phone camera must not stop the al
  assert.match(streetPopulationText(pop.snapshot()),/画面.*非正式/);
  // A genuine same owner packet becomes visible when the user widens the
  // camera. Stop future artwork admission, not the already walking people.
- const W=2560,H=1440,S=2.15*.68,model=pop.sample({...ctx,worldMs:targetTime})[0],yaw=-Math.atan2(model.y-pt[1],model.x-pt[0]),wide=camera(yaw,...pt,W,H,S,W/2-pt[0]*S,H/2-pt[1]*S);
+ const W=2560,H=1440,S=2.15*.68,model=pop.sample({...ctx,worldMs:targetTime}).find(q=>q.id===ids[1]),yaw=-Math.atan2(model.y-pt[1],model.x-pt[0]),wide=camera(yaw,...pt,W,H,S,W/2-pt[0]*S,H/2-pt[1]*S);
  assert.equal(visible(model,wide,W,H,S),true);
  const beforeWide=rows(candidate,'start',npcSceneSample(targetTime));
- pop.rendered(1);assert.equal(pop.ambient(),false);
+ pop.rendered(pop.sample({...ctx,worldMs:targetTime}).filter(q=>visible(q,wide,W,H,S)).length);assert.equal(pop.ambient(),false);
  const atWide=rows(candidate,'drain',npcSceneSample(targetTime));assert.deepEqual(atWide,beforeWide,'camera change never clears known route');
  const advanced=rows(candidate,'drain',npcSceneSample(targetTime+1500));
  assert.ok(advanced.every(p=>atWide.some(q=>q.id===p.id&&q.destinationDoor===p.destinationDoor&&p.progress>=q.progress)));
  pop.rendered(0);assert.equal(pop.ambient(),true);
  pop.setMode('historical-v1');assert.equal(pop.ambient(),false);
  pop.setMode('off');assert.equal(pop.ambient(),false);
- console.log(JSON.stringify({genuineSealedPlan:plans[0].id,nearbyButUnpainted:1,oldVisibleFrames:oldVisible,newVisibleFrames:newVisible,firstCount,newStarts:newStarts.length,calls,formalWrites:0,formalPresence:false}));
+ console.log(JSON.stringify({genuineSealedPlans:ids,nearbyButUnpainted:2,oldVisibleFrames:oldVisible,newVisibleFrames:newVisible,firstCount,newStarts:newStarts.length,calls,formalWrites:0,formalPresence:false}));
 });
