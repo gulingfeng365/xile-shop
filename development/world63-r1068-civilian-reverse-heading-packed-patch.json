@@ -1,0 +1,125 @@
+{
+  "basis": "R1068 source 695c50009f10882e0737a849b50741761950a431",
+  "status": "draft, isolated pure host source tests only, pending signed-map and browser acceptance",
+  "asset": {
+    "path": "/city2d.js",
+    "old": "cf7129916ceadb5c927d0a7302968a82b71a95b9b1ef7b79aac03c6252c94830",
+    "next": "cfc3878f42c0d696df2c2c59aebcf5d6b0860f8d1390316f48296ddf7db4446f",
+    "inverse": "cf7129916ceadb5c927d0a7302968a82b71a95b9b1ef7b79aac03c6252c94830",
+    "anchors": 2,
+    "patches": [
+      [
+        " streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;",
+        " // Switching a stationary ordinary street car must not reset the last\n // accepted lane tangent before the same swept body guard sees it.\n const keepLanePose=world63OwnerPlay&&!roadTrip&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n const priorLaneYaw=laneYaw;\n streetTransmission.reset();streetControlBrake=false;resetRamp();\n if(keepLanePose)laneYaw=priorLaneYaw;\n throttle=0;reverse=!reverse;"
+      ],
+      [
+        "let tangent=heading;",
+        "let tangent=world63OwnerPlay&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?heading+laneYaw:heading;"
+      ]
+    ]
+  },
+  "evidence": {
+    "steeringSource": "d19dd3f01f6773194411899487e8911c7af76dba7b160be83e71952ad91274d1",
+    "highwaySource": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+    "originalFailures": [
+      {
+        "angle": 0.24,
+        "rev": false,
+        "blocked": false,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": 0.24,
+        "rev": false,
+        "blocked": true,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": 0.24,
+        "rev": true,
+        "blocked": false,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": 0.24,
+        "rev": true,
+        "blocked": true,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": -0.23,
+        "rev": false,
+        "blocked": false,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": -0.23,
+        "rev": false,
+        "blocked": true,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": -0.23,
+        "rev": true,
+        "blocked": false,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": -0.23,
+        "rev": true,
+        "blocked": true,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      }
+    ],
+    "otherSourceChecks": "6 actual direction simulations and 3 unchanged excluded/legacy/highway checks; 17 candidate pure logical cases green",
+    "remaining": "Ordinary civilian manually/automatically shift on an actual signed curve or lane taper with real nonzero accepted lane yaw, zero-input body continuity, same legal retreat and collision guard, and formal user test browser; user exact scene not yet confirmed. No claim deployed or official tested."
+  }
+}
