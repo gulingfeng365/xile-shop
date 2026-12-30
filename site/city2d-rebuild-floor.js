@@ -250,7 +250,7 @@ export function createFloorVisit({lot,level=1,visibleUnits=[],point}={}) {
   async function first(canvas,options={}) {
     const root=canvas?.ownerDocument?.fullscreenElement;
     if(!root||(root!==canvas&&!root.contains?.(canvas)))throw Error('confirmed fullscreen required');
-    const {createRebuildInterior3D}=await import('./city2d-rebuild-interior3d.js?v=verified-retail-visual-3d-v1');
+    const {createRebuildInterior3D}=await import('./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1');
     const view=createRebuildInterior3D(canvas,{pointer:false,...options});
     return Object.freeze({...view,frame:(retailModels=[])=>view.frame({...pose(),retailVenue:lot.id,retailModels})});
   }
