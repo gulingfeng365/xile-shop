@@ -478,6 +478,16 @@ export async function openRebuildSession(binding) {
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
+          }else if(['enter','exit','level'].includes(action)){
+            // A stale rejection can contain another page's real indoor
+            // or street position. It is not this tab's accepted doorway
+            // or floor change. Keep the original checkpoint until reconnect.
+            if(reply.ok)throw Error('unconfirmed building change');
+            if(p.seq!==request.seq||p.scene!==saved.scene||!same(p.point,saved.point)||
+               p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
+               reply.parkArrivalPending===true){
+              fault='角色位置已变化，请重新连接核对当前位置。';return false
+            }
           }
           await restore(reply);
           onChange('rejected',reply.reason);
