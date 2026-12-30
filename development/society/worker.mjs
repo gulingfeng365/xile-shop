@@ -1,6 +1,6 @@
 import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
-import {highwayEnabled} from './highway-authority.mjs';
+import {highwayEnabled,verifiedHighwayEnd} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
 import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
@@ -364,7 +364,14 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    if(resume)projected.me.verifiedVehicleResume=resume;
   }
   if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
-  if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
+  if(highwayEnabled(env,env[existingWorld63]===true)){
+   projected.highwayToll={enabled:true,fee:2};
+   if(user&&s.people[user]?.privateHighwayEnd)try{
+    const scope=env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user;
+    const verified=await verifiedHighwayEnd(s,user,scope,(row?.version||0)+(command&&!replay?1:0),query);
+    if(verified)projected.me.verifiedHighwayEnd=verified;
+   }catch{/* An unavailable private receipt is not an arrival or a failed general city read. */}
+  }
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
