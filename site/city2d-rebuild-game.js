@@ -168,10 +168,11 @@ export async function prepareRebuildGame(binding) {
       // Browsers may retarget that click to the new button at the old
       // coordinate. Only keep a gesture for its original node and target.
       const presses=new Map();
-      let lastPress=null;
+      let lastPress=null,streetSign=null,streetSignPlace=null;
       const docked=()=>choiceDirections.hasAttribute('data-street-choice-dock');
       const actionable=e=>e.target?.closest?.('button,select,a[href]');
       function targetKey(el){
+        if(el===streetSign)return streetSign.title;
         if(el===shortcut)return JSON.stringify([nearestGate?.exitId,nearestGate?.entry?.id,nearestGate?.entry?.point]);
         if(el===stopGuide)return JSON.stringify([guide.goal()?.id]);
         if(el===connection){const link=guide.stage(ui.point());return JSON.stringify([guide.goal()?.id,link?.id,!!link?.arrived])}
@@ -209,14 +210,26 @@ export async function prepareRebuildGame(binding) {
         if(dock&&choices.parentElement!==choiceDirections){choiceDirections.prepend(choices);moved=true}
         else if(!dock&&choices.parentElement===choiceDirections){place.after(choices);moved=true}
         choiceDirections.toggleAttribute('data-street-choice-dock',dock);
-        if(moved&&choices.contains(focus)&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
+        // The real street sign is appended later by the access module and
+        // shares the original touch guard only while the follow row is active.
+        if(streetSign&&!streetSign.isConnected){streetSignPlace?.remove();streetSign=null;streetSignPlace=null}
+        if(!streetSign){
+          streetSign=viewport.querySelector(':scope > #xlStreetSign');
+          if(streetSign){streetSignPlace=choiceDoc.createComment('original street sign');streetSign.before(streetSignPlace)}
+        }
+        if(streetSign){
+          const signDock=dock&&followToolbar&&!followToolbar.hidden;
+          if(signDock&&streetSign.parentElement!==choiceDirections){choices.after(streetSign);moved=true}
+          else if(!signDock&&streetSign.parentElement===choiceDirections){streetSignPlace.after(streetSign);moved=true}
+        }
+        if(moved&&(choices.contains(focus)||streetSign?.contains(focus))&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
       }
       shortStreetChoice.addEventListener('change',locateStreetChoices);
       tallFollowChoice?.addEventListener('change',locateStreetChoices);
       choiceDoc.addEventListener('fullscreenchange',locateStreetChoices);
       if(choiceWin.MutationObserver){
         const visibility=new choiceWin.MutationObserver(locateStreetChoices);
-        visibility.observe(viewport,{attributes:true,attributeFilter:['data-map-scene','class']});
+        visibility.observe(viewport,{childList:true,attributes:true,attributeFilter:['data-map-scene','class']});
         visibility.observe(choiceFrame,{attributes:true,attributeFilter:['data-map-presentation']});
         if(followToolbar)visibility.observe(followToolbar,{attributes:true,attributeFilter:['hidden']});
         visibility.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});
