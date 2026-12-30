@@ -182,6 +182,22 @@ function responseFormat(response){
  return mime==='application/json'||mime.endsWith('+json')?'JSON':mime==='text/html'?'HTML':
   mime==='text/plain'?'纯文本':mime?'其他类型':'未知类型';
 }
+// Only the original ordinary caller's pre-write RuleError messages are
+// clear denials. Other HTTP failures, decoded or not, might have committed
+// before the client lost its response. Do not infer denial from 4xx alone.
+const ordinaryCallRejectedReasons=new Set([
+ '请选择报警事由','当前角色身份尚未确认','现有出警任务尚未结束，请等待处理或由警员退回',
+ '现有来电正在核实，请等待本次处理结束后再登记新请求。',
+ '接警台已收到你的请求，请稍后再拨',
+ '全国世界尚未建立，未写入数据。','世界时钟已暂停。','新角色尚未建立，未写入数据。'
+]);
+function ordinaryCallDefiniteRejection(command,response,result){
+ return command?.type==='legal'&&command.op==='call'&&response?.status===409&&response.redirected!==true&&
+  responseFormat(response)==='JSON'&&typeof result?.error==='string'&&ordinaryCallRejectedReasons.has(result.error)
+}
+function societyCommandFailure(command,error,rejected=false){
+ return command?.type==='legal'&&command.op==='call'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
+}
 // A malformed/redirected edge response is not a gameplay restriction.
 // Never log its body, URL, headers or credentials, and do not retry a write.
 export async function readSocietyResponse(response,command=false){
@@ -2488,7 +2504,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(roster)roster.hidden=!visible;
  }
  async function sync(command){
-  if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
+  if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
@@ -2499,7 +2515,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(busy)return;
   if(!command)overviewGrace.clear();
-  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null;
+  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
@@ -2529,7 +2545,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     overviewScopeOutcome=overviewScopeReadState(overviewStatus,true,result.visualReturnScope,!!result.me);
     mapScopeReadState=observeMapScopeRead(overviewStatus,true,result.visualReturnScope,!!result.me);
    }
-   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if(!res.ok){
+    if(command&&!heartbeat&&res.status<500)pending=null;
+    ordinaryCallRejected=ordinaryCallDefiniteRejection(command,res,result);
+    throw Error(result.error||'连接失败')
+   }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
@@ -2653,7 +2673,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const message=e instanceof SyntaxError?'共享生活页面处理异常。'+(command?pendingCommandWarning:'请刷新记录。'):
     typeof e?.message==='string'&&e.message?e.message:'共享生活服务连接异常。';
    notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
-   return {error:notice.textContent}
+   return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
