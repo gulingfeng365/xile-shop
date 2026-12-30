@@ -154,15 +154,22 @@ const parkedBays=new WeakMap();
 // World-scoped keys survive recreation of an identical legacy tile at a seam.
 // Changed geometry and the rebuilt side must not inherit a stale legacy pose.
 const legacyCarScopes=new WeakMap(),legacyCarTiles=new WeakMap();
-function legacyCarMemory(tile,scope,id,geometry,ms){
+function legacyCarMemory(tile,scope,id,geometry,ms,carry){
  let map=null;
  if(scope&&typeof scope==='object'){
   map=legacyCarScopes.get(scope);
   if(!map){map=new Map();legacyCarScopes.set(scope,map)}
  }
  const raw=map?map.get(id):legacyCarTiles.get(tile);
- const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&ms-raw.at<=30000?raw:null;
- return {prior,save(state){
+ // Only the host's immediately prior actual painted same-scene road
+ // hull can bridge a forward source catch-up. Exact prior and current
+ // source anchors plus unchanged topology are required. Never use a stale
+ // old visual cache for a cold entry, hidden scene or clock rollback.
+ const carried=!!(national&&raw&&carry?.routes instanceof Set&&carry.routes.has(id)&&
+  Number.isFinite(carry.advance)&&carry.advance>=0&&carry.advance<=250&&raw.at===carry.fromClock&&
+  ms===carry.toClock&&ms-raw.at>30000);
+ const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&(ms-raw.at<=30000||carried)?raw:null;
+ return {prior,carriedMs:prior&&carried?carry.advance:null,save(state){
   state={...state,at:ms,geometry};
   if(!map){legacyCarTiles.set(tile,state);return}
   map.delete(id);map.set(id,state);
@@ -305,7 +312,7 @@ export function scheduledBusRiders(buses,phase){
 
 export function sampleNpcStreetMobility({
  busPhase=null,
- tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[],continuityScope=null
+ tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[],continuityScope=null,carVisualCarry=null
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
@@ -321,13 +328,13 @@ export function sampleNpcStreetMobility({
   const seed=hash(tile.key||tile.x+':'+tile.y);
   const id='npc-car-'+(tile.key||seed);
   const geometry=JSON.stringify([tile.x,tile.y,tile.dy,!!tile.fourLane,!!tile.busCourt,layout(tile),slots.map(q=>[q.x,q.y,q.dir,q.length])]);
-  const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms);
+  const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms,carVisualCarry);
   const previous=memory.prior;
   // A four-lane/rural/otherwise absent parking bay is not a cold origin.
   // Existing in-memory visual cars are handled below without relocating
   // them; the old non-national compatibility scene keeps its own bays.
   if(national&&!bays.length&&!previous)continue;
-  const dt=previous?Math.min(500,ms-previous.at):0;
+  const dt=previous?memory.carriedMs??Math.min(500,ms-previous.at):0;
   const modelMs=previous?previous.modelMs+dt:ms;
   const cycle=carCycle(modelMs,seed);
   const bayLength=Math.min(...slots.map(slot=>slot.length||126));
