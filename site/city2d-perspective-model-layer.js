@@ -26,6 +26,23 @@ export function perspectiveModelStyle(p,heading){
 export function visiblePerspectiveModel(base,scale,w,h){
  return scale>0&&base[0]>=-Math.max(30,24*scale)&&base[0]<=w+Math.max(30,24*scale)&&base[1]>=-10*scale&&base[1]<=h+55*scale+10;
 }
+// The sealed sampler emits the ordinary 0.76-size standing sprite, without
+// avatar equipment or poses. The actual horizontal extrema are its ground
+// shadow (right: (1+14)*.76 units) or hair. Include raster/stroke padding and
+// the measured fixed-size label, not the broader generic artwork margin.
+// A fully clipped model must not count as a painted active street actor.
+export function sealedModelIntersectsHorizontal(ctx,p,base,scale,w,historical){
+ if(base[0]>=0&&base[0]<=w)return true;
+ if(p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;
+ let labelHalf=0;
+ ctx.save();try{
+  ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  const m=ctx.measureText(historical?'历史快照':'模型投影');
+  labelHalf=Math.max(Number(m.width)||0,2*Math.abs(m.actualBoundingBoxLeft||0),2*Math.abs(m.actualBoundingBoxRight||0))*.5+2.5;
+ }finally{ctx.restore()}
+ const half=Math.max(11.4*scale+1.5,labelHalf);
+ return base[0]>=-half&&base[0]<=w+half;
+}
 export function paintPerspectiveModelLabel(ctx,base,scale,label,historical,opacity=1,marker=false){
  ctx.save();try{
   ctx.globalAlpha*=opacity;ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
@@ -45,6 +62,7 @@ export function queuePerspectiveStreetModels(scope,{view,project,canSee,figure,c
   if(alpha<=0)continue;
   const marker=Math.hypot(p.x-x,p.y-y)<26||[...people,...visible].some(r=>Math.hypot(p.x-r.x,p.y-r.y)<23);
   if(marker&&(base[0]<0||base[0]>w||base[1]<-4))continue;
+  if(!marker&&!sealedModelIntersectsHorizontal(ctx,p,base,scale,w,scope.historical))continue;
   // A nearby foot can project below the camera. Mark the screen edge
   // pointing down to that original foot, never draw a false moved body.
   const labelBase=marker&&base[1]>h-4?[base[0],h-4]:base;
