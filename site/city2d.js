@@ -1087,7 +1087,7 @@ let fadeBuildings=true;
 try{fadeBuildings=localStorage.getItem(fadeKey)!=='off'}catch{}
 function showFadeChoice(){
  fadeControl.setAttribute('aria-pressed',String(fadeBuildings));
- fadeControl.querySelector('span').textContent=fadeBuildings?'开':'关'
+ fadeControl.lastElementChild.textContent=fadeBuildings?'开':'关'
 }
 showFadeChoice();
 fadeControl.onclick=()=>{
