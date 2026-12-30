@@ -765,6 +765,33 @@ export function prepareRoadPlantings(tile){
  return tile
 }
 
+// Avenue end lamps must clear the complete long civil vehicle hull, not
+// merely the asphalt directly underneath the post. The outer lane curves
+// into the ordinary street; its front/rear can pass outside the local edge.
+// The two terminal templates share the same canonical 360-unit taper.
+const avenueLampChecks=new Map();
+export function avenueFixtureClear(road,x,y,px=7,py=8){
+ if(!road.edge)return true;
+ const key=[road.edge,Number(road.tram),x,y,px,py].join('/');
+ if(avenueLampChecks.has(key))return avenueLampChecks.get(key);
+ const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;
+ // Longest current ordinary civil coach: half-length 132, half-width 30.
+ // Add an explicit 4-unit sample/plate margin, not a reduced collider.
+ const L=132,W=30;
+ let clear=true;
+ outer:for(const lane of offsets)for(const d of [-1,1]){
+  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};
+  for(let u=-152;u<=512;u+=4){
+   const at=end-road.edge*u,dx=x-at;
+   if(Math.abs(dx)>L+W+px)continue;
+   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);
+   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||
+      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;
+   clear=false;break outer
+  }
+ }
+ avenueLampChecks.set(key,clear);return clear
+}
 // The same instance positions drive the post sprite, ground illumination
 // and exact post base. Power and visual state come from the official day.
 export function installStreetLights(tile,coreBoxes=[]){
@@ -785,13 +812,20 @@ export function installStreetLights(tile,coreBoxes=[]){
   }
   if(tile.place?.canal&&y<108||tile.place?.city===1&&y>679&& !tile.avenue)return;
   if(fixtures.some(p=>Math.hypot(p.x-x,p.y-y)<85))return;
-  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});
+  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});return true;
  }
  if(tile.avenue){
   for(const side of [-1,1])for(const x of side<0?[63,253,592,788]:[97,293,639,804]){
-   const {mid,half}=section(tile.avenue,x);
-   // Outside asphalt and on the street verge, away from station doors and rail.
-   admit(x,mid+side*(half+43),125,64)
+   const verge=u=>{const {mid,half}=section(tile.avenue,u);return mid+side*(half+43)};
+   const y=verge(x);
+   // Preserve the regular verge positions outside the actual taper sweep.
+   // For a conflicting terminal post use the closest safe point on that
+   // same verge, retaining the real 6×8 collider and lamp/lighting instance.
+   if(avenueFixtureClear(tile.avenue,x,y))admit(x,y,125,64);
+   else for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){
+    const u=x+delta,v=verge(u);
+    if(u>=14&&u<=826&&avenueFixtureClear(tile.avenue,u,v)&&admit(u,v,125,64))break
+   }
   }
  }else if(tile.fourLane){
   if(!rural||tile.roadTier>=2)for(const s of [-1,1])for(const x of [54,780])admit(x,cy+s*152,138,62)
