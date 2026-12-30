@@ -137,6 +137,7 @@ export function nativeSignalArtwork(tile,lights){
 // account identity, or guessed dimensions ever create visible metal.
 const plainCivilStyles=new Set(['compact','sedan','suv','wagon','van','truck']);
 const civilCategories=new Set(['城市小车','家用轿车','运动轿跑','越野皮卡','旅行房车','客运接驳','物流货运']);
+export function civilRoadStyle(style){return typeof style==='string'&&(plainCivilStyles.has(style)||civilCategories.has(vehicleCatalogue[style]?.category))}
 export function civilRoadArtwork(rows,lowBeam=false){
  const result=[],keys=new Map();
  for(const r of Array.isArray(rows)?rows:[]){
@@ -150,7 +151,7 @@ export function civilRoadArtwork(rows,lowBeam=false){
    const body=['公交','大巴'].map(k=>civilianTransitSize[k]).find(([l,w])=>l/2===r.halfLength&&w/2===r.halfWidth);
    if(!body)continue;model=body;
   }else{
-   if(r.special||!plainCivilStyles.has(style)&&!civilCategories.has(spec?.category))continue;
+   if(r.special||!civilRoadStyle(style))continue;
    model=civilianModels[style];
    if(!Array.isArray(model)||model[0]!==r.halfLength||model[1]!==r.halfWidth)continue;
   }
@@ -552,7 +553,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -603,7 +604,11 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
   const queue=[],renderedBridgeRails=new Set(),renderedStreetLights=new Set(),civilOccluders=[];
+  // Peer and our registered parked car use the actual existing overhead
+  // body colors/brake state. Their original motor() path has no ambient
+  // night-beam flag; it is not inferred from local sky or the clock.
   const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam);
+  if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
@@ -1546,7 +1551,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   canvas.dataset.streetArtworkModelCount=String(localStreetDrawn);
   return {sealedStreetCount,streetArtworkModelCount:localStreetDrawn};
  }
- return {frame:frameView,turn,heading:()=>heading,dispose(){
+ return {frame:frameView,civilRoadStyle,turn,heading:()=>heading,dispose(){
   if(drag!==null)finishDrag(drag,true);
   canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
  }};
