@@ -1,5 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {overlaps,contains} from '../site/city2d-rebuild-block.js';
+import {openDistrict,readBlock} from '../site/city2d-rebuild-district.js';
+import {streetGround} from '../site/city2d-rebuild-ground.js';
+import {measuredTile} from '../site/city2d-rebuild-world.js';
+import {nativeProjection} from '../site/city2d-rebuild-native.js';
+import {streetRow} from '../site/city2d-grid.js';
+import {clearDriveHull,sweptDriveGround} from '../site/city2d-drive-ground.js';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {streetStops} from '../site/city2d-geometry.js';
@@ -9,16 +18,32 @@ import {flows,junctionTraffic,responseTraffic,ordinaryApproachGuard,createRoadCl
  roadVehicleFootprint,stationaryRoadOverlap,pedestrianVehicleBlocked,roadVehicleContact} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 
-const w=region(simulate(0));
-w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
+const raw=JSON.parse(await readFile(new URL('./fixtures/YD-XL-XLC-YX-9333-11593-foot-headway.json',import.meta.url)));
+const bytes=process.env.XILE_ACTUAL_YX_DISTRICT?await readFile(process.env.XILE_ACTUAL_YX_DISTRICT):null;
+if(bytes){
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),raw.sourceDigest);
+ const full=JSON.parse(bytes);
+ for(const p of raw.places){const matching=full.places.find(v=>v.id===p.id);for(const b of p.blocks) assert.deepEqual(matching.blocks.find(v=>v[0]===b[0]&&v[1]===b[1]),b)}
+ for(const key of ['specs','legacy'])for(let i=0;i<raw[key].length;i++)if(raw[key][i]!=null)assert.deepEqual(raw[key][i],full[key][i]);
+}
+const blocks=raw.places.flatMap(p=>p.blocks.map(b=>readBlock(raw,p,b)));
+const area=bytes?openDistrict(JSON.parse(bytes)):{district:raw.district,around:r=>blocks.filter(b=>overlaps(b.envelope,r,.0001)),
+ at:(x,y)=>blocks.find(b=>contains(b.envelope,x,y))??null,metro:{links:[],gates:new Map()}};
+const native=nativeProjection({isLegacy:()=>false}).streets(expand(region(simulate(0)),0,()=>{})),ground=streetGround(area,native),cache=new Map();
+const w=Object.assign(Object.create(native),{at(x,y){const i=Math.floor(x/840),j=streetRow(y),k=i+','+j;if(!cache.has(k)){const q=ground.lookup(i,j);cache.set(k,q.changed?measuredTile(ground,area,i,j):q.tile)}return cache.get(k)}});
+// Both regression slots are genuine retained roads; the old westbound
+// (9335,11593) tile is now surveyed, so its retired route is not reused.
+assert.equal(ground.lookup(9335,11593).changed,true);
+for(const i of [9337,9339])assert.equal(ground.lookup(i,11593).changed,false);
 const [sx,sy]=streetStops.home;
 const tiles=[-3,-2,-1,0,1,2,3].map(dx=>w.at(sx+840*dx,sy));
+const resumeGround=(from,to,b)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{const t=w.at(x,y);return t&&!t.place?.bend&&!t.avenue&&!t.network?.tunnel&&!t.lake&&clearDriveHull(w,[b.halfLength,b.halfWidth],x,y,a)});
 const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:'surface'});
 const goal=(x,y,roadPlace=pedestrianRoadPlace(w.at(x,y),x,y))=>({x,y,c:1,s:0,halfLength:7,halfWidth:7,
  kind:'pedestrian',level:'surface',roadPlace});
 
 function replay({route,d,side,honorRoad=true,start=4200,follow=36,release=3000}){
- const first=tiles.flatMap(q=>flows(q,start)).find(v=>v.route===route);
+ const first=tiles.flatMap(q=>flows(q,start,null,null,w)).find(v=>v.route===route);
  assert.ok(first,'a real fixture vehicle, not a painted prop');
  const choices=tiles.map(crossing).filter(Boolean),walk=first.x+d*105;
  const queues=junctionTraffic(),clear=createRoadClearance(),motion=createAmbientMotion();
@@ -31,9 +56,9 @@ function replay({route,d,side,honorRoad=true,start=4200,follow=36,release=3000})
   if(myFoot&&last)assert.equal(pedestrianVehicleBlocked([footprint(last)],myFoot.x,myFoot.y,foot.x,foot.y),false,'forward feet never penetrate the visible car');
   myFoot=foot;
   const rules=new Map(choices.map(node=>[node.key,{node,...instruction(node,time*50)}]));
-  const target=responseTraffic(queues(tiles.flatMap(q=>flows(q,time)).filter(v=>v.route===route),rules,time,w),[]);
+  const target=responseTraffic(queues(tiles.flatMap(q=>flows(q,time,null,null,w)).filter(v=>v.route===route),rules,time,w),[],[],w);
   const render=motion(clear(target,[foot],time,footprint,null,w),time,{
-   world:w,footprint,solid:[foot],canAdvance:ordinaryApproachGuard(rules),isVisible:()=>true});
+   world:w,footprint,solid:[foot],canAdvance:ordinaryApproachGuard(rules),isVisible:()=>true,resumeGround});
   const car=render.find(v=>v.route===route);
   if(!car){if(sawCar&&dt<release+420)missing++;continue}
   sawCar=true;
@@ -71,7 +96,8 @@ test('actual horizontal eastbound game traffic does not hug a walker, follows at
 });
 
 test('actual westbound car also keeps the gap, and waits for the pedestrian to clear',t=>{
- const setup={route:'h11593/9335/-1',d:-1,side:9,start:2500};
+ // The retired unmeasured 9335 slot no longer exists in the signed map.
+ const setup={route:'h11593/9339/-1',d:-1,side:9,start:0};
  const old=replay({...setup,honorRoad:false}),corrected=replay(setup);
  t.diagnostic(JSON.stringify({old,corrected}));
  assert.ok(old.tight<1);
