@@ -141,6 +141,29 @@ main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scen
  .world[data-map-scene=street] #pin{max-width:calc(63% - 77px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media(max-width:355px){.world[data-map-scene] .xl-sign{max-width:104px}.xl-sign .xl-sign-end{display:none}}
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (min-height:480px) and (max-width:680px){
+ /* The fullscreen frame already pads the map for the device safe area.
+    Reserve a 44px sign directly below the 44px Exit control. */
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]{
+  --native-street-sign-top:54px;
+  --native-street-sign-height:44px;
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > #xlStreetSign{
+  top:var(--native-street-sign-top);right:8px;height:var(--native-street-sign-height);
+ }
+ /* Active walking has its own lower choices row; keep that row in place. */
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith,#bearing):not([hidden]))):has(> #xlStreetSign:not([hidden])) > #xlMapChoices{
+  top:calc(var(--native-street-sign-top) + var(--native-street-sign-height) + 2px);
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > :is(#xlStreetSign,#xlMapChoices){
+  visibility:hidden;pointer-events:none;
+ }
+ @media (max-width:355px){
+  .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > #zoom{
+   right:12px;
+  }
+ }
+}
 #xlCityGuide{
  box-sizing:border-box;color:#143b39;background:#f7f6ec;position:fixed;inset:0;margin:auto;
  width:min(calc(100vw - 22px),506px);max-width:100%;padding:0;max-height:min(88dvh,714px);
