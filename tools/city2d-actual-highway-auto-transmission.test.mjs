@@ -15,7 +15,7 @@ const toggle=part(city,'function toggleReverse(){','function currentVehicleLight
 const create=Function('api',`
  const {q,steering,driveRoad}=api,roadTrip=q,world63OwnerPlay=true,car=true,cars=[[null,660,410]],garage={selected:0},performance={now:()=>1000};
  const streetTransmission=steering.createStreetTransmission(),highwayTransmissionFrame=steering.highwayTransmissionFrame,highwayManualReason=steering.highwayManualReason,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- let reverse=false,roadPosting=false,brakePointer=null,brakeUntil=0,transmissionMode='auto',streetControlBrake=false,throttle=0,roadTransmissionReason='',down=new Set(),stick=[0,0];
+ let laneYaw=0,reverse=false,roadPosting=false,brakePointer=null,brakeUntil=0,transmissionMode='auto',streetControlBrake=false,throttle=0,roadTransmissionReason='',down=new Set(),stick=[0,0];
  const output={};const $=id=>({setAttribute:(k,v)=>output[id]=v,textContent:''});
  const tell=()=>{},resetRamp=()=>{},syncTransmissionMode=reason=>{roadTransmissionReason=reason},setHighwayTransmissionReason=reason=>{roadTransmissionReason=reason};
  ${input}

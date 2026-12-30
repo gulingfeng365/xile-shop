@@ -2530,7 +2530,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2669,9 +2669,10 @@ function update(dt){
     const heldBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
     let control=world63OwnerPlay?streetInput(down,a,b):null;
     if(world63OwnerPlay){
+     const civilController=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
      const automatic=streetTransmission.frame({mode:transmissionMode,
       enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
-      keys:down,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
+      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
      control=automatic.input;
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
     }
