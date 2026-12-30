@@ -6,8 +6,9 @@ import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-current-model-v1';
-import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
+import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-block-path-cache-v1';
 import {contains} from './city2d-rebuild-block.js';
+import {sameRevision} from './city2d-map-contract.js';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 import {confirmPrice} from './city2d-rebuild-pay.js';
@@ -53,7 +54,7 @@ export async function prepareRebuildGame(binding) {
   const css=document.createElement('link');
   css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css',import.meta.url);
   document.head.append(css);
-  let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
+  let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0;
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
@@ -83,9 +84,14 @@ export async function prepareRebuildGame(binding) {
     const s=allow?null:population.snapshot();
     const admission=allow?'start':s.mode==='live-v1'?(s.suspended?'suspend':s.plans>0?'drain':'off'):'off';
     if(admission==='off'&&!sampler)return [];
-    if(ground!==world.ground()){
-      ground=world.ground();
-      sampler=createRebuildWalkers({ground,person});
+    // A map revision can change while an unaffected local ground
+    // instance is retained. Never carry its previous verified route cache
+    // into a different map/permission scope.
+    const currentGround=world.ground(),pin=binding.mode==='approved'?world.pin():null;
+    const samePin=samplerPin===pin||samplerPin&&pin&&sameRevision(samplerPin,pin);
+    if(ground!==currentGround||!samePin){
+      sampler?.invalidate();ground=currentGround;samplerPin=pin;
+      sampler=createRebuildWalkers({ground,person,pin});
     }
     return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
   }
