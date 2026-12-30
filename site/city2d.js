@@ -12562,6 +12562,7 @@ function syncStreetActions(){
  const host=$('streetActions');
  if(!host||!world63OwnerPlay)return;
  const board=$('streetBoard');
+ board.streetTransitChoice=null;
  if(indoor()){
   board.hidden=host.hidden=true;
   delete canvas.dataset.carjackTarget;
@@ -12578,7 +12579,9 @@ function syncStreetActions(){
  board.textContent='上车';
  // A parked record may exist anywhere on the map. Use the same door
  // check as the map control, including the player's current ownership.
- const boardTarget=nearbyBoardableBus()||nearbyBoardableTram()||readyOfficialVehicleDoor()||
+ const bus=nearbyBoardableBus(),tram=bus?null:nearbyBoardableTram();
+ board.streetTransitChoice=streetTransitBoardChoice(bus,tram);
+ const boardTarget=bus||tram||readyOfficialVehicleDoor()||
   (hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58);
  if(boardTarget){
   board.hidden=false;host.hidden=false;return;
@@ -12592,23 +12595,41 @@ function syncStreetActions(){
  board.hidden=!jack;
  host.hidden=board.hidden;
 }
+// Compare the already validated public transit departure and actual door,
+// not merely the label “上车”. A current rendered sample may be a new run.
+function streetTransitBoardChoice(bus,tram){
+ if(bus)return {mode:'bus',candidate:bus,key:JSON.stringify([bus.route,bus.vehicleId,bus.cycle,bus.atStop,bus.nextStop,bus.groundRevision,bus.arrivalPhase]),x:bus.doorX,y:bus.doorY};
+ if(tram){
+  const tile=world.at(x,y),stop=tile?.avenue?.station,to=tile?.avenue?.stops[stop?.index+tram.dir]?.name;
+  return {mode:'tram',candidate:tram,key:JSON.stringify([tile?.key,stop?.name,to,tram.dir,railClock(tram.departure,tram.dir).cycle]),x:tram.x,y:tram.y}
+ }
+ return null
+}
+function sameStreetTransitBoardChoice(a,b){
+ return a===null&&b===null||!!(a&&b&&a.mode===b.mode&&a.key===b.key&&Math.hypot(a.x-b.x,a.y-b.y)<=.01)
+}
 function installStreetActions(){
  if(!world63OwnerPlay||!$('streetActions'))return;
  const board=$('streetBoard');
  // This control changes meaning while traffic moves. A press belongs to
- // the action that was visible at the start, including keyboard activation.
+ // the action and public departure actually shown at the start.
  let pressed=null;
- board.onpointerdown=()=>{pressed=board.textContent};
+ const capture=()=>({label:board.textContent,transit:board.streetTransitChoice??null});
+ board.onpointerdown=()=>{pressed=capture()};
  board.onpointercancel=()=>{pressed=null};
  board.onkeydown=e=>{
-  if(!e.repeat&&(e.key===' '||e.key==='Enter'))pressed=board.textContent;
+  if(!e.repeat&&(e.key===' '||e.key==='Enter'))pressed=capture();
  };
  board.onclick=()=>{
-  const intent=pressed??board.textContent;
+  const intent=pressed??capture();
   pressed=null;
   if(indoor())return;
   syncStreetActions();
-  if(board.hidden||board.textContent!==intent)return;
+  const transit=board.streetTransitChoice??null;
+  if(board.hidden||board.textContent!==intent.label||!sameStreetTransitBoardChoice(intent.transit,transit)){
+   if(intent.transit||transit)tell('原车次或车门状态已有变化，请重新确认上车。');
+   return
+  }
   if(car){setCar(false);delete canvas.dataset.hijacked;return}
   if(streetTramRide){alightStreetTram();return}
   if(silverRide){
@@ -12634,7 +12655,9 @@ function installStreetActions(){
    }
    tell('请等本站停稳开门后再下车。');return
   }
-  const bus=nearbyBoardableBus();
+  // Reuse this exact revalidated candidate; do not discover another vehicle
+  // a second time after accepting the press identity.
+  const bus=transit?.mode==='bus'?transit.candidate:null;
   if(bus&&typeof enterSilverBus==='function'){
    if(rebuilt){startReviewedSurfaceTransport({mode:'bus',service:bus.route,from:bus.atStop,to:bus.nextStop});return}
    // Preserve the planned leg identity when a manual tap and an
@@ -12644,7 +12667,7 @@ function installStreetActions(){
    tell('已在站台候车。请等公交车停稳并打开右侧车门后再上车。');
    return;
   }
-  const tram=nearbyBoardableTram();
+  const tram=transit?.mode==='tram'?transit.candidate:null;
   if(tram){
    if(rebuilt){
     const tile=world.at(x,y),stop=tile?.avenue?.station,to=tile?.avenue?.stops[stop?.index+tram.dir]?.name;
