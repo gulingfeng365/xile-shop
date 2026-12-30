@@ -302,18 +302,52 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     }
     return out;
   }
+  // The same-side fast path is already admitted by anchors and clearance.
+  // A native sidewalk can taper far away from the measured offset. Clip
+  // its actual checked neighbour path to the two longitudinal positions;
+  // do not replace it with the chord or route an actor round a whole block.
+  function paintedDirect(a,b,road,side) {
+    if(!preferredWalkEdge)return null;
+    for(const u of a)for(const v of b){
+      if(u.id!==road||v.id!==road||u.sign!==side||v.sign!==side)continue;
+      const n=u.node,m=v.node,axis=Number(n.i===m.i);
+      if(Math.abs(n.i-m.i)+Math.abs(n.j-m.j)!==1)continue;
+      const start=u.path[1],end=v.path[1],s=Math.sign(m.p[axis]-n.p[axis]);
+      if((end[axis]-start[axis])*s<=0||s*(start[axis]-n.p[axis])<0||s*(m.p[axis]-end[axis])<0)continue;
+      const row=axis?streetRow:x=>Math.floor(x/840);
+      if(row(start[axis])===row(end[axis]))continue;
+      const strip=preferredWalkEdge(n,m);
+      if(!strip?.length||!hit(strip[0],n.p)||!hit(strip.at(-1),m.p)||!strip.every((p,i)=>!i||s*(p[axis]-strip[i-1][axis])>=0))continue;
+      function at(p) {
+        if(hit(p,n.p)||hit(p,m.p))return p;
+        for(let i=1;i<strip.length;i++){
+          const x=strip[i-1],y=strip[i],len=y[axis]-x[axis];
+          if(len&&s*(p[axis]-x[axis])>=0&&s*(y[axis]-p[axis])>=0){
+            const v=[...p];v[1-axis]=x[1-axis]+(y[1-axis]-x[1-axis])*(p[axis]-x[axis])/len;return v;
+          }
+        }
+        return null;
+      }
+      const first=at(start),last=at(end);
+      if(!first||!last||distance(start,first)>pavement||distance(end,last)>pavement)continue;
+      const inner=strip.filter(p=>s*(p[axis]-start[axis])>0&&s*(end[axis]-p[axis])>0);
+      const path=[u.path[0],start,first,...inner,last,end,v.path[0]];
+      if(path.every((p,i)=>!i||clear(path[i-1],p)))return result('walk',[{path,id:road}]);
+    }
+    return null;
+  }
   function walk(from,to,{limit}={}){
     if(point(from)&&point(to)&&hit(from,to)){
       return clear(from)?result('walk',[{path:[from]}]):null;
     }
     const a=anchors(from),b=anchors(to);
     if(!a.length||!b.length)return null;
-    let direct=null;
+    let direct=null,side;
     for(const u of a)for(const v of b)if(u.id&&u.id===v.id&&u.sign===v.sign&&clear(u.contact,v.contact)){
       const trial=result('walk',[{id:u.id,path:[...u.path.slice(0,-1),...v.path.slice(0,-1).reverse()]}]);
-      if(!direct||trial.distanceM<direct.distanceM)direct=trial;
+      if(!direct||trial.distanceM<direct.distanceM){direct=trial;side=u.sign}
     }
-    if(direct)return direct;
+    if(direct)return paintedDirect(a,b,direct.streets[0],side)??direct;
     const parts=shortestPath(a,b.map(v=>({...v,path:[...v.path].reverse()})),steps,to,limit);
     // Search the original already admitted graph with its existing cost.
     // Project only its selected edges onto the true painted footway;
