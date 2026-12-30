@@ -15,7 +15,7 @@ import {originalTerminal,terminalHall} from '../../../site/city2d-rebuild-transi
 import {blocker,lakeFooting,parkLakeSurface} from '../../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../../site/city2d-streets.js';
 import {crossesWater} from '../../../site/city2d-rebuild-links.js';
-import {blockClear,floorClear,terrainClear} from '../../../site/city2d-rebuild-physics.js';
+import {blockClear,floorClear,terrainClear,clip} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 
 const defaultScope=key=>typeof key==='string' && /^[0-9a-f]{64}$/.test(key);
@@ -66,6 +66,34 @@ function nativeShore(network,a,b){
   for(let k=0;k<=n;k++){
     const p=at(k/n);
     if(pedestrianRoadPlace(tile,...p))return false;
+  }
+  return true;
+}
+
+// Saving an actually reached ordinary pedestrian position is not a route
+// preference. Match the visible original ground's physical solids and
+// water policy; don't apply the navigation graph's unmarked-road ban,
+// synthetic river reservation or dry-park routing to the saved foot.
+function nativeReachedFoot(tile,a,b){
+  if(!tile||![a,b].every(point))return false;
+  const solids=[];
+  const add=([x,y,w,h,kind])=>{
+    if(kind==='bus-sign'){x+=20;y+=40;w=6;h=4}
+    if(w>0&&h>0)solids.push({rect:[tile.x+x,tile.y+y,w,h]});
+  };
+  for(const q of tile.boxes??[])add(q);
+  for(const lamp of tile.streetLights??[])add(lamp.base);
+  if(!terrainClear({solids},a,b,{radius:8}))return false;
+  // The original manual avatar can swim in its authored park lake;
+  // all other real water retains the original centre-foot collision.
+  // Tangent ground contact is dry, not a failed saved position.
+  if(tile.water&&!tile.lake){
+    const [cx,cy,rx,ry]=tile.water;
+    if(![cx,cy,rx,ry].every(Number.isFinite)||rx<=0||ry<=0)return false;
+    const relative=p=>[(p[0]-tile.x-cx)/rx,(p[1]-tile.y-cy)/ry];
+    const [x,y]=relative(a),[u,v]=relative(b),dx=u-x,dy=v-y,d=dx*dx+dy*dy;
+    const t=d?Math.max(0,Math.min(1,-(x*dx+y*dy)/d)):0;
+    if((x+t*dx)**2+(y+t*dy)**2<1)return false;
   }
   return true;
 }
@@ -152,6 +180,52 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     cache.set(district,{revision,network});
     return network;
   }
+  // A rare fallback runs only when the original dry navigation check
+  // cannot confirm an ordinary move. Union the actually present signed
+  // shards at this segment (as the client does), then sweep their actual
+  // solids. Do not apply one district's native fallback to its neighbour.
+  async function reachedFoot(a,b,loaded){
+    const shards=new Map(),n=Math.max(1,Math.ceil(distance(a,b)/4));
+    for(let k=0;k<=n;k++){
+      const p=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];
+      for(const [x,y] of [[0,0],[-8,-8],[-8,8],[8,-8],[8,8]]){
+        const q=[p[0]+x,p[1]+y],id=point(q)&&view.districtAt(...q);
+        if(!id){if(!x&&!y)return false;continue}
+        if(shards.has(id))continue;
+        const district=await view.district(id,bound);
+        if(district?.district!==id)return false;
+        const network=loaded.get(id)??ground(district);
+        loaded.set(id,network);shards.set(id,{district,network});
+      }
+    }
+    const aI=Math.floor(Math.min(a[0],b[0])/840),bI=Math.floor(Math.max(a[0],b[0])/840);
+    const aJ=streetRow(Math.min(a[1],b[1])),bJ=streetRow(Math.max(a[1],b[1]));
+    const along=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    for(let j=aJ;j<=bJ;j++)for(let i=aI;i<=bI;i++){
+      const bounds=[i*840,streetTop(j),840,streetTop(j+1)-streetTop(j)];
+      const span=clip(bounds,a,b);
+      if(!span)continue;
+      const u=along(span[0]),v=along(span[1]);
+      if(span[0]===span[1]&&(Math.floor(u[0]/840)!==i||streetRow(u[1])!==j))continue;
+      const cells=[...shards.values()].map(({network})=>network.lookup(i,j));
+      const measured=cells.filter(q=>q.changed);
+      if(measured.length){
+        const box=[Math.min(u[0],v[0])-8,Math.min(u[1],v[1])-8,
+          Math.abs(u[0]-v[0])+16,Math.abs(u[1]-v[1])+16];
+        const solids=[];
+        for(const {district} of shards.values())for(const block of district.around(box)){
+          for(const lot of block.lots)solids.push({rect:lot.rect});
+          for(const station of block.stations??[])solids.push({rect:station.rect});
+        }
+        if(!terrainClear({solids},u,v,{radius:8})||
+           measured.some(q=>q.terrain&&!terrainClear(q.terrain,u,v,{radius:8})))return false;
+      }else{
+        const native=cells.find(q=>q.tile)?.tile;
+        if(!nativeReachedFoot(native,u,v))return false;
+      }
+    }
+    return true;
+  }
   async function street(path,acceptPrefix=false,ordinaryFoot=false) {
     let end,previousDistrict;
     const loaded=new Map();
@@ -170,6 +244,10 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         check(tile.changed || tile.tile,'ground-unavailable');
         traversed.add(network);
       }
+      // Only actual ordinary foot movement is independent of dry routing.
+      // Existing transport/parking/door proofs keep their original guard.
+      if(ordinaryFoot===true&&([...traversed].every(network=>network.clear(a,b,8))||
+        await reachedFoot(a,b,loaded))){previousDistrict=end;continue}
       // Check the complete segment even if submitted as one long movement.
       for(const network of traversed){
         if(network.clear(a,b,8)||ordinaryFoot&&nativeShore(network,a,b))continue;
@@ -407,7 +485,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       if(p.scene==='indoor'){
         lot=await view.locate(p.door,bound);
         check(lot?.id===p.door&&lot.district===p.district,'unavailable-lot');
-      }else check(p.scene==='street'&&await street([p.point],false,true)===p.district,'unavailable-street');
+      }else check(p.scene==='street'&&p.district&&view.districtAt(...p.point)===p.district,'unavailable-street');
       const row=prepare(bound,{pose:{seq:p.seq-1}},{ms:p.motionMs,revision},credit,p.point,p.district,lot,p.level);
       check(equal(p,row.pose)&&!transition&&valid(scope)&&!records.has(scope),'invalid-checkpoint');
       checkMap();
@@ -439,7 +517,13 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         (p.mapManifestDigest==null || p.mapManifestDigest===bound.manifestDigest),'invalid-migration');
       const position=[p.x,p.y];
       check(point(position),'invalid-point');
-      if(p.scene==='street')return {credit:0,position,district:await street([position])};
+      if(p.scene==='street'){
+        // This record is a verified migration from the existing owner,
+        // not an HTTP movement or a request for a new route.
+        const district=view.districtAt(...position);
+        check(district,'unknown-district');
+        return {credit:0,position,district};
+      }
       check(p.kind!=='station','station-owner-required');
       check(p.scene==='indoor' && typeof p.locationId==='string' &&
         Number.isSafeInteger(p.floor) && p.floor>=1,'invalid-migration');
@@ -502,6 +586,10 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       const nextGrounds=new WeakMap(),targets=new Map(),rows=new Map();
       function validGround(snapshot,district,p,network,ordinaryFoot=false) {
         check(point(p)&&snapshot.districtAt(...p)===district.district,'wrong-district');
+        // An already persisted ordinary street location is a fact,
+        // including when a new signed map changes its route geometry.
+        // Door and gate migrations retain all their physical checks.
+        if(ordinaryFoot)return;
         const cell=network.lookup(Math.floor(p[0]/840),streetRow(p[1]));
         check((cell.changed||cell.tile)&&(network.clear(p,p,8)||ordinaryFoot&&nativeShore(network,p,p)),'blocked-street');
       }

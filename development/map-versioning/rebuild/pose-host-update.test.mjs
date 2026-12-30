@@ -13,7 +13,6 @@ import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {housingDesign} from './housing-design.mjs';
 import {createPoseHost} from './pose-host.mjs';
-import {revise} from './revise.mjs';
 
 const pin={...mapFormat,revision:'old',manifestDigest:'a'.repeat(64)};
 const child={...mapFormat,revision:'new',manifestDigest:'b'.repeat(64)};
@@ -139,7 +138,7 @@ test('station feet cannot follow a moved station or be overwritten by a cancelle
   assert.equal(host.read(street).seq,p.seq+1);
 });
 
-test('a rail cutover refuses newly covered ground or changed interiors and never relocates the guest',async()=>{
+test('a rail cutover keeps already reached street coordinates under new geometry, but refuses a changed private interior',async()=>{
   const id='xlr-through-sample',changes=[{kind:'line',id,layer:'streets',after:side}];
   const directory={digest:'4'.repeat(64),bytes:32};
   function sample(p,design=spec(2)){
@@ -158,9 +157,12 @@ test('a rail cutover refuses newly covered ground or changed interiors and never
     await send(street,{points:[point]});
   await walkToRoom(indoor,a.initial);
   const blocked=host.read(street),room=host.read(indoor);
-  await assert.rejects(stage(a,b),/blocked-street/);
-  assert.equal(host.read(street),blocked);
-  assert.equal(host.read(indoor),room);
+  const covered=await stage(a,b);covered.commit();
+  assert.deepEqual(host.read(street).point,blocked.point);
+  assert.deepEqual(host.read(indoor).point,room.point);
+  assert.deepEqual(host.read(street).pin,b.view.pin);
+  const undoCovered=await stage(b,a);undoCovered.commit();
+  assert.deepEqual(host.read(street).point,blocked.point);
   await send(street,{points:[b.gate.point]});
   const before=host.read(street);
   await assert.rejects(stage(a,bad),/changed-rail-door/);
@@ -175,7 +177,7 @@ test('a rail cutover refuses newly covered ground or changed interiors and never
   }
 });
 
-test('pending input, unverified shards or walls at a street point block the swap without a partial write',async()=>{
+test('pending input or unverified shards block the swap, but a newly covered recorded street point persists',async()=>{
   const a=snapshot(pin),b=snapshot(child,{axis:1,design:spec(3)});
   const {host,send,t}=session(a);
   host.read(street);
@@ -199,14 +201,17 @@ test('pending input, unverified shards or walls at a street point block the swap
   await send(street,{points:[[behind[0],a.initial.sidewalk[1]]]});
   await send(street,{points:[behind]});
   const blocked=host.read(street);
-  await assert.rejects(host.stageMapChange(update(a,b)),/blocked-street/);
-  assert.equal(host.read(street),blocked);
-  assert.deepEqual(host.read(fresh).point,a.initial.point);
+  const staged=await host.stageMapChange(update(a,b));staged.commit();
+  assert.deepEqual(host.read(street).point,blocked.point);
+  assert.equal(host.read(street).seq,blocked.seq+1);
+  assert.deepEqual(host.read(street).pin,b.view.pin);
+  assert.deepEqual(host.read(fresh).point,b.initial.point);
 });
 
 const root=process.env.REVISE_ROOT;
 test('real map reader stages a sealed child and restores its parent for residents and waiting pedestrians',
   {skip:!root},async t=>{
+    const {revise}=await import('./revise.mjs');
     const temp=await mkdtemp(join(tmpdir(),'xl-map-pose-change-'));
     t.after(()=>rm(temp,{recursive:true,force:true}));
     const readFrom=dir=>path=>readFile(join(dir,path));
@@ -250,3 +255,4 @@ test('real map reader stages a sealed child and restores its parent for resident
       assert.deepEqual(inside.pin,pin);assert.deepEqual(outside.pin,pin);
     }
   });
+
