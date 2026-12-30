@@ -23,7 +23,7 @@ function eligible(car,now){
 }
 function record(car){
  const q=car?.vehicleParking;
- return q&&['parked','driving'].includes(q.status)&&natural(q.revision)&&q.revision>0&&natural(q.at)&&pose(q.pose)?q:null
+ return q&&['parked','stopped','driving'].includes(q.status)&&natural(q.revision)&&q.revision>0&&natural(q.at)&&pose(q.pose)?q:null
 }
 function titleIdentity(car,identity){return [typeof identity?.cid==='string'?identity.cid:null,identity?.generation??1,car.vehicleInstanceId??null,car.plate,car.purchased,car.model,car.city]}
 export function parkingMotionKey(car,identity){
@@ -47,7 +47,7 @@ function initialAnchor(world,car){
 }
 function actualAnchor(world,car){
  const q=record(car);
- if(q?.status==='parked')return pose(q.pose);
+ if(q?.status==='parked'||q?.status==='stopped')return pose(q.pose);
  if(car?.vehicleParking&&!q)return null; // malformed stored record never becomes a new default
  if(q)return null;
  return initialAnchor(world,car)
@@ -95,7 +95,7 @@ const proofRef=q=>q&&{source:q.source,epochId:q.epochId,epochAt:q.epochAt,receip
 const sameProofRef=(a,b)=>!!a&&!!b&&['source','epochId','epochAt','receiptId','receiptRevision'].every(k=>a[k]===b[k]);
 function parkingFootHead(car,identity){
  const q=record(car),h=q?.footHead;
- if(q?.status!=='parked'||!h||h.title!==JSON.stringify(titleIdentity(car,identity))||h.parkingRevision!==q.revision||!natural(h.seq)||!natural(h.realMs)||!Array.isArray(h.position)||h.position.length!==2||!h.position.every(Number.isSafeInteger)||typeof h.receiptId!=='string'||!h.receiptId)return null;
+ if(!['parked','stopped'].includes(q?.status)||!h||h.title!==JSON.stringify(titleIdentity(car,identity))||h.parkingRevision!==q.revision||!natural(h.seq)||!natural(h.realMs)||!Array.isArray(h.position)||h.position.length!==2||!h.position.every(Number.isSafeInteger)||typeof h.receiptId!=='string'||!h.receiptId)return null;
  return h
 }
 function parkingFootLegal(world,point){
@@ -195,7 +195,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const dims=models[style(car)];
  const vacant=()=>{
   for(const [otherId,other] of Object.entries(s.people)){
-   const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||q?.status!=='parked'||!d)continue;
+   const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||!['parked','stopped'].includes(q?.status)||!d)continue;
    check(!footprintOverlap(point,dims,q.pose,d),'该车位已被其他登记车辆使用')
   }
   for(const other of peers??[]){const pointB=pose(other),dim=models[other.style];if(pointB&&dim)check(!footprintOverlap(point,dims,pointB,dim),'该车位有其他实际车辆，请勿上车或停放')}
@@ -212,11 +212,12 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  }
  check(!a.pickupId&&prior?.status==='driving'&&motion&&motion.seen===spot.seen&&same(point,motion.pose,1)&&natural(motion.stationarySince)&&motion.seen-motion.stationarySince>=250,'请在连续核验的位置实际停稳后，再保存停车');
  const parking=legalRegisteredPark(world,car,point);
- check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
+ const incidental=!parking&&spot?.allowRoadsideExit===true;
+ check(parking||incidental,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
  vacant();
  const exit=doorAt(world,car,point,true);
  check(exit&&spot?.parkingContext&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)])&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
  const revision=prior.revision+1;
- car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};
- return '已保存实际登记车辆停车位置；刷新后仍从原车位提车'
+ car.vehicleParking={status:incidental?'stopped':'parked',pose:point,kind:incidental?'roadside-stop':parking.kind,key:incidental?null:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};
+ return incidental?'已保存临停位置和真实车门。不占正式车位，不代表此处允许停车。':'已保存实际登记车辆停车位置；刷新后仍从原车位提车'
 }

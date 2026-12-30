@@ -2,7 +2,7 @@ import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
-import {stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {mayStopOrdinaryCar,stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
 import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {prepareVehicleWaterActionWorld} from './world63-vehicle-water-map.mjs';
@@ -176,6 +176,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(!at&&command.op==='footStep')at={};
      if(at){at.registeredMotion=JSON.parse(at.motion||'null');delete at.motion;at.serverNow=Date.now();
+      if(command.op==='park')at.allowRoadsideExit=mayStopOrdinaryCar(env,user,s.people[user]);
       if(command.op==='startArrivalFoot'){
        const {readParkingRailArrival}=await import('./world63-parking-arrival-anchor.mjs');
        const arrival=await readParkingRailArrival(env,user,{person:s.people[user],now,worldVersion:row.version});

@@ -95,6 +95,10 @@ function signedDriverGrant(env,uid,person){
  typeof person?.cid==='string'&&person.cid&&g.cid===person.cid&&Number.isSafeInteger(g.generation)&&g.generation>=1&&g.generation===person.generation&&
  Number.isSafeInteger(g.expiresAt)&&g.expiresAt>now&&g.expiresAt-now<=7200000?g:null
 }
+export function mayStopOrdinaryCar(env,user,person){
+ const grant=signedDriverGrant(env,user,person);
+ return !!grant&&person?.caravan?.vehicleParking?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true
+}
 export async function readReviewedMapParkingFoot(env,user,command,person,clock,nativeContext,fenceOps){
  try{
   if(!['preparePickup','depart'].includes(command?.op)||!validClock(clock)||!nativeContext||typeof fenceOps?.combineParkingFences!=='function'||typeof fenceOps?.parkingContextFence!=='function')return null;
@@ -139,6 +143,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
     command?.op==='park'&&before?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true?before.lastPickupProof.mapDeparture:null;
   if(dep){ordinaryEligible=true;approved={uid:user,cid:p.cid,generation:p.generation,epochId:dep.epochId,epochAt:dep.epochAt,topologyHash:dep.nativeTopology??dep.topologyHash}}
  }
+ if(after?.status==='stopped'&&!ordinaryEligible)throw Error('ordinary roadside scope not current');
  if(approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
  let grant=ordinaryEligible?ordinaryGrant:null;if(!grant)try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
  const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant?.v===1&&
@@ -146,6 +151,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
   Number.isSafeInteger(grant.expiresAt)&&grant.expiresAt>Date.now()&&grant.expiresAt-Date.now()<=7200000;
  // A qualified opt-in trip must not silently fall through to a split write
  // after a conflicting map reread or mixed server module.
+ if(after?.status==='stopped'&&!strictAtomic)throw Error('roadside foot needs its original atomic map owner');
  const unavailable=()=>{if(strictAtomic)throw Error('approved native park map egress unavailable');return null};
  if(!provider||!car?.vehicleInstanceId||!before||!after||!validClock(clock)||
     command?.type!=='vehicleParking'||!['depart','park'].includes(command.op)||
@@ -175,7 +181,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
     nativeTopology:proof.topologyHash,motionMs:clock.motionMs,...ordinaryEligible?{signedOrdinaryDriver:true}:{}};
  }else{
   const dep=before.lastPickupProof?.mapDeparture,h=after.footHead;
-  if(before.status!=='driving'||after.status!=='parked'||!dep||!h||h.seq!==0||h.parkingRevision!==after.revision||
+  if(before.status!=='driving'||(after.status!=='parked'&&!(ordinaryEligible&&strictAtomic&&after.status==='stopped'&&after.kind==='roadside-stop'&&after.key===null))||!dep||!h||h.seq!==0||h.parkingRevision!==after.revision||
      h.receiptId!==command.request||!point(h.position)||!identity(h)||h.topologyHash!==approved.topologyHash||
      h.topologyHash!==dep.nativeTopology||dep.carRevision!==before.revision||!ok(dep.motionMs)||dep.motionMs>clock.motionMs||
      !Object.keys(fields).every(k=>same(fields[k],dep[k])))return unavailable();
