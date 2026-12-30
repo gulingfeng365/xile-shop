@@ -51,7 +51,7 @@ import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl29-329-e50dd7b764cb';
-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,createDriveFixtureCue,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-fixtureCue-aa6c9b3d0391';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
 import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';
@@ -1919,7 +1919,7 @@ function resolveVehicleImpacts(now){
   }
  }
 }
-const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
+const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes(),fixedFixtureCue=createDriveFixtureCue();
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const gunshotPanic=createGunshotPanic();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
@@ -2308,6 +2308,7 @@ function update(dt){
    else {if((a||b)&&Date.now()-registeredFootLast>=180)void stepRegisteredFoot(Math.abs(a)>=Math.abs(b)?(a>0?'east':'west'):(b>0?'south':'north'));return}
   }
   if(car){
+    if(world63OwnerPlay)fixedFixtureCue.observe(drivenStreetModel(),x,y,bodyYaw);
     const [,normalTop,accel,turn]=cars[garage.selected];
     const recoveryMotion=world63OwnerPlay&&drivingRegistered?rescueMotionPlan(society?.tradeSnapshot()?.vehicleRescueBoard,cars[garage.selected]?.[4],{x,y,angle:bodyYaw},rescueMotionFailure):null;
     if(recoveryMotion?.clearFailure)rescueMotionFailure=null;
@@ -2395,21 +2396,24 @@ function update(dt){
        if(world63OwnerPlay&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')&&!waterHullClear(world,drivenStreetModel(),nx,ny,hullAngle)&&clearManualWaterHull(world,drivenStreetModel(),nx,ny,hullAngle)&&!carContactAt(nx,ny,hullAngle)){
         throttle=0;void submitVehicleWater('enter',{x:Math.round(nx),y:Math.round(ny),angle:hullAngle});break
        }
-       let movingContact=null;
+       let movingContact=null,fixedFixtures=null;
        const settled=world63OwnerPlay&&approachDriveFixture(world,drivenStreetModel(),
         {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
          if(!clearRoad(q.x,q.y,hullAngle,false,false,hullAngle))return false;
          movingContact=carContactAt(q.x,q.y,hullAngle,hullAngle);
          return !movingContact
-        });
+        },boxes=>fixedFixtures=boxes);
        if(settled){
         const travelled=Math.hypot(settled.x-x,settled.y-y);
         x=settled.x;y=settled.y;garage.distance+=travelled;wheelRoll+=direction*travelled;
         if(movingContact)stopOnVehicleContact(movingContact);
         else{
-         const now=performance.now();driveCameraContactUntil=now+550;
+         const now=performance.now();
          if(now>=staticContactUntil){
           brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;
+         }
+         if(fixedFixtureCue.enter(fixedFixtures)){
+          driveCameraContactUntil=now+550;
           tell('碰到固定障碍，车辆已停稳。可倒车或转向。')
          }
         }
@@ -7240,7 +7244,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
-  drivingLook.reset();driveCameraContactUntil=0;if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;void online?.refresh?.()}
