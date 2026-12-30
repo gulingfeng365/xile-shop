@@ -2,6 +2,7 @@
 // authorization are supplied by the position and transit owners. No writes to
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
+import {across,deep,streetTop} from './city2d-grid.js';
 import {createNationalMap} from './city2d-map-reader.js';
 import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
@@ -75,6 +76,7 @@ export function moveNotCommittedReply(body,request,scope){
 export function ordinaryOutbox(scope,pin,life=null){
  const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
  const stable=hex(life)?life:null;
+ const bounded=p=>point(p)&&p[0]>=0&&p[1]>=0&&p[0]<across*840&&p[1]<streetTop(deep);
  const keyFor=digest=>'xl-ordinary-movement-v2:'+scope+':'+stable+':'+digest;
  const key=keyFor(pin.manifestDigest),indexKey=stable?'xl-ordinary-movement-life-v1:'+stable:null;
  const storage=()=>!stable||typeof window==='undefined'?null:globalThis.sessionStorage;
@@ -83,12 +85,13 @@ export function ordinaryOutbox(scope,pin,life=null){
    // Never upgrade an old local record without the exact life tag.
    // Old unbound bytes remain untouched and cannot follow a new CID.
    if(!stable||!hex(scope)||value.scope!==scope||value.life!==stable||
-      !before||!point(before.point)||!Number.isSafeInteger(before.seq)||before.seq<0||
+      !before||!bounded(before.point)||!Number.isFinite(before.motionMs)||before.motionMs<0||!Number.isSafeInteger(before.seq)||before.seq<0||
       !['street','indoor'].includes(before.scene)||
       before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||
       request?.action!=='move'||request.seq!==before.seq||
       !Array.isArray(request.points)||!request.points.length||request.points.length>512||
-      !request.points.every(point)||!Array.isArray(tail)||tail.length>512||!tail.every(point)||
+      !request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||
+      before.scene==='street'&&distanceAlong(before.point,[...request.points,...tail])>768||
       Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
       Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;
    expectRevision(value.pin,expectedPin);expectRevision(before.pin,expectedPin);expectRevision(request.pin,expectedPin);return true;

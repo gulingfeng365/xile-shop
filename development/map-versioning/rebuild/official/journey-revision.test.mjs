@@ -848,8 +848,32 @@ test('same exact authenticated life tag spans pinned map revisions, while same p
  const gate=passage.ends[0],w=setup(t,gate),before=await w.old('pose');
  assert.match(before.ordinaryLocalLife,/^[a-f0-9]{64}$/);
  const old=ordinaryOutbox(before.scope,parent.pin,before.ordinaryLocalLife);
- const pending=[gate.point[0]+2,gate.point[1]],request={pin:parent.pin,action:'move',seq:before.pose.seq,points:[pending]};
- old.write(before.pose,request,[]);
+ const pavement=streetGround(area),pending=[[2,0],[-2,0],[0,2],[0,-2]]
+  .map(([x,y])=>[gate.point[0]+x,gate.point[1]+y]).find(q=>pavement.clear(gate.point,q,8));
+ assert(pending,'real physically legal signed walkway stride');
+ const base='/world63-map/'+changed.pin.revision+'/',read=replacementAssets.get(changed);
+ const oldBase='/world63-map/'+parent.pin.revision+'/',oldRead=p=>readFileSync(join(process.env.JOURNEY_PARENT??home,p));
+ let posts=0,oldAttempts=0;
+ t.mock.method(globalThis,'fetch',async(path,options={})=>{
+  if(path.startsWith(oldBase)){
+   const part=path.slice(oldBase.length);
+   if(part==='scene/pose'){
+    // The local avatar made a legal actual stride, but its original
+    // transport was interrupted before an owner receipt existed.
+    if(options.body){oldAttempts++;return new Response(null,{status:504})}
+    return Response.json(await w.old('pose'));
+   }
+   return new Response(oldRead(part));
+  }
+  assert(path.startsWith(base));if(options.body)posts++;
+  const part=path.slice(base.length);
+  if(part==='scene/pose')return Response.json(await w.next('pose'));
+  return new Response(read(part));
+ });
+ const oldSession=await openRebuildSession({pin:parent.pin,mode:'approved',reviewedManifestDigest:parent.pin.manifestDigest});
+ oldSession.mark(pending);assert.equal(await oldSession.flush(true),false);
+ assert.deepEqual(oldSession.street(),pending);assert.deepEqual(oldSession.saved().point,before.pose.point);
+ assert.equal(oldAttempts,1);assert.deepEqual(old.read().request.points.at(-1),pending);
  const oldRow=w.row(parent),newer=await w.next('pose');
  assert.equal(newer.ordinaryLocalLife,before.ordinaryLocalLife);
  assert.equal(newer.scope,before.scope);
@@ -857,14 +881,10 @@ test('same exact authenticated life tag spans pinned map revisions, while same p
  const current=ordinaryOutbox(newer.scope,changed.pin,newer.ordinaryLocalLife);
  assert.equal(current.read(),null);
  assert.deepEqual(current.historical(),{pin:parent.pin,scene:'street',point:pending});
- const base='/world63-map/'+changed.pin.revision+'/',read=replacementAssets.get(changed);
- let posts=0;
- t.mock.method(globalThis,'fetch',async(path,options={})=>{
-  assert(path.startsWith(base));if(options.body)posts++;
-  const part=path.slice(base.length);
-  if(part==='scene/pose')return Response.json(await w.next('pose'));
-  return new Response(read(part));
- });
+ const [oldKey,raw]=[...vals].find(([k])=>k.startsWith('xl-ordinary-movement-v2:')),bad=JSON.parse(raw);
+ bad.tail=[[1e308,1e308]];vals.set(oldKey,JSON.stringify(bad));
+ assert.equal(current.historical(),null);assert.equal(old.read(),null);
+ vals.set(oldKey,raw);
  const binding={pin:changed.pin,mode:'approved',reviewedManifestDigest:changed.pin.manifestDigest};
  const cold=await openRebuildSession(binding);
  assert.deepEqual(cold.street(),newer.pose.point);assert.equal(cold.fault(),null);
@@ -890,5 +910,5 @@ test('same exact authenticated life tag spans pinned map revisions, while same p
  assert.equal(stranger.historical(),null);
  const fresh=await openRebuildSession(binding);
  assert.equal(fresh.historicPendingNotice(),null);assert.equal(posts,0);
- assert.deepEqual(w.row(parent),oldRow);
+ assert.deepEqual(w.row(parent),oldRow);assert.equal(oldAttempts,1);
 });
