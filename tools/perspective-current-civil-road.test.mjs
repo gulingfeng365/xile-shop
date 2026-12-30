@@ -90,11 +90,12 @@ test('same current source motion owner streams one existing wagon across eight f
  assert.ok(records.every((v,i)=>i===0||v.x>records[i-1].x&&v.x-records[i-1].x<40));
  assert.ok(records.at(-1).x-records[0].x>60);
 });
-test('only existing current visibleRoadScenes is passed, not held/history or another traffic query',()=>{
+test('only current near-road and actual painted far ambient appearances are passed, not held/history or another traffic query',()=>{
  const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
- assert.match(city,/const modelPaint=perspective\.frame\(\{[^\n]+civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&\(world63OwnerPlay\|\|world63ReadOnly\)/);
+ assert.match(city,/const modelPaint=perspective\.frame\(\{[^\n]+civilRoadVehicles:visibleRoadScenes\.concat\(civilEyeAmbient\),civilRoadLowBeam:night&&\(world63OwnerPlay\|\|world63ReadOnly\)/);
  assert.match(city,/if\(!visualOnly\)\{\s*if\(localBuses\.includes\(v\)\)[^\n]+\s*addRoadBody\(v,true\);/);
  assert.match(city,/visibleRoadScenes\.push\(\{\.\.\.body,shape:v\.shape\?\?v\.style,bus:!!v\.bus,color:v\.color/);
+ assert.match(city,/farAmbientEye=world63OwnerPlay&&!!perspective&&!drawingLandscape&&!visualOnly&&\s*!v\.visualOnly&&!v\.historical&&!v\.held&&Number\.isFinite/);
 });
 test('actual old overhead actor has pixels and current eye view shows same public wagon in four legal views',{skip:!createCanvas},()=>{
  const cv=createCanvas(340,300),c=cv.getContext('2d');c.translate(170-wagon.x,170-wagon.y);drawTraffic(c,[{...wagon}],1000);
