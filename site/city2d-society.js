@@ -1,36 +1,318 @@
-import {titleLabel} from './city2d-registered-owner.js';
-import {connections} from './city2d-hubs.js';
-import {createStrideSync} from './city2d-stride-sync.js';
-import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=obliqueCross1340';
+import {municipalPanel} from './city2d-municipal-panel.js?v=municipal649v2-municipal-case-timeline-v1';
+import {towns as _farmTowns,address as _farmAddress} from "./city2d-jobs.js?v=w63owner2-r149-pr71";
+const _farm63panel=((towns,address)=>{
+// The names are the existing market basket keys. Timings are game minutes.
+// Prices are in federal coins. The buyback stays below every retail booth quote.
+const crops=Object.freeze([
+ ['小白菜',12,3,4,2],['油菜',16,3,4,2],['番茄',21,4,5,2],['青椒',24,4,5,2],
+ ['青梨',55,5,9,3],['苹果',60,5,9,3],['蜜橘',50,5,9,3],['桃子',45,5,8,3],
+ ['土豆',25,4,7,3],['芋头',32,4,7,3],['南瓜',40,5,9,3],['玉米',30,4,7,3],
+ ['黄豆',38,4,8,4],['红豆',42,4,9,4],['小米',48,5,10,4],['糯米',55,5,11,4]
+].map(([name,minutes,yieldUnits,cost,bid])=>Object.freeze({name,minutes,yieldUnits,cost,bid})));
+const beds=4;
+const farmDesk=Object.freeze({x:420,y:250,radius:62});
+// The existing mapped, walkable field; only city 0 currently has this verified outdoor site.
+const outdoorFarm=Object.freeze({id:'plot-ginkgo-1440',city:0,room:'street',minX:7893185,maxX:7893395,minY:8350937,maxY:8351048});
+const farmLotSite=plot=>plot?.site===undefined?'indoor':plot.site;
+const atOutdoorFarm=spot=>Boolean(spot&&!spot.vehicle&&spot.room===outdoorFarm.room&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&spot.x>=outdoorFarm.minX&&spot.x<=outdoorFarm.maxX&&spot.y>=outdoorFarm.minY&&spot.y<=outdoorFarm.maxY);
+const cropInfo=name=>crops.find(c=>c.name===name);
+function farmTime(plot,now){
+ const c=cropInfo(plot?.item);
+ if(!c||!Number.isSafeInteger(now)||!Number.isSafeInteger(plot.startedAt)||plot.startedAt<0||
+    now<plot.startedAt||!Number.isSafeInteger(plot.readyAt)||plot.readyAt-plot.startedAt!==c.minutes*60000)return null;
+ const left=Math.ceil(Math.max(0,plot.readyAt-now)/1000);
+ const stage=Math.min(4,Math.floor((now-plot.startedAt)*4/(c.minutes*60000)));
+ return {left,stage,label:['萌芽','幼苗','生长','结实','成熟'][stage]};
+}
+
+// The same full crate of five portions used by the produce counter.
+// Use a local buyback crate only once normal seed supply has run out.
+function farmSeedSource(farm,item){
+ if(!farm||!cropInfo(item))return null;
+ const stock=farm.farmProduce??{},loose=farm.farmSeeds??0,held=stock[item]??0;
+ if(typeof stock!=='object'||Array.isArray(stock)||!Number.isSafeInteger(loose)||loose<0||loose>4||
+    !Number.isSafeInteger(held)||held<0)return null;
+ if(held)return {kind:'same',item};
+ if(loose)return {kind:'loose'};
+ if(!Number.isSafeInteger(farm.stock)||farm.stock<0)return null;
+ if(farm.stock)return {kind:'wholesale'};
+ let best=null;
+ for(const c of crops){
+  const n=stock[c.name];
+  if(Number.isSafeInteger(n)&&n>=5&&(!best||n>stock[best]))best=c.name;
+ }
+ return best?{kind:'reserve',item:best}:null;
+}
+
+
+
+
+// Draw directly from the same confirmed lot used by the harvest button.
+function bedArt(parent,crop,stage){
+ const canvas=document.createElement('canvas');
+ canvas.width=300;canvas.height=100;canvas.style.cssText='position:static;pointer-events:none;touch-action:auto;display:block;width:100%;height:auto;border-radius:9px;margin:3px 0';
+ canvas.setAttribute('aria-hidden','true');parent.append(canvas);
+ const g=canvas.getContext('2d');
+ if(!g)return;
+ g.fillStyle='#b9d69b';g.fillRect(0,0,300,100);
+ const oval=(x,y,w,h,color,angle=0)=>{
+  g.beginPath();g.ellipse(x,y,w,h,angle,0,Math.PI*2);g.fillStyle=color;g.fill();
+ };
+ const index=crops.indexOf(crop),family=Math.floor(index/4);
+ const colors=['#d2ec93','#ffd947','#ec5734','#79bc44','#e8d458','#c53631','#ff9d23','#ffb09a',
+  '#e7b968','#be8c83','#f78e24','#ffd637','#f4ce72','#ac5141','#f5cb58','#ede4bf'];
+ for(let r=0;r<2;r++){
+  const base=49+r*41;
+  g.fillStyle='#855333';g.fillRect(6,base-27,288,33);
+  g.fillStyle='#ac7447';g.fillRect(7,base-27,286,25);
+  for(let k=0;k<6;k++){
+   const x=28+k*48+(r?3:0);
+   oval(x,base-4,17,4,'#704326');
+   if(!crop)continue;
+   const y=base-10-stage*6;
+   g.fillStyle=family===1?'#704326':'#3b6e39';g.fillRect(x-2,y,4,base-y);
+   for(let j=0;j<=stage;j++){
+    const side=j%2?1:-1;
+    oval(x+side*6,y+4*j,7+stage,3+stage/2,j%2?'#59993f':'#326d3a',side*.52);
+   }
+   if(family===1&&stage>0)oval(x,y,9+stage*2,7+stage,'#478041');
+   if(stage>=3){
+    const color=stage===4?colors[index]:'#b4ce69';
+    if(family===3||index===11){
+     for(let j=0;j<5;j++)oval(x+(j%2?3:-3),y-3+3*j,3,5,color,j%2 ? .5 : -.5);
+    }else for(const side of [-1,1]){
+     oval(x+side*6,family===2?base-6:y+2,stage+1,stage+2,color);
+    }
+   }
+  }
+ }
+}
+
+const lastChoice=new WeakMap();
+function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,current,reading,fieldMode=false}){
+ const me=data?.me;
+ if(!me||!towns[city]||!data.farmAccess||(!data.preview&&(!scope||scope!==data.farmAccess.scope)))return;
+ const outside=fieldMode&&city===outdoorFarm.city;
+ const site=outside?outdoorFarm.id:'indoor';
+ const farm=data.firms?.[city*12+10],open=farm?.open&&!farm.sealed;
+ const box=card(towns[city]+(outside?'室外农田 · 种植与收获':'农场 · 种植与收购'),outside?'在实际田边使用菜篮种子，回原田收获。购种和收购仍在农场柜台。':'在农场一楼展示台旁操作。作物按游戏时间生长，离开后仍可回原农场收获。');
+ const visit=target=>{dialog.close();travel(address(target,10))};
+ button(box,'去本市农场柜台',()=>visit(city));
+ const retry=button(box,'刷新田地',()=>sync());
+ const revision=me.farmRevision??0,slots=me.farmBeds??{},basket=me.basket??{};
+ const controls=new Set();
+ const grid=el(box,'div','');
+ grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0';
+ const worldMs=data.trafficClock?.worldMs??data.now;
+ const rate=data.trafficClock?.rate??50;
+ const openedAt=performance.now();
+ let next=Infinity;
+ let busy=false;
+ const feedback=el(box,'p','');
+ feedback.setAttribute('role','status');
+ function action(parent,label,params,disabled){
+  const b=button(parent,label,async()=>{
+   if(busy||!box.isConnected||document.hidden||!dialog.open||data.paused)return;
+   busy=true;
+   box.dataset.farmPending='1';
+   retry.focus({preventScroll:true});
+   for(const control of controls)control.disabled=true;
+   feedback.textContent='正在核对位置与库存…';
+   let interrupted=false,resumed=false;
+   const visibility=()=>{
+    if(document.hidden){interrupted=true;resumed=false}
+    else if(interrupted)resumed=true;
+   };
+   document.addEventListener('visibilitychange',visibility);
+   const stillOpen=()=>box.isConnected&&dialog.open&&!document.hidden;
+   try{
+    // Hold the current card while a pending read drains. Do not queue money
+    // commands behind an unrelated request or post after the user leaves.
+    const visible=()=>stillOpen()&&!interrupted;
+    const until=performance.now()+5000;
+    while(reading()&&visible()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
+    if(!visible())return;
+    const refreshed=(!data.preview&&online.confirmedFooting())||await online.refresh();
+    if(!visible())return;
+    if(!refreshed||!current(data,scope)||(!data.preview&&!online.confirmedFooting())){
+     feedback.textContent='位置或田块状态已变化，未提交。请刷新田地。';return;
+    }
+    const result=await sync({type:'produce',...params,city,revision,...(outside?{site}:{}),...(scope?{scope}:{})});
+    if(box.isConnected)feedback.textContent=result?.error||result?.me?.history?.[0]||'请刷新核对结果。';
+   }catch{feedback.textContent='未确认操作结果，请刷新田地。'}
+   finally{
+    document.removeEventListener('visibilitychange',visibility);
+    delete box.dataset.farmPending;
+    // The ordinary foreground read is suppressed while this card is held.
+    // If the player left and returned before preflight/POST settled, recover
+    // from a fresh server read, never resume an abandoned produce command.
+    if(resumed&&stillOpen()){
+     const until=performance.now()+5000;
+     while(reading()&&stillOpen()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
+     if(stillOpen()&&!reading()&&current(data,scope))void sync();
+    }
+   }
+  },Boolean(data.paused||disabled));
+  controls.add(b);return b;
+ }
+ if(data.paused)feedback.textContent='世界时钟已暂停。';
+ const free=[];
+ for(let slot=0;slot<beds;slot++){
+  const plot=slots[slot],title='田块 '+(slot+1);
+  const row=el(grid,'div','');
+  row.style.cssText='background:#fffaf0;border-radius:11px;padding:8px;min-width:0';
+  if(!plot){free.push(slot);el(row,'b',title+' · 空闲');bedArt(row,null,0);continue}
+  const t=farmTime(plot,worldMs),c=cropInfo(plot.item);
+  if(!t||!towns[plot.city]){el(row,'p',title+' · 记录待核对');continue}
+  el(row,'b',title+' · '+c.name);bedArt(row,c,t.stage);
+  el(row,'small',towns[plot.city]+' · '+t.label);
+  const remaining=el(row,'small',t.left?'':'可收 '+c.yieldUnits+' 份');
+  if(t.left){
+   const clock=()=>{
+    if(!box.isConnected||!dialog.open)return;
+    const seconds=Math.max(0,Math.ceil((plot.readyAt-worldMs-(data.paused?0:(performance.now()-openedAt)*rate))/1000));
+    remaining.textContent=seconds?'剩 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒（游戏时间）':'等待服务器确认成熟';
+    if(seconds&&!data.paused&&!document.hidden)setTimeout(clock,1000);
+   };
+   clock();
+  }
+  if(t.left)next=Math.min(next,plot.startedAt+(t.stage+1)*c.minutes*15000);
+  const progress=el(row,'progress','');progress.style.cssText='width:100%;accent-color:#266d4f';
+  progress.max=plot.readyAt-plot.startedAt;
+  progress.value=Math.min(progress.max,worldMs-plot.startedAt);progress.setAttribute('aria-label',title+'生长进度');
+  if(plot.city!==city)button(row,'回'+towns[plot.city]+'农场',()=>visit(plot.city));
+  else if(farmLotSite(plot)!==site)el(row,'p',farmLotSite(plot)===outdoorFarm.id?'请到室外农田收获':'请回农场一楼收获');
+  else if(!t.left)action(row,'收获'+c.name,{op:'reap',slot,item:c.name,batch:plot.batch});
+ }
+ // Schedule a fresh read at a stage boundary, never unlock on a timer.
+ if(Number.isFinite(next)&&!data.paused){
+  const update=()=>{
+   if(!box.isConnected||!dialog.open||busy)return;
+   if(document.hidden||document.activeElement?.tagName==='SELECT'||!current(data,scope)){
+    setTimeout(update,1500);return;
+   }
+   void sync();
+  };
+  if(rate>0)setTimeout(update,Math.max(1500,Math.ceil((next-worldMs)/rate)+200));
+ }
+ if(!open)el(box,'p','农场暂停交易，成熟的作物仍可收获。');
+ const bankReason=!data.account?'请先在游戏银行开通虚拟卡':data.account.frozen?'游戏银行账户已冻结':'';
+ if(bankReason)el(box,'p',bankReason+'。购种和出售需要可用的银行账户。');
+ if(free.length){
+  el(box,'p','空田 '+free.length+' / '+beds+' · 本次种在田块 '+(free[0]+1));
+  const select=el(el(box,'label','选择作物 '),'select','');
+  select.style.maxWidth='100%';
+  for(const c of crops){
+   const hint=!open?'暂停交易':farmSeedSource(farm,c.name)?c.cost+' 币':basket[c.name]>0?'仅可留种':'缺种';
+   el(select,'option',c.name+' · '+c.minutes+' 分钟 · '+hint).value=c.name;
+  }
+  const saved=lastChoice.get(dialog);
+  if(saved&&saved.scope===scope&&saved.city===city)select.value=saved.item;
+  const info=el(box,'p',''),buttons=el(box,'div','');
+  info.setAttribute('aria-live','polite');
+  const choose=()=>{
+   if(busy)return;
+   const c=cropInfo(select.value),held=basket[c.name]??0;
+   lastChoice.set(dialog,{scope,city,item:c.name});
+   const supply=farmSeedSource(farm,c.name),noSeed=!supply;
+   info.textContent='预计收获 '+c.yieldUnits+' 份 · 收购单价 '+c.bid+' 联邦币 · 菜篮 '+held+' 份';
+   if(open){
+    if(noSeed)info.textContent+=held>0?' · 农场缺种，可用菜篮留种':' · 农场缺种，请换作物或到摊位购买同种食材留种';
+    else if(supply.kind==='reserve')info.textContent+=' · 使用整箱回购库存补种，价格不变';
+    if(!bankReason&&!noSeed&&data.account.deposit<c.cost)
+     info.textContent+=' · 银行存款还差 '+(c.cost-data.account.deposit)+' 联邦币';
+   }
+   for(const old of buttons.children)controls.delete(old);
+   buttons.replaceChildren();
+   const common={op:'plant',item:c.name,slot:free[0]};
+   if(!outside)action(buttons,'购种并播种 · '+c.cost+' 联邦币',{...common,price:c.cost,source:'farm'},!open||noSeed||data.account?.frozen||!(data.account?.deposit>=c.cost));
+   action(buttons,'用菜篮 1 份留种',{...common,source:'basket',expected:held,price:0},!open||held<1);
+  };
+  select.onchange=choose;choose();
+ }else el(box,'p','四块田都已播种，收获后可以复种。');
+ if(!outside)for(const c of crops){
+  const held=basket[c.name];
+  if(!Number.isSafeInteger(held)||held<1)continue;
+  const row=el(box,'div','');
+  row.setAttribute('role','group');row.setAttribute('aria-label',c.name+'收购');
+  el(row,'p',c.name+' × '+held+' · 收购价 '+c.bid+' 联邦币/份');
+  const limit=Math.min(held,20);
+  const affordable=Number.isSafeInteger(farm?.cash)&&farm.cash>=0?Math.min(limit,Math.floor(farm.cash/c.bid)):0;
+  if(open&&affordable<limit)el(row,'small',affordable?'农场现可收购 '+affordable+' 份':'农场收购资金不足，请稍后再试');
+  if(held>20)el(row,'small','每次最多出售 20 份');
+  if(held>=3&&held<=21){
+   const quantity=held-1;
+   action(row,'留种 1 份，卖出 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!!bankReason||quantity>affordable);
+  }
+  for(const quantity of new Set([1,...(affordable>1&&affordable!==held-1?[affordable]:[]),limit]))
+   action(row,'出售 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!!bankReason||quantity>affordable);
+ }
+}
+
+return farmPanel})(_farmTowns,_farmAddress);
+import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
+import {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-r149-pr71';
+import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r340-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-obliqueCross1340';
 import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
-import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
-import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
-import {trafficDesk} from './city2d-traffic-desk.js';
-import {associationPanel} from './city2d-associations.js';
-import {figure} from './city2d-art.js?v=r71';
-import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
-import {farmPanel} from './city2d-farm-panel.js';
-import {municipalPanel} from './city2d-municipal-panel.js';
-import {marketCard} from './city2d-market.js';
-import {organization,requirements,schoolPanel} from './city2d-schools.js';
-import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
-import {habits,lights} from './city2d-habits.js';
-import {illegalGoods,qualities} from './city2d-law.js';
-import {eventAt} from './city2d-life.js';
-import {capitals,cityNames} from './city2d-cities.js';
-import {publicCandidate,sceneCompaniesFromCrew} from './city2d-routine.js';
-import {describe} from './city2d-sport.js';
-import {challenges,createEffortDisplay} from './city2d-body.js';
-import {incidentDialog} from './city2d-incident.js';
-import {groups} from './city2d-catalog.js';
-import {automobile} from './city2d-vehicles.js';
-import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan,parseFleetPlate} from './city2d-fleet.js';
-import {branches,calls,post} from './city2d-service.js';
-import {resident} from './city2d-jobs.js';
-import {wards,villages,apartment} from './city2d-atlas.js';
-import {jobAt,industries,standby,towns,cities,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
-import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
-const endpoint='/api/world/society';
+import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js?v=w63owner2-r149-pr71-g10court-3f9ab18fabb5-g10fc-f0d3e72f346a';
+import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';
+import {trafficDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10ticket-3f51eb02a93d-g10fc-937781edd5ec';
+import {associationPanel} from './city2d-associations.js?v=w63owner2-r149-pr71';
+import {figure} from './city2d-art.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js?v=w63owner2-r149-pr71';
+import {marketCard} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {organization,requirements,schoolPanel} from './city2d-schools.js?v=w63owner2-r149-pr71';
+import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-0473fe8c0d78';
+import {habits,lights} from './city2d-habits.js?v=w63owner2-r149-pr71';
+import {illegalGoods,qualities} from './city2d-law.js?v=w63owner2-r149-pr71';
+import {eventAt} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {capitals,cityNames} from './city2d-cities.js?v=w63owner2-r149-pr71';
+// Verify the same fixed resident, name and exact slot before restoring the
+// existing economic ID for the local renderer. No authority follows from this.
+const standardCrewActivities=new Set(['在岗','代班','通勤中','返家','外出','休息中','求职中','待命','暂不在场']);
+function publicCandidate(entry,firm,slot){
+ if(!Number.isSafeInteger(firm)||firm<0||!Number.isSafeInteger(slot)||slot<0||slot>=5||
+    entry?.index!==firm*5+slot)return null;
+ const known=resident(firm,slot);
+ if(entry.name!==known.name||entry.id!==undefined&&entry.id!==known.id)return null;
+ return {index:entry.index,name:known.name,activity:standardCrewActivities.has(entry.activity)?entry.activity:'待命'};
+}
+function sceneCompaniesFromCrew(firms){
+ return firms.map((f,i)=>{
+  if(!Array.isArray(f?.crew))return f;
+  if(f.crew.length!==5)return {...f,crew:undefined};
+  const crew=Array.from(f.crew,(entry,slot)=>{
+   const q=publicCandidate(entry,i,slot);
+   if(!q)return null;
+   const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
+    entry.detained===true||entry.resting===true;
+   const start=scene?.coverStart,until=scene?.coverUntil;
+   const cover=Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(until)&&until>0&&Number.isSafeInteger(until*14_400_000)&&start<until*14_400_000;
+   const activity=q.activity==='通勤中'?'出门通勤':q.activity==='休息中'?'在家休息':
+    q.activity==='外出'&&scene?.shopWalk===true?'购买晚餐':q.activity;
+   return {...q,id:resident(i,slot).id,activity,
+    // The original street code suppresses resting slots. Do not disclose a reason.
+    ...(hidden?{resting:true}:{}),
+    ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
+    ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
+  });
+  return {...f,crew:crew.every(Boolean)?crew:undefined};
+ });
+}
+import {describe} from './city2d-sport.js?v=w63owner2-r149-pr71';
+import {challenges,createEffortDisplay} from './city2d-body.js?v=w63owner2-r149-pr71';
+import {incidentDialog} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {groups} from './city2d-catalog.js?v=w63owner2-r149-pr71';
+import {automobile} from './city2d-vehicles.js?v=w63owner2-r149-pr71';
+import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan as legacyYuan,parseFleetPlate} from './city2d-fleet.js?v=w63owner2-r149-pr71';
+const yuan=n=>legacyYuan(n).replace(/ 元$/,' 联邦币');
+import {branches,calls,post} from './city2d-service.js?v=w63owner2-r149-pr71';
+import {resident} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {jobAt,industries,standby,towns,cities,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js?v=w63owner2-r149-pr71-xl32pack533-b6d4bc03fb4c';
+const endpoint='/api/world/world63/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
 // Current city shop offers use exactly the original firm's public quote,
@@ -67,7 +349,7 @@ export function renderCityShopOffers(firms,city,{body,card,action,el}){
    const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);
    // Still a manually chosen original owner-side purchase, with its own
    // up-to-date quote/stock guard; no click or reservation is synthesized.
-   if(q.available)action(box,'购买 · '+q.price+' 元','shop',{firm:q.index,price:q.price});
+   if(q.available)action(box,'购买 · '+q.price+' 联邦币','shop',{firm:q.index,price:q.price});
    else el(box,'small','当前不可购买，请稍后刷新报价及库存。');
   }
  }
@@ -203,10 +485,71 @@ export function createSocietyAutomaticRefreshTick({readInputs,sync,clearSyncAfte
  }
 }
 const pendingCommandWarning='操作结果未确认，请先刷新记录核对，勿重复提交。';
+// Existing personal dealer flow, not the new #1413 household rights owner.
+// The account, current dealer and original action server are authoritative.
+// This helper creates no account, title, licence, parking right or balance.
+const dealerMoney=n=>Number.isSafeInteger(n)&&n>=0;
+function dealerTransactionReadiness(data,city,price=null){
+ const account=data?.account,me=data?.me,validCity=Number.isSafeInteger(city)&&city>=0&&city<63;
+ const dealer=validCity&&Array.isArray(data?.firms)?data.firms[city*12+8]:null;
+ const exactDealer=dealer?.city===city&&dealer?.sector===8;
+ const bank=!account?'missing':account.frozen===true||account.frozen===1?'frozen':
+  (account.frozen===false||account.frozen===0)&&dealerMoney(account.deposit)?'ready':'unverified';
+ const available=exactDealer&&dealer.open===true&&!dealer.sealed;
+ const funds=bank==='ready'?account.deposit:null;
+ let reason=!data||!me||!validCity?'scope-unavailable':data.paused!==false?'paused':
+  me.caravan?'already-titled':bank!=='ready'?'bank-'+bank:!available?'dealer-unavailable':
+  price!==null&&(!dealerMoney(price)||price<=0)?'price-unverified':price!==null&&funds<price?'insufficient':'ready';
+ return Object.freeze({bank,available:!!available,funds,reason,ready:reason==='ready',shortfall:reason==='insufficient'?price-funds:null});
+}
+function mountOriginalDealerReadiness({data,city,card,el,button,visitDelivery,refresh,active,current,canNavigate=()=>active()&&current()}){
+ if(typeof card!=='function'||typeof el!=='function'||typeof button!=='function'||
+  typeof visitDelivery!=='function'||typeof refresh!=='function'||typeof active!=='function'||typeof current!=='function')return null;
+ const view=dealerTransactionReadiness(data,city),box=card('汽车业务办理条件','使用现有原耽银行、原汽车业务报价和原登记车位。不会自动开户、扣款或召唤汽车。');
+ const status=el(box,'p');status.setAttribute('role','status');
+ const text=v=>v.bank==='missing'?'你尚未开户。请先通过原耽银行自愿开户，并存入足够联邦币。':
+  v.bank==='frozen'?'你的银行账户已冻结，不能办理租购；请到原耽银行核实。':
+  v.bank==='unverified'?'当前账户尚未核验，暂不办理租购。':
+  '银行存款 '+v.funds+' 联邦币。';
+ status.textContent=text(view)+(view.available?' 本城原汽车业务报价可用。':' 本城原汽车业务暂不可办理。')+
+  (view.reason==='paused'?' 世界未处于可交易状态。':'');
+ const bank=el(box,'a','进入原耽银行 ↗');bank.href='/bank';bank.target='_blank';bank.rel='noopener noreferrer';
+ bank.addEventListener('click',event=>{if(!active()||!current())event.preventDefault()});
+ const routeStatus=el(box,'p','当前正式地图尚未登记可核实的实体汽车展厅。车辆交付、提车在原货运站办事点，不能把货运站当作4S店。');routeStatus.setAttribute('role','status');
+ const nav=button(box,'导航至本城车辆交付办事点（货运站）',()=>{
+  if(nav.isConnected===false)return;
+  if(!canNavigate()||!Number.isSafeInteger(city)||city<0||city>=63){routeStatus.textContent='当前角色、城市或操作正在切换，请刷新后重试。';return}
+  routeStatus.textContent='正在核对实际车辆交付办事点…';
+  if(!visitDelivery(city)){routeStatus.textContent='本城车辆交付办事点目前没有可核实的可步行入口，未启动导航。';return}
+  routeStatus.textContent='已打开车辆交付办事点的路线规划，请选择出行方式。';
+ });
+ nav.type='button';
+ const reload=button(box,'刷新账户及实际报价',()=>{if(active()&&current())void refresh()});
+ reload.type='button';
+ el(box,'p','日租仅取得使用权；全款购车走原本人车辆登记。交车、实际到场、提车和停车仍由原服务端核验。家庭成员共享、驾照和自动购车是另行验证的权限。');
+ return Object.freeze({view,canPay(price){return dealerTransactionReadiness(data,city,price).ready}});
+}
+
 function responseFormat(response){
  const mime=response?.headers?.get?.('content-type')?.split(';')[0].trim().toLowerCase()??'';
  return mime==='application/json'||mime.endsWith('+json')?'JSON':mime==='text/html'?'HTML':
   mime==='text/plain'?'纯文本':mime?'其他类型':'未知类型';
+}
+// Only the original ordinary caller's pre-write RuleError messages are
+// clear denials. Other HTTP failures, decoded or not, might have committed
+// before the client lost its response. Do not infer denial from 4xx alone.
+const ordinaryCallRejectedReasons=new Set([
+ '请选择报警事由','当前角色身份尚未确认','现有出警任务尚未结束，请等待处理或由警员退回',
+ '现有来电正在核实，请等待本次处理结束后再登记新请求。',
+ '接警台已收到你的请求，请稍后再拨',
+ '全国世界尚未建立，未写入数据。','世界时钟已暂停。','新角色尚未建立，未写入数据。'
+]);
+function ordinaryCallDefiniteRejection(command,response,result){
+ return command?.type==='legal'&&command.op==='call'&&response?.status===409&&response.redirected!==true&&
+  responseFormat(response)==='JSON'&&typeof result?.error==='string'&&ordinaryCallRejectedReasons.has(result.error)
+}
+function societyCommandFailure(command,error,rejected=false){
+ return command?.type==='legal'&&command.op==='call'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
 }
 // A malformed/redirected edge response is not a gameplay restriction.
 // Never log its body, URL, headers or credentials, and do not retry a write.
@@ -222,6 +565,7 @@ export async function readSocietyResponse(response,command=false){
    (command?pendingCommandWarning:'未确认新的角色状态，请刷新记录。'))
  }
 }
+
 
 // Use the clock from the same society response as its exertion record.
 // A missing or rejected packet must not inherit an old/default 50× rate.
@@ -360,7 +704,107 @@ export function appendFormalWorkforceCapacity(host,{city,cityName,endpoint,activ
  return details;
 }
 
-export function appendFormalInitialIncome(host,{city,cityName,endpoint,active,fetcher=globalThis.fetch.bind(globalThis)}){
+export const g10RentalAffordabilityView=(function createRentalAffordabilityView(){
+ const TARGET={median:528},GROUPS=['低收入','中低收入','中等收入','中高收入','高收入','极高收入'];
+const N=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+const breakpoints=[0,.6,.8,1.2,1.6,2.5,Infinity];
+const fail=reason=>({ok:false,reason,writes:0,actualTenure:null,authorizesRent:false,authorizesOwnership:false,authorizesPay:false});
+function modeledRentRange(group,size){if(!N(group,0,5)||!N(size,1,4))return null;const lo=TARGET.median*breakpoints[group],hi=TARGET.median*breakpoints[group+1],minScale=1+.3*(size-1),maxScale=1+.5*(size-1);return {group,householdSize:size,minimum:Math.floor(lo*minScale*.3),maximum:Number.isFinite(hi)?Math.floor(hi*maxScale*.3):null,currency:'联邦币',period:'game-month',source:'group-threshold-and-equivalence-scale-bound',upperMayBeConservative:true,actualQuote:null}}
+function affordabilityBounds(row,group,price){
+ const H=row.households,S=row.singleHouseholds,M=row.multiHouseholds,B=row.rentBudgetTotal;
+ if(![H,S,M,B].every(x=>N(x))||S+M!==H||!N(price,1))return null;
+ const one=modeledRentRange(group,1),two=modeledRentRange(group,2),four=modeledRentRange(group,4);
+ const kinds=[{count:S,min:one.minimum,max:one.maximum??B},{count:M,min:two.minimum,max:four.maximum??B}].filter(x=>x.count>0);
+ let minimumTotal=0,maximumTotal=0,guaranteed=0,baseMax=0,more=[],costs=[];
+ for(const x of kinds){if(x.max<x.min)return null;minimumTotal+=x.count*x.min;maximumTotal+=x.count*x.max;
+  if(x.min>=price){guaranteed+=x.count;baseMax+=x.count*x.max}
+  else if(x.max<price)baseMax+=x.count*x.max;
+  else{baseMax+=x.count*(price-1);more.push({count:x.count,increment:x.max-price+1});costs.push({count:x.count,cost:price-x.min})}
+ }
+ if(B<minimumTotal||B>maximumTotal)return null;
+ let extra=Math.max(0,B-baseMax),lower=guaranteed;for(const x of more.sort((a,b)=>b.increment-a.increment)){const n=Math.min(x.count,Math.ceil(extra/x.increment));lower+=n;extra=Math.max(0,extra-n*x.increment)}
+ let slack=B-minimumTotal,upper=guaranteed;for(const x of costs.sort((a,b)=>a.cost-b.cost)){const n=Math.min(x.count,Math.floor(slack/x.cost));upper+=n;slack-=n*x.cost}
+ if(extra>0||lower>upper||upper>H)return null;
+ return {minimumHouseholds:lower,maximumHouseholds:upper,exact:lower===upper,price,source:'distribution-free-bounds-from-group-rent-budget-sum-and-household-size-ranges'}
+}
+
+ function sameQuery(a,b){
+  if(!a||!b||!['all','urban','rural'].includes(b.area)||a.area!==b.area||a.city!==b.city||a.district!==b.district)return false;
+  if(a.city!==undefined&&(!N(a.city,0,62)||a.district!==undefined))return false;
+  if(a.district!==undefined&&(typeof a.district!=='string'||!/^[-A-Z0-9]{3,40}$/.test(a.district)))return false;
+  return Object.keys(a).every(k=>['area','city','district'].includes(k));
+ }
+ function verifiedAggregate(a){
+  const fields=['people','households','singleHouseholds','multiHouseholds','rentBudgetTotal'];
+  if(!a||a.writes!==0||a.actualIncomeCoverage!==null||a.actualEmployment!==null||a.actualWealth!==null||a.actualUnemployment!==null||
+   !fields.every(k=>N(a[k]))||a.people>25000000||a.households>13227834||a.households!==a.singleHouseholds+a.multiHouseholds||
+   !Array.isArray(a.groups)||a.groups.length!==6||!fields.every(k=>a.groups.every(g=>N(g?.[k]))&&a.groups.reduce((n,g)=>n+g[k],0)===a[k]))return false;
+  return a.groups.every((g,i)=>g.name===GROUPS[i]&&g.singleHouseholds+g.multiHouseholds===g.households&&
+   g.people>=g.singleHouseholds+2*g.multiHouseholds&&g.people<=g.singleHouseholds+4*g.multiHouseholds&&
+   (g.households!==0||g.rentBudgetTotal===0)&&Number.isSafeInteger(g.households*g.rentBudgetTotal));
+ }
+function projectAggregate(v,query,scenario){
+ if(!verifiedAggregate(v))return fail('unverified-income-aggregate');
+ if(scenario!==null&&(!N(scenario.monthlyRent,1,1000000)||!Array.isArray(scenario.renterShareBps)||scenario.renterShareBps.length!==6||scenario.renterShareBps.some(x=>!N(x,0,10000))))return fail('invalid-scenario');
+ const groups=[];let demand=0,affMin=0,affMax=0,renterAffMin=0,renterAffMax=0,carry=0;
+ for(let i=0;i<6;i++){const x=v.groups[i];if(!x||![x.households,x.singleHouseholds,x.multiHouseholds,x.rentBudgetTotal].every(q=>N(q))||x.singleHouseholds+x.multiHouseholds!==x.households)return fail('income-group-counts');const ranges=Array.from({length:4},(_,j)=>modeledRentRange(i,j+1));let test=null;
+  if(scenario){const b=affordabilityBounds(x,i,scenario.monthlyRent);if(!b)return fail('inconsistent-model-budget');const p=x.households*scenario.renterShareBps[i]+carry,n=Math.floor(p/10000);carry=p%10000;if(n>x.households)return fail('renter-scenario-overflow');const min=Math.max(0,n-(x.households-b.minimumHouseholds)),max=Math.min(n,b.maximumHouseholds);demand+=n;affMin+=b.minimumHouseholds;affMax+=b.maximumHouseholds;renterAffMin+=min;renterAffMax+=max;test={modeledRenterHouseholds:n,allHouseholdsAffordabilityBounds:b,renterAffordabilityBounds:{minimumHouseholds:min,maximumHouseholds:max},modeledRenterDemandNotActualLease:true}}
+  groups.push({group:i,name:GROUPS[i],modelHouseholds:x.households,singleHouseholds:x.singleHouseholds,multiHouseholds:x.multiHouseholds,modelMeanHouseholdRentBudget:x.households?x.rentBudgetTotal/x.households:null,modelRangesByHouseholdSize:ranges,realTenureBreakdown:null,actualRentQuote:null,actualIncome:null,scenario:test});
+ }
+ return {ok:true,source:'existing-C38-initial-income-aggregate-model',query,modelHouseholds:v.households,modelPopulation:v.people,modelRentBudgetMonthlyMean:v.households?v.rentBudgetTotal/v.households:null,groups,scenario:scenario?{monthlyRent:scenario.monthlyRent,renterShareBps:scenario.renterShareBps.slice(),modeledRenterHouseholds:demand,modeledAllHouseholdAffordabilityBounds:{minimumHouseholds:affMin,maximumHouseholds:affMax},modeledRenterAffordabilityBounds:{minimumHouseholds:renterAffMin,maximumHouseholds:renterAffMax},notACommitment:true}:null,actualTenure:null,actualRentPrice:null,actualRentalSupply:null,publicInitialOccupancyIsNotRentOrOwnership:true,modelDoesNotAuthorizePayment:true,currency:'联邦币',period:'game-month',writes:0,authorizesRent:false,authorizesOwnership:false,authorizesPay:false};
+}
+
+ function project(payload,expectedQuery,scenario=null){
+  if(payload?.ok!==true||payload.domain!=='world63-c38-initial-income-v1'||payload.model!==true||payload.initialSnapshot!==true||
+   payload.writes!==0||payload.productionLedgerChanged!==false||payload.currency!=='联邦币'||payload.reference?.currency!=='联邦币'||
+   payload.reference?.median!==528||payload.reference?.monthShifts!==44||payload.coverage?.population!==25000000||
+   payload.coverage?.households!==13227834||payload.coverage?.formalIncome!==null||payload.coverage?.actualEmployment!==null||
+   payload.coverage?.actualUnemployment!==null||payload.coverage?.wealth!==null||!sameQuery(payload.query,expectedQuery))return fail('unverified-income-response');
+  return projectAggregate(payload.aggregate,{...expectedQuery},scenario);
+ }
+ function parsePercentage(value){
+  const s=String(value).trim();if(!/^(?:0|[1-9][0-9]?|100)(?:\.[0-9]{1,2})?$/.test(s))return null;
+  const [whole,part='']=s.split('.'),n=Number(whole)*100+Number(part.padEnd(2,'0'));
+  return N(n,0,10000)?n:null;
+ }
+ function append(report,payload,expectedQuery,valid){
+  if(!report?.ownerDocument||typeof valid!=='function'||!valid())return null;
+  const doc=report.ownerDocument,make=(p,t,v)=>{const n=doc.createElement(t);if(v!==undefined)n.textContent=v;p.append(n);return n},fmt=n=>n===null?'无上界':Number.isSafeInteger(n)?n.toLocaleString('zh-CN'):'未知';
+  const baseline=project(payload,expectedQuery);if(!baseline.ok){make(report,'p','租住承受力情景：模型口径暂不可核实。');return null}
+  const panel=make(report,'details');panel.dataset.rentalAffordability='model-only-v1';panel.style.cssText='max-width:100%;min-width:0;overflow-wrap:anywhere';
+  make(panel,'summary','租住承受力：六档收入与家庭规模（模型）');
+  make(panel,'p','以下按家庭等价收入和30%月租预算推算，不是实际租金、住户、资产或租赁资格。实际租住供给与租户占比仍未知。');
+  const ranges=make(panel,'ul');ranges.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';
+  for(const g of baseline.groups){
+   const labels=g.modelRangesByHouseholdSize.map(x=>x.householdSize+'人户 '+fmt(x.minimum)+'–'+fmt(x.maximum));
+   make(ranges,'li',g.name+'：'+labels.join('；')+' 联邦币/游戏月');
+  }
+  make(panel,'p','想判断某个假设租价时，先填写各收入档假设租户比例（0–100%，默认不填写）。结果是保守户数区间，不能当作实际出租或付款。');
+  const label=make(panel,'label','假设月租（联邦币） '),rent=make(label,'input');rent.type='number';rent.min='1';rent.max='1000000';rent.step='1';rent.inputMode='numeric';rent.setAttribute('aria-label','假设月租');rent.placeholder='填写金额';rent.style.cssText='max-width:9em';
+  const inputs=[];for(const g of baseline.groups){
+   const row=make(panel,'p'),lab=make(row,'label',g.name+'假设租户比例（%） '),input=make(lab,'input');
+   input.type='number';input.min='0';input.max='100';input.step='.01';input.inputMode='decimal';input.placeholder='未设';input.style.cssText='max-width:7em';input.setAttribute('aria-label',g.name+'假设租户比例');inputs.push(input);
+  }
+  const button=make(panel,'button','计算租住情景');button.type='button';
+  const out=make(panel,'div');out.setAttribute('role','status');
+  const live=()=>valid()&&panel.isConnected&&panel.open;
+  const clear=()=>out.replaceChildren();for(const node of [rent,...inputs])node.addEventListener('input',clear);
+  button.addEventListener('click',()=>{
+   clear();if(!live())return;
+   const raw=String(rent.value).trim(),monthlyRent=/^[1-9][0-9]{0,6}$/.test(raw)?Number(raw):null,renterShareBps=inputs.map(x=>parsePercentage(x.value));
+   if(!N(monthlyRent,1,1000000)||renterShareBps.some(v=>v===null)){make(out,'p','请填写有效整数月租和全部六档租户比例（0–100%）。');return}
+   const result=project(payload,expectedQuery,{monthlyRent,renterShareBps});
+   if(!result.ok){make(out,'p','该情景与现有模型口径不一致，暂不可核实。');return}
+   const q=result.scenario,f=q.modeledAllHouseholdAffordabilityBounds,h=q.modeledRenterAffordabilityBounds;
+   make(out,'p','假设有租住需求 '+fmt(q.modeledRenterHouseholds)+' 户；全体家庭预算可承担区间 '+fmt(f.minimumHouseholds)+'–'+fmt(f.maximumHouseholds)+' 户；假设租户预算可承担区间 '+fmt(h.minimumHouseholds)+'–'+fmt(h.maximumHouseholds)+' 户。以上仅为情景。');
+   const list=make(out,'ul');for(const g of result.groups){const a=g.scenario.renterAffordabilityBounds;make(list,'li',g.name+'：假设租户 '+fmt(g.scenario.modeledRenterHouseholds)+' 户，可承担 '+fmt(a.minimumHouseholds)+'–'+fmt(a.maximumHouseholds)+' 户')}
+  });
+  panel.addEventListener('toggle',()=>{if(!panel.open)clear()});
+  return panel;
+ }
+ return Object.freeze({project,parsePercentage,append});
+})();
+function appendFormalInitialIncome(host,{city,cityName,endpoint,active,fetcher=globalThis.fetch.bind(globalThis)}){
  const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=n=>Number.isFinite(n)&&n>=0?n.toLocaleString('zh-CN',{maximumFractionDigits:2}):'未知',pct=n=>Number.isFinite(n)&&n>=0?(n*100).toFixed(2)+'%':'未知';
  const details=make(host,'details');details.dataset.formalInitialIncome='1';details.style.cssText='max-width:100%;min-width:0;overflow-wrap:anywhere';make(details,'summary','全国收入分组与贫富差距');const box=make(details,'div');
  make(box,'p','波兰2025参照的初始收入模型：使用历史人口与整户城乡方案。不是实际工资、钱包、已就业或资产统计。');
@@ -376,6 +820,7 @@ export function appendFormalInitialIncome(host,{city,cityName,endpoint,active,fe
  make(report,'p','全国人加权基尼 '+k.gini.toFixed(3)+' · S80/S20 '+k.s80s20.toFixed(2)+' · 相对贫困率 '+pct(k.poverty));make(report,'p','全国等价收入中位数 '+fmt(k.median)+' 联邦币/游戏月；本范围等价收入平均 '+fmt(a.meanEquivalent)+'，家庭月收入平均 '+fmt(a.meanHousehold)+'，人均 '+fmt(a.meanPerCapita)+' 联邦币。');const list=make(report,'ul');list.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';for(const g of a.groups)make(list,'li',g.name+'：'+fmt(g.people)+' 人（'+pct(g.populationShare)+'），'+fmt(g.households)+' 户（单人 '+fmt(g.singleHouseholds)+'／多人 '+fmt(g.multiHouseholds)+'），模型家庭月收入均值 '+fmt(g.meanHousehold)+'，月租参考 '+fmt(g.meanAffordableRent)+' 联邦币');
  make(report,'p','历史工作年龄 '+fmt(a.workingAge)+' · 历史档案就业 '+fmt(a.historicalEmployed)+' · 历史工作年龄未就业 '+fmt(a.historicalAdultNotEmployed)+' · 65岁以上 '+fmt(a.retired)+' · 未成年 '+fmt(a.minor)+'。历史未就业并非当前失业。');
  make(report,'p','真实正式家庭收入、失业率和财富分布：尚无完整权威记录。住房参考月租不构成实际支付能力或交易授权。');
+ g10RentalAffordabilityView.append(report,v,{area:q.get('area'),...(q.has('city')?{city:Number(q.get('city'))}:{}),...(q.has('district')?{district:q.get('district')}:{})},()=>id===serial&&valid());
  }catch{if(id===serial&&valid())status.textContent='资料暂不可核实，未用虚构收入替代。'}finally{if(id===serial)btn.disabled=false}}
  details.addEventListener('toggle',()=>{if(details.open)void load();else{serial++;report.replaceChildren();btn.disabled=false}});btn.addEventListener('click',()=>void load());select.addEventListener('change',()=>void load());area.addEventListener('change',()=>void load());return details;
 }
@@ -423,7 +868,20 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
    const c=v.selectedCity.scenarios.currentAdmitted,n=v.nationalScenario;
    line(report,'全国当前开放范围假设消费量',n.admittedMeals);line(report,'全国原首批假设消费量',n.firstBatchMeals);line(report,'全国当前开放追加范围假设消费量',n.activeAppendMeals);
    line(report,'本城当前开放范围假设消费量',c.mealDemandUnits);line(report,'本城当前正式总范围（含保留）假设消费量',v.selectedCity.scenarios.registeredRange?.mealDemandUnits);
-   line(report,'本城现有营养餐库存',c.mealStockFloor);line(report,'本城当前开放范围情景缺口',c.unmetScenarioMeals);
+   line(report,'本城现有营养餐库存',c.mealStockFloor);
+   {
+    const meal=v.selectedCity.actualUnits[6],national=v.actualIndustryCapacity?.[6];
+    const show=(label,q,row)=>{
+     const safe=n=>Number.isSafeInteger(n)&&n>=0,price=n=>safe(n)&&n>=15&&n<=36;
+     if(q?.basis!=='same-committed-shop-price-aggregate-v1'||q.currency!=='联邦币'||q.unit!=='whole-nutrition-meal'||q.writes!==0||q.worldVersion!==v.worldVersion||
+        row?.sector!==6||row.openStock!==q.openStock||row.openUnits!==q.openUnits||!safe(q.quoteUnits)||q.quoteUnits<3||q.quoteUnits>q.openUnits||!price(q.minimum)||!price(q.maximum)||q.minimum>q.maximum||
+        q.availability!==(q.openStock>0?'in-stock':'sold-out-reference')){
+      make(report,'p',label+'：同版有效匿名报价不足（至少3个符合范围的营业单位）或暂不可核实。');return;
+     }
+     make(report,'p',label+'：'+fmt(q.minimum)+'–'+fmt(q.maximum)+' 联邦币/份 · '+(q.availability==='in-stock'?'有库存营业单位挂牌':'全部缺货，仅挂牌参考、不可成交')+'（同版'+fmt(q.quoteUnits)+'个单位；原交易入口确认实际价格和资格）');
+    };
+    show('本城营养餐',meal?.mealQuote,meal);show('全国营养餐',v.nationalMealQuote,national);
+   }line(report,'本城当前开放范围情景缺口',c.unmetScenarioMeals);
    line(report,'本城原首批情景缺口',v.selectedCity.scenarios.firstBatch?.unmetScenarioMeals);line(report,'本城追加开放范围情景缺口',v.selectedCity.scenarios.activeAppend?.unmetScenarioMeals);
    make(report,'small','各情景均单独与相同的真实库存比较，缺口不能相加；未预留库存，也不是实际销量。');
    const trades=v.recordedTradeEvidence;
@@ -444,6 +902,94 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
  return detail;
 }
 
+const __g10BakeryPublic=(()=>{
+// Read-only projection of existing, bounded public timed-freight receipts.
+// Input is the same already authorized and freshness-checked world GET.
+// No extra API request, raw internal lot, identity, wallet, or stock mutation.
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+const key=v=>typeof v==='string'&&v.length>0&&v.length<=160;
+const receiptBook=q=>q?.formal===true&&q.transportEvidence==='existing-timed-freight'&&q.vehicleRouteVerified===false;
+const validRows=a=>Array.isArray(a)&&a.length<=32;
+const stock=n=>count(n)?n:null;
+const primary=(firms,id,sector)=>{
+ const f=firms?.[id];
+ return count(id)&&count(f?.city)&&f.city<63&&id===f.city*12+sector&&f.sector===sector?f:null;
+};
+function publicBakeryHandoffSummary(data,city,firm){
+ if(!data||data.readOnly!==true||data.preview!==false||data.formal===false||data.synthetic||data.simulationOnly||
+    data.paused!==false||data.trafficClock?.paused!==false||!count(data.worldVersion)||data.worldVersion===0||
+    !count(data.tick)||!count(city)||city>=63||firm!==city*12+6||!Array.isArray(data.firms))return null;
+ const buyer=primary(data.firms,firm,6);
+ if(!buyer||buyer.city!==city||buyer.open!==true||buyer.sealed||!count(buyer.stock))return null;
+ const material=stock(buyer.material),totalReceived=stock(buyer.received);
+ const q=buyer.formalBatchFreight,booked=receiptBook(q)&&validRows(q.received),rows=booked?q.received:[];
+ const rowKey=r=>count(r?.sourceFirmId)&&key(r?.lotId)&&count(r?.arrivedTick)?JSON.stringify([r.sourceFirmId,r.lotId,r.arrivedTick]):null;
+ const multiplicities=new Map();
+ for(const row of rows){const k=rowKey(row);if(k!==null)multiplicities.set(k,(multiplicities.get(k)??0)+1)}
+ let rejected=0,waiting=0,used=0,cap=rows.length===32;
+ const matchedIds=new Set();
+ const sourceBook=id=>{
+  const source=primary(data.firms,id,7),h=source?.formalBatchFreight;
+  if(!source||source.city===city||!receiptBook(h)||!validRows(h.supplied))return null;
+  if(h.supplied.length===32)cap=true;
+  return h.supplied;
+ };
+ for(const row of rows){
+  const k=rowKey(row),list=k!==null&&multiplicities.get(k)===1&&row?.vehicleRouteVerified===false?
+   sourceBook(row.sourceFirmId):null;
+  const matches=list?.filter(x=>x?.lotId===row.lotId&&x.buyerFirmId===firm&&x.arrivalTick===row.arrivedTick)??[];
+  const p=matches.length===1?matches[0]:null;
+  if(!p||p.quantity!==1||p.vehicleRouteVerified!==false||!count(p.dispatchTick)||row.arrivedTick<=p.dispatchTick||
+     row.arrivedTick>data.tick||!(row.status==='received'&&p.status==='arrived'||row.status==='consumed'&&p.status==='consumed')){
+   rejected++;continue;
+  }
+  const id='freight:'+firm+':'+p.dispatchTick+':'+row.lotId;
+  if(matchedIds.has(id)){rejected++;continue}
+  matchedIds.add(id);if(row.status==='received')waiting++;else used++;
+ }
+ // If two destination claims map onto one supplier dispatch, do not allow
+ // either claim's stock attribution to be called verified.
+ let inTransit=buyer.freight==null?'not-observed':'unverified';
+ let crossConflict=false;
+ if(buyer.freight!=null){
+  const order=buyer.freight,tag=order?.formalBatch,source=primary(data.firms,order?.source,7),carrier=primary(data.firms,order?.carrier,8);
+  if(tag&&source&&source.city!==city&&carrier&&[city,source.city].includes(carrier.city)&&
+     count(order.due)&&order.due>data.tick&&typeof order.delayed==='boolean'&&tag.schema==='world63-formal-batch-freight-v1'&&
+     tag.buyerFirmId===firm&&tag.sourceFirmId===order.source&&tag.quantity===1&&key(tag.lotId)&&key(tag.transferId)){
+   const sourceRows=sourceBook(order.source);
+   const matches=sourceRows?.filter(x=>x?.lotId===tag.lotId&&x.buyerFirmId===firm&&count(x.dispatchTick)&&
+      'freight:'+firm+':'+x.dispatchTick+':'+tag.lotId===tag.transferId)??[];
+   const p=matches.length===1?matches[0]:null;
+   if(p&&p.quantity===1&&p.vehicleRouteVerified===false&&p.status==='in-transit'&&p.arrivalTick===null&&
+      p.dispatchTick<=data.tick&&order.due>p.dispatchTick)inTransit='verified-timed-receipt';
+   if(matchedIds.has(tag.transferId))crossConflict=true;
+  }
+ }
+ const counterConflict=booked&&(material!==null&&waiting>material||totalReceived!==null&&waiting+used>totalReceived);
+ const inconsistent=counterConflict||crossConflict;
+ const canAttribute=booked&&!inconsistent&&!rejected&&material!==null&&totalReceived!==null;
+ return {source:'existing-bounded-public-timed-freight-projection',coverage:'visible-records-up-to-32-not-complete-history',
+  worldVersion:data.worldVersion,tick:data.tick,materialOnHand:material,finishedGoodsOnHand:buyer.stock,
+  inTransit:crossConflict?'unverified':inTransit,visibleReceiptCount:booked?rows.length:null,
+  confirmedWaiting:booked&&!inconsistent&&!rejected?waiting:null,confirmedConsumed:booked&&!inconsistent&&!rejected?used:null,
+  unexplainedByVisibleMaterial:canAttribute?material-waiting:null,
+  rejectedClaims:booked?rejected:null,possibleTruncation:cap,
+  status:inconsistent?'inconsistent':!booked||rejected?'partial':'bounded-reconciled',
+  vehicleRouteVerified:false,finishedSaleBatchAttribution:false,readOnly:true};
+}
+function formatPublicBakeryHandoff(summary){
+ if(!summary||summary.readOnly!==true)return null;
+ const n=x=>count(x)?String(x):'待核实';
+ const movement=summary.inTransit==='verified-timed-receipt'?'已核在途1份':summary.inTransit==='not-observed'?'未见在途订单':'在途待核实';
+ let result='当前库存：面粉 '+n(summary.materialOnHand)+' · 营养餐 '+n(summary.finishedGoodsOnHand)+'。'+movement+'；可见回执（最多32条）待加工 '+n(summary.confirmedWaiting)+'、已耗用 '+n(summary.confirmedConsumed)+'。';
+ if(summary.status==='inconsistent')result+='回执与库存计数不一致，来源归属待核实。';
+ else if(summary.status==='partial')result+='部分回执不匹配或不可读，来源归属待核实。';
+ else if(summary.unexplainedByVisibleMaterial!==null)result+='未被可见回执解释的面粉 '+summary.unexplainedByVisibleMaterial+'；不代表完整历史。';
+ if(summary.possibleTruncation)result+='回执可能截断。';
+ return result+' 计时货运不是实体车辆路线；不按批次归因成品销售。';
+}
+return {publicBakeryHandoffSummary,formatPublicBakeryHandoff};
+})();
 function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,now,towns,record}){
  const natural=n=>Number.isSafeInteger(n)&&n>=0;
  const key=v=>typeof v==='string'&&v.length>0&&v.length<=160;
@@ -469,6 +1015,8 @@ function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,no
  };
  const bakery=data.firms[firm];
  if(bakery?.sector!==6||bakery.city!==city||bakery.open!==true||bakery.sealed||!natural(bakery.stock))return null;
+ const summary=__g10BakeryPublic.publicBakeryHandoffSummary(data,city,firm);
+ const latest=!summary||summary.status!=='bounded-reconciled'?null:(()=>{
  const primary=(id,sector)=>{
   const f=data.firms[id];
   return natural(id)&&natural(f?.city)&&f.city<63&&id===f.city*12+sector&&f.sector===sector?f:null;
@@ -487,7 +1035,7 @@ function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,no
   const carrier=primary(order.carrier,8);
   if(!carrier||![city,source.city].includes(carrier.city)||typeof order.delayed!=='boolean'||
      !natural(order.due)||order.due<=data.tick)return null;
-  if(order.formalBatch==null)return explain('本批面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。');
+  if(order.formalBatch==null)return '本批面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。';
  }
  const tag=order?.formalBatch??row;
  const history=source.formalBatchFreight;
@@ -500,13 +1048,17 @@ function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,no
  if(order){
   if(tag.schema!=='world63-formal-batch-freight-v1'||tag.sourceFirmId!==sourceId||tag.buyerFirmId!==firm||
      tag.quantity!==1||proof.status!=='in-transit'||proof.arrivalTick!==null)return null;
-  return explain('本批已检面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。');
+  return '本批已检面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。';
  }
  if(row.vehicleRouteVerified!==false||!natural(row.arrivedTick)||row.arrivedTick<=proof.dispatchTick||
     row.arrivedTick>data.tick||!natural(bakery.received)||bakery.received===0)return null;
  const result=row.status==='received'&&proof.status==='arrived'&&natural(bakery.material)&&bakery.material>0?
   '尚待加工':row.status==='consumed'&&proof.status==='consumed'?'已投入加工':null;
- return result?explain(origin+'的已检面粉于第 '+row.arrivedTick+' 班到货，'+result+'。'):null;
+ return result?origin+'的已检面粉于第 '+row.arrivedTick+' 班到货，'+result+'。':null;
+ })();
+ const inventory=__g10BakeryPublic.formatPublicBakeryHandoff(summary);
+ const message=[latest,inventory].filter(Boolean).join(' ');
+ return message?explain(message):null;
 }
 
 export function world63RecentOverviewCanWait(v){
@@ -736,7 +1288,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
 
  const popPilotQuery=new URLSearchParams(location.search);
- const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
+ const popPilotRequested=world63OwnerPlay&&!popPilotQuery.has('pop-catalog-staffing')&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
  let occupationPilotLoader=null;
  let pilotHostDiagnosticSeen=false;
  function appendOccupationPilot(host){
@@ -793,7 +1345,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(occupationMarketPanel||occupationMarketLoader)return;
   target.textContent='正在加载独立劳动市场…';
   const generation=occupationMarketGeneration;
-  const loader=import('./city2d-occupation-market-pilot.js?v=world63-pop-market-v2');
+  const loader=import('./city2d-occupation-market-pilot.js?v=world63-pop-market-v2-g10pilot-lifecycle-v1');
   occupationMarketLoader=loader;
   const stillCurrent=()=>generation===occupationMarketGeneration&&target===occupationMarketTarget;
   const showError=()=>{
@@ -806,9 +1358,85 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   loader.then(m=>{
    if(!stillCurrent()||!marketPanelAdmitted()||!target.isConnected)return;
    target.replaceChildren();
-   occupationMarketPanel=m.mountNamedMarketPilot(target,{admitted:true});
+   occupationMarketPanel=m.mountNamedMarketPilot(target,{admitted:marketPanelAdmitted});
    if(!occupationMarketPanel)showError();
   }).catch(showError).finally(()=>{if(occupationMarketLoader===loader)occupationMarketLoader=null});
+ }
+ const catalogStaffingRequested=world63OwnerPlay&&document.body?.dataset?.world63PopCatalogStaffing==='1'&&popPilotQuery.getAll('pop-catalog-staffing').length===1&&popPilotQuery.get('pop-catalog-staffing')==='1'&&Array.from(popPilotQuery.keys()).every(k=>k==='pop-catalog-staffing'||!k.startsWith('pop-'));
+ let occupationCatalogTarget=null,occupationCatalogPanel=null,occupationCatalogLoader=null,occupationCatalogGeneration=0;
+ const catalogPanelAdmitted=()=>catalogStaffingRequested&&!sessionRejected&&dialog.open;
+ function appendCatalogStaffing(host){
+  if(!catalogPanelAdmitted()){
+   if(sessionRejected&&occupationCatalogTarget){
+    occupationCatalogGeneration++;occupationCatalogPanel?.remove();occupationCatalogTarget.remove();
+    occupationCatalogTarget=occupationCatalogPanel=occupationCatalogLoader=null;
+   }
+   return;
+  }
+  if(!occupationCatalogTarget){
+   occupationCatalogTarget=document.createElement('div');
+   occupationCatalogTarget.dataset.occupationCatalogHost='1';
+  }
+  const target=occupationCatalogTarget;
+  if(target.parentNode!==host)host.append(target);
+  if(occupationCatalogPanel||occupationCatalogLoader)return;
+  target.textContent='正在加载独立招聘…';
+  const generation=occupationCatalogGeneration;
+  const loader=import('./world63-pop-catalog-staffing-ui.js?v=catalog-staffing-v1-catalog-aea82c8ee879-catalog-response-3026beb85d17');
+  occupationCatalogLoader=loader;
+  const stillCurrent=()=>generation===occupationCatalogGeneration&&target===occupationCatalogTarget;
+  const showError=()=>{
+   if(!stillCurrent()||!catalogPanelAdmitted()||!target.isConnected)return;
+   target.textContent='独立招聘加载失败。';
+   const b=document.createElement('button');b.type='button';b.textContent='重新加载招聘市场';
+   b.onclick=()=>{if(stillCurrent()&&target.parentNode)appendCatalogStaffing(target.parentNode)};
+   target.append(b);
+  };
+  loader.then(m=>{
+   if(!stillCurrent()||!catalogPanelAdmitted()||!target.isConnected)return;
+   target.replaceChildren();
+   occupationCatalogPanel=m.mountCatalogStaffing(target,{admitted:true});
+   if(!occupationCatalogPanel)showError();
+  }).catch(showError).finally(()=>{if(occupationCatalogLoader===loader)occupationCatalogLoader=null});
+ }
+ const retailPilotRequested=world63OwnerPlay&&document.body?.dataset?.world63PopRetailPilot==='1'&&popPilotQuery.getAll('pop-retail-pilot').length===1&&popPilotQuery.get('pop-retail-pilot')==='1'&&!['pop-pilot','pop-service-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-lifecycle-pilot','pop-market-pilot'].some(k=>popPilotQuery.has(k));
+ let retailTarget=null,retailPanel=null,retailLoader=null,retailGeneration=0;
+ const retailPanelAdmitted=()=>retailPilotRequested&&!sessionRejected&&dialog.open;
+ function appendOccupationRetailPilot(host){
+  if(!retailPanelAdmitted()){
+   if(sessionRejected&&retailTarget){retailGeneration++;retailPanel?.remove();retailTarget.remove();retailTarget=retailPanel=retailLoader=null}
+   return;
+  }
+  if(!retailTarget){retailTarget=document.createElement('div');retailTarget.dataset.occupationRetailHost='1'}
+  const target=retailTarget;if(target.parentNode!==host)host.append(target);
+  if(retailPanel||retailLoader)return;target.textContent='正在加载收银员试点…';
+  const generation=retailGeneration,loader=import('./city2d-occupation-retail-pilot.js?v=world63-pop-retail-v1-g10pilot-lifecycle-v1');
+  retailLoader=loader;
+  const current=()=>generation===retailGeneration&&target===retailTarget;
+  const error=()=>{if(!current()||!retailPanelAdmitted()||!target.isConnected)return;target.textContent='收银员试点加载失败。';const b=document.createElement('button');b.type='button';b.textContent='重新加载收银试点';b.onclick=()=>{if(current()&&target.parentNode)appendOccupationRetailPilot(target.parentNode)};target.append(b)};
+  loader.then(m=>{if(!current()||!retailPanelAdmitted()||!target.isConnected)return;target.replaceChildren();retailPanel=m.mountRetailPilot(target,{admitted:retailPanelAdmitted});if(!retailPanel)error()}).catch(error).finally(()=>{if(retailLoader===loader)retailLoader=null});
+ }
+
+ const campusVocationalRequested=()=>{const q=new URLSearchParams(location.search);return world63OwnerPlay&&document.body?.dataset?.world63PopCampusVocational==='1'&&q.size===1&&q.get('pop-campus-vocational')==='1'};
+ let campusVocationalTarget=null,campusVocationalPanel=null,campusVocationalLoading=null;
+ function clearCampusVocational(){campusVocationalPanel?.remove();campusVocationalTarget?.remove();campusVocationalPanel=campusVocationalTarget=campusVocationalLoading=null}
+ dialog.addEventListener('close',clearCampusVocational);
+ function appendCampusVocational(host){
+  if(!campusVocationalRequested()||sessionRejected||!dialog.open){if(campusVocationalTarget)clearCampusVocational();return}
+  const target=campusVocationalTarget??=document.createElement('div');
+  if(target.parentNode!==host)host.append(target);
+  if(campusVocationalPanel||campusVocationalLoading)return;
+  const current=()=>target===campusVocationalTarget&&!sessionRejected&&dialog.open&&campusVocationalRequested();
+  target.textContent='正在加载职业培训独立试点…';
+  const pending=import('./city2d-academic-vocational-panel.js?v=xl32-g10-vocational-v1-g10-six-campus-v1');campusVocationalLoading=pending;
+  pending.then(m=>{
+   if(!current()||!target.isConnected)return;
+   target.replaceChildren();campusVocationalPanel=m.mountVocationalCampusPanel(target,{isActive:current});
+  }).catch(()=>{
+   if(!current()||!target.isConnected)return;
+   target.textContent='职业培训独立试点暂不可用。';const b=document.createElement('button');
+   b.type='button';b.textContent='重新加载';b.onclick=()=>{if(current()&&target.parentNode)appendCampusVocational(target.parentNode)};target.append(b);
+  }).finally(()=>{if(campusVocationalLoading===pending)campusVocationalLoading=null});
  }
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
  const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
@@ -824,7 +1452,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(opened)return;
    opened=true;
    content.textContent='正在加载职业目录…';
-   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v4-public-services707v1')
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v6-public-services707v1-stats-e2efe140b8d4-popview-862f37f6814b-g10utility-a07199c1cff3')
     .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
     .catch(error=>{loadOccupation=null;throw error});
    loadOccupation.then(({mount,buildModel})=>{
@@ -1038,7 +1666,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const role=f&&jobAt(f,row.role)?.title;
     const kind={'job.started':'入职','work.paid':'领薪','job.left':'离职'}[row.kind];
     el(box,'p',(f?.name??'单位 #'+row.firm)+(role?' · '+role:'')+' · '+kind+
-     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 元'));
+     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 联邦币'));
    }
    if(lineage.length)el(box,'h4','角色接续');
    for(const row of lineage)el(box,'p','第 '+row.fromGeneration+' 代 → 第 '+row.generation+' 代 · '+(row.method==='new'?'新角色':'亲属接续'));
@@ -1300,6 +1928,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ function visitVehicleDelivery(c){
+  if(!Number.isSafeInteger(c)||c<0||c>=63)return false;
+  return travel(address(c,8),false,'vehicle-delivery-counter')===true
+ }
  // The action guard is also the visible state of the controls. A pending
  // sync never schedules a navigation, even if the next GET succeeds.
  let updateIndustryControls;
@@ -1445,6 +2077,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
     appendOccupationMarketPilot(box);
+    appendCampusVocational(box);
+    appendCatalogStaffing(box);
+    appendOccupationRetailPilot(box);
     appendPopulationLifecyclePilot(box);
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
@@ -1518,7 +2153,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const q=me.tram;
    const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
     '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':
-    '往返八站，交通从业者 20 元，其他居民 14 元。消耗 8 点体力，须在驾驶室累计四小时。');
+    '往返八站，交通从业者 20 联邦币，其他居民 14 联邦币。消耗 8 点体力，须在驾驶室累计四小时。');
    if(q){
     button(train,q.leg===14?'回驾驶室交班':'进入驾驶室',()=>{dialog.close();cab.start(q)},data.paused);
     action(train,'领取值乘津贴 '+q.amount,'linePay',{number:q.number},q.leg<14||q.elapsed<shiftMs);
@@ -1526,8 +2161,38 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }else action(train,'接班驾驶电车','takeLine',{city},me.energy<8||!!me.work||!!me.assignment);
    const car=me.caravan,ride=me.ride;
    if(!car){
+    const selectedDealerCity=city,selectedDealerData=data,selectedDealerScope=visualReturnScope;
+    const scopedDealerCurrent=()=>!sessionRejected&&!document.hidden&&!visualReturnPending&&dialog.open&&tab===9&&city===selectedDealerCity&&
+     data===selectedDealerData&&typeof selectedDealerScope==='string'&&selectedDealerScope===visualReturnScope;
+    const selectedDealerActor=selectedDealerData.me?.cid,selectedDealerGeneration=roleGeneration(selectedDealerData),selectedDealerEpoch=npcAgeOrigin;
+    // Passive GET/pulse/stride can replace the overview while the same tab
+    // remains visible. Navigation is read-only until original travel begins.
+    const scopedDealerNavigation=()=>!sessionRejected&&!document.hidden&&!visualReturnPending&&dialog.open&&tab===9&&city===selectedDealerCity&&
+     !pending&&(!busy||reading)&&!commandQueue.length&&typeof selectedDealerScope==='string'&&/^[a-f0-9]{64}$/.test(selectedDealerScope)&&selectedDealerScope===visualReturnScope&&
+     typeof selectedDealerActor==='string'&&!!selectedDealerActor&&data?.me?.cid===selectedDealerActor&&Number.isSafeInteger(selectedDealerGeneration)&&selectedDealerGeneration===roleGeneration(data)&&
+     Number.isSafeInteger(selectedDealerEpoch)&&selectedDealerEpoch>=0&&selectedDealerEpoch===npcAgeOrigin&&data?.paused===false&&data?.trafficClock?.paused===false&&!data?.me?.deceased;
+    const dealerReadiness=world63OwnerPlay&&!world63ReadOnly?mountOriginalDealerReadiness({data,city,card,el,button,visitDelivery:visitVehicleDelivery,
+     refresh:()=>sync(),active:()=>!busy&&!pending,current:scopedDealerCurrent,canNavigate:scopedDealerNavigation}):null;
     const funds=data.account?.deposit||0;
-    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为元。购车含首年保险和上牌。'+rentalTerms);
+    const cannotPay=price=>dealerReadiness?!dealerReadiness.canPay(price):funds<price||!!data.account?.frozen;
+    card(towns[city]+' · 汽车交易报价','按国内同级车型估价，计价单位为联邦币。购车含首年保险和上牌。'+rentalTerms);
+    if(world63OwnerPlay){
+     const planning={"sourceProof":"284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9","people":25000000,"households":13227834,"compactName":"云雀小车","compactPrice":67422,"benchmarks":{"urban":{"householdsWithCar":0.694,"peopleWithMultiple":0.289,"referenceTransit":0.7},"rural":{"householdsWithCar":0.863,"peopleWithMultiple":0.595,"referenceTransit":0.25}},"urban":{"households":10206376,"people":19289129,"zero":3123151.056000001,"one":4879172.681230078,"twoOrMore":2204052.2627699208,"peopleWithMultiple":5574558.281},"rural":{"households":3021458,"people":5710871,"zero":413939.7459999998,"one":1261316.7151885524,"twoOrMore":1346201.5388114478,"peopleWithMultiple":3397968.2450000006},"scenarioExpected":13240996.999581369,"writes":0,"measurement":"planning-only"};
+     const pane=el(body,'details');el(pane,'summary','全国家庭私家车需求参考（模型）');
+     if(quoteCar(1)?.total!==planning.compactPrice){
+      el(pane,'p','参考车型正式报价已变动，当前情景需重新校准；原车行报价和交易入口不受影响。');
+     }else{
+      const qty=n=>Math.round(n).toLocaleString('zh-CN');
+      el(pane,'p','全国设计截面 '+qty(planning.people)+' 人、'+qty(planning.households)+' 户；参考车型 '+planning.compactName+' 落地 '+qty(planning.compactPrice)+' 联邦币。');
+      for(const [label,key]of [['城市','urban'],['乡村','rural']]){
+       const q=planning[key];
+       el(pane,'p',label+' '+qty(q.households)+' 户：无车需求约 '+qty(q.zero)+' 户，一车需求约 '+qty(q.one)+' 户，多车需求约 '+qty(q.twoOrMore)+' 户。');
+      }
+      el(pane,'p','按多车户两辆折算，理论车辆需求约 '+qty(planning.scenarioExpected)+' 辆；尚未应用每户驾驶员、车位与预算上限。');
+      el(pane,'p','校准基准：波兰统计局2024家庭有车比例（城乡69.4%/86.3%），Eurostat 2025两辆及以上可用车辆家庭中的人口比例（城乡28.9%/59.5%）；两种不同统计口径分别拟合。交通可达度采用参考值，并非当前个人实际出行条件。');
+      el(pane,'p','这是历史人口模型的需求期望，不是已登记车辆、库存或当前已初始化人口；本人家庭成员、产权、停车、收入与生活支出未完整核验，不能据此判断本人买车、租车或贷款资格。');
+     }
+    }
     const used=data.districts[city].preowned||[];
     if(used.length){
      el(body,'h3','本城二手车 · '+used.length+' 辆');
@@ -1539,9 +2204,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(restricted(row,car.model))continue;
       el(row,'p','过户 '+yuan(q.transfer)+' · '+(q.insurance?'续保 '+yuan(q.insurance):'原保险随车转入'));
       if(offer===ref){
-       action(row,'确认过户 '+yuan(q.total),'buyUsed',{city,listing:car.listing,price:q.total},funds<q.total||!!data.account?.frozen);
+       action(row,'确认过户 '+yuan(q.total),'buyUsed',{city,listing:car.listing,price:q.total},cannotPay(q.total));
        button(row,'取消',()=>{offer=null;render()})
-      }else button(row,'购买二手车 '+yuan(q.total),()=>{offer=ref;render()},data.paused||funds<q.total||!!data.account?.frozen)
+      }else button(row,'购买二手车 '+yuan(q.total),()=>{offer=ref;render()},data.paused||cannotPay(q.total))
      }
      el(body,'h3','新车和日租')
     }
@@ -1556,15 +2221,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(restricted(row,model))return;
      el(row,'small','购置税 '+yuan(q.tax)+'　首年保险 '+yuan(q.insurance)+'　上牌 '+yuan(q.registration)+'　常规保养 '+yuan(q.service));
      const short=q.total-funds;
-     el(row,'p','落地 '+yuan(q.total)+(short>0?'，还差 '+yuan(short):''));
+     el(row,'p','落地 '+yuan(q.total)+(dealerReadiness&&dealerReadiness.view.funds===null?' · 账户待核':short>0?'，还差 '+yuan(short):''));
      for(const [type,label,price] of [['registerCar','全款购车',q.total],['rentCar','日租',q.daily]]){
       const ref=[city,model,type,price].join('/');
       if(offer===ref){
        el(row,'p',towns[city]+' · '+name+' · '+label+'，扣款后存款 '+yuan(funds-price));
-       if(world63OwnerPlay)el(row,'p',type==='rentCar'?'车主仍为'+address(city,8).name+'，日租只取得使用权。':'购入后登记为本人家庭车辆。');
-       action(row,'确认支付 '+yuan(price),type,{model,price,city},funds<price||!!data.account?.frozen);
+       if(world63OwnerPlay)el(row,'p',type==='rentCar'?'车主仍为'+address(city,8).name+'，日租只取得使用权。':'按现有本人登记办理购车；不会自动授权其他家庭成员驾驶。');
+       action(row,'确认支付 '+yuan(price),type,{model,price,city},cannotPay(price));
        button(row,'取消',()=>{offer=null;render()})
-      }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||funds<price||!!data.account?.frozen)
+      }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||cannotPay(price))
      }
     });return
    }
@@ -1572,13 +2237,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
-   const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 联邦币');
    if(world63OwnerPlay)el(intro,'p',titleLabel(car));
    displayCar(intro,car.model);
    const wet=car.waterIncident;
+   if(world63OwnerPlay&&wet?.stage==='cleared'&&wet.recoveryDeparturePending===true&&wet.depotRecoveredAt!=null&&wet.repairedAt!=null&&car.condition===100&&[wet.pose?.x,wet.pose?.y,wet.pose?.angle].every(Number.isFinite))
+    el(intro,'p','车辆已按原规则完成维修，仍停在实际车库接收位；须步行到车门并实际上车后才能出库。');
    if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
-    el(intro,'p',wet.stage==='rescue-requested'?(wet.depotRecoveredAt!=null?'车辆已实际回库，待维修':wet.shoreRecoveredAt!=null?'车辆已实际拖出水，待拖运回库及维修':wet.dispatch?.stage==='pulling'?'清障车正在实际牵引':wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
-    el(intro,'p',wet.shoreRecoveredAt!=null?'车辆当前停在实际干岸位置，车况未自动恢复。':'请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    el(intro,'p',wet.stage==='rescue-requested'?(wet.depotRecoveredAt!=null?(rental?'车辆已实际回库，待现场退租':'车辆已实际回库，待维修'):wet.shoreRecoveredAt!=null?'车辆已实际拖出水，待拖运回库及维修':wet.dispatch?.stage==='pulling'?'清障车正在实际牵引':wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p',wet.depotRecoveredAt!=null?'车辆当前停在实际车库接收位，车况未自动恢复。':wet.shoreRecoveredAt!=null?'车辆当前停在实际干岸位置，车况未自动恢复。':'请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
     if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
      const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
      const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
@@ -1619,7 +2286,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
     for(const q of data.rideBoard){
-     const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
+     const row=card(q.title+' · '+q.pay+' 联邦币',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
      action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
@@ -1905,7 +2572,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(towns.length>3){
     const own=me.stall;
     if(own){
-     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 元 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 元');
+     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 联邦币 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 联邦币');
      if(own.story)el(r,'p',own.story);
      if(own.last)el(r,'small','上位顾客 · '+own.last);
      for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
@@ -1914,7 +2581,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     for(const q of data.stalls||[])if(!q.mine&&q.city===city){
      const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
-     button(r,'当面买一份 · '+q.price+' 元',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
+     button(r,'当面买一份 · '+q.price+' 联邦币',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
@@ -1925,7 +2592,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
-   farmPanel({city,data,fieldMode,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
+   _farm63panel({city,data,fieldMode,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    const roomInfo=home=>{
     const unit=unitAt?.(home);
@@ -1947,7 +2614,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     body.append(currentListing.node)
    }else if(data.preview&&data.homeMarket||formalMarket){
     const {sale,quotes,revision}=data.homeMarket;
-    const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
+    const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到联邦币。');
     const marketPreview=data.preview===true;
     const marketScope=marketPreview?null:visualReturnScope;
     const marketIdentity=marketPreview?null:{...volunteerScope(),signature:viewSignature,city,anchor:market};
@@ -1964,21 +2631,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(marketPreview&&data.preview!==true)return;
      prompt.replaceChildren();
      const label={rent:'租住七天',buy:'购入',sell:'售回'}[op],home=apartment(unit);
-     el(prompt,'p',cityNames[home.city]+' · '+home.name+' · '+label+'，'+(op==='sell'?'收入 ':'支付 ')+price+' 元');
+     el(prompt,'p',cityNames[home.city]+' · '+home.name+' · '+label+'，'+(op==='sell'?'收入 ':'支付 ')+price+' 联邦币');
      if(typeof roomInfo==='function')el(prompt,'small',roomInfo(home));
      const available=data.account?.deposit;
      const after=available+(op==='sell'?price:-price);
      const usable=(data.preview||!!marketScope)&&!data.paused&&!data.account?.frozen&&Number.isSafeInteger(available)&&
       Number.isSafeInteger(after)&&after>=0;
-     if(usable)el(prompt,'p',(data.preview?'试玩存款 ':'银行存款 ')+available+' 元 · 交易后剩余 '+after+' 元');
+     if(usable)el(prompt,'p',(data.preview?'试玩存款 ':'银行存款 ')+available+' 联邦币 · 交易后剩余 '+after+' 联邦币');
      if(op==='rent')el(prompt,'small',data.preview?'预付七天租金，到期不自动续费。':'含当前班共 42 班，到期不自动续费。');
      if(op==='buy'){
       const returnPrice=Math.floor(price*9/10);
       if(!data.preview)el(prompt,'small','临时安置期间、营造社停业或资金不足时，暂不能售回。');
-      el(prompt,'small','按当前规则可售回 '+returnPrice+' 元，买卖差额 '+(price-returnPrice)+' 元。')
+      el(prompt,'small','按当前规则可售回 '+returnPrice+' 联邦币，买卖差额 '+(price-returnPrice)+' 联邦币。')
      }
      if(!Number.isSafeInteger(available)||!Number.isSafeInteger(after)||data.account?.frozen)el(prompt,'small','请先检查账户状态');
-     else if(op!=='sell'&&data.account.deposit<price)el(prompt,'small','存款不足，还差 '+(price-data.account.deposit)+' 元');
+     else if(op!=='sell'&&data.account.deposit<price)el(prompt,'small','存款不足，还差 '+(price-data.account.deposit)+' 联邦币');
      const args={op,unit,price,revision,...(op==='sell'?{serial}:{})};
      const confirm=button(prompt,'确认'+label,()=>{
       if(confirm.disabled||!confirm.isConnected)return;
@@ -2001,7 +2668,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
-     else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+     else button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){
      // The ordinary GET can carry an older saved tick than its signed clock.
      el(market,'p',homeLeaseTimingText(homeTiming));
@@ -2024,14 +2691,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(!offer){el(detail,'p','本市暂无空房');return}
       const [unit,rent,buy]=offer;
       if(typeof roomInfo==='function')el(detail,'p',roomInfo(apartment(unit)));
-      button(detail,'租七天 '+rent+' 元',()=>confirmOffer('rent',unit,rent),data.paused);
-      button(detail,'购买 '+buy+' 元',()=>confirmOffer('buy',unit,buy),data.paused)
+      button(detail,'租七天 '+rent+' 联邦币',()=>confirmOffer('rent',unit,rent),data.paused);
+      button(detail,'购买 '+buy+' 联邦币',()=>confirmOffer('buy',unit,buy),data.paused)
      };
      region.onchange=()=>{
       list.replaceChildren();
       const units=quotes.filter(([unit])=>wards[unit].city===Number(region.value));
       if(order.value==='rent')units.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
-      for(const [unit,rent] of units)el(list,'option',wards[unit].name+' · 七天 '+rent+' 元').value=unit;
+      for(const [unit,rent] of units)el(list,'option',wards[unit].name+' · 七天 '+rent+' 联邦币').value=unit;
       list.disabled=!units.length;
       list.onchange()
      };
@@ -2056,7 +2723,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
-    const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
+    const rent=card('租住公寓','七个游戏日 60 联邦币，预付后不自动续租。');
     const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
@@ -2118,7 +2785,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    el(body,'h3','玩家挂单');
    if(!data.offers.length)el(body,'p','暂无挂单。可从背包选择一件商品上架。');
    for(const o of data.offers){
-    const box=card(industries[o.item].product+' · '+o.price+' 元','挂单 '+o.id+(o.mine?' · 我的':''));
+    const box=card(industries[o.item].product+' · '+o.price+' 联邦币','挂单 '+o.id+(o.mine?' · 我的':''));
     if(o.mine){
      const price=el(box,'input');
      price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
@@ -2128,13 +2795,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(o.mine){
      for(const q of o.bids??[]){
-      el(box,'p','有人还价 '+q.price+' 元'+(q.accepted?' · 等买家确认':''));
-      if(!q.accepted)action(box,'同意 '+q.price+' 元还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+      el(box,'p','有人还价 '+q.price+' 联邦币'+(q.accepted?' · 等买家确认':''));
+      if(!q.accepted)action(box,'同意 '+q.price+' 联邦币还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
      }
     }else if(data.bargaining){
      const mine=o.myBid;
-     if(mine?.accepted)action(box,'按议价 '+mine.price+' 元买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
-     else if(mine)el(box,'p','我的还价 '+mine.price+' 元 · 等卖家答复');
+     if(mine?.accepted)action(box,'按议价 '+mine.price+' 联邦币买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
+     else if(mine)el(box,'p','我的还价 '+mine.price+' 联邦币 · 等卖家答复');
      if(o.price>1){
       const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
       price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
@@ -2182,7 +2849,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const org=organization(f);
     el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
    }
-   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
+   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 联邦币');
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
@@ -2306,13 +2973,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      for(const q of f.dispatchReceipts){
       const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';
       el(deliveries,'p',stamp.format(q.at)+' · '+(sent?'发往 ':'收自 ')+q.partner+' · '+product+' × '+q.units+
-       ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 元'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
+       ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 联邦币'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
      }
     }
     if(f.collective)el(r,'p','员工合作社 · 经营结余按日分给员工');
     if(f.succession){
      const {round,price,relief,waiting,votes,eligible}=f.succession;
-     const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 元周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
+     const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 联邦币周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
      action(box,'接手经营 '+price,'takeover',{firm,price,round},waiting);
      action(box,'资助合作社 '+relief,'rescue',{firm,price:relief,round},!eligible)
     }
@@ -2379,9 +3046,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
-    action(habit,'购买烟草 · 5 份 / 10 元','railLife',{op:'stock'});
-    if(!me.lighter)action(habit,'购买打火机 · 20 次 / 5 元','railLife',{op:'lighter'});
-    if(!me.matches)action(habit,'购买火柴 · 5 根 / 1 元','railLife',{op:'matches'});
+    action(habit,'购买烟草 · 5 份 / 10 联邦币','railLife',{op:'stock'});
+    if(!me.lighter)action(habit,'购买打火机 · 20 次 / 5 联邦币','railLife',{op:'lighter'});
+    if(!me.matches)action(habit,'购买火柴 · 5 根 / 1 联邦币','railLife',{op:'matches'});
     el(habit,'p','烟草 '+(me.tobacco||0)+' 份 · 打火机 '+(me.lighter||0)+' 次 · 火柴 '+(me.matches||0)+' 根'+(me.tobacco&&!me.matches&&!me.lighter?' · 缺少点火工具':''));
     if(me.tobacco&&(me.matches||me.lighter))action(habit,'吸烟 · 余 '+me.tobacco+' 份 · 此后烟瘾会逐渐升高','railLife',{op:'smoke'});
     const level=me.console?.level||0;
@@ -2461,15 +3128,26 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const evidence=employer.manufacturingEvidence;
       el(box,'p','正式制造账目记录 · 生产 '+evidence.production+' · 交货 '+evidence.shipments+' · 独立到岗核验 '+evidence.physicalDutyVerified+' · 独立质检核验 '+evidence.independentlyQualityVerified+'（仅近32条实测业务记录，不代表全部岗位到岗）');
      }
-     action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
+     // Original own formal read distinguishes an absent account (null)
+     // from zero deposit, unknown/missing fields or an already open account.
+     // The link is navigation only; never open an account or replay payment.
+     const ownPayBankMissing=world63OwnerPlay&&!world63ReadOnly&&!sessionRejected&&data?.me===me&&
+      data.preview!==true&&Object.hasOwn(data,'account')&&data.account===null;
+     if(ownPayBankMissing){
+      const prerequisite=el(box,'p','尚未开立原耽银行账户，工资无法入账。请先通过本人的正规银行页面免费开户，再回到本班次领取工资。');
+      prerequisite.id='career-pay-bank-prerequisite';prerequisite.setAttribute('role','status');
+      const link=el(box,'a','前往原耽银行（新窗口）');link.href='/bank.html';link.target='_blank';link.rel='noopener noreferrer';
+     }
+     const payControl=action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs||ownPayBankMissing);
+     if(ownPayBankMissing)payControl.setAttribute('aria-describedby','career-pay-bank-prerequisite');
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
       el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
       action(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
-     action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
-     if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
+     action(box,work.done?'提前结算 '+earned+' 联邦币':'放弃本班','cancel');
+     if(work.done)action(box,'结清工资并离职 · '+earned+' 联邦币','quit',{settle:true});
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
@@ -2486,7 +3164,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const q of data.employmentHistory){
      const f=firms[q.firm],title=f&&jobAt(f,q.role)?.title;
      const action=q.kind==='job.started'?'入职':q.kind==='work.paid'?'领薪':'离职';
-     const pay=q.amountMinor===undefined?'':' · '+(q.settlement==='early'?'提前结算 ':'实收工资 ')+'+'+q.amountMinor+' 元';
+     const pay=q.amountMinor===undefined?'':' · '+(q.settlement==='early'?'提前结算 ':'实收工资 ')+'+'+q.amountMinor+' 联邦币';
      el(history,'p',format.format(q.worldMs)+' · '+(f?.name??'单位 #'+q.firm)+(title?' · '+title:'')+' · '+action+pay);
     }
    }
@@ -2554,7 +3232,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(roster)roster.hidden=!visible;
  }
  async function sync(command){
-  if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
+  if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
@@ -2565,7 +3243,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(busy)return;
   if(!command)overviewGrace.clear();
-  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null;
+  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
@@ -2582,12 +3260,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    if(command)volunteerPending.sent(command);
-   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
    if(!command){
     overviewStatus=res.status;
     if(res.status===401||res.status===403)mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
    }
-   if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
+   if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);clearCampusVocational();workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){
@@ -2595,7 +3273,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     overviewScopeOutcome=overviewScopeReadState(overviewStatus,true,result.visualReturnScope,!!result.me);
     mapScopeReadState=observeMapScopeRead(overviewStatus,true,result.visualReturnScope,!!result.me);
    }
-   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if(!res.ok){
+    if(command&&!heartbeat&&res.status<500)pending=null;
+    ordinaryCallRejected=ordinaryCallDefiniteRejection(command,res,result);
+    throw Error(result.error||'连接失败')
+   }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
@@ -2627,7 +3309,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
-     (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
+     (result.account?' · 原耽银行 '+result.account.deposit+' 联邦币':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');
     renderWorldCalendar(status,result.calendar);
     notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可浏览地图和出行线路。本页没有为你创建存档，也没有搬入试玩资产。';
@@ -2674,7 +3356,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
-   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
+   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 联邦币'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
    if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
@@ -2719,7 +3401,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const message=e instanceof SyntaxError?'共享生活页面处理异常。'+(command?pendingCommandWarning:'请刷新记录。'):
     typeof e?.message==='string'&&e.message?e.message:'共享生活服务连接异常。';
    notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
-   return {error:notice.textContent}
+   return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
@@ -2765,7 +3447,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;mapScopeReadState=observeMapScopeRead(code,false,null,false);workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    sessionRejected=true;mapScopeReadState=observeMapScopeRead(code,false,null,false);clearCampusVocational();workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});
