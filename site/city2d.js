@@ -5897,6 +5897,7 @@ function pendingWalkVisible(session){
 function pendingLocalFootFrame(t,scene=null){
  const session=rebuilt?.session;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
+    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||
     document.hidden||!session.ready(x,y))return false;
  const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
  if(elapsed>0&&!motionModalActive()&&!footRoutePaused()&&!pedestrianRoadFramePending&&!registeredFootMode){
@@ -6107,6 +6108,14 @@ function frame(t){
    paintReviewedLawHud();
    if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;
    if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
+   // No observed landing yet. Show only the verified checkpoint we just
+   // drew. Do not advance a walk, consume an intent or confirm an arrival.
+   if(scene==='native-arrival-paint'&&!mapEntryPainted&&!document.hidden&&
+      reviewedGroundWalk()&&reviewedMapIdentityReady()&&!rebuilt.session.fault()){
+    const pending=rebuilt.session.nativeArrivalNotice?.(),[sx,sy]=rebuilt.session.street();
+    if(pending?.ownerMarker&&pending.point===null&&sx===x&&sy===y&&
+       pending.base[0]===sx&&pending.base[1]===sy)revealStreetView();
+   }
    last=t;pad();queueMainFrame();return;
   }
   if(scene){

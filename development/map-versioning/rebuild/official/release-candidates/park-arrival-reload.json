@@ -1,0 +1,33 @@
+{
+  "baseline": "a84993db568a1aea803dedd1685c08ae7dc86c13",
+  "status": "candidate",
+  "scope": "停车交接无已知落点时保留原回执状态，揭开已核验街面，后台核对真实落点",
+  "version": "52aa18d9-33b9-49ac-b907-a6fd5575fc28",
+  "deployment": "374ff676-247c-4b9f-9b56-b52e2cd3ebd5",
+  "baseTree": "57266b6c0b34fa552fde884d11117a7e1df3b475d8fa6ff3c5c69aae39f5c73b",
+  "oldEntry": "ed20346e95353dfc682963af90cde0e4d16ed51c1cce6c0ba33458d540121400",
+  "entrySha256": "98f1754f7156cc34e90a2e2b3f973f55c6af06a0a339f5df51d6fb2fa8902f0d",
+  "releaseDigest": "59c8d0fb54c37d222b2c41f378faa39256b49d48e9c471e792d6415d027848ce",
+  "modules": 71,
+  "tree": "ef6f10a45a582f0bdea0523b203710b06b9d93eeadc2e033e072355e0d8e884e",
+  "retained": "2465a9d178a04853211ffa827ab788d30312ca4645a37f78e03ceb9964de1964",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "rollback": "52aa18d9-33b9-49ac-b907-a6fd5575fc28",
+  "updated": {
+    "/city2d-rebuild-game.js": {
+      "before": "f6a86fd7d8cd588e578afd5badb6ab0d2b9fd1114a13b3418ecafa53fcba8f95",
+      "after": "4abd55d7a42986b70d9398f0fcb381553652d398cdb6c645b4db074c19da3f58"
+    },
+    "/city2d-rebuild-session.js": {
+      "before": "62fd06925ee6daebac43cebc353cc388425939a1264a38bb62286558a58bc310",
+      "after": "d7ffbc81b760c3a9d61a5ba6df729e5dc99d2a3d49e7b580ee6b559f034f8572"
+    },
+    "/city2d.js": {
+      "before": "820cae61c79eeb1128315215cfee722135defc78a4093cf7923b809a36856472",
+      "after": "351cb6b4dc3ca0dc07d3c42aa7999b13996a5a0902d11dad9a24623c7a9448a0"
+    }
+  },
+  "review": "仅恢复同一代际、序号与原点的无落点标记。原交接请求保活，超时只读取。只有明确同位置拒绝且下一轮原标记和时钟可用时允许一次补试。不改自驾停车操作、车辆资产与后端。"
+}
