@@ -98,7 +98,7 @@ const b=ui.indexOf('   const careStatus=',a);
 assert.ok(a>0&&b>a);
 const quoteBlock=ui.slice(a,b);
 const gateStart=ui.indexOf(' const homeMarketViewCurrent=');
-const gateEnd=ui.indexOf(" dialog.addEventListener('close',()=>overviewGrace.clear());",gateStart);
+const gateEnd=ui.indexOf(ui.includes(' const companyViewCurrent=')?' const companyViewCurrent=':" dialog.addEventListener('close',()=>overviewGrace.clear());",gateStart);
 const gateBlock=gateStart>=0&&gateEnd>gateStart?ui.slice(gateStart,gateEnd):'';
 function dom(parent,tag,text=''){
  const node={tag,text,value:'',disabled:false,children:[],parent,
