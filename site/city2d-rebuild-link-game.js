@@ -50,6 +50,52 @@ export function createLinkGame(options){
     const a=lookup(journey,'board');
     return a?.runId===pose?.run?.runId&&a?.offer&&journey.fare?.payable?a:null;
   };
+  // A native tap can finish on a replacement button after an ordinary GET.
+  // Remember the originally presented owner, visit and door, never the new
+  // button's position or caption. This is only a UI guard; operate still
+  // requires the original current session, usable state and server receipt.
+  let transitPress=null,transitFocus=null;
+  function ordinaryDoorAction(id){
+    return page==='visit'&&['bus','tram'].includes(journey?.model?.leg?.mode)&&['board','alight'].includes(id);
+  }
+  function doorPressKey(id){
+    if(!ordinaryDoorAction(id)||!usable()||!pose?.run?.runId||!Number.isSafeInteger(journey?.seq))return null;
+    const leg=journey.model.leg,v=journey.model.visit;
+    let identity,ground;try{identity=context.counter?.identity?context.counter.identity():session.scope;ground=session.saved?.()}catch{return null}
+    if(typeof session.scope!=='string'||identity!==session.scope||!session.pin?.manifestDigest||
+       journey.pin?.manifestDigest!==session.pin.manifestDigest||!Number.isSafeInteger(ground?.seq)||!isLinkPoint(ground.point)||!isLinkPoint(session.street?.()))return null;
+    const offer=id==='board'?validOffer():null;
+    if(id==='board'&&!offer||id==='alight'&&(!pose.vehicle?.canAlight||typeof journey.receipt?.id!=='string'))return null;
+    return JSON.stringify([id,session.scope,session.pin.manifestDigest,journey.seq,leg.mode,leg.siteId,leg.service,leg.from,leg.to,
+      v?.runId,journey.receipt?.id,pose.run.runId,pose.stage,!!pose.vehicle?.canBoard,!!pose.vehicle?.canAlight,offer?.offer,
+      session.scene?.(),ground?.seq,ground?.point,session.street?.()]);
+  }
+  function originalControl(target){
+    const b=target?.closest?.('button[data-map-action]');
+    return b&&controls.contains?.(b)?b:null;
+  }
+  function captureDoorPress(e){
+    const b=originalControl(e.target),id=b?.dataset.mapAction?.slice(5);
+    if(!b){transitPress=transitFocus=null;return}
+    transitPress={id,guard:!!b.linkDoorGuard,pointerId:Number.isInteger(e.pointerId)?e.pointerId:null,key:b.disabled?null:b.linkDoorKey};
+  }
+  const cancelDoorPress=()=>{transitPress=null};
+  const keyDoorPress=e=>{if(!e.repeat&&['Enter',' '].includes(e.key))captureDoorPress(e)};
+  doc.addEventListener('pointerdown',captureDoorPress,true);
+  doc.addEventListener('pointercancel',cancelDoorPress,true);
+  doc.addEventListener('keydown',keyDoorPress,true);
+  function retainDoorFocus(){
+    const b=originalControl(doc.activeElement),id=b?.dataset.mapAction?.slice(5),key=b?.linkDoorKey;
+    if(key&&!b.disabled)transitFocus={id,key};
+    else if(doc.activeElement&&doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement)transitFocus=null;
+  }
+  function restoreDoorFocus(){
+    if(!transitFocus||busy)return;
+    const q=transitFocus;transitFocus=null;
+    if(doorPressKey(q.id)!==q.key||doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement)return;
+    const b=controls.querySelector?.('[data-map-action="link-'+q.id+'"]');
+    if(b&&!b.disabled)b.focus?.({preventScroll:true});
+  }
   function note(text){
     notice=text??'';
     readout.hidden=!notice;
@@ -58,6 +104,7 @@ export function createLinkGame(options){
   function closeView(){
     if(!page)return;
     page=null;nativeArrival=null;menuKey='';transfers=[];resetRail();hint=station=option=plan=path=nearMetro=choice=null;
+    transitPress=transitFocus=null;
     note('');controls.replaceChildren();controls.hidden=true;
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
@@ -454,10 +501,12 @@ export function createLinkGame(options){
     if(!page||stopped)return;
     const stage=page==='visit'?pose?.stage:page;
     const offer=validOffer(),disabled=!!busy||!usable();
-    const signature=[page,stage,filter,!!survey,!!busy,disabled,!!armed,held,
+    const renderedDoorKey=stage==='wait'?doorPressKey('board'):stage==='ride'?doorPressKey('alight'):null;
+    const signature=[page,stage,filter,!!survey,!!busy,disabled,!!armed,held,renderedDoorKey,
       offer?.offer,!!pose?.vehicle?.canBoard,!!pose?.vehicle?.canAlight,pose?.run?.runId,
       !!path,!!choice,!!plan?.canStart,!!plan?.disrupted,!!pose?.disrupted,pose?.cancelled,journey?.model.visit.legacy?.phase].join('|');
     if(!force&&signature===menuKey)return;
+    retainDoorFocus();
     menuKey=signature;
     canvas.dataset.mapScene='link';canvas.dataset.linkStage=stage??'hold';
     controls.hidden=false;
@@ -468,10 +517,22 @@ export function createLinkGame(options){
       const b=doc.createElement('button');
       b.type='button';b.textContent=label;b.dataset.mapAction='link-'+id;
       b.disabled=!!off;
+      b.linkDoorGuard=ordinaryDoorAction(id);
+      b.linkDoorKey=b.linkDoorGuard?renderedDoorKey:null;
       Object.assign(b.style,{fontWeight:'700',background:off?'#d5dfdb':main?'#ffcc65':'#fff8e6',
         color:off?'#4e6763':'#103c39',minHeight:'40px',padding:'7px 12px',borderRadius:'10px',
         border:'1px solid #153e3728',fontSize:'13px',lineHeight:'1.3',height:'auto',whiteSpace:'normal'});
-      b.onclick=()=>{if(!b.disabled)void run()};
+      b.onclick=e=>{
+        const press=transitPress;transitPress=null;
+        if(b.disabled)return;
+        if(ordinaryDoorAction(id)||press?.guard){
+          const key=doorPressKey(id),otherPointer=press?.pointerId!==null&&press?.pointerId!==undefined&&Number.isInteger(e?.pointerId)&&e.pointerId!==press.pointerId;
+          if(!key||b.linkDoorKey!==key||(press||e?.detail>0)&&(!press||press.id!==id||press.key!==key||otherPointer)){
+            note('原车次、车门或角色状态已有变化，请重新确认。');return;
+          }
+        }
+        void run();
+      };
       pane.append(b);
     }
     function select(id,label,values,index,change,small=false){
@@ -571,7 +632,7 @@ export function createLinkGame(options){
       if(stage==='outside')button('ack','返回街面',()=>operate('ack'),disabled,true);
       if(!armed)button('refresh','同步',()=>send(null),!!busy);
     }
-    controls.replaceChildren(pane);
+    controls.replaceChildren(pane);restoreDoorFocus();
   }
 
   // Invoked only while the ordinary street frame owns movement. Never
@@ -627,6 +688,7 @@ export function createLinkGame(options){
       avatar:context.avatar?.bind(context)});
   }
   function suspend(){
+    transitPress=transitFocus=null;
     hidden=true;cancelApproach();disarm('已撤销本班上车确认。');
     if(journey)held=true;
   }
@@ -641,6 +703,9 @@ export function createLinkGame(options){
   function dispose(){
     serial++;stopped=true;busy=null;armed=null;cancelApproach();
     doc.removeEventListener('visibilitychange',visibility);
+    doc.removeEventListener('pointerdown',captureDoorPress,true);
+    doc.removeEventListener('pointercancel',cancelDoorPress,true);
+    doc.removeEventListener('keydown',keyDoorPress,true);
     doc.defaultView?.removeEventListener('pagehide',suspend);
     doc.defaultView?.removeEventListener('pageshow',resume);
     closeView();
