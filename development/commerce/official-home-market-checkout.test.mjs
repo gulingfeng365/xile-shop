@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCityShopCheckout,currentHomeMarketTransaction,homeMarketViewSignature} from '../../site/city2d-society.js';
+import {createOverviewScopeGuard} from '../../site/city2d-rebuild-scope-read.js';
+import {sandbox,guest} from '../society/preview.mjs';
+import {processWorld} from '../society/worker.mjs';
+import {wards,apartment} from '../../site/city2d-atlas.js';
+import {cityNames} from '../../site/city2d-cities.js';
+import {homeLeaseTiming,homeLeaseTimingText} from '../../site/city2d-world-calendar.js';
+
+const scope='a'.repeat(64),otherScope='b'.repeat(64),cid='isolated-residential-role';
+const wrap=(state,identity=cid,generation=1,authScope=scope)=>({...state,preview:false,
+ visualReturnScope:authScope,me:{...state.me,cid:identity,generation}});
+const offer=(snapshot,op='rent',unit=snapshot.homeMarket.quotes[0]?.[0])=>{
+ if(op==='sell'){const {unit,price,serial}=snapshot.homeMarket.sale;return {op,unit,price,serial,revision:snapshot.homeMarket.revision}}
+ const row=snapshot.homeMarket.quotes.find(x=>x[0]===unit);
+ return {op,unit,price:row[op==='rent'?1:2],revision:snapshot.homeMarket.revision};
+};
+async function fixture(t){
+ const env=sandbox();t.after(()=>env.db.close());env.SOCIETY_HOME_MARKET='isolated';
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:0,rate:50,paused:false});
+ const {id}=await guest(env.db,10000);
+ return {env,id,read:async()=>wrap(await processWorld(env,id)),
+  send:async(cmd,request)=>wrap(await processWorld(env,id,{...cmd,request})),
+  deposit:()=>env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,
+  receipts:()=>env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='homeMarket' ORDER BY rowid").all(id).map(x=>x.delta)}
+}
+function controller(latest,{send,refresh,current:additional=()=>true,feedback=()=>{}}){
+ let busy=false,authorized=true,city=0,active=latest,changed=0;
+ const ticket=()=>({snapshot:active,signature:homeMarketViewSignature(active,city),scope:active.visualReturnScope,cid:active.me.cid,
+  generation:active.me.generation,city});
+ const current=t=>authorized&&t.snapshot===active&&t.cid===active.me.cid&&t.generation===active.me.generation&&
+  t.scope===active.visualReturnScope&&t.signature===homeMarketViewSignature(active,city)&&t.city===city&&additional(t);
+ const gate=createCityShopCheckout({current,isBusy:()=>busy,validate:currentHomeMarketTransaction,label:'住房交易',
+  commandFor:(t,args)=>({type:'homeMarket',...args,scope:t.scope}),send,refresh,
+  confirmed:(t,result)=>result===active&&result?.me.cid===t.cid&&result.me.generation===t.generation&&result.visualReturnScope===t.scope,
+  changed:()=>changed++,feedback});
+ return {gate,ticket,update:x=>{active=x},authorize:b=>authorized=b,busy:b=>busy=b,changeCity:x=>city=x,get changed(){return changed}};
+}
+test('original SQLite rent debit/lease/revision/receipt once, including rapidly repeated confirmation and lost committed reply',async t=>{
+ const f=await fixture(t),before=await f.read(),args=offer(before);
+ let release,h,dispatch=0,reads=0,failRead=true;
+ h=controller(before,{send:command=>{dispatch++;return new Promise((resolve,reject)=>{release=async()=>{
+  h.update(await f.send(command,'isolated-home-rent-001'));reject(Error('lost original reply after commit'))}})},
+  refresh:async()=>{reads++;if(failRead)throw Error('temporary GET failure');const q=await f.read();h.update(q);return q}});
+ const original=h.ticket(),first=h.gate.purchase(original,args);
+ assert.equal(h.gate.phase(original),'busy');assert.equal(await h.gate.purchase(original,args),false);assert.equal(dispatch,1);
+ await release();await first;
+ const after=h.ticket();
+ assert.equal(after.snapshot.me.lease.unit,args.unit);assert.equal(after.snapshot.homeMarket.revision,1);
+ assert.equal(f.deposit(),10000-args.price);assert.deepEqual(f.receipts(),[-args.price]);
+ assert.equal(h.gate.phase(after),'verify');assert.equal(await h.gate.purchase(after,args),false);
+ await h.gate.verify(after);assert.equal(h.gate.phase(h.ticket()),'verify');assert.equal(reads,1);
+ // Another generation, with a real separate identity ticket, cannot clear the old scope's wait.
+ h.update(wrap(after.snapshot,'isolated-other-role',2,otherScope));assert.equal(h.gate.phase(h.ticket()),'ready');
+ h.update(after.snapshot);assert.equal(h.gate.phase(h.ticket()),'verify');
+ failRead=false;await h.gate.verify(h.ticket());assert.equal(reads,2);assert.equal(dispatch,1);
+ assert.equal(h.gate.phase(h.ticket()),'ready');assert.deepEqual(f.receipts(),[-args.price]);
+ assert.equal(await h.gate.purchase(h.ticket(),args),false,'the original current lease prevents a new rent command');
+});
+test('actual original purchase and buyback still follow their own price/serial/rights; wrong revision/role/busy quote sends nothing',async t=>{
+ const f=await fixture(t),before=await f.read();
+ let h,sends=0;h=controller(before,{send:async command=>{const q=await f.send(command,'isolated-home-purchase-'+(++sends));h.update(q);return q},refresh:()=>f.read()});
+ const args=offer(before,'buy'),old=h.ticket();
+ h.busy(true);assert.equal(await h.gate.purchase(old,args),false);h.busy(false);
+ h.authorize(false);assert.equal(await h.gate.purchase(old,args),false);h.authorize(true);
+ h.changeCity(1);assert.equal(await h.gate.purchase(old,args),false);h.changeCity(0);
+ assert.equal(await h.gate.purchase(old,{...args,price:0}),false);
+ assert.equal(await h.gate.purchase(old,{...args,revision:1}),false);
+ assert.equal(sends,0);assert.equal(f.deposit(),10000);
+ await h.gate.purchase(old,args);
+ assert.equal(f.deposit(),10000-args.price);assert.equal(h.ticket().snapshot.me.homeTitle.unit,args.unit);
+ const sale=offer(h.ticket().snapshot,'sell');assert.equal(sale.price,Math.floor(args.price*.9));
+ assert.equal(await h.gate.purchase(h.ticket(),{...sale,serial:99}),false);
+ assert.equal(await h.gate.purchase(old,args),false);
+ await h.gate.purchase(h.ticket(),sale);
+ assert.equal(f.deposit(),10000-args.price+sale.price);assert.deepEqual(f.receipts(),[-args.price,sale.price]);assert.equal(sends,2);
+ assert.equal(h.ticket().snapshot.me.homeTitle,undefined);
+});
+test('read-only signature includes physical original role/lease and quote, but unchanged same-role GET can reuse selection',async t=>{
+ const f=await fixture(t),before=await f.read(),sig=homeMarketViewSignature(before,0),args=offer(before);
+ assert.equal(homeMarketViewSignature(structuredClone(before),0),sig);
+ assert.notEqual(homeMarketViewSignature(wrap(before,cid,2),0),sig);
+ const changed=structuredClone(before);changed.homeMarket.quotes[0][1]+=1;
+ assert.notEqual(homeMarketViewSignature(changed,0),sig);assert.equal(currentHomeMarketTransaction(changed,0,args),false);
+ assert.equal(currentHomeMarketTransaction({...before,paused:true},0,args),false);
+ assert.equal(currentHomeMarketTransaction({...before,account:{deposit:0}},0,args),false);
+ assert.equal(currentHomeMarketTransaction({...before,account:{deposit:10000,frozen:true}},0,args),false);
+ assert.deepEqual(f.receipts(),[]);
+});
+
+// Execute the actual original residential UI block, including cached quote,
+// callback and button wiring. Synthetic DOM only; genuine original market/SQL.
+const ui=readFileSync(process.env.XILE_HOME_CHECKOUT_UI||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
+const a=ui.indexOf('   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;');
+const b=ui.indexOf('   const careStatus=',a);
+assert.ok(a>0&&b>a);
+const quoteBlock=ui.slice(a,b);
+const gateStart=ui.indexOf(' const homeMarketViewCurrent=');
+const gateEnd=ui.indexOf(" dialog.addEventListener('close',()=>overviewGrace.clear());",gateStart);
+const gateBlock=gateStart>=0&&gateEnd>gateStart?ui.slice(gateStart,gateEnd):'';
+function dom(parent,tag,text=''){
+ const node={tag,text,value:'',disabled:false,children:[],parent,
+  get isConnected(){return this===bodyRoot||!!this.parent?.isConnected},
+  append(...items){for(const x of items){if(x.parent)x.parent.children=x.parent.children.filter(q=>q!==x);x.parent=this;this.children.push(x)}},
+  replaceChildren(){this.children.forEach(x=>x.parent=null);this.children=[]},
+  contains(n){return n===this||this.children.some(x=>x.contains(n))},setAttribute(){},scrollIntoView(){}};
+ if(parent)parent.append(node);return node;
+}
+let bodyRoot;
+function actualPanel(initial,{send,read=()=>initial}){
+ bodyRoot=dom(null,'body');
+ const env={body:bodyRoot,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,send,read};
+ const script=Function('env',`
+ const {body,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,send,read}=env;
+ const world63OwnerPlay=true,document={hidden:false},dialog={open:true,close(){this.open=false}},notice={};
+ let visualReturnScope=scope,data=initial,city=0,tab=5,busy=false,currentListing=null,mapScopeReadState='confirmed',scene=1,traffic=1;
+ const commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
+ const el=(p,tag,text='')=>env.dom(p,tag,text),card=(title,detail)=>{const n=el(body,'article',title);el(n,'p',detail);return n},
+ button=(p,label,fn,disabled=false)=>{const n=el(p,'button',label);n.onclick=fn;n.disabled=disabled;return n},
+ action=(p,label)=>button(p,label,()=>{}),roomInfo=()=>'',travel=()=>{};
+ const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene,traffic});
+ const roleGeneration=q=>q?.me?.generation;
+ const cityShopRoleCurrent=t=>mapScopeReadState==='confirmed'&&t.scope===visualReturnScope&&data.visualReturnScope===t.scope&&
+  t.cid===data.me.cid&&t.generation===data.me.generation&&t.scene===scene&&t.traffic===traffic&&dialog.open&&!document.hidden;
+ const sync=async command=>{const q=await(command?send(command):read());if(q&&!q.error)data=q;return q};
+ `+gateBlock+`
+ function render(){body.replaceChildren();const me=data.me,work=me.work,row=card('market','');`+quoteBlock+`}
+ return {render,update:q=>data=q,busy:b=>busy=b,readState:s=>mapScopeReadState=s,tab:n=>tab=n,
+  scope:s=>visualReturnScope=s,notice,body};
+ `);
+ return script({...env,dom});
+}
+function find(node,predicate){if(predicate(node))return node;for(const n of node.children){const q=find(n,predicate);if(q)return q}return null}
+const button=(p,label)=>find(p.body,n=>n.tag==='button'&&n.text.startsWith(label));
+function chooseFirst(p){
+ const list=find(p.body,n=>n.tag==='select'&&n.children.some(q=>/七天/.test(q.text)));
+ // Actual select defaults to first option in the browser; the fake DOM
+ // selects it explicitly and runs the same list onchange callback.
+ list.value=list.children[0].value;list.onchange();
+ button(p,'租七天').onclick();
+ return button(p,'确认租住七天');
+}
+test('actual housing card callback refuses currently busy/transient/stale role even when a stale connected confirmation remains',async t=>{
+ const f=await fixture(t),initial=await f.read(),sends=[];
+ // Use the actual original market quote and card controls throughout. The
+ // "busy" condition is an unrelated in-progress shared operation, not a
+ // second pointer event on a disabled button.
+ const p=actualPanel(initial,{send:async command=>{sends.push(command);return initial}});p.render();
+ let confirm=chooseFirst(p);assert.ok(confirm);
+ p.busy(true);confirm.onclick();
+ await Promise.resolve();await Promise.resolve();assert.equal(sends.length,0);
+ p.busy(false);p.render();confirm=chooseFirst(p);p.readState('transient');confirm.onclick();
+ await Promise.resolve();assert.equal(sends.length,0);
+ p.readState('confirmed');p.render();confirm=chooseFirst(p);p.update(wrap(initial,cid,2));
+ confirm.onclick();await Promise.resolve();assert.equal(sends.length,0);assert.deepEqual(f.receipts(),[]);
+});
+test('actual rented-housing confirmation and lost-reply UI provides one explicit read-only verification after the original lease payment',async t=>{
+ const f=await fixture(t),initial=await f.read();let sends=0,reads=0;
+ const p=actualPanel(initial,{send:async command=>{sends++;await f.send(command,'isolated-home-ui-001');throw Error('response lost after commit')},
+  read:async()=>{reads++;return f.read()}});p.render();
+ const confirm=chooseFirst(p);assert.ok(confirm);confirm.onclick();
+ for(let i=0;i<30&&!button(p,'只读刷新住房账目');i++)await new Promise(r=>setTimeout(r,10));
+ const verify=button(p,'只读刷新住房账目');assert.ok(verify,'uncertain original payment prompts a separate GET');
+ assert.equal(sends,1);assert.equal(reads,0);assert.equal(f.receipts().length,1);
+ verify.onclick();for(let i=0;i<30&&button(p,'只读刷新住房账目');i++)await new Promise(r=>setTimeout(r,10));
+ assert.equal(button(p,'只读刷新住房账目'),null);assert.equal(reads,1);assert.equal(sends,1);
+ const saved=await f.read();assert.equal(saved.homeMarket.revision,1);assert.equal(saved.me.lease.unit,initial.homeMarket.quotes[0][0]);assert.equal(f.receipts().length,1);
+});
