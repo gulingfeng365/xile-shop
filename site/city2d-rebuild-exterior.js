@@ -144,7 +144,7 @@ function parapet(c,bridge,length){
   label(c,bridge.water+'桥',length/2,-102,13,120);
 }
 
-function roads(c,segments,local) {
+function roads(c,segments,local,bounds) {
   const joints=new Map(),edges=[];
   for(const s of segments) {
     const [a,b]=s.points;
@@ -154,8 +154,11 @@ function roads(c,segments,local) {
     for(const p of [a,b]) {
       const k=p.join(',');
       let j=joints.get(k);
-      if(!j)joints.set(k,j={p,axes:0,arms:new Set()});
+      if(!j)joints.set(k,j={p,axes:0,arms:new Set(),bridge:false});
       j.axes|=vertical?2:1;
+      // Explicit surveyed bridge deck extends beyond its end centre.
+      // Retain this provenance; no terminal arm is inferred from texture.
+      j.bridge||=!!s.bridge;
       const q=p===a?b:a;
       j.arms.add(vertical?(q[1]<p[1]?'N':'S'):(q[0]<p[0]?'W':'E'));
     }
@@ -186,9 +189,11 @@ function roads(c,segments,local) {
       walkway(c,[side==='W'?x-offset-pavement:x+offset,y-offset,pavement,2*offset]);
     }
   }
-  // Extend a corner only where both axes actually meet. A missing arm of a
-  // T or an omitted street through a merged block never gets asphalt.
-  for(const {p,axes} of joints.values())if(axes===3) {
+  // Extend a corner where both axes actually meet. A single true bridge
+  // arm also owns its one-lane-half end cap: the signed deck already
+  // extends past that endpoint, as do the road classifier and eye view.
+  // Do not extend a missing arm beyond that original cap or create a lane.
+  for(const {p,axes,arms,bridge} of joints.values())if(axes===3||bridge&&arms.size===1&&overlaps(bounds,[p[0]-lane,p[1]-lane,lane*2,lane*2])) {
     const [x,y]=local(p);
     rect(c,asphalt,x-lane,y-lane,lane*2,lane*2);
   }
@@ -512,7 +517,7 @@ export function drawRebuildExterior(c,{blocks,segments,bounds,flat=false}) {
       planting(c,lot,local);
     }
     for(const block of plots)for(const r of block.walks)if(touches(r))walkway(c,local(r));
-    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local);
+    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local,bounds);
     for(const lot of lots) {
       for(const [i,r] of lot.bays.entries())if(touches(r))slot(c,local(r),i%6===0);
       if(!flat&&touches(lot.rect,12))building(c,lot,local);
