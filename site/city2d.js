@@ -403,7 +403,7 @@ function fieldAt(tile){
 }
 function renderedBlock(tile){return localStreetMarker(tile)?{...tile,streetMarker:true}:tile}
 const near=()=>{
- if(indoor()&&ruralInterior?.room===room&&ruralInterior.visit)return ruralInterior.view.near(x,y);
+ if(indoor()&&ruralInterior?.visit&&ruralInterior.room===room)return ruralInterior.view.near(x,y);
  if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
  const points=pois(),keys=Object.keys(local());
  if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
@@ -5697,7 +5697,7 @@ function resumeStreetView(){
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function currentPose(){
- if(indoor()&&ruralInterior?.room===room){
+ if(indoor()&&ruralInterior&&ruralInterior.room===room){
   if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
   return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
  }
