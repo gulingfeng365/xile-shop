@@ -1401,6 +1401,21 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
    }
+   // Native paired T-junctions have a real pedestrian pocket in the
+   // overhead roadDetails painter. Preserve its signed, directional
+   // footprint and paving instead of leaving the lawful plaza as turf.
+   if(closed===1||closed===-1){
+    const d=closed,length=d===1?560+tile.dy-cy:cy;
+    const paving=(x,y,w,h,color,z=.15)=>{
+     if(h>0)rectangle(tile.x+420+x,tile.y+cy+(d===1?y:-y-h),w,h,color,z);
+    };
+    paving(-98,44,196,length-44,'#a7c66b');
+    paving(-65,44,130,length-44,'#957653');
+    paving(-62,44,124,length-44,'#ead39d');
+    // Leave the decorative one-unit tile-grid texture to the overhead
+    // painter; the actual material footprints and their boundary agree.
+    paving(-104,43,208,5,'#ffedc9',.152);
+   }
   }
   function nativeTramGround(tile){
    if(!hasNativeTramGround)return;

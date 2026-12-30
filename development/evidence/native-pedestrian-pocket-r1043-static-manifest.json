@@ -1,0 +1,155 @@
+{
+  "base": "8d0070571b671503c4554f283fd868e03d85741b",
+  "actualVersion": "R1044",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "cb098c1f7db9f8fe34d831d4ced21adf0cf9d50a",
+      "newGitBlob": "f8867f4603853b3875df626d94d67ce0f470cfaf",
+      "oldActualRawSHA256": "c4922c44553c49d2a359b1d33b1cc44f666d1e11cfa7eeab9a36dd39f8e88ba4",
+      "newActualRawSHA256": "7fe95e1ec49ec0d0dc0679a5cb7e72a559e72dcb9133535e2d9238812c85d50a",
+      "hunks": [
+        [
+          "   }\n  }\n  function nativeTramGround(tile){",
+          "   }\n   // Native paired T-junctions have a real pedestrian pocket in the\n   // overhead roadDetails painter. Preserve its signed, directional\n   // footprint and paving instead of leaving the lawful plaza as turf.\n   if(closed===1||closed===-1){\n    const d=closed,length=d===1?560+tile.dy-cy:cy;\n    const paving=(x,y,w,h,color,z=.15)=>{\n     if(h>0)rectangle(tile.x+420+x,tile.y+cy+(d===1?y:-y-h),w,h,color,z);\n    };\n    paving(-98,44,196,length-44,'#a7c66b');\n    paving(-65,44,130,length-44,'#957653');\n    paving(-62,44,124,length-44,'#ead39d');\n    // Leave the decorative one-unit tile-grid texture to the overhead\n    // painter; the actual material footprints and their boundary agree.\n    paving(-104,43,208,5,'#ffedc9',.152);\n   }\n  }\n  function nativeTramGround(tile){"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-pedestrian-pocket.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-native-pedestrian-pocket-minimal.test.mjs; 4/4, no skip. Canvas390×844 DPR1.5; actual original YX signed native closure tiles. Old R1043 same renderer with no pocket ground painting.",
+    "cases": [
+      [
+        9417,
+        11572,
+        241052605,
+        1
+      ],
+      [
+        9417,
+        11573,
+        241073434,
+        -1
+      ],
+      [
+        9412,
+        11573,
+        241073429,
+        1
+      ],
+      [
+        9412,
+        11574,
+        241094258,
+        -1
+      ]
+    ],
+    "oldFirstPersonPaving": [
+      171,
+      200,
+      121,
+      255
+    ],
+    "newFirstPersonAndExistingOverheadPaving": [
+      234,
+      211,
+      157,
+      255
+    ],
+    "edge": [
+      {
+        "x": -64,
+        "RGB": [
+          149,
+          118,
+          83,
+          255
+        ]
+      },
+      {
+        "x": 64,
+        "RGB": [
+          149,
+          118,
+          83,
+          255
+        ]
+      },
+      {
+        "x": 86,
+        "RGB": [
+          167,
+          198,
+          107,
+          255
+        ]
+      },
+      {
+        "x": 110,
+        "RGB": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "outside": true
+      }
+    ],
+    "seam": {
+      "pair": [
+        9417,
+        11572,
+        11573
+      ],
+      "offsets": [
+        -3,
+        -1,
+        1,
+        3
+      ],
+      "old": [
+        171,
+        200,
+        121,
+        255
+      ],
+      "new": [
+        234,
+        211,
+        157,
+        255
+      ],
+      "allFootAllowed": true,
+      "allOnRoad": false
+    },
+    "ordinaryControl": "real 9337/11592, 16 actual original visible crosswalk samples, whole RGBA unchanged",
+    "performance": {
+      "pairedFramesEach": 14,
+      "medianMs": [
+        [
+          17.93765,
+          15.343885
+        ],
+        [
+          35.063676,
+          26.568851
+        ]
+      ],
+      "p95Ms": [
+        [
+          69.877569,
+          97.193425
+        ],
+        [
+          74.470411,
+          194.258548
+        ]
+      ],
+      "bounds": "Local isolated same trace CPU wall timing on a concurrently shared executor; very high variance/tail. No general speedup or FPS claimed. Full gridline prototype rejected after local median 127.64→211.86ms in one scene; final uses four original opaque material rectangles only."
+    },
+    "bounds": "Visual only, original widths196/130/124 and curb208, real closure direction and endpoints. Decorative one-unit grid, benches and signs remain 2D only. No geometry, collision, new walk/vehicle right, data, permission, or authority changes. No production website game acceptance or deploy by this candidate."
+  }
+}

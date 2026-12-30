@@ -41,11 +41,12 @@ import {expand} from '../site/city2d-roam.js';
 import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from '../development/society/world63-vehicle-parking.mjs';
 import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
+import {openRebuildSession} from '../site/city2d-rebuild-session.js';
 import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 import {atOrdinaryDrive,verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 import {registeredVehicleReleaseReason} from '../site/city2d-society.js';
-for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual original vehicle return: '+scenario,async t=>{
+for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival'])test('actual original vehicle return: '+scenario,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -124,6 +125,60 @@ for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual 
   assert.notEqual(lost.parkArrivalPending,true);
   const impossible=await mapScenario.call({action:'handoff',pin:mapScenario.pin,seq:lost.pose.seq,points:[]});
   assert.equal(impossible.ok,false);return;
+ }
+ if(scenario==='competing-later-return'||scenario==='competing-exact-arrival'){
+  const pin=mapScenario.pin,prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
+  t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert.ok(url.startsWith(prefix));const path=url.slice(prefix.length);
+   if(path!=='scene/pose')return new Response(readFileSync(new URL('../development/map-versioning/rebuild/rail-map/'+path,import.meta.url)));
+   if(options.body)counts.posts++;else counts.reads++;
+   const data=await mapScenario.call(options.body?JSON.parse(options.body):null),{status,...reply}=data;return Response.json(reply,{status})
+  });
+  const prior=await openRebuildSession(binding);assert.deepEqual(prior.saved(),departureMap.pose);
+  assert.equal(await prior.confirmRegisteredPark(departureMap.pose.point),false,'no native map arrival and no previous local receipt');assert.equal(prior.fault(),null);assert.equal(counts.posts,0);
+  const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position,pending=await mapScenario.call();
+  assert.equal(pending.parkArrivalPending,true);
+  const arrived=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});
+  assert.ok(arrived.ok);assert.equal(arrived.pose.seq,pending.pose.seq+1);assert.deepEqual(arrived.pose.point,foot);
+  const otherTab=await openRebuildSession(binding);assert.deepEqual(otherTab.saved(),arrived.pose);
+  if(scenario==='competing-later-return'){
+   const g=otherTab.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>foot.map((n,i)=>n+d[i])).find(p=>g.clear(foot,p));assert.ok(next);
+   now+=1500;motion+=1000;otherTab.mark(next);assert.ok(await otherTab.flush());
+   now+=1500;motion+=1000;otherTab.mark(foot);assert.ok(await otherTab.flush());
+  }
+  const latest=await mapScenario.call();assert.deepEqual(latest.pose.point,foot);assert.notEqual(latest.parkArrivalPending,true);
+  const posts=counts.posts;let expectedPosts=posts,final=latest.pose;
+  if(scenario==='competing-later-return'){
+   assert.equal(latest.pose.seq,prior.saved().seq+3);
+   assert.equal(await prior.confirmRegisteredPark(foot),false);assert.deepEqual(prior.saved(),departureMap.pose);
+   assert.ok(prior.fault());assert.equal(await prior.confirmRegisteredPark(foot),false);
+  }else{
+   assert.equal(latest.pose.seq,prior.saved().seq+1);
+   assert.ok(await prior.confirmRegisteredPark(foot));assert.deepEqual(prior.saved(),arrived.pose);
+   // A repeat of this already-confirmed original receipt need not write.
+   assert.ok(await prior.confirmRegisteredPark(foot));assert.deepEqual(prior.saved(),arrived.pose);
+   // A second genuine pickup uses the same freshly confirmed side door.
+   // Its new driving interval has no parking arrival yet. The local prior
+   // parked receipt must never be reusable for this distinct interval.
+   const nextHold=await prior.holdStreetFoot();assert.ok(nextHold);assert.equal(nextHold.seq,arrived.pose.seq);
+   try{
+    await fresh(a,{x:foot[0],y:foot[1]},false);
+    const nextPickup=await action(a,as,car,'preparePickup');
+    await fresh(a,q);const departed=await action(a,as,car,'depart',200,{pickupId:nextPickup.me.caravan.vehicleParking.pickup.id});
+    assert.equal(departed.me.caravan.vehicleParking.status,'driving');
+   }finally{nextHold.release()}
+   const secondDrive=await mapScenario.call();assert.deepEqual(secondDrive.pose,arrived.pose);assert.notEqual(secondDrive.parkArrivalPending,true);
+   assert.equal(await prior.confirmRegisteredPark(foot),false,'previous local parking receipt cannot settle a new driving interval');
+   assert.equal(prior.fault(),null);assert.deepEqual(prior.saved(),arrived.pose);
+   await fresh(a,q);await new Promise(r=>setTimeout(r,350));await fresh(a,q);
+   const secondParked=await action(a,as,car,'park'),secondFoot=secondParked.me.caravan.vehicleParking.footHead.position,secondPending=await mapScenario.call();
+   assert.equal(secondPending.parkArrivalPending,true);assert.equal(secondPending.pose.seq,arrived.pose.seq);
+   assert.ok(await prior.confirmRegisteredPark(secondFoot));final=(await mapScenario.call()).pose;
+   assert.equal(final.seq,arrived.pose.seq+1);assert.deepEqual(final.point,secondFoot);
+   assert.ok(await prior.confirmRegisteredPark(secondFoot));assert.deepEqual(prior.saved(),final);expectedPosts++;
+  }
+  assert.equal(counts.posts,expectedPosts);assert.deepEqual((await mapScenario.call()).pose,final);
+  return
  }
  const parked=await action(a,as,car,'park');
  const foot=parked.me.caravan.vehicleParking.footHead.position;

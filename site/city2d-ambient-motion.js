@@ -194,14 +194,15 @@ function ambientLimit(car,world){
 // straight slot has no continuation there, but an actual right-hand arm
 // may exist. Do not infer that arm from the pavement of the intersection:
 // preserve direction, explicit restrictions, and the same current car.
-function measuredTurnApproach(tile,car){
- if(!tile?.rebuild||car.bus||![0,1].includes(car.axis)||Math.abs(car.d)!==1)return;
+function measuredTurnApproach(tile,car,body){
+ if(!body||!tile?.rebuild||car.bus||![0,1].includes(car.axis)||Math.abs(car.d)!==1)return;
  const {axis,d}=car,x=tile.x+420,y=tile.y+280+tile.dy,point=[x,y],radius=84;
  const at=(axis?car.y-y:car.x-x)*d,begin=-localLane/2-radius;
+ const entry=Math.min(begin-4,-localLane-body.halfLength-8),approach=entry-52;
  const side=(axis?car.x-x:car.y-y)*d*(axis?-1:1);
  // Reserve the tangent ahead of a delayed (up to 200ms) render step.
  // A vehicle already beyond the old tangent must not be moved backwards.
- if(at<begin-52||at>begin+12||Math.abs(side-localLane/2)>8)return;
+ if(at<Math.min(begin-52,approach)||at>begin+12||Math.abs(side-localLane/2)>8)return;
  const arms=(a,dir,incoming)=>(tile.rebuild.segments??[]).filter(segment=>{
   const first=segment.points?.[0],last=segment.points?.at(-1);
   if(!first||!last||first[1-a]!==last[1-a]||first[a]===last[a]||
@@ -269,7 +270,7 @@ function parkApproach(world,car,body,admission=false,getBody){
  // An actual avenue taper can feed the same measured terminal arm as an
  // ordinary native street. Keep the original avenue identity after its
  // legal merge; do not apply legacy park assumptions to the avenue itself.
- if(t?.rebuild)return measuredTurnApproach(t,car);
+ if(t?.rebuild)return measuredTurnApproach(t,car,body??getBody?.(car));
  if(!/^[hv][0-9]/.test(car.route))return;
  const far=
     Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180;
@@ -802,7 +803,10 @@ function nativeExpressOpposingReservations(){
 // The proved coastal turn shares the existing dry main carriageway.
 // Reserve its actual oriented-body swept interval before either driver
 // enters. This is local give-way, not a new light or a forced movement.
-function coastTurnReservations(){
+function coastTurnReservations(kind='coast'){
+ // The original coastline and signed measured turn have independent
+ // reservations. Only their already certified right-turn geometry is used.
+ const accepts=turn=>!!turn?.[kind]&&(kind==='measured'||Number.isFinite(turn.entry));
  const states=new Map();let scope,lastNow=null;
  const extent=(b,x,y)=>Math.abs(x*b.c+y*b.s)*b.halfLength+Math.abs(-x*b.s+y*b.c)*b.halfWidth;
  const arc=(turn,body)=>{
@@ -834,14 +838,18 @@ function coastTurnReservations(){
   const groups=new Map(),streets=[],blocked=new Map(),limits=new Map();
   for(const [key,wanted] of pending){
    const prior=previous.get(key);if(!prior||!persistentStreet(wanted))continue;
-   const {car,body}=prior,turn=car.parkTurn?.coast?car.parkTurn:intents.get(key)??(wanted.parkTurn?.coast?wanted.parkTurn:null);
-   if(!turn||body.level!=='surface')continue;
+   const {car,body}=prior,intent=intents.get(key),raw=accepts(car.parkTurn)?car.parkTurn:
+    accepts(intent)?intent:accepts(wanted.parkTurn)?wanted.parkTurn:null;
+   if(!raw||body.level!=='surface')continue;
+   // The measured entry margin is local reservation metadata only. Keep
+   // the pre-existing rendered parkTurn object and all unrelated frames.
+   const turn=kind==='measured'?{...raw,entry:Math.min(-localLane/2-raw.radius-4,-localLane-body.halfLength-8)}:raw;
    const main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y';
    if(car.axis===main&&(body[u]-turn[u])*right-extent(body,main?0:1,main?1:0)>=localLane/2+turn.radius+4)continue;
    if(Math.abs(body[u]-turn[u])>360||Math.abs(body[v]-turn[v])>360)continue;
    const id=turn.x+':'+turn.y,rows=groups.get(id)??[];
    const at=(body[turn.axis?'y':'x']-turn[turn.axis?'y':'x'])*turn.d;
-   rows.push({key,car,body,turn,prior,committed:!!car.parkTurn?.coast||at>turn.entry+.01,wait:prior.heldSince??now});groups.set(id,rows);
+   rows.push({key,car,body,turn,prior,committed:accepts(car.parkTurn)||at>turn.entry+.01,wait:prior.heldSince??now});groups.set(id,rows);
   }
   for(const [id,state] of states)if(!groups.has(id)){
    if(state.key){state.key=null;state.released=now;}else if(now-state.released>2500)states.delete(id);
@@ -859,15 +867,24 @@ function coastTurnReservations(){
    if(state.key&&!rows.some(r=>r.key===state.key)){state.key=null;state.released=now;}
    const chosen=rows.find(r=>r.committed)??rows.find(r=>r.key===state.key)??rows.sort((a,b)=>a.wait-b.wait||a.key.localeCompare(b.key))[0];
    state.key=chosen.key;states.set(id,state);
-   for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);
-   const {turn,body}=chosen,main=1-turn.axis,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];
+   if(kind==='coast')for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);
+   const {turn,body}=chosen,main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];
    for(const row of streets){
     const {car,body:b}=row,d=car.d;
-    if(rows.some(r=>r.key===row.key)||car.axis!==main||Math.abs(d)!==1||Math.abs(main?b.s:b.c)<.9||Math.abs(b[v]-turn[v])>100)continue;
+    if(rows.some(r=>r.key===row.key)||car.axis!==main||Math.abs(d)!==1||Math.abs(main?b.s:b.c)<.9||Math.abs(b[v]-turn[v])>100||
+       kind==='measured'&&d!==-right)continue;
     const position=(b[u]-turn[u])*d;if(Math.abs(position)>500)continue;
     const z=conflictZone(turn,poses,b,main,d);if(!z||position>=z.exit)continue;
+    if(kind==='measured'){
+     // The ordinary measured junction already handles bodies inside
+     // its crossing. Extend its approach only when the actual turn
+     // sweep also conflicts with a fully lawful opposing STOP-line hull.
+     const stop=-localLane-12-extent(b,main?0:1,main?1:0);
+     if(!(z.entry<stop&&stop<z.exit))continue;
+    }
     mainRows.push({row,d,position,z,inside:!!row.prior&&position>z.entry+1e-6});
    }
+   if(kind==='measured'&&mainRows.length)for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);
    const occupied=mainRows.some(r=>r.inside),cooling=!chosen.committed&&now-state.released<2500&&mainRows.length>0;
    if(!chosen.committed&&(occupied||cooling))blocked.set(chosen.key,chosen.turn);
    // A waiting turn must get one gap under a continuous main-road stream.
@@ -888,7 +905,7 @@ function coastTurnReservations(){
 }
 export const ordinaryRoadClosureContract=1;
 export function createAmbientMotion(){
- const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations();
+ const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations(),reserveMeasuredTurn=coastTurnReservations('measured');
  let lastTime=null,scope=null,lastView=null;
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
@@ -963,13 +980,14 @@ export function createAmbientMotion(){
   const contacted=previous.get(contactStop);
   if(contacted&&persistentStreet(contacted.car))pending.set(contactStop,contacted.car);
   // Continue a delayed street queue after its last timetable sample.
-  const clearing=new Set(),closureClearing=closurePermit.inside?new Set():null,coastIntents=new Map();
+  const clearing=new Set(),closureClearing=closurePermit.inside?new Set():null,coastIntents=new Map(),measuredIntents=new Map();
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
    if(key===contactStop&&persistentStreet(car))continue;
    const turn=car.parkTurn||parkApproach(world,car,body),certifiedTurn=turn?.measured||turn?.coast;
    const divert=turn&&(turn.coast?turn.at>=turn.approach:turn.at>=-localLane/2-turn.radius-(certifiedTurn?52:0));
    if(divert&&turn.coast)coastIntents.set(key,turn);
+   if(turn?.measured)measuredIntents.set(key,turn);
    const targetSlot=pending.get(key);
    // Do not drag a real already-committed car back to the nominal closure
    // bar or freeze it on the closed segment. Use only the existing legal
@@ -1068,7 +1086,7 @@ export function createAmbientMotion(){
    }
    return giveWay.get(t)
   }
-  const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now),coastGrant=reserveCoast(world,pending,previous,bodyAt,now,coastIntents);
+  const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now),coastGrant=reserveCoast(world,pending,previous,bodyAt,now,coastIntents),measuredGrant=reserveMeasuredTurn(world,pending,previous,bodyAt,now,measuredIntents);
   const avenueGrant=reserveAvenue(world,pending,previous,bodyAt),expressGrant=reserveExpress(world,pending,previous,bodyAt),expressOpposingGrant=reserveExpressOpposing(world,pending,previous,bodyAt);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -1164,7 +1182,7 @@ export function createAmbientMotion(){
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),wantedBody,wantedBody)||
        backgroundBus(wanted)&&!backgroundBusGround(world,null,wantedBody)||
-       !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||!expressOpposingGrant(key,null,wantedBody)||!coastGrant(key,null,wantedBody)||
+       !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||!expressOpposingGrant(key,null,wantedBody)||!coastGrant(key,null,wantedBody)||!measuredGrant(key,null,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -1221,7 +1239,7 @@ export function createAmbientMotion(){
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=[];
     for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o));
-    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&measuredGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&
      (!closureClearing?.has(key)||rule===canAdvance||canAdvance(signalActor,entry.body,b,obstacles,committed))&&
      !roadVehicleContact(paddedObstacles,entry.body,b)&&
