@@ -1,6 +1,6 @@
 // Scoped indoor model projection, NOT customers or actual NPC presence.
 import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
-import {isRetailStore} from './city2d-rebuild-services.js';
+import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';
 import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1';
 
 const validTime=t=>Number.isSafeInteger(t)&&t>=0,MAX=8,LAG=300000;

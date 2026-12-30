@@ -1,0 +1,228 @@
+{
+  "baseSource": "f3d861c29f850c747763c5a0d3fb60038dbeab6a R1018",
+  "entrySha": "406b0b6bd3983b89d7d0778abea77268df7fc0c541c73483fbc699204f246bca",
+  "prefix": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/",
+  "module": "/city2d-rebuild-services.js",
+  "targets": [
+    {
+      "path": "/city2d-rebuild-services.js",
+      "sha": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+      "bytes": 19269,
+      "lines": [
+        "import {metre} from './city2d-grid.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-retail-model-visitors.js",
+      "sha": "3608a1386246c1f009dcc055b25c7b99e05152a7c8d02621440f6a041aceb9c2",
+      "bytes": 9484,
+      "lines": [
+        "import {isRetailStore} from './city2d-rebuild-services.js';"
+      ],
+      "candidateSha": "f910a8c2bb6be138cfc6e488bafc37a34613c6cc16ef3accffee0ccf8c361c47",
+      "candidateBytes": 9506,
+      "old": "'./city2d-rebuild-services.js'",
+      "new": "'./city2d-rebuild-services.js?v=w63owner3-nation296'",
+      "rollbackExact": true
+    },
+    {
+      "path": "/city2d-sealed-shop-threshold.js",
+      "sha": "b091be42da28d62abafe7c6fb584a200ae56e0e01966cc4ad0baf478825afcb0",
+      "bytes": 5322,
+      "lines": [
+        "import {isRetailStore} from './city2d-rebuild-services.js';"
+      ],
+      "candidateSha": "4e43dc8589c0d18dcf7ce73d5d1f15f9f2e74cb3c2599d01d0aa27796031105f",
+      "candidateBytes": 5344,
+      "old": "'./city2d-rebuild-services.js'",
+      "new": "'./city2d-rebuild-services.js?v=w63owner3-nation296'",
+      "rollbackExact": true
+    },
+    {
+      "path": "/city2d-rebuild-floor.js",
+      "sha": "b5481dad4ae902ddedf9d3bc3af4314b65a34a8b9a56eda964034507952272db",
+      "bytes": 11141,
+      "lines": [
+        "import {serviceFloor} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-counter.js",
+      "sha": "7ce37d72b21c942432ffcfdd2c1058624f5971aeea07137a8ca5f6d2465f929b",
+      "bytes": 14494,
+      "lines": [
+        "import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-walkers.js",
+      "sha": "1ab5bebc0a659f6ac6d792995fefdf8876e07f5cc437ed2672eb97ef13806894",
+      "bytes": 14385,
+      "lines": [
+        "import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-exterior.js",
+      "sha": "bb0d68cc55d0416aa54497ec9f0f457966e60b755105c43de8be8c574dcf9ccd",
+      "bytes": 21131,
+      "lines": [
+        "import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-transit-station.js",
+      "sha": "f6df4afa416ffb23d09acb66aa5fc69337a2675e0dcf2ea2af75c4817c29e063",
+      "bytes": 4776,
+      "lines": [
+        "import {serviceFloor} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "/city2d-rebuild-physics.js",
+      "sha": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+      "bytes": 3616,
+      "lines": [
+        "import {contains} from './city2d-rebuild-block.js?v=w63owner3-nation296';",
+        "import {rectangle} from './city2d-map-contract.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-map-contract.js",
+      "sha": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+      "bytes": 8404,
+      "lines": [
+        "import {metre,pixelsPerKm} from './city2d-grid.js?v=w63owner3-nation296';",
+        "import {parkingLength,parkingDepth,frontSetback,walkLine,directions,fromFloor,overlaps} from './city2d-rebuild-block.js?v=w63owner3-nation296';"
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-block.js",
+      "sha": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+      "bytes": 5636,
+      "lines": [
+        "import {metre,localLane,streetInset,streetTop} from './city2d-grid.js?v=w63owner3-nation296';"
+      ]
+    }
+  ],
+  "sourceBlobs": {
+    "site/city2d-rebuild-physics.js": "f2585929a410665e31698b10931a3ebe3978ccb5",
+    "site/city2d-map-contract.js": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+    "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+    "site/city2d-retail-model-visitors.js": "47dc45480f8a2ae3c9b4af57f02b56d8942d548b",
+    "site/city2d-sealed-shop-threshold.js": "e88b510bc4aab85419a65d298ec7729fececbec8"
+  },
+  "browserProof": {
+    "status": "Local signed service geometry Chromium fixture; not production player or whole-game timing",
+    "browser": "158.0.8127.0",
+    "entrySha": "406b0b6bd3983b89d7d0778abea77268df7fc0c541c73483fbc699204f246bca",
+    "serviceSha": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+    "signedManifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+    "signedDistrictDigest": "1279b9350da3eaee3b3809af957df03c7078d41d81d3dfe4f5c3821322be3d04",
+    "signedDistrict": "YD-BC-01-D01",
+    "signedServiceSpecs": 67,
+    "fullGeometryAndPathDigest": {
+      "plansSha": "f8eaa9dfd95beee6b08dc41972662bcdc5f22b45e88fcf1d82a0043b216eac30",
+      "pathsSha": "0a434a6777530183de4fa6b395528781cedc91fcc3043a547594156e5b706559",
+      "classificationsSha": "69f46b1e638a02249cc0e0b79773b42c39883b5de46eb26ff03e0a0ad326c26d"
+    },
+    "results": [
+      {
+        "mode": "old",
+        "gets": 2,
+        "urls": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js",
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296"
+        ],
+        "bytes": 38538,
+        "instances": 2,
+        "sameAllSignedOutputs": true,
+        "signedPlans": 689,
+        "retailFirstFloor": 12,
+        "clearRetailApproaches": 12,
+        "mutationIsolation": true,
+        "invalidFloorAndClassificationRejected": true
+      },
+      {
+        "mode": "new",
+        "gets": 1,
+        "urls": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296"
+        ],
+        "bytes": 19269,
+        "instances": 1,
+        "sameAllSignedOutputs": true,
+        "signedPlans": 689,
+        "retailFirstFloor": 12,
+        "clearRetailApproaches": 12,
+        "mutationIsolation": true,
+        "invalidFloorAndClassificationRejected": true
+      },
+      {
+        "mode": "mixed",
+        "gets": 2,
+        "urls": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296",
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js"
+        ],
+        "bytes": 38538,
+        "instances": 2,
+        "sameAllSignedOutputs": true,
+        "signedPlans": 689,
+        "retailFirstFloor": 12,
+        "clearRetailApproaches": 12,
+        "mutationIsolation": true,
+        "invalidFloorAndClassificationRejected": true
+      }
+    ]
+  },
+  "portableTest": {
+    "command": "XILE_SERVICE_URL_FIXTURE=<original signed map fixture directory> XILE_SERVICE_URL_CHROMIUM=<existing Chromium executable> python development/map-versioning/rebuild/official/public-service-geometry-module-urls.test.py",
+    "notes": "Original source public service profiles + labels never mutate; isolated return-object mutation test proves no shared mutable geometry across calls. No player/auth request or whole-game wall timing."
+  },
+  "relatedNodeProof": {
+    "baseline": {
+      "passed": [
+        "pure clustered painting uses exact original positions and explicit model count, never extra bodies or fake world coordinates",
+        "actual model policy recognizes only the continuous shopping interval with exact travel flanks",
+        "outdoor end and independently refreshed phase-10 foyer use the same identity/threshold; departure has no ghost",
+        "reject expired seal, wrong room/door, local tenant mismatch, cross account, private dwelling, stale revisions or blocked foyer"
+      ],
+      "failed": [
+        "same genuine measured retail model remains visible when viewer reaches its lawful foyer point",
+        "transient read failure preserves only original valid same-floor model until original expiry, never increases cadence",
+        "explicit auth rejection, malformed replies and scene/scope/time changes immediately remove retained model",
+        "valid newer same sealed floor packet ahead of local clock cannot blank the original still-valid retail model",
+        "clock handoff never renews original expiry, promotes only at actual new time, and never increases ordinary reads",
+        "new real materialized roster or changed actual arrival plan cannot inherit old anonymous visibility",
+        "pending same-seal clock handoff fails closed on scope, exact rollback, mode, scene and definite or malformed owner denial",
+        "same real retail proof remains visible across actual separately timed owner start and end rechecks",
+        "dual-owner clock pairs outside immutable window, serial order, or owner proof all fail closed"
+      ]
+    },
+    "candidate": {
+      "passed": [
+        "pure clustered painting uses exact original positions and explicit model count, never extra bodies or fake world coordinates",
+        "actual model policy recognizes only the continuous shopping interval with exact travel flanks",
+        "outdoor end and independently refreshed phase-10 foyer use the same identity/threshold; departure has no ghost",
+        "reject expired seal, wrong room/door, local tenant mismatch, cross account, private dwelling, stale revisions or blocked foyer"
+      ],
+      "failed": [
+        "same genuine measured retail model remains visible when viewer reaches its lawful foyer point",
+        "transient read failure preserves only original valid same-floor model until original expiry, never increases cadence",
+        "explicit auth rejection, malformed replies and scene/scope/time changes immediately remove retained model",
+        "valid newer same sealed floor packet ahead of local clock cannot blank the original still-valid retail model",
+        "clock handoff never renews original expiry, promotes only at actual new time, and never increases ordinary reads",
+        "new real materialized roster or changed actual arrival plan cannot inherit old anonymous visibility",
+        "pending same-seal clock handoff fails closed on scope, exact rollback, mode, scene and definite or malformed owner denial",
+        "same real retail proof remains visible across actual separately timed owner start and end rechecks",
+        "dual-owner clock pairs outside immutable window, serial order, or owner proof all fail closed"
+      ]
+    },
+    "exactSameNamedResults": true,
+    "upstreamReason": "sealed-model-projection-unavailable before the client adapter; first archive lookup present in previously approved isolated fixture; no production inference",
+    "testCommands": "CITY_NATIONAL=1 node --test development/society/world63-sealed-shop-threshold.test.mjs; extra current retail regression with original isolated anonymous fixture, district and pin via XILE_ANON_STREET_FIXTURE/REBUILD_DISTRICT/REBUILD_PIN. Same baseline and candidate 4 pass / 9 upstream fixture failure, explicit scope/privacy threshold tests 3/3. No claim all tests pass."
+  }
+}
