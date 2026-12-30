@@ -8,7 +8,7 @@ import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,stree
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
-import {nativeTramTrackRects} from './city2d-boulevard.js';
+import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
 import {spineHalf,parkEntrances} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
@@ -18,6 +18,10 @@ import {drawPoliceHeldWeapon} from './city2d-police-visual.js';
 import {models as civilianModels,transitSize as civilianTransitSize,tramSpacing,tramLength,tramGroundBody} from './city2d-vehicles.js';
 import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 
+// Compatible with a previously cached native boulevard module. Until
+// the same ground artwork export is available, keep the prior eye
+// presentation, with no new tram or floating tracks.
+const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
 const canvasColor='#dab987';
@@ -646,7 +650,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // Peer and our registered parked car use the actual existing overhead
   // body colors/brake state. Their original motor() path has no ambient
   // night-beam flag; it is not inferred from local sky or the clock.
-  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor?[]:civilTramArtwork(civilTrams);
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams);
   if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
@@ -1319,7 +1323,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
   }
   function nativeTramGround(tile){
-   const rows=nativeTramTrackRects(tile);
+   if(!hasNativeTramGround)return;
+   const rows=nativeTramGroundModule.nativeTramTrackRects(tile);
    if(!rows.length)return;
    for(let i=0;i<rows.length;){
     const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;
