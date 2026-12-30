@@ -792,6 +792,12 @@ export async function openRebuildSession(binding) {
             const {current,p,result}=known?
               {current:known,p:verified(known),result:movementRecovery(saved,request,known)}:
               await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
+            // A proven negative receipt cannot become this tab's success
+            // merely because another page subsequently chose the same
+            // point (or a prefix) at the next sequence.
+            if(definiteRefusal&&p.seq!==request.seq){
+              fault='角色位置已变化，请重新连接核对当前位置。';return false
+            }
             if(result==='committed'){saved=p;return true}
             if(result==='restore'){
               // Two genuine unchanged reads can both precede a delayed
@@ -860,7 +866,7 @@ export async function openRebuildSession(binding) {
       const prefix=request.acceptPrefix===true&&p.seq===before.seq+1&&
         request.points.some(point=>same(point,p.point));
       if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
-         result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
+         candidate.definiteRefusal&&!unchanged||result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
         retireMovementFault();return false;
       }
       if(candidate.awaitingCommit&&unchanged){
