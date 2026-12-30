@@ -118,7 +118,7 @@
     "game": {
       "path": "/city2d-rebuild-game.js",
       "before": "fe65fbd56a907e07af1f69c1ed48ed56bd4ce56412ac64b744d0ec9df3b9130f",
-      "after": "8c55ec1a211ca5dc0e6effcb7b4a47168248cfd661c31031501b3332445d942f",
+      "after": "7687b79c9142ea49bef2e90d22bd927499d2def0602e7021cde8204d89f1fb3b",
       "edits": [
         [
           "        return;\n      }\n      if(type==='movement-time-synced'){\n        // The recovered owner confirmed the same actual local path, not\n        // a scene transition. Do not call place() or clear the old route.\n        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=!['metro','floor'].includes(mode);\n        return;\n      }\n      if(type==='train')return;\n",
@@ -151,13 +151,17 @@
         [
           "      link?.approachFrame();\n      nearby(p,time);\n      access.refresh(p);\n      return session.locked();\n    }\n    ctx.setTransform(ratio,0,0,ratio,0,0);\n    if(mode==='link'||mode==='air'){\n",
           "      link?.approachFrame();\n      nearby(p,time);\n      access.refresh(p);\n      return session.localMovementAllowed?.()===true?false:session.locked();\n    }\n    ctx.setTransform(ratio,0,0,ratio,0,0);\n    if(mode==='link'||mode==='air'){\n"
+        ],
+        [
+          "import {openRebuildSession} from './city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1';",
+          "import {openRebuildSession} from './city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1';"
         ]
       ]
     },
     "host": {
       "path": "/city2d.js",
       "before": "c82db1925a8a79353d16f05b27b314dcd979c7e7052bbfc997037d97b05c0047",
-      "after": "6a59e833caaadea955c02be0cdb3dc832aeb21c736bfe9d9296864c39b956097",
+      "after": "f9d0a065015dc6998443d885e8b0d38b08c5c6036b48057f3ec27b8f52a4c645",
       "edits": [
         [
           "  if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}\n  if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}\n  if(reviewedRegisteredDriveGap()){throttle=0;return}\n  if(reviewedGroundAwaiting()){\n   if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');\n   canvas.dataset.groundReceiptWaiting='true';return;\n  }\n  if(canvas.dataset.groundReceiptWaiting){\n",
@@ -190,6 +194,10 @@
         [
           "  }\n  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?\n   {name:target.name,x:target.x,y:target.y}:null;\n  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{\n   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;\n   record.control.disabled=true;\n",
           "  }\n  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?\n   {name:target.name,x:target.x,y:target.y}:null;\n  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'核对原行程回执',async()=>{\n   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;\n   record.control.disabled=true;\n"
+        ],
+        [
+          "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1');",
+          "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1');"
         ]
       ]
     }
@@ -204,8 +212,22 @@
   },
   "verification": {
     "localStorage": "Actual current outbox and private native extraction, 1800 reached local vertices partitioned in 256-point chunks, cold same-life complete tail, cross-life no adoption, attempted request hard 512 unchanged: 2/2.",
-    "independentSol": "Exact R1125 first candidate host actual update and original footGait/steer 6/6; ordinary queue and temporary scope read 120 frames same physical endpoint and 0 clear/loader; actual scope/role denial unchanged. Actual initial candidate game retry >18s, auto recovers with no button, all frames visible; old cold ordinary draft/unknown 3/3. Final local-only dispatcher independent review pending at PR preparation.",
-    "actualLongOwner": "Independent actual existing signed owner and Chromium long-tail/ACK routes pending; no official-site acceptance or production writes.",
+    "independentSol": "Actual original/updated host update/footGait/steer scope 6/6; ordinary queue and temporary scope read 120 frames same physical endpoint/60 draw, 0 clear/loader; true scope/role denial unchanged. Actual game 18s retry automatically, no button; old cold ordinary draft/unknown 3/3. Actual-local-only dispatcher subsequently verified in actual full independent browser tests. Final changes to two versioned import suffixes only; no new behavior.",
+    "actualLongOwner": "Independent actual signed SQLite + exact deployed main cc, actual runtime/parking/shared geometry and real Chromium: 5/5. 868-unit route during six 503 reads, no button/halt/place, automatic original two bounded batches and cold exact; old identity hidden, committed lost ACK + actual local48 and exact next cold with no replay; actual paused negative receipt retained old seq and automatic same exact checked retry then normal route/cold; existing previous frozen392 journal continued local4 then actual two batches and cold exact.",
     "packedExtraction": "Current R1125 production cc, water, original CAS/fence and career exact matches prior accepted production handler; actual unchanged packed runtime ee16ca25... and vehicle geometry651649fe... restored and independently SHA verified."
-  }
+  },
+  "compositionWithIndependentJoystick": {
+    "standalone": "f9d0a065015dc6998443d885e8b0d38b08c5c6036b48057f3ec27b8f52a4c645",
+    "after": "1c3dd749f18dca167094d2f4003d90a5a2b76eceb06ee4880c0dc131d68e15e0",
+    "otherOrder": "unique import anchors commute",
+    "edits": [
+      [
+        "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2-civil-touch-comfort-r1114-v1",
+        "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2-civil-touch-comfort-r1114-v1-civil-touch-balanced-r1125-v2"
+      ]
+    ],
+    "steeringAfter": "ab4b59806788a1cb47f62123f1a432a9c6d2c6c14c6b680118f6877d6bd91832",
+    "scope": "only the separate reviewed joystick import token after position host; helper independently released; no server module change"
+  },
+  "cacheCompatibility": "Host→game and game→session import cache suffix anchors; optional localMovementAllowed fallback keeps old/new mixed imports from raising startup exceptions. Current active assets are private/no-store. Final mount sanity separately tracked by release owner."
 }
