@@ -1481,6 +1481,22 @@ export function createWorld63OverviewGrace({canWait,active,busy,refresh,schedule
  }
  return Object.freeze({request,flush,clear});
 }
+export function nightSchoolTutorEligible(v){
+ const s=v?.snapshot,p=v?.project,me=s?.me;
+ if(!v?.official||v.readOnly||v.hidden||!v.open||v.rejected||v.tab!==6||v.busy||v.wake||v.queued||
+  !s||s.paused!==false||s.trafficClock?.paused!==false||!Number.isSafeInteger(s.worldVersion)||s.worldVersion<1||
+  typeof v.scope!=='string'||!/^[a-f0-9]{64}$/.test(v.scope)||s.visualReturnScope!==v.scope||
+  typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(v.generation)||v.generation<1||
+  !Number.isSafeInteger(v.city)||v.city<0||v.city>=63||
+  !Number.isSafeInteger(p?.id)||p.id<1||p.city!==v.city||p.kind!=='library'||p.finished!==false||p.volunteered!==false||
+  !Number.isSafeInteger(s.tick)||!Number.isSafeInteger(p.due)||p.due<=s.tick||
+  !Number.isFinite(me?.energy)||me.energy<10||me.energy>100||
+  !Number.isSafeInteger(me.firm)||me.firm<0||!Array.isArray(s.firms))return false;
+ if(!s.projects?.includes(p))return false;
+ const employer=s.firms[me.firm],training=me.training?.[me.firm];
+ return employer?.sector===5||(Number.isFinite(training)&&training>0);
+}
+
 export function createWorld63VolunteerPending({current}){
  const rows=new Map();
  const paint=(row,stage)=>{
@@ -2480,6 +2496,39 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
 })(readPublicClock,shiftMs);
  const careerTiming=elapsed=>careerShiftDisplay.timing(data,elapsed,{official:world63OwnerPlay||world63ReadOnly,accepted:enterpriseClockAccepted});
  const action=(root,label,type,args={},disabled=false)=>{
+  if(world63OwnerPlay&&tab===6&&type==='tutor'){
+   const snapshot=data,ticket=volunteerScope(),selectedCity=city;
+   const project=snapshot?.projects?.find(p=>p.id===args.project&&p.city===selectedCity&&p.kind==='library');
+   const sameCard=()=>root.isConnected&&body.contains(root)&&data===snapshot&&city===selectedCity&&
+    tab===6&&volunteerCurrent(ticket)&&snapshot?.preview===false;
+   const eligible=()=>sameCard()&&
+    sceneClock.ready()&&(typeof mapScopeReadState==='undefined'||mapScopeReadState==='confirmed')&&
+    nightSchoolTutorEligible({snapshot,project,scope:ticket.scope,generation:ticket.generation,
+     city:selectedCity,tab,busy:false,wake:false,queued:false,official:world63OwnerPlay,
+     readOnly:world63ReadOnly,hidden:document.hidden,open:dialog.open,rejected:sessionRejected});
+   let running=false;
+   const control=button(root,label,async()=>{
+    // Do not enqueue, replace an unconfirmed command or replay an ambiguous result.
+    if(!sameCard()||running)return;
+    if(visualReturnPending||sceneWakePending||sceneAsleep||syncAfterError||!eligible()||busy||commandQueue.length||pending){
+     note.textContent='活动或同步状态有变化，本次没有报名。请刷新活动后核对。';return
+    }
+    running=true;control.disabled=true;control.setAttribute('aria-busy','true');
+    note.textContent='正在提交夜校报名…';
+    try{
+     const result=await sync({type:'tutor',project:project.id});
+     if(sameCard())note.textContent=pending?'报名结果待确认。刷新只核对活动，不会重复报名。':result?.error||'请刷新活动，核对报名结果。';
+    }catch{
+     if(sameCard())note.textContent='报名结果待确认，请刷新活动核对。';
+    }finally{
+     running=false;control.removeAttribute('aria-busy');
+     if(root.isConnected)control.disabled=disabled||!!pending||!eligible()
+    }
+   },disabled||!!pending||!eligible());
+   const note=el(root,'small',pending?'上次操作结果待确认。刷新只核对活动，不会重复报名。':'需 10 点体力。教育从业者或已接受本职培训的街坊可报名一次。');
+   note.setAttribute('role','status');
+   return control
+  }
   if(!world63OwnerPlay||tab!==6||type!=='volunteer')return button(root,label,()=>sync({type,...args}),disabled||data.paused);
   const key=args.project,control={disabled:disabled||data.paused};
   control.button=button(root,label,()=>{
@@ -3131,6 +3180,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(tab===6){
    const d=data.districts[city],projects=data.projects.filter(x=>x.city===city);
    const intro=card(towns[city]+' · 街坊议事','社区信心 '+d.support+' / 100　我的志愿履历 '+(me.service||0)+' 次');
+   if(world63OwnerPlay&&!world63ReadOnly&&data.preview===false){
+    const ticket=volunteerScope(),shownCity=city;
+    const refresh=button(intro,'刷新活动',async()=>{
+     if(!body.contains(intro)||tab!==6||city!==shownCity)return;
+     if(!volunteerCurrent(ticket)){notice.textContent='角色状态已变化，请重新打开街坊页。';return}
+     if(busy){notice.textContent='正在同步，请稍后再刷新活动。';return}
+     refresh.disabled=true;refresh.textContent='正在刷新…';
+     try{await sync()}finally{if(refresh.isConnected){refresh.disabled=false;refresh.textContent='刷新活动'}}
+    })
+   }
    const q=data.weather[city];
    const post=card(q.sky+' · '+q.kind,q.consequence+(d.buildDue?' · '+d.improvement+'施工中':''));
    button(post,'去货运站',()=>visit(city,8));
@@ -3165,7 +3224,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(box,'去现场',()=>visit(city,x.sector));
     if(!x.volunteered){
      action(box,'当志愿者','volunteer',args,me.energy<10);
-     if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args);
+     if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args,me.energy<10);
      const home=me.homeTitle??(me.lease?.until>=x.due?me.lease:null);
      if(x.kind==='shelter'&&x.due>data.tick&&home?.city===city&&!(home.sharedUntil>data.tick))action(box,'借出客房','openRoom',args);
      if(employer?.sector===8&&work?.done)action(box,'调接驳车 · 6','busSeats',args,work.shuttle)

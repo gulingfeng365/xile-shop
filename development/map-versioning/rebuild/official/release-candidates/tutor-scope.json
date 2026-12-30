@@ -1,0 +1,49 @@
+{
+  "baseline": "4ada35c5620714fcdb5af8bdbe4dea853da3e399",
+  "originPR": 2097,
+  "origin": "29976b64ff321d9dd22647793c01563b2e786280",
+  "scope": "Guard the existing tutor button on the original confirmed project, owner, scene, city and snapshot. No command queue on a stale or busy page. Refresh uses the existing read only. Never retry a pending write from this card.",
+  "changes": [
+    {
+      "path": "/city2d-society.js",
+      "member": "worker.js",
+      "before": "45d1d2499573346f3b98fad54fd49fd6a381d1e6d99b1b14a612e56c99d1cbe5",
+      "after": "c519a7af4b16fe6d5ffa30049b8b1304d354e49f3362900dfd8e7a71e0151d44",
+      "anchors": [
+        "export function createWorld63VolunteerPending({current}){",
+        " const action=(root,label,type,args={},disabled=false)=>{",
+        "action(box,'来讲一堂课','tutor',args);",
+        "   const q=data.weather[city];\n   const post=card(q.sky+' · '+q.kind,q.consequence+(d.buildDue?' · '+d.improvement+'施工中':''));"
+      ]
+    },
+    {
+      "path": "/city2d-society.js",
+      "member": "world63-map296-entry.mjs",
+      "before": "3aba7c5c6d00c8bc35fb4ea5b8f9239c3eae4ebb6e3e9e1af1ae7003466237c1",
+      "after": "adf2b7d7e6b3a1d291ddc1ee893ffad7b7d366da288f5f6bd4626021580457c6",
+      "anchors": [
+        "export function createWorld63VolunteerPending({current}){",
+        " const action=(root,label,type,args={},disabled=false)=>{",
+        "action(box,'来讲一堂课','tutor',args);",
+        "   const q=data.weather[city];\n   const post=card(q.sky+' · '+q.kind,q.consequence+(d.buildDue?' · '+d.improvement+'施工中':''));"
+      ]
+    }
+  ],
+  "rollback": "8bd133c0-5f22-46ff-ba06-4427b47a9529",
+  "verification": "The two official variants accept the same four replacements. Both reversible and syntax checked. No local game execution. Browser acceptance limited to ordinary read-only UI. No project creation, role switch or participation writes.",
+  "version": "8bd133c0-5f22-46ff-ba06-4427b47a9529",
+  "deployment": "dfabe9ba-cbe2-4682-bdea-a45a6b7c3b2c",
+  "baseTree": "ef1387433f896e925463561d5b2bd06cbb2563fa030814a44ec60ce7b724a955",
+  "oldEntry": "c974c863d697d410e2a54e15c7231ea1142ed174fdfced75a6144307030ce327",
+  "entrySha256": "26e7e6a1f30b077c2e8d9b564a7224785088b62fe3014ea66975daac803af6c5",
+  "releaseDigest": "138ad4fa45d09aa1bf9b3d05ff6b1ffece2eb65d3b1c9807f81796d38f5037e9",
+  "modules": 71,
+  "tree": "d90d1b1f85a297dfde6a76d52de7c1ecb38288b51812f6f48c88d189115d7531",
+  "retained": "19e07f6f33ddfe4daedae369fd8373063cfcfc10d9c3dd9ac79c9ed68e493f5d",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "oldWorker": "c383ce9ef561707eb374a1a703dc0fd7641846ba1dabf113783cb0e1360e53e1",
+  "workerSha256": "35bcbb2675230690312a614a1f541e5ee4307d6124aaf53d963302659debb64f",
+  "stable": "c60c7394e178ff8981481be46fbc9f51a69b071693c374a13e103826677201f0"
+}
