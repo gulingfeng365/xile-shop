@@ -50,7 +50,7 @@ export async function readStreetProjection({env,context,body,owner,view,original
  const deadline=Date.now()+5500;
  const current=await view.district(district,pin);
  const geometry=streetGeometry(current,position,original);
- const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true,includeVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1',prefetchVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1'});
+ const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true,includeVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1',prefetchVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1',prefetchVerifiedShopArrival:observer.surface==='retail-floor'&&mode==='live-v1'});
  let timer,scene;
  try{
   scene=await Promise.race([reader.read({scope,mode,observer,geometry,deadline},authority),
@@ -85,9 +85,16 @@ export async function readStreetProjection({env,context,body,owner,view,original
   if(mode==='live-v1'&&reply.lagWorldMs>caps.liveLagMs)
    return {...reply,available:false,reason:'sealed-model-stale',plans:[],retailStays:[]};
   if(observer.surface==='retail-floor'){
-   reply.plans=reply.plans.filter(p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs);
-   reply.retailStays=reply.retailStays.filter(p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs);
-   reply.reason=reply.plans.length||reply.retailStays.length?'verified-model-retail-window':'no-verified-model-retail-window';
+   const inside=p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs;
+   reply.retailStays=reply.retailStays.filter(inside);
+   const hasCurrent=reply.retailStays.length>0||reply.plans.some(inside);
+   // An original pre-arrival packet is a cache only. Do not present a
+   // pre-arrival model if all its currently verified floor companions
+   // failed materialization or elapsed checks at the owner recheck.
+   reply.plans=reply.plans.filter(p=>inside(p)||hasCurrent&&p.retailPrefetchProof==='sealed-shop-phase1-arrival-v1'&&
+    p.direction==='outbound'&&p.intent==='shopping'&&worldMs<p.retailWindow.enteredWorldMs&&
+    p.endWorldMs===p.retailWindow.enteredWorldMs&&p.endWorldMs-publicScene.sealAsOfWorldMs<=caps.liveLagMs);
+   reply.reason=hasCurrent?'verified-model-retail-window':'no-verified-model-retail-window';
   }else{
    // Only the already validated adjacent shop return may be sent
    // ahead of its real start. The client samples no street position until

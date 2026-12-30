@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {byDoor} from '../../../site/city2d-development.js';
 import {shopDoorNotice} from '../../../site/city2d-enterprise.js';
-import {createRebuildCounter,openRebuildCounter} from '../../../site/city2d-rebuild-counter.js';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const {createRebuildCounter,openRebuildCounter}=await import(process.env.XILE_REBUILD_COUNTER_SOURCE?
+  pathToFileURL(resolve(process.env.XILE_REBUILD_COUNTER_SOURCE)).href:'../../../site/city2d-rebuild-counter.js');
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {serviceShell} from '../../../site/city2d-rebuild-services.js';
 import {mapFormat} from '../../../site/city2d-map-contract.js';
@@ -43,8 +46,16 @@ function game(lot,{level=1,units=[]}={}) {
     replaceChildren(...a){this.children=a},append(q){this.children.push(q)}
   };
   const fields={title:{},body:{},visit:{removeAttribute(k){delete this[k]}},rides:actions};
-  const modal={ownerDocument:{getElementById:k=>fields[k]},open:false,
-    showModal(){assert.equal(this.open,false);this.open=true},close(){this.open=false}};
+  class TrackedTarget extends EventTarget{
+    listeners=new Map();
+    addEventListener(key,fn,...rest){if(!this.listeners.has(key))this.listeners.set(key,new Set());this.listeners.get(key).add(fn);super.addEventListener(key,fn,...rest)}
+    removeEventListener(key,fn,...rest){this.listeners.get(key)?.delete(fn);super.removeEventListener(key,fn,...rest)}
+    count(key){return this.listeners.get(key)?.size??0}
+  }
+  const win=new TrackedTarget(),doc=Object.assign(new TrackedTarget(),{getElementById:k=>fields[k],defaultView:win,hidden:false});
+  const modal=Object.assign(new TrackedTarget(),{ownerDocument:doc,open:false,
+    showModal(){assert.equal(this.open,false);this.open=true},
+    close(){this.open=false;this.dispatchEvent(new Event('close'))}});
   const call=type=>(...args)=>calls.push([type,...args]);
   const ui={modal,button:(label,click)=>({label,click}),clearInput(){},dialogAt:call('dialog'),
     society:call('society'),retail:v=>typeof state.retail==='function'?state.retail(v):state.retail??null,directoryPanel:(_,code)=>calls.push(['directory',code]),
@@ -73,7 +84,7 @@ function game(lot,{level=1,units=[]}={}) {
     assert.ok(option,'missing '+label+' in '+labels());
     option.click();
   }
-  return {state,session,visit,counter,fields,modal,calls,go,open,choose,labels};
+  return {state,session,visit,counter,fields,modal,win,doc,calls,go,open,choose,labels};
 }
 
 test('a real entrance offers only local directions, then the verified room opens the original menu',async()=>{
@@ -288,3 +299,50 @@ test('all retained canonical service entrances have a reachable verified room on
     assert.equal(counts.bank,1);
     t.diagnostic(JSON.stringify({revision:a.pin.revision,...counts}));
   });
+
+test('original signed private apartment room must clear immediately on a different role before any old button is clicked',async()=>{
+ const spec=housingDesign({type:'midrise',grade:2,levels:5,perFloor:2,householdSize:2});
+ const g=game({spec,id:'road-410',name:'隔离公寓'},{units:['102']});
+ g.go('living');await g.open();
+ assert.match(g.fields.body.textContent,/102 室.*套内/);
+ assert.match(g.fields.title.textContent,/隔离公寓/);
+ const old=g.fields.rides.children.find(q=>q.label==='查看我的家');assert.ok(old);
+ g.state.identity='b'.repeat(64);g.win.dispatchEvent(new Event('xile-npc-communication-scope'));
+ assert.doesNotMatch(g.fields.body.textContent,/102 室|套内/);
+ assert.doesNotMatch(g.fields.title.textContent,/隔离公寓/);
+ assert.match(g.fields.body.textContent,/原楼层资料已隐藏/);
+ assert.deepEqual(g.labels(),[]);assert.equal(g.fields.visit.hidden,true);
+ old.click();assert.deepEqual(g.calls,[]);assert.equal(g.counter.actions().length,0);
+ assert.equal(g.win.count('xile-npc-communication-scope'),0);
+ assert.equal(g.doc.count('visibilitychange'),0);
+ assert.equal(g.modal.count('close'),0);
+ // The earlier role only regains its separately verified legitimate room,
+ // not the invalidated old button, after an explicit reopen.
+ g.modal.close();g.state.identity=scope;await g.open();
+ assert.equal(g.win.count('xile-npc-communication-scope'),1);
+ old.click();assert.deepEqual(g.calls,[]);
+ g.choose('查看我的家');assert.deepEqual(g.calls,[['dialog','home']]);
+ assert.equal(g.win.count('xile-npc-communication-scope'),0);
+});
+
+test('real same-door retail readout hides on any CID/generation scope signal and on hidden tab; repeat open/close keeps one listener',async()=>{
+ const b=district(6,'food-retail-production'),g=game(b);g.go('till');
+ g.state.retail={id:b.id,city:7,index:90,mode:'firm-food',body:'真实原柜台报价 20 · 库存 3'};
+ await g.open();assert.match(g.fields.body.textContent,/报价 20 · 库存 3/);
+ // The original event is also raised for CID/generation or epoch changes,
+ // so even an unchanged scope label cannot keep the prior record.
+ g.win.dispatchEvent(new Event('xile-npc-communication-scope'));
+ assert.doesNotMatch(g.fields.body.textContent,/报价 20|库存 3/);
+ assert.deepEqual(g.labels(),[]);assert.equal(g.win.count('xile-npc-communication-scope'),0);
+ g.modal.close();
+ for(let i=0;i<3;i++){
+  await g.open();assert.equal(g.win.count('xile-npc-communication-scope'),1);g.modal.close();
+  assert.equal(g.win.count('xile-npc-communication-scope'),0);assert.equal(g.doc.count('visibilitychange'),0);
+ }
+ await g.open();g.doc.hidden=true;g.doc.dispatchEvent(new Event('visibilitychange'));
+ assert.doesNotMatch(g.fields.body.textContent,/报价 20|库存 3/);
+ assert.equal(g.doc.count('visibilitychange'),0);
+ g.modal.close();g.doc.hidden=false;
+ await g.open();g.choose('查看本店正式经营记录');assert.deepEqual(g.calls,[['society',7,6,90,2]]);
+ assert.equal(g.win.count('xile-npc-communication-scope'),0);
+});
