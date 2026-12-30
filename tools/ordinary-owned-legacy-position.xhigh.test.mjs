@@ -15,7 +15,7 @@ import {expand} from '../site/city2d-roam.js';
 import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {legalRegisteredPark} from '../development/society/world63-vehicle-parking.mjs';
 import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
-for(const mode of ['enabled','not-enabled','wrong-subject','stale','next-life','qualified-no-map-stamp','transaction-failure'])test('ordinary owner signed drive: '+mode,async t=>{
+for(const mode of ['enabled','not-enabled','wrong-subject','stale','next-life','qualified-no-map-stamp','transaction-failure','drawdown-guard','drawdown-complete'])test('ordinary owner signed drive: '+mode,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -53,7 +53,7 @@ for(const mode of ['enabled','not-enabled','wrong-subject','stale','next-life','
 
  if(mode!=='not-enabled')env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE=JSON.stringify({v:1,uid:mode==='wrong-subject'?b.id:a.id,cid:identity.cid,generation:identity.generation+(mode==='next-life'?1:0),expiresAt:Date.now()+(mode==='stale'?-1000:120000)});
  const original=(await mapScenario.call()).pose;
- if(!['enabled','qualified-no-map-stamp','transaction-failure'].includes(mode)){
+ if(!['enabled','qualified-no-map-stamp','transaction-failure','drawdown-guard','drawdown-complete'].includes(mode)){
   await action(a,as,car,'preparePickup',409);
   assert.equal((await own(a)).caravan.vehicleParking,undefined);
   assert.deepEqual((await mapScenario.call()).pose,original);
@@ -74,6 +74,8 @@ for(const mode of ['enabled','not-enabled','wrong-subject','stale','next-life','
   assert.equal((await own(a)).caravan.vehicleParking.status,'driving');assert.deepEqual((await mapScenario.call()).pose,original);
   assert.equal((await own(a)).caravan.vehicleInstanceId,originalTitle.vehicleInstanceId);return
  }
+ if(mode==='drawdown-guard'){delete env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE;await action(a,as,car,'park',503);assert.equal((await own(a)).caravan.vehicleParking.status,'driving');assert.deepEqual((await mapScenario.call()).pose,original);return}
+ if(mode==='drawdown-complete'){const allow=JSON.parse(env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE);env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE=JSON.stringify({...allow,finishOnly:true})}
  const parked=await action(a,as,car,'park'),actual=parked.me.caravan.vehicleParking.footHead.position;
  const cold=await mapScenario.call();
  if(mode==='qualified-no-map-stamp'){
@@ -92,5 +94,6 @@ for(const mode of ['enabled','not-enabled','wrong-subject','stale','next-life','
  }finally{fetchMock.mock.restore()}
  assert.deepEqual((await mapScenario.call()).pose,cold.pose);
  assert.equal(env.db.prepare('SELECT count(*) n FROM world63_formal_motion_heads WHERE subject_key=?').get(a.id).n,0);
+ if(mode==='drawdown-complete'){await fresh(a,{x:actual[0],y:actual[1]},false);const native=await action(a,as,car,'preparePickup');assert.ok(native.me.caravan.vehicleParking.pickup.id);assert.notEqual((await own(a)).caravan.vehicleParking.pickup.proof?.source,'server-owned-reviewed-map-foot');assert.notEqual(native.me.ordinarySeatRecovery,true);assert.deepEqual((await mapScenario.call()).pose.point,actual)}
  console.info({signedOrdinary:true,original:original.point,cold:actual,formalMotionCreated:false});
 });

@@ -89,15 +89,15 @@ function checkpointFence(ctx,g,expiresAt=null){
 // checkpoint is its own durable record, never a fabricated formal-motion head.
 // Separate, revocable ordinary licensed-driver rollout: never grants a formal
 // encounter/NPC observer, role, new car, balance or generic location writes.
-function signedDriverGrant(env,uid,person){
+function signedDriverGrant(env,uid,person,finishing=false){
  let g;try{g=JSON.parse(env?.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE)}catch{return null}
- const now=Date.now();return g&&g.v===1&&Object.keys(g).length===5&&typeof uid==='string'&&uid&&g.uid===uid&&
+ const now=Date.now();return g&&g.v===1&&(Object.keys(g).length===5||finishing&&Object.keys(g).length===6&&g.finishOnly===true&&person?.caravan?.vehicleParking?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true)&&typeof uid==='string'&&uid&&g.uid===uid&&
  typeof person?.cid==='string'&&person.cid&&g.cid===person.cid&&Number.isSafeInteger(g.generation)&&g.generation>=1&&g.generation===person.generation&&
  Number.isSafeInteger(g.expiresAt)&&g.expiresAt>now&&g.expiresAt-now<=7200000?g:null
 }
 export const ordinarySeatRecoveryAvailable=(env,user,person)=>!!signedDriverGrant(env,user,person);
 export function mayStopOrdinaryCar(env,user,person){
- const grant=signedDriverGrant(env,user,person);
+ const grant=signedDriverGrant(env,user,person,true);
  return !!grant&&person?.caravan?.vehicleParking?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true
 }
 export async function readReviewedMapParkingFoot(env,user,command,person,clock,nativeContext,fenceOps){
@@ -136,7 +136,12 @@ const equalPoint=(x,y)=>mapPoint(x)&&mapPoint(y)&&x[0]===y[0]&&x[1]===y[1];
 // an eligible map checkpoint does not invent or change a parking grant.
 export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  const db=env?.XILE_DB,provider=db&&owners.get(db),car=p?.caravan,after=car?.vehicleParking;
- const ordinaryGrant=signedDriverGrant(env,user,p);
+ const ordinaryGrant=signedDriverGrant(env,user,p,command?.op==='park');
+ // A revoked admission must never complete just the car half of a signed
+ // ordinary trip at a marked bay. A bounded same-owner finishOnly grant
+ // can drain this existing receipt, but cannot start a new trip.
+ if(command?.op==='park'&&before?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true&&!ordinaryGrant)
+   throw Error('existing ordinary drive requires its active completion scope');
  let approved=null;try{if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE==='owner-approved-formal-encounter-v1')approved=JSON.parse(env?.WORLD63_FORMAL_ENCOUNTER_SCOPE??'null')}catch{}
  let ordinaryEligible=false;
  if(ordinaryGrant){
@@ -148,7 +153,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  if(approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
  let grant=ordinaryEligible?ordinaryGrant:null;if(!grant)try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
  const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant?.v===1&&
-  Object.keys(grant).length===5&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
+  (Object.keys(grant).length===5||ordinaryEligible&&Object.keys(grant).length===6&&grant.finishOnly===true)&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
   Number.isSafeInteger(grant.expiresAt)&&grant.expiresAt>Date.now()&&grant.expiresAt-Date.now()<=7200000;
  // A qualified opt-in trip must not silently fall through to a split write
  // after a conflicting map reread or mixed server module.
