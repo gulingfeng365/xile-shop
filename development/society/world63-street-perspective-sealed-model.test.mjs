@@ -205,3 +205,38 @@ test('actual first-person panorama never counts completely clipped authenticated
  f.pop.rendered(examples[0][1].drawn);assert.equal(f.pop.ambient(),false,'visible authorised sealed model still suppresses new local departures');
  assert.equal(blank,null,'no pixels painted must not suppress nearby local walking visual fallback');
 });
+
+import {camera,streetBearing} from '../../site/city2d-orbit.js';
+import {upright as stand} from '../../site/city2d-projection.js';
+test('actual overhead sealed model culls wholly offscreen artwork while preserving native CJK edge pixels', {skip:!FIXTURE||!native,timeout:60000}, async()=>{
+ if(process.env.XILE_NATIVE_CJK_FONT)assert.ok(native.GlobalFonts.registerFromPath(process.env.XILE_NATIVE_CJK_FONT,'sans-serif'));
+ const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&!population\.artworkInViewport\(ctx,q,sx,w,scale,cam\.a,historical\)\)continue;\s*painted\.push\(q\);/);
+ const f=await scene(),{p,viewer,t}=f.chosen,w=390,h=844,[x,y]=viewer,base=Math.min(2.15,Math.max(w/840,h/560,.93));
+ assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));assert.equal(f.calls(),1);
+ function frame(index,zoom){
+  const canvas=native.createCanvas(w,h),ctx=canvas.getContext('2d'),scale=Math.max(base*zoom,Math.max(w/1280,h/960)),angle=streetBearing(index),cam=camera(angle,x,y,w,h,scale,w/2-x*scale,h/2-y*scale,index===0);
+  cam.apply(ctx);
+  const sx=cam.sx+((p.x-x)*Math.cos(cam.a)-(p.y-y)*Math.sin(cam.a))*scale;
+  const sy=cam.sy+((p.x-x)*Math.sin(cam.a)+(p.y-y)*Math.cos(cam.a))*scale*cam.pitch;
+  const historical=false,contact=null;
+  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(!f.pop.artworkInViewport||contact||f.pop.artworkInViewport(ctx,p,sx,w,scale,cam.a,historical));
+  // Always paint to measure whether the real original art/label would show.
+  ctx.save();ctx.translate(x,y);stand(ctx);ctx.scale(1,groundPitch);ctx.rotate(cam.a);ctx.translate(-x,-y);actualFigure(ctx,p.x,p.y,p.color||'#4d8079',p.step||0,false,p.dir,p);
+  ctx.translate(p.x,p.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle='#195d52';
+  const text=ctx.measureText(p.activity),labelOverlap=sx<0?sx+(text.actualBoundingBoxRight+1.5)*scale:w-sx+(text.actualBoundingBoxLeft+1.5)*scale;
+  ctx.strokeText(p.activity,0,-47);ctx.fillText(p.activity,0,-47);ctx.restore();
+  const data=ctx.getImageData(0,0,w,h).data;let pixels=0;for(let i=3;i<data.length;i+=4)if(data[i])pixels++;
+  return {index,zoom,sx,sy,scale,counted,pixels,labelOverlap};
+ }
+ const frames=[];for(let i=0;i<16;i++)for(const z of [.68,1,1.2,1.35,1.45,1.55])frames.push(frame(i,z));
+ const incorrect=frames.filter(r=>r.counted&&!r.pixels),partial=frames.filter(r=>r.pixels&&r.counted&&(r.sx<0||r.sx>w||r.sy<0||r.sy>h));
+ console.log(JSON.stringify({id:p.id,viewer,foot:[p.x,p.y],total:frames.length,incorrect,partial:partial.slice(0,4),valid:frames.filter(r=>r.pixels).length}));
+ assert.ok(partial.length,'real partially clipped but visible pixels remain');assert.deepEqual(frames.filter(r=>r.pixels&&!r.counted),[],'no actual visible sprite or label may be clipped');// Native/Skia nation-coordinate affine rounding can differ by 2.3 CSS
+ // pixels at this exact label-only boundary. Preserve uncertain <=4 CSS px
+ // stroke overlap rather than clipping glyphs that a different browser
+ // may actually render. All unambiguously offscreen rows must be rejected.
+ if(process.env.XILE_NATIVE_CJK_FONT){assert.ok(incorrect.length<=1);for(const r of incorrect)assert.ok(r.labelOverlap>=0&&r.labelOverlap<=4);}
+ else assert.deepEqual(incorrect,[],'completely clipped native artwork and label must not be counted');
+ for(const r of frames.filter(r=>!r.pixels&&!r.counted)){f.pop.rendered(0);assert.ok(f.pop.ambient());}
+ f.pop.rendered(Number(frames[0].counted));assert.equal(f.pop.ambient(),false);
+});
