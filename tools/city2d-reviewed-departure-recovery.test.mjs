@@ -56,7 +56,10 @@ for(const thrown of [false,true])test('prepare succeeds but scope GET '+(thrown?
  const society={visualReturnScope:()=>scope,tradeSnapshot:()=>({me:{caravan:title}}),canDrive:()=>true,
   compete:async c=>{assert.equal(c.op,'preparePickup');posts++;return {me:{caravan:{vehicleParking:{pickup:{id:'real-permit'}}}}}},
   refreshResidents:async()=>{reads++;if(thrown)throw Error('isolated read outage');return null}};
- const rebuilt={session:{scope,flush:async()=>true,saved:()=>({scene:'street',point:[x,y],seq:14})}},online={refresh:async()=>true},
+ const rebuilt={session:{scope,flush:async()=>true,scene:()=> 'street',
+  holdStreetFoot:async()=>({point:[x,y],seq:14,current:()=>true,release:()=>{}}),
+  saved:()=>({scene:'street',point:[x,y],seq:14})}},online={refresh:async()=>true},
+  reviewedMapIdentityReady=()=>true,canPlanAtFeet=()=>true,document={hidden:false},
   registeredTitle=()=>({key}),clearInput=()=>{},stop=()=>{},tell=()=>{},
   registeredDepartureClaim=()=>null,setCar=()=>{mounts++};
  const prepare=eval(sourceCode+';prepareRegisteredPickup');
@@ -71,7 +74,7 @@ test('actual ordinary movement entry freezes car in pending departure before eit
  function probe(car,registeredParkingPending){
   let throttle=5,streetControlBrake=true,moved=0,bridgeRide=false,world63OwnerPlay=true,pedestrianRoadFramePending=false,
    cycleRide=false,cab=false,passage=false,trainRide=false,streetTramRide=false,roadTrip=false,silverRide=false,coastRide=false;
-  const canvas={dataset:{}},reviewedGroundAwaiting=()=>false,reviewedGroundWalk=()=>false,tell=()=>{},
+  const canvas={dataset:{}},highwayStartHeld=()=>false,reviewedGroundAwaiting=()=>false,reviewedGroundWalk=()=>false,tell=()=>{},
    registeredParkAwaitingCurrent=()=>false,registeredDepartureAwaitingCurrent=()=>false,motionModalActive=()=>false,
    footRoutePaused=()=>false,indoor=()=>false;
   const run=eval(prefix+'moved++;};update');run(.04);return {moved,throttle};

@@ -1401,7 +1401,25 @@ export function renderRecruitmentChoiceRows(host,rows,{el,button,openChoice}){
  }
 }
 
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
+// Removing a title while its original parking trip is still open destroys
+// the only legal source for the reviewed map's down-car handoff. This is
+// a UI sequencing gate, not a new rental/sale rule or financial operation.
+export function registeredVehicleReleaseReason(snapshot,command,localReleaseBlocked){
+ const title=snapshot?.me?.caravan;
+ if(!title||!['returnCar','sellCar'].includes(command?.type)||command.plate!==title.plate)return null;
+ // A conventional park is not available after the original owner has
+ // revoked eligibility. Preserve original expiry/repair/rescue return
+ // rights instead of making the original car permanently unreturnable.
+ const expiry=title.rentedUntil??title.insuredUntil,water=title.waterIncident,clock=readPublicClock(snapshot.trafficClock);
+ if(specialPermit(title.model)||title.condition===0||water&&(['wading','stalled','rescue-requested'].includes(water.stage)||water.recoveryDeparturePending)||
+    Number.isSafeInteger(clock?.worldMs)&&Number.isSafeInteger(expiry)&&expiry<=clock.worldMs)return null;
+ if(title.vehicleParking?.status==='driving'||localReleaseBlocked?.(title)===true)
+  return '请先停稳，并完成正式停车和下车位置核对，再办理还车或转让。当前未提交交易。';
+ if(typeof localReleaseBlocked!=='function'&&title.vehicleParking?.footHead)
+  return '车辆停车位置门禁需要更新，请刷新页面后再办理还车或转让。当前未提交交易。';
+ return null;
+}
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt,localReleaseBlocked){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -2567,15 +2585,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(!ride){
     if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
-    if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
+    const releaseReason=world63OwnerPlay&&registeredVehicleReleaseReason(data,{type:rental?'returnCar':'sellCar',plate:car.plate},localReleaseBlocked);
+    if(releaseReason)el(intro,'p',releaseReason);
+    else if(world63OwnerPlay&&car.vehicleParking?.status==='driving'&&((rental?car.rentedUntil:car.insuredUntil)<=readPublicClock(data.trafficClock)?.worldMs||car.condition===0))
+     el(intro,'p','原车辆已经不可正常办理停车。按既有规则还车或转让不会产生新的下车位置；地图只能重新核对原正式存档。');
+    if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate},!!releaseReason);
     else{
      const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);
      if(insurance)action(intro,'续保一年 '+yuan(car.invoice.insurance),'insureCar',{plate:car.plate});
      action(intro,'保养 '+yuan(service),'serviceCar',{plate:car.plate,price:service},car.condition===100);
      if(offer===car.plate){
-      action(intro,'确认转让 '+yuan(minimum),'sellCar',{plate:car.plate,minimum});
+      action(intro,'确认转让 '+yuan(minimum),'sellCar',{plate:car.plate,minimum},!!releaseReason);
       button(intro,'取消',()=>{offer=null;render()})
-     }else button(intro,'转让收回 '+yuan(minimum),()=>{offer=car.plate;render()});
+     }else button(intro,'转让收回 '+yuan(minimum),()=>{offer=car.plate;render()},!!releaseReason);
      el(intro,'p','车行按原始裸车价、车龄、车况和接单次数估价。税费和保险不退。')
     }
     el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
@@ -3564,6 +3586,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  async function sync(command){
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
+  const releaseReason=world63OwnerPlay&&registeredVehicleReleaseReason(data,command,localReleaseBlocked);
+  if(releaseReason){notice.textContent=releaseReason;return societyCommandFailure(command,releaseReason,true)}
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
