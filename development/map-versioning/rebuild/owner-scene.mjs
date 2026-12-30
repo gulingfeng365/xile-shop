@@ -3,6 +3,7 @@
 // browser storage, and which instance serves the next request are irrelevant.
 // No account lookup, guest, SQL binding, public route or publication here.
 import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-contract.js';
+import {sameRecord} from './json-equal.mjs';
 import {readPublicClock} from '../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {guideDestination} from '../../../site/city2d-rebuild-native.js';
@@ -93,7 +94,7 @@ async function publicDoors(index,view,pin,term,position) {
 export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
-  async function execute(env,context,body) {
+  async function execute(env,context,body,moveRetry=null) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
@@ -108,6 +109,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     }
     const prior=structuredClone(owner.record);
     const first=prior===null;
+    // Retrying an uncommitted step must never bind to a newer life or head.
+    if(moveRetry&&(scope!==moveRetry.scope||version!==moveRetry.version||
+      !sameRecord(actor,moveRetry.actor)||!sameRecord(prior,moveRetry.prior)))
+      return reply(409,moveRetry.denial);
     if(first){
       check(version===0&&typeof owner.initialDoor==='string');
     }else{
@@ -190,6 +195,16 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
     check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);
+    const ordinaryMove=action==='pose'&&body?.action==='move'&&!first&&!away&&!heldMetro&&
+      !services?.occupied&&!services?.rights?.vehicle&&!commerce&&!owner.canCheckPark&&
+      !services?.legacy?.active&&!services?.legacy?.unclaimedArrival;
+    if(moveRetry){
+      if(!ordinaryMove||!sameRecord(services?.rights??null,moveRetry.rights)||
+        ground.seq!==body.seq||!sameRecord(ground,prior.ground.pose))
+        return reply(409,moveRetry.denial);
+      const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
+      if(!sameRecord(lot?access(lot):[],moveRetry.units))return reply(409,moveRetry.denial);
+    }
     // A new claim on the street is forbidden until the transport owner
     // confirms the final threshold crossing in this same conditional write.
     const travel=(mode,intent)=> {
@@ -312,7 +327,18 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
-    return accepted===true?reply(200,result):reply(409);
+    if(accepted===true)return reply(200,result);
+    // Once only, reopen the original owner and validate a step known not to
+    // have committed. A second CAS rejection is explicit, never a replay
+    // grant. Exceptions (including unknown storage outcomes) do not retry.
+    if(moveRetry)return reply(409,moveRetry.denial);
+    if(ordinaryMove&&arrival===null&&result?.ok===true&&Number.isSafeInteger(body.seq)&&
+      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene){
+      const denial={ok:false,reason:'move-not-committed',scope,pin,seq:body.seq};
+      return execute(env,context,body,{denial,scope,actor,version,prior,
+        rights:structuredClone(services?.rights??null),units:structuredClone(result.units)});
+    }
+    return reply(409);
   }
   return async function scene(request,env,binding){
     try{
