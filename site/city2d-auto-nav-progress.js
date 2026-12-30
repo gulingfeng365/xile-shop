@@ -27,6 +27,6 @@ export function integrateElapsedSteps(elapsedSeconds,step=.04){
 // never replayed after the identity/scene/overlay becomes valid again.
 export function autoNavSampleElapsed(before,after){
  if(!before?.ready||!after?.ready||!before.route||before.route!==after.route||
-    !before.scope||before.scope!==after.scope)return 0;
+    !before.scope||before.scope!==after.scope||before.readEpoch!==after.readEpoch)return 0;
  return autoNavElapsedSeconds(after.at-before.at);
 }

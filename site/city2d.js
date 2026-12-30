@@ -55,6 +55,7 @@ import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,cre
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
 import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';
+import {reviewedScopeStatus} from './city2d-rebuild-scope-read.js';
 import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
 import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -4841,7 +4842,9 @@ const coordStreet=(a,b)=>Number.isFinite(a)&&Number.isFinite(b);
 let reviewedDriveBoot=null,reviewedDriveResumeWaiting=false;
 const mountedReviewedDrive=q=>!!(q&&car&&drivingRegistered===q.title.key&&atOrdinaryDrive(q,{x,y,angle:bodyYaw}));
 function reviewedVehiclePresenceAllowed(){
- if(!rebuilt||mapEntryPainted)return true;
+ if(!rebuilt)return true;
+ if(!reviewedMapIdentityReady())return false;
+ if(mapEntryPainted)return true;
  if(reviewedDriveBoot)return !!(mountedReviewedDrive(reviewedDriveBoot.expected)&&['anchor','ready'].includes(reviewedDriveBoot.stage)&&
   sameOrdinaryDrive(reviewedDriveBoot.expected,verifiedOrdinaryDrive(society?.tradeSnapshot(),reviewedDriveBoot.scope,i=>society.canDrive(i))));
  return rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot());
@@ -5158,8 +5161,60 @@ function revealStreetView(){
   }
  }
 }
+let reviewedScopeWait=null,reviewedScopeDenied=false,reviewedScopeEpoch=null;
+function reviewedMapIdentityReady(){
+ return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
+  society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';
+}
+function reviewedScopeFrame(t){
+ if(!rebuilt||!mapEntryPainted)return false;
+ const state=reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
+  society?.mapScopeReadState?.(),society?.sessionRejected());
+ const epoch=society?.mapScopeReadEpoch?.();
+ const interrupted=reviewedScopeEpoch!==null&&epoch!=null&&epoch!==reviewedScopeEpoch;
+ if(epoch!=null)reviewedScopeEpoch=epoch;
+ if(reviewedScopeDenied||state==='denied'){
+  if(!reviewedScopeDenied){
+   reviewedScopeDenied=true;reviewedScopeWait=null;
+   holdRebuildFrame('角色已变化或身份未获确认。请重新连接以核实当前位置。');
+  }else{clearInput();path=[];nav=''}
+  lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
+ }
+ if(state==='wait'){
+  if(!reviewedScopeWait){
+   const owns=!document.body.hasAttribute('data-world63-map-loading');
+   reviewedScopeWait={owns,aria:canvas.parentElement.getAttribute('aria-busy')};
+   if(owns){
+    document.body.setAttribute('data-world63-map-loading','');
+    canvas.parentElement.setAttribute('aria-busy','true');
+    $('world63Loading')?.removeAttribute('hidden');
+    const note=$('world63LoadingText');
+    if(note){note.dataset.waiting='scope-temporary';note.textContent='共享状态暂时未核实，已暂停移动并保留原导航。正在重新连接。'}
+   }
+  }
+  clearInput();throttle=0;yawRate=0;
+  lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
+ }
+ // A read outage may both begin and end while no paint occurs. Never
+ // consume its elapsed movement budget on the first recovered frame.
+ if(interrupted){clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
+ if(reviewedScopeWait){
+  const past=reviewedScopeWait;reviewedScopeWait=null;
+  clearInput();last=t;
+  const note=$('world63LoadingText');
+  if(past.owns&&!rebuilt.session.fault()&&note?.dataset.waiting==='scope-temporary'){
+   delete note.dataset.waiting;
+   $('world63Loading')?.setAttribute('hidden','');
+   if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');
+   else canvas.parentElement.setAttribute('aria-busy',past.aria);
+   document.body.removeAttribute('data-world63-map-loading');
+  }
+ }
+ return false;
+}
 function frame(t){
  retireMapPickOutsideStreet();
+ if(reviewedScopeFrame(t))return;
  preparePrivateMotion();prepareFormalEncounter();
  if(motionModalActive()){
   // The modal paints its own authoritative sample. The normal map frame,
@@ -8797,11 +8852,11 @@ function backgroundAutoNavSample(){
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
  const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
-  society?.visualReturnPending()===false&&!visualReturn?.locked())&&
+  society?.visualReturnPending()===false&&!visualReturn?.locked()&&reviewedMapIdentityReady())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
   (!direct||society?.sceneClockReady?.()===true)&&
   (!!silverRide||!footRoutePaused());
- return {at:performance.now(),route,scope,ready};
+ return {at:performance.now(),route,scope,ready,readEpoch:world63OwnerPlay?society?.mapScopeReadEpoch?.():undefined};
 }
 function advanceAutoNavByElapsed(elapsedSeconds){
  if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0)||!backgroundAutoNavSample().ready)return;
