@@ -2249,7 +2249,7 @@ function update(dt){
    const [,top,accel]=cars[garage.selected];
    const explicitBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
    const trip=roadTrip;
-   if(roadPosting){streetTransmission.reset();return}
+   if(roadPosting||trip.commandHold){streetTransmission.reset();throttle=0;return}
    let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};
    if(world63OwnerPlay){
     const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));
@@ -2259,6 +2259,7 @@ function update(dt){
    }
    const step=driveRoad(trip,dt,control.gas,clamp(inputX,-1,1),control.brake,reverse,top,accel);
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
+   if(trip.terminalRefusal&&Math.abs(trip.at-trip.terminalRefusal.at)>1)delete trip.terminalRefusal;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    canvas.dataset.routeMetres=Math.round(trip.at/24);
@@ -2278,11 +2279,11 @@ function update(dt){
     return
    }
    if(trip.official&&reverse&&trip.at<=(trip.entryAt??0)&&trip.speed===0){
-    if(!roadPosting)void syncHighway(trip).then(ok=>ok&&syncHighway(trip,'abort'));return
+    if(!roadPosting&&!trip.terminalRefusal)void syncHighway(trip).then(ok=>ok&&syncHighway(trip,'abort'));return
    }
    if(step.arrived){
     const name=cityNames[trip.destination];
-    if(trip.official){void syncHighway(trip,'finish');return}
+    if(trip.official){if(!trip.terminalRefusal)void syncHighway(trip,'finish');return}
     setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')
    }
    return
@@ -6804,7 +6805,8 @@ function fillRoadGuide(){
  if(world63OwnerPlay){
   const enabled=society?.tradeSnapshot()?.highwayToll?.enabled;
   line(enabled?'正式城际自驾，每高速路段收 2 联邦币。人工停车缴费，ETC 自动减速至 20 km/h 并等待正式扣费确认。':'正式收费尚未开放，不使用模拟积分扣费。');
-  if(roadTrip?.official)box.append(button(roadTrip.etc?'关闭本次 ETC':'开启本次 ETC',async()=>{await syncHighway(roadTrip,'etc',{etc:!roadTrip.etc});fillRoadGuide()}));
+  if(roadTrip?.official&&roadTrip.commandHold)box.append(button('只读核对正式道路记录',async()=>{await readHighwayReceipt(roadTrip);fillRoadGuide()}));
+  else if(roadTrip?.official)box.append(button(roadTrip.etc?'关闭本次 ETC':'开启本次 ETC',async()=>{await syncHighway(roadTrip,'etc',{etc:!roadTrip.etc});fillRoadGuide()}));
   else line('请驾驶已登记的车辆，从实际道路入口开始城际自驾。');
  }else line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');
  if(!world63OwnerPlay&&account){
@@ -6853,6 +6855,17 @@ function fillRoadGuide(){
  box.append(list)
 }
 function refreshToll(trip){
+ if(trip?.commandHold){
+  $('tollPanel')?.remove();
+  if(!$('highwayReceiptPanel')){
+   const box=document.createElement('aside');box.id='highwayReceiptPanel';box.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);width:min(310px,84vw);padding:14px;background:#103e40;color:white;z-index:2000;text-align:center';
+   const copy=document.createElement('p');copy.textContent='正式城际操作结果尚未核实。车辆暂停在当前地点，不会自动重复提交。';
+   const read=button('只读核对正式道路记录',()=>{void readHighwayReceipt(trip)});
+   box.append(copy,read);worldViewport.append(box)
+  }
+  return
+ }
+ $('highwayReceiptPanel')?.remove();
  const gate=trip?.waitingGate;
  if(trip?.official&&gate){
   if(!$('tollPanel')){
@@ -6891,7 +6904,7 @@ function refreshToll(trip){
  worldViewport.append(box)
 }
 async function settleToll(trip,gate,method){
- if(trip!==roadTrip||trip.waitingGate!==gate||roadPosting)return false;
+ if(trip!==roadTrip||trip.waitingGate!==gate||roadPosting||trip.commandHold)return false;
  // Two stopped observations separated by server time establish the actual
  // stationary gate pose, without accepting a client-reported speed.
  if(!await syncHighway(trip))return false;
@@ -6960,24 +6973,92 @@ async function beginRoad(destination,finish=null,expressId=null){
  }
  activateHighway(route,finish);
 }
+// A missing highway command reply is not permission to advance, retry
+// a toll or discard the route. Only the original positive owner state can
+// reconcile a checkpoint/payment; terminal destruction has no landing
+// receipt in this owner and must remain explicitly unresolved.
+function highwayCommandClaim(trip,op,extra){
+ const snapshot=society?.tradeSnapshot(),me=snapshot?.me,scope=society?.visualReturnScope(),j=me?.highwayJourney;
+ const generation=me?.generation??snapshot?.life?.generation;
+ if(!scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||!j||j.scope!==scope||
+   j.id!==trip.journey||j.vehicle!==drivingRegistered||!Number.isFinite(j.last)||!Array.isArray(j.paid))return null;
+ return {scope,cid:me.cid,generation,vehicle:j.vehicle,id:j.id,x:j.x,y:j.y,to:j.to,expressId:j.expressId??null,
+  at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};
+}
+function highwayReceiptJourney(snapshot,claim){
+ const me=snapshot?.me,j=me?.highwayJourney;
+ if(!claim||snapshot?.visualReturnScope!==claim.scope||me?.cid!==claim.cid||(me?.generation??snapshot?.life?.generation)!==claim.generation||
+  !j||j.scope!==claim.scope||j.vehicle!==claim.vehicle||j.id!==claim.id||
+  j.x!==claim.x||j.y!==claim.y||j.to!==claim.to||(j.expressId??null)!==claim.expressId||
+  !Array.isArray(j.paid)||!Number.isFinite(j.last))return null;
+ return j
+}
+function applyHighwayReceipt(trip,journey,extra={}){
+ trip.lastCheckpoint=performance.now();trip.etc=journey.etc;
+ for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;
+ if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;
+  if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;
+  delete trip.resumeCruise;refreshToll(null)}
+}
+function holdHighwayReceipt(trip,claim,error){
+ if(trip!==roadTrip)return;
+ trip.commandHold={claim};trip.speed=0;trip.cruise=false;throttle=0;
+ refreshToll(trip);tell(error||'正式道路操作结果未核实。已暂停车辆，请只读核对原行程。');
+}
+async function readHighwayReceipt(trip){
+ if(roadPosting||trip!==roadTrip||!trip?.commandHold)return false;
+ const hold=trip.commandHold,claim=hold.claim;
+ if(!claim||claim.scope!==society?.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected()){
+  tell('当前角色或车辆的原行程尚未核实。未重复提交，请重新连接。');return false
+ }
+ roadPosting=true;
+ try{
+  const fresh=await society.refreshResidents();
+  if(trip!==roadTrip||trip.commandHold!==hold||claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected())return false;
+  const j=highwayReceiptJourney(fresh,claim);
+  if(claim.op==='finish'||claim.op==='abort'){
+   tell(j?'原正式行程仍存在，但结束结果尚未核实，车辆继续暂停。':'没有可核实的原结束回执和落地位置，车辆继续暂停，未重复提交。');return false
+  }
+  const samePoint=j&&j.at===claim.at&&j.side===claim.side;
+  const confirmed=samePoint&&(
+   claim.op==='checkpoint'&&j.last>claim.last&&claim.paid.every(id=>j.paid.includes(id))||
+   claim.op==='toll'&&j.last>claim.last&&!claim.paid.includes(claim.extra.gate)&&j.paid.includes(claim.extra.gate)&&claim.paid.every(id=>j.paid.includes(id))||
+   claim.op==='etc'&&typeof claim.extra.etc==='boolean'&&claim.etc!==claim.extra.etc&&j.etc===claim.extra.etc);
+  if(!confirmed){tell('原正式道路记录尚未确认此次操作，车辆继续暂停，未重复提交。');return false}
+  delete trip.commandHold;
+  if(claim.op==='toll')delete trip.etcFailed;
+  applyHighwayReceipt(trip,j,claim.extra);trip.speed=0;trip.cruise=false;refreshToll(trip);
+  tell('已核对原正式道路记录，可以继续驾驶。');return true
+ }catch{tell('正式道路记录暂不可读，车辆继续暂停，未重复提交。');return false}
+ finally{roadPosting=false}
+}
 async function syncHighway(trip,op='checkpoint',extra={}){
- if(roadPosting||trip!==roadTrip||!trip.official)return false;
+ if(roadPosting||trip!==roadTrip||!trip.official||trip.commandHold)return false;
+ const claim=highwayCommandClaim(trip,op,extra);
  roadPosting=true;
  try{
   await online.refresh();
   const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});
-  if(!response?.me){tell(response?.error||'正式道路同步失败，请稍后重试。');trip.speed=0;trip.cruise=false;return false}
-  trip.lastCheckpoint=performance.now();
+  if(!response?.me){
+   if(response?.commandOutcome==='rejected'&&['toll','etc','finish','abort'].includes(op)){
+    if(op==='finish'||op==='abort')trip.terminalRefusal={at:trip.at,op};
+    trip.speed=0;trip.cruise=false;throttle=0;tell(response.error||'正式道路操作未获准。');return false
+   }
+   holdHighwayReceipt(trip,claim,response?.error);return false
+  }
+  if(trip!==roadTrip)return false;
+  if(claim&&(claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected())){
+   holdHighwayReceipt(trip,claim);return false
+  }
   const journey=response.me.highwayJourney;
-  if(op==='finish'||op==='abort'){roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true}
-  if(!journey||journey.id!==trip.journey)return false;
-  trip.etc=journey.etc;
-  for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;
-  if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;
-   if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;
-   delete trip.resumeCruise;refreshToll(null)}
-  return true
- }finally{roadPosting=false}
+  if(op==='finish'||op==='abort'){
+   if(journey){holdHighwayReceipt(trip,claim);return false}
+   roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true
+  }
+  if(!journey||journey.id!==trip.journey){holdHighwayReceipt(trip,claim);return false}
+  applyHighwayReceipt(trip,journey,extra);return true
+ }catch{holdHighwayReceipt(trip,claim);return false}
+ finally{roadPosting=false}
 }
 function activateHighway(route,finish=null){
  const destination=route.destination;
