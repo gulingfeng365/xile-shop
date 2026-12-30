@@ -148,6 +148,54 @@ export function nativeFootways(tile,bays=parkingBays(tile)){
  nativeFootwayCache.set(tile,{key,rails:rails.slice(),rects});
  return rects;
 }
+// Cache immutable signed geometry, not live road permissions. The same
+// complete segment endpoints and junction trim as the top-down renderer
+// determine phase before clipping to a visible tile.
+const signedMarkCache=new WeakMap();
+function signedRoadMarks(tile){
+ const {segments,bounds}=tile.rebuild;
+ const saved=signedMarkCache.get(tile);
+ if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]))return saved.marks;
+ const [left,top,w,h]=bounds,right=left+w,bottom=top+h;
+ const seen=new Set(),edges=[],joints=new Map(),walkLine=localLane+3.5*metre,pad=walkLine+2*metre;
+ for(const s of segments){
+  if(!s||seen.has(s.id))continue;
+  const [a,b]=s.points,vertical=a[0]===b[0],length=vertical?Math.abs(a[1]-b[1]):Math.abs(a[0]-b[0]);
+  if(!length||(!vertical&&a[1]!==b[1]))continue;
+  const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
+  if(!(left<x+(vertical?0:length)+pad&&right>x-pad&&top<y+(vertical?length:0)+pad&&bottom>y-pad))continue;
+  seen.add(s.id);
+  for(const p of [a,b]){
+   const key=p.join(','),q=p===a?b:a;
+   let j=joints.get(key);
+   if(!j)joints.set(key,j={axes:0,arms:new Set()});
+   j.axes|=vertical?2:1;
+   j.arms.add(vertical?(q[1]<p[1]?'N':'S'):(q[0]<p[0]?'W':'E'));
+  }
+  edges.push({s,vertical,length,x,y});
+ }
+ const marks=[];
+ for(const {s,vertical,length,x,y} of edges){
+  const rect=(a,z,l,d,color)=>{
+   if(l<=0||d<=0)return;
+   const [u,v,du,dv]=vertical?[x-z-d,y+a,d,l]:[x+a,y+z,l,d];
+   const lft=Math.max(u,left),tp=Math.max(v,top),rt=Math.min(u+du,right),bt=Math.min(v+dv,bottom);
+   if(lft<rt&&tp<bt)marks.push({s,rect:[lft,tp,rt-lft,bt-tp],color});
+  };
+  const [first,last]=s.points.map(p=>joints.get(p.join(',')));
+  const trim=j=>j.axes===3||j.arms.size<2;
+  const start=trim(first)?localLane+3:0,end=trim(last)?localLane+3:0;
+  for(const z of [-localLane+4,localLane-6])rect(start,z,length-start-end,2,'#f9efd0');
+  const offset=walkLine+metre+14,n=Math.round(length/60);
+  for(let i=0;i<n;i++){
+   const center=(i+.5)*length/n;
+   if((start&&center<offset)||(end&&center>length-offset))continue;
+   rect(center-14,-1.5,28,3,'#f8d584');
+  }
+ }
+ signedMarkCache.set(tile,{bounds,segments:segments.slice(),marks});
+ return marks;
+}
 function clip(points){
  const result=[];
  for(let i=0;i<points.length;i++){
@@ -491,10 +539,6 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const [[x,y],[u,v]]=s.points,r=localLane;
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
      for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
-     for(const p of s.crossings)for(let n=0;n<6;n++){
-      const [a,b,w,d]=p;
-      patch(x===u?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
-     }
     }
     const parkedRects=new Set();
     for(const b of blocks){
@@ -514,9 +558,39 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
 
     }
+    // Draw the original road centre and edge paint on open segments.
+    // Batch projected cells to avoid hundreds of separate Canvas fills.
+    // Re-check current restrictions each frame; no cached permission.
+    const marks=signedRoadMarks(tile);
+    for(const color of ['#f9efd0','#f8d584']){
+     if(!ctx.moveTo){
+      for(const q of marks)if(q.color===color&&Array.isArray(q.s.restrictions)&&!q.s.restrictions.length)rectangle(...q.rect,color,.121);
+      continue;
+     }
+     let any=false;ctx.fillStyle=color;ctx.beginPath();
+     for(const q of marks){
+      if(q.color!==color||!Array.isArray(q.s.restrictions)||q.s.restrictions.length)continue;
+      const [x,y,w,h]=q.rect,camera=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>view(...p,.121));
+      if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+         camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const pts=clip(camera).map(project);
+      if(!pts.length)continue;
+      any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+     }
+     if(any)ctx.fill();
+    }
     // Actual original lane markings. Do not infer permission from a
     // direction label: restricted or unknown segments receive no arrow.
     for(const s of segments)for(const line of s.lanes??[])laneArrow(tile,s,line);
+    // A marked crossing keeps the original visible priority over road
+    // edge/dash/arrow paint. No crossing geometry or rule is changed.
+    for(const s of segments){
+     const vertical=s.points[0][0]===s.points[1][0];
+     for(const p of s.crossings)for(let n=0;n<6;n++){
+      const [a,b,w,d]=p;
+      patch(vertical?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
+     }
+    }
     // The signed wet rectangles already exclude all bridge decks. Paint
     // them after the road/apron/pavement so the first-person surface
     // agrees with collision classification. The same solid rail can
