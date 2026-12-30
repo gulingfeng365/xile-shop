@@ -501,6 +501,18 @@ export function currentProduceMarketAction(snapshot,city,args){
  return stall.item===10&&stall.event!=='conflict'&&Number.isSafeInteger(snapshot.tick)&&stall.lastDeal!==snapshot.tick&&
   (me.marketBonds?.[city*4+args.index]??0)>=2&&positive(farm?.stock)&&deposit(12);
 }
+// Existing ordinary in-game hospital purchase: no new treatment, amount,
+// capacity or entitlement. The server still confirms actual hospital presence.
+export function currentClinicCare(snapshot,city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!Number.isSafeInteger(city)||args?.firm!==city*12+4||
+    args.type!=='clinic'||Object.hasOwn(args,'op'))return false;
+ const me=snapshot.me,firm=snapshot.firms?.[args.firm],bank=snapshot.account;
+ if(!me||me.incident||me.suspended||me.deceased||me.lifeStatus==='deceased'||!firm||firm.city!==city||firm.sector!==4||
+    firm.open!==true||firm.sealed||!Number.isSafeInteger(firm.stock)||firm.stock<1||!Number.isSafeInteger(firm.cash)||firm.cash>Number.MAX_SAFE_INTEGER-12)return false;
+ if(!Number.isSafeInteger(me.health)||me.health<1||me.health>100||!Number.isSafeInteger(me.energy)||me.energy<0||me.energy>100||
+    !(me.energy<=60||me.health<100||snapshot.life?.meters?.length))return false;
+ return !!bank&&(bank.frozen===false||bank.frozen===0)&&Number.isSafeInteger(bank.deposit)&&bank.deposit>=12;
+}
 // Verify only the original completed-shift wage. No new salary, elapsed time,
 // position requirement, escrow or bank operation is introduced here.
 export function currentCareerPay(snapshot,_city,args){
@@ -1789,6 +1801,32 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
  });
+ const clinicCareViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&[3,5].includes(tab)&&tab===ticket.tab&&city===ticket.city&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ async function prepareClinicCare(ticket){
+  if(!clinicCareViewCurrent(ticket)||busy)return false;
+  let interrupted=false;
+  const inspect=()=>{if(!clinicCareViewCurrent(ticket))interrupted=true};
+  const interrupt=()=>{interrupted=true};
+  document.addEventListener('visibilitychange',inspect);document.addEventListener('focusin',inspect);
+  dialog.addEventListener('close',interrupt);window.addEventListener('xile-npc-communication-scope',interrupt);
+  try{
+   const refreshed=online.confirmedFooting()===true||await online.refresh();
+   return !interrupted&&clinicCareViewCurrent(ticket)&&!busy&&!!refreshed&&online.confirmedFooting()===true;
+  }finally{
+   document.removeEventListener('visibilitychange',inspect);document.removeEventListener('focusin',inspect);
+   dialog.removeEventListener('close',interrupt);window.removeEventListener('xile-npc-communication-scope',interrupt);
+  }
+ }
+ const clinicCareCheckout=createCityShopCheckout({current:clinicCareViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentClinicCare,prepare:prepareClinicCare,label:'护理',details:'原医院、护理物资、角色状态或银行余额',
+  verifyDetails:'本人原医院护理回执、体力及银行余额',commandFor:(_ticket,args)=>({type:'clinic',firm:args.firm}),
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&[3,5].includes(tab))render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&[3,5].includes(tab))notice.textContent=text}
+ });
  dialog.addEventListener('close',()=>overviewGrace.clear());
  const produceMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
   ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
@@ -2364,6 +2402,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  const formalClinicCare=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+  const clinicCareTicket={...volunteerScope(),snapshot:data,city,tab,anchor:body};
+  const clinicCarePhase=formalClinicCare?clinicCareCheckout.phase(clinicCareTicket):'ready';
+  // A successful care reply can clear the habit meter and its purchase
+  // button. Keep recovery available on either original tab for the same CID.
+  if(formalClinicCare&&[3,5].includes(tab)&&clinicCarePhase==='verify'){
+   const audit=card('核对上一笔医院护理','原护理回执尚未确认，请先核对本人的护理记录、体力和银行余额。');
+   const ticket={...clinicCareTicket,anchor:audit};
+   button(audit,'只读刷新护理账目',()=>clinicCareCheckout.verify(ticket),busy||!clinicCareViewCurrent(ticket));
+  }else if(formalClinicCare&&[3,5].includes(tab)&&clinicCarePhase==='busy')el(body,'p','上一笔护理正在核对，暂不重复提交。');
+  const clinicCareAction=(host,label,disabled=false)=>{
+   const command={type:'clinic',firm:city*12+4};
+   if(!formalClinicCare)return action(host,label,'clinic',{firm:command.firm},disabled);
+   const ticket={...clinicCareTicket,anchor:host};
+   const control=button(host,label,async()=>{
+    if(control.disabled||!control.isConnected)return;
+    control.disabled=true;
+    await clinicCareCheckout.purchase(ticket,command);
+    if(control.isConnected)control.disabled=clinicCareCheckout.phase(ticket)!=='ready'||!clinicCareViewCurrent(ticket)||!currentClinicCare(data,city,command);
+   },disabled||clinicCarePhase!=='ready'||!clinicCareViewCurrent(ticket)||!currentClinicCare(data,city,command));
+   return control;
+  };
   if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
   if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
   if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
@@ -2970,7 +3030,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
    if(careStatus)el(row,'p',careStatus.note);
-   action(row,'医院护理 12','clinic',{firm:city*12+4},!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length));
+   clinicCareAction(row,'医院护理 12',!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length));
    if(world63OwnerPlay){
     const sanitation=data.firms[city*12+4]?.formalSanitation;
     if(sanitation?.formal===true){
@@ -3294,7 +3354,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(meters.length){
      const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
      if(careStatus)el(habit,'p',careStatus.note);
-     action(habit,'医院护理 · 12 联邦币 · 各项瘾力 −45','clinic',{firm:city*12+4},!!careStatus?.blocked);
+     clinicCareAction(habit,'医院护理 · 12 联邦币 · 各项瘾力 −45',!!careStatus?.blocked);
     }
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
