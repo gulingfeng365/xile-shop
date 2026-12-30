@@ -23,9 +23,9 @@
     {
       "member": "worker.js",
       "asset": "city2d-ambient-motion.js",
-      "before": "b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515",
-      "after": "ca0d6f4ccbdc1fcb49a0d8e3afd7a6193e76228c253cbcd49c3fbd4adb42f150",
-      "reverse": "b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515",
+      "before": "dbf45a9c64abafa4272afb12242ee10466a3f69d2d90c98bdfbd14c7b8ad215c",
+      "after": "180783612a27a775f4049a023c175ee05b9b2195b1f844e88b69c135d139d150",
+      "reverse": "dbf45a9c64abafa4272afb12242ee10466a3f69d2d90c98bdfbd14c7b8ad215c",
       "edits": [
         [
           "resumeGround=null}={})=>{",
@@ -58,13 +58,13 @@
     "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
     "city2d-orbit.js": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
     "city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
-    "city2d-network.js": "e985e8eb715fb16607a59d1673c931462c82e21fd8fc461808448dcc9214a3b2",
+    "city2d-network.js": "f3a66f93d2252a959133865b0e7cf3970c8676b3ea250f1f064b5432f58e9937",
     "city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
     "city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
     "city2d-steering.js": "11d42198f3b2920ed54f399828ecd5f96a4c2ab1b3abb7481c406e50f3d85fe4",
     "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
     "city2d-junction.js": "a5c405b56c0de157cb212799335c1ec75e0fd28c6f9e37f321b79002fd0f2eff",
-    "city2d-ambient-motion.js": "b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515",
+    "city2d-ambient-motion.js": "dbf45a9c64abafa4272afb12242ee10466a3f69d2d90c98bdfbd14c7b8ad215c",
     "city2d-highway.js": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
     "city2d-boulevard.js": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c",
     "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
@@ -76,5 +76,6 @@
     "withoutCamera": "e53c9be3866b10104514ef6948670fe72002178007ca8409797d7a3d6ea68d1b",
     "withCamera": "e92f95387cc02569d8025045f831881eb7079e93d2c8c35f842e6b73ca384340",
     "orderIndependent": true
-  }
+  },
+  "retainedPerformanceDependency": "city2d-drive-ground.js cache query legacy-drive-query-reuse-r1102-v1 unchanged; source physical SHA9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3"
 }
