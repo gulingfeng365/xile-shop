@@ -2,7 +2,7 @@
   "schema": "xile-public-pages-map-navigation-exact-delta-v1",
   "status": "candidate",
   "sourceBase": "03621acb95f2d3c3f50ddc83e53c0b690e02b5af",
-  "scope": "官网账户与普通超市页面的顶部地图和更多菜单旧入口。两处链接指向同源 /open-world。原站登录、商店脚本、交易、私有路由及旧会话接续不在改动内。",
+  "scope": "官网账户与普通无查询参数的超市页面顶部地图和更多菜单旧入口。两处链接指向同源 /open-world；超市查询、原站登录、商店脚本、交易、私有路由及旧会话接续沿用原处理。",
   "pages": {
     "project": "xile-shop",
     "canonicalDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
@@ -65,19 +65,19 @@
       "edits": [
         {
           "before": "export default {fetch(request) {\n const {pathname}=new URL(request.url);",
-          "after": "async function shopNavigation(request){\n if(request.method!=='GET'||request.headers.has('Range'))return fetch(request);\n const upstreamHeaders=new Headers(request.headers);\n upstreamHeaders.delete('If-None-Match');\n upstreamHeaders.delete('If-Modified-Since');\n const origin=await fetch(new Request(request,{headers:upstreamHeaders,redirect:'manual'}));\n const contentType=origin.headers.get('content-type')??'';\n if(origin.status!==200||!origin.body||!/^text\\/html\\b/i.test(contentType))return origin;\n const updated=new Response(origin.body,{status:origin.status,statusText:origin.statusText,headers:origin.headers});\n for(const field of ['Content-Length','ETag','Last-Modified','Content-MD5','Digest','Content-Digest','Repr-Digest'])\n  updated.headers.delete(field);\n updated.headers.set('Cache-Control','private, no-store');\n return new HTMLRewriter()\n    .on('header.xile-nav nav > a[href=\"/\"]',{element(e){e.setAttribute('href','/open-world');}})\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n    .transform(updated);\n}\nexport default {fetch(request) {\n const {hostname,pathname}=new URL(request.url);\n if(hostname==='xn--fjqs1p.shop'&&pathname==='/shop')return shopNavigation(request);"
+          "after": "async function shopNavigation(request){\n if(request.method!=='GET'||request.headers.has('Range'))return fetch(request);\n const upstreamHeaders=new Headers(request.headers);\n upstreamHeaders.delete('If-None-Match');\n upstreamHeaders.delete('If-Modified-Since');\n const origin=await fetch(new Request(request,{headers:upstreamHeaders,redirect:'manual'}));\n const contentType=origin.headers.get('content-type')??'';\n if(origin.status!==200||!origin.body||!/^text\\/html\\b/i.test(contentType))return origin;\n const updated=new Response(origin.body,{status:origin.status,statusText:origin.statusText,headers:origin.headers});\n for(const field of ['Content-Length','ETag','Last-Modified','Content-MD5','Digest','Content-Digest','Repr-Digest'])\n  updated.headers.delete(field);\n updated.headers.set('Cache-Control','private, no-store');\n return new HTMLRewriter()\n    .on('header.xile-nav nav > a[href=\"/\"]',{element(e){e.setAttribute('href','/open-world');}})\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n    .transform(updated);\n}\nexport default {fetch(request) {\n const {hostname,pathname,search}=new URL(request.url);\n if(hostname==='xn--fjqs1p.shop'&&pathname==='/shop')return !search?shopNavigation(request):fetch(request);"
         }
       ],
       "beforeSha256": "5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924",
-      "afterSha256": "c47e630ccb5bb15e2cc52c910b3bf0614146dc0889047b2428fc98a6493319ae",
+      "afterSha256": "117e9db58b41cd416b59eab251a5d289b356336b2de97538520f7b6f851ae534",
       "beforeBytes": 8302,
-      "afterBytes": 9529,
+      "afterBytes": 9559,
       "reverseSha256": "5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924",
       "compatibilityDate": "2026-12-12",
       "compatibilityFlags": []
     }
   ],
-  "acceptedOfficialEvidence": "正式匿名两页及公开 Pages 对照均有两个唯一旧导航锚点。两现役 Worker 100% 版本和源码摘要已读回。只读合成的整个候选模块均可逐字节逆回，未上传或切换。",
+  "acceptedOfficialEvidence": "正式匿名两页及公开 Pages 对照均有两个唯一旧导航锚点。两现役 Worker 100% 版本和源码摘要已读回。两个候选模块可从原字节精确合成并逐字节逆回。超市模块静态检查确认同源无参数 GET 完整 HTML 才改导航，查询请求、非 GET、Range 均直接透传。候选未上传或切换。",
   "requiredAfterRelease": [
     "正式 /account#desk 核对注册和登录按钮及原账户管理脚本，点击地图入口在未登录时仍回到正式账户校验。专用普通账号按获准范围核对已有登录态。",
     "正式 /shop#shop 核对货架及原脚本读取得到，实点地图入口到正式 /open-world。核对带参数分店、静态资源和商店原路径返回，勿试扣款。",
