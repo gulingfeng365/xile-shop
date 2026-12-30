@@ -165,6 +165,51 @@ export async function readAirPassengerLanding(saved,last,read,verify,pause=()=>n
   throw Error('unconfirmed airport arrival');
 }
 
+// Building scene recovery is deliberately separate from a movement or
+// travel receipt. The original owner alone enters, exits or changes floor.
+// After an ambiguous response, compare its exact physical landing and
+// single ground sequence, never replay an entry request to get a room.
+export async function readBuildingSceneReceipt(saved,request,building,visible,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(!building||request.seq!==saved?.seq||!Number.isSafeInteger(saved.seq)||
+     !['enter','exit','level'].includes(request.action)||request.points?.length!==0)
+    throw Error('unverified building change');
+  const unchanged=p=>p.seq===saved.seq&&same(p.point,saved.point)&&p.scene===saved.scene&&
+    (p.scene==='street'||p.door===saved.door&&p.level===saved.level);
+  let departure=null;
+  if(request.action!=='enter'){
+    if(saved.scene!=='indoor'||saved.door!==building.id)throw Error('unverified building departure');
+    departure=createFloorVisit({lot:building,level:saved.level,point:saved.point,visibleUnits:visible});
+    if(!departure)throw Error('unverified building departure');
+    if(request.action==='exit'&&departure.near()?.kind!=='exit'||
+       request.action==='level'&&!departure.change(request.level))
+      throw Error('unverified building destination');
+  }else if(saved.scene!=='street'||request.door!==building.id||!point(saved.point)||!point(building.point)||
+     Math.hypot(saved.point[0]-building.point[0],saved.point[1]-building.point[1])>1.5*saved.pin.unitsPerMetre)
+    throw Error('unverified building entrance');
+  function exact(p,snapshot){
+    if(p.seq!==saved.seq+1||p.district!==building.district)return false;
+    if(request.action==='exit')return p.scene==='street'&&same(p.point,building.point);
+    const expected=request.action==='enter'?createFloorVisit({lot:building,visibleUnits:snapshot.units??[]}):departure;
+    const q=expected?.pose();
+    return !!q&&p.scene==='indoor'&&p.door===building.id&&p.level===q.level&&same(p.point,[q.x,q.y]);
+  }
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot);
+    if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+       snapshot.link?.held||snapshot.link?.pose)throw Error('unconfirmed building change');
+    if(exact(p,snapshot))return snapshot;
+    if(attempt===0&&unchanged(p)){await pause();continue}
+    throw Error('unconfirmed building change');
+  }
+  throw Error('unconfirmed building change');
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -415,6 +460,14 @@ export async function openRebuildSession(binding) {
               return false;
             }
           }catch{/* Keep the last verified checkpoint and surface reconnect below. */}
+        }
+        if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){
+          try{
+            const building=action==='enter'?await map.locate(request.door,pin):lot;
+            const snapshot=await readBuildingSceneReceipt(saved,request,building,floor?.pose().visibleUnits??[],
+              ()=>exchange('pose'),verified);
+            await restore(snapshot);onChange('scene');return true;
+          }catch{/* Preserve the prior scene until the original owner can be checked. */}
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
         fault='角色位置未同步'+code+'。请重新连接，已确认的位置已保留。';
