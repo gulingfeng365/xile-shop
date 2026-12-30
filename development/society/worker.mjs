@@ -116,7 +116,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
-  let delta=0,replay=false,payout,parkingFence;
+  let delta=0,replay=false,payout,parkingFence,stagedParkFoot;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -297,7 +297,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
     if(witnessedPark&&delta===0){
-     parkingFence=combineStaticMotionFences(parkingFence,await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock));
+     const mapPark=await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock);
+     stagedParkFoot=mapPark?.staged;
+     parkingFence=combineStaticMotionFences(parkingFence,mapPark);
     }
     if(railBinding){
      const issued=s.people[user]?.railJourney;
@@ -328,6 +330,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const posted=command&&!replay;
    try{
     await db.batch([
+     ...(posted&&parkingFence&&stagedParkFoot?[stagedParkFoot]:[]),
      posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),

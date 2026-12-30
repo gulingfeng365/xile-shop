@@ -123,20 +123,27 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  const db=env?.XILE_DB,provider=db&&owners.get(db),car=p?.caravan,after=car?.vehicleParking;
  let approved;try{approved=JSON.parse(env?.WORLD63_FORMAL_ENCOUNTER_SCOPE??'null')}catch{return null}
  if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1'||approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
+ let grant=null;try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
+ const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant?.v===1&&
+  Object.keys(grant).length===5&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
+  Number.isSafeInteger(grant.expiresAt)&&grant.expiresAt>Date.now()&&grant.expiresAt-Date.now()<=7200000;
+ // A qualified opt-in trip must not silently fall through to a split write
+ // after a conflicting map reread or mixed server module.
+ const unavailable=()=>{if(strictAtomic)throw Error('approved native park map egress unavailable');return null};
  if(!provider||!car?.vehicleInstanceId||!before||!after||!validClock(clock)||
     command?.type!=='vehicleParking'||!['depart','park'].includes(command.op)||
-    !ok(before.revision)||after.revision!==before.revision+1)return null;
+    !ok(before.revision)||after.revision!==before.revision+1)return unavailable();
  // This optional adapter must never block a legal native parking operation
  // if the map is offline or there is not yet a supported authored save.
- let ctx;try{ctx=await provider(env,user)}catch{return null}
+ let ctx;try{ctx=await provider(env,user)}catch{return unavailable()}
  if(!ctx||!digest(ctx.key)||ctx.scope!==command.scope||p.cid!==ctx.subject.cid||
    (p.generation??1)!==ctx.subject.generation||!ok(ctx.version)||ctx.version<1||
    !digest(ctx.pin?.manifestDigest)||typeof ctx.pin.revision!=='string'||
-   !ctx.record?.ground?.pose||ctx.record.transit?.saved||ctx.record.air?.trip||ctx.record.link?.trip)return null;
+   !ctx.record?.ground?.pose||ctx.record.transit?.saved||ctx.record.air?.trip||ctx.record.link?.trip)return unavailable();
  const g=ctx.record.ground.pose;
- if(g.scene!=='street'||!mapPoint(g.point)||!ok(g.seq)||!ok(g.motionMs)||g.motionMs>clock.motionMs||!same(g.pin,ctx.pin))return null;
+ if(g.scene!=='street'||!mapPoint(g.point)||!ok(g.seq)||!ok(g.motionMs)||g.motionMs>clock.motionMs||!same(g.pin,ctx.pin))return unavailable();
  const {epochId,epochAt}=ctx.subject;
- if(epochId!==approved.epochId||epochAt!==approved.epochAt)return null;
+ if(epochId!==approved.epochId||epochAt!==approved.epochAt)return unavailable();
  const identity=h=>h?.epochId===epochId&&h.epochAt===epochAt;
  const fields={v:1,vehicleId:car.vehicleInstanceId,scope:ctx.scope,pin:ctx.pin,groundSeq:g.seq,
   groundMotion:g.motionMs,origin:g.point,epochId,epochAt,clockRevision:clock.revision};
@@ -146,7 +153,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
   if(after.status!=='driving'||!after.lastPickupProof||permit?.id!==command.pickupId||
     !proof||!['server-owned-parking-foot','server-owned-motion-receipt',reviewedMapFootSource].includes(proof.source)||
     !identity(proof)||proof.uid!==user||proof.actorCid!==p.cid||proof.actorGeneration!==ctx.subject.generation||
-    !equalPoint(proof.position,g.point)||proof.topologyHash!==approved.topologyHash||after.lastPickupProof.receiptId!==proof.receiptId)return null;
+    !equalPoint(proof.position,g.point)||proof.topologyHash!==approved.topologyHash||after.lastPickupProof.receiptId!==proof.receiptId)return unavailable();
   target=after.lastPickupProof;name='mapDeparture';value={...fields,departure:command.request,carRevision:after.revision,
     nativeTopology:proof.topologyHash,motionMs:clock.motionMs};
  }else{
@@ -154,7 +161,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
   if(before.status!=='driving'||after.status!=='parked'||!dep||!h||h.seq!==0||h.parkingRevision!==after.revision||
      h.receiptId!==command.request||!point(h.position)||!identity(h)||h.topologyHash!==approved.topologyHash||
      h.topologyHash!==dep.nativeTopology||dep.carRevision!==before.revision||!ok(dep.motionMs)||dep.motionMs>clock.motionMs||
-     !Object.keys(fields).every(k=>same(fields[k],dep[k])))return null;
+     !Object.keys(fields).every(k=>same(fields[k],dep[k])))return unavailable();
   target=h;name='mapArrival';value={...fields,departure:dep.departure,departureMotion:dep.motionMs,
     receiptId:command.request,parkRevision:after.revision,nativeTopology:h.topologyHash,motionMs:clock.motionMs};
  }
@@ -165,7 +172,22 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  AND json_extract(j.state_json,'$.ground.pose.scene')='street' AND json_extract(j.state_json,'$.ground.pose.point[0]')=?
  AND json_extract(j.state_json,'$.ground.pose.point[1]')=? AND json_extract(j.state_json,'$.pin.manifestDigest')=?)`,
  bind:[ctx.key,ctx.pin.revision,ctx.version,g.seq,g.motionMs,...g.point,ctx.pin.manifestDigest]};
- target[name]=structuredClone(value);return fence;
+ target[name]=structuredClone(value);
+ // The optional rollout is a single owner-approved original test identity.
+ // No unauthenticated input, new public right or global production switch.
+ if(strictAtomic){
+   if(typeof ctx.stageParkFoot!=='function')return unavailable();
+   const staged=await ctx.stageParkFoot(target.position,clock);
+   if(!staged||staged.version!==ctx.version+1||!equalPoint(staged.ground?.pose?.point,target.position))throw Error('approved native park map egress unavailable');
+   // This fence is read directly after the prepared original-map UPDATE
+   // inside the original parking transaction. A lost CAS makes the original
+   // receipt guard abort and rolls back both (there is no half-write).
+   return {staged:staged.statement,sql:`changes()=1 AND EXISTS(SELECT 1 FROM world63_map_journeys_v1 j
+    WHERE j.scope=? AND j.revision=? AND j.seq=? AND json_extract(j.state_json,'$.pin.manifestDigest')=?
+    AND json_extract(j.state_json,'$.ground')=json(?) AND CAST(unixepoch('subsec')*1000 AS INTEGER)<?)`,bind:[ctx.key,ctx.pin.revision,staged.version,
+    ctx.pin.manifestDigest,JSON.stringify(staged.ground),grant.expiresAt]};
+ }
+ return fence;
 }
 export const originalParkStillCurrent=` AND EXISTS(SELECT 1 FROM society_receipts z WHERE z.actor=p.entity_id
  AND z.request_id=json_extract(p.body,'$.caravan.vehicleParking.footHead.receiptId') AND NOT EXISTS
