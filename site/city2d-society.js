@@ -1948,6 +1948,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
  let lastVerifiedOverview=null;
+ let clinicReceiptRead=null;
+ function clearClinicReceiptRead(){
+  clinicReceiptRead=null;
+  body.querySelector('[data-clinic-care-receipt]')?.remove();
+ }
+ function acceptClinicReceiptRead(issuedScene,issuedTraffic,foreground,accepted){
+  const identity=journalIdentity();
+  if(!identity||accepted!==true||foreground!==true||issuedScene!==sceneWakeEpoch||issuedTraffic!==trafficFocusEpoch||sceneWakePending||sceneAsleep||document.hidden){clearClinicReceiptRead();return}
+  clinicReceiptRead={identity,scene:issuedScene,traffic:issuedTraffic};
+ }
+ function clinicReceiptReadCurrent(){
+  return !!clinicReceiptRead&&clinicReceiptRead.identity===journalIdentity()&&clinicReceiptRead.scene===sceneWakeEpoch&&
+   clinicReceiptRead.traffic===trafficFocusEpoch&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed';
+ }
  let bakeryReadRecord=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let activeOverviewRead=null,overviewRecovery=false,overviewAuthRejected=false;
@@ -1961,7 +1975,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false;activeOverviewRead?.cancel()};
+ const armSceneWake=()=>{clearClinicReceiptRead();sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false;activeOverviewRead?.cancel()};
  const readSceneOnWake=()=>{
   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy&&!overviewAuthRejected)void sync()
  };
@@ -2263,7 +2277,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function observePersonalScope(next){
   const changed=next!==visualReturnScope;
-  if(changed){activeOverviewRead?.cancel();resetPersonalView()};
+  if(changed){clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()};
   visualReturnScope=next;
   if(changed&&world63OwnerPlay)window.dispatchEvent(new Event('xile-npc-communication-scope'))
  }
@@ -3458,7 +3472,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(world63OwnerPlay){
     el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
-    const lastCare=journalIdentity()?latestOwnClinicCare(data,city):null;
+    const lastCare=clinicReceiptReadCurrent()?latestOwnClinicCare(data,city):null;
     if(lastCare){
      const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
      item.dataset.clinicCareReceipt='';
@@ -4131,6 +4145,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     npcPrevious?.me?.cid!==result.me?.cid||roleGeneration(npcPrevious)!==roleGeneration(result)||
     npcPrevious?.trafficClock?.epoch!==result.trafficClock?.epoch);
    data=result;
+   if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,mapScopeReadState==='confirmed');
    if(npcIdentityChanged)window.dispatchEvent(new Event('xile-npc-communication-scope'));
    syncMap(sceneCompaniesFromCrew(data.firms),data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a

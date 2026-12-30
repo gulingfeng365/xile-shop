@@ -45,26 +45,34 @@ function slices(kind,which){const variant=manifest.variants.find(q=>q.kind===kin
  const helper=which==='after'?take('// The authenticated clinic owner','export function connect(').replaceAll('export function ','function '):'';
  const current=kind!=='legacy'?take('export function currentClinicCare','// Verify only the original completed-shift wage').replaceAll('export function ','function '):'';
  const journal=take(' function journalIdentity(){',' const journalCurrent=');
+ const ticket=which==='after'?take(' let lastVerifiedOverview=null;',' let bakeryReadRecord='):'';
+ const wake=take(' const armSceneWake=',' const sceneClock=');
+ const getCommit=which==='after'?variant.edits.at(-1)[1]:variant.edits.at(-1)[0];assert.equal(s.split(getCommit).length,2);
  const receipt=variant.edits[1][which==='after'?1:0];assert.equal(s.split(receipt).length,2);
  const clear=variant.edits[2][which==='after'?1:0];assert.equal(s.split(clear).length,2);
  const reset=take(' function resetPersonalView(){',' function observePersonalScope(next)');
  const observe=take(' function observePersonalScope(next)',' function renderOfficialShelf(){');
  const buttonDisabled=variant.edits[3][which==='after'?1:0];assert.equal(s.split(buttonDisabled).length,2);
- return {helper,current,journal,receipt,reset,observe,buttonDisabled,active:kind!=='legacy'};
+ return {helper,current,journal,receipt,reset,observe,ticket,wake,getCommit,buttonDisabled,active:kind!=='legacy'};
 }
 const pageCode=(q)=>`(()=>{
  const body=document.querySelector('main'),dialog=document.querySelector('dialog'),world63OwnerPlay=true,world63ReadOnly=false;
  let data=null,city=0,tab=5,visualReturnScope=null,sessionRejected=false,drafting=null,draftingScope=null,municipalDutySnapshot=null,officialShelf=null,openingShopOffer=null;
- const workforceCapacityReadState={clear(){}};const clearListing=()=>{},journal={reset(){}},activeOverviewRead=null;
+ const workforceCapacityReadState={clear(){}};const clearListing=()=>{},journal={reset(){}};let activeOverviewRead=null;
+ let sceneWakePending=false,sceneAsleep=false,sceneWakeEpoch=0,trafficFocusEpoch=0,enterpriseClockAccepted=true,busy=false,overviewAuthRejected=false,visualReturnPending=false,syncAfterError=false,mapScopeReadState='confirmed';
+ const sync=()=>{if(!sceneAsleep&&!document.hidden){sceneWakePending=false;busy=true;${q.active?"activeOverviewRead={cancel(){}};":""}};return new Promise(()=>{})};
  const roleGeneration=d=>d?.me?.generation??d?.life?.generation;
  const el=(root,tag,value='')=>{const x=document.createElement(tag);x.textContent=value;root.append(x);return x};
- ${q.helper}\n${q.current}\n${q.journal}\n${q.reset}\n${q.observe}
+ ${q.helper}\n${q.current}\n${q.journal}\n${q.ticket}\n${q.reset}\n${q.observe}\n${q.wake}
+ function acceptedGet(result,issuedSceneEpoch=sceneWakeEpoch,requestEpoch=trafficFocusEpoch,issuedInForeground=true,accepted=true){const command=null,res={ok:accepted};mapScopeReadState=accepted?'confirmed':'unavailable';observePersonalScope(result.visualReturnScope);${q.getCommit}}
  function render(snapshot,place){data=snapshot;city=place;body.replaceChildren();const row=el(body,'article'),me=data.me;
  const firm=data.firms?.[city*12+4],careStatus={blocked:!firm?.open||firm.sealed||!(firm.stock>0)};
  const ctl=el(row,'button','医院护理 12');ctl.disabled=${q.buttonDisabled}${q.active?"||!currentClinicCare(data,city,{type:'clinic',firm:city*12+4})":""};
  ${q.receipt}
  return {disabled:ctl.disabled,receipt:row.querySelector('p')?.textContent??null};}
- window.fixture={render(snapshot,place){observePersonalScope(snapshot.visualReturnScope);return render(snapshot,place)},
+ window.fixture={render(snapshot,place){busy=false;activeOverviewRead=null;sceneWakePending=false;acceptedGet(snapshot);return render(snapshot,place)},
+ foregroundWake:()=>{resetPersonalView();armSceneWake();resumeScene();return {busy,sceneWakePending,sceneWakeEpoch,trafficFocusEpoch,scope:visualReturnScope}},
+ staleGet:(s,c,scene,traffic)=>{acceptedGet(s,scene,traffic,true,true);return render(s,c)},failedGet:(s,c)=>{acceptedGet(s,sceneWakeEpoch,trafficFocusEpoch,true,false);return render(s,c)},
  repaint:(s,c)=>render(s,c),scope:v=>observePersonalScope(v),health:me=>typeof ordinaryClinicHealth==='function'?ordinaryClinicHealth(me):null,
  clearCount:()=>document.querySelector('[data-clinic-care-receipt]')?1:0,receipt:()=>body.querySelector('p')?.textContent??null};
 })();`;
@@ -80,6 +88,14 @@ const pages=[];try{
    const stale=await page.evaluate(s=>fixture.repaint(s,0),freshA);assert.equal(stale.receipt,null,'unconfirmed read must not show A');
    const other=await page.evaluate(s=>fixture.render(s,0),freshB);assert.equal(other.receipt,null,'B never A');
    const regained=await page.evaluate(s=>fixture.render(s,0),freshA);assert.match(regained.receipt,/10→50/);
+   const wake=await page.evaluate(()=>fixture.foregroundWake());assert.equal(wake.busy,true);assert.equal(wake.sceneWakePending,false);assert.equal(await page.evaluate(()=>fixture.receipt()),null);
+   assert.equal(wake.scope,freshA.visualReturnScope);
+   assert.equal((await page.evaluate(s=>fixture.repaint(s,0),freshA)).receipt,null,'pending foreground auth GET may not repaint old private receipt');
+   assert.equal((await page.evaluate(({s,w})=>fixture.staleGet(s,0,w.sceneWakeEpoch-1,w.trafficFocusEpoch),{s:freshA,w:wake})).receipt,null,'prior scene read cannot confirm new wake');
+   assert.equal((await page.evaluate(s=>fixture.failedGet(s,0),freshA)).receipt,null,'failed read cannot confirm old identity');
+   assert.equal((await page.evaluate(s=>fixture.render(s,0),freshB)).receipt,null,'B authentic pending outcome never A');
+   assert.match((await page.evaluate(s=>fixture.render(s,1),freshA)).receipt,/50→90/,'same A newly authentic GET restores per-hospital history');
+   assert.match((await page.evaluate(s=>fixture.repaint(s,0),freshA)).receipt,/10→50/,'same confirmed epoch and role can select another hospital without extra read');
    const negatives=await page.evaluate(s=>[null,'100',-1,101].map(v=>fixture.repaint({...s,me:{...s.me,health:v}},0).disabled),before);assert.deepEqual(negatives,[true,true,true,true]);
    const noProof=await page.evaluate(s=>fixture.repaint({...s,me:{...s.me,sceneCondition:{}}},0).disabled,before);assert.equal(noProof,true);
    const healthy=await page.evaluate(s=>fixture.repaint({...s,me:{...s.me,health:100,energy:100},life:{meters:[]}},0).disabled,before);assert.equal(healthy,true);
