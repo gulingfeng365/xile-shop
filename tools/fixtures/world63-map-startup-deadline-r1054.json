@@ -1,0 +1,51 @@
+{
+  "status": "candidate only; real currently approved QA5 natural startup succeeded separately, no claim this fixes module-graph/reload issue",
+  "parent": "eb1e484b9abf526a51d715b099f71b8ec7a8cadb",
+  "entryBefore": "4f660a6fae80557963ab919ecc832ba25784e0c6086fcfd6d3ce3ee0234472b6",
+  "files": {
+    "city2d-rebuild-session.js": {
+      "beforeSha256": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "afterSha256": "71942d7b28a858faddef873cadc6b4384d3ee61e7662cb7a9a4e0f23c7501838",
+      "reverseSha256": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "exactReverse": true,
+      "anchors": [
+        {
+          "old": "export async function openRebuildSession(binding) {",
+          "next": "// Initial map/owner reads share one wall-time budget, including body decode,\n// not a new attempt per request. A GET may have reached its original owner;\n// expiration never retries it or assumes the server did not commit.\nexport const rebuildStartupReadLimitMs=45000;\nfunction createRebuildStartupReadBudget(){\n  const controller=new AbortController();\n  let active=true,reason=null,rejectGate;\n  const gate=new Promise((_,reject)=>{rejectGate=reject});\n  gate.catch(()=>{}); // a failure before another reader joins is still handled\n  function close(error){\n    if(!active)return;\n    active=false;reason=error??Error('map startup complete');clearTimeout(timer);\n    controller.abort();rejectGate(reason);\n  }\n  const timer=setTimeout(()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'})),rebuildStartupReadLimitMs);\n  return {run(work){\n    if(!active)return Promise.reject(reason);\n    return Promise.race([Promise.resolve().then(()=>{if(!active)throw reason;return work(controller.signal)}),gate]);\n  },close};\n}\n\nexport async function openRebuildSession(binding) {"
+        },
+        {
+          "old": "  const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';\n  async function read(path){\n    const res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'});\n    if(!res.ok)throw Error('missing map file');\n    return res.arrayBuffer();\n  }",
+          "next": "  const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';\n  const boot=createRebuildStartupReadBudget();\n  let starting=true,startupFailure=null;\n  const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};\n  const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();\n  async function read(path){\n    return startupRead(async signal=>{\n      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};\n      if(signal)options.signal=signal;\n      const res=await fetch(base+path,options);\n      if(!res.ok)throw Error('missing map file');\n      return res.arrayBuffer();\n    });\n  }"
+        },
+        {
+          "old": "    if(signal)options.signal=signal;\n    const res=await fetch(base+'scene/'+path,options);\n    if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});\n    return res.json();\n  }\n  // Restore the ground foot and any journey from the same committed\n  // snapshot. Two independent first reads could race to initialize a save.\n  const [map,initial]=await Promise.all([\n    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')\n  ]);\n  const trip=initial.journey;\n  if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||\n    !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');\n  const scope=initial.scope,world=createRebuildWorld(map);",
+          "next": "    const readResponse=async bootSignal=>{\n      if(signal||bootSignal)options.signal=signal??bootSignal;\n      const res=await fetch(base+'scene/'+path,options);\n      if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});\n      return res.json();\n    };\n    // Only the initial owner's GETs share the startup deadline. A runtime\n    // request, explicit abort signal, or any POST keeps its original owner.\n    return request||signal?readResponse():startupRead(readResponse);\n  }\n  // Restore the ground foot and any journey from the same committed\n  // snapshot. Two independent first reads could race to initialize a save.\n  let map,initial,trip,scope,world;\n  try{\n    [map,initial]=await Promise.all([\n      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')\n    ]);\n    trip=initial.journey;\n    if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||\n      !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');\n    scope=initial.scope;world=createRebuildWorld(map);\n  }catch(error){endStartup(error);throw error}"
+        },
+        {
+          "old": "  await restore(initial);\n  await attachMetro(trip);\n  // A native registered park may already have committed before this tab",
+          "next": "  try{\n    await restore(initial);\n    await attachMetro(trip);\n  }catch(error){endStartup(error);throw error}\n  endStartup();\n  // A native registered park may already have committed before this tab"
+        }
+      ]
+    },
+    "city2d.js": {
+      "beforeSha256": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428",
+      "afterSha256": "c3fabe3ccac61429517b2c4b699f2fd05f41d55b05a7f0ca417d6cb776541f25",
+      "reverseSha256": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428",
+      "exactReverse": true,
+      "anchors": [
+        {
+          "old": "  if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';\n  qa5StartupPhase('map-rejected');",
+          "next": "  if(note)note.textContent=error?.code==='map-startup-timeout'?'地图初始化超过45秒，请重新连接核实原角色位置；不会自动重发操作。':'全国地图或行程尚未核实，请重新连接。原存档已保留。';\n  qa5StartupPhase(error?.code==='map-startup-timeout'?'map-timeout':'map-rejected');"
+        }
+      ]
+    }
+  },
+  "test": {
+    "actualPublicPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "actualManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "status": "actual R1054 10/10, old actual unresolved red; first read header/body bounded; fake controlled wall timer not real 44s latency benchmark; zero production requests/writes",
+    "scope": "startup GET only; no retry, current runtime explicit signals and POST untouched. Original owner may commit on GET; no claim abort rolls back. Current already published session and metro patches preserved.",
+    "startupLimitMs": 45000
+  },
+  "coordination": "Pose running ready() transient-503 patch only; if it adds original read error status annotations preserve in this read wrapper. No active/outside/cap3 edits."
+}

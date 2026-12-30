@@ -218,8 +218,8 @@ async function loadRebuild(){
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
-  if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';
-  qa5StartupPhase('map-rejected');
+  if(note)note.textContent=error?.code==='map-startup-timeout'?'地图初始化超过45秒，请重新连接核实原角色位置；不会自动重发操作。':'全国地图或行程尚未核实，请重新连接。原存档已保留。';
+  qa5StartupPhase(error?.code==='map-startup-timeout'?'map-timeout':'map-rejected');
   throw error;
  }
 }
