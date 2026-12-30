@@ -702,9 +702,10 @@ export async function prepareRebuildGame(binding) {
     }
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
+  const pendingParkNotice='正在确认下车位置。当前显示上次确认的街面。';
   function closeNativeArrivalUI(){
     if(!nativeArrivalUI)return;
-    if(nativeArrivalUI.painted&&readout?.textContent==='位置正在同步，仍可正常行走。')readout.hidden=true;
+    if(nativeArrivalUI.painted&&[pendingParkNotice,'位置正在同步，仍可正常行走。'].includes(readout?.textContent))readout.hidden=true;
     nativeArrivalUI=null;
   }
   function beginNativeAlight(p){
@@ -735,9 +736,11 @@ export async function prepareRebuildGame(binding) {
     }
     const state=nativeArrivalUI;
     function paint(){
-      if(nativeArrivalUI!==state||!session.nativeArrivalCanWalk?.()||performance.now()-state.started<1200)return;
+      if(nativeArrivalUI!==state||performance.now()-state.started<1200)return;
+      const walking=session.nativeArrivalCanWalk?.();
+      if(!walking&&!session.nativeArrivalNotice?.()?.ownerMarker)return;
       state.painted=true;readout.hidden=false;
-      set(readout,'位置正在同步，仍可正常行走。');
+      set(readout,walking?'位置正在同步，仍可正常行走。':pendingParkNotice);
     }
     async function retry(){
       if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;

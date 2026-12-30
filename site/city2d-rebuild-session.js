@@ -690,6 +690,7 @@ export async function openRebuildSession(binding) {
   const nativeArrivalKey=/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')?
     'xile-world63-native-arrival-v1:'+scope+':'+initial.ordinaryLocalLife+':'+pin.manifestDigest:null;
   let nativePending=null,nativeStored=false,nativeJournal=null,nativeSealed=0;
+  let refusedHandoff=null,retriedHandoff=null;
   const nativeChunkSize=256;
   const nativeChunkKey=(journal,index)=>nativeArrivalKey+':'+journal+':'+index;
   function clearNativeChunks(){
@@ -721,7 +722,8 @@ export async function openRebuildSession(binding) {
       if(!r||saved.scene!=='street'||!Number.isSafeInteger(r.seq)||r.seq>saved.seq||!point(r.base)||
          r.point!==null&&!point(r.point)||typeof r.sent!=='boolean'||typeof r.ownerMarker!=='boolean'||
          r.tail!==undefined&&(!Array.isArray(r.tail)||r.tail.length>localTailPoints||!r.tail.every(point))||
-         r.latest!==undefined&&!point(r.latest)||r.overflow!==undefined&&r.overflow!==true)return;
+         r.latest!==undefined&&!(r.point===null&&r.latest===null)&&!point(r.latest)||
+         r.overflow!==undefined&&r.overflow!==true)return;
       let tail=r.tail??[];
       if(r.journal!==undefined){
         if(typeof r.journal!=='string'||!/^[a-f0-9-]{36}$/.test(r.journal)||!Number.isSafeInteger(r.sealed)||r.sealed<0||
@@ -736,6 +738,11 @@ export async function openRebuildSession(binding) {
       }
       const path=[r.point,...tail],latest=r.latest??path.at(-1);
       const oldBase=r.seq===saved.seq&&same(r.base,saved.point);
+      // An owner marker with no observed foot serializes latest:null. Keep
+      // the sent bit across reload only for that same verified marker. Never
+      // convert its pre-trip camera or a local suffix into a new arrival.
+      if(r.point===null&&(!oldBase||initial.parkArrivalPending!==true||
+         !r.ownerMarker||tail.length||latest!==null||r.overflow))return;
       const accepted=r.seq<saved.seq&&(path.some(p=>sameNativePoint(p,saved.point))||sameNativePoint(latest,saved.point));
       if(oldBase||accepted){
         nativeJournal=r.journal??null;nativeSealed=r.sealed??0;
@@ -801,6 +808,7 @@ export async function openRebuildSession(binding) {
   // the original ordinary movement owner.
   function completeNativeArrival(){
     if(!adoptNativeTail(saved.point))return false;
+    refusedHandoff=retriedHandoff=null;
     storeNativePending(null);onChange('native-arrival-synced');return true;
   }
   let pacedDrain=false,paceReading=false,paceNotBefore=0,paceLastMotion=null,paceStalls=0,paceReadFails=0;
@@ -1010,12 +1018,20 @@ export async function openRebuildSession(binding) {
         await restore(before);confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;
       }
       if(seq!==saved.seq||!same(p.point,saved.point))return false;
-      let reply=null;
-      try{reply=await exchange('pose',{action:'handoff',pin,seq,points:[]})}
+      // Keep only this original, tiny acknowledgement alive on navigation.
+      // A slow response must not monopolize the read-only recovery loop.
+      let reply=null,timer;
+      try{
+        const post=exchange('pose',{action:'handoff',pin,seq,points:[]},!!first);
+        reply=first?await Promise.race([
+          post,
+          new Promise(resolve=>{timer=setTimeout(()=>resolve(null),8000)})
+        ]):await post;
+      }
       catch(e){
         if(e?.status===401||e?.status===403)throw e;
         // A lost write response is indeterminate; never resend the POST.
-      }
+      }finally{clearTimeout(timer)}
       if(reply?.scope!=null&&reply.scope!==scope)throw Error('parking owner changed');
       let confirmed=null;
       if(reply?.ok===true||reply?.pose){
@@ -1025,6 +1041,13 @@ export async function openRebuildSession(binding) {
         if(observed.scene!=='street'||observed.seq<seq||observed.seq>seq+1||
            observed.seq===seq&&!same(observed.point,p.point)||
            reply.ok===true&&observed.seq!==seq+1)return false;
+        // The owner can pause after the first GET. Only its explicit
+        // unchanged negative reply can permit one new check on this page.
+        // Never infer a refusal from storage, a timeout or an old GET.
+        if(first&&reply.ok===false&&reply.reason==='arrival-unconfirmed'&&
+           observed.seq===seq&&Number.isSafeInteger(observed.motionMs)&&
+           observed.motionMs===p.motionMs&&p.motionMs===saved.motionMs&&
+           retriedHandoff!==saved)refusedHandoff=saved;
         if(observed.seq===seq+1){
           if(expected&&!same(observed.point,expected))return false;
           confirmed=observed;
@@ -1033,7 +1056,7 @@ export async function openRebuildSession(binding) {
       // A stale HTTP 200 rejection can mean another page already consumed
       // the same original parking arrival. Read once and adopt only the
       // currently confirmed ground, never an assumed new parking receipt.
-      const snapshot=await exchange('pose'),next=bind(snapshot);
+      const snapshot=first?await automaticPositionRead():await exchange('pose'),next=bind(snapshot);
       if(snapshot.parkArrivalPending===true||next.seq!==seq+1||
           expected&&!same(next.point,expected)||confirmed&&!same(next.point,confirmed.point))return false;
       await restore(snapshot);confirmedLocalPark={seq:next.seq,point:[...next.point]};return true;
@@ -1073,7 +1096,13 @@ export async function openRebuildSession(binding) {
         // marker. A current later unrelated marker may never inherit an
         // earlier native gesture. An unknown POST is not re-sent here.
         rememberNativePending(expected,true);
-        if(p.seq!==before.seq||nativePending.sent)return false;
+        const retry=!first&&refusedHandoff===before&&retriedHandoff!==before&&
+          p.motionMs===before.motionMs&&snapshot.journey.clock?.paused===false;
+        if(p.seq!==before.seq||nativePending.seq!==before.seq||!same(nativePending.base,before.point)||
+           nativePending.sent&&!retry||snapshot.journey.clock?.paused===true||
+           globalThis.navigator?.onLine===false)return false;
+        if(retry)retriedHandoff=before;
+        refusedHandoff=null;
         rememberNativePending(expected,true,true);
         locked=false;
         const confirmed=await confirmRegisteredPark(null,snapshot);
@@ -1094,7 +1123,10 @@ export async function openRebuildSession(binding) {
          (point(observed)||nativePending?.overflow||localTail.length>0)&&!exact){
         // This owner has no pending marker. Keep the observation, but do
         // not block a voluntary return to the actually confirmed point.
-        if(nativePending)storeNativePending({...nativePending,ownerMarker:false});
+        // A paused clock can also hide a marker without changing ground.
+        // Without an observed foot, keep the original pending view until
+        // a later same-life checkpoint establishes the actual arrival.
+        if(nativePending&&point(nativePending.point))storeNativePending({...nativePending,ownerMarker:false});
         return false;
       }
       // A true current owner anchor on our already-observed path does
