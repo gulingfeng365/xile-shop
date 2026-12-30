@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import {createCityShopCheckout,currentProduceMarketAction,produceMarketNeedsFooting} from '../../site/city2d-society.js';
-import {marketCard,counters,isMarketFruit} from '../../site/city2d-market.js';
+import {marketCard,counters,isMarketFruit,cartAgent,cartBay} from '../../site/city2d-market.js';
 import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {streetStops} from '../../site/city2d-geometry.js';
 import {sandbox,guest} from '../society/preview.mjs';
@@ -15,9 +16,9 @@ const ids={A:{scope:'a'.repeat(64),cid:'fixture-produce-A',generation:1},B:{scop
 const wrap=(q,key)=>({...q,preview:false,visualReturnScope:ids[key].scope,me:{...q.me,cid:ids[key].cid,generation:ids[key].generation}});
 const who=cid=>Object.keys(ids).find(k=>ids[k].cid===cid);
 const point=index=>({room:address(0,10).id+':1',x:counters[index].x,y:counters[index].y,vehicle:false});
-async function fixture(t){
+async function fixture(t,tick=1000){
  const env=sandbox();t.after(()=>env.db.close());const users={A:await guest(env.db,1000),B:await guest(env.db,1000)};
- const now=shiftMs*1000,clock={worldMs:now,motionMs:Math.floor(now/50),paused:false,rate:1.5,revision:3,protocol:'world63-dual-phase-v1'};
+ const now=shiftMs*tick,clock={worldMs:now,motionMs:Math.floor(now/50),paused:false,rate:1.5,revision:3,protocol:'world63-dual-phase-v1'};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const state=create(now);for(const [key,u] of Object.entries(users))state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1};
  env.db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));const app=world63OwnerEntry({});let serial=0;
@@ -95,4 +96,26 @@ if(oldSource)test('actual original source falsely blocks real location-free pant
 });
 if(oldSource)test('actual old market permits different original new paid purchase while prior original receipt is unknown',async t=>{
  const f=await fixture(t),s=await f.read('A'),[a,b]=s.bazaars[0].filter(q=>q.available);let currentPoint=point(a.index);const h=ui(f,s,{src:oldSource,loss:true,refresh:cid=>f.presence(who(cid),currentPoint)});await h.call(buyLabel(a)).callback();assert.equal(f.bank('A'),1000-a.price);currentPoint=point(b.index);await h.call(buyLabel(b)).callback();assert.equal(h.calls.length,2);assert.equal(h.reads.length,0);assert.equal(f.bank('A'),1000-a.price-b.price);assert.deepEqual(f.receipts('A'),[['buy',-a.price],['buy',-b.price]]);
+});
+
+const currencyOldPath=process.env.XILE_MARKET_CURRENCY_OLD;
+const oldCurrency=currencyOldPath?await import(pathToFileURL(currencyOldPath).href):null;
+function quoteCard(snapshot,cardImplementation=marketCard){
+ const cards=[],text=[],buttons=[];const node=()=>({children:[],selectedIndex:0});
+ cardImplementation({city:0,data:snapshot,button:(root,label,callback,disabled)=>{const q={label,callback,disabled};buttons.push(q);return q},
+  card:(name,detail)=>{cards.push({name,detail});return node()},el:(_root,tag,value)=>{if(typeof value==='string')text.push(value);return node()},
+  dialog:{close(){}},travel(){},counter(){throw Error('formatting must not submit a transaction')},selected:1});
+ return {cards,text,buttons};
+}
+test('same real original indoor offer and current street-cart seller show the same actual federal-coin quote; both owners pay that exact amount once',async t=>{
+ const f=await fixture(t,1),a=await f.read('A'),b=await f.read('B'),row=a.bazaars[0].find(q=>q.cart);assert.ok(row?.available);assert.equal(row.item,'苹果');
+ assert.equal(b.bazaars[0].find(q=>q.index===row.index).price,row.price);
+ const shown=quoteCard(a).cards.find(q=>q.name.includes(row.name)),greeting=cartAgent(row).greeting;
+ assert.ok(shown);assert.ok(shown.detail.includes(row.item+' · '+row.price+' 联邦币 / 份'));assert.ok(greeting.includes('一份 '+row.price+' 联邦币。'));
+ if(oldCurrency){const previous=quoteCard(a,oldCurrency.marketCard).cards.find(q=>q.name.includes(row.name)),oldSeller=oldCurrency.cartAgent(row);assert.ok(previous.detail.includes(row.price+' 元 / 份'));assert.ok(oldSeller.greeting.includes('一份 '+row.price+' 元。'));assert.equal(shown.detail,previous.detail.replace(row.price+' 元 / 份',row.price+' 联邦币 / 份'));assert.deepEqual(cartAgent(row),{...oldSeller,greeting:oldSeller.greeting.replace(row.price+' 元。',row.price+' 联邦币。')});}
+ const indoor=ui(f,a,{refresh:cid=>f.presence(who(cid),point(row.index))}),first=indoor.call(buyLabel(row));await first.callback();await first.callback();
+ const bay=cartBay(0),outdoor=ui(f,b,{refresh:cid=>f.presence(who(cid),{room:'street',x:bay.x,y:bay.y,vehicle:false})}),second=outdoor.call(buyLabel(row));await second.callback();await second.callback();
+ assert.equal((await f.read('A')).me.basket[row.item],1);assert.equal((await f.read('B')).me.basket[row.item],1);
+ assert.equal(f.bank('A'),1000-row.price);assert.equal(f.bank('B'),1000-row.price);assert.deepEqual(f.receipts('A'),[['buy',-row.price]]);assert.deepEqual(f.receipts('B'),[['buy',-row.price]]);
+ assert.deepEqual(indoor.calls.map(q=>q.price),[row.price]);assert.deepEqual(outdoor.calls.map(q=>q.price),[row.price]);
 });

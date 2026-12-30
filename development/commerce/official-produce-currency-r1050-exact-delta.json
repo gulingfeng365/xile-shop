@@ -1,0 +1,27 @@
+{
+  "source": "c72130a5c4146546ebe6687711786448ef0c8ee7",
+  "files": [
+    {
+      "path": "site/city2d-market.js",
+      "oldSha256": "d87f4a2ec02514bd771a37ee306aa36668965a34abf5671ff4960d040fb9f9bb",
+      "newSha256": "617460343cb7e3872837ecbd03cf27660ae9b43877a1eb1a6bc47e50f67fdc3b",
+      "liveOldSha256": "dd5d614c16f401947ac8a360d8454f0bd6c83fc5517e5149be750d7cff4fb516",
+      "hunks": [
+        {
+          "old": "  color:['#527561','#c4683b','#8b6046','#945775'][index],hair:index,\n  greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 元。',\n  reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}\n",
+          "new": "  color:['#527561','#c4683b','#8b6046','#945775'][index],hair:index,\n  greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 联邦币。',\n  reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}\n"
+        },
+        {
+          "old": "  const {index,name,item,price,label,available,story}=offer;\n  const line=card((index===selected?'面前 · ':'')+name+' · '+label+'摊',item+' · '+price+' 元 / 份 · '+(available?'可购':'休摊')+' · 交情 '+(rel[city*4+index]||0));\n  if(story)el(line,'small',story);\n",
+          "new": "  const {index,name,item,price,label,available,story}=offer;\n  const line=card((index===selected?'面前 · ':'')+name+' · '+label+'摊',item+' · '+price+' 联邦币 / 份 · '+(available?'可购':'休摊')+' · 交情 '+(rel[city*4+index]||0));\n  if(story)el(line,'small',story);\n"
+        }
+      ],
+      "liveNewSha256": "42db36755cd61bcd7ef4647c5321eef55ea441e04c923df7c6f36fa505f27ebf",
+      "liveRoundTrip": true
+    }
+  ],
+  "releaseCacheHints": [
+    "import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-r149-pr71'; -> append -produce-currency-v1",
+    "import {marketCard,isMarketFruit} from './city2d-market.js?v=w63owner2-r149-pr71-produce-receipt-v1'; -> append -produce-currency-v1"
+  ]
+}
