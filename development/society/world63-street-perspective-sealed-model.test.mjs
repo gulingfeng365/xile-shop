@@ -15,8 +15,14 @@ import {readStreetProjection} from '../map-versioning/rebuild/population/scene.m
 const qms=target+1000,scopeId='local-test';
 function fixture(lotId='xlb-yd-xl-xlc-main-0001-10zz'){
  const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),bytes=readFileSync(process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root));
- assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
- const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root)));
+ // Both source bundles are immutable: never use the current-map geometry
+ // with an unrelated revision just to make a replay pass.
+ const districtSha=pin.manifestDigest==='306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'
+  ?'6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7'
+  :'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4';
+ assert.equal(sha(bytes),districtSha);
+ const dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
  const subject={cid:'isolated-cid',generation:1,epochId,epochAt},actor={verified:true,scope:scopeId,version:1,worldVersion,subject,mobility:{},releaseDigest:'fixture',clock:{worldMs:qms,paused:false,rate:50},record:{scope:scopeId,subject,pin,ground:{pose:{pin,scene:'indoor',district,door:lot.id,level:1,point:floor.plan.entry}}}};
  const view={pin,districtAt:()=>district,district:async()=>dm,locate:async id=>dm.locate(id)},archive=storage(fixtures()),checks=[];
  let materialized=false;
@@ -66,15 +72,30 @@ async function scene(lotId){
  assert.ok(chosen,'actual verified original model and a clear signed sidewalk within the approved owner viewport');assert.equal(calls,1);
  return {...f,w,world,ground,packet,pop,sample,sight,chosen,calls:()=>calls,setScope:x=>activeScope=x};
 }
-function harness(f,viewer,heading){
+function harness(f,viewer,heading,width=390,height=844){
  const labels=[],figures=[];let ctx;
  const target={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:()=>({width:60}),fillText(s,...args){labels.push([s,...args]);},strokeText(){}};
  ctx=new Proxy(target,{get(o,k){return k in o?o[k]:()=>{}},set(o,k,v){o[k]=v;return true}});
- const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width:390,height:844}),dataset:{}};globalThis.devicePixelRatio=1;
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width,height}),dataset:{}};globalThis.devicePixelRatio=1;
  let pos=viewer,occluded=false,view=perspectiveView(canvas,{initial:heading,figure(...args){figures.push({style:args[7],dir:args[6]});actualFigure(...args)},canSee:(u,v)=>!occluded&&f.sight(...pos,u,v)});
  function frame(t,rows,history=false,people=[]){labels.length=0;figures.length=0;const result=view.frame({x:pos[0],y:pos[1],room:'street',world:f.world,people,props:[],streetModels:rows,streetModelsHistorical:history,night:false,t});return {result,labels:labels.slice(),figures:figures.slice(),count:Number(canvas.dataset.sealedStreetModelCount??0)}}
  return {frame,view,canvas,position:p=>pos=p,occluded:v=>occluded=v};
 }
+test('wide perspective keeps the real verified sidewalk walker on either side until the artwork leaves the actual screen',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=await scene(),{p,viewer}=f.chosen,heading=Math.atan2(p.y-viewer[1],p.x-viewer[0]),yaw=Math.atan(1.035);
+ for(const [w,h] of [[896,320],[1920,640]]){
+  for(const side of [-1,1]){
+   const screenX=w/2+side*Math.min(w*.91,h*1.28)*Math.tan(yaw);
+   assert.ok(screenX>0&&screenX<w,'measured foot is still inside the canvas');
+   const s=harness(f,viewer,heading-side*yaw,w,h),first=s.frame(100,[p]);
+   assert.equal(first.count,1);assert.ok(first.figures.some(q=>q.style?.id===p.id));
+   s.occluded(true);assert.equal(s.frame(150,[p]).count,0);
+   s.occluded(false);s.view.turn(-side*.35);assert.equal(s.frame(200,[p]).count,0);
+   assert.equal(harness(f,viewer,heading-side*yaw,390,844).frame(100,[p]).count,0);
+  }
+ }
+ assert.equal(f.calls(),1);
+});
 test('actual existing authenticated anonymous sealed model drawn in ordinary first-person street, same source sample and visibility, no added read',{skip:!FIXTURE,timeout:60000},async()=>{
  const f=await scene(),{p,viewer,t}=f.chosen,heading=Math.atan2(p.y-viewer[1],p.x-viewer[0]),s=harness(f,viewer,heading),rows=f.sample(...viewer,t);
  const first=s.frame(100,rows);assert.ok(first.figures.some(q=>q.style?.id===p.id),'already authorized exact model must render in real first-person view, not only overhead');
