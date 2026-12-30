@@ -10,6 +10,24 @@ const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-
 const recenterDistance=300;
 const fresh=300000,modes=['live-v1','historical-v1','off'];
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
+// Reuse only the already evaluated screen decision, never an old pose,
+// packet expiry or owner authority. The next real render still decides what
+// is drawn. A changed roster, time order, map, viewport or scope resets it.
+function sameEvaluatedStreetPacket(a,b){
+ const ordered=p=>p?.available===true&&p.source==='anonymous-current-street-scene-v1'&&
+  p.modelOnly===true&&p.formalPresence===false&&p.formalWrites===0&&
+  validTime(p.scope?.worldMs)&&validTime(p.worldMs)&&validTime(p.sealAsOfWorldMs)&&
+  validTime(p.sealSequence)&&p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=fresh;
+ if(!ordered(a)||!ordered(b)||b.scope.worldMs<a.worldMs||
+    a.viewerScope!==b.viewerScope||a.mode!==b.mode||a.district!==b.district||a.surface!==b.surface||
+    !sameRevision(a.pin,b.pin)||a.rate!==b.rate||a.paused!==b.paused||
+    a.samplingPolicy!==b.samplingPolicy||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||
+    !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||
+    !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;
+ const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;
+ return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&
+  JSON.stringify(a.plans)===JSON.stringify(b.plans);
+}
 export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
  let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,screenEvaluated=false,last=null,recenterAt=Infinity;
  let status=enabled?'idle':'not-enabled';
@@ -75,7 +93,14 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
     packet=null;next=now()+(q.reason==='sealed-model-stale'?30000:12000);
     change(q.reason);return;
    }
-   packet=q;screenEvaluated=false;until=now()+15000;
+   // If the owner has just re-attested the identical still-fresh scene,
+   // the last actual empty frame remains the last evaluated frame. Resetting
+   // it here briefly drains the existing local schedule and can permanently
+   // discard a real door departure falling in that single frame.
+   const emptyStillEvaluated=mode==='live-v1'&&screenEvaluated&&shown===0&&now()<until&&last&&
+    last.scope===session.scope&&last.d===d&&packet&&near(last.p,packet.viewport)&&
+    last.t>=packet.sealAsOfWorldMs&&last.t-packet.sealAsOfWorldMs<=fresh&&sameEvaluatedStreetPacket(packet,q);
+   packet=q;screenEvaluated=!!emptyStillEvaluated;until=now()+15000;
    // At high clock speed one seal can expire within six wall seconds.
    // Discard it at its real in-game deadline, regardless of network RTT.
    const cadence=mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000;
