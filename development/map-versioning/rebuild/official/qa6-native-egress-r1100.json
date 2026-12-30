@@ -1,0 +1,90 @@
+{
+  "base": "R1100",
+  "git": "66b0d15f44487e02a0862ec98e04485d6310d440",
+  "count": 71,
+  "modules": [
+    {
+      "n": "worker.js",
+      "before": "488dc2699d6b9368e5ee3e50dc504befdaaa1babc18279e74f26f87f304573ec",
+      "after": "6ce03d0e8e10d6cd1a7ff0e27333cd2266c426b320bac852cd3ff73b34225277",
+      "counts": [
+        1
+      ]
+    },
+    {
+      "n": "world63-map296-runtime.mjs",
+      "before": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+      "after": "781e2675bb9f332bd1c1c847e47ace97df704d5a8d620a168a900ca20ab9455e",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "narrowModule": {
+    "name": "world63-qa6-native-egress.mjs",
+    "sha": "3a73b9f75ab886191e43fb5f4f7ba2712bf8c33a29842c26e88d8937e546fd04"
+  },
+  "entry": "302fd19838db6f3e4b38c9df1101f90efcd207eaf1d107f65bf83d9ac8718b71",
+  "plan": {
+    "main": {
+      "import": "import {qa6DriveWriteAllowed as __xileQa6DriveAllowed} from './world63-qa6-native-egress.mjs';\n",
+      "anchors": [
+        [
+          "if(qaGate.handled&&!qaGate.allowed&&!__xlrtFormalQA.allowed){",
+          "if(qaGate.handled&&!qaGate.allowed&&!__xlrtFormalQA.allowed&&!await __xileQa6DriveAllowed(r,o,A2)){"
+        ]
+      ]
+    },
+    "runtime": {
+      "import": "import {QA6_DRIVE_ORIGIN as __xileQa6DriveOrigin,qa6DriveMapAuthorize as __xileQa6DriveMapAuthorize,qa6DriveWriteAllowed as __xileQa6DriveAllowed} from './world63-qa6-native-egress.mjs';\n",
+      "anchors": [
+        [
+          "const __qaAuthorize=__xileQa5MapAuthorize(i,__qaUntil);",
+          "const __qaAuthorize=__xileQa5MapAuthorize(i,__qaUntil),__qa6Authorize=__xileQa6DriveMapAuthorize(i);"
+        ],
+        [
+          "authorize:__host===__xileQa5Origin?__qaAuthorize:i,",
+          "authorize:__host===__xileQa5Origin?__qaAuthorize:__host===__xileQa6DriveOrigin?__qa6Authorize:i,"
+        ],
+        [
+          "const __qa=v.origin===__xileQa5Origin;if(v.origin!==Pd&&!__qa)",
+          "const __qa5=v.origin===__xileQa5Origin,__qa6=v.origin===__xileQa6DriveOrigin,__qa=__qa5||__qa6;if(v.origin!==Pd&&!__qa)"
+        ],
+        [
+          "if(__qa&&!(v.pathname===\"/open-world\"&&Y.method===\"GET\")&&!v.pathname.startsWith(\"/world63-map/\")&&!v.pathname.startsWith(f.prefix))return t.fetch(Y,C,j);let H=C?.XL_MAP_296_ASSETS;if(!__qa&&Y.method===\"POST\"&&H&&p())",
+          "const __qa6Business=__qa6&&await __xileQa6DriveAllowed(Y,C,i);if(__qa&&!(v.pathname===\"/open-world\"&&Y.method===\"GET\")&&!v.pathname.startsWith(\"/world63-map/\")&&!v.pathname.startsWith(f.prefix)&&!__qa6Business)return t.fetch(Y,C,j);let H=C?.XL_MAP_296_ASSETS;if((!__qa||__qa6Business)&&Y.method===\"POST\"&&H&&p())"
+        ],
+        [
+          "),Na(H,E),Na(C.XILE_DB,E),C.XILE_DB&&",
+          "),(!__qa&&(Na(H,E),Na(C.XILE_DB,E))),C.XILE_DB&&"
+        ],
+        [
+          "if(S){if(__qa&&!await __qaAuthorize(Y,C))",
+          "if(S){if(__qa&&!await (__qa6?__qa6Authorize:__qaAuthorize)(Y,C))"
+        ],
+        [
+          "let L=await(__qa?__qaAuthorize:i)(Y,C);",
+          "let L=await(__qa6?__qa6Authorize:__qa5?__qaAuthorize:i)(Y,C);"
+        ]
+      ]
+    }
+  },
+  "newCount": 72,
+  "unchangedCount": 69,
+  "productionWrite": false,
+  "defaultClosed": true,
+  "activation": {
+    "qa6Flag": "qa6-native-egress-v1",
+    "scope": "exact existing v1 authenticated ordinary driver only; no v2; max 2h; do not publish actual private tuple to Git",
+    "route": "https://qa6.xn--fjqs1p.shop/world63-map/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/*",
+    "routeTarget": "xile-world63-official",
+    "existingQADomain": true,
+    "expires": "close new QA gate after QA acceptance, keep same-compatible reader. Use native driver v2 only after acceptance and separately authorized release."
+  }
+}
