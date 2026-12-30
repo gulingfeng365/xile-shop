@@ -1,0 +1,46 @@
+{
+  "base": "eb9f632db37ed969aacde4b2fb55a5e12c38b8a1",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "oldSha256": "399d756717c06f45d74372e69d60dd7b305c6fb5a7cd58117d9b236c4273269c",
+      "newSha256": "71b620e0595f8ee471d69b117f897b5cc51885a9c3e74322799382b0c321d3f4",
+      "hunks": [
+        {
+          "before": "const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$(\"incident\").hidden||!allowPocketFoot&&$(\"inventory\").open||$(\"photo\").open||($(\"transport\").open&&!passage)||$(\"society\").open||$(\"travel\").open||$(\"fish\").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;",
+          "after": "const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$(\"incident\").hidden||!allowPocketFoot&&$(\"inventory\").open||$(\"photo\").open||($(\"transport\").open&&!passage)||$(\"society\").open||$(\"travel\").open||$(\"fish\").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;"
+        },
+        {
+          "before": " hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},",
+          "after": " hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},\n // Viewing the public street menu is not a new movement intention.\n pauseStreetMenu:()=>{clearInput();lastAutoNavAdvance=null;if(perspective)closePerspective()},"
+        },
+        {
+          "before": "function updateAutoTrip(){\n if(registeredParkAwaitingCurrent()||!autoTrip)return;\n canvas.dataset.autoTrip=autoTrip.state;\n if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;",
+          "after": "function updateAutoTrip(){\n if(registeredParkAwaitingCurrent()||!autoTrip||$('xlCityGuide')?.open)return;\n canvas.dataset.autoTrip=autoTrip.state;\n if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-game.js",
+      "oldSha256": "de7018e52d3c70da33909dee08e3a8e460865727bf8f8beed53cdb235f8026dd",
+      "newSha256": "4876ab18ad497746f7fa4cd6f675916a416dcd06b718a1a9e121a6511f5f6e02",
+      "hunks": [
+        {
+          "before": "access=createStreetAccess({session,population,context:ui,navigate,actions,onOpen:()=>ui.hold()});",
+          "after": "access=createStreetAccess({session,population,context:ui,navigate,actions,onOpen:()=>typeof ui.pauseStreetMenu==='function'?ui.pauseStreetMenu():ui.hold()});"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-journey-guide.js",
+      "oldSha256": "7f43f570c27bb8a6b4f3cf95f2f87498ce32ae8f021a5501b1224dcde723630d",
+      "newSha256": "a0bfc568e24eb3065cbba7b8a51c00ba2441c5bec842c814ec77ae7560e52c74",
+      "hunks": [
+        {
+          "before": "const walkingOverlayIds=['photo','placeNote','npcTalk','transport','travel','society','autoTripApproval'];",
+          "after": "const walkingOverlayIds=['photo','placeNote','npcTalk','transport','travel','society','autoTripApproval','xlCityGuide'];"
+        }
+      ]
+    }
+  ]
+}
