@@ -316,7 +316,7 @@ export async function openRebuildSession(binding) {
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
-  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false;
+  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
     const {pose:p}=reply;
@@ -392,8 +392,17 @@ export async function openRebuildSession(binding) {
       };
       const before=first??await exchange('pose'),p=bind(before),seq=p.seq;
       if(before.parkArrivalPending!==true){
-        if(!expected||!same(p.point,expected))return false;
-        await restore(before);return true;
+        // The original parking handoff advances the old ground once.
+        // Finding its endpoint again after other walking is not that same
+        // receipt. Only a handoff already confirmed by this local session
+        // may be read again at the exact unchanged same sequence.
+        const exact=expected&&same(p.point,expected),repeat=confirmedLocalPark&&
+          p.seq===saved.seq&&p.seq===confirmedLocalPark.seq&&same(p.point,confirmedLocalPark.point)&&same(p.point,saved.point);
+        if(p.seq>saved.seq&&(p.seq!==saved.seq+1||!exact)){
+          fault='原停车后的角色位置已改变，请重新连接核对当前位置。';return false
+        }
+        if(!exact||p.seq!==saved.seq+1&&!repeat)return false;
+        await restore(before);confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;
       }
       if(seq!==saved.seq||!same(p.point,saved.point))return false;
       let reply=null;
@@ -422,7 +431,7 @@ export async function openRebuildSession(binding) {
       const snapshot=await exchange('pose'),next=bind(snapshot);
       if(snapshot.parkArrivalPending===true||next.seq!==seq+1||
           expected&&!same(next.point,expected)||confirmed&&!same(next.point,confirmed.point))return false;
-      await restore(snapshot);return true;
+      await restore(snapshot);confirmedLocalPark={seq:next.seq,point:[...next.point]};return true;
     }finally{locked=false}
   }
   if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
@@ -697,6 +706,10 @@ export async function openRebuildSession(binding) {
         saved.scene!=='street'||!point(saved.point)||!Number.isSafeInteger(saved.seq)||
         sending||steps.length||!same(position,saved.point)||!same(street,saved.point))return null;
       const seq=saved.seq,foot=Object.freeze([...saved.point]);let active=true;
+      // This is the exact precondition of a new reviewed native pickup.
+      // Even at the same door/ground sequence its next driving interval
+      // cannot inherit a previous completed local parking confirmation.
+      confirmedLocalPark=null;
       retained=true;
       return Object.freeze({seq,point:foot,
         current:()=>active&&locked&&!fault&&!sending&&!steps.length&&!riding()&&!floor&&!metro.pose()&&!metro.pending()&&
