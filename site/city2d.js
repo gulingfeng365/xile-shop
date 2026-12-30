@@ -3015,7 +3015,7 @@ function draw(t){
    canvas.dataset.couriers=onScreenRuns;
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
    const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,
-    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);
+    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures,world);
    const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
