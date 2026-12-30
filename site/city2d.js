@@ -3703,7 +3703,7 @@ function draw(t){
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
-   if(world63OwnerPlay&&!indoor()&&!perspective){
+   if(world63OwnerPlay&&!indoor()&&!perspective&&!isLocalStreetArtworkModel(p)){
     const foot=visibleAmbientCrossing(u,v,x,y,cam,w,h,(a,b)=>pedestrianRoadPlace(world.at(a,b),a,b));
     if(foot)wideTrafficCrossings.push(foot)
    }
