@@ -135,9 +135,16 @@ async function setup(t,kind,error){
  if(activeAction==='alight')return {...activeBase(),action:{id:'alight'}};
  const alight=await session.travel('link',{id:'alight'});assert.ok(alight?.ok);advance(alight.pose.stageEndsMs);
  if(activeAction==='exit')return {...activeBase(),action:{id:'exit'}};
- const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok);advance(exit.pose.stageEndsMs);
- session=await openRebuildSession(binding);before=await actual();
- assert.equal(session.journey('link').pose.stage,'outside');assert.deepEqual(before.link.pose.point,leg.destination.street);
+ const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok);
+ const projectedAck=error.startsWith('projected-ack');
+ if(projectedAck){
+  advance(Math.max(clock.motionMs,exit.pose.stageEndsMs-150));const edge=await session.travel('link');assert.ok(edge?.ok);assert.equal(edge.pose.stage,'exit');
+ }
+ if(error!=='projected-ack-lag')advance(exit.pose.stageEndsMs);
+ if(!projectedAck)session=await openRebuildSession(binding);before=await actual();
+ assert.equal(session.journey('link').pose.stage,projectedAck?'exit':'outside');
+ if(error==='projected-ack-lag')assert.equal(before.link.pose.stage,'exit');
+ else assert.deepEqual(before.link.pose.point,leg.destination.street);
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
  const balance=commerce?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
@@ -485,4 +492,59 @@ for(const kind of ['bus','tram','ferry'])test('actual '+kind+' passive same-visi
  assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads+1);assert.equal(await earlier.travel('link',{id:'ack'}),null);
  assert.equal(counts().acks,1);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
  if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance)
+});
+
+for(const kind of ['tram','ferry','rail','ordinaryRail'])test('actual '+kind+' projected-only exit waits for authoritative outside before the once-only automatic ACK',async t=>{
+ const {session,before,actual,clock,db,receipts,balance,counts,leg}=await setup(t,kind,'projected-ack-loss');
+ assert.equal(session.journey('link').pose.stage,'exit');assert.equal(before.link.pose.stage,'outside');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[],notices=[];
+ let local=session.journey('link').nowMs;
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell:m=>notices.push(m)},
+  act,read:()=>session.journey('link'),controls,readout,now:()=>local});
+ t.after(()=>game.dispose());
+ async function drain(){for(let i=0;i<6||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}}
+ local=clock.motionMs;game.step(local);await drain();
+ assert.equal(requests[0],null,'the first projected-only exit action must be owner read, not ACK');
+ assert.deepEqual(counts(),{acks:0,reads:0});assert.equal(session.journey('link').pose.stage,'outside');
+ game.step(local);await drain();const landed=await actual();
+ assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.equal(landed.link.pose,null);
+ assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(session.saved(),landed.pose);
+ assert.deepEqual(counts(),{acks:1,reads:1});assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
+ if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance)
+});
+
+test('actual previous cached link host cannot submit owner ACK from an unconfirmed projected exit',async t=>{
+ const {session,before,actual,counts,leg}=await setup(t,'tram','projected-ack-loss');
+ assert.equal(session.journey('link').pose.stage,'exit');const original=await session.travel('link',{id:'ack'});
+ assert.equal(original?.ok,false);assert.equal(counts().acks,0);assert.deepEqual((await actual()).pose,before.pose);assert.equal(session.scene(),'link');
+ const fresh=await session.travel('link');assert.ok(fresh?.ok);assert.equal(fresh.pose.stage,'outside');
+ const completed=await session.travel('link',{id:'ack'});assert.ok(completed?.recoveredLanding);const landed=await actual();
+ assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);
+ assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+test('actual original bus already at authoritative outside still automatically settles once without a projected-exit check',async t=>{
+ const {session,before,actual,clock,counts,leg}=await setup(t,'bus','normal');
+ assert.equal(session.journey('link').pose.stage,'outside');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[];
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell(){}},act,read:()=>session.journey('link'),controls,readout,now:()=>clock.motionMs});
+ t.after(()=>game.dispose());game.step(clock.motionMs);
+ for(let i=0;i<5||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}
+ assert.deepEqual(requests,[{id:'ack'}]);const landed=await actual();assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);assert.equal(session.scene(),'street');assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+test('actual tram projection slightly ahead of owner reads once immediately, waits the old gap, then settles once',async t=>{
+ const {session,before,actual,clock,advance,counts,leg}=await setup(t,'tram','projected-ack-lag');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[];
+ let local=session.journey('link').nowMs;const end=session.journey('link').pose.stageEndsMs;
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell(){}},act,read:()=>session.journey('link'),controls,readout,now:()=>local});
+ t.after(()=>game.dispose());async function drain(){for(let i=0;i<5||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}}
+ local=end;game.step(local);await drain();assert.deepEqual(requests,[null]);assert.equal(session.journey('link').pose.stage,'exit');assert.equal(counts().acks,0);
+ for(const dt of [10,50,100,300,600]){local=end+dt;game.step(local);await drain()}
+ assert.deepEqual(requests,[null]);assert.equal(counts().acks,0);
+ advance(end);local=end+651;game.step(local);await drain();assert.deepEqual(requests,[null,null]);assert.equal(session.journey('link').pose.stage,'outside');
+ game.step(local);await drain();const landed=await actual();assert.deepEqual(requests,[null,null,{id:'ack'}]);assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);assert.equal(session.fault(),null);assert.deepEqual(counts(),{acks:1,reads:1})
 });

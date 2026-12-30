@@ -1,0 +1,70 @@
+{
+  "source": "3f6295e129ef6f27cbf6dcb340508000d3f62324",
+  "release": "R1051",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-ordinary-passive-owner-v1'",
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-ordinary-passive-owner-v1'",
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1'"
+      ],
+      [
+        "link-wait-owner-recovery-v1'",
+        "link-wait-owner-recovery-v1-projected-ack-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "    try{\n      if(!await flush())return null;\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){\n",
+        "    try{\n      if(!await flush())return null;\n      // A locally projected exit frame is not the authoritative owner\n      // endpoint. Older cached hosts may still ask prematurely; retain\n      // the original visit and allow their ordinary read before any ACK.\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage!=='outside')\n        return {ok:false,notice:'正在核对原出站位置，请稍后继续。'};\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){\n"
+      ]
+    ],
+    "site/city2d-rebuild-link-game.js": [
+      [
+        "  const resumeStore=nativeResumeStorage(options.nativeResumeStorage??(()=>doc.defaultView?.sessionStorage));\n  let page=null,journey=null,pose=null,anchor=0,stamp='',lastRead=-Infinity;\n  let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;\n  let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;\n  let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;\n",
+        "  const resumeStore=nativeResumeStorage(options.nativeResumeStorage??(()=>doc.defaultView?.sessionStorage));\n  let page=null,journey=null,pose=null,anchor=0,stamp='',lastRead=-Infinity;\n  let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false,exitCheckStamp='';\n  let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;\n  let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;\n"
+      ],
+      [
+        "    controlsForPage();\n    if(busy)return;\n    if(usable()&&p.stage==='outside'&&!acknowledging){\n      acknowledging=true;void operate('ack');return;\n    }\n",
+        "    controlsForPage();\n    if(busy)return;\n    // A projected animation finishing does not itself authorize a ground\n    // mutation. Read the original owner's outside state first.\n    if(usable()&&p.stage==='outside'&&journey.pose.stage==='outside'&&!acknowledging){\n      acknowledging=true;void operate('ack');return;\n    }\n"
+      ],
+      [
+        "    }\n    const prior=journey.model.visit.legacy;\n    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run?.runId!==p.run?.runId)||\n      prior?.phase==='ride'&&motion>=prior.arriveMs;\n    const imminent=armed&&p.run?.openMs-motion<1500;\n    if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&local-lastRead>650)void send(null);\n  }\n  function draw(ctx,frame){\n",
+        "    }\n    const prior=journey.model.visit.legacy;\n    const projectedExit=p.stage==='outside'&&journey.pose.stage!=='outside';\n    const exitKey=projectedExit?journey.seq+'/'+p.stageEndsMs:'';\n    // Check the first projected boundary promptly even near the previous\n    // poll. If the owner has not reached it, later frames use the old gap.\n    const firstExitCheck=projectedExit&&exitCheckStamp!==exitKey;\n    const changed=projectedExit||\n      p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run?.runId!==p.run?.runId)||\n      prior?.phase==='ride'&&motion>=prior.arriveMs;\n    const imminent=armed&&p.run?.openMs-motion<1500;\n    if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&(firstExitCheck||local-lastRead>650)){\n      if(projectedExit)exitCheckStamp=exitKey;\n      void send(null)\n    }\n  }\n  function draw(ctx,frame){\n"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "5a5001276b9b9a38283cd142863b36ab78f4ddc1e3216ea494c162bf88556a76",
+      "new": "c566e278795089b92480fbfc83815fc0f7caa04e30f6e5bf2350fe5212f5e619",
+      "anchors": 1,
+      "reverse": "5a5001276b9b9a38283cd142863b36ab78f4ddc1e3216ea494c162bf88556a76"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "d2a4e09095ff6b4d7de06f47fdc28172150e3c42cf3824fc8583ec5f3bf8fe02",
+      "new": "28fe5b1c2730b591cbcd68d8cb63066733f19805c6355e3181d56f3a6dd217be",
+      "anchors": 2,
+      "reverse": "d2a4e09095ff6b4d7de06f47fdc28172150e3c42cf3824fc8583ec5f3bf8fe02"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "0bf5a5ce01d848951b9e1628649565c7a93c2fc013064f0332b6e9bbe5c625ce",
+      "new": "6d06bd20b3550abe1cda80e718a05e52daeeeac141ec839581c391d185ea0f08",
+      "anchors": 1,
+      "reverse": "0bf5a5ce01d848951b9e1628649565c7a93c2fc013064f0332b6e9bbe5c625ce"
+    },
+    "site/city2d-rebuild-link-game.js": {
+      "old": "db5f8fe12ee421638cc459f1cac7ed52a65240eb03a333a45cff06377ee1220a",
+      "new": "7a891af553ba23ef40e28f52b1b41058272e93eb78e19d8f13f17ccff5a8da09",
+      "anchors": 3,
+      "reverse": "db5f8fe12ee421638cc459f1cac7ed52a65240eb03a333a45cff06377ee1220a"
+    }
+  },
+  "note": "Four exact static assets seven unique reversible anchors. Actual linkGame provisional projected exit no longer sends ACK before raw original owner outside. First projected crossing triggers prompt read once; subsequent checks use existing 650 ms gap. Old cached host receives explicit nonwrite refusal from session. Real tram/ferry/HSR/K102 projected exit ACK loss restored same original dual CAS; original instantaneous bus outside unchanged. Original old 3 true failures; new 7/7 and existing 5/5, no new business fields/rates/authority."
+}
