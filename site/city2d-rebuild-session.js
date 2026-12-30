@@ -944,6 +944,15 @@ export async function openRebuildSession(binding) {
         transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;
         return link
       }
+      // A normal independent journey read cannot acknowledge another
+      // page's completed civilian trip or install its later ground. This
+      // tab's own ACK and the combined ground receipt are handled above.
+      // Preserve the old active mirror until an ordinary owner reconnect.
+      if(!request&&!inTransit(response)&&
+         (mode==='link'&&ordinaryLinkVisit(last)||
+          mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role)){
+        fault='原交通行程已在其他页面结束，请重新连接核对当前位置。';return null
+      }
       if(response.settled||inTransit(last)&&!inTransit(response)){
         const snapshot=await exchange('pose');
         const p=verified(snapshot);
