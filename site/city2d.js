@@ -84,7 +84,7 @@ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
-import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js?v=w63owner2-r149-pr71';
+import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
 import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
@@ -5879,9 +5879,15 @@ function reviewedFrontageFrame(t){
  }
  pad();queueMainFrame();return true;
 }
+const reviewedLawHud=createReviewedLawHud();
+function paintReviewedLawHud(allow=true){
+ reviewedLawHud({snapshot:society?.tradeSnapshot(),scope:society?.visualReturnScope(),expected:rebuilt?.session.scope,
+  accepted:allow&&society?.mapScopeReadState?.()==='confirmed'&&!society?.sessionRejected()&&!society?.visualReturnPending(),
+  wanted:$('wantedHud'),status:$('orderStatus')});
+}
 function frame(t){
  retireMapPickOutsideStreet();
- if(reviewedScopeFrame(t))return;
+ if(reviewedScopeFrame(t)){paintReviewedLawHud(false);return;}
  if(reviewedRegisteredReleaseFrame(t))return;
  if(registeredDriveGap?.stage==='reading'||registeredDriveGap?.stage==='anchor'){
   syncOfficialVehicleAction();last=t;queueMainFrame();return
@@ -5906,6 +5912,7 @@ function frame(t){
  if(ruralResumeWaiting||reviewedDriveResumeWaiting){last=t;queueMainFrame();return}
  if(state==='ready'&&!changed&&!rebuilt)restorePersistedBusRide();
  if(state!=='ready'||changed){
+  if(rebuilt)paintReviewedLawHud(false);
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -5927,6 +5934,7 @@ function frame(t){
  }
  if(rebuilt){
   if(society?.visualReturnScope()!==rebuilt.session.scope||society?.sessionRejected()){
+   paintReviewedLawHud(false);
    holdRebuildFrame('角色已变化。请重新连接以核实该角色的地图位置。');
    last=t;queueMainFrame();return;
   }
@@ -5936,6 +5944,7 @@ function frame(t){
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
    outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
   if(scene){
+   paintReviewedLawHud();
    if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
    last=t;queueMainFrame();return;
   }

@@ -1,0 +1,51 @@
+{
+  "sourceBase": "6a1f25ffb11bcb29d603fb7ae9d905a0bfe58016",
+  "cityPatches": [
+    [
+      "import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js?v=w63owner2-r149-pr71';",
+      "import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2';"
+    ],
+    [
+      "function frame(t){\n",
+      "const reviewedLawHud=createReviewedLawHud();\nfunction paintReviewedLawHud(allow=true){\n reviewedLawHud({snapshot:society?.tradeSnapshot(),scope:society?.visualReturnScope(),expected:rebuilt?.session.scope,\n  accepted:allow&&society?.mapScopeReadState?.()==='confirmed'&&!society?.sessionRejected()&&!society?.visualReturnPending(),\n  wanted:$('wantedHud'),status:$('orderStatus')});\n}\nfunction frame(t){\n"
+    ],
+    [
+      " if(reviewedScopeFrame(t))return;",
+      " if(reviewedScopeFrame(t)){paintReviewedLawHud(false);return;}"
+    ],
+    [
+      " if(state!=='ready'||changed){\n  const note=$('world63LoadingText');",
+      " if(state!=='ready'||changed){\n  if(rebuilt)paintReviewedLawHud(false);\n  const note=$('world63LoadingText');"
+    ],
+    [
+      "  if(society?.visualReturnScope()!==rebuilt.session.scope||society?.sessionRejected()){\n   holdRebuildFrame(",
+      "  if(society?.visualReturnScope()!==rebuilt.session.scope||society?.sessionRejected()){\n   paintReviewedLawHud(false);\n   holdRebuildFrame("
+    ],
+    [
+      "  if(scene){\n   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();",
+      "  if(scene){\n   paintReviewedLawHud();\n   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();"
+    ]
+  ],
+  "lawAppend": "\n// Read-only case presentation for reviewed scenes that bypass the old main\n// update. The overview owner still owns every case action and state change.\nexport function createReviewedLawHud(){\n let role=null,prior=null,completed=null;\n const paint=(node,hidden,text)=>{\n  if(!node)return;\n  if(node.hidden!==hidden)node.hidden=hidden;\n  if(node.textContent!==text)node.textContent=text;\n };\n return function render({snapshot,scope,expected,accepted,wanted,status}){\n  const me=snapshot?.me,generation=me?.generation??snapshot?.life?.generation;\n  const key=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&scope===expected&&\n   snapshot?.visualReturnScope===scope&&typeof me?.cid==='string'&&!!me.cid&&\n   Number.isSafeInteger(generation)&&generation>0?JSON.stringify([scope,me.cid,generation]):null;\n  const hadVisible=!!(wanted&&!wanted.hidden||status&&!status.hidden);\n  if(key!==role){role=key;prior=null;completed=null}\n  const armory=me?.armory,record=armory?.case;\n  const validArmory=armory&&typeof armory==='object'&&!Array.isArray(armory);\n  const active=record&&typeof record==='object'&&!Array.isArray(record);\n  const stars=active&&['dispatch','pursuit'].includes(record.stage)&&\n   Number.isSafeInteger(record.level)&&record.level>=1&&record.level<=5?record.level:null;\n  const custody=active?(record.stage==='custody'?'游戏内行政拘留':record.stage==='criminalHold'?'游戏内刑事拘留':record.stage==='sentence'?'游戏内服刑':null):null;\n  // Absence is authoritative only on a confirmed full own-role overview.\n  // A rejected, incomplete or stale response is not a resolved case.\n  if(!accepted||!key||!validArmory||(record!=null&&!stars&&!custody)){\n   paint(wanted,true,'');\n   paint(status,!(hadVisible||prior||completed),'本人案件状态待核验');\n   return;\n  }\n  if(stars||custody){\n   prior=stars?'wanted':'custody';completed=null;\n   paint(wanted,!stars,stars?'★'.repeat(stars)+'☆'.repeat(5-stars):'');\n   paint(status,false,custody||('游戏内通缉 '+stars+' 星 · 已登记'));\n   return;\n  }\n  if(prior){completed=prior;prior=null}\n  paint(wanted,true,'');\n  paint(status,!completed,completed?'本人当前无在办'+(completed==='wanted'?'通缉':'羁押')+'，既有记录保留':'');\n };\n}\n",
+  "lawBase": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+  "lawTarget": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
+  "live": {
+    "city": {
+      "old": "4567472f46d4464e65f600350e05077b9eabac7af6d39d2c31c1f7401fc2a6b2",
+      "next": "d08c8728d1dec85e9eeb800f064c0c7e999c332cd3f72958b8d42434f7692668",
+      "undo": "4567472f46d4464e65f600350e05077b9eabac7af6d39d2c31c1f7401fc2a6b2",
+      "exact": true,
+      "frame": "50b5d9c4c9b843a075f94a96ba7f7edd9431dcac0894f63ad4081bbc54a4f251"
+    },
+    "law": {
+      "old": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+      "next": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
+      "undo": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+      "exact": true
+    },
+    "game": {
+      "sha": "1d34ff9a7ae7135a51cdfc9d855df0f15eed023ba00b6a41e728fd630c3b06ae",
+      "frame": "fea72f9574d59e7344defd01747447734aba86333c3e9bcf2748cbf95ff6d3c6"
+    }
+  }
+}

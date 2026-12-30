@@ -41,3 +41,44 @@ export const qualities=[
  {name:'高纯度',price:1.4,challenge:27,materials:3}
 ];
 export const goodsPrice=(goods,quality,side)=>Math.round(illegalGoods[goods][side]*qualities[quality].price);
+
+// Read-only case presentation for reviewed scenes that bypass the old main
+// update. The overview owner still owns every case action and state change.
+export function createReviewedLawHud(){
+ let role=null,prior=null,completed=null;
+ const paint=(node,hidden,text)=>{
+  if(!node)return;
+  if(node.hidden!==hidden)node.hidden=hidden;
+  if(node.textContent!==text)node.textContent=text;
+ };
+ return function render({snapshot,scope,expected,accepted,wanted,status}){
+  const me=snapshot?.me,generation=me?.generation??snapshot?.life?.generation;
+  const key=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&scope===expected&&
+   snapshot?.visualReturnScope===scope&&typeof me?.cid==='string'&&!!me.cid&&
+   Number.isSafeInteger(generation)&&generation>0?JSON.stringify([scope,me.cid,generation]):null;
+  const hadVisible=!!(wanted&&!wanted.hidden||status&&!status.hidden);
+  if(key!==role){role=key;prior=null;completed=null}
+  const armory=me?.armory,record=armory?.case;
+  const validArmory=armory&&typeof armory==='object'&&!Array.isArray(armory);
+  const active=record&&typeof record==='object'&&!Array.isArray(record);
+  const stars=active&&['dispatch','pursuit'].includes(record.stage)&&
+   Number.isSafeInteger(record.level)&&record.level>=1&&record.level<=5?record.level:null;
+  const custody=active?(record.stage==='custody'?'游戏内行政拘留':record.stage==='criminalHold'?'游戏内刑事拘留':record.stage==='sentence'?'游戏内服刑':null):null;
+  // Absence is authoritative only on a confirmed full own-role overview.
+  // A rejected, incomplete or stale response is not a resolved case.
+  if(!accepted||!key||!validArmory||(record!=null&&!stars&&!custody)){
+   paint(wanted,true,'');
+   paint(status,!(hadVisible||prior||completed),'本人案件状态待核验');
+   return;
+  }
+  if(stars||custody){
+   prior=stars?'wanted':'custody';completed=null;
+   paint(wanted,!stars,stars?'★'.repeat(stars)+'☆'.repeat(5-stars):'');
+   paint(status,false,custody||('游戏内通缉 '+stars+' 星 · 已登记'));
+   return;
+  }
+  if(prior){completed=prior;prior=null}
+  paint(wanted,true,'');
+  paint(status,!completed,completed?'本人当前无在办'+(completed==='wanted'?'通缉':'羁押')+'，既有记录保留':'');
+ };
+}
