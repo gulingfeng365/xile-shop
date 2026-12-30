@@ -53,7 +53,18 @@ test('managed preview serves the map entry assets without a candidate pin',{time
     await response.body.cancel();
    }
   }
-  assert.equal((await fetch(origin+'/world63-assets/open-world.html')).status,404);
+  for(const prefix of ['', '/world63-assets']){
+   for(const part of ['module','core']){
+    const path=prefix+'/three-walk/vendor/three.'+part+'.min.js';
+    const response=await fetch(origin+path);
+    assert.equal(response.status,200,path);
+    assert.match(response.headers.get('content-type'),/^text\\/javascript\\b/);
+    await response.body.cancel();
+   }
+  }
+  for(const path of ['/world63-assets/open-world.html','/world63-assets/three-walk/vendor/other.js','/three-walk/assets/ginkgo-walker.glb']){
+   assert.equal((await fetch(origin+path)).status,404,path);
+  }
  `;
  const {child,exit}=run(t,['tools/with-society-preview.mjs',process.execPath,'--input-type=module','-e',script],{
   CITY_NATIONAL:'1',CITY_REBUILD_BUNDLE:''
