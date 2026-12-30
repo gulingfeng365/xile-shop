@@ -1,5 +1,5 @@
 import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
-import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
+import {sweptDriveGround,clearDriveHull,waterSweepClear} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
 import {express,rail,section} from './city2d-corridors.js';
@@ -323,6 +323,29 @@ const ordinaryStreet=car=>!!car&&!car.bus&&!car.parked&&!car.selfParked&&!car.de
 // h-row slots without allocating trips, vehicle IDs, tickets or schedules.
 const backgroundBus=car=>!!car&&car.bus===true&&!car.vehicleId&&!car.line&&!car.parked&&!car.selfParked&&!car.depotKey&&/^h[0-9]+\/-?[0-9]+\/-?1$/.test(car.route);
 const persistentStreet=car=>ordinaryStreet(car)||backgroundBus(car);
+// Native coastal blocks can retain old analytic lane slots even where the
+// signed national shoreline is already sea. Background bodies are not
+// manual water incidents or scheduled service owners. Use the same exact
+// dry-hull/shore sweep as ordinary driving, without sampling every dry
+// inland lane or allowing a wet body to be teleported to another road.
+const potentiallyWet=t=>t&&(t.zone==='coast'||t.lake||t.water||t.place?.canal||t.harbor||t.portBasin||t.rebuild?.waterRects?.length);
+const waterPose=b=>({x:b.x,y:b.y,angle:Math.atan2(b.s,b.c)});
+function dryAmbientStreet(world,from,to){
+ if(typeof world?.at!=='function')return true;
+ const tile=world.at(to.x,to.y);
+ const radius=Math.hypot(to.halfLength,to.halfWidth),left=Math.min(from?.x??to.x,to.x)-radius,
+  right=Math.max(from?.x??to.x,to.x)+radius,top=Math.min(from?.y??to.y,to.y)-radius,bottom=Math.max(from?.y??to.y,to.y)+radius;
+ const inTile=(x,y)=>x>=tile.x&&x<tile.x+840&&y>=tile.y&&y<tile.y+560+(tile.dy??0);
+ let touches=potentiallyWet(tile);
+ // At a tile boundary the whole rotating chassis may reach the adjacent
+ // wet tile before its centre does. The enclosing circle also covers
+ // every intermediate angle of this already bounded animation step.
+ if(!touches&&tile&&Number.isFinite(tile.x)&&Number.isFinite(tile.y)&&
+    (!inTile(left,top)||!inTile(right,bottom)))
+  for(const x of [left,right])for(const y of [top,bottom])if(!inTile(x,y)&&potentiallyWet(world.at(x,y)))touches=true;
+ if(!touches)return true;
+ return waterSweepClear(world,[to.halfLength,to.halfWidth],from?waterPose(from):null,waterPose(to));
+}
 function backgroundBusGround(world,from,to){
  if(!world?.at)return false;
  const touches=b=>{
@@ -901,6 +924,7 @@ export function createAmbientMotion(){
     const arriving=previous.size>0&&visible(wanted,wantedBody);
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
+       persistentStreet(wanted)&&!dryAmbientStreet(world,null,wantedBody)||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),wantedBody,wantedBody)||
        backgroundBus(wanted)&&!backgroundBusGround(world,null,wantedBody)||
@@ -954,6 +978,7 @@ export function createAmbientMotion(){
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
+    if(persistentStreet(wanted)&&!dryAmbientStreet(world,entry.body,b))return false;
     if((current.underpassSlot||wanted.underpassSlot)&&!underpassGround(world,entry.body,b))return false;
     if(!ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),entry.body,b)||
        backgroundBus(wanted)&&!backgroundBusGround(world,entry.body,b))return false;
