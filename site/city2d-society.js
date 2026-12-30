@@ -423,13 +423,28 @@ export function currentFirmEntrance(snapshot,index,site){
  if(site!==undefined||index!==f.city*12+f.sector)return null;
  return {...address(f.city,f.sector),city:f.city};
 }
+// A listed original buyback price describes what the seller would receive,
+// not whether the original construction firm can currently settle it. Only
+// use existing public firm fields for the exact city of this owned home.
+export function homeSaleAvailability(snapshot,unit,price){
+ if(!Number.isSafeInteger(unit)||unit<0||!wards[unit]||!Number.isSafeInteger(price)||price<0)return null;
+ const city=wards[unit].city,f=snapshot?.firms?.[city*12+9];
+ if(!f||f.city!==city||f.sector!==9)return null;
+ if(f.open===false||f.sealed===true||Number.isSafeInteger(f.sealed)&&f.sealed>0)return 'closed';
+ if(f.open!==true||!(f.sealed===0||f.sealed===false)||!Number.isSafeInteger(f.cash))return null;
+ return f.cash<price?'funds':'ready';
+}
+export function homeSaleAvailabilityText(status){
+ return status==='closed'?'本户所在城市营造社暂停办理售回。':status==='funds'?'本户所在城市营造社暂无足够回购资金。':
+  status===null?'营造社当前回购状态待核实，实际仍以原服务审核为准。':'';
+}
 export function homeMarketViewSignature(snapshot,city){
  const me=snapshot?.me;
  if(!me||!snapshot.homeMarket||typeof snapshot.visualReturnScope!=='string'||!me.cid||
     !Number.isSafeInteger(me.generation??snapshot.life?.generation))return null;
  return JSON.stringify([snapshot.visualReturnScope,me.cid,me.generation??snapshot.life?.generation,city,
   snapshot.homeMarket,snapshot.account,me.lease,me.homeTitle,
-  me.homeTitle?[snapshot.tick,me.energy,me.rested,!!me.work]:null,
+  me.homeTitle?[snapshot.tick,me.energy,me.rested,!!me.work,homeSaleAvailability(snapshot,snapshot.homeMarket.sale?.unit,snapshot.homeMarket.sale?.price)]:null,
   snapshot.paused,me.suspended,!!me.incident]);
 }
 export function currentHomeMarketTransaction(snapshot,city,args){
@@ -439,7 +454,8 @@ export function currentHomeMarketTransaction(snapshot,city,args){
     market.revision<0||!args||args.revision!==market.revision||!Number.isSafeInteger(args.unit)||args.unit<0||
     !wards[args.unit]||!Number.isSafeInteger(args.price)||args.price<0)return false;
  if(args.op==='sell'){
-  return market.sale?.unit===args.unit&&market.sale.price===args.price&&market.sale.serial===args.serial&&
+  const availability=homeSaleAvailability(snapshot,args.unit,args.price);
+  return availability!=='closed'&&availability!=='funds'&&market.sale?.unit===args.unit&&market.sale.price===args.price&&market.sale.serial===args.serial&&
    me.homeTitle?.unit===args.unit&&me.homeTitle.serial===args.serial&&
    (!me.homeTitle.sharedUntil||me.homeTitle.sharedUntil<=snapshot.tick)&&
    Number.isSafeInteger(account.deposit+args.price);
@@ -3134,8 +3150,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      roomInfo(home,el(prompt,'small'),op==='sell'?me.homeTitle:null,unit);
      const available=data.account?.deposit;
      const after=available+(op==='sell'?price:-price);
+     const saleState=op==='sell'&&!marketPreview?homeSaleAvailability(data,unit,price):'ready';
+     const saleNote=homeSaleAvailabilityText(saleState);if(saleNote)el(prompt,'small',saleNote);
      const usable=(data.preview||!!marketScope)&&!data.paused&&!data.account?.frozen&&Number.isSafeInteger(available)&&
-      Number.isSafeInteger(after)&&after>=0;
+      Number.isSafeInteger(after)&&after>=0&&saleState!=='closed'&&saleState!=='funds';
      if(usable)el(prompt,'p',(data.preview?'试玩存款 ':'银行存款 ')+available+' 联邦币 · 交易后剩余 '+after+' 联邦币');
      if(op==='rent')el(prompt,'small',data.preview?'预付七天租金，到期不自动续费。':'含当前班共 42 班，到期不自动续费。');
      if(op==='buy'){
@@ -3167,7 +3185,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      homeReturnButton(market,home,sale.unit,home);
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
-     else button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+     else{
+      const saleState=marketPreview?'ready':homeSaleAvailability(data,sale.unit,sale.price),saleNote=homeSaleAvailabilityText(saleState);
+      if(saleNote)el(market,'small',saleNote);
+      button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),
+       data.paused||saleState==='closed'||saleState==='funds');
+     }
     }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){
      // The ordinary GET can carry an older saved tick than its signed clock.
      el(market,'p',homeLeaseTimingText(homeTiming));

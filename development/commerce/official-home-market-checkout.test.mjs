@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCityShopCheckout,currentHomeMarketTransaction,homeMarketViewSignature,currentHomeReturnIntent} from '../../site/city2d-society.js';
+import {createCityShopCheckout,currentHomeMarketTransaction,homeMarketViewSignature,currentHomeReturnIntent,homeSaleAvailability,homeSaleAvailabilityText} from '../../site/city2d-society.js';
 import {createOverviewScopeGuard} from '../../site/city2d-rebuild-scope-read.js';
 import {sandbox,guest} from '../society/preview.mjs';
 import {processWorld} from '../society/worker.mjs';
 import {world63OwnerEntry} from '../society/world63-owner-entry.mjs';
 import {create} from '../society/model.mjs';
+import {readState,writeState} from '../society/storage.mjs';
 import {newBlankPlayer} from '../society/player-shape.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 import {cityNames} from '../../site/city2d-cities.js';
@@ -116,10 +117,10 @@ let bodyRoot;
 function actualPanel(initial,{send,read=()=>initial}){
  bodyRoot=dom(null,'body');
  const env={body:bodyRoot,initial,scope:initial.visualReturnScope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
-  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,send,read};
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,homeSaleAvailability,homeSaleAvailabilityText,send,read};
  const script=Function('env',`
  const {body,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
-  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,send,read}=env;
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,homeSaleAvailability,homeSaleAvailabilityText,send,read}=env;
  const world63OwnerPlay=true,document={hidden:false},dialog={open:true,close(){this.open=false}},notice={};
  let visualReturnScope=scope,data=initial,city=0,tab=5,busy=false,currentListing=null,mapScopeReadState='confirmed',scene=1,traffic=1;
  const routes=[];
@@ -211,4 +212,49 @@ test('old connected A housing control cannot navigate as B or after expiry/chang
  const expired={...rented,trafficClock:{...rented.trafficClock,worldMs:rented.me.lease.until*shiftMs}};
  assert.equal(homeLeaseTiming(expired)?.active,false);assert.equal(currentHomeReturnIntent(expired,0),null);
  const expiredPanel=actualPanel(expired,{send:()=>{throw Error('no write')}});expiredPanel.render();assert.equal(button(expiredPanel,'回公寓'),null);assert.deepEqual(expiredPanel.routes,[]);
+});
+
+// Genuine original home holder. The provider's own firm state is varied
+// only in the isolated checkpoint; actual quote, owner action and ledger
+// continue to run the unmodified original transaction and SQLite guard.
+test('real original cross-city buyback rejects known closed, sealed and cash-poor provider; UI preserves home and legitimate sale',async t=>{
+ const f=await fixture(t),before=await f.read();
+ const [unit]=before.homeMarket.quotes.find(q=>wards[q[0]].city===1),buy=offer(before,'buy',unit),provider=wards[unit].city*12+9;
+ await f.send({type:'homeMarket',...buy},'isolated-sale-readiness-buy');
+ const owned=await f.read(),sell=offer(owned,'sell'),balance=f.deposit(),good=structuredClone(owned.firms[provider]);
+ assert.equal(owned.me.homeTitle.unit,unit);assert.equal(homeSaleAvailability(owned,unit,sell.price),'ready');
+ assert.equal(currentHomeMarketTransaction(owned,0,sell),true,'selected city is not the provider city');
+ const setProvider=async fields=>{
+  const {version,state,previous}=await readState(f.env.XILE_DB);Object.assign(state.firms[provider],fields);
+  await f.env.XILE_DB.batch(writeState(f.env.XILE_DB,state,version,previous));return f.read();
+ };
+ for(const [fields,status,error] of [
+  [{open:false,sealed:0,cash:good.cash},'closed',/营造社暂停办理/],
+  [{open:true,sealed:1,cash:good.cash},'closed',/营造社暂停办理/],
+  [{open:true,sealed:0,cash:sell.price-1},'funds',/营造社暂无足够回购资金/]]){
+  const invalid=await setProvider(fields);
+  assert.equal(invalid.homeMarket.sale.unit,unit);assert.equal(invalid.homeMarket.sale.price,sell.price);
+  assert.equal(invalid.firms[9].open,true);assert.equal(homeSaleAvailability(invalid,unit,sell.price),status);
+  assert.equal(currentHomeMarketTransaction(invalid,0,sell),false);
+  assert.notEqual(homeMarketViewSignature(invalid,0),homeMarketViewSignature(owned,0));
+  await assert.rejects(f.send({type:'homeMarket',...sell},'isolated-denied-'+JSON.stringify(fields)),error);
+  assert.equal(f.deposit(),balance);assert.deepEqual(f.receipts(),[-buy.price]);
+  const p=actualPanel(invalid,{send:()=>{throw Error('Disabled sale must not write')}});p.render();
+  assert.ok(button(p,'售回 ').disabled);assert.ok(button(p,'回公寓')&&!button(p,'回公寓').disabled);
+  assert.ok(find(p.body,n=>n.text===homeSaleAvailabilityText(status)));
+ }
+ const valid=await setProvider({open:true,sealed:0,cash:good.cash});
+ const p=actualPanel(valid,{send:async command=>f.send(command,'isolated-sale-readiness-valid'),read:()=>f.read()});p.render();
+ button(p,'售回 ').onclick();assert.ok(!button(p,'确认售回').disabled);button(p,'确认售回').onclick();
+ for(let i=0;i<20&&f.receipts().length!==2;i++)await new Promise(r=>setTimeout(r,10));
+ assert.deepEqual(f.receipts(),[-buy.price,sell.price]);assert.equal(f.deposit(),balance+sell.price);assert.equal((await f.read()).me.homeTitle,undefined);
+});
+test('owner buyback advisory does not invent missing public provider fields or use the selected city; loses cached confirmation when known availability changes',async t=>{
+ const f=await fixture(t),before=await f.read(),buy=offer(before,'buy');await f.send({type:'homeMarket',...buy},'isolated-sale-advisory-buy');
+ const owned=await f.read(),sell=offer(owned,'sell'),i=wards[sell.unit].city*12+9,unknown=structuredClone(owned);delete unknown.firms[i].cash;
+ assert.equal(homeSaleAvailability(unknown,sell.unit,sell.price),null);assert.equal(currentHomeMarketTransaction(unknown,1,sell),true);
+ assert.match(homeSaleAvailabilityText(null),/待核实/);
+ const p=actualPanel(owned,{send:()=>{throw Error('Stale confirmation must not write')}});p.render();button(p,'售回 ').onclick();const stale=button(p,'确认售回');assert.ok(!stale.disabled);
+ const invalid=structuredClone(owned);invalid.firms[i].cash=sell.price-1;p.update(invalid);p.render();assert.ok(button(p,'售回 ').disabled);
+ assert.equal(button(p,'确认售回'),null);stale.onclick();await Promise.resolve();assert.deepEqual(f.receipts(),[-buy.price]);
 });
