@@ -154,5 +154,5 @@ test('actual marked crossing remains painted after intersecting road marks',()=>
  const canvas={getContext:()=>brush,getBoundingClientRect:()=>({width:W,height:H}),dataset:{}};
  perspectiveView(canvas,{initial:angle,figure(){},canSee:()=>true}).frame({x:position[0],y:position[1],room:'street',world,people:[],props:[],night:false,t:100});
  const sameTile=sequence.findIndex(q=>q.color==='#f9efd0'&&same(q.points,projectRect([7900686,8323715,2,205],position,angle)));
- assert.ok(sameTile>=0);assert.ok(sequence.slice(sameTile+1).some(q=>q.color==='#fff0cd'));
+ assert.ok(sameTile>=0);assert.ok(sequence.slice(sameTile+1).some(q=>q.color==='#f8efd5'));
 });
