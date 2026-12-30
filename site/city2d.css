@@ -2105,3 +2105,63 @@ body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63Pho
   top:90px!important;left:calc(12px + max(44px,(100% - 216px)/2))!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
  }
 }
+
+/* On a small portrait with the camera tray open, the existing injured
+   condition panel leaves its stamina reading below the tray, where it can
+   be painted under the two right thumb actions. Use the free left slot
+   following the original route and task stack. Preserve every click target. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:561px) and (max-height:590px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #breath:not([hidden]){
+  top:var(--left-vitals-top)!important;left:8px!important;right:auto;
+  width:max-content;max-width:calc(100% - 212px);box-sizing:border-box;
+  white-space:normal;overflow-wrap:anywhere
+ }
+}
+
+/* The existing compact 320–350px scheme uses the unobstructed top row
+   for vitals. At the intermediate height the old tray stack still
+   overlaps the stick. Reuse that allocation only for the same injured
+   ordinary camera-open state, without changing tool or travel actions. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:350px) and (min-height:501px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #bearing:not([hidden]){
+  top:56px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #task:not([hidden]){
+  top:104px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #world63Condition:not([hidden]){
+  top:6px!important;left:8px;max-width:calc(100% - 130px)!important;
+  padding:2px 4px;font-size:11px;line-height:12px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #world63Condition label:not([hidden]){
+  flex-wrap:wrap;white-space:normal;min-height:12px;gap:2px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #breath:not([hidden]){
+  top:6px!important;left:calc(100% - 116px)!important;width:56px;max-width:56px;
+  box-sizing:border-box;line-height:11px;padding:2px 3px;white-space:normal;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > .pin{
+  top:auto;bottom:calc(var(--base) + 16px);left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 216px);height:24px;min-height:24px;box-sizing:border-box;
+  padding:3px 5px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;
+  touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
+ }
+}
+
+/* At the lower part of that same gap, retain the prior short-portrait
+   adjacent 44px fullscreen and boarding slots. The boarding target itself
+   stays fixed when its real pointerdown closes the camera tray. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:350px) and (min-height:501px) and (max-height:519px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 4px);right:auto;transform:none;bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) #streetActions[data-public-transit-boarding] #streetBoard{
+  width:46px;min-width:46px;min-height:44px;padding:0 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])):has(> #mapPresentationEnter:not([hidden]))::after{height:94px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) #mapPresentationEnter:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 52px);right:auto;top:150px;
+  width:44px;min-width:44px;height:44px;min-height:44px;padding:0 2px;
+  font-size:11px;line-height:14px;white-space:normal;overflow-wrap:anywhere
+ }
+}
