@@ -214,7 +214,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -12980,16 +12980,16 @@ function clearReviewedMoveRecovery(){
 }
 function holdRebuildFrame(message){
  const session=rebuilt?.session,note=$('world63LoadingText');
- const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
+ const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),metroAlight=!!session?.canRecoverMetroAlight?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
  const transitLanding=linkLanding||metroLanding||airLanding;
- const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();
+ const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();
  const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();
  if(!recoverable)clearReviewedMoveRecovery();
  if(recoverable&&!reviewedMoveRecovery&&note){
   // Preserve a UI intent, not uncommitted coordinates or a stored path.
   // A new route preview after the owner read still requires confirmation.
   let target=null;
-  if(!transitLanding&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
+  if(!transitLanding&&!metroAlight&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
    if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))
     target=autoTrip.destination;
    else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;
@@ -13000,12 +13000,12 @@ function holdRebuildFrame(message){
   }
   const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
    {name:target.name,x:target.x,y:target.y}:null;
-  const record={scope:session.scope,intent,control:button(airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{
+  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{
    if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
-      !canRecover()||record.control.disabled)return;
+      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;
    record.control.disabled=true;
-   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope;
-   const recovered=linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);
+   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope&&(!metroAlight||rebuilt?.session===session);
+   const recovered=metroAlight?await session.recoverMetroAlightFault(current):linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);
    if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;
    if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}
    clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();
@@ -13015,6 +13015,7 @@ function holdRebuildFrame(message){
     delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');
     document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');
    }
+   if(metroAlight){tell('已核实原下车回执，已到原目的站站台，可以继续。');return}
    if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}
    if(buildingRecovery){tell('已核实建筑位置，可以继续正常操作。');return}
    if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&
