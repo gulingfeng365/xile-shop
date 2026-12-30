@@ -7,7 +7,7 @@ import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owne
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
@@ -239,6 +239,40 @@ export async function readBuildingSceneReceipt(saved,request,building,visible,re
     throw Error('unconfirmed building change');
   }
   throw Error('unconfirmed building change');
+}
+
+// The original entry writes only the metro sequence while retaining the
+// same verified street foot. A lost response may have committed, but a
+// read cannot claim a different station, line, doorway or another trip.
+export async function readMetroEntryReceipt(before,seq,request,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(before?.scene!=='street'||!Number.isSafeInteger(before.seq)||!Number.isSafeInteger(seq))
+    throw Error('unverified metro entry');
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e
+    }
+    const p=verify(snapshot),j=snapshot.journey;
+    if(!snapshot.ok||!j?.ok||p.scene!=='street'||p.seq!==before.seq||!same(p.point,before.point)||
+       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+       snapshot.link?.held||snapshot.link?.pose)throw Error('unconfirmed metro entrance');
+    expectRevision(j.pin,before.pin);
+    if(j.seq===seq&&!j.pose&&j.saved===null&&attempt===0){await pause();continue}
+    const saved=j.saved,pose=j.pose,proof=saved?.proof;
+    if(j.seq!==seq+1||j.settled||!pose||!proof||pose.lineId!==request.lineId||
+       saved.lineId!==request.lineId||pose.stationId!==request.stationId||
+       saved.stationId!==request.stationId||proof.lineId!==request.lineId)
+      throw Error('unconfirmed metro entrance');
+    const gate=request.exitId??request.stationId;
+    const exact=proof.kind==='enter'&&proof.stationId===request.stationId&&proof.exitId===gate&&
+      ['enter','platform'].includes(pose.stage)&&pose.stage===saved.stage||
+      proof.kind==='passage'&&proof.from===request.stationId&&gate===request.stationId&&
+      pose.stage==='passage'&&saved.stage==='passage';
+    if(!exact)throw Error('unconfirmed metro entrance');
+    return snapshot
+  }
+  throw Error('unconfirmed metro entrance');
 }
 
 export async function openRebuildSession(binding) {
@@ -645,10 +679,29 @@ export async function openRebuildSession(binding) {
     try{
       if(!await flush())return false;
       if(action==='metro'){
-        if(!lines.has(fields.lineId))await attachMetro(await exchange('metro'));
-        const ok=await metro.enter(fields);
-        if(ok)onChange('scene');
-        return ok;
+        if(saved.scene!=='street'||metro.pose())return false;
+        if(!lines.has(fields.lineId)){
+          const original=await exchange('metro');
+          if(!original?.ok||original.pose||original.seq!==metro.sequence())throw Error('metro owner changed');
+          await attachMetro(original)
+        }
+        // A stale cached helper must not submit an entry that independently
+        // adopts a different visit after a rejected request.
+        if(typeof metro.enterOwned!=='function'){
+          fault='地铁入站核对功能需更新，请刷新并重新连接。';return false
+        }
+        const before=saved,seq=metro.sequence(),ok=await metro.enterOwned(fields);
+        if(ok){onChange('scene');return true}
+        const error=metro.lastError();
+        if(error==='unavailable'){
+          const snapshot=await readMetroEntryReceipt(before,seq,fields,()=>exchange('pose'),verified);
+          const prepared=await prepareMetro(snapshot.journey);
+          if(prepared.metro.sequence()!==seq+1||!prepared.metro.pose())throw Error('unconfirmed metro entrance');
+          installMetro(prepared);guide=snapshot.guide??null;onChange('scene');return true
+        }
+        if(['out-of-date','visit-pending','journey-active','identity-unavailable','stale-response'].includes(error))
+          throw Error('unconfirmed metro entrance');
+        return false;
       }
       if(action==='ride'){
         const ok=await metro.act(fields.id,fields.approval);
