@@ -1,0 +1,86 @@
+{
+  "base": "R1084",
+  "scope": "Only remove outdated pedestrian courtesy text when same car is held by queue behind it, not an active pedestrian contact; current physics untouched. Both legitimate packed entries.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "4390e8d9e96297b6388e2daac11be6f7a66d82e9465f6c9de06d30da8fd106e0",
+      "after": "cb5054c55f2f064735b1ade7293b73ec700db8a4cde3b7686d2dc30d8e58c1ad",
+      "matches": [
+        2
+      ],
+      "inverse": true,
+      "bytes": 826017,
+      "path": "/city2d.js",
+      "patches": [
+        {
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "d93663782209b12bf03ce84e43c638f029daec9938fba243df999303d68c4679",
+      "after": "25471da1fe11dd51bf5e601536ad9ee72ecbc5d8fd1a8677e6cefb24e15a69e7",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "bytes": 683570,
+      "path": "/city2d.js",
+      "patches": [
+        {
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "c3f3bd7173b2cf06b78954dd5ac41207e32c49abf9b535845684601327905839",
+      "after": "4dd7ced524aa4509347a9326a9b9469f9cbe4b240dd80b863bbeb72ea8e05c9a",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "bytes": 58391,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
+          "after": "    const held={...prior,brake:true};\n    // A red or closure queue clamp is not an active pedestrian contact.\n    delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "e3bc24960d4c06a51022df9ba64ab818324bd5d1b116270b904213573d9943d4",
+      "after": "f776c45fe4f88af72ab346b76dccf07c0b8a00109cc17cbb5ffdcee6be485716",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "bytes": 50138,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
+          "after": "    const held={...prior,brake:true};\n    // A red or closure queue clamp is not an active pedestrian contact.\n    delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
