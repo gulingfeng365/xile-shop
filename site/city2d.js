@@ -1329,7 +1329,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -4149,7 +4149,12 @@ function draw(t){
    const boat=coastService.at(society?.trafficTime());
    if(boat&&boat.x>cam.left-100&&boat.x<cam.right+100&&boat.y>cam.top-100&&boat.y<cam.bottom+100){
     coastRendered={...boat,paintedAt:t};
-    actors.push({x:boat.x,y:boat.y,draw:()=>transitVehicle(ctx,boat.x,boat.y,boat.angle,'渡轮','#368877',t)});
+    // Existing gated public ferry artwork in this paint only. No route,
+    // port, passenger, ticket, registration or voyage identity is copied.
+    const civilFerryVisual={x:boat.x,y:boat.y,angle:boat.angle,color:'#368877',painted:false};
+    actors.push({x:boat.x,y:boat.y,civilFerryVisual,draw:()=>{
+     transitVehicle(ctx,boat.x,boat.y,boat.angle,'渡轮','#368877',t);civilFerryVisual.painted=true
+    }});
    }
   }
   // The same outdoor actors painted here supply next movement's tram hulls.
@@ -4291,7 +4296,10 @@ function draw(t){
    const civilTrams=world63OwnerPlay&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{
     const v=actor.civilTramVisual;return v?.painted&&!v.gradeMasked&&actor.tramBody===v.body?[v]:[]
    }):[];
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const civilFerries=coastPilotEnabled&&coastService&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{
+    const q=actor.civilFerryVisual;return q?.painted?[q]:[]
+   }):[];
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
