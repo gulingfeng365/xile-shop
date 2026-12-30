@@ -1,0 +1,45 @@
+{
+  "source": "01b305becf709a4d5fe28bcacb184a3527090197",
+  "entry": "a668f9f09b260b7445e70594059287f608ab24f9eed0e20aaf017a1312c6495c",
+  "out": {
+    "/city2d.js": {
+      "base": "64cb83f4c0d6164c619d1cbe0ffbac5b80adb1675ddf80da36fc5362bf5abbb1",
+      "candidate": "e649251d3db4ff2a37183fdbdd4b351b3e950117156cd7fb2120160f7bd801be",
+      "reverse": "64cb83f4c0d6164c619d1cbe0ffbac5b80adb1675ddf80da36fc5362bf5abbb1",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "2619e752ea28ba1c4d7b3c08e02fc0989e898d34e497136ee6cd05528cdb1dae",
+      "candidate": "ba286d0f8a5577c18aa891e9dfd34b316527c775bf7608214cc92ff349efc2d1",
+      "reverse": "2619e752ea28ba1c4d7b3c08e02fc0989e898d34e497136ee6cd05528cdb1dae",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "467bae889b828fea23dc5949d4621f1913708ef516f77be9f14fc18ff4006d07",
+      "candidate": "1e97d202f8a7cb75b7efdc0f43f2599b5a6e2bf069f061816aa0f6143d4da5e9",
+      "reverse": "467bae889b828fea23dc5949d4621f1913708ef516f77be9f14fc18ff4006d07",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-idle-civilian-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-idle-civilian-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "      // An independently read *active* visit can also be new, if another\n      // page ended the old one and started again.",
+        "      // A street-side idle lookup is not a transit entry. A different\n      // page may have begun a real ordinary visit, or already completed one\n      // and returned to an empty mirror with a newer ground sequence.\n      if(!request&&!inTransit(last)){\n        const changed=()=>{fault='原交通行程或位置已在其他页面改变，请重新连接核对当前位置。';return null};\n        if(mode==='link'&&ordinaryLinkVisit(response)||mode==='air'&&\n           response.pose?.kind==='air'&&response.itinerary?.kind==='air'&&!response.itinerary.role)\n          return changed();\n        // Unchanged idle polls need no second lookup. A new empty sequence\n        // can also be a benign nonmovement change and must not be guessed.\n        if(!inTransit(response)&&response.seq>last.seq){\n          try{\n            const snapshot=await exchange('pose'),p=verified(snapshot),current=snapshot[mode];\n            if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||\n               inTransit(snapshot.air)||inTransit(snapshot.link)||p.scene!=='street'||p.seq!==saved.seq||\n               !same(p.point,saved.point)||!current?.ok||current.seq!==response.seq||\n               !Number.isSafeInteger(current.nowMs)||current.nowMs<last.nowMs)\n              return changed();\n            expectRevision(current.pin,pin);transfers[mode]=current;guide=snapshot.guide??null;return current\n          }catch{return changed()}\n        }\n      }\n      // An independently read *active* visit can also be new, if another\n      // page ended the old one and started again."
+      ]
+    ]
+  },
+  "note": "Idle civilian normal passive GET cannot start another page's ordinary visit; empty sequence advanced requires exact same ground and current combined owner. Prior own action and held unknown recovery remain before; normal same-sequence one read, no new formal data or permissions."
+}

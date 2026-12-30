@@ -1,0 +1,613 @@
+{
+  "base": "01b305becf709a4d5fe28bcacb184a3527090197",
+  "official": "R1038",
+  "files": {
+    "site/city2d.js": {
+      "oldGitBlob": "d65920ef2cb6b124de25cd5731c9943effe965db",
+      "newGitBlob": "5775f963c56a9203dae6edd090077cb2d50385ac",
+      "oldActualRawSHA256": "64cb83f4c0d6164c619d1cbe0ffbac5b80adb1675ddf80da36fc5362bf5abbb1",
+      "newActualRawSHA256": "5136575f764088c852a75f8ae8d2591bec360e98b0188fa3d6cd8127217aa4c7",
+      "actualStaticOrigin": "entry",
+      "hunks": [
+        [
+          "  const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);\n  paintAlignment(ctx,r,surface,piers,underpasses);\n  if(surface.length)profiles.push({r,surface})",
+          "  const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);\n  const eyeBridge=world63OwnerPlay&&perspective&&!drawingLandscape?[]:null;\n  paintAlignment(ctx,r,surface,piers,underpasses,eyeBridge);\n  if(surface.length)profiles.push({r,surface,...(eyeBridge?{eyeBridge}:{})})"
+        ],
+        [
+          "civilRoadExtras:civilEyeExtras,item:",
+          "civilRoadExtras:civilEyeExtras,civilRailBridge:railLayers.flatMap(q=>q.eyeBridge||[]),item:"
+        ],
+        [
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1"
+        ],
+        [
+          "./city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-housing1060-v1-housing705-R797-v1-obliqueCross1340-xl32through-r868-v2",
+          "./city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-housing1060-v1-housing705-R797-v1-obliqueCross1340-xl32through-r868-v2-civilRailBridgeEye-v1"
+        ],
+        [
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-perspective-touch-v1-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1",
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-perspective-touch-v1-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1-civilRailBridgeEye-v1"
+        ]
+      ],
+      "gitHunks": [
+        [
+          "  const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);\n  paintAlignment(ctx,r,surface,piers,underpasses);\n  if(surface.length)profiles.push({r,surface})",
+          "  const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);\n  const eyeBridge=world63OwnerPlay&&perspective&&!drawingLandscape?[]:null;\n  paintAlignment(ctx,r,surface,piers,underpasses,eyeBridge);\n  if(surface.length)profiles.push({r,surface,...(eyeBridge?{eyeBridge}:{})})"
+        ],
+        [
+          "civilRoadExtras:civilEyeExtras,item:",
+          "civilRoadExtras:civilEyeExtras,civilRailBridge:railLayers.flatMap(q=>q.eyeBridge||[]),item:"
+        ],
+        [
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1"
+        ],
+        [
+          "./city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340",
+          "./city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-civilRailBridgeEye-v1"
+        ],
+        [
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1",
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1-civilRailBridgeEye-v1"
+        ]
+      ],
+      "forwardReverseActualExact": true
+    },
+    "site/city2d-terminal.js": {
+      "oldGitBlob": "dec26abb4cc032e5a33be06563b06464c1ef7c13",
+      "newGitBlob": "be46c52b460448da531f79a777138acd70580126",
+      "oldActualRawSHA256": "c19f24679dec5d857c7d39f7c221cb5190bdda0706acb4fa50fc43d30c3f93cf",
+      "newActualRawSHA256": "be5e830aa8f9c4ce5fe26bf39d3db824dd4fc4df21005810129de3d75abc5a36",
+      "actualStaticOrigin": "prior",
+      "hunks": [
+        [
+          "export const deckHeight=7.5*metre,beamDepth=1.5*metre;",
+          "export const deckHeight=7.5*metre,beamDepth=1.5*metre;\nconst bridgeHalf=139,bridgeInnerHalf=132;"
+        ],
+        [
+          "  const bottom=dy>=0?139:-139;\n  poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);\n  poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);\n  strip(-139,278,'#62584f');strip(-132,264,'#b5ac99');",
+          "  const bottom=dy>=0?bridgeHalf:-bridgeHalf;\n  poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);\n  poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);\n  strip(-bridgeHalf,2*bridgeHalf,'#62584f');strip(-bridgeInnerHalf,2*bridgeInnerHalf,'#b5ac99');"
+        ],
+        [
+          "export function paintAlignment(c,r,surface,piers,underpasses=[]){\n for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);\n for(const [lo,hi] of surface){\n  for(let a=lo,b;a<hi;a=b){\n   b=Math.min(hi,(Math.floor(a/144)+1)*144);\n   const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);\n   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid);\n   railDeck(c,p.x,p.y,p.axis,mid,[[a-mid-.8,b-mid+.8]],[],local,grade.rise,grade.type==='bridge')\n  }",
+          "export function paintAlignment(c,r,surface,piers,underpasses=[],eyeBridge=null){\n for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);\n for(const [lo,hi] of surface){\n  let previousBridge=false;\n  for(let a=lo,b;a<hi;a=b){\n   b=Math.min(hi,(Math.floor(a/144)+1)*144);\n   const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);\n   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid),span=[a-mid-.8,b-mid+.8],bridge=grade.type==='bridge';\n   railDeck(c,p.x,p.y,p.axis,mid,[span],[],local,grade.rise,bridge);\n   // Optional output only for the same actually painted elevated slab.\n   // No covered/underground/approach geometry, route, station or rights.\n   if(bridge&&Array.isArray(eyeBridge)){\n    const next=Math.min(hi,(Math.floor(b/144)+1)*144),cs=Math.cos(p.axis),sn=Math.sin(p.axis);\n    eyeBridge.push({x:p.x,y:p.y,axis:p.axis,span,half:bridgeHalf,innerHalf:bridgeInnerHalf,\n     top:deckHeight*grade.rise,bottom:deckHeight*grade.rise-beamDepth,\n     capStart:!previousBridge,capEnd:b===hi||r.grade((b+next)/2).type!=='bridge',\n     piers:local.map(t=>({x:p.x+t*cs,y:p.y+t*sn}))})\n   }\n   previousBridge=bridge;\n  }"
+        ]
+      ],
+      "gitHunks": [
+        [
+          "export const deckHeight=7.5*metre,beamDepth=1.5*metre;",
+          "export const deckHeight=7.5*metre,beamDepth=1.5*metre;\nconst bridgeHalf=139,bridgeInnerHalf=132;"
+        ],
+        [
+          "  const bottom=dy>=0?139:-139;\n  poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);\n  poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);\n  strip(-139,278,'#62584f');strip(-132,264,'#b5ac99');",
+          "  const bottom=dy>=0?bridgeHalf:-bridgeHalf;\n  poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);\n  poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);\n  strip(-bridgeHalf,2*bridgeHalf,'#62584f');strip(-bridgeInnerHalf,2*bridgeInnerHalf,'#b5ac99');"
+        ],
+        [
+          "export function paintAlignment(c,r,surface,piers,underpasses=[]){\n for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);\n for(const [lo,hi] of surface){\n  for(let a=lo,b;a<hi;a=b){\n   b=Math.min(hi,(Math.floor(a/144)+1)*144);\n   const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);\n   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid);\n   railDeck(c,p.x,p.y,p.axis,mid,[[a-mid-.8,b-mid+.8]],[],local,grade.rise,grade.type==='bridge')\n  }",
+          "export function paintAlignment(c,r,surface,piers,underpasses=[],eyeBridge=null){\n for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);\n for(const [lo,hi] of surface){\n  let previousBridge=false;\n  for(let a=lo,b;a<hi;a=b){\n   b=Math.min(hi,(Math.floor(a/144)+1)*144);\n   const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);\n   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid),span=[a-mid-.8,b-mid+.8],bridge=grade.type==='bridge';\n   railDeck(c,p.x,p.y,p.axis,mid,[span],[],local,grade.rise,bridge);\n   // Optional output only for the same actually painted elevated slab.\n   // No covered/underground/approach geometry, route, station or rights.\n   if(bridge&&Array.isArray(eyeBridge)){\n    const next=Math.min(hi,(Math.floor(b/144)+1)*144),cs=Math.cos(p.axis),sn=Math.sin(p.axis);\n    eyeBridge.push({x:p.x,y:p.y,axis:p.axis,span,half:bridgeHalf,innerHalf:bridgeInnerHalf,\n     top:deckHeight*grade.rise,bottom:deckHeight*grade.rise-beamDepth,\n     capStart:!previousBridge,capEnd:b===hi||r.grade((b+next)/2).type!=='bridge',\n     piers:local.map(t=>({x:p.x+t*cs,y:p.y+t*sn}))})\n   }\n   previousBridge=bridge;\n  }"
+        ]
+      ],
+      "forwardReverseActualExact": true
+    },
+    "site/city2d-transit.js": {
+      "oldGitBlob": "139ec0cff65b03a3214cd5bf3cd03c7ef2133808",
+      "newGitBlob": "ddc3ea523e121b3fa718504d3cc2ba0ecdfb4c70",
+      "oldActualRawSHA256": "e72d43d442d2c2f3f78090cabb92ee3a9b4e28cb41dbdcfa86b50906b3bf35da",
+      "newActualRawSHA256": "c1a946d1f0631e8fd116ff68b8f69b2bd0585418c74b1e41f9c7f185c8abc052",
+      "actualStaticOrigin": "prior",
+      "hunks": [
+        [
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1"
+        ]
+      ],
+      "gitHunks": [
+        [
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+          "./city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1"
+        ]
+      ],
+      "forwardReverseActualExact": true
+    },
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "c94d852fb06e9cc2c4de554bccc1f5f73d276b78",
+      "newGitBlob": "0be966a62d5fc749bbcb14c5e858da273c035ac9",
+      "oldActualRawSHA256": "26434c7631466d9042b03e9c422d0b8dd7d73219ebb965e01fab507d9b0ff131",
+      "newActualRawSHA256": "216845c7c32f748df837cd8456a39fab4955b71f734b2200a979e705cc1a4866",
+      "actualStaticOrigin": "entry",
+      "hunks": [
+        [
+          "civilFerries=[],civilRoadVehicles=[]",
+          "civilFerries=[],civilRailBridge=[],civilRoadVehicles=[]"
+        ],
+        [
+          "const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[];",
+          "const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[],bridgeArt=!indoor&&Array.isArray(civilRailBridge)?civilRailBridge:[];"
+        ],
+        [
+          "  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){",
+          "  // Optional, same-frame original rail painter output. It is only\n  // street artwork: never a new rail owner, walkable deck or collision.\n  function drawCivilRailBridge(rows){\n   if(indoor||!Array.isArray(rows))return;\n   const seenPiers=new Set();\n   const prism=(u,v,axis,a,b,half,low,high,style,capStart=true,capEnd=true,innerHalf=0)=>{\n    const cs=Math.cos(axis),sn=Math.sin(axis),dx=x-u,dy=y-v;\n    const lx=dx*cs+dy*sn,ly=-dx*sn+dy*cs;\n    const p=(s,t,z)=>[u+s*cs-t*sn,v+s*sn+t*cs,z];\n    const points=[];\n    for(const s of [a,b])for(const t of [-half,half])for(const z of [low,high])points.push(view(...p(s,t,z)));\n    const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;\n    if(points.every(q=>q[2]<near)||points.every(q=>q[2]>1100)||\n       points.every(q=>q[0]>sideMax*q[2])||points.every(q=>q[0]<-sideMax*q[2])||\n       points.every(q=>q[1]>topMax*q[2])||points.every(q=>q[1]<-bottomMax*q[2]))return;\n    // Use the same conservative complete-height rendered-wall occlusion\n    // as existing ordinary civil traffic; partial silhouettes remain.\n    const middle=p((a+b)/2,0,0),groundCorners=[p(a,-half,0),p(a,half,0),p(b,-half,0),p(b,half,0)];\n    if(civilBodyHidden(middle[0],middle[1],groundCorners,high))return;\n    const top=(t,z)=>[p(a,-t,z),p(b,-t,z),p(b,t,z),p(a,t,z)];\n    if(eye>high){\n     const depth=face(top(half,high),style.top);\n     if(innerHalf>0&&depth!=null)face(top(innerHalf,high),style.inner,null,false,depth);\n    }\n    if(eye<low)face(top(half,low),style.bottom);\n    for(const d of [-1,1])if(ly*d>=half){\n     const side=(lo,hi)=>[p(a,d*half,lo),p(b,d*half,lo),p(b,d*half,hi),p(a,d*half,hi)];\n     const depth=face(side(low,high),style.side);\n     if(style.band&&depth!=null)face(side(high-(high-low)*.73,high),style.band,null,false,depth);\n    }\n    if(capStart&&lx<=a)face([p(a,-half,low),p(a,half,low),p(a,half,high),p(a,-half,high)],style.side);\n    if(capEnd&&lx>=b)face([p(b,-half,low),p(b,half,low),p(b,half,high),p(b,-half,high)],style.side);\n   };\n   const slab={top:'#62584f',inner:'#b5ac99',bottom:'#736654',side:'#736654',band:'#c9baa2'};\n   const concrete={top:'#e5dbc5',bottom:'#8a8176',side:'#8a8176',band:'#e0d5bf'};\n   const base={top:'#786e62',bottom:'#786e62',side:'#786e62'};\n   for(const r of rows){\n    if(!r||!Array.isArray(r.span)||r.span.length!==2||![r.x,r.y,r.axis,...r.span,r.half,r.innerHalf,r.top,r.bottom].every(Number.isFinite)||\n       r.span[1]<=r.span[0]||r.half<=0||r.innerHalf<=0||r.innerHalf>r.half||r.bottom<0||r.top<=r.bottom)continue;\n    prism(r.x,r.y,r.axis,...r.span,r.half,r.bottom,r.top,slab,!!r.capStart,!!r.capEnd,r.innerHalf);\n    for(const p of Array.isArray(r.piers)?r.piers:[]){\n     if(!p||![p.x,p.y].every(Number.isFinite))continue;\n     const key=p.x+':'+p.y;if(seenPiers.has(key))continue;seenPiers.add(key);\n     // Original 2D artwork's actual base footprint (56×20), upright\n     // 40-unit shaft and 114-unit head, only at the original painted pier.\n     // Use that footprint for visible depth; it is not a new measured\n     // structural or collision record.\n     prism(p.x,p.y-3,0,-28,28,10,0,3,base);\n     prism(p.x,p.y-3,0,-20,20,10,3,r.bottom,concrete);\n     prism(p.x,p.y-3,0,-57,57,10,Math.max(3,r.bottom-8),r.bottom,concrete);\n    }\n   }\n  }\n  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){"
+        ],
+        [
+          "if(civilRoadArt.length||tramArt.length||ferryArt.length)civilOccluders.push",
+          "if(civilRoadArt.length||tramArt.length||ferryArt.length||bridgeArt.length)civilOccluders.push"
+        ],
+        [
+          "  for(const ferry of ferryArt)drawCivilFerry(ferry);",
+          "  drawCivilRailBridge(bridgeArt);\n  for(const ferry of ferryArt)drawCivilFerry(ferry);"
+        ]
+      ],
+      "gitHunks": [
+        [
+          "civilFerries=[],civilRoadVehicles=[]",
+          "civilFerries=[],civilRailBridge=[],civilRoadVehicles=[]"
+        ],
+        [
+          "const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[];",
+          "const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[],bridgeArt=!indoor&&Array.isArray(civilRailBridge)?civilRailBridge:[];"
+        ],
+        [
+          "  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){",
+          "  // Optional, same-frame original rail painter output. It is only\n  // street artwork: never a new rail owner, walkable deck or collision.\n  function drawCivilRailBridge(rows){\n   if(indoor||!Array.isArray(rows))return;\n   const seenPiers=new Set();\n   const prism=(u,v,axis,a,b,half,low,high,style,capStart=true,capEnd=true,innerHalf=0)=>{\n    const cs=Math.cos(axis),sn=Math.sin(axis),dx=x-u,dy=y-v;\n    const lx=dx*cs+dy*sn,ly=-dx*sn+dy*cs;\n    const p=(s,t,z)=>[u+s*cs-t*sn,v+s*sn+t*cs,z];\n    const points=[];\n    for(const s of [a,b])for(const t of [-half,half])for(const z of [low,high])points.push(view(...p(s,t,z)));\n    const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;\n    if(points.every(q=>q[2]<near)||points.every(q=>q[2]>1100)||\n       points.every(q=>q[0]>sideMax*q[2])||points.every(q=>q[0]<-sideMax*q[2])||\n       points.every(q=>q[1]>topMax*q[2])||points.every(q=>q[1]<-bottomMax*q[2]))return;\n    // Use the same conservative complete-height rendered-wall occlusion\n    // as existing ordinary civil traffic; partial silhouettes remain.\n    const middle=p((a+b)/2,0,0),groundCorners=[p(a,-half,0),p(a,half,0),p(b,-half,0),p(b,half,0)];\n    if(civilBodyHidden(middle[0],middle[1],groundCorners,high))return;\n    const top=(t,z)=>[p(a,-t,z),p(b,-t,z),p(b,t,z),p(a,t,z)];\n    if(eye>high){\n     const depth=face(top(half,high),style.top);\n     if(innerHalf>0&&depth!=null)face(top(innerHalf,high),style.inner,null,false,depth);\n    }\n    if(eye<low)face(top(half,low),style.bottom);\n    for(const d of [-1,1])if(ly*d>=half){\n     const side=(lo,hi)=>[p(a,d*half,lo),p(b,d*half,lo),p(b,d*half,hi),p(a,d*half,hi)];\n     const depth=face(side(low,high),style.side);\n     if(style.band&&depth!=null)face(side(high-(high-low)*.73,high),style.band,null,false,depth);\n    }\n    if(capStart&&lx<=a)face([p(a,-half,low),p(a,half,low),p(a,half,high),p(a,-half,high)],style.side);\n    if(capEnd&&lx>=b)face([p(b,-half,low),p(b,half,low),p(b,half,high),p(b,-half,high)],style.side);\n   };\n   const slab={top:'#62584f',inner:'#b5ac99',bottom:'#736654',side:'#736654',band:'#c9baa2'};\n   const concrete={top:'#e5dbc5',bottom:'#8a8176',side:'#8a8176',band:'#e0d5bf'};\n   const base={top:'#786e62',bottom:'#786e62',side:'#786e62'};\n   for(const r of rows){\n    if(!r||!Array.isArray(r.span)||r.span.length!==2||![r.x,r.y,r.axis,...r.span,r.half,r.innerHalf,r.top,r.bottom].every(Number.isFinite)||\n       r.span[1]<=r.span[0]||r.half<=0||r.innerHalf<=0||r.innerHalf>r.half||r.bottom<0||r.top<=r.bottom)continue;\n    prism(r.x,r.y,r.axis,...r.span,r.half,r.bottom,r.top,slab,!!r.capStart,!!r.capEnd,r.innerHalf);\n    for(const p of Array.isArray(r.piers)?r.piers:[]){\n     if(!p||![p.x,p.y].every(Number.isFinite))continue;\n     const key=p.x+':'+p.y;if(seenPiers.has(key))continue;seenPiers.add(key);\n     // Original 2D artwork's actual base footprint (56×20), upright\n     // 40-unit shaft and 114-unit head, only at the original painted pier.\n     // Use that footprint for visible depth; it is not a new measured\n     // structural or collision record.\n     prism(p.x,p.y-3,0,-28,28,10,0,3,base);\n     prism(p.x,p.y-3,0,-20,20,10,3,r.bottom,concrete);\n     prism(p.x,p.y-3,0,-57,57,10,Math.max(3,r.bottom-8),r.bottom,concrete);\n    }\n   }\n  }\n  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){"
+        ],
+        [
+          "if(civilRoadArt.length||tramArt.length||ferryArt.length)civilOccluders.push",
+          "if(civilRoadArt.length||tramArt.length||ferryArt.length||bridgeArt.length)civilOccluders.push"
+        ],
+        [
+          "  for(const ferry of ferryArt)drawCivilFerry(ferry);",
+          "  drawCivilRailBridge(bridgeArt);\n  for(const ferry of ferryArt)drawCivilFerry(ferry);"
+        ]
+      ],
+      "forwardReverseActualExact": true
+    }
+  },
+  "staticNote": "Actual city existing transit query includes original housing1060/housing705/through-r868 tags and actual renderer includes original perspective-touch-v1. Keep all existing actual tags; append only civilRailBridgeEye-v1. Git source retains its own existing version tags. Shared city/transit terminal URL same; original unversioned rebuild imports unchanged. No named dependency added, mixed-cache fallback is no new bridge visual, never white screen.",
+  "unchanged": [
+    "real railProfile",
+    "road/track rights and physical collisions",
+    "station/train operation/fees",
+    "server runtime/production data",
+    "other player state"
+  ],
+  "fixture": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "viewport": "390x844 DPR1.5, existing allowed .68 zoom; original 2D camera/profile source",
+    "actualSource": "Exact original public railAxes, railProfile, paintAlignment. Same original 144-unit spans and bridge grade only, width278, actual original 180 deck /144 underside, true original pier centers; no new physical building or route. Pillar depth uses original 2D base footprint in a visual model, not new surveyed structural volume.",
+    "cases": [
+      {
+        "name": "G102 松溪河谷",
+        "pos": 74520,
+        "eye": [
+          7829667.595744939,
+          8307384.858217325
+        ],
+        "original2Dalpha": 244393,
+        "oldNew2DRGBDiff": 0,
+        "rows": 19,
+        "newEyePixels": 244765,
+        "oldFalseBackground": [
+          177,
+          207,
+          180
+        ],
+        "newOriginalBeam": [
+          115,
+          102,
+          84
+        ],
+        "piers": 0
+      },
+      {
+        "name": "G101 喜乐东环",
+        "pos": 79880,
+        "eye": [
+          7958275.984948979,
+          8300426.932859923
+        ],
+        "original2Dalpha": 29120,
+        "oldNew2DRGBDiff": 0,
+        "rows": 16,
+        "newEyePixels": 69866,
+        "oldFalseBackground": [
+          201,
+          216,
+          180
+        ],
+        "newOriginalBeam": [
+          115,
+          102,
+          84
+        ],
+        "piers": 0
+      },
+      {
+        "name": "G102 松溪河谷",
+        "pos": 77720,
+        "eye": [
+          7827262.696056139,
+          8305192.928323679
+        ],
+        "original2Dalpha": 293001,
+        "oldNew2DRGBDiff": 0,
+        "rows": 29,
+        "newEyePixels": 98820,
+        "oldFalseBackground": [
+          192,
+          213,
+          180
+        ],
+        "newOriginalBeam": [
+          115,
+          102,
+          84
+        ],
+        "piers": [
+          {
+            "x": 7827043.779544293,
+            "y": 8305468.927535663
+          },
+          {
+            "x": 7826432.525882584,
+            "y": 8305088.442370319
+          }
+        ],
+        "pierPixels": 11332
+      }
+    ],
+    "negatives": "Two actual original covered intervals G102 pos2160 and G101 pos27047.5 surface=[], rows0, entire FP0 RGB diff. Actual G101 approach pos78180 original 4 far bridge rows, none visible, FP0 RGB diff. Actual foreground trees and ground five exact RGB samples same. Real nearby full tall-building obstruction not naturally found; no fabricated geography claim. Uses original existing rendered-wall complete-height conservative civilBodyHidden predicate (occluders gathered only when actual bridge art present); prior ordinary traffic remains unchanged. Actual new renderer without new rows and old renderer ignoring new parameter: whole-frame RGB zero diff in all three. Old original 2D and new optional collector identical all three."
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test tools/perspective-original-rail-bridge-eye.test.mjs",
+    "result": "4/4 actual new signed fixture and 1/1 affected original station cache test, no skip",
+    "note": "Local raw source versions exact; local renderer fixture redirects only Boulevard module file name to exact prior current station candidate. Relevant R1038 host local raw syntax checked. No official account, train ride or production data test. No route authority change."
+  },
+  "timing": {
+    "scope": "Actual local 390x844 DPR1.5 Canvas old/new visual frame only; shared runner noise; 18 single-CPU alternating pairs per scene used as primary evidence, not entire game/FPS, no general speed improvement claim.",
+    "rawSingleCpu": [
+      {
+        "name": "G102",
+        "pos": 74520,
+        "rows": 19,
+        "old": [
+          19.919762999999875,
+          95.68362299999899
+        ],
+        "new": [
+          28.858648999999787,
+          87.90839100000085
+        ],
+        "medianDelta": 2.7345819999991363,
+        "rawOld": [
+          11.191562999998496,
+          60.09649200000058,
+          64.35932599999978,
+          95.68362299999899,
+          36.698199000000386,
+          49.483948000000964,
+          33.18047600000136,
+          8.799676000000545,
+          14.888273000000481,
+          10.180731000000378,
+          11.49460199999885,
+          23.561578999999256,
+          24.337980000000243,
+          19.919762999999875,
+          12.050857000000178,
+          10.668158000000403,
+          10.871852999998737,
+          15.492237999998906
+        ],
+        "rawNew": [
+          28.858648999999787,
+          44.68166999999994,
+          66.26188600000023,
+          64.1654520000011,
+          87.90839100000085,
+          56.843205999999554,
+          50.77007700000104,
+          19.739723999999114,
+          9.928586999998515,
+          12.046761000001425,
+          20.098088999999163,
+          26.296160999998392,
+          26.77656500000012,
+          19.441573000000062,
+          9.549966000000495,
+          9.169730999999956,
+          32.923359000000346,
+          31.200432000001456
+        ]
+      },
+      {
+        "name": "G101",
+        "pos": 79880,
+        "rows": 16,
+        "old": [
+          9.258472999999867,
+          47.93040800000017
+        ],
+        "new": [
+          8.86837899999955,
+          59.81578099999933
+        ],
+        "medianDelta": 1.8889220000000932,
+        "rawOld": [
+          13.9256519999999,
+          5.79882600000019,
+          40.03839399999924,
+          3.237068000000363,
+          2.4212639999987005,
+          12.619194999999308,
+          9.258472999999867,
+          11.129421999999977,
+          8.79144499999893,
+          7.2342160000007425,
+          5.45084499999939,
+          4.711510999999518,
+          9.03223799999978,
+          47.93040800000017,
+          34.28931100000045,
+          20.56477900000027,
+          14.444837999999436,
+          5.278657999999268
+        ],
+        "rawNew": [
+          15.814573999999993,
+          6.818704999999682,
+          6.283277000000453,
+          7.297614999999496,
+          2.992729000001418,
+          2.6690190000008442,
+          3.86403700000119,
+          20.81210000000101,
+          8.86837899999955,
+          14.830023000000438,
+          7.676448000000164,
+          39.117331999999806,
+          16.809966000000713,
+          59.81578099999933,
+          11.578466999999364,
+          18.00980300000083,
+          8.461403999999675,
+          8.30586200000107
+        ]
+      },
+      {
+        "name": "G102",
+        "pos": 77720,
+        "rows": 29,
+        "old": [
+          7.624649999999747,
+          74.10786499999995
+        ],
+        "new": [
+          8.32996699999967,
+          33.26225300000078
+        ],
+        "medianDelta": 1.1465459999999439,
+        "rawOld": [
+          15.539263000000574,
+          36.26516400000037,
+          74.10786499999995,
+          7.624649999999747,
+          6.831228999999439,
+          22.755198000000746,
+          9.81992899999932,
+          5.7557660000002215,
+          5.713294999999562,
+          7.143284999998286,
+          7.229937999998583,
+          5.9401120000002265,
+          6.51415199999974,
+          7.801873000000342,
+          5.715350000000399,
+          10.939344999998866,
+          9.021066999999675,
+          7.258221000000049
+        ],
+        "rawNew": [
+          7.583201999999801,
+          33.26225300000078,
+          14.344106000000465,
+          12.918617000001177,
+          7.16179000000011,
+          11.238546999999016,
+          11.72144599999956,
+          6.902312000000165,
+          7.300379999998768,
+          6.164063000000169,
+          10.045373999999356,
+          8.041505000001052,
+          8.32996699999967,
+          9.517590999999811,
+          6.133174999999028,
+          14.169990000000325,
+          6.974688000000242,
+          7.332309999999779
+        ]
+      }
+    ],
+    "initialNoisySummary": {
+      "pairedDeltas": [
+        3.97406,
+        -7.17856,
+        0.26591
+      ],
+      "note": "First shared runner had highly variable p95 (93.88→298.18/156.26→136.71/128.92→96.66); not used as stable evidence."
+    },
+    "discardedCameraCornerOptimization": {
+      "reason": "Pixel-equivalent in all three actual scenes, no stable cost benefit across all, not in candidate.",
+      "raw": [
+        {
+          "name": "G102",
+          "pos": 74520,
+          "pixelEquivalent": 0,
+          "rows": 19,
+          "old": [
+            16.07731899999999,
+            122.00939699999981
+          ],
+          "new": [
+            18.343999000000622,
+            51.30676500000118
+          ],
+          "medianDelta": -2.004769999999553,
+          "rawOld": [
+            122.00939699999981,
+            69.75626999999986,
+            111.42711099999906,
+            75.12092799999846,
+            49.67479599999933,
+            30.98594899999989,
+            21.457382999999027,
+            8.386799000001702,
+            14.61713299999974,
+            14.33033500000056,
+            7.348144999999931,
+            23.496095999998943,
+            16.07731899999999,
+            14.614697999999407,
+            11.302200000000084,
+            11.065651999999318,
+            13.741734999999608,
+            7.838368000000628
+          ],
+          "rawNew": [
+            20.050849000001108,
+            36.458058000000165,
+            51.09541700000045,
+            51.30676500000118,
+            21.108586999998806,
+            29.971120000000155,
+            18.343999000000622,
+            9.636078000001362,
+            14.57926100000077,
+            10.429449000001114,
+            8.264729000000443,
+            35.81593099999918,
+            16.855329999998503,
+            19.117444000001342,
+            9.297430000000531,
+            7.7221690000005765,
+            7.0619580000002316,
+            9.112482999998974
+          ]
+        },
+        {
+          "name": "G101",
+          "pos": 79880,
+          "pixelEquivalent": 0,
+          "rows": 16,
+          "old": [
+            5.811085000001185,
+            11.16123399999924
+          ],
+          "new": [
+            6.1639090000007855,
+            26.768879999999626
+          ],
+          "medianDelta": 0.20679899999959162,
+          "rawOld": [
+            5.377640000000611,
+            6.081124000000273,
+            4.862452000001213,
+            5.811085000001185,
+            5.853012999999919,
+            11.1539929999999,
+            8.752505999998903,
+            4.432142999999996,
+            5.830482000001211,
+            4.993418999998539,
+            7.234180999999808,
+            4.5603940000000875,
+            11.16123399999924,
+            4.453462999999829,
+            9.845923000000766,
+            3.9934180000000197,
+            4.223592000000281,
+            4.166306000000986
+          ],
+          "rawNew": [
+            7.259108000000197,
+            4.4115639999999985,
+            6.23107600000003,
+            5.853725999999369,
+            4.8076889999993,
+            16.809424000000945,
+            6.1639090000007855,
+            6.844978999999512,
+            7.728160000000571,
+            5.05164799999875,
+            5.723040999999284,
+            4.3320739999999205,
+            16.079321000001073,
+            26.768879999999626,
+            6.557219000000259,
+            4.200216999999611,
+            4.635796000000482,
+            4.2553399999997055
+          ]
+        },
+        {
+          "name": "G102",
+          "pos": 77720,
+          "pixelEquivalent": 0,
+          "rows": 29,
+          "old": [
+            9.960119999999733,
+            20.953083000000333
+          ],
+          "new": [
+            9.637543000000733,
+            51.29748699999982
+          ],
+          "medianDelta": 1.0016539999978704,
+          "rawOld": [
+            7.251867000000857,
+            7.2588400000004185,
+            13.003391000000192,
+            7.93319800000063,
+            9.960119999999733,
+            6.075726000000941,
+            15.652302999998938,
+            11.661364999999932,
+            5.913540000001376,
+            20.953083000000333,
+            7.896158999999898,
+            6.92482100000052,
+            11.7570680000008,
+            7.213754999998855,
+            14.05431900000076,
+            7.6338250000007974,
+            18.20861100000002,
+            16.940897999998924
+          ],
+          "rawNew": [
+            7.212964000000284,
+            8.752409000000625,
+            21.532333999999537,
+            9.007098000000042,
+            9.637543000000733,
+            6.10756500000025,
+            14.996031000000585,
+            10.680945999998585,
+            6.915193999999246,
+            51.29748699999982,
+            6.539607999999134,
+            7.259181999999782,
+            6.886089999999967,
+            11.99868400000014,
+            9.202264999999898,
+            18.14610299999913,
+            29.593542000000525,
+            20.48093399999925
+          ]
+        }
+      ]
+    }
+  }
+}

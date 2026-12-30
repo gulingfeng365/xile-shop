@@ -1420,11 +1420,26 @@ export function originalExamAvailability(snapshot,index,role){
   condition:'截至同步补考还需 '+Math.ceil((retry-snapshot.now)/60000)+' 游戏分钟，刷新后核对'};
  return {eligible:true,known:true,refresh:false,condition:''};
 }
+// Original checkDeparture also refuses a role change while this same owner
+// has an unresolved assigned case. The existing redacted DTO supplies only
+// own agent/boss booleans. Do not infer another person's identity, and never
+// mislabel absent/old case data as a confirmed block or confirmed clearance.
+export function originalRecruitmentCaseState(snapshot){
+ if(!Array.isArray(snapshot?.cases))return null;
+ let unknown=false;
+ for(const c of snapshot.cases){
+  if(!c||typeof c.agent!=='boolean'||typeof c.boss!=='boolean'){unknown=true;continue}
+  if(!c.agent&&!c.boss)continue;
+  if(!Object.hasOwn(c,'result')||!(c.result===null||['string','boolean'].includes(typeof c.result))){unknown=true;continue}
+  if(!c.result)return true;
+ }
+ return unknown?null:false;
+}
 const jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};
 export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){
  const me=snapshot?.me,firms=snapshot?.firms;
  if(!me||snapshot.preview!==false||!Array.isArray(firms)||city!==null&&(!Number.isSafeInteger(city)||!towns[city]))return [];
- const home=recruitmentHousingCity(snapshot),rows=[];
+ const home=recruitmentHousingCity(snapshot),rows=[],caseState=originalRecruitmentCaseState(snapshot);
  const busy=!!(snapshot.paused||me.work||me.assignment||me.incident||me.suspended||me.review?.length);
  firms.forEach((firm,index)=>{
   if(!firm||!Number.isSafeInteger(firm.city)||!towns[firm.city]||city!==null&&firm.city!==city||
@@ -1453,6 +1468,11 @@ export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}=
       else{status='exam';condition='须通过原岗位考核（答对 '+rule.pass+' / '+rule.questions+' 题）'}
      }else{status='direct';condition='当前公示条件初筛可直接应聘'}
     }
+   }
+   // An exam is not a job change: preserve the original permitted exam.
+   if(status==='direct'||status==='appointment'){
+    if(caseState===true){status='blocked';condition='本人尚有未结工作事项，须先按原单位规则处理'}
+    else if(caseState===null){status='unknown';condition+=' · 本人未结工作事项待核实'}
    }
    rows.push({firm:index,role,city:firm.city,sector:firm.sector,name:firm.name,title:job.title,pay,status,condition,
     housingRelation:relation,commuteMinutes:null});
@@ -3451,8 +3471,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       else button(row,'联系'+npc.name,()=>show(7));
       if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      }else el(row,'small','候补信息待确认');
-     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended);
-     if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');
+     const caseState=world63OwnerPlay&&data.preview===false?originalRecruitmentCaseState(data):false;
+     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended||caseState===true);
+     if(!mine&&caseState===true)el(row,'p','本人尚有未结工作事项，须先按原单位规则处理后再申请。');
+     else if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');
+     else if(!mine&&caseState===null)el(row,'small','本人未结工作事项待核实；仍可手动选择原岗位，实际以服务器核对结果为准。');
      const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||departureBlocked||!!appointment&&!appointment.eligible);
      const command={type:'apply',firm:recruitmentTicket.firm,role:i};
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{

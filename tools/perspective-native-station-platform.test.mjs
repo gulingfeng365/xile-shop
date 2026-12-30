@@ -84,7 +84,7 @@ test('new optional platform export is guarded and shared by exact versioned modu
  const url=s=>s.match(/from '([^']*city2d-boulevard\.js\?v=[^']+)'/)?.[1];
  assert.ok(url(city)?.endsWith('nativeStationPlatform-v1'));assert.equal(url(art),url(city));assert.equal(url(eye),url(city));
  assert.match(city,/city2d-art\.js\?v=[^']*nativeStationPlatform-v1'/);
- assert.match(city,/city2d-perspective\.js\?v=[^']*nativeStationPlatform-v1'/);
+ assert.match(city,/city2d-perspective\.js\?v=[^']*nativeStationPlatform-v1-civilRailBridgeEye-v1'/);
  assert.match(eye,/const get=nativeTramGroundModule\.nativeTramPlatformRects;\s*if\(typeof get!=='function'\)return;/);
  assert.doesNotMatch(eye,/import \{[^}]*nativeTramPlatformRects[^}]*\} from/);
 });
