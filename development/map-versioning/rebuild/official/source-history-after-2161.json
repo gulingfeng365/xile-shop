@@ -1,0 +1,106 @@
+{
+  "baseline": "fe70a2d56780709e2902d333e60b09c02bdfe40f",
+  "scope": "仅补已整合的源码历史。各 witness 是基线的祖先。git merge-tree --write-tree <witness> <head> 必须无冲突并与 witness 的 tree 完全相同。保留基线全部后续内容。此记录不表示新增官网功能或新增验收。",
+  "items": [
+    {
+      "pr": 1674,
+      "source": "fix/rebuild-live-walker-fallback-20261230",
+      "head": "d5f29c6c1c2e33d78f282d28bd991f9d5aa0eda6",
+      "witness": "6f9882b6f1930a15440abe50c18fc2462fcdaa74",
+      "tree": "049912d33d57a1a3299ae6d832d305cc08c0b750",
+      "merge_base": "3a0f17f1f38448e06878f5f4189d81e5f80c4ae5",
+      "files": [
+        "site/city2d-rebuild-population.js",
+        "tools/city2d-rebuild-live-walker-fallback.test.mjs"
+      ]
+    },
+    {
+      "pr": 1675,
+      "source": "perf/drive-hull-exact-query-reuse-20261230",
+      "head": "e76ebb5d298570b5008b50e04d8c593cc88fa124",
+      "witness": "6f9882b6f1930a15440abe50c18fc2462fcdaa74",
+      "tree": "049912d33d57a1a3299ae6d832d305cc08c0b750",
+      "merge_base": "3a0f17f1f38448e06878f5f4189d81e5f80c4ae5",
+      "files": [
+        "site/city2d-drive-ground.js",
+        "tools/city2d-drive-hull-query-reuse.test.mjs"
+      ]
+    },
+    {
+      "pr": 1692,
+      "source": "fix/astra62/road-direction-overlap-escape",
+      "head": "7c556ee784d0eccd4c0f06821060f2c8952ca043",
+      "witness": "6f9882b6f1930a15440abe50c18fc2462fcdaa74",
+      "tree": "049912d33d57a1a3299ae6d832d305cc08c0b750",
+      "merge_base": "3a0f17f1f38448e06878f5f4189d81e5f80c4ae5",
+      "files": [
+        "site/city2d-traffic.js",
+        "tools/city2d-coach-side-contact.test.mjs"
+      ]
+    },
+    {
+      "pr": 1712,
+      "source": "fix/astra62/nominal-traffic-authoritative-signal-phase",
+      "head": "378493d283e217a33f3920d4328a818f36103ae2",
+      "witness": "cc8ac0fb3aa52e4982528bdbe6cb04d63c1f1f45",
+      "tree": "fb824c08d83c0f8aee9a88bb455035e2c5de575c",
+      "merge_base": "d8cccd79fd7a3483f163b252da178c63c5a1df81",
+      "files": [
+        "site/city2d.js",
+        "tools/city2d-ambient-signal-clock.test.mjs"
+      ]
+    },
+    {
+      "pr": 1715,
+      "source": "fix/astra62/v922-native-formal-transit-entry",
+      "head": "6425d280bba49ecef18cb45078a4e6460922c8cc",
+      "witness": "fd2149198b2da9c2b6d6c1ec0187794608c0a991",
+      "tree": "6cc9849b9e58d6a35c1076a4b0a02f5f4129caf1",
+      "merge_base": "d8cccd79fd7a3483f163b252da178c63c5a1df81",
+      "files": [
+        "development/map-versioning/rebuild/links/game.test.mjs",
+        "development/map-versioning/rebuild/links/native-entry.test.mjs",
+        "site/city2d-rebuild-game.js",
+        "site/city2d-rebuild-link-game.js",
+        "site/city2d.js"
+      ]
+    },
+    {
+      "pr": 1747,
+      "source": "fix/astra62/crosswalk-frame-gap",
+      "head": "947348988e7af17d460bbc60d0dd79f9cdbe3b61",
+      "witness": "a86dbfb43defb1c7111673033d18db46973adf0c",
+      "tree": "a289f6d16eaacc60ebc0a058fc16d72a89507a8f",
+      "merge_base": "f599d01ebcc0c0f7ba7a05938077f2420f25752c",
+      "files": [
+        "site/city2d.js",
+        "tools/city2d-actual-crossing-frame-gap.test.mjs"
+      ]
+    },
+    {
+      "pr": 1769,
+      "source": "fix/astra62/official-phone-opener-r943",
+      "head": "d2537b0136be674017c1fe2eff4dacfcd3a4d08e",
+      "witness": "4f68733fdce8ed758b25e4312bb9ef77c7d675ef",
+      "tree": "da2857e57186e10eff6b44ddf9d7e134f0e6f012",
+      "merge_base": "daf538cad0d20726c0e5ce99923ccfb4b1d59e8e",
+      "files": [
+        "site/city2d.js",
+        "tools/verify-official-phone-opener.mjs"
+      ]
+    },
+    {
+      "pr": 1797,
+      "source": "fix/astra62/visible-civil-vehicle-hull-r953",
+      "head": "80fa0e2e37604281a24bc4a1ccfe9487af9d3767",
+      "witness": "70bca169cc816ff1843b2199720d6b85520f968e",
+      "tree": "42c4dbc744901a410abe2b2bd4cfab2b2b554db0",
+      "merge_base": "bd073b55653788a61e6991c1ab7c8bf1e243be90",
+      "files": [
+        "site/city2d-ambient-motion.js",
+        "tools/city2d-actual-visible-vehicle-hull.test.mjs",
+        "tools/city2d-mixed-visible-traffic.test.mjs"
+      ]
+    }
+  ]
+}
