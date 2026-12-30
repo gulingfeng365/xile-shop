@@ -2675,7 +2675,8 @@ function update(dt){
     if(world63OwnerPlay||joystickAuto){
      const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,
       enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
-      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
+      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,
+      touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
      control=automatic.input;
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
     }else streetTransmission.reset();

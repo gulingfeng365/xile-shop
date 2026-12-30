@@ -1,0 +1,156 @@
+{
+  "productionRelease": "R1116",
+  "productionSource": "48a9206f51cbe7f00435d25ac35c5ea8cdc2e6cb",
+  "gitBranchBase": "02b616cd5de8753a4039f2c9ce44af1cd1250ee1",
+  "scope": "Ordinary civilian analog touch controls only; no changes to movement persistence, rights, financial, traffic terrain or keyboard control laws.",
+  "variants": [
+    {
+      "id": "active-host",
+      "member": "world63-map296-entry.mjs",
+      "asset": "city2d.js",
+      "before": "5a5a3a4e973b497f75f95fcaea99539bbf7a431bdcc27671b4172117234b403a",
+      "after": "6575808113fab64f8618f470ad6146439f68108c129a58dde0e09c1001ae3504",
+      "reverse": "5a5a3a4e973b497f75f95fcaea99539bbf7a431bdcc27671b4172117234b403a",
+      "edits": [
+        [
+          "      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});",
+          "      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,\n      touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});"
+        ],
+        [
+          "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2",
+          "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2-civil-touch-comfort-r1114-v1"
+        ]
+      ]
+    },
+    {
+      "id": "legacy-host",
+      "member": "worker.js",
+      "asset": "city2d.js",
+      "before": "c704c9ba623d1b01abc75abaabd69cb40a69b2151f653bf64f1935a0463bb4a7",
+      "after": "5f5a9deb47e75191c82c715a4e8d79ead48f57f2c9b76cd6e503e8c5a58814a0",
+      "reverse": "c704c9ba623d1b01abc75abaabd69cb40a69b2151f653bf64f1935a0463bb4a7",
+      "edits": [
+        [
+          "      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});",
+          "      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,\n      touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});"
+        ],
+        [
+          "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r834-user-ui-e8005066b65e-r838-lane-distance-r838-safe-three-v1-joystick-always-auto-v1",
+          "./city2d-steering.js?v=w63-r310-auto-transmission-v1-r834-user-ui-e8005066b65e-r838-lane-distance-r838-safe-three-v1-joystick-always-auto-v1-civil-touch-comfort-r1114-v1"
+        ]
+      ]
+    },
+    {
+      "id": "active-steering",
+      "member": "world63-map296-entry.mjs",
+      "asset": "city2d-steering.js",
+      "before": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "after": "11d42198f3b2920ed54f399828ecd5f96a4c2ab1b3abb7481c406e50f3d85fe4",
+      "reverse": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "edits": [
+        [
+          "const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));",
+          "const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));\n// Ordinary physical touch only: continuous axis dead zone, progressive\n// low-speed precision and full response at the existing stick limit.\nfunction touchAxis(value,dead,linear){\n const u=clamp((Math.abs(value)-dead)/(1-dead),0,1);\n return Math.sign(value)*u*(linear+(1-linear)*u);\n}"
+        ],
+        [
+          " const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);\n const target=input.direct?input.steer*limit*Math.min(1,speed/80)*(reverse?-1:1):\n  clamp(delta*10,-limit,limit);",
+          " const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);\n const analog=input.direct&&Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;\n const travel=Math.max(0,speed),physical=analog?travel/input.touchWheelbase*Math.tan(wheel):0;\n // A real ordinary touch car cannot yaw around its own centre at parking\n // speed. Use the same visible wheel angle and model-scaled wheelbase,\n // smoothly approaching the original yaw limit / 5 m/s² side grip.\n const comfort=travel>0?Math.min(limit,120/travel):limit;\n const touchYaw=analog?physical/Math.hypot(1,physical/comfort):0;\n const target=input.direct?(analog?touchYaw:input.steer*limit*Math.min(1,speed/80))*(reverse?-1:1):\n  clamp(delta*10,-limit,limit);"
+        ],
+        [
+          " return roadMotion(speed,dt,true,false,cap,accel*(.45+.55*effort))",
+          " const touch=Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;\n // Gentle creep without reducing the original full-throttle acceleration.\n return roadMotion(speed,dt,true,false,cap,accel*(touch ? .24+.76*effort : .45+.55*effort))"
+        ],
+        [
+          " return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){",
+          " return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null,touchWheelbase=null}){"
+        ],
+        [
+          "  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;\n  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const angle=direct||strength<.12?null:Math.atan2(b,a);",
+          "  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const keyboard=manualSteering||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k));\n  const analog=screen&&!keyboard&&Number.isFinite(touchWheelbase)&&touchWheelbase>0;\n  const profile=analog?{touchWheelbase:clamp(touchWheelbase,30,250)}:{};\n  const steer=manualSteering?prior.steer:screen?(analog?touchAxis(inputX,.06,.60):clamp(inputX,-1,1)):prior.steer;\n  const rawStrength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const strength=analog?Math.abs(touchAxis(inputY,.12,.65)):rawStrength;\n  const angle=direct||strength<.12?null:Math.atan2(b,a);"
+        ],
+        [
+          "    if(strength>=.12)desired=inputY>0;",
+          "    if(rawStrength>=.12)desired=inputY>0;"
+        ],
+        [
+          "  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});",
+          "  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true,...profile});"
+        ],
+        [
+          "  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}",
+          "  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false,...profile},shiftTo:null}}"
+        ],
+        [
+          "  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}",
+          "  return {input:{direct,steer,brake:false,strength,target,...profile},shiftTo:null}"
+        ]
+      ]
+    },
+    {
+      "id": "legacy-steering",
+      "member": "worker.js",
+      "asset": "city2d-steering.js",
+      "before": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "after": "11d42198f3b2920ed54f399828ecd5f96a4c2ab1b3abb7481c406e50f3d85fe4",
+      "reverse": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "edits": [
+        [
+          "const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));",
+          "const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));\n// Ordinary physical touch only: continuous axis dead zone, progressive\n// low-speed precision and full response at the existing stick limit.\nfunction touchAxis(value,dead,linear){\n const u=clamp((Math.abs(value)-dead)/(1-dead),0,1);\n return Math.sign(value)*u*(linear+(1-linear)*u);\n}"
+        ],
+        [
+          " const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);\n const target=input.direct?input.steer*limit*Math.min(1,speed/80)*(reverse?-1:1):\n  clamp(delta*10,-limit,limit);",
+          " const wheel=input.direct?input.steer*.48:clamp(delta,-.48,.48);\n const analog=input.direct&&Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;\n const travel=Math.max(0,speed),physical=analog?travel/input.touchWheelbase*Math.tan(wheel):0;\n // A real ordinary touch car cannot yaw around its own centre at parking\n // speed. Use the same visible wheel angle and model-scaled wheelbase,\n // smoothly approaching the original yaw limit / 5 m/s² side grip.\n const comfort=travel>0?Math.min(limit,120/travel):limit;\n const touchYaw=analog?physical/Math.hypot(1,physical/comfort):0;\n const target=input.direct?(analog?touchYaw:input.steer*limit*Math.min(1,speed/80))*(reverse?-1:1):\n  clamp(delta*10,-limit,limit);"
+        ],
+        [
+          " return roadMotion(speed,dt,true,false,cap,accel*(.45+.55*effort))",
+          " const touch=Number.isFinite(input.touchWheelbase)&&input.touchWheelbase>0;\n // Gentle creep without reducing the original full-throttle acceleration.\n return roadMotion(speed,dt,true,false,cap,accel*(touch ? .24+.76*effort : .45+.55*effort))"
+        ],
+        [
+          " return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){",
+          " return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null,touchWheelbase=null}){"
+        ],
+        [
+          "  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;\n  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const angle=direct||strength<.12?null:Math.atan2(b,a);",
+          "  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const keyboard=manualSteering||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k));\n  const analog=screen&&!keyboard&&Number.isFinite(touchWheelbase)&&touchWheelbase>0;\n  const profile=analog?{touchWheelbase:clamp(touchWheelbase,30,250)}:{};\n  const steer=manualSteering?prior.steer:screen?(analog?touchAxis(inputX,.06,.60):clamp(inputX,-1,1)):prior.steer;\n  const rawStrength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const strength=analog?Math.abs(touchAxis(inputY,.12,.65)):rawStrength;\n  const angle=direct||strength<.12?null:Math.atan2(b,a);"
+        ],
+        [
+          "    if(strength>=.12)desired=inputY>0;",
+          "    if(rawStrength>=.12)desired=inputY>0;"
+        ],
+        [
+          "  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});",
+          "  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true,...profile});"
+        ],
+        [
+          "  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}",
+          "  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false,...profile},shiftTo:null}}"
+        ],
+        [
+          "  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}",
+          "  return {input:{direct,steer,brake:false,strength,target,...profile},shiftTo:null}"
+        ]
+      ]
+    }
+  ],
+  "publicInputs": {
+    "active-city2d-highway.js": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+    "active-city2d-journey-guide.js": "a0bfc568e24eb3065cbba7b8a51c00ba2441c5bec842c814ec77ae7560e52c74",
+    "active-city2d-map-hud.js": "af3533990c6366947bbe4fd4b8b39953eb96b6f9cc2f3716701bb7f2647622ce",
+    "active-city2d-orbit.js": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+    "legacy-city2d-highway.js": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+    "legacy-city2d-journey-guide.js": "ff1134016308543b9196ca17fd047f3d70ce3d96e4299565dac54e572d81d593",
+    "legacy-city2d-map-hud.js": "1452885bd3abe8952ef93f0975c3b83c4109adba9c3ddd570cc29fa62e1c78cd",
+    "legacy-city2d-orbit.js": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911"
+  },
+  "nativeInputs": {
+    "city2d-drive-ground.js": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86"
+  }
+}
