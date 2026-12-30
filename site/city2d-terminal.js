@@ -188,6 +188,7 @@ const railCentre=(consist.gauge+consist.railHead)/2;
 export const projectedHeight=(orbit,height)=>height*heightFactor(orbit?groundPitch:.43);
 // The viaduct and train use the same world matrix as the surrounding lots.
 export const deckHeight=7.5*metre,beamDepth=1.5*metre;
+const bridgeHalf=139,bridgeInnerHalf=132;
 function liftDeck(c,rise=1){
  const [dx,dy]=screenLift(c.orbit||0,projectedHeight(c.orbit,deckHeight*rise));
  c.translate(-dx,-dy)
@@ -218,10 +219,10 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
  for(const [a,b] of spans){
   const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
   if(bridge){
-  const bottom=dy>=0?139:-139;
+  const bottom=dy>=0?bridgeHalf:-bridgeHalf;
   poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);
   poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);
-  strip(-139,278,'#62584f');strip(-132,264,'#b5ac99');
+  strip(-bridgeHalf,2*bridgeHalf,'#62584f');strip(-bridgeInnerHalf,2*bridgeInnerHalf,'#b5ac99');
   }else{
    // Low formation: sloped shoulders and a pair of drainage channels.
    const edge=146+rise*8;
@@ -329,14 +330,25 @@ function wayside(c,r,at){
  c.restore()
 }
 
-export function paintAlignment(c,r,surface,piers,underpasses=[]){
+export function paintAlignment(c,r,surface,piers,underpasses=[],eyeBridge=null){
  for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);
  for(const [lo,hi] of surface){
+  let previousBridge=false;
   for(let a=lo,b;a<hi;a=b){
    b=Math.min(hi,(Math.floor(a/144)+1)*144);
    const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);
-   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid);
-   railDeck(c,p.x,p.y,p.axis,mid,[[a-mid-.8,b-mid+.8]],[],local,grade.rise,grade.type==='bridge')
+   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid),span=[a-mid-.8,b-mid+.8],bridge=grade.type==='bridge';
+   railDeck(c,p.x,p.y,p.axis,mid,[span],[],local,grade.rise,bridge);
+   // Optional output only for the same actually painted elevated slab.
+   // No covered/underground/approach geometry, route, station or rights.
+   if(bridge&&Array.isArray(eyeBridge)){
+    const next=Math.min(hi,(Math.floor(b/144)+1)*144),cs=Math.cos(p.axis),sn=Math.sin(p.axis);
+    eyeBridge.push({x:p.x,y:p.y,axis:p.axis,span,half:bridgeHalf,innerHalf:bridgeInnerHalf,
+     top:deckHeight*grade.rise,bottom:deckHeight*grade.rise-beamDepth,
+     capStart:!previousBridge,capEnd:b===hi||r.grade((b+next)/2).type!=='bridge',
+     piers:local.map(t=>({x:p.x+t*cs,y:p.y+t*sn}))})
+   }
+   previousBridge=bridge;
   }
   for(const [a,b] of covered[r.name]||[]){
    if(lo===b)portal(c,r,b,1);
