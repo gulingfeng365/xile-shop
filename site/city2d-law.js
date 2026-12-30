@@ -59,6 +59,11 @@ export function createReviewedLawHud(){
   const hadVisible=!!(wanted&&!wanted.hidden||status&&!status.hidden);
   if(key!==role){role=key;prior=null;completed=null}
   const armory=me?.armory,record=armory?.case;
+  // A confirmed full owner overview may omit armory for a clean role.
+  // This is an empty display, never a completion of a prior known case.
+  if(accepted&&key&&armory===undefined&&!prior&&!completed){
+   paint(wanted,true,'');paint(status,true,'');return;
+  }
   const validArmory=armory&&typeof armory==='object'&&!Array.isArray(armory);
   const active=record&&typeof record==='object'&&!Array.isArray(record);
   const stars=active&&['dispatch','pursuit'].includes(record.stage)&&

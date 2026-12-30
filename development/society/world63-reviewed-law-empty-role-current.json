@@ -1,0 +1,31 @@
+{
+  "sourceBase": "e409c9b1e8389842c2541c11a403773d658281c5",
+  "cityPatches": [
+    [
+      "city2d-law.js?v=w63owner2-r149-pr71-law-hud2",
+      "city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1"
+    ]
+  ],
+  "lawPatches": [
+    [
+      "  const armory=me?.armory,record=armory?.case;\n  const validArmory=",
+      "  const armory=me?.armory,record=armory?.case;\n  // A confirmed full owner overview may omit armory for a clean role.\n  // This is an empty display, never a completion of a prior known case.\n  if(accepted&&key&&armory===undefined&&!prior&&!completed){\n   paint(wanted,true,'');paint(status,true,'');return;\n  }\n  const validArmory="
+    ]
+  ],
+  "live": {
+    "city": {
+      "path": "/city2d.js",
+      "old": "b684f86c17069cb715a5e863456290c889445978bf29e5c34ab6c5199e8ddf08",
+      "next": "cd8e57cd9d360b137f06ee7e13189753c6a6b967db3325b633b3333f3adf7ad0",
+      "undo": "b684f86c17069cb715a5e863456290c889445978bf29e5c34ab6c5199e8ddf08",
+      "exact": true
+    },
+    "law": {
+      "path": "/city2d-law.js",
+      "old": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
+      "next": "ad7045b1ff3b53cd1e971c9b61974e76278830251b9ecbbd090486124ddecb6a",
+      "undo": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
+      "exact": true
+    }
+  }
+}

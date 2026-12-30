@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 folder = Path(__file__).parent
 m = json.loads((folder / "world63-reviewed-law-hud-current.json").read_text())
 current = (ROOT / "site/city2d.js").read_text()
+empty_role = json.loads((folder / "world63-reviewed-law-empty-role-current.json").read_text())
+for old, new in reversed(empty_role["cityPatches"]):
+    assert current.count(new) == 1
+    current = current.replace(new, old)
 original = current
 for old, new in reversed(m["cityPatches"]):
     assert original.count(new) == 1
@@ -41,7 +45,7 @@ with sync_playwright() as p:
             a.read='confirmed';a.snapshot=overview(caseFile('dispatch',3));f(64);const restored=hud(a);
             a.snapshot=overview({});f(80);const complete=hud(a);
             a.snapshot=overview(caseFile('dispatch',4));f(96);
-            a.scope=roleB;a.expected=roleB;a.snapshot=overview({},roleB,'isolated-person-B');f(112);const fresh=hud(a);
+            a.scope=roleB;a.expected=roleB;a.snapshot=overview(undefined,roleB,'isolated-person-B');f(112);const fresh=hud(a);
             const visible=(id)=>!document.getElementById(id).hidden&&getComputedStyle(document.getElementById(id)).display!=='none';
             return {old,active,unknown,restored,complete,fresh,finalVisible:[visible('wantedHud'),visible('orderStatus')],floorFrames:a.floorFrames,legacyUpdates:a.legacyUpdates};
           `);
