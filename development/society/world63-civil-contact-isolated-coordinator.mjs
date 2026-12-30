@@ -14,7 +14,9 @@ const N=(x,lo=0)=>Number.isSafeInteger(x)&&x>=lo;
 const S=x=>typeof x==='string'&&x.length>0&&x.length<=160&&x.trim()===x;
 const H=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const no=reason=>({ok:false,reason,isolated:true,writes:0,formalProductionWrites:0,formalMutationEligible:false});
+// Only the contact transaction is measured here; genuine original isolated
+// movement callbacks can have legitimately committed their ordinary actions.
+const no=reason=>({ok:false,reason,isolated:true,writes:0,writesScope:'civil-contact-batch-only',formalProductionWrites:0,formalMutationEligible:false});
 const epochSQL="SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1";
 const roleSQL=`SELECT e.body,e.revision,w.version,w.body world_body,ep.request_id epoch_id,ep.world_ms epoch_at
  FROM society_entities e JOIN users u ON u.id=e.entity_id CROSS JOIN society_world w CROSS JOIN (${epochSQL}) ep
@@ -59,7 +61,7 @@ export function createIsolatedCivilRoadCoordinator({env,isolatedDb,world,pin,act
   if(!approval)return no('isolated-civil-contact-disabled');
   running=true;
   let current=null,context=null,source=null,commitAttempted=false;
-  const unconfirmed=(reason,receiptSaved=null)=>({ok:false,reason,isolated:true,receiptSaved,writes:null,formalProductionWrites:0,formalMutationEligible:false});
+  const unconfirmed=(reason,receiptSaved=null)=>({ok:false,reason,isolated:true,receiptSaved,writes:null,writesScope:'civil-contact-batch-only',formalProductionWrites:0,formalMutationEligible:false});
   const gate=()=>eq(readApproval(env,isolatedDb,pin,activeRelease(),serverNow()),approval);
   async function roles(){
    if(!gate())return null;
@@ -118,6 +120,10 @@ export function createIsolatedCivilRoadCoordinator({env,isolatedDb,world,pin,act
    const priorRoles=await roles();if(!gate()||!priorRoles)return no('isolated-role-changed');
    const batch=await source.buildCommit(plan,civilRoadContactSourceAuthority);
    if(!batch||!gate())return no('original-atomic-contact-unavailable');
+   // The exact isolated gate above is trusted host configuration only. A
+   // future production coordinator must carry its own durable authorization/
+   // revocation fence into the SAME original atomic transaction, not assume
+   // that these JS configuration checks are a production authorization.
    // Always one original D1 transaction; no split writes, no new schema,
    // no retry after an unknown write, no production DB connection here.
    let result,unknown=false;
