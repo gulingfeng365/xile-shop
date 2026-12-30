@@ -1,0 +1,16 @@
+{
+  "base": "dc48569bebe2d2d0544f134a53379e1bf73dfa87",
+  "assets": [
+    {
+      "path": "/city2d.css",
+      "oldSha256": "4ddb63de56719918d0aab6e7185bcc8ac515dba205d990c88135eb4d10d3e53a",
+      "newSha256": "4ea488a41d86e2b084ad9d7b75fece2eb7e3a4a19afda43dc3959e5ae6afe932",
+      "hunks": [
+        {
+          "before": "   view tray closes on pointerdown (including its third-row fullscreen button). */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px) and (max-height:700px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)\n }\n}\n",
+          "after": "   view tray closes on pointerdown (including its third-row fullscreen button). */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px) and (max-height:700px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)\n }\n}\n\n/* The official in-map phone can contain five private prior dispatch\n   receipts. Keep its original close and submission/readback status in view\n   while the caller scrolls to ordinary request buttons; no legacy iframe change. */\n@media (pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){\n #streetPhoneDialog:has(> #world63PolicePanel){scroll-padding-top:132px}\n #streetPhoneDialog:has(> #world63PolicePanel) > form{\n  position:sticky;top:0;z-index:6;min-height:52px;box-sizing:border-box;background:#163e36;\n }\n #streetPhoneDialog:has(> #world63PolicePanel) > form > button{\n  width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;margin:0;font-size:22px;\n }\n #world63PolicePanel > #world63PoliceStatus{\n  position:sticky;top:52px;z-index:5;align-self:start;background:#fff9eb;\n  border:1px solid #d8c29e;border-radius:8px;padding:5px 7px;\n  max-height:30dvh;overflow:auto;overscroll-behavior:contain;\n }\n}\n"
+        }
+      ]
+    }
+  ]
+}
