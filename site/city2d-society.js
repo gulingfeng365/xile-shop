@@ -3192,8 +3192,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Drop it on a balance, inventory, role or housing revision change.
    const viewSignature=formalMarket?homeMarketViewSignature(data,city):null;
    const signature=viewSignature&&!(me.lease?.until>data.tick)?viewSignature:null;
-   if(world63OwnerPlay&&!data.preview&&!signature)currentListing=null;
-   if(signature&&currentListing?.signature===signature&&homeMarketCheckout.phase({...volunteerScope()})==='ready'){
+   // A confirmed unchanged quote may retain a manual selection only within
+   // the same live view epoch. After pagehide/resume every old confirmation
+   // closure is deliberately stale even if the role and prices did not change.
+   const listingIdentity=signature?volunteerScope():null;
+   const sameListing=!!listingIdentity&&currentListing?.signature===signature&&
+    currentListing.scene===listingIdentity.scene&&currentListing.traffic===listingIdentity.traffic;
+   if(world63OwnerPlay&&!data.preview&&!sameListing)currentListing=null;
+   if(sameListing&&homeMarketCheckout.phase(listingIdentity)==='ready'){
     body.append(currentListing.node)
    }else if(data.preview&&data.homeMarket||formalMarket){
     const {sale,quotes,revision}=data.homeMarket;
@@ -3203,7 +3209,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const marketIdentity=marketPreview?null:{...volunteerScope(),signature:viewSignature,city,anchor:market};
     const marketTicket=()=>({...marketIdentity,snapshot:data});
     const marketPhase=()=>marketPreview?'ready':homeMarketCheckout.phase(marketTicket());
-    if(!marketPreview)currentListing=signature&&marketPhase()==='ready'?{signature,node:market}:null;
+    if(!marketPreview)currentListing=signature&&marketPhase()==='ready'?
+     {signature,node:market,scene:marketIdentity.scene,traffic:marketIdentity.traffic}:null;
     const prompt=el(market,'div');
     if(!data.preview&&marketPhase()==='verify'){
      el(market,'p','上一笔住房交易结果未确认，请先核对原住房权属及银行流水。');
