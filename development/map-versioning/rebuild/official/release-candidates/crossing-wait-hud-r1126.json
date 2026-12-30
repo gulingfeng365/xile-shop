@@ -1,0 +1,53 @@
+{
+  "schema": "xile-crossing-wait-hud-exact-delta-v1",
+  "status": "candidate",
+  "baseline": {
+    "source": "b804d07c20f4f176569b9a25af4c89f45cce761a",
+    "release": "R1126",
+    "version": "9f3065a3-f3aa-4c4b-bbeb-a2c1a9be3153",
+    "deployment": "ce731e0d-91a5-4980-961a-4571c4e9fb1f",
+    "moduleCount": 71,
+    "entry": "5b135f5040837dc666399716cf2ba091b0351866fc48274d52a5f4079450f5cf"
+  },
+  "source": "site/city2d.js",
+  "scope": "只有全国地图签图自动步行被车挡住后的状态文字。同一路径的下一次实际位移只清除该路径写入且仍在显示的等车提示。",
+  "asset": {
+    "member": "world63-map296-entry.mjs",
+    "path": "/city2d.js",
+    "publicUrl": "https://xn--fjqs1p.shop/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js",
+    "cacheControl": "private, no-store",
+    "before": "1c3dd749f18dca167094d2f4003d90a5a2b76eceb06ee4880c0dc131d68e15e0",
+    "after": "e838b1365e954553ea9bc9b9f09056e7351cf17a9c4d2bc7400b3c02b6c9fd6d",
+    "reverse": "1c3dd749f18dca167094d2f4003d90a5a2b76eceb06ee4880c0dc131d68e15e0",
+    "bytes": {
+      "before": 889682,
+      "after": 890077
+    },
+    "gzipBase64": {
+      "before": 384120,
+      "after": 384280
+    },
+    "edits": [
+      [
+        "}\nconst pois=()=>inStore()?store:indoor()?room:street;\nconst local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nif(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();\nlet reviewedFrontageHold=null;\nlet ownerAk47Pulse=null;\nconst down=new Set();",
+        "}\nconst pois=()=>inStore()?store:indoor()?room:street;\nconst local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nlet crossingWaitNotice=null;\nfunction tellCrossingWait(message){\n crossingWaitNotice={route:path,message};\n tell(message);\n}\nif(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();\nlet reviewedFrontageHold=null;\nlet ownerAk47Pulse=null;\nconst down=new Set();"
+      ],
+      [
+        "      m-=s;\n      if(x0===x&&y0===y){\n       noteStep();\n       if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&\n          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tell))return;\n       if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;\n       stop();tell('这里走不通，请换个方向。');return\n      }\n    }\n    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}\n  }else{phase=0;return}\n  const k=near();",
+        "      m-=s;\n      if(x0===x&&y0===y){\n       noteStep();\n       if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&\n          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;\n       if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;\n       stop();tell('这里走不通，请换个方向。');return\n      }\n      // This stride moved; only retire the notice owned by this same route.\n      if(crossingWaitNotice?.route===path){\n       const {message}=crossingWaitNotice;\n       crossingWaitNotice=null;\n       if($('status').textContent===message)tell('');\n      }\n    }\n    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}\n  }else{phase=0;return}\n  const k=near();"
+      ]
+    ]
+  },
+  "candidate": {
+    "entry": "7eed451aef9e325ba19b0092bf134d2fcde4bd2d744801864fa00b4eb5a4048d",
+    "releaseDigestUnchanged": true
+  },
+  "verification": {
+    "productionObservation": "正式 G102 路线接驳步行在车辆通过后继续位移，状态仍显示「等车辆通过后继续步行。」",
+    "completed": "现网公开模块摘要与正式 Worker gzip 槽一致，两处锚点唯一，候选重新解压及逆回逐字节核对通过。",
+    "requiredAfterRelease": [
+      "在获准的正式角色上复验真实过街路线：阻挡期间停步并显示等车提示，车辆通过且同一路径首次真实位移时提示消失。",
+      "复验同一路径再次因车辆停步、另一条路径、手动移动及已经出现的到站或错误提示，核对显示和原交通判断。"
+    ]
+  }
+}
