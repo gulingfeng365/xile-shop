@@ -1,0 +1,24 @@
+{
+  "source": "88ec63f2d529b0a2dd6ca74da4952a1e35373d7b",
+  "verifiedIdenticalToSource": "293b78ebd090b1cc93b43fa0f2e9d3c9023700f9",
+  "module": "world63-map296-entry.mjs",
+  "entrySha256": "a3204caa3e1e1fe7b7431aeec4fb20940e91dab9e05ccb9681b754715e0d3aea",
+  "assets": {
+    "/city2d.js": {
+      "original": "dfd7b2cb2c33a9c4f9e72b58b98701338bc5c3a746cc27dc284939390b546d12",
+      "candidate": "1d07eba003421f234ae9376793f26ecb1b75ae4fb621a2dd23c39f67bc69098b",
+      "inverse": "dfd7b2cb2c33a9c4f9e72b58b98701338bc5c3a746cc27dc284939390b546d12"
+    },
+    "/city2d-society.js": {
+      "original": "7e941992af766a1b77112831dcb4b3d9c5dcb528cc77e695f03cc215fbbe6d60",
+      "candidate": "2148870b5501d18d829ff55dda0b894937858cf2bb2350fe090f4d201dbb2464",
+      "inverse": "7e941992af766a1b77112831dcb4b3d9c5dcb528cc77e695f03cc215fbbe6d60"
+    }
+  },
+  "uniqueAnchors": 17,
+  "reverseByteExact": true,
+  "staticOnly": true,
+  "proof": "Actual current content/v2 gzip read-only exact hashes; no deployment or whole artifact stored in Git",
+  "cache": "new city refuses before original POST when old society facade lacks exact request-ID helper; old city/new helper retains existing random UUID",
+  "test": "15/15 actual isolated formal original owner + approved same DB reload; no production write"
+}

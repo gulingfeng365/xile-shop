@@ -131,7 +131,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import {connect,createCityShopCheckout} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1';
+import {connect,createCityShopCheckout} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -2341,6 +2341,7 @@ function streetInstruction(node,events,motion){
 function update(dt){
   // A new frame without lawful street control is not a held brake input.
   streetControlBrake=false;
+  if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}
   if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
   if(reviewedGroundAwaiting()){
    if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');
@@ -7040,10 +7041,80 @@ async function settleToll(trip,gate,method){
  if(ok)tell('已正式缴纳 2 联邦币，请起步。');
  return ok
 }
-let nextRegisteredRoad=null;
+let nextRegisteredRoad=null,highwayStartPending=null;
+function highwayStartHeld(){return !!(highwayStartPending&&car&&drivingRegistered===highwayStartPending.key)}
+function currentHighwayStart(hold){
+ return hold&&highwayStartPending===hold&&car&&!roadTrip&&drivingRegistered===hold.key&&
+  hold.scope===society?.visualReturnScope()&&!society.sessionRejected()&&!document.hidden&&
+  x===hold.x&&y===hold.y&&bodyYaw===hold.angle
+}
+function highwayStartIdentity(snapshot,hold,read=false){
+ const me=snapshot?.me,generation=me?.generation??snapshot?.life?.generation;
+ return !!(me&&me.cid===hold.cid&&generation===hold.generation&&
+  (read?snapshot.visualReturnScope===hold.scope:snapshot.visualReturnScope==null||snapshot.visualReturnScope===hold.scope))
+}
+function highwayStartClaim(route,finish,destination,expressId,key){
+ const snapshot=society?.tradeSnapshot(),me=snapshot?.me,scope=society?.visualReturnScope(),generation=me?.generation??snapshot?.life?.generation;
+ if(!scope||snapshot?.visualReturnScope!==scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||
+   me.highwayJourney||document.hidden||![x,y,bodyYaw,route?.at,route?.side].every(Number.isFinite)||key!==drivingRegistered||
+   !reviewedMapIdentityReady()||society.sessionRejected())return null;
+ const request=crypto.randomUUID();
+ if(society.highwayBeginRequestId?.({type:'highwayJourney',op:'begin',request})!==request)return null;
+ return {scope,cid:me.cid,generation,key,request,x,y,angle:bodyYaw,route,finish,destination,expressId:expressId??null,notSent:true}
+}
+function highwayStartReceipt(snapshot,hold,read=false){
+ const j=snapshot?.me?.highwayJourney;
+ if(!currentHighwayStart(hold)||!highwayStartIdentity(snapshot,hold,read)||!j||j.id!==hold.request||j.scope!==hold.scope||j.vehicle!==hold.key||
+   j.x!==Math.round(hold.x)||j.y!==Math.round(hold.y)||j.to!==hold.destination||(j.expressId??null)!==hold.expressId||
+   !Number.isFinite(j.entryAt)||Math.abs(j.entryAt-hold.route.at)>=1||j.at!==j.entryAt||j.side!==hold.route.side||
+   !Number.isSafeInteger(j.last)||j.last<0||!Array.isArray(j.paid)||j.paid.length||j.speed!==0||j.etc!==false)return null;
+ const p=hold.route.point(j.at,j.side);
+ return p&&[p.x,p.y,p.heading].every(Number.isFinite)&&Math.hypot(p.x-hold.x,p.y-hold.y)<=65?j:null
+}
+function highwayStartPanel(hold){
+ if(!currentHighwayStart(hold)||$('highwayStartReceiptPanel'))return;
+ const box=document.createElement('aside');box.id='highwayStartReceiptPanel';box.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);width:min(310px,84vw);padding:14px;background:#103e40;color:white;z-index:2000;text-align:center';
+ const copy=document.createElement('p');copy.textContent='正式驶入道路的结果尚未核实，车辆暂停原入口，不会自动重复申请。';
+ box.append(copy,button('只读核对驶入结果',()=>{void readHighwayStart(hold)}));worldViewport.append(box)
+}
+function releaseHighwayStart(hold){
+ if(!currentHighwayStart(hold))return false;
+ highwayStartPending=null;roadPosting=false;$('highwayStartReceiptPanel')?.remove();return true
+}
+function completeHighwayStart(hold,journey,recovered=false){
+ if(!releaseHighwayStart(hold))return false;
+ const route=hold.route;
+ route.official=true;route.journey=journey.id;route.etc=journey.etc;route.issue=()=>false;
+ route.at=journey.at;route.entryAt=journey.entryAt;route.side=journey.side;route.lastCheckpoint=performance.now();
+ activateHighway(route,hold.finish);
+ if(recovered){
+  const p=route.point(route.at,route.side);[x,y]=[p.x,p.y];heading=bodyYaw=p.heading;
+  tell('已核对原申请，车辆位于正式道路入口。');
+  // Re-anchor the existing road's clock at the same verified entrance before
+  // any changed driving sample, never repeat the original begin.
+  void syncHighway(route)
+ }
+ return true
+}
+async function readHighwayStart(hold=highwayStartPending){
+ if(roadPosting||!currentHighwayStart(hold))return false;
+ roadPosting=true;
+ try{
+  const fresh=await society.refreshResidents();
+  if(!currentHighwayStart(hold)||!highwayStartIdentity(fresh,hold,true))return false;
+  const journey=highwayStartReceipt(fresh,hold,true);
+  if(journey)return completeHighwayStart(hold,journey,true);
+  if((hold.refused||hold.notSent)&&!fresh.me.highwayJourney){
+   const message=hold.notSent?'原驶入申请未提交，车辆仍在原合法入口。':hold.error||'正式驶入申请未获准，车辆仍在原合法入口。';
+   if(releaseHighwayStart(hold)){tell(message);return true}
+  }
+  tell('原驶入申请结果还未核实。车辆暂停，未重复提交。');return false
+ }catch{if(currentHighwayStart(hold))tell('正式记录暂不可读，车辆暂停，未重复提交。');return false}
+ finally{if(highwayStartPending===hold)roadPosting=false}
+}
 async function beginRoad(destination,finish=null,expressId=null){
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
- if(!national||indoor()||bridgeRide||cab||roadTrip)return;
+ if(!national||indoor()||bridgeRide||cab||roadTrip||roadPosting||highwayStartPending)return;
  const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay,expressId});
  if(!route){nextRegisteredRoad=null;tell(nearestSeat(x,y)===destination?'已在本市，可使用街道导航。':'没有可核对的跨城公路线路；尚未开始自驾。');return}
  if(!car){
@@ -7082,15 +7153,26 @@ async function beginRoad(destination,finish=null,expressId=null){
   const info=society?.tradeSnapshot()?.highwayToll,key=registeredTitle()?.key;
   if(!info?.enabled){tell('正式城际收费系统尚未开放，不使用模拟积分通行。');return}
   if(!key||key!==drivingRegistered){tell('请驾驶自己已登记的有效机动车辆。');return}
-  roadPosting=true;
+  if(typeof society?.highwayBeginRequestId!=='function'){tell('正式道路连接版本尚未同步。请刷新页面，未提交驶入申请。');return}
+  const hold=highwayStartClaim(route,finish,destination,expressId,key);
+  if(!hold){tell('当前原角色、行程和车辆未核实；未申请驶入正式道路。');return}
+  highwayStartPending=hold;roadPosting=true;clearInput();throttle=0;
+  let sent=false;
   try{
-   await online.refresh();
-   const reply=await society.compete({type:'highwayJourney',op:'begin',vehicle:key,to:destination,expressId,at:route.at,etc:false});
-   const journey=reply?.me?.highwayJourney;
-   if(!journey){tell(reply?.error||'正式城际行程未建立。');return}
-   route.official=true;route.journey=journey.id;route.etc=journey.etc;route.issue=()=>false;
-   route.at=journey.at;route.entryAt=journey.entryAt;route.side=journey.side;route.lastCheckpoint=performance.now()
-  }finally{roadPosting=false}
+   const present=await online.refresh();
+   if(!currentHighwayStart(hold))return;
+   if(present!==true){if(releaseHighwayStart(hold))tell('实际入口位置暂未同步，未提交驶入申请。');return}
+   sent=true;hold.notSent=false;
+   const reply=await society.compete({type:'highwayJourney',op:'begin',request:hold.request,vehicle:key,to:destination,expressId,at:route.at,etc:false});
+   if(!currentHighwayStart(hold))return;
+   const journey=highwayStartReceipt(reply,hold);
+   if(journey){completeHighwayStart(hold,journey);return}
+   hold.refused=reply?.commandOutcome==='rejected'&&reply.error!=='已有城际行程，请先恢复';hold.error=reply?.error;
+  }catch{
+   if(currentHighwayStart(hold)&&!sent){if(releaseHighwayStart(hold))tell('实际入口尚未同步，未提交驶入申请。');return}
+  }finally{if(highwayStartPending===hold)roadPosting=false}
+  if(currentHighwayStart(hold)){highwayStartPanel(hold);void readHighwayStart(hold)}
+  return
  }else {
   route.account=roadPassFor(drivingRegistered||'garage-'+garage.selected);
   route.etc=route.account.read().etc;route.issue=route.account.issue;
@@ -7722,6 +7804,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
+ if(!on&&!revoked&&highwayStartHeld()){void readHighwayStart();return}
  if(!on&&!revoked&&registeredDepartureAwaitingCurrent()){void retryRegisteredDepartureRead();return}
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
  const wet=currentWetVehicle();
