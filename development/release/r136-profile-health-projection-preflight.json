@@ -1,0 +1,34 @@
+{
+  "type": "r136-ordinary-profile-health-source",
+  "baseArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "asset": "/city2d-society.js",
+  "exactLiveBeforeSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+  "hunks": [
+    {
+      "old": "    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);",
+      "next": "    const life=data.life,vital=me.sceneCondition?.health;\n    const health=world63OwnerPlay||world63ReadOnly\n     ?(vital?.max===100&&Number.isSafeInteger(vital.value)&&vital.value>=0&&vital.value<=100?vital.value:'未确认')\n     :life.health;\n    const box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+health+' · 体力 '+me.energy);"
+    }
+  ],
+  "scope": "One existing read-only formal profile headline. Uses the same projected health as the map HUD; no role, shield, damage, record or inventory change. Legacy profile branch unchanged. Independent of all receipt fields and the shared sync routine.",
+  "test": "CITY_NATIONAL=1 node --test development/society/world63-profile-health-projection.test.mjs",
+  "officialBrowserAcceptance": false,
+  "archivedMirror": {
+    "base": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "sha256Before": "1d0f005fc67f014ec5fa1aea7128242866491ef0880af5f6bf35d677d89ab08c",
+    "sha256After": "bb0c39b1f00b5fda70fc2535c4829ce4c1747c61a46a6eb45d7d631d79345134",
+    "productionBytes": false
+  },
+  "independentCombination": {
+    "economy": "3a801042fefa2a99e4f644cbeacdb32cc8a14267",
+    "economyExactOne": true,
+    "commute": true,
+    "independentVitaReverse": true,
+    "independentReceiptReverse": true,
+    "archivedOnly": true
+  },
+  "evidence": {
+    "isolatedTests": 1,
+    "baseline": "Same authenticated role with null stored health reports legacy 100 in the old profile and unknown in the actual map data.",
+    "candidate": "One formal profile headline uses the map projection and displays unknown explicitly; legitimate zero and valid value carry over. Client changed no player or shield state; old preview unchanged."
+  }
+}

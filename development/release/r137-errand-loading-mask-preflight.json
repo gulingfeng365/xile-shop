@@ -1,0 +1,64 @@
+{
+  "issue": "#29",
+  "status": "Standalone R137 development checkpoint, not deployed or official-browser accepted.",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "changes": [
+    {
+      "path": "/city2d.css",
+      "before": "body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibility:hidden;pointer-events:none}",
+      "after": "body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys,#errand){visibility:hidden;pointer-events:none}",
+      "line": 614,
+      "sha": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1"
+    },
+    {
+      "path": "/open-world.html",
+      "before": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"",
+      "after": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk-r137-errand-loading-mask-v1\"",
+      "line": 5,
+      "sha": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1"
+    }
+  ],
+  "exact": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "before": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "candidate": "520cdf90e28f7f76bc060522359227da1b5e5f2dae9bc81b0c6b892e3e7e1f91",
+    "reverted": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "unchanged": 133,
+    "hashes": [
+      {
+        "path": "/city2d.css",
+        "before": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+        "after": "41bc30a6f153bb69c780b231085d22494bf56ce5f3bfb58ee98683c0e78c11f3",
+        "line": 614
+      },
+      {
+        "path": "/open-world.html",
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "0c1ab4af304d74c0341facb4867848a1060715ea00cf4eb2d8a1fcbabf81cf63",
+        "line": 5
+      }
+    ],
+    "mask": {
+      "before": "body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibility:hidden;pointer-events:none}",
+      "after": "body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys,#errand){visibility:hidden;pointer-events:none}"
+    }
+  },
+  "issueEvidence": [
+    "The official R137 original trades handler populates #errand from current role data. The rendered panel is outside .world and #play in the actual HTML.",
+    "The existing account/role loading frame returns before the next errands update, and the loading mask omitted #errand. A previously active ordinary card can remain visible beside the reconnect prompt."
+  ],
+  "remedy": "Include the existing #errand visual card in the same loading visibility/pointer mask as other controls; leave the DOM, data, normal view, handler, authentication and transport/deposits/fee logic unchanged.",
+  "verification": {
+    "actualController": true,
+    "maskedDisplayModel": true,
+    "result": {
+      "originalOldCardVisibleDuringLock": true,
+      "newOldCardVisibleDuringLock": false,
+      "normalUnchanged": true,
+      "preservedDom": true,
+      "serviceCalls": 0
+    },
+    "limitation": "Hosted synthetic fixture executes the official ordinary card-rendering entry. No button, transaction or production account is used. Display comparison is from exact CSS/body gate and scoped DOM structure, not browser compositing."
+  },
+  "acceptance": "Require an existing authorized ordinary active errand and already observed normal reconnect UI; do not create a loan, role, transfer, or buy an item for approval alone. Compare card while the existing loading screen is present and when the verified current normal role is established. No actual request or activity on player data was used to generate the evidence."
+}

@@ -2742,7 +2742,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    el(body,'h3','城市消息');
    for(const item of data.news.slice(0,8))el(body,'p',item);
-   if(!data.news.length)el(body,'p','各行各业正在营业，可以到招聘栏挑选工作。');
+   if(!data.news.length)el(body,'p','暂无城市消息。可到招聘栏查看岗位。');
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
@@ -3741,7 +3741,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
     if(f.mine&&f.dispatchReceipts?.length){
-     const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
+     const deliveries=card('供货收据','仅现任经营者可见与本人关联的最近供货记录（最多 8 笔），不是完整账本，也不计为个人工资。');
      const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
      for(const q of f.dispatchReceipts){
       const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';
@@ -3807,7 +3807,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(data.life){
-    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    const life=data.life,vital=me.sceneCondition?.health;
+    const health=world63OwnerPlay||world63ReadOnly
+     ?(vital?.max===100&&Number.isSafeInteger(vital.value)&&vital.value>=0&&vital.value<=100?vital.value:'未确认')
+     :life.health;
+    const box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+health+' · 体力 '+me.energy);
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
@@ -3973,7 +3977,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    el(body,'h3','个人记录');for(const item of me.history)el(body,'p',item);
-   el(body,'h3','银行往来');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
+   el(body,'h3','最近余额变动（最多 8 笔）');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
   }else{
    if(me.suspended)action(body,'停职中 · 出席听证','hearing');
    if(!cases.length)el(body,'p','暂无可查看的案件。可在企业页投诉，获任命的本城主管可下令调查。');
