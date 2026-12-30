@@ -160,6 +160,8 @@ export async function prepareRebuildGame(binding) {
     const choiceFrame=viewport.closest('.frame'),choiceMain=viewport.closest('main');
     const choiceDirections=choiceMain?.querySelector(':scope > .directions');
     const shortStreetChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');
+    const tallFollowChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:621px)');
+    const followToolbar=viewport.querySelector(':scope > #walkingWith');
     if(choiceDirections&&choiceFrame&&shortStreetChoice){
       const place=choiceDoc.createComment('original street choice overlay');choices.before(place);
       // A suggestion can appear between a real touch down and click.
@@ -197,7 +199,7 @@ export async function prepareRebuildGame(binding) {
         }
       },true);
       function locateStreetChoices(){
-        const dock=shortStreetChoice.matches&&viewport.dataset.mapScene==='street'&&
+        const dock=(shortStreetChoice.matches||tallFollowChoice?.matches&&followToolbar&&!followToolbar.hidden)&&viewport.dataset.mapScene==='street'&&
           !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&
           !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&
           !canvas.hasAttribute('data-car')&&!canvas.hasAttribute('data-passenger')&&
@@ -210,11 +212,13 @@ export async function prepareRebuildGame(binding) {
         if(moved&&choices.contains(focus)&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
       }
       shortStreetChoice.addEventListener('change',locateStreetChoices);
+      tallFollowChoice?.addEventListener('change',locateStreetChoices);
       choiceDoc.addEventListener('fullscreenchange',locateStreetChoices);
       if(choiceWin.MutationObserver){
         const visibility=new choiceWin.MutationObserver(locateStreetChoices);
         visibility.observe(viewport,{attributes:true,attributeFilter:['data-map-scene','class']});
         visibility.observe(choiceFrame,{attributes:true,attributeFilter:['data-map-presentation']});
+        if(followToolbar)visibility.observe(followToolbar,{attributes:true,attributeFilter:['hidden']});
         visibility.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});
         visibility.observe(choiceDoc.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly','data-world63-owner-play']});
       }
