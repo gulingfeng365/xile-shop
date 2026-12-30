@@ -96,3 +96,28 @@ test('missing nationwide completeness or existing retired/supplement proof remai
     'unreconciled-supplemental-or-retired-inventory');
   const short=harness();assert.equal((await short.read({...scope,districtIds:scope.districtIds.slice(1)})).reason,'invalid-release-scope');
 });
+
+test('only the public map pin schema crosses the trusted rights-summary boundary',async()=>{
+  // Rich internal pin objects are legitimate in other owner APIs but are
+  // not the canonical release pin. No raw owner extension may be returned.
+  const extended={...pin,sourceAnnotation:'test-fixture-only'};
+  for(const scoped of [{...scope,pin:extended},{...scope,regional:{basePin:extended}}]){
+    const h=harness({pin:scoped.pin});
+    const result=await h.read(scoped);
+    assert.equal(result.complete,false);assert.equal(result.reason,'invalid-release-scope');
+    assert.equal(h.stats().reads,0);assert(!JSON.stringify(result).includes('test-fixture-only'));
+  }
+  const ordinary=fixture();
+  const region={retiredParking:1,basePin:pin,newDoors:0,retiredParkingDigest:H(900)};
+  const retirement={basePin:pin,bayDigest:H(900),verified:1,inventoryDigest:ordinary.categories.parking.inventoryDigest,
+    held:0,occupied:0,unresolved:0,verificationDigest:H(901)};
+  const zeroSupplement={complete:true,sourceInventoryDigest:ordinary.sourceInventoryDigest,
+    recoveryInventoryDigest:ordinary.recoveryInventoryDigest,unindexed:0,retained:0,proposed:0,vacantVerified:0,
+    mapped:0,uniqueTargets:0,recoverable:0,reassigned:0,conflicts:0,unresolved:0,planDigest:null};
+  const canonical=await harness({retiredParking:retirement,supplements:zeroSupplement}).read({...scope,regional:region});
+  assert.equal(canonical.complete,true);assert.deepEqual(canonical.retiredParking,retirement);
+  const receipt=harness({retiredParking:{basePin:extended}});
+  const result=await receipt.read(scope);
+  assert.equal(result.reason,'owner-receipts-unverified');assert.equal(receipt.stats().validations,0);
+  assert(!JSON.stringify(result).includes('test-fixture-only'));
+});

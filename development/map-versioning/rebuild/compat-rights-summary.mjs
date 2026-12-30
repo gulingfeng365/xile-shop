@@ -1,7 +1,7 @@
 // Trusted owner-process adapter for release-gate owner.readRights(scope).
 // No HTTP entry, database access or signing. Receipts must already have
 // independent domain-owner provenance; a matching count is never proof.
-import {requirePin,requireId} from '../../../site/city2d-map-contract.js';
+import {mapFormat,requirePin,requireId} from '../../../site/city2d-map-contract.js';
 import {sameRecord as equal} from './json-equal.mjs';
 import {migrationReviewAuthority} from './compat-owner.mjs';
 import {reviewHolderMigration} from './compat-holders.mjs';
@@ -9,11 +9,15 @@ import {verifyRetiredParking,verifySupplementalInventory} from './release-gate.m
 
 const categories=Object.freeze(['poses','addresses','families','titles','leases','parking']);
 const stages=Object.freeze(['source','verified','mapped','recoverable']);
+const pinKeys=Object.freeze([...Object.keys(mapFormat),'revision','manifestDigest']);
 const frameKeys=['epochId','epochAt','worldVersion','worldMs','geometryDigest'];
 const receiptKeys=['count','identityDigest','evidenceDigest','complete'];
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const shape=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k));
+// Only this aggregate boundary needs the strict shape. The game's shared
+// requirePin deliberately accepts richer internal version objects.
+const publicPin=p=>shape(p,pinKeys)&&requirePin(p)===p;
 const frameOf=x=>Object.fromEntries(frameKeys.map(k=>[k,x?.[k]]));
 const validFrame=f=>shape(f,frameKeys)&&requireId(f.epochId)===f.epochId&&nat(f.epochAt)&&
   nat(f.worldVersion)&&f.worldVersion>0&&nat(f.worldMs)&&digest(f.geometryDigest);
@@ -42,7 +46,7 @@ function validEnvelope(row,scope,frame){
   return shape(row,topKeys)&&equal(row.frame,frame)&&equal(row.pin,scope.pin)&&
     row.direction===scope.direction&&row.sourceRevision===scope.sourceRevision&&
     sameDistricts(row.districtIds,scope.districtIds)&&aggregateOnly(row)&&
-    (row.retiredParking==null||shape(row.retiredParking,parkingKeys))&&
+    (row.retiredParking==null||(shape(row.retiredParking,parkingKeys)&&publicPin(row.retiredParking.basePin)))&&
     (row.supplements==null||shape(row.supplements,supplementalKeys));
 }
 function stageValid(v){
@@ -111,9 +115,9 @@ export function createOwnerRightsSummary({readFrame,authorizeRead,readReceipts,v
     try{
       scope=structuredClone(scope);
       if(!scope||!['activate','rollback'].includes(scope.direction)||
-         !requireId(scope.sourceRevision)||!districts(scope.districtIds))
+         !requireId(scope.sourceRevision)||!districts(scope.districtIds)||!publicPin(scope.pin)||
+         (scope.regional?.basePin!=null&&!publicPin(scope.regional.basePin)))
         return denial('invalid-release-scope');
-      requirePin(scope.pin);
       const frame=frameOf(await readFrame(scope));
       if(!validFrame(frame))return denial('invalid-owner-frame');
       if(await authorizeRead(frame,scope.pin)!==true)return denial('review-not-authorized');
