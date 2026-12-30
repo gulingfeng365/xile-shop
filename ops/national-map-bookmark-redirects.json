@@ -1,0 +1,21 @@
+{
+  "description": "将失效的地图入口接到现役全国地图",
+  "rules": [
+    {
+      "ref": "world63_national_entry_aliases",
+      "description": "喜乐.shop 新版地图入口",
+      "expression": "(http.host eq \"xn--fjqs1p.shop\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/map\" \"/map/\" \"/map.html\" \"/city2d\" \"/city2d/\" \"/open-world/\" \"/open-world.html\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "target_url": {
+            "value": "https://xn--fjqs1p.shop/open-world"
+          },
+          "status_code": 302,
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    }
+  ]
+}
