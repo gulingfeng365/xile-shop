@@ -50,7 +50,7 @@ export async function readStreetProjection({env,context,body,owner,view,original
  const deadline=Date.now()+5500;
  const current=await view.district(district,pin);
  const geometry=streetGeometry(current,position,original);
- const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true,includeVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1'});
+ const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled,includeRetailWindows:observer.surface==='retail-floor',enableVerifiedRouteSegments:true,includeVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1',prefetchVerifiedShopReturn:observer.surface==='street'&&mode==='live-v1'});
  let timer,scene;
  try{
   scene=await Promise.race([reader.read({scope,mode,observer,geometry,deadline},authority),
@@ -89,7 +89,13 @@ export async function readStreetProjection({env,context,body,owner,view,original
    reply.retailStays=reply.retailStays.filter(p=>worldMs>=p.retailWindow.enteredWorldMs&&worldMs<p.retailWindow.leftWorldMs);
    reply.reason=reply.plans.length||reply.retailStays.length?'verified-model-retail-window':'no-verified-model-retail-window';
   }else{
-   reply.plans=reply.plans.filter(p=>mode==='historical-v1'||worldMs>=p.startWorldMs&&worldMs<p.endWorldMs);
+   // Only the already validated adjacent shop return may be sent
+   // ahead of its real start. The client samples no street position until
+   // then; existing 5-minute freshness and owner/materialization checks
+   // remain authoritative. This does not create an on-street actor.
+   reply.plans=reply.plans.filter(p=>mode==='historical-v1'||worldMs<p.endWorldMs&&
+    (worldMs>=p.startWorldMs||p.transitionProof==='sealed-shop-phase10-return-v1'&&
+     p.startWorldMs-publicScene.sealAsOfWorldMs<=caps.liveLagMs));
    if(!reply.plans.length)reply.reason='no-verified-local-travel-path';
   }
  }
