@@ -91,21 +91,21 @@ const renderCode=`(async()=>{
  const traces=await(await fetch('/traces')).json(),canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),results=[],w=390,h=844,scale=.6;
  for(const t of traces){
   const centerX=t.nodeX+170,centerY=t.nodeY+100,cam=O.camera(0,centerX,centerY,w,h,scale,w/2-centerX*scale,h/2-centerY*scale,true);
-  let actualDraws=0,maxPixelStep=0,lastPx=null,firstAngle=t.frames[0]?.v.angle,lastAngle;
-  for(const {v,ms}of t.frames){if(v.route!==t.route)throw Error('same rendered route changed');lastAngle=v.angle;
+  let actualDraws=0,maxPixelStep=0,lastPx=null,maxTurnAngle=0,priorTurn=null,arcFrames=0;const first=t.frames[0]?.v,last=t.frames.at(-1)?.v;
+  for(const {v,ms}of t.frames){if(v.route!==t.route)throw Error('same rendered route changed');if(v.parkTurn?.coast){arcFrames++;if(priorTurn&&ms-priorTurn.ms===250)maxTurnAngle=Math.max(maxTurnAngle,Math.abs(Math.atan2(Math.sin(v.angle-priorTurn.angle),Math.cos(v.angle-priorTurn.angle))));priorTurn={angle:v.angle,ms};}
    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.save();cam.apply(ctx);const q=ctx.getTransform().transformPoint(new DOMPoint(v.x,v.y));T.drawTraffic(ctx,[v],ms);ctx.restore();
    if(q.x<10||q.x>w-10||q.y<10||q.y>h-10)continue;
    const data=ctx.getImageData(Math.floor(q.x)-5,Math.floor(q.y)-5,10,10).data;let nonzero=0;for(let k=3;k<data.length;k+=4)if(data[k])nonzero++;
    if(nonzero>0)actualDraws++;
    if(lastPx&&ms-lastPx.ms===250)maxPixelStep=Math.max(maxPixelStep,Math.hypot(q.x-lastPx.x,q.y-lastPx.y));lastPx={x:q.x,y:q.y,ms};
   }
-  results.push({route:t.route,actualDraws,maxPixelStep,firstAngle,lastAngle});
+  results.push({route:t.route,actualDraws,maxPixelStep,arcFrames,maxTurnAngle,firstAxis:first.axis,firstDirection:first.d,firstAngle:first.angle,lastAxis:last.axis,lastDirection:last.d,lastAngle:last.angle,lastY:last.y,nodeY:t.nodeY});
  }
  window.result=results;
 })().catch(e=>window.fail=String(e.stack||e));`;
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/traces')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify([...visualTraces.values()]));if(u.pathname==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><html data-nation="63"><meta name=viewport content="width=device-width,initial-scale=1"><canvas id=scene width=390 height=844></canvas><script type=module>'+renderCode+'</script>');if(u.pathname.startsWith('/site/')){try{return res.writeHead(200,{'Content-Type':'application/javascript'}).end(readFileSync(join(root,u.pathname.slice(6))))}catch{}}res.writeHead(404).end()});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.result||window.fail,null,{timeout:45000});const {result,fail}=await page.evaluate(()=>({result:window.result,fail:window.fail}));assert.ok(!fail,fail);
- for(const r of result){assert.ok(r.actualDraws>=5);assert.ok(r.maxPixelStep<=245*.25*.6+2);assert.ok(Math.sin(r.firstAngle)<-.9&&Math.cos(r.lastAngle)>.9,'actual mapped route changes northbound to the real eastbound receiving lane');console.log(JSON.stringify(r));}
+ for(const r of result){assert.ok(r.actualDraws>=5);assert.ok(r.maxPixelStep<=245*.25*.6+2);assert.equal(r.firstAxis,1);assert.equal(r.firstDirection,-1);assert.ok(Math.sin(r.firstAngle)<-.5,'native approach may be a legitimate angled lane taper but must actually point north');assert.equal(r.lastAxis,0);assert.equal(r.lastDirection,1);assert.ok(Math.cos(r.lastAngle)>.99);assert.ok(Math.abs(r.lastY-r.nodeY-localLane/2)<3,'same actual car ends in the certified eastbound receiving lane');assert.ok(r.arcFrames>2&&r.maxTurnAngle<=2.4*.25+.02,'actual accepted turning orientation remains continuous');console.log(JSON.stringify(r));}
 }finally{await browser.close();server.close()}
 
