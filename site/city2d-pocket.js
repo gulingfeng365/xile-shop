@@ -968,11 +968,23 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
+ // An ordinary caller may close the phone while an actual POST is in
+ // flight. Keep just its scope-bound local intent until verified readback;
+ // neither reopening nor an uncertain network result submits it again.
+ const pendingCalls=new Map();
+ const pendingCall=()=>openedScope?pendingCalls.get(openedScope):null;
+ const callPendingNotice=q=>q.phase==='locating'?'正在核对游戏内位置，尚未提交本次报警。':
+  q.phase==='sending'?'正在提交游戏内报警，等待正式接警回执。':
+  q.phase==='accepted'?'请求已提交，正在核对本人的正式接警回执。请只刷新记录，不要重复提交。':
+  q.phase==='rejected'?'本次请求已得到拒绝回执，正在核对正式接警记录。':
+  '未确认本次提交结果。请只刷新正式接警记录，不要重复提交。';
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true;past.replaceChildren();past.hidden=true};
  function render(){
-  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
-  refresh.disabled=!!posting||!same();
+  const pending=pendingCall(),busy=!!posting||!!pending;
+  for(const choice of choices.children)choice.disabled=busy||!data||data.paused||!same();
+  // A sent/uncertain call may only read its own receipt, never resend.
+  refresh.disabled=!!posting||pending?.phase==='locating'||!same();
   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
   receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置')+(call.intakeRoute==='station-desk'?' · 警局室内问询，仅初核，不派警':call.intakeRoute==='unassigned-location'?' · 暂未归属可接手辖区':''):'';
@@ -992,7 +1004,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   }
   desk.replaceChildren();
   if(!desk.hidden){
-   const disabled=!!posting||data.paused||!same();
+   const disabled=busy||data.paused||!same();
    if(field){
     const section=node('section','',{id:'world63PoliceFieldAssignment'});
     const stageLabel={assigned:'已领取，待确认出发',departed:'已出发，待确认到场',arrived:'已到场，待记录现场处置'}[field.stage];
@@ -1009,7 +1021,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     }
     if(typeof navigateField==='function'){
      const nav=button('导航至现场（不改变处置状态）',()=>{
-      if(current()&&!posting&&data.paused===false)return navigateField({...field})
+      if(current()&&!posting&&!pendingCall()&&data.paused===false)return navigateField({...field})
      });
      nav.disabled=disabled;section.append(nav)
     }
@@ -1038,21 +1050,61 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  async function read(fallback=''){
   const n=++sequence;clear();render();
   if(!same(n)){status.textContent='正在等待确认正式登录与当前角色；确认后会自动读取接警记录。若一直未确认，请关闭手机并重新进入正式地图。';return false}
-  status.textContent='正在读取正式接警记录…';
+  status.textContent=pendingCall()?callPendingNotice(pendingCall()):'正在读取正式接警记录…';
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
   if(!same(n)){
    if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
    return false
   }
-  if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  if(!projected){
+   status.textContent=pendingCall()?callPendingNotice(pendingCall())+' 接警记录暂不可读取，请稍后刷新。':fallback||'接警台暂不可用，未核实任何新记录。';
+   render();return false
+  }
+  const pending=pendingCall(),call=projected.call;
+  // The original normalizer exposes only this caller's receipt time/reason.
+  // An unchanged prior receipt is not evidence that an uncertain POST ran.
+  if(pending&&pending.phase!=='locating'&&pending.phase!=='sending'&&
+     (pending.phase==='rejected'||call&&call.reason===pending.reason&&call.at!==pending.priorAt)){
+   fallback=pending.feedback||fallback;
+   pendingCalls.delete(openedScope);
+  }
   data=projected;
-  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+  const waiting=pendingCall()?callPendingNotice(pendingCall()):'';
+  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。'+(waiting?' '+waiting:''):
+   waiting||fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
+ async function sendOrdinaryCall(command){
+  const requestScope=openedScope,n=sequence;
+  const attempt={phase:'locating',priorAt:data?.call?.at??null,reason:mapPoliceReasons[command.kind],feedback:''};
+  pendingCalls.set(requestScope,attempt);
+  const currentScope=()=>same()&&openedScope===requestScope;
+  status.textContent=callPendingNotice(attempt);render();
+  try{
+   // Ordinary reports keep the existing position-refresh semantics.
+   await refreshPosition();
+   if(!same(n)||pendingCalls.get(requestScope)!==attempt)return;
+   attempt.phase='sending';status.textContent=callPendingNotice(attempt);render();
+   const result=await submit(command);
+   attempt.phase=result?.error?'rejected':result?.me?'accepted':'uncertain';
+   attempt.feedback=result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'已核对到本人的正式接警记录。');
+   if(currentScope())await read(attempt.feedback)
+  }catch{
+   if(attempt.phase==='locating'){
+    if(same(n))status.textContent='位置同步暂不可用，未提交请求。请稍后重试。'
+   }else{
+    attempt.phase='uncertain';attempt.feedback='已核对到本人的正式接警记录。';
+    if(currentScope())await read()
+   }
+  }finally{
+   if(attempt.phase==='locating'&&pendingCalls.get(requestScope)===attempt)pendingCalls.delete(requestScope);
+   if(currentScope())render()
+  }
+ }
  async function send(command){
-  if(!command||posting||data?.paused!==false||!same())return;
+  if(!command||posting||pendingCall()||data?.paused!==false||!same())return;
+  if(command.type==='legal'&&command.op==='call')return sendOrdinaryCall(command);
   const token=Symbol();posting=token;render();
   const n=sequence;let sent=false;
   try{
@@ -1083,6 +1135,9 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
   choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
  dialog.addEventListener('close',()=>{
+  // An unsent intent can be cancelled safely. A sent or uncertain one
+  // stays bound to this exact caller scope, even while the UI is closed.
+  if(pendingCall()?.phase==='locating')pendingCalls.delete(openedScope);
   sequence++;openedScope=null;posting=null;clear();render();
  });
  link.addEventListener('click',e=>{
