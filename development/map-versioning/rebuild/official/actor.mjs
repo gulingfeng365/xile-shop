@@ -118,7 +118,9 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
-  const ordinaryIntent=context.action==='pose'&&context.ordinaryFootCandidate===true;
+  const building=context.action==='pose'?context.buildingStep:null;
+  const ordinaryIntent=context.action==='pose'&&(context.ordinaryFootCandidate===true||
+    ['enter','exit','level'].includes(building?.kind));
   const [row,clock]=await Promise.all([db.prepare(ordinaryIntent?movementActorSQL:actorSQL).bind(user).first(),readClock(env)]);
   check(row&&typeof row.cid==='string'&&row.cid&&nat(row.generation)&&row.generation>0&&
    nat(row.revision)&&nat(row.tick)&&nat(row.epochAt)&&nat(row.worldMs)&&row.worldMs>=row.epochAt&&
@@ -214,11 +216,17 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     // original child/parent CAS. Only monotonic work heartbeat counters
     // are outside this witness. A legacy/new occupation or changed role,
     // transport, parking, residence or any other field still rejects.
-    const stableStep=ordinaryIntent&&change.ordinaryFoot===true&&record&&!branch?.migrate&&
+    const from=record?.ground?.pose,to=journey.ground?.pose;
+    const validBuilding=change.ordinaryBuilding===true&&from&&to&&(
+      building?.kind==='enter'&&from.scene==='street'&&to.scene==='indoor'&&to.door===building.door&&to.level===1||
+      building?.kind==='exit'&&from.scene==='indoor'&&from.level===1&&to.scene==='street'&&from.district===to.district||
+      building?.kind==='level'&&from.scene==='indoor'&&to.scene==='indoor'&&from.door===to.door&&
+        from.district===to.district&&from.level!==to.level&&to.level===building.level);
+    const stableStep=ordinaryIntent&&record&&!branch?.migrate&&
       !consume&&!recovering&&!commerce&&!row.occupied&&!row.vehicle&&!legacy.active&&!legacy.unclaimedArrival&&
       !canCheckPark&&!record.transit?.saved&&!record.air?.trip&&!record.link?.trip&&
       journey.ground?.pose?.seq===record.ground.pose.seq+1&&
-      journey.ground.pose.scene===record.ground.pose.scene&&
+      (change.ordinaryFoot===true&&context.ordinaryFootCandidate===true&&to.scene===from.scene||validBuilding)&&
       typeof row.ordinaryBodyFence==='string'&&row.ordinaryBodyFence.length<=65536;
     const stableArgs=stableStep?[user,JSON.stringify({revision:row.revision,body:row.ordinaryBodyFence}),...ownerArgs.slice(2)]:ownerArgs;
     if(branch){

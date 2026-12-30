@@ -74,7 +74,7 @@ async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
  const redirect=new Map([[privateHome?house.district:indoor?site.district:shop.district,[null,null,null,privateHome?house.id:indoor?site.id:shop.id]]]);
  const person=()=>db.prepare("SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?").get(user);
  const rows=()=>db.prepare('SELECT scope,revision,seq,state_json FROM world63_map_journeys_v1 ORDER BY revision').all();
- let inject=null,attempts=0,pulses=0,history=[];
+ let inject=null,afterWrite=null,attempts=0,pulses=0,history=[];
  const pulse=()=>{
   const before=person();
   advance(model,model.now+25000,undefined,{formalWorld63:true});submit({type:'pulse'},indoor?inside:outside);commit();
@@ -84,7 +84,9 @@ async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
  };
  const race={prepare(sql){const st=d1.prepare(sql);return {bind(...a){const b=st.bind(...a);return{async first(){
    if(/^UPDATE world63_map_journeys_v1 SET seq=seq\+1/.test(sql)&&inject){const kind=inject;attempts++;await kind()}
-   return b.first();
+   const reply=await b.first();
+   if(/^UPDATE world63_map_journeys_v1 SET seq=seq\+1/.test(sql)&&afterWrite)await afterWrite(reply);
+   return reply;
  }}}}}};
  const owner=candidateActor,scene=candidateScene;
  const env={XILE_DB:race};
@@ -105,7 +107,7 @@ async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
   }
   assert.equal(model.people[user].work,null);assert.notEqual(person().revision,before.revision);
  };
- return {send,db,person,rows,start,step,pulse,model,commit,lease,house,finishShiftNaturally,install(fn){inject=fn},stats:()=>({attempts,pulses,history})};
+ return {send,db,person,rows,start,step,pulse,model,commit,lease,house,finishShiftNaturally,install(fn){inject=fn},after(fn){afterWrite=fn},stats:()=>({attempts,pulses,history})};
 }
 
 test('real working ordinary role, repeated background attendance clocks persist one actual street move',async t=>{
@@ -176,4 +178,82 @@ test('original private rented-room authority expiry does not commit pending indo
  f.install(()=>{f.install(null);f.step(2000);assert(f.model.tick>=lease.until)});
  const result=await f.send({pin,action:'move',seq:f.start.body.pose.seq,points:[q]});
  assert([409,503].includes(result.status),JSON.stringify(result));assert.deepEqual(f.rows(),before);
+});
+
+async function atOrdinaryStairs(f){
+ const p=f.start.body.pose,lot=await view.locate(p.door,pin),visit=createFloorVisit({lot,level:p.level,visibleUnits:[],point:p.point});
+ const path=visit.planTo(...visit.pose().plan.core);assert(path?.length);
+ let pos=p.point,seq=p.seq;
+ for(const end of path){
+  // Original walking budget and signed indoor physics, not a seeded stair.
+  const count=Math.max(1,Math.ceil(Math.hypot(end[0]-pos[0],end[1]-pos[1])/14)),first=pos;
+  for(let i=1;i<=count;i++){
+   const next=[first[0]+(end[0]-first[0])*i/count,first[1]+(end[1]-first[1])*i/count];
+   if(next[0]===pos[0]&&next[1]===pos[1])continue;
+   f.step(150);const r=await f.send({pin,seq,action:'move',points:[next]});
+   assert.equal(r.status,200,JSON.stringify(r));assert(r.body.ok,JSON.stringify(r));seq=r.body.pose.seq;pos=next;
+  }
+ }
+ const final=await f.send();assert.equal(final.body.pose.seq,seq);
+ assert.equal(createFloorVisit({lot,level:p.level,visibleUnits:[],point:pos}).near()?.kind,'stairs');
+ return final.body.pose;
+}
+for(const action of ['enter','exit','level'])test('signed public building '+action+' survives legal attendance heartbeat at the final write',async t=>{
+ for(const pulses of [0,3]){
+  const f=await setup(t,{indoor:action!=='enter'}),p=action==='level'?await atOrdinaryStairs(f):f.start.body.pose,before=f.rows();
+  const fields=action==='enter'?{door:shop.id}:action==='level'?{level:2}:{};
+  f.install(()=>{for(let i=0;i<pulses;i++)f.pulse()});
+  const r=await f.send({pin,action,seq:p.seq,...fields});f.install(null);
+  assert.equal(r.status,200,JSON.stringify(r));assert(r.body.ok);
+  const q=r.body.pose;assert.equal(q.seq,p.seq+1);assert.equal(f.rows()[0].seq,before[0].seq+1);
+  assert.equal(f.stats().attempts,1);assert.equal(f.stats().pulses,pulses);
+  if(action==='enter'){assert.equal(q.scene,'indoor');assert.equal(q.level,1);assert.equal(q.door,shop.id)}
+  if(action==='exit'){assert.equal(q.scene,'street');assert.deepEqual(q.point,site.point)}
+  if(action==='level'){assert.equal(q.scene,'indoor');assert.equal(q.door,p.door);assert.equal(q.level,2)}
+  assert.deepEqual((await f.send()).body.pose,q,'cold owner must return the new persisted actual point');
+ }
+});
+test('failed or unknown building writes do not replay or replace a newer owner',async t=>{
+ for(const race of ['work-end','new-life','new-head','vehicle','unknown-before','unknown-after']){
+  const f=await setup(t),p=f.start.body.pose,before=f.rows();let other=null;
+  const cmd={pin,action:'enter',door:shop.id,seq:p.seq};
+  f.install(async()=>{f.install(null);
+   if(race==='work-end')f.finishShiftNaturally();
+   if(race==='new-life'){f.model.people[user].generation++;f.commit()}
+   if(race==='new-head'){other=await f.send(cmd);assert.equal(other.status,200);assert(other.body.ok)}
+   if(race==='vehicle')f.db.prepare('UPDATE society_presence SET vehicle=1 WHERE actor=?').run(user);
+   if(race==='unknown-before')throw Error('isolated unknown before write');
+  });
+  if(race==='unknown-after')f.after(q=>{assert(q?.seq===before[0].seq+1);throw Error('isolated lost response after actual CAS')});
+  const r=await f.send(cmd);f.after(null);assert.equal(r.status,race.startsWith('unknown')?503:409,JSON.stringify({race,r}));
+  assert.equal(f.stats().attempts,1);
+  if(race==='new-head'||race==='unknown-after'){
+   const cold=await f.send();assert.equal(cold.body.pose.scene,'indoor');assert.equal(cold.body.pose.door,shop.id);
+   assert.equal(f.rows()[0].seq,before[0].seq+1);if(other)assert.deepEqual(cold.body.pose,other.body.pose);
+  }else assert.deepEqual(f.rows(),before);
+ }
+});
+test('requested remote door, wrong stair and stale seq stay uncommitted',async t=>{
+ const f=await setup(t),g=await setup(t,{indoor:true});
+ for(const [world,cmd] of [[f,{action:'enter',door:site.id}],[g,{action:'level',level:2}],[f,{action:'enter',door:shop.id,seq:0}]]){
+  const before=world.rows(),p=world.start.body.pose;
+  const r=await world.send({pin,seq:p.seq,...cmd});assert.equal(r.status,200);assert.equal(r.body.ok,false);
+  assert.deepEqual(world.rows(),before);assert.deepEqual((await world.send()).body.pose,p);
+ }
+});
+test('a real rented-home right expiring inside final building CAS stays fenced',async t=>{
+ for(const kind of ['enter','exit']){
+  const f=await setup(t,{privateHome:true});let p=f.start.body.pose;
+  assert.equal(p.scene,'indoor');assert.equal(p.door,f.lease.door);
+  // Start at the authentic leased dwelling's signed doorway. Reach street by
+  // original exit when testing reentry; no spawn or forged position.
+  if(kind==='enter'){
+   const out=await f.send({pin,seq:p.seq,action:'exit'});
+   assert.equal(out.status,200,JSON.stringify(out));assert(out.body.ok,JSON.stringify(out.body));p=out.body.pose;
+  }
+  const before=f.rows();
+  f.install(()=>{f.install(null);f.step(2100);assert(f.model.tick>=f.lease.until)});
+  const r=await f.send({pin,seq:p.seq,action:kind,...(kind==='enter'?{door:f.lease.door}:{})});
+  assert.equal(f.stats().attempts,1);assert.equal(r.status,409,JSON.stringify(r));assert.deepEqual(f.rows(),before);
+ }
 });
