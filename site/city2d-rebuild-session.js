@@ -250,7 +250,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,steps=[],lastSave=0,onChange=()=>{};
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
@@ -258,7 +258,7 @@ export async function openRebuildSession(binding) {
       !['street','indoor'].includes(p.scene))throw Error('invalid actor pose');
     return p;
   }
-  async function restore(reply) {
+  async function restore(reply,stillCurrent=()=>true) {
     const p=verified(reply);
     let home=null,visit=null;
     if(p.scene==='indoor'){
@@ -268,6 +268,7 @@ export async function openRebuildSession(binding) {
     }
     const foot=home?home.point:p.point;
     await world.ensure(...foot);
+    if(!stillCurrent())return false;
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];
   }
   async function attachMetro(remote){
@@ -459,7 +460,12 @@ export async function openRebuildSession(binding) {
               await restore(current);onChange('rejected','movement-uncertain');
               return false;
             }
-          }catch{/* Keep the last verified checkpoint and surface reconnect below. */}
+          }catch(recoveryError){
+            // Only an actual transient read failure enables a later explicit
+            // read. A verified identity/scene refusal cannot be retried here.
+            if(recoveryError instanceof TypeError||[408,429,502,503,504].includes(recoveryError?.status))
+              movementFault={saved,request};
+          }
         }
         if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){
           try{
@@ -470,12 +476,43 @@ export async function openRebuildSession(binding) {
           }catch{/* Preserve the prior scene until the original owner can be checked. */}
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+'。请重新连接，已确认的位置已保留。';
+        fault='角色位置未同步'+code+(movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
     sending=flight;
     try{return await flight}finally{if(sending===flight)sending=null}
+  }
+  const canRecoverMovement=()=>!!fault&&!!movementFault;
+  function retireMovementFault(){
+    movementFault=null;
+    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
+  }
+  async function recoverMovementFault(stillCurrent=()=>true){
+    if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    try{
+      const current=await exchange('pose'),p=verified(current);
+      const result=movementRecovery(before,request,current);
+      // The original single-CAS move may have committed its exact endpoint
+      // or an explicitly negotiated contiguous prefix. An unchanged real
+      // checkpoint is also safe. Another page's unrelated later position or
+      // a different scene/transport cannot inherit this movement.
+      const unchanged=p.seq===before.seq&&same(p.point,before.point);
+      const prefix=request.acceptPrefix===true&&p.seq===before.seq+1&&
+        request.points.some(point=>same(point,p.point));
+      if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
+         result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
+        retireMovementFault();return false;
+      }
+      if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;
+      movementFault=null;fault=null;
+      onChange('rejected','movement-uncertain');return true;
+    }catch(e){
+      if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
+      return false;
+    }finally{locked=false}
   }
   async function flush(keepalive=false){
     if(sending&&!await sending)return false;
@@ -622,7 +659,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

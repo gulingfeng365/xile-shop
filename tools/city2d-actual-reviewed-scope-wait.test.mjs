@@ -18,7 +18,7 @@ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const societySource=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
 const policy=await import('../site/city2d-rebuild-scope-read.js').catch(()=>({}));
 const frame=source.slice(source.indexOf('function frame(t){'),source.indexOf(' if(rebuilt){\n  if(society?.visualReturnScope()',source.indexOf('function frame(t){')));
-const hold=source.slice(source.indexOf('function holdRebuildFrame('),source.indexOf('if(rebuilt)rebuilt.bind(',source.indexOf('function holdRebuildFrame(')));
+const hold=source.slice(source.includes('let reviewedMoveRecovery=')?source.indexOf('let reviewedMoveRecovery='):source.indexOf('function holdRebuildFrame('),source.indexOf('if(rebuilt)rebuilt.bind(',source.indexOf('function holdRebuildFrame(')));
 const presence=source.slice(source.indexOf('function reviewedVehiclePresenceAllowed('),source.indexOf('function reviewedNativeDriveBoot('));
 const gateStart=source.indexOf('function reviewedMapIdentityReady('),gate=gateStart<0?'':source.slice(gateStart,source.indexOf('function frame(t){',gateStart));
 const originalScope='a'.repeat(64),other='b'.repeat(64);
