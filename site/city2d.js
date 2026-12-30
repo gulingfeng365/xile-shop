@@ -3370,8 +3370,12 @@ function draw(t){
        if(!img||tile.key&&(img.sourceTile!==tile||img.fieldPhase!==fieldAt(tile))){
         img=blockArt(renderedBlock(tile),!!yawAngle,2,fieldAt(tile));
         img.sourceTile=tile;
-        store.set(tile.key,img);
+        store.delete(tile.key);store.set(tile.key,img);
         if(store.size>16)store.delete(store.keys().next().value);
+       }else if(tile.key||yawAngle){
+        // Keep currently painted tiles recent; the fixed 16-image budget
+        // should evict the least-recently used raster, not the oldest bake.
+        store.delete(tile.key);store.set(tile.key,img);
        }
        ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);
        groundSources.push([tile,img]);
