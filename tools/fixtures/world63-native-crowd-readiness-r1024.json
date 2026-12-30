@@ -1,0 +1,49 @@
+{
+  "beforeAssetSHA": "bf7f30fb52d6f2d58e46869092fd9c5111d35c4a47bff56a7a881d66a9230727",
+  "afterAssetSHA": "79af5fd5a9de379613b7f8b621d9a345b4ff823c43e04d217e1142399b57acb3",
+  "asset": "/city2d-crowd.js",
+  "scopeStart": "export function outsideCrowd(",
+  "scopeEnd": "export function indoorCrowd(",
+  "anchors": [
+    {
+      "before": "  let reserved=0;",
+      "after": "  let reserved=0,localCount=0;\n  // Native household actors have their own IDs. Their availability must not\n  // create or renumber the ordinary public walkers (or alter their clocks).\n  const slot=()=>people.length-localCount;",
+      "count": 1
+    },
+    {
+      "before": "people.length+reserved",
+      "after": "slot()+reserved",
+      "count": 1
+    },
+    {
+      "before": "people.length*5",
+      "after": "slot()*5",
+      "count": 3
+    },
+    {
+      "before": "people.length*7",
+      "after": "slot()*7",
+      "count": 1
+    },
+    {
+      "before": "+people.length,roleAnchors",
+      "after": "+slot(),roleAnchors",
+      "count": 3
+    },
+    {
+      "before": "+people.length,scale",
+      "after": "+slot(),scale",
+      "count": 1
+    },
+    {
+      "before": "    const home=tile.lots[0].address;\n    if(!scheduled)for",
+      "after": "    const home=tile.lots[0]?.address,beforeLocals=people.length;\n    // Some original plots have no household address at all. Keep the native\n    // public walkers, but never infer a household from the ward name.\n    if(!scheduled&&home?.area&&Number.isSafeInteger(home.i)&&Number.isSafeInteger(home.j))for",
+      "count": 1
+    },
+    {
+      "before": "    walk('wait',36,390,249,390,1);",
+      "after": "    localCount=people.length-beforeLocals;\n    walk('wait',36,390,249,390,1);",
+      "count": 1
+    }
+  ]
+}
