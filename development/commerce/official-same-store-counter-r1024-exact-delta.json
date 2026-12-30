@@ -1,0 +1,89 @@
+{
+  "base": "R1024",
+  "parent": "55f6024b7fd19e18f91ccbf9431f100a790b772b",
+  "note": "Read-only original exact same-door shop offer link; normal city market checkout and price/balance/inventory rights unchanged. Production assets may differ from Git, apply unique exact hunks once and reverse to original live hash. New model/worker not touched. For actual game cache import preserve existing query if it differs from source.",
+  "files": [
+    {
+      "path": "site/city2d.js",
+      "oldSha256": "b983391074f6e9db090572bd4acfb99b78f01ba4d708e319d63523802d51ab76",
+      "newSha256": "09141cd3ee69b7059ddd762948551267ce57b4fc380cf9918f47c9c02a24216b",
+      "liveOldSha256": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62",
+      "hunks": [
+        {
+          "old": "housing-market-geometry-v1-registered-release-ground-v1",
+          "new": "housing-market-geometry-v1-store-counter-offer-v1-registered-release-ground-v1"
+        },
+        {
+          "old": "metro-landing-recovery-v1-air-landing-recovery-v1",
+          "new": "metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1"
+        },
+        {
+          "old": "   const state=q.open===true?'营业':q.sealed?'查封中':'停业';\n   return {mode:'firm-food',id,index:q.index,city:q.city,body:'本址正式营养餐供应点 · 最近同步：'+state+' · '+stock+' · '+price+'。请在对应正式企业记录核对，未提交交易。'};\n  }\n",
+          "new": "   const state=q.open===true?'营业':q.sealed?'查封中':'停业';\n   const scope=snapshot.visualReturnScope,cid=snapshot.me.cid,generation=snapshot.me.generation??snapshot.life?.generation;\n   const offer=q.open===true&&Number.isSafeInteger(q.stock)&&q.stock>0&&Number.isSafeInteger(q.price)&&q.price>0&&\n    /^[a-f0-9]{64}$/.test(scope??'')&&typeof cid==='string'&&!!cid&&Number.isSafeInteger(generation)&&generation>0?\n    {schema:'official-firm-food-offer-v1',door:id,city:q.city,firm:q.index,price:q.price,scope,cid,generation}:null;\n   return {mode:'firm-food',id,index:q.index,city:q.city,offer,body:'本址正式营养餐供应点 · 最近同步：'+state+' · '+stock+' · '+price+'。请在对应正式企业记录核对，未提交交易。'};\n  }\n"
+        },
+        {
+          "old": "     modal.close();society.open(current.city,6,current.index,2);\n    })\n   }\n",
+          "new": "     modal.close();society.open(current.city,6,current.index,2);\n    });\n    if(retail.offer&&society?.shopOfferReady?.(retail.offer))\n     add('查看本店购买报价',()=>{\n      const currentLot=world.venues.get(here()),current=officialRetailDesk(currentLot,floor,world63OwnerPlay,development,retailSnapshot(),shopDoorNotice);\n      if(!modal.open||!indoor()||inStore()||near()!=='service'||path.length||roomKey()!==origin||\n         current?.mode!=='firm-food'||current.id!==retail.id||current.index!==retail.index||\n         !society.shopOfferReady(retail.offer)){\n       $('body').textContent='本址位置、身份或报价已变化，请重新查看。';return\n      }\n      modal.close();society.openShopOffers(retail.offer);\n     })\n   }\n"
+        },
+        {
+          "old": "   society:(...args)=>society.open(...args),\n   retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,\n",
+          "new": "   society:(...args)=>society.open(...args),\n   shopOfferReady:intent=>typeof society?.openShopOffers==='function'&&society.shopOfferReady?.(intent)===true,\n   shopOffers:intent=>society?.openShopOffers?.(intent)===true,\n   retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "ebbaf2804f7c06c55407e8f1468d8c3bb88083a5c9fb5d028f678fc80b641dce",
+      "newSha256": "04e1f4e26c14fab8ebdd04af8c85f9a2a14e6c9d15dd0415bb9ac46d87d56c12",
+      "liveOldSha256": "ebbaf2804f7c06c55407e8f1468d8c3bb88083a5c9fb5d028f678fc80b641dce",
+      "hunks": [
+        {
+          "old": "   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);\n   // Still a manually chosen original owner-side purchase, with its own\n",
+          "new": "   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);\n   if(box.dataset)box.dataset.cityShopFirm=String(q.index);\n   // Still a manually chosen original owner-side purchase, with its own\n"
+        },
+        {
+          "old": "  Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;\n}\n",
+          "new": "  Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;\n}\n// The physical counter only opens the existing ordinary shop offer. It\n// never submits a purchase or extends the original owner's eligibility.\nexport function currentRetailShopOffer(snapshot,intent){\n if(!intent||intent.schema!=='official-firm-food-offer-v1'||snapshot?.preview!==false||\n    snapshot.visualReturnScope!==intent.scope||!/^[a-f0-9]{64}$/.test(intent.scope??'')||\n    typeof intent.cid!=='string'||!intent.cid||snapshot.me?.cid!==intent.cid||\n    !Number.isSafeInteger(intent.generation)||intent.generation<1||(snapshot.me?.generation??snapshot.life?.generation)!==intent.generation||\n    !Number.isSafeInteger(intent.city)||!towns[intent.city]||!Number.isSafeInteger(intent.firm)||intent.firm<0)return false;\n const f=snapshot.firms?.[intent.firm];\n if(f?.sector!==6||f.city!==intent.city||!currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price}))return false;\n if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6;\n return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);\n}\n"
+        },
+        {
+          "old": " }\n towns.forEach((name,i)=>el(citySelect,'option',name).value=i);\n",
+          "new": " }\n // Stay on existing market pages. A stale offer cannot open another\n // character's shop selection; buying still requires that card's own click.\n const shopOfferReady=intent=>world63OwnerPlay&&!world63ReadOnly&&!dialog.open&&!document.hidden&&\n  !sessionRejected&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed'&&\n  visualReturnScope===intent?.scope&&currentRetailShopOffer(data,intent);\n function openShopOffers(intent){\n  if(!shopOfferReady(intent))return false;\n  open(intent.city,6,intent.firm,5);\n  body.querySelector('[data-city-shop-firm=\"'+intent.firm+'\"]')?.scrollIntoView?.({block:'start'});\n  return true\n }\n towns.forEach((name,i)=>el(citySelect,'option',name).value=i);\n"
+        },
+        {
+          "old": " };\n return {developmentOrderReady,tryDevelopmentOrder,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),\n  ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),\n",
+          "new": " };\n return {developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),\n  ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-rebuild-counter.js",
+      "oldSha256": "943934ab3ac3df16e0fb3f0854a31d23d2615cb53fd6ea704c30caa37971e1ec",
+      "newSha256": "3e16113231789c1d94376150a7de5813f5a7b307603d82ce28533eb9d7d24905",
+      "liveOldSha256": "7ce37d72b21c942432ffcfdd2c1058624f5971aeea07137a8ca5f6d2465f929b",
+      "hunks": [
+        {
+          "old": "        });\n      }\n",
+          "new": "        });\n        if(q.offer&&typeof ui.shopOffers==='function'&&ui.shopOfferReady?.(q.offer)===true)\n          add('查看本店购买报价',()=>{\n            const latest=retail(venue);\n            if(latest?.mode!=='firm-food'||latest.id!==door||latest.city!==q.city||latest.index!==q.index||\n               !ui.shopOfferReady(q.offer)){\n              body.textContent='本址企业登记、身份或报价已变化，请重新查看。';return;\n            }\n            leave(()=>ui.shopOffers(q.offer));\n          });\n      }\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-rebuild-game.js",
+      "oldSha256": "ff9a17d803993dea280e0e4874a36501378bb5d14b774875cc0e7ef646fe259d",
+      "newSha256": "b9d9dd006d4481173f425092b4047e4044836fc9d2a425da88ceb76567b3edc5",
+      "liveOldSha256": "b133d5150f719d8aea9291e405642669643747dddb86931ebf8e1b2f6a0854c0",
+      "hunks": [
+        {
+          "old": "'./city2d-rebuild-counter.js'",
+          "new": "'./city2d-rebuild-counter.js?v=store-counter-offer-v1'"
+        }
+      ],
+      "liveHunks": [
+        {
+          "old": "from './city2d-rebuild-counter.js?v=w63owner3-nation296';",
+          "new": "from './city2d-rebuild-counter.js?v=w63owner3-nation296-store-counter-offer-v1';"
+        }
+      ]
+    }
+  ]
+}

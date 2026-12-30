@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-registered-release-ground-v1';
+import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-store-counter-offer-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -6344,7 +6344,11 @@ function officialRetailDesk(lot,floor,owner,development,snapshot,notice){
    const stock=Number.isSafeInteger(q.stock)&&q.stock>=0?'库存 '+q.stock+' 份':'库存待核实';
    const price=Number.isSafeInteger(q.price)&&q.price>0?'报价 '+q.price+' 联邦币/份':'报价待核实';
    const state=q.open===true?'营业':q.sealed?'查封中':'停业';
-   return {mode:'firm-food',id,index:q.index,city:q.city,body:'本址正式营养餐供应点 · 最近同步：'+state+' · '+stock+' · '+price+'。请在对应正式企业记录核对，未提交交易。'};
+   const scope=snapshot.visualReturnScope,cid=snapshot.me.cid,generation=snapshot.me.generation??snapshot.life?.generation;
+   const offer=q.open===true&&Number.isSafeInteger(q.stock)&&q.stock>0&&Number.isSafeInteger(q.price)&&q.price>0&&
+    /^[a-f0-9]{64}$/.test(scope??'')&&typeof cid==='string'&&!!cid&&Number.isSafeInteger(generation)&&generation>0?
+    {schema:'official-firm-food-offer-v1',door:id,city:q.city,firm:q.index,price:q.price,scope,cid,generation}:null;
+   return {mode:'firm-food',id,index:q.index,city:q.city,offer,body:'本址正式营养餐供应点 · 最近同步：'+state+' · '+stock+' · '+price+'。请在对应正式企业记录核对，未提交交易。'};
   }
  }
  return {mode:'display',id,body:'当前仅能确认本址地图陈列或导览；尚未核实本址正式经营柜台、商品库存和报价，不能在此购买或出售商品。'};
@@ -6426,7 +6430,17 @@ function desk(){
       $('body').textContent='本址位置、连接或企业登记已变化，请回到本址服务台重新查看。';return
      }
      modal.close();society.open(current.city,6,current.index,2);
-    })
+    });
+    if(retail.offer&&society?.shopOfferReady?.(retail.offer))
+     add('查看本店购买报价',()=>{
+      const currentLot=world.venues.get(here()),current=officialRetailDesk(currentLot,floor,world63OwnerPlay,development,retailSnapshot(),shopDoorNotice);
+      if(!modal.open||!indoor()||inStore()||near()!=='service'||path.length||roomKey()!==origin||
+         current?.mode!=='firm-food'||current.id!==retail.id||current.index!==retail.index||
+         !society.shopOfferReady(retail.offer)){
+       $('body').textContent='本址位置、身份或报价已变化，请重新查看。';return
+      }
+      modal.close();society.openShopOffers(retail.offer);
+     })
    }
   }
   if(!officialHomeBuild&&officialHomeBinding()){
@@ -12769,6 +12783,8 @@ if(rebuilt)rebuilt.bind({
    identity:()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null,
    venue:id=>world.venues.get(id),modal,button,clearInput,dialogAt,directoryPanel,
    society:(...args)=>society.open(...args),
+   shopOfferReady:intent=>typeof society?.openShopOffers==='function'&&society.shopOfferReady?.(intent)===true,
+   shopOffers:intent=>society?.openShopOffers?.(intent)===true,
    retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,
     officialRetailSnapshot(society,rebuilt.session.scope,document.hidden),shopDoorNotice),
    library:(lot,index,current)=>{if(current())libraryPanel({lot,index,modal,button,society,online})}

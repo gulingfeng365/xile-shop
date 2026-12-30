@@ -1,4 +1,4 @@
-import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.js';
+import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.js?v=store-counter-offer-v1';
 import {createLinkGame} from './city2d-rebuild-link-game.js?v=link-wait-owner-recovery-v1';
 import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';

@@ -261,6 +261,15 @@ export function openRebuildCounter(request,current,ui) {
           }
           leave(()=>society(q.city,6,q.index,2));
         });
+        if(q.offer&&typeof ui.shopOffers==='function'&&ui.shopOfferReady?.(q.offer)===true)
+          add('查看本店购买报价',()=>{
+            const latest=retail(venue);
+            if(latest?.mode!=='firm-food'||latest.id!==door||latest.city!==q.city||latest.index!==q.index||
+               !ui.shopOfferReady(q.offer)){
+              body.textContent='本址企业登记、身份或报价已变化，请重新查看。';return;
+            }
+            leave(()=>ui.shopOffers(q.offer));
+          });
       }
     }
     if(!r&&lines.length===1)lines.push('此处尚无已核验的办事窗口。');
