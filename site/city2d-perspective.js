@@ -1595,6 +1595,18 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       const roofMode=spec?(spec.type==='detached'||spec.type==='lowrise'?'pitched':'flat'):null;
       boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening,roofMode)
      }
+     // The native bus dispatch room already has a solid, authored
+     // 80×26 collision footprint. Make that exact obstruction visible;
+     // the original top-down face rises 26 units above its footprint.
+     // This is exterior art only, not a new door, room or collision.
+     if(tile.busCourt&&!tile.rebuild){
+      const dispatch=tile.boxes?.find(q=>q[4]==='dispatch'&&q[0]===228&&q[1]===245&&q[2]===80&&q[3]===26);
+      if(dispatch){
+       const [a,b,w,h]=dispatch,u=tile.x+a,v=tile.y+b,height=26;
+       boxShape(u,v,w,h,height,'#236454');
+       if(eye>height)face([[u,v,height],[u+w,v,height],[u+w,v+h,height],[u,v+h,height]],'#153f42');
+      }
+     }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
      junctionSignal(tile);
