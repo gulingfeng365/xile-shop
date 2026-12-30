@@ -452,6 +452,11 @@ export async function openRebuildSession(binding) {
         // Never repeat a write on an ambiguous response. Only verified
         // read-only checkpoints may settle a lost ordinary move receipt.
         const status=error?.status;
+        // A closing/hidden tab's keepalive must never initiate follow-up
+        // reads. If that same document later resumes, a real ambiguous
+        // ordinary move can use the same explicit verification control.
+        if(action==='move'&&keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status)))
+          movementFault={saved,request};
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
             const {current,p,result}=await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
