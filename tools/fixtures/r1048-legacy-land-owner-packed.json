@@ -1,0 +1,62 @@
+{
+  "source": "cc5a24c05846de8e913676f82e668c1a3e733c11",
+  "release": "R1048",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-rail-passive-owner-v1'",
+        "-rail-passive-owner-v1-legacy-land-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-rail-passive-owner-v1'",
+        "-rail-passive-owner-v1-legacy-land-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "  throw Error('unconfirmed landing');\n}\n\n// A link acknowledgement settles the original ground and link CAS together.\n// A GET after a lost response omits the transient settled flag. Reconstruct\n// only that confirmed fact, never a receipt, a new journey or a guessed foot.\nexport async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){\n  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg;\n  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(last?.seq)||\n     end?.stage!=='outside'||!point(end.point)||!visit||visit.legacy||!leg||\n     !same(saved.point,visit.start)||\n     (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))\n    throw Error('unverified link exit');\n  expectRevision(last.pin,saved.pin);\n  for(let attempt=0;attempt<2;attempt++){\n",
+        "  throw Error('unconfirmed landing');\n}\n\n// An already captured native railway or Metro2 visit is authenticated\n// by the original bridge. Its public model intentionally omits private\n// native ticket IDs. Do not invent a receipt or infer uncaptured history.\nfunction capturedLegacyLink(r){\n  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit?.legacy;\n  return !!(p?.legacy===true&&['train','metro'].includes(v?.kind)&&['ride','due','arrived'].includes(v.phase)&&\n    (v.kind==='metro'?l?.mode==='metro':['rail','hsr'].includes(l?.mode))&&\n    ['mode','service','from','to'].every(k=>typeof p[k]==='string'&&p[k]===l[k]))\n}\nfunction capturedLegacyExit(r){\n  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit;\n  return capturedLegacyLink(r)&&p.stage==='outside'&&p.done===true&&v.legacy.phase==='arrived'&&\n    Number.isSafeInteger(v.exitMs)&&v.exitMs>=0&&Number.isSafeInteger(p.stageEndsMs)&&\n    p.stageEndsMs>=v.exitMs&&point(p.point)&&same(p.point,l.destination?.street)\n}\nfunction sameCapturedLegacyExit(a,b){\n  if(!capturedLegacyExit(a)||!capturedLegacyExit(b))return false;\n  const x=a.model,y=b.model;\n  return ['mode','service','from','to','siteId'].every(k=>x.leg[k]===y.leg[k])&&\n    ['kind','phase','departMs','arriveMs'].every(k=>x.visit.legacy[k]===y.visit.legacy[k])&&\n    x.visit.exitMs===y.visit.exitMs&&a.pose.stageEndsMs===b.pose.stageEndsMs&&same(a.pose.point,b.pose.point)\n}\n// A link acknowledgement settles the original ground and link CAS together.\n// A GET after a lost response omits the transient settled flag. Reconstruct\n// only that confirmed fact, never a receipt, a new journey or a guessed foot.\nexport async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){\n  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg,legacy=capturedLegacyExit(last);\n  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(last?.seq)||\n     end?.stage!=='outside'||!point(end.point)||!visit||!leg||\n     (!legacy&&(visit.legacy||!same(saved.point,visit.start)||\n       (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))))\n    throw Error('unverified link exit');\n  expectRevision(last.pin,saved.pin);\n  for(let attempt=0;attempt<2;attempt++){\n"
+      ],
+      [
+        "      return snapshot;\n    const outside=link.pose,prior=link.model?.visit;\n    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&\n       outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&\n       link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&\n       ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&\n       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k])){\n      await pause();continue\n    }\n    throw Error('unconfirmed link arrival');\n",
+        "      return snapshot;\n    const outside=link.pose,prior=link.model?.visit;\n    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&\n       (legacy?sameCapturedLegacyExit(last,link):\n       outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&\n       link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&\n       ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&\n       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k]))){\n      await pause();continue\n    }\n    throw Error('unconfirmed link arrival');\n"
+      ],
+      [
+        "    try{\n      if(!await flush())return null;\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){\n        // One original write. Both the normal reply and a lost reply must\n        // bind the same completed street foot before releasing journey UI.\n        let response=null;\n",
+        "    try{\n      if(!await flush())return null;\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){\n        // One original write. Both the normal reply and a lost reply must\n        // bind the same completed street foot before releasing journey UI.\n        let response=null;\n"
+      ],
+      [
+        "      // tab's own ACK and the combined ground receipt are handled above.\n      // Preserve the old active mirror until an ordinary owner reconnect.\n      if(!request&&!inTransit(response)&&\n         (mode==='link'&&ordinaryLinkVisit(last)||\n          mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role)){\n        fault='原交通行程已在其他页面结束，请重新连接核对当前位置。';return null\n      }\n",
+        "      // tab's own ACK and the combined ground receipt are handled above.\n      // Preserve the old active mirror until an ordinary owner reconnect.\n      if(!request&&!inTransit(response)&&\n         (mode==='link'&&(ordinaryLinkVisit(last)||capturedLegacyLink(last))||\n          mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role)){\n        fault='原交通行程已在其他页面结束，请重新连接核对当前位置。';return null\n      }\n"
+      ],
+      [
+        "      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){\n        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;\n      }\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';\n      return null;\n",
+        "      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){\n        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;\n      }\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';\n      return null;\n"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "7c487fe58319483f99975629eb73e3255cece9820ce6f6be601f8b208f9e687a",
+      "new": "1376ce5dc718eb874dd0c1e5553bd59be0bcd007ce75bc746ca00b9b9464ffc1",
+      "anchors": 1,
+      "reverse": "7c487fe58319483f99975629eb73e3255cece9820ce6f6be601f8b208f9e687a"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "7ae72913ccdf8ebbdd15d892e25aa36ace99b90a4a6bd86e70c59dabca88d92a",
+      "new": "fbecc2bbef222696a093221df737c10031962f2ece1abaa84a0a92189580950b",
+      "anchors": 1,
+      "reverse": "7ae72913ccdf8ebbdd15d892e25aa36ace99b90a4a6bd86e70c59dabca88d92a"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "dc780d0e2fe7f0dd0e0b4b36138a08e00eb4a505ce42fc0dac87f17c77c95a0c",
+      "new": "3433ce854406392bc85a21ed5a04af941db4261cce5425eaeaddcdcb394bd2ee",
+      "anchors": 5,
+      "reverse": "dc780d0e2fe7f0dd0e0b4b36138a08e00eb4a505ce42fc0dac87f17c77c95a0c"
+    }
+  },
+  "note": "Seven exact unique reversible static anchors. Already captured original train/Metro2 (ride/due/arrived), never pre-capture resume or calendar lacking physical proof. Existing original owner retains original private ticket and ground/transport CAS. No new receipt/fields, permissions, fare or server writes. Old four actual isolated original failures; new ten plus affected two existing related tests. Native railAction/Metro2 original zero-return and original role-bound fixture in isolated SQLite followed by original liveActor/scene signed map capture, not official website acceptance."
+}
