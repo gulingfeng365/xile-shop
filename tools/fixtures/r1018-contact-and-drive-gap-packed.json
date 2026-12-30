@@ -1,0 +1,41 @@
+{
+  "source": "f3d861c29f850c747763c5a0d3fb60038dbeab6a",
+  "road": "b93b810c498a6a6c537e3fc2affa5e43b497878e",
+  "pose": "5c457c780b193692897010b543c03601f28ce017",
+  "entry": "406b0b6bd3983b89d7d0778abea77268df7fc0c541c73483fbc699204f246bca",
+  "worker": "b49e9867a4e01ca90366271f2e4c29452489a88bec52485c795f8bb0ffea2750",
+  "out": {
+    "/city2d.js": {
+      "base": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "road": "f79bd58b42d87af1958682171a45be5adf3831e1f4d51d233715c4e2981ff36c",
+      "pose": "8821890bda91798c984e91fc538a77d5e5968dd1e396423f4e2e2df12437c674",
+      "joint": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+      "reverse": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "roadCount": 3,
+      "poseCount": 13,
+      "commutes": true,
+      "imports": [
+        "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1';",
+        "import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1';",
+        "import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-xlrt-http-scope-v1-registered-drive-gap-v1';"
+      ]
+    },
+    "/city2d-ambient-motion.js": {
+      "base": "f80f5d69a805a59a011cafcfaddf1cd39afbe7f56dee0109f5a424bda122b9ca",
+      "road": "69ed351b61dff8669af69b1e5d592a55fe9312fd516cf86f71f00824bd9bf1e9",
+      "pose": null,
+      "joint": "69ed351b61dff8669af69b1e5d592a55fe9312fd516cf86f71f00824bd9bf1e9",
+      "reverse": "f80f5d69a805a59a011cafcfaddf1cd39afbe7f56dee0109f5a424bda122b9ca",
+      "roadCount": 6,
+      "poseCount": 0,
+      "commutes": true,
+      "imports": []
+    },
+    "/city2d-online.js": {
+      "base": "01db9276a3a71a5d279c036c1504926ac96e2af80e2ed567dd5c964a0dcd9c76",
+      "joint": "0512b3f22ba5ee4f486d1fb7634ea5b04fce35f62d06f577577dfa2ff261d448",
+      "reverse": "01db9276a3a71a5d279c036c1504926ac96e2af80e2ed567dd5c964a0dcd9c76",
+      "poseCount": 3
+    }
+  }
+}

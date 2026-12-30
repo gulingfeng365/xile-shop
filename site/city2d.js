@@ -131,7 +131,7 @@ import {everyday,cabinet,parcel} from './city2d-everyday.js?v=w63owner2-r149-pr7
 import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71';
 import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
-import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
+import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
 import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
@@ -2378,6 +2378,7 @@ function update(dt){
   streetControlBrake=false;
   if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}
   if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
+  if(reviewedRegisteredDriveGap()){throttle=0;return}
   if(reviewedGroundAwaiting()){
    if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');
    canvas.dataset.groundReceiptWaiting='true';return;
@@ -5066,8 +5067,9 @@ let reviewedDriveBoot=null,reviewedDriveResumeWaiting=false;
 const mountedReviewedDrive=q=>!!(q&&car&&drivingRegistered===q.title.key&&atOrdinaryDrive(q,{x,y,angle:bodyYaw}));
 function reviewedVehiclePresenceAllowed(){
  if(!rebuilt)return true;
- if(registeredExternalRelease)return false;
+ if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;
  if(!reviewedMapIdentityReady())return false;
+ if(!registeredDriveGap&&mapEntryPainted&&reviewedRegisteredDriveGap())return false;
  if(mapEntryPainted)return true;
  if(!rebuilt.managed&&society?.tradeSnapshot()?.me?.highwayJourney&&!roadTrip)return false;
  if(reviewedDriveBoot)return !!(mountedReviewedDrive(reviewedDriveBoot.expected)&&['anchor','ready'].includes(reviewedDriveBoot.stage)&&
@@ -5133,7 +5135,7 @@ function reviewedNativeDriveBoot(scope){
   // Discard input accumulated against the loading curtain. The first
   // interactive frame starts stationary at the verified vehicle pose.
   throttle=wheelTurn=0;clearInput();stop();
-  registeredParkingReady=expected.title.key;job.stage='ready';
+  registeredParkingReady=expected.title.key;online.clearRegisteredVehicleTransportGap?.();job.stage='ready';
   tell('已恢复原登记车辆的最后确认在驾位置，车辆已停稳；可继续驾驶。');
  }).catch(()=>blocked(job));
  return false
@@ -5505,6 +5507,9 @@ function frame(t){
  retireMapPickOutsideStreet();
  if(reviewedScopeFrame(t))return;
  if(reviewedRegisteredReleaseFrame(t))return;
+ if(registeredDriveGap?.stage==='reading'||registeredDriveGap?.stage==='anchor'){
+  syncOfficialVehicleAction();last=t;queueMainFrame();return
+ }
  if(reviewedFrontageFrame(t))return;
  preparePrivateMotion();prepareFormalEncounter();
  if(motionModalActive()){
@@ -6725,7 +6730,7 @@ async function submitVehicleWater(op,to){
   }
   if(op!=='stop'){x=q.pose.x;y=q.pose.y;heading=bodyYaw=q.pose.angle;laneYaw=0;wheelTurn=0;garage.distance+=Math.hypot(x-from.x,y-from.y)}
   if(op==='departRecovered'&&result.me.caravan?.vehicleParking?.status==='driving'&&!specialPermit(garage.selected)){
-   registeredParkingReady=key;await online.refresh()
+   registeredParkingReady=key;if(await online.refresh())online.clearRegisteredVehicleTransportGap?.()
   }
   throttle=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);canvas.dataset.vehicleWaterStage=q.stage;
   tell(result.me.history?.[0]||'涉水状态已核对');void online.refresh();return true
@@ -7177,6 +7182,7 @@ async function readHighwayStart(hold=highwayStartPending){
  finally{if(highwayStartPending===hold)roadPosting=false}
 }
 async function beginRoad(destination,finish=null,expressId=null){
+ if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再进入城际道路。');return}
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
  if(!national||indoor()||bridgeRide||cab||roadTrip||roadPosting||highwayStartPending)return;
  const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay,expressId});
@@ -7561,7 +7567,83 @@ let registeredParkingPending=false,registeredParkingReady=null,registeredPickupP
 let registeredDepartureAwaiting=null;
 let registeredPickupAwaiting=null;
 let registeredFootMode=false,registeredFootPending=false,registeredFootLast=0;
-let registeredParkAwaiting=null,registeredExternalRelease=null;
+let registeredParkAwaiting=null,registeredExternalRelease=null,registeredDriveGap=null;
+function reviewedRegisteredDriveGap(){
+ if(registeredDriveGap)return true;
+ if(!rebuilt||rebuilt.managed||!car||!parkingTitle()||registeredParkingReady!==drivingRegistered||
+    !reviewedMapIdentityReady()||!mapEntryPainted||waterCommandPending||highwayStartHeld()||registeredParkAwaitingCurrent())return false;
+ const scope=rebuilt.session.scope,person=society.tradeSnapshot()?.me,park=person?.caravan?.vehicleParking,key=drivingRegistered;
+ // Do not intercept an already committed parking arrival, special water
+ // recovery or another transport's independently guarded handoff.
+ if(park?.status!=='driving'||online.registeredVehicleTransportInterrupted?.()===false)return false;
+ const claim=typeof person?.cid==='string'&&person.cid&&Number.isSafeInteger(person.generation)&&person.generation>0&&
+  park?.status==='driving'&&Number.isSafeInteger(park.revision)&&park.revision>0&&registeredTitle()?.key===key?
+  {scope,key,cid:person.cid,generation:person.generation,revision:park.revision}:null;
+ registeredDriveGap={scope,key,claim,stage:'held',offer:null};
+ throttle=wheelTurn=yawRate=0;stopParking();resetRamp();clearInput();stop();
+ tell('原登记车位置同步中断，已暂停驾驶并保留当前画面。点击「核对车辆位置」，不会自动拉回旧地点。');
+ return true;
+}
+async function reviewRegisteredDriveGap(){
+ const hold=registeredDriveGap;
+ if(!hold||hold.stage==='reading'||hold.stage==='anchor')return false;
+ if(typeof online.registeredVehicleTransportInterrupted!=='function'||typeof online.clearRegisteredVehicleTransportGap!=='function'){
+  tell('车辆位置同步模块需要更新，请刷新后核对原正式车辆位置。');return false
+ }
+ const session=rebuilt?.session,claim=hold.claim,mayDrive=i=>society.canDrive(i);
+ const current=()=>registeredDriveGap===hold&&!!claim&&!document.hidden&&car&&drivingRegistered===claim.key&&
+  session===rebuilt?.session&&session?.scope===claim.scope&&session.scene()==='street'&&!session.locked()&&
+  society.visualReturnScope()===claim.scope&&!society.sessionRejected()&&reviewedMapIdentityReady()&&
+  parkingTitle()&&registeredParkingReady===claim.key&&!registeredExternalRelease;
+ const matches=q=>!!q&&q.scope===claim?.scope&&q.title.key===claim?.key&&q.cid===claim.cid&&
+  q.generation===claim.generation&&q.revision===claim.revision;
+ const previousOffer=hold.offer;
+ if(!current()){tell('无法核实原同一登记车辆，请重新连接读取正式存档；未修改位置。');return false}
+ hold.stage='reading';throttle=wheelTurn=0;clearInput();
+ try{
+  const q=verifiedOrdinaryDrive(await society.refreshResidents(),claim.scope,mayDrive);
+  if(!matches(q)||!current()){hold.offer=null;tell('原同一车辆位置暂未核实，已保留当前画面，请再次核对或重新连接。');return false}
+  const {x:u,y:v,angle}=q.pose,dim=models[cars[q.title.model]?.[4]];
+  // Exactly the existing presence's integer coordinates and two-decimal yaw.
+  const localAngle=Math.round((bodyYaw%(2*Math.PI))*100)/100;
+  const sameLocal=u===Math.round(x)&&v===Math.round(y)&&Math.abs(Math.atan2(Math.sin(angle-localAngle),Math.cos(angle-localAngle)))<1e-9;
+  if(!sameLocal&&(!previousOffer||!sameOrdinaryDrive(previousOffer,q))){
+   const metres=Math.round(Math.hypot(u-x,v-y)/24);
+   hold.offer=q;tell('原车最后核实的位置与当前画面相差'+(metres?'约 '+metres+' 米':'不到 1 米')+'。再点一次「恢复核实位置」才会回到该位置，不会重新行驶这段路。');return false
+  }
+  if(!sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),claim.scope,mayDrive))||
+     !dim||!await session.world.ensure(u,v)||!current()||!session.world.ready(u,v)||
+     !clearDriveHull(world,dim,u,v,angle)||
+     !sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),claim.scope,mayDrive))){
+   hold.offer=null;tell('原车车体位置尚未完成地图核对，未修改当前位置。');return false
+  }
+  // Loading a signed district may take time. Re-read the original owner
+  // after that work, before changing the view or offering any presence.
+  // A genuinely newer same-title location requires a fresh confirmation.
+  const latest=verifiedOrdinaryDrive(await society.refreshResidents(),claim.scope,mayDrive);
+  if(!current()||!sameOrdinaryDrive(q,latest)||!sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),claim.scope,mayDrive))){
+   hold.offer=matches(latest)&&current()?latest:null;
+   tell('原车位置在核对期间发生变化或暂不可读。未移动，请重新核对并确认。');return false
+  }
+  // An explicit confirmation of a changed last owner position is required.
+  // Do not turn the travel gap into a path or a pedestrian checkpoint.
+  x=u;y=v;heading=bodyYaw=angle;throttle=wheelTurn=yawRate=0;reverse=false;
+  resetRamp();stopParking();streetTransmission.reset();drivingLook.reset();roadContactEpisodes.reset();fixedFixtureCue.reset();
+  driveCameraContactUntil=0;clearInput();lastPaint='';groundView='';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+  hold.offer=null;hold.stage='anchor';
+  if(!await online.refresh()||!current()){tell('原车同位同步尚未确认，仍保持暂停。');return false}
+  const checked=verifiedOrdinaryDrive(await society.refreshResidents(),claim.scope,mayDrive);
+  if(!current()||!sameOrdinaryDrive(q,checked)||!sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),claim.scope,mayDrive))||
+     !atOrdinaryDrive(q,{x,y,angle:bodyYaw})||!online.clearRegisteredVehicleTransportGap()){tell('原车位置仍待核实，车辆保持暂停。');return false}
+  registeredDriveGap=null;clearInput();throttle=0;
+  tell('已核实原车辆位置并重新连接。可继续正常驾驶。');return true
+ }catch{
+  if(current())tell('原车位置核对暂未完成，已保持暂停驾驶。');
+  return false;
+ }finally{
+  if(registeredDriveGap===hold){hold.stage=hold.offer?'offered':'held';throttle=0;clearInput()}
+ }
+}
 function localRegisteredReleaseBlocked(title){
  if(!rebuilt||rebuilt.managed||!world63OwnerPlay)return false;
  const key=JSON.stringify([title.city,title.model,title.purchased,title.plate,title.rentedUntil??null]);
@@ -7780,7 +7862,7 @@ async function readRegisteredDeparture(hold){
   const q=current()&&verifiedRegisteredDeparture(fresh,claim,localPose(),mayDrive);
   if(q&&await online.refresh()&&current()&&
      sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),scope,mayDrive))&&atOrdinaryDrive(q,localPose())){
-   registeredParkingReady=key;registeredDepartureAwaiting=null;
+   registeredParkingReady=key;online.clearRegisteredVehicleTransportGap?.();registeredDepartureAwaiting=null;
    tell('已重新核对原正式车辆出发位置，可以正常驾驶并保存停车。');return true;
   }
  }catch{}
@@ -7810,7 +7892,7 @@ async function beginRegisteredParkingMotion(){
   refused=!accepted&&knownRegisteredDepartureRefusal(result?.error);
   if(!accepted||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'position');
   if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('position');
-  registeredParkingReady=key;
+  registeredParkingReady=key;online.clearRegisteredVehicleTransportGap?.();
  }catch(e){
   if(rebuilt?.session.scope===scope&&car&&key===drivingRegistered){
    // An actual reviewed permit is never permission for provisional driving
@@ -7922,6 +8004,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
 }
 function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
  if(registeredExternalRelease)return;
+ if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}
  if(!on&&!revoked&&highwayStartHeld()){void readHighwayStart();return}
  if(!on&&!revoked&&registeredDepartureAwaitingCurrent()){void retryRegisteredDepartureRead();return}
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
@@ -8134,12 +8217,13 @@ function readyOfficialVehicleDoor(){
    !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
 }
 function syncOfficialVehicleAction(){
- const control=$('vehicle'),label=registeredDepartureAwaitingCurrent()?'核对出发':car?'下车':'上车';
+ const control=$('vehicle'),label=registeredDriveGap?(registeredDriveGap.stage==='offered'?'恢复核实位置':registeredDriveGap.stage==='held'?'核对车辆位置':'核对中…'):registeredDepartureAwaitingCurrent()?'核对出发':car?'下车':'上车';
  control.hidden=!car&&!readyOfficialVehicleDoor();
  if(control.textContent!==label)control.textContent=label;
 }
 function useOfficialMapVehicleAction(){
  if(registeredPickupPending)return;
+ if(registeredDriveGap){void reviewRegisteredDriveGap();return}
  if(car){setCar(false);return}
  if(!readyOfficialVehicleDoor())return openDestinationFinder();
  setCar(true);
