@@ -433,6 +433,31 @@ export function currentStreetStallAction(snapshot,city,args){
  if(args.op==='collect'||args.op==='close')return Number.isSafeInteger(q.left)&&q.left>=0&&Number.isSafeInteger(q.till)&&q.till>=0;
  return false;
 }
+// Existing player-to-player listings are nationwide, not local store stock.
+// The server still owns the listing, private bid, price and bank settlement.
+export function currentPeerMarketAction(snapshot,_city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.incident||snapshot.me.suspended||
+    !Array.isArray(snapshot.offers)||!args)return false;
+ const positive=n=>Number.isSafeInteger(n)&&n>0;
+ const me=snapshot.me;
+ if(args.type==='sell')return !me.offer&&!snapshot.offers.some(o=>o?.mine===true)&&
+  Number.isSafeInteger(args.item)&&args.item>=0&&!!industries[args.item]&&positive(me.bag?.[args.item])&&positive(args.price);
+ if(!positive(args.sale))return false;
+ const offer=snapshot.offers.find(o=>o?.id===args.sale);
+ if(!offer||!positive(offer.price))return false;
+ const mine=offer.mine===true&&me.offer?.id===offer.id&&me.offer.price===offer.price;
+ if(args.type==='withdrawOffer')return mine&&args.price===offer.price;
+ if(args.type==='repriceOffer')return mine&&args.previousPrice===offer.price&&positive(args.price)&&args.price!==offer.price;
+ if(args.type==='acceptBargain')return mine&&args.previousPrice===offer.price&&positive(args.price)&&positive(args.bid)&&
+  Array.isArray(offer.bids)&&offer.bids.some(q=>q.id===args.bid&&q.price===args.price&&q.accepted===false);
+ if(offer.mine!==false)return false;
+ if(args.type==='offerBargain')return snapshot.bargaining===true&&args.previousPrice===offer.price&&positive(args.price)&&args.price<offer.price;
+ if(args.type!=='purchase'||!positive(args.price))return false;
+ const account=snapshot.account;
+ if(!account||!(account.frozen===0||account.frozen===false)||!Number.isSafeInteger(account.deposit)||account.deposit<args.price)return false;
+ return args.bid===undefined?args.price===offer.price:snapshot.bargaining===true&&positive(args.bid)&&
+  offer.myBid?.id===args.bid&&offer.myBid.price===args.price&&offer.myBid.accepted===true;
+}
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
@@ -1605,6 +1630,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const cityShopViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&data===ticket.snapshot&&tab===5&&city===ticket.city&&
   !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  const cityShopCheckout=createCityShopCheckout({current:cityShopViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
+ const peerMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const peerMarketCheckout=createCityShopCheckout({current:peerMarketViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentPeerMarketAction,label:'玩家挂单操作',details:'原挂单、报价、议价、背包或账户状态',
+  verifyDetails:'本人原挂单、议价、背包及银行余额',commandFor:(_ticket,args)=>args,
   send:command=>sync(command),refresh:()=>sync(),
   confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
    reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
@@ -2847,6 +2883,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
    }
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
+   const peerMarketTicket={...volunteerScope(),snapshot:data,city:marketCity,anchor:row};
+   const formalPeerMarket=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+   const peerPhase=formalPeerMarket?peerMarketCheckout.phase(peerMarketTicket):'ready';
+   if(formalPeerMarket&&peerPhase==='verify'){
+    el(row,'p','上一笔玩家挂单操作结果未确认，请先只读核对本人原挂单、议价、背包和银行余额。');
+    button(row,'只读刷新玩家挂单账目',()=>peerMarketCheckout.verify(peerMarketTicket),busy||!peerMarketViewCurrent(peerMarketTicket));
+   }else if(formalPeerMarket&&peerPhase==='busy')el(row,'p','上一笔玩家挂单操作正在核对，暂不重复提交。');
+   const peerAction=(parent,label,command,disabled=false)=>{
+    const ticket={...peerMarketTicket,anchor:parent};
+    const control=button(parent,label,async()=>{
+     const args=typeof command==='function'?command():command;
+     if(!args)return false;
+     if(!world63OwnerPlay&&!world63ReadOnly)return sync(args);
+     if(!formalPeerMarket)return false;
+     control.disabled=true;
+     const result=await peerMarketCheckout.purchase(ticket,args);
+     if(control.isConnected)control.disabled=peerMarketCheckout.phase(ticket)!=='ready'||data.paused||!peerMarketViewCurrent(ticket);
+     return result;
+    },disabled||data.paused||world63ReadOnly||world63OwnerPlay&&(!formalPeerMarket||peerPhase!=='ready'||!peerMarketViewCurrent(ticket)));
+    return control;
+   };
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
     if(item==='6')action(box,'吃一份','eat',{},me.energy===100);
@@ -2858,7 +2915,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(!me.offer){
      const price=priceField('挂单单价',Number.MAX_SAFE_INTEGER);
-     button(box,'上架一份',()=>{if(price.reportValidity())return sync({type:'sell',item:Number(item),price:price.valueAsNumber})},data.paused)
+     peerAction(box,'上架一份',()=>price.reportValidity()?{type:'sell',item:Number(item),price:price.valueAsNumber}:null)
     }
    }
    el(body,'h3','玩家挂单');
@@ -2869,27 +2926,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const price=el(box,'input');
      price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
      price.setAttribute('aria-label','挂单 '+o.id+' 的新单价');
-     button(box,'保存新价格',()=>{if(price.reportValidity()&&price.valueAsNumber!==o.price)
-      return sync({type:'repriceOffer',sale:o.id,previousPrice:o.price,price:price.valueAsNumber})},data.paused);
+     peerAction(box,'保存新价格',()=>price.reportValidity()&&price.valueAsNumber!==o.price?
+      {type:'repriceOffer',sale:o.id,previousPrice:o.price,price:price.valueAsNumber}:null);
     }
     if(o.mine){
      for(const q of o.bids??[]){
       el(box,'p','有人还价 '+q.price+' 联邦币'+(q.accepted?' · 等买家确认':''));
-      if(!q.accepted)action(box,'同意 '+q.price+' 联邦币还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+      if(!q.accepted)peerAction(box,'同意 '+q.price+' 联邦币还价',{type:'acceptBargain',sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
      }
     }else if(data.bargaining){
      const mine=o.myBid;
-     if(mine?.accepted)action(box,'按议价 '+mine.price+' 联邦币买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
+     if(mine?.accepted)peerAction(box,'按议价 '+mine.price+' 联邦币买下',{type:'purchase',sale:o.id,price:mine.price,bid:mine.id});
      else if(mine)el(box,'p','我的还价 '+mine.price+' 联邦币 · 等卖家答复');
      if(o.price>1){
       const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
       price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
-      button(box,'提交还价',()=>{if(price.reportValidity()&&price.value)return sync({
+      peerAction(box,'提交还价',()=>price.reportValidity()&&price.value?{
        type:'offerBargain',sale:o.id,previousPrice:o.price,price:price.valueAsNumber
-      });},data.paused);
+      }:null);
      }
     }
-    action(box,o.mine?'撤单':'买下',o.mine?'withdrawOffer':'purchase',{sale:o.id,price:o.price})
+    peerAction(box,o.mine?'撤单':'买下',{type:o.mine?'withdrawOffer':'purchase',sale:o.id,price:o.price})
    }
    el(body,'h3',towns[city]+'商铺');
    el(body,'p','同城同商品按已同步的可购报价排列，最低价仅作推荐；也可自行选择其他店。当前报价及库存以购买时核验为准。');
