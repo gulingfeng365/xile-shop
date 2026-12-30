@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -3180,6 +3180,7 @@ function draw(t){
    delete canvas.dataset.npcCarClockStatus
   }
   const nextNpcBodies=[],farNpcOccupiedBodies=[],nextNpcFringeBodies=[];
+  let npcPlayerFoot=null;
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -3394,6 +3395,9 @@ function draw(t){
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&
     !silverRide&&!streetTramRide&&!coastRide&&!sports.active()
     ?{x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
+   // The original physical own-foot body is also an obstacle for the
+   // local anonymous NPC's bay exit; no other role or collision rule.
+   npcPlayerFoot=feet;
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
@@ -3515,7 +3519,7 @@ function draw(t){
    const clearFootway=(u,v)=>!pedestrianRoadPlace(world.at(u,v),u,v)&&walkable(u,v,0);
    const metroStop=gate&&clearFootway(gate[0],gate[1])?{x:gate[0],y:gate[1]}:null;
    const occupiedCars=[
-    ...visibleRoadScenes,...farNpcOccupiedBodies,
+    ...visibleRoadScenes,...farNpcOccupiedBodies,...(npcPlayerFoot?[npcPlayerFoot]:[]),
     ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
      ...record.spot,heading:record.spot.heading,...npcCarFootprint(cars[record.model]?.[4]||'sedan')
     })),

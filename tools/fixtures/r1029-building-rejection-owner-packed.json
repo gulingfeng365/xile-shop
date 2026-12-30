@@ -1,0 +1,45 @@
+{
+  "source": "12c939e91175e8d016757dba18a24ef48ef724ef",
+  "entry": "8b4c4c6b59406ce0e73d910842115c9763393bab99b5440f36380a56c9446b23",
+  "out": {
+    "/city2d-rebuild-session.js": {
+      "base": "6178b0ecffcf082af7c1d1e841d1a40bdfb0c9e49b8595c991e0e33c92270724",
+      "candidate": "2841cc8b60addfcad69df38f658d4094586186793d8140d58742e77e54faba49",
+      "reverse": "6178b0ecffcf082af7c1d1e841d1a40bdfb0c9e49b8595c991e0e33c92270724",
+      "anchors": 1
+    },
+    "/city2d.js": {
+      "base": "3f340866927061822302ca8e3a81c0f22fad0b1e52be18b5f0cb1b360faaf27b",
+      "candidate": "42223b6aa791f95b6aefd4d1921d963a2940254499b4283ea3f9f194cbb6d7d8",
+      "reverse": "3f340866927061822302ca8e3a81c0f22fad0b1e52be18b5f0cb1b360faaf27b",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "0c84b61ea090f73eb970d71a5a7a946f43e15697dcc59a3456fff4c11e2ed1fa",
+      "candidate": "3b75de332f726a06c564bb0a716f3c3065e125cb961c56a3d2dac3ed1b89efdd",
+      "reverse": "0c84b61ea090f73eb970d71a5a7a946f43e15697dcc59a3456fff4c11e2ed1fa",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d-rebuild-session.js": [
+      [
+        "          }\n          await restore(reply);\n          onChange('rejected',reply.reason);",
+        "          }else if(['enter','exit','level'].includes(action)){\n            // A stale rejection can contain another page's real indoor\n            // or street position. It is not this tab's accepted doorway\n            // or floor change. Keep the original checkpoint until reconnect.\n            if(reply.ok)throw Error('unconfirmed building change');\n            if(p.seq!==request.seq||p.scene!==saved.scene||!same(p.point,saved.point)||\n               p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||\n               reply.parkArrivalPending===true){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n          }\n          await restore(reply);\n          onChange('rejected',reply.reason);"
+      ]
+    ],
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1"
+      ]
+    ]
+  },
+  "note": "Explicit building action rejection may contain another tab's real committed pose. Keep old scene until ordinary reconnect, no duplicate writes or server state changes."
+}

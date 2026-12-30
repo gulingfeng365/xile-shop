@@ -34,7 +34,18 @@ async function setup(t,operation,error){
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,match=inject&&action==='pose'&&body?.action===operation;
   if(match){posts++;if(error==='auth')return new Response(null,{status:403});
     if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}}
+  if(match&&error==='competing-page'){
+    // A second legitimate page commits the original scene action before
+    // the stale page's request reaches the same real owner CAS.
+    const other=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+    assert.equal(other.status,200);assert.ok((await other.json()).ok);
+  }
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(match&&['competing-page','explicit-reject'].includes(error)){
+    assert.equal(r.status,200);const q=await r.clone().json();assert.equal(q.ok,false);
+    if(error==='competing-page')assert.equal(q.reason,'stale-pose');
+    return r;
+  }
   if(match){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);lost=true;if(!['normal','dual-read-ack-received'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
@@ -138,4 +149,24 @@ test('actual building read interrupted by a background transition performs no se
  assert.deepEqual(counts(),{posts:1,reads:3});assert(session.canRecoverBuilding());assert.deepEqual(session.saved(),before.pose);
  visible=true;setOverride(null);assert(await session.recoverBuildingFault(()=>visible));assert.deepEqual(session.saved(),(await actual()).pose);
  assert.deepEqual(counts(),{posts:1,reads:4});
+});
+
+
+for(const operation of ['enter','exit','level'])test('actual second page '+operation+' must not silently install another page’s rejected scene',async t=>{
+ const {session,before,fields,counts,actual}=await setup(t,operation,'competing-page'),events=[];
+ session.listen((...args)=>events.push(args));const beforeScene=session.scene();
+ assert.equal(await session.transition(operation,fields),false);
+ const after=await actual();assert.equal(after.pose.seq,before.pose.seq+1);
+ assert.notDeepEqual(after.pose,before.pose);assert.deepEqual(session.saved(),before.pose);
+ assert.equal(session.scene(),beforeScene);assert.ok(session.fault());assert.equal(session.locked(),true);
+ assert.deepEqual(events,[]);assert.equal(session.canRecoverBuilding(),false);
+ assert.equal(await session.transition(operation,fields),false);assert.deepEqual(counts(),{posts:1,reads:0});
+});
+test('actual same-page invalid floor with unchanged original owner checkpoint still releases the normal explicit refusal',async t=>{
+ const {session,before,counts,actual}=await setup(t,'level','explicit-reject'),events=[];
+ session.listen((...args)=>events.push(args));
+ assert.equal(await session.transition('level',{level:999}),false);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
+ assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.equal(session.floor().pose().level,before.pose.level);
+ assert.equal(events.length,1);assert.equal(events[0][0],'rejected');assert.deepEqual(counts(),{posts:1,reads:0});
 });
