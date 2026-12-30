@@ -3742,7 +3742,7 @@ function draw(t){
     if(!population.inViewport(sx,sy,w,h,scale))continue;
     const historical=population.historical();
     const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);
-    if(!contact&&!population.artworkInViewport(ctx,q,sx,w,scale,cam.a,historical))continue;
+    if(!contact&&population.artworkInViewport?.(ctx,q,sx,w,scale,cam.a,historical)===false)continue;
     painted.push(q);
     const marker=contact?population.groupContact(q,contact,contacts):null;
     if(marker&&!marker.first)continue;
