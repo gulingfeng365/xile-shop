@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as sleep} from 'node:timers/promises';
+import {readFileSync} from 'node:fs';
 import {create,act} from '../development/society/model.mjs';
 import {guest,sandbox} from '../development/society/preview.mjs';
 import {readState,writeState} from '../development/society/storage.mjs';
@@ -39,6 +40,12 @@ test('true scoped 1.5x Worker and map phone UI: read does not submit, explicit c
   for(const u of [a,b])act(s,u.id,{type:'shop',firm:6,price:18});
   await env.XILE_DB.batch(writeState(env.XILE_DB,s,1));
   const owner=world63OwnerEntry({}),origin='https://xile-map-call.invalid',path='/api/world/world63/society';
+  // Use the actual browser owner adapter's narrow ordinary-call classification
+  // rather than claiming a bare decoded error proves that nothing was written.
+  const adapterSource=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
+  const start=adapterSource.indexOf('function responseFormat('),end=adapterSource.indexOf('// A malformed/redirected edge response',start);
+  assert.ok(start>=0&&end>start);
+  const {ordinaryCallDefiniteRejection,societyCommandFailure}=new Function(adapterSource.slice(start,end)+';return {ordinaryCallDefiniteRejection,societyCommandFailure}')();
   let actor=a,reads=0,writes=0,positionChecks=0,unstable=false;
   const fetcher=async(command,actorAtStart=actor)=>{
    if(command)writes++;else reads++;
@@ -47,7 +54,8 @@ test('true scoped 1.5x Worker and map phone UI: read does not submit, explicit c
      Cookie:'__Host-xile_session='+actorAtStart.token},
     ...(command?{body:JSON.stringify({...command,request:'map-phone-'+writes})}:{})
    }),env);
-   return r.json();
+   const decoded=await r.json();
+   return command&&!r.ok?societyCommandFailure(command,decoded.error,ordinaryCallDefiniteRejection(command,r,decoded)):decoded;
   };
   const dialog=new Element(),link=new Element(),frame={remove(){this.removed=true}};
   const button=(label,onclick)=>Object.assign(new Element(),{textContent:label,onclick});
