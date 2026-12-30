@@ -56,20 +56,25 @@ export function applyImpactVitals(actor,speed,now=0){
  const next={...actor,vitals:{...(actor?.vitals||{})}};
  const shield=Math.max(0,Number(next.vitals.natural??next.shield??30));
  const health=Math.max(1,Number(next.health??100));
- const shieldHit=Math.min(shield,hit.shield);
- let rest=hit.shield-shieldHit;
- const healthHit=Math.min(health-1,hit.health+rest);
+ // The two legacy components are the existing total game contact budget,
+ // not independent bars. Local bloodless feedback must never spend HP
+ // while natural shield remains. This is not an authoritative damage receipt.
+ const amount=hit.shield+hit.health;
+ const shieldHit=Math.min(shield,amount);
+ const healthHit=Math.min(health-1,amount-shieldHit);
  next.vitals.natural=shield-shieldHit;
  next.health=Math.max(1,health-healthHit);
  next.combatInjuredAt=now;
  next.combatRecoverAt=now+IMPACT_RECOVER_MS;
  next.injury=hit.injury;
- if(hit.down||next.health<=1){
-  next.health=1;
+ const down=hit.down||next.health<=1;
+ if(down){
+  // Keep the development life floor and knockdown, without spending
+  // additional HP beyond this collision's original contact budget.
   next.combatKnockdown={at:now,until:now+IMPACT_RECOVER_MS,reason:'vehicle-impact'};
   next.injury='requires-care';
  }
- return {applied:true,actor:next,hit:{...hit,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};
+ return {applied:true,actor:next,hit:{...hit,injury:next.injury,down,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};
 }
 
 export function recoverImpactActor(actor,now){
