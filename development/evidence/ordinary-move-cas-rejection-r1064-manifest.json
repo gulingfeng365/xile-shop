@@ -3,17 +3,14 @@
   "baselineGit": "30fcd6804e27c9c91fe10dc3784939a228e41e1a",
   "runtimePath": "world63-map296-runtime.mjs",
   "old": "11616e9d727b8a3c6f4e9a0dc6be1078ecec75e9bd44b1426f483c743812df49",
-  "new": "1708b61e31f3f1372537b9f4d4e6203cc3cdbbed68851cfe9471d7baf60cfbba",
+  "new": "d5977c595ee4ecb4f088f195ca63bffa7b03b336331a4115c3996a82939b6f8e",
   "oldBytes": 2176853,
-  "newBytes": 2177130,
-  "unique": 1,
+  "newBytes": 2177812,
   "inverse": true,
-  "before": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):z1(409)",
-  "after": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):A===\"pose\"&&l?.action===\"move\"&&!y&&!e0&&!P&&!S?.occupied&&!S?.rights?.vehicle&&!E&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene?z1(409,{ok:!1,reason:\"move-not-committed\",scope:u,pin:r,seq:l.seq}):z1(409)",
   "sourcePath": "development/map-versioning/rebuild/owner-scene.mjs",
   "sourceOldBlob": "8ae8863fc67614f1cffc53dce7a29f2e80ad6ccc",
-  "sourceNewBlob": "77f985b8b29fbc4b501604b4cafad31207489786",
-  "contract": "Existing authenticated ordinary validated move only: false checkpoint-CAS reply has {ok:false,reason:'move-not-committed',scope,pin,seq:original action seq}. No automatic resubmission; the client must validate same request and re-read original exact head and no active travel before releasing. Generic 409/503 remain unchanged.",
+  "sourceNewBlob": "4a7721f0cbca568ed420ca4b76f375e6ff82cd0b",
+  "contract": "Existing authenticated ordinary validated move only: if original checkpoint CAS definitively returns false, re-open exact same owner once. Require original same scope, owner version, subject, full stored prior/ground, ordinary motion, no active or pending native/legacy travel or park, same rights and indoor units; recompute original full legality and retain original fences. Never retry exceptions, other actions or unconfirmed outcomes. A second definitive refusal returns {ok:false,reason:'move-not-committed',scope,pin,seq:original action seq}. Client must validate same request and re-read authoritative exact head/no active travel before releasing, no automatic client replay.",
   "evidence": {
     "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
     "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
@@ -30,21 +27,55 @@
       "refresh": 200
     },
     "candidate": {
-      "initial": 200,
-      "conflict": 409,
+      "singleCompetingBenignUpdate": 200,
+      "actualCommittedCheckpointIncrement": 1,
+      "continuousTwoConflicts": 409,
       "markerVerified": true,
-      "exactCheckpointUnchanged": true,
-      "recheck": 200,
-      "newMotion": 200,
+      "exactCheckpointUnchangedAfterTwo": true,
+      "unknownStorageException": 503,
+      "anotherPageActualNewHead": 200,
+      "rejectedOldStep": 409,
+      "competitorPositionRetained": true,
+      "nonMove": 409,
+      "newUserAction": 200,
       "refresh": 200,
+      "changedRights": 409,
+      "changedGeneration": 409,
+      "unchangedExistingRowAfterRightsAndLife": true,
       "seqs": [
         1,
-        1,
-        2
+        2,
+        2,
+        3,
+        4
       ],
-      "nonmove409": "generic unchanged",
-      "storageException503": "generic unchanged"
+      "injected": 8
     },
     "limits": "Only reproduced one possible ordinary CAS contention cause. User actual private account not examined; cannot claim this was its cause or public browser acceptance. Server marker is not client fix alone. All binding, ordinary validation, permissions, clocks, storage and transaction SQL unchanged."
-  }
+  },
+  "counts": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "changes": [
+    {
+      "before": "async function s(a,c,l){let{action:A}=c,d=await n(a,c),f=YY(d,c),{scope:u,version:p}=d",
+      "after": "async function s(a,c,l,moveRetry=null){let{action:A}=c,d=await n(a,c),f=YY(d,c),{scope:u,version:p}=d"
+    },
+    {
+      "before": "let g=structuredClone(d.record),y=g===null;y?j1(p===0&&typeof d.initialDoor==\"string\")",
+      "after": "let g=structuredClone(d.record),y=g===null;if(moveRetry&&(u!==moveRetry.scope||p!==moveRetry.version||!m0(f,moveRetry.actor)||!m0(g,moveRetry.prior)))return z1(409,moveRetry.denial);y?j1(p===0&&typeof d.initialDoor==\"string\")"
+    },
+    {
+      "before": "e0=X||F||L;j1(Number(X)+Number(F)+Number(P)<=1);let Z=(R,Q)=>",
+      "after": "e0=X||F||L;j1(Number(X)+Number(F)+Number(P)<=1);let ordinaryMove=A===\"pose\"&&l?.action===\"move\"&&!y&&!e0&&!P&&!S?.occupied&&!S?.rights?.vehicle&&!E&&!d.canCheckPark&&!S?.legacy?.active&&!S?.legacy?.unclaimedArrival;if(moveRetry){if(!ordinaryMove||!m0(S?.rights??null,moveRetry.rights)||Y.seq!==l.seq||!m0(Y,g.ground.pose))return z1(409,moveRetry.denial);let retryLot=Y.scene===\"indoor\"?await t.locate(Y.door,r):null;if(!m0(retryLot?D(retryLot):[],moveRetry.units))return z1(409,moveRetry.denial)}let Z=(R,Q)=>"
+    },
+    {
+      "before": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):z1(409)",
+      "after": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):moveRetry?z1(409,moveRetry.denial):ordinaryMove&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene?s(a,c,l,{denial:{ok:!1,reason:\"move-not-committed\",scope:u,pin:r,seq:l.seq},scope:u,actor:f,version:p,prior:g,rights:structuredClone(S?.rights??null),units:structuredClone(v.units)}):z1(409)"
+    }
+  ],
+  "limits": "Only reproduced one possible ordinary CAS contention cause. User actual private account not examined. Client coordinated separately. No permissions, physical/path validation, settlement/finance, actual database CAS/owner guards, identity, time, or binding changes. Synthetic revisions are kept legal under isolated world.version=100; initial additional control exposed a stale synthetic world.version and was corrected (not a production issue)."
 }
