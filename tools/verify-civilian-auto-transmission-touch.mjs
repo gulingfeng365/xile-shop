@@ -11,7 +11,8 @@ const roadMotion=part(read('city2d-highway.js'),'export function roadMotion','ex
 const input=part(read('city2d-journey-guide.js'),'export const streetMovementInput=','// Manual input and route').replace('export ','');
 const rotate=part(read('city2d-orbit.js'),'export function rotate','export function camera').replace('export ','');
 const stick=part(read('city2d-map-hud.js'),'export const STICK_DEADZONE_AT_DEFAULT','export function fullscreenStickPad').replaceAll('export ','');
-const control=part(city,'    let control=world63OwnerPlay?streetInput(down,a,b):null;','    const moving=control?');
+const common=part(city,'  const [inputX,inputY]=streetMovementInput(stick,down);','  if(roadTrip&&car){');
+const control=part(city,'    let control=world63OwnerPlay||joystickAuto?streetInput(down,a,b):null;','    const moving=control?');
 const toggle=part(city,'function toggleReverse(){','function currentVehicleLights');
 const html=`<!doctype html><meta name=viewport content="width=device-width, initial-scale=1"><style>body{margin:0}#stick{position:absolute;left:24px;bottom:24px;width:112px;height:112px;border:1px solid;touch-action:none;border-radius:50%}button{min-width:44px;min-height:44px}</style><div id=stick></div><button id=reverse>倒挡</button><script>
 ${roadMotion}
@@ -29,7 +30,9 @@ function joystick(e){if(id!==e.pointerId||!center)return;let q=stickFromDelta(e.
 stickEl.onpointermove=joystick;stickEl.onpointerup=release;stickEl.onpointercancel=release;stickEl.onlostpointercapture=release;
 addEventListener('keydown',e=>down.add(e.code));addEventListener('keyup',e=>down.delete(e.code));
 ${toggle}
-function tick(n=1){for(let i=0;i<n;i++){let dt=.05;const [inputX,inputY]=streetMovementInput(stickVector,down),[a,b]=rotate(inputX,inputY,-view);
+function tick(n=1){for(let i=0;i<n;i++){let dt=.05;const stick=stickVector,stickPointer=id;
+${common}
+const [a,b]=rotate(inputX,inputY,-view);
 const before=reverse,previousSpeed=throttle,previousX=x,previousY=y,heldBrake=held||down.has('Space');
 ${control}
 if(reverse!==before)shifts.push({reverse,previousSpeed,xBefore:previousX,yBefore:previousY,xAtShift:x,yAtShift:y,heading});
