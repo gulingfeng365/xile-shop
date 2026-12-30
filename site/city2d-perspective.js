@@ -8,13 +8,14 @@ import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,stree
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
+import {nativeTramTrackRects} from './city2d-boulevard.js';
 import {spineHalf,parkEntrances} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
 import {drawPoliceHeldWeapon} from './city2d-police-visual.js';
-import {models as civilianModels,transitSize as civilianTransitSize} from './city2d-vehicles.js';
+import {models as civilianModels,transitSize as civilianTransitSize,tramSpacing,tramLength,tramGroundBody} from './city2d-vehicles.js';
 import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
@@ -179,6 +180,44 @@ function civilTint(hex,f){
 function civilRing(lo,hi,w,z,b=3){
  return [[lo+b,-w,z],[hi-b,-w,z],[hi,-w+b,z],[hi,w-b,z],
   [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];
+}
+
+// Only the original public trackScene's actually painted, unmasked surface
+// tram is admitted. Its clipped current body must exactly match the owner;
+// this cannot create a second boardable or colliding vehicle.
+export function civilTramArtwork(rows){
+ const out=[],seen=new Set();
+ for(const q of Array.isArray(rows)?rows:[]){
+  if(!q||q.painted!==true||q.gradeMasked||q.body?.level!=='surface'||q.body.kind!=='tram'||
+     ![q.x,q.y,q.doors].every(Number.isFinite)||Math.abs(q.dir)!==1||q.doors<0||q.doors>1||
+     typeof q.color!=='string'||!/^[#][0-9a-f]{6}$/i.test(q.color))continue;
+  const edge=q.edge;
+  if(edge&&(!Number.isFinite(edge.left)||!Number.isFinite(edge.right)||edge.right-edge.left!==480))continue;
+  const body=tramGroundBody(q.x,q.y,q.dir,edge);
+  if(!body||!['x','y','c','s','halfLength','halfWidth','kind','level'].every(k=>q.body[k]===body[k]))continue;
+  const k=[q.x,q.y,q.dir,edge?.left,edge?.right].join('/');
+  if(seen.has(k))continue;seen.add(k);
+  out.push({x:q.x,y:q.y,dir:q.dir,color:q.color,doors:q.doors,edge:edge?{left:edge.left,right:edge.right}:null,body})
+ }
+ return out;
+}
+// The original 2D edge clips only; do not add a new physical end cap
+// or display the unused portion past the real terminal boundary.
+export function clipCivilTramFace(vertices,edge){
+ if(!edge)return vertices;
+ let p=vertices;
+ for(const [limit,sign] of [[edge.left,1],[edge.right,-1]]){
+  const next=[];
+  for(let i=0;i<p.length;i++){
+   const a=p[i],b=p[(i+1)%p.length],inside=sign*(a[0]-limit)>=0,after=sign*(b[0]-limit)>=0;
+   if(inside)next.push(a);
+   if(inside!==after){
+    const f=(limit-a[0])/(b[0]-a[0]);next.push([limit,a[1]+f*(b[1]-a[1]),a[2]+f*(b[2]-a[2])]);
+   }
+  }
+  p=next;if(p.length<3)return [];
+ }
+ return p;
 }
 
 // The street artwork already contains vertical projection. Undo it exactly
@@ -553,7 +592,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -607,7 +646,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // Peer and our registered parked car use the actual existing overhead
   // body colors/brake state. Their original motor() path has no ambient
   // night-beam flag; it is not inferred from local sky or the clock.
-  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam);
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor?[]:civilTramArtwork(civilTrams);
   if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
@@ -1279,6 +1318,23 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
    }
   }
+  function nativeTramGround(tile){
+   const rows=nativeTramTrackRects(tile);
+   if(!rows.length)return;
+   for(let i=0;i<rows.length;){
+    const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;
+    if(!ctx.moveTo){for(let k=j;k<i;k++)rectangle(...rows[k].rect,color,.16);continue}
+    ctx.fillStyle=color;ctx.beginPath();let any=false;
+    for(let k=j;k<i;k++){
+     const [a,b,m,n]=rows[k].rect,cam=[[a,b],[a+m,b],[a+m,b+n],[a,b+n]].map(([u,v])=>view(u,v,.16));
+     if(cam.every(q=>q[2]<near)||cam.every(q=>q[2]>1100)||
+        cam.every(q=>q[0]>(q[2]+8)*1.2)||cam.every(q=>q[0]<-(q[2]+8)*1.2))continue;
+     const pts=clip(cam).map(project);if(!pts.length)continue;
+     any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+    }
+    if(any)ctx.fill();
+   }
+  }
   // The original two-port painter owns the signed coastal outline and
   // deck rectangles. Adapt its static ground shapes directly into eye
   // space, after the underlying tile paint. No new map or water rule.
@@ -1322,6 +1378,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const u=tile.x,v=tile.y;
      rectangle(u,v,840,560+tile.dy,streetBase(tile));
      streetGround(tile);
+     // Original ordinary tram sleepers, rail edges and ground bed
+     // paint share their exact native overhead source and end clip.
+     nativeTramGround(tile);
      // Actual two-port land crossing stripes and the dry approach ramp
      // come from the same clipped road/land source as the overhead map.
      for(const {color,rects} of coastCrossingPaint(tile)){
@@ -1379,7 +1438,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      if(civilRoadArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
+      if(civilRoadArt.length||tramArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
       if(lot.tower&&!lot.measured){
        retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
       }
@@ -1400,6 +1459,18 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   // Current road metal is drawn from the same physical body already
   // selected for the overhead frame. This is not a second traffic actor.
+  function civilBodyHidden(u,q,bodyCorners,H){
+   const blockingWall=(f,p)=>{
+    let l=0,h=1;
+    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){
+     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}
+     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));
+     if(l>=h)return false;
+    }
+    return l>0&&l<1-1e-6;
+   };
+   return civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p)));
+  }
   function drawCivilRoadVehicle(v){
    const {x:u,y:q,c:cs,s:sn,L,W,bus,model,color,brake,lowBeam}=v;
    const H=bus?model[2]+3:model[3],localX=(x-u)*cs+(y-q)*sn,localY=-(x-u)*sn+(y-q)*cs;
@@ -1417,16 +1488,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    // body here. Ground collision rays also hit low bridge railings; they
    // must not make the visible roof of a crossing car disappear.
    const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));
-   const blockingWall=(f,p)=>{
-    let l=0,h=1;
-    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){
-     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}
-     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));
-     if(l>=h)return false;
-    }
-    return l>0&&l<1-1e-6;
-   };
-   if(civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p))))return;
+   if(civilBodyHidden(u,q,bodyCorners,H))return;
    const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);
    const visible=pts=>{
     const [a,b,c]=pts,u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
@@ -1484,6 +1546,99 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
   }
+  // Preserve the original three 132×46-unit sections, 138-unit
+  // spacing, native 61-unit body height and the current open fraction
+  // of the original bilateral centre doors, as a visual projection only.
+  function drawCivilTram(v){
+   const {x:u,y:q,dir,color,doors,edge,body}=v;
+   const [length,breadth,high]=civilianTransitSize['有轨电车'],L=length/2,W=breadth/2,
+    H=high+3,cx=dir*(x-u),cy=dir*(y-q),side=Math.sign(cy);
+   const ink='#263e3c',ivory='#fff4d1',hi=civilTint(color,.35),roof='#e4ddd0';
+   const point=([a,b,z])=>[u+dir*a,q+dir*b,z];
+   const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+   const outside=(left,right,halfWidth,height)=>{
+    const box=[];
+    for(const a of [left,right])for(const b of [q-halfWidth,q+halfWidth])for(const z of [0,height])box.push(view(a,b,z));
+    return box.every(p=>p[2]<near)||box.every(p=>p[2]>1100)||
+     box.every(p=>p[0]>sideMax*p[2])||box.every(p=>p[0]<-sideMax*p[2])||
+     box.every(p=>p[1]>topMax*p[2])||box.every(p=>p[1]<-bottomMax*p[2])
+   };
+   if(outside(body.x-body.halfLength,body.x+body.halfLength,W,86))return;
+   const visible=pts=>{
+    const [a,b,c]=pts,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    return (uy*vz-uz*vy)*(cx-a[0])+(uz*vx-ux*vz)*(cy-a[1])+(ux*vy-uy*vx)*(eye-a[2])>0
+   };
+   const surface=(pts,k,line=null,always=false)=>{
+    if(!always&&!visible(pts))return;
+    const clipped=clipCivilTramFace(pts.map(point),edge);
+    if(clipped.length>=3)face(clipped,k,line)
+   };
+   const shift=(pts,a)=>pts.map(([x,y,z])=>[x+a,y,z]);
+   const band=(bot,top,k,line=ink)=>{
+    for(let i=0;i<bot.length;i++){const j=(i+1)%bot.length;surface([bot[i],bot[j],top[j],top[i]],k,line)}
+   };
+   const deck=(pts,k)=>{if(eye>pts[0][2])surface(pts,k,ink,true)};
+   const sectionHidden=(a,l,w,z)=>{
+    let left=u+dir*a-l,right=u+dir*a+l;
+    if(edge){left=Math.max(left,edge.left);right=Math.min(right,edge.right)}
+    if(left>=right||outside(left,right,w,z))return true;
+    if(x>left&&x<right&&Math.abs(y-q)<w&&eye<z)return true;
+    return civilBodyHidden((left+right)/2,q,[[left,q-w],[left,q+w],[right,q-w],[right,q+w]],z)
+   };
+   for(const a of [-tramSpacing,0,tramSpacing]){
+    if(sectionHidden(a,L,W,H))continue;
+    const base=shift(civilRing(-L,L,W,10,5),a),top=shift(civilRing(-L+2,L-4,W-1,high,5),a),
+     crown=shift(civilRing(-L+5,L-7,W-4,H,4),a);
+    const chassis0=shift(civilRing(-L+5,L-5,W-2,6,2),a),chassis1=shift(civilRing(-L+5,L-5,W-2,16,2),a);
+    band(chassis0,chassis1,ink);band(base,top,ivory);deck(top,roof);band(top,crown,hi);deck(crown,roof);
+    if(side){
+     for(const axle of [16-L,32-L,L-32,L-16])for(const hub of [false,true]){
+      const rad=hub?7*.44:7,b=side*(hub?W-.8:W-1);
+      surface(Array.from({length:20},(_,i)=>[a+axle+rad*Math.cos(i*Math.PI/10),b,7+rad*Math.sin(i*Math.PI/10)]),hub?'#778482':'#292f32',null,true)
+     }
+     const panel=(l,r,z0,z1,k,edgeColor=ink,b=side*(W-.4))=>surface([[a+l,b,z0],[a+r,b,z0],[a+r,b,z1],[a+l,b,z1]],k,edgeColor,true);
+     panel(-L+4,L-5,13,19,color,null,side*W);
+     const slot=(length-21)/5;
+     for(let i=0;i<5;i++){
+      const l=(i-2.5)*slot,r=l+slot-2;
+      if(i===2){
+       const mid=(l+r)/2,open=doors*(r-l)*.43;
+       panel(l,r,8,high-6,ink);panel(l+1,r-1,9,12,'#efbd68',null);
+       if(doors)panel(l+2,r-2,12,high-8,'#1b322c',null);
+       for(const d of [-1,1]){
+        const z=(d<0?l:mid)+d*open,e=z+(r-l)/2;
+        panel(z,e,9,high-6,color);panel(z+1.4,e-1.4,high-27,high-9,'#8dc4c1')
+       }
+      }else{panel(l,r,high-27,high-3,'#294648');panel(l+1.5,r-1.5,high-25,high-5,'#86b9b4',null)}
+     }
+    }
+    const end=Math.sign(cx-a);
+    if(end&&a===end*tramSpacing){
+     const p=a+end*L,g=15,k=end>0?'#fff3be':'#c23b31';
+     surface([[p,-g,22],[p,g,22],[p-4*end,g-1,high-3],[p-4*end,1-g,high-3]],'#396367',ink,true);
+     for(const d of [-1,1])surface([[p,d*9,13],[p,d*14,13],[p,d*14,17],[p,d*9,17]],k,null,true);
+    }
+   }
+   for(const a of [-tramSpacing/2,tramSpacing/2]){
+    if(sectionHidden(a,9,W-2,62))continue;
+    const lo=shift(civilRing(-9,9,W-2,1,1),a),hi=shift(civilRing(-9,9,W-2,62,1),a);
+    band(lo,hi,'#46504c');deck(hi,'#46504c');
+    if(side)for(let d=-6;d<=6;d+=3){
+     const b=side*(W-2);
+     surface([[a+d,b,2],[a+d+1.5,b,2],[a+d+1.5,b,60],[a+d,b,60]],'#75817b',null,true)
+    }
+   }
+   if(!sectionHidden(0,34,2,86)){
+    const strip=(a,b)=>{
+     const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy),e=1.25,
+      t=[-dy*e/m,dx*e/m];
+     surface([[a[0]+t[0],0,a[1]+t[1]],[b[0]+t[0],0,b[1]+t[1]],[b[0]-t[0],0,b[1]-t[1]],[a[0]-t[0],0,a[1]-t[1]]],ink,null,true)
+    };
+    strip([-19,60],[-3,72]);strip([-3,72],[-19,84]);
+    surface([[-34,0,82.5],[-4,0,82.5],[-4,0,85.5],[-34,0,85.5]],ink,null,true)
+   }
+  }
+  for(const tram of tramArt)drawCivilTram(tram);
   for(const v of civilRoadArt)drawCivilRoadVehicle(v);
   let localStreetDrawn=0;
   for(const entity of people){
