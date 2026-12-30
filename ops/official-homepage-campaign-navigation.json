@@ -1,0 +1,59 @@
+{
+  "schema": "xile-official-homepage-campaign-routing-v1",
+  "status": "candidate",
+  "testUrl": "https://xn--fjqs1p.shop/?utm_source=homepage-review",
+  "scope": "包含标准推广参数的官网首页应与裸首页显示同一套新版地图入口。保持浏览器的原始地址和查询参数。包含其他参数、身份或原状态转接的链接继续走现有路由。",
+  "provider": {
+    "name": "xile-home-classic63",
+    "module": "worker.mjs",
+    "version": "b19c40a2-b59c-4ec6-af38-f30f42675d77",
+    "deployment": "2e5e06bb-3057-4dd7-8497-eb80ffa864b0",
+    "beforeSha256": "21e75a28bd31925205dcfa54a5990df73826712129fff8ed74fb6220584c8a20",
+    "beforeBytes": 10176,
+    "reverseSha256": "21e75a28bd31925205dcfa54a5990df73826712129fff8ed74fb6220584c8a20",
+    "existingRoutes": [
+      "https://xn--fjqs1p.shop/",
+      "https://xn--fjqs1p.shop/shop",
+      "https://xn--fjqs1p.shop/home",
+      "https://xn--fjqs1p.shop/life"
+    ],
+    "addExactRoute": "https://xn--fjqs1p.shop/_xile-home*",
+    "compatibilityDate": "2026-12-12",
+    "compatibilityFlags": [],
+    "edits": [
+      {
+        "before": "export default {fetch(request) {\n const {hostname,pathname,search}=new URL(request.url);",
+        "after": "const homepageCampaignPath='/_xile-home';\nconst homepageCampaignKeys=new Set([\"utm_source\",\"utm_medium\",\"utm_campaign\",\"utm_term\",\"utm_content\",\"utm_id\"]);\nexport default {fetch(request) {\n const url=new URL(request.url);\n const {hostname,pathname,search}=url;\n const keys=[...url.searchParams.keys()];\n const campaignHome=hostname==='xn--fjqs1p.shop'&&pathname===homepageCampaignPath&&request.method==='GET'&&\n  !request.headers.has('Range')&&keys.length>0&&keys.every(key=>homepageCampaignKeys.has(key));\n if(hostname==='xn--fjqs1p.shop'&&pathname.startsWith(homepageCampaignPath)&&!campaignHome)return fetch(request);"
+      },
+      {
+        "before": " if(pathname!=='/')return new Response(null,{status:404,headers});",
+        "after": " if(pathname!=='/'&&!campaignHome)return new Response(null,{status:404,headers});"
+      }
+    ],
+    "afterSha256": "f85150ebcf0b42a45aabc3cfb5436febf82c140105a7307e3c0b5f590474d45b",
+    "afterBytes": 10723
+  },
+  "routing": {
+    "phase": "http_request_transform",
+    "ref": "official_homepage_campaign_nav",
+    "action": "rewrite",
+    "action_parameters": {
+      "uri": {
+        "path": {
+          "value": "/_xile-home"
+        }
+      }
+    },
+    "initial": "(ssl and http.host eq \"xn--fjqs1p.shop\" and http.request.uri.path eq \"/\" and http.request.method eq \"GET\" and not any(http.request.headers.names[*] eq \"range\") and all(http.request.uri.args.names[*] in {\"utm_source\" \"utm_medium\" \"utm_campaign\" \"utm_term\" \"utm_content\" \"utm_id\"}) and any(http.request.uri.args[\"utm_source\"][*] eq \"homepage-review\"))",
+    "finished": "(ssl and http.host eq \"xn--fjqs1p.shop\" and http.request.uri.path eq \"/\" and http.request.method eq \"GET\" and not any(http.request.headers.names[*] eq \"range\") and all(http.request.uri.args.names[*] in {\"utm_source\" \"utm_medium\" \"utm_campaign\" \"utm_term\" \"utm_content\" \"utm_id\"}) and any(http.request.uri.args.names[*] in {\"utm_source\" \"utm_medium\" \"utm_campaign\" \"utm_term\" \"utm_content\" \"utm_id\"}))"
+  },
+  "acceptance": [
+    "首先仅启用已在官网复现的推广值，确认内部路径会实际命中该 Worker。",
+    "保留确切可访问地址后扩大到标准推广键集合，并复验重复、多个与已编码的推广值，以及回跳、登录、支付和其他参数原流程。",
+    "实际桌面和手机通过带参数首页点入新版地图；已发布首页、超市、家屋、生活入口保持可用。"
+  ],
+  "rollback": [
+    "先移除新增的单条 URL 改写规则。",
+    "再移除保留路径的 Worker 路由，必要时回退此次 Worker 版本。"
+  ]
+}
