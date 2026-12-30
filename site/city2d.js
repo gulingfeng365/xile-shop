@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -10264,8 +10264,41 @@ const tripCancel=button('取消',()=>closeTripApproval());
 tripApproval.append(tripHeading,tripSummary,tripConfirm,tripWalkInstead,tripCancel);
 (world63OwnerPlay&&worldFrame||document.body).append(tripApproval);
 let tripApprovalSerial=0;
+let tripApprovalOfferKey=null;
+// The reviewed plan can finish or change while a finger is held on the
+// original confirmation dialog. Do not retarget that physical intention.
+const tripPresses=new Map();
+let lastTripPress=null;
+const tripAction=e=>e.target?.closest?.('button');
+const tripStartAction=el=>el===tripConfirm||el===tripWalkInstead;
+function forgetTripPress(press){
+ if(!press)return;
+ if(tripPresses.get(press.id)===press)tripPresses.delete(press.id);
+ if(lastTripPress===press)lastTripPress=null;
+}
+tripApproval.addEventListener('pointerdown',e=>{
+ const id=e.pointerId??'primary';forgetTripPress(tripPresses.get(id));lastTripPress=null;
+ const el=tripAction(e);
+ if(!tripApproval.open||![tripClose,tripCancel,tripConfirm,tripWalkInstead].includes(el)||el.hidden||el.disabled)return;
+ const press={id,el,serial:tripApprovalSerial,key:tripStartAction(el)?tripApprovalOfferKey:null,
+  text:tripStartAction(el)?tripSummary.textContent:null,at:Date.now()};
+ tripPresses.set(id,press);lastTripPress=press;setTimeout(()=>forgetTripPress(press),10000);
+},true);
+tripApproval.addEventListener('pointercancel',e=>forgetTripPress(tripPresses.get(e.pointerId??'primary')),true);
+tripApproval.addEventListener('pointerup',e=>{const press=tripPresses.get(e.pointerId??'primary');if(press)setTimeout(()=>forgetTripPress(press),700)},true);
+tripApproval.addEventListener('click',e=>{
+ if(e.detail===0)return; // retain the original keyboard or assistive action
+ const el=tripAction(e);
+ if(![tripClose,tripCancel,tripConfirm,tripWalkInstead].includes(el))return;
+ const press=tripPresses.get(e.pointerId??'primary')??(lastTripPress&&Date.now()-lastTripPress.at<900?lastTripPress:null);
+ forgetTripPress(press);
+ if(!press||press.el!==el||press.serial!==tripApprovalSerial||!tripApproval.open||el.hidden||el.disabled||
+    tripStartAction(el)&&(!tripApprovalOfferKey||press.key!==tripApprovalOfferKey||press.text!==tripSummary.textContent)){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true);
 function closeTripApproval(){
- tripApprovalSerial++;
+ tripApprovalSerial++;tripApprovalOfferKey=null;
  closeDialog(tripApproval);
 }
 // Verify a full static pedestrian connection to the boarding curb before
@@ -10576,7 +10609,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(openedSerial!==tripApprovalSerial)return;
   if(!modesCurrent()){closeTripApproval();tell('交通方式已变化，请重新规划。');return}
   discardStale();
-  stablePreview=null;
+  stablePreview=null;const previousOfferKey=tripApprovalOfferKey;tripApprovalOfferKey=null;
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||!world63OwnerPlay&&apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
@@ -10622,6 +10655,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!checking&&(!busRequested||!civicStopPending())&&plan.kind!=='coast-ferry')
    stablePreview={x,y,scope:society.visualReturnScope(),scene:world,rev:world.busGroundRevision?.()};
   const noRoute=plan.kind==='unavailable';
+  tripApprovalOfferKey=JSON.stringify([name,px,py,plan.kind,plan.from,plan.to,plan.id,plan.line?.route??plan.line?.name,plan.remaining,plan.walkCandidate,plan.longEgress,plan.legs?.map(l=>[l.from,l.to,l.line.route])]);
+  if(previousOfferKey!==tripApprovalOfferKey)tripSummary.scrollTop=0;
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
    if(!canPlanAtFeet()){tripSummary.textContent='请先到街上，再从当前位置开始步行。';return}

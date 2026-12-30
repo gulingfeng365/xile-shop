@@ -39,13 +39,18 @@ function append(steps,a,b){
 export function movementRecovery(saved,request,current){
   const p=current?.pose;
   if(!saved||request?.action!=='move'||!current?.ok||!current.journey?.ok||current.journey.pose||
+    current.parkArrivalPending===true||
     current.air?.held||current.air?.pose||current.link?.held||current.link?.pose||
     request.seq!==saved.seq||!Number.isSafeInteger(p?.seq)||p.seq<saved.seq||
     saved.scene!==p.scene||p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
     !point(p.point)||!request.points?.length)return 'reconnect';
   if(p.seq===request.seq+1&&same(p.point,request.points.at(-1)))return 'committed';
-  if(p.seq===saved.seq&&!same(saved.point,p.point))return 'reconnect';
-  return 'restore';
+  if(p.seq===saved.seq&&same(saved.point,p.point))return 'restore';
+  if(saved.scene==='street'&&request.acceptPrefix===true&&p.seq===saved.seq+1&&
+     request.points.slice(0,-1).some(q=>same(q,p.point)))return 'restore';
+  // A later real owner point may belong to another page. It is not a
+  // receipt for this tab's single movement, even at the old origin.
+  return 'reconnect';
 }
 
 // An ambiguous move can still finish after the first owner read. Only re-read
@@ -465,6 +470,14 @@ export async function openRebuildSession(binding) {
         if(!reply.ok||p.seq!==request.seq+1){
           // A rejected action is not permission to keep a speculative
           // interior or to sign a transport receipt with an old position.
+          if(action==='move'){
+            if(reply.ok||p.seq<request.seq)throw Error('stale movement response');
+            if(p.seq!==request.seq||p.scene!==saved.scene||!same(p.point,saved.point)||
+               p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
+               reply.parkArrivalPending===true){
+              fault='角色位置已变化，请重新连接核对当前位置。';return false
+            }
+          }
           await restore(reply);
           onChange('rejected',reply.reason);
           return false;
@@ -476,7 +489,8 @@ export async function openRebuildSession(binding) {
           await restore(reply);onChange('rejected','blocked-street');return false;
         }
         if(action==='move'){
-          if(!same(p.point,points.at(-1)))throw Error('unconfirmed walk endpoint');
+          if(p.scene!==saved.scene||p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
+             !same(p.point,points.at(-1)))throw Error('unconfirmed walk endpoint');
           saved=p;
         }
         else {await restore(reply);onChange('scene')}
@@ -497,6 +511,9 @@ export async function openRebuildSession(binding) {
             if(result==='restore'){
               await restore(current);onChange('rejected','movement-uncertain');
               return false;
+            }
+            if(p.seq>request.seq||current.parkArrivalPending===true){
+              fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
           }catch(recoveryError){
             // Only an actual transient read failure enables a later explicit

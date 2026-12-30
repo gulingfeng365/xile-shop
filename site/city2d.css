@@ -1915,3 +1915,27 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
   padding:3px 5px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
  }
 }
+
+
+/* The original automatic-journey modal changes from a short pending message
+   to a reviewed itinerary asynchronously. On phone portrait keep both
+   physical action slots fixed; only the full route description scrolls. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] #autoTripApproval[open]{
+  box-sizing:border-box;display:grid;grid-template-rows:44px minmax(0,1fr) 50px 50px;gap:8px;
+  width:min(92vw,360px);height:min(420px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);
+  padding:14px;overflow:hidden
+ }
+ body[data-world63-owner-play] #autoTripApproval > .travelHeading{
+  grid-row:1;min-height:44px;margin:0
+ }
+ body[data-world63-owner-play] #autoTripApproval > p{
+  grid-row:2;min-height:0;margin:0;overflow-x:hidden;overflow-y:auto;line-height:1.5;
+  overflow-wrap:anywhere;touch-action:pan-y;overscroll-behavior-y:contain
+ }
+ body[data-world63-owner-play] #autoTripApproval > button{
+  min-height:50px;height:50px;margin:0
+ }
+ body[data-world63-owner-play] #autoTripApproval > button:nth-of-type(-n+2){grid-row:3}
+ body[data-world63-owner-play] #autoTripApproval > button:last-of-type{grid-row:4}
+}
