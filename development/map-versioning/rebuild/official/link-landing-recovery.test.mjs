@@ -72,7 +72,8 @@ async function setup(t,kind,error){
   }
   if(action==='pose'&&!body&&waitLost&&error==='wait-loss-scope'){const actual=await call(action);return Response.json({...await actual.json(),scope:'f'.repeat(64)})}
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
-    if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
+    if(error==='known-not-committed'){lost=true;return Response.json({ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq},{status:409});}
+    if(['uncommitted','uncommitted-double-read','uncommitted-wrong-receipt'].includes(error)){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
   if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
   if(action==='link'&&!body&&passiveRaceArmed){
@@ -103,6 +104,7 @@ async function setup(t,kind,error){
     if(error==='double-read-auth'&&reads>2)return new Response(null,{status:403});
     if(error==='double-read-malformed'&&reads>2)return Response.json({ok:true});
     if(error==='double-read-wrong'&&reads>2){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
+    if(error==='uncommitted-wrong-receipt'&&reads===2){const q=await r.json();return Response.json({...q,link:{...q.link,receipt:{...q.link.receipt,amount:q.link.receipt.amount+1}}})}
     if(error==='stale-first'&&reads===1)return Response.json(before);
     if(error==='wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
     if(error==='partial-seq'){const q=await r.json();return Response.json({...q,link:{...q.link,seq:q.link.seq-1}})}
@@ -148,7 +150,7 @@ async function setup(t,kind,error){
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
  const balance=commerce?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
- return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,armPassiveRace:()=>{passiveRaceArmed=true}};
+ return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,armPassiveRace:()=>{passiveRaceArmed=true},externalAck:()=>call('link',{id:'ack',seq:before.link.seq})};
 }
 
 for(const [kind,error] of [['tram','normal'],['tram','lost'],['tram','stale-first'],['bus','lost'],['ferry','first-read-503']])
@@ -167,7 +169,7 @@ test('actual original '+kind+' landing: '+error+' binds once before resuming ori
 for(const error of ['auth','uncommitted','wrong-foot','wrong-scope','partial-seq'])
 test('actual original tram refuses '+error+' without speculative street release or ack replay',async t=>{
  const {session,before,actual,counts}=await setup(t,'tram',error);
- assert.equal(await session.travel('link',{id:'ack'}),null);assert.ok(session.fault());assert.equal(session.locked(),true);assert.equal(session.canRecoverLinkLanding(),false);
+ assert.equal(await session.travel('link',{id:'ack'}),null);assert.ok(session.fault());assert.equal(session.locked(),true);assert.equal(session.canRecoverLinkLanding(),error==='uncommitted');
  assert.deepEqual(session.saved().point,before.pose.point);assert.equal(await session.travel('link',{id:'ack'}),null);
  assert.equal(counts().acks,1);assert.equal(counts().reads,error==='auth'?0:error==='uncommitted'?2:1);
  const end=await actual();assert.equal(end.link.pose===null,!['auth','uncommitted'].includes(error));
@@ -253,7 +255,7 @@ test('actual uncommitted tram ACK plus read outage does not create an arrival on
  const {session,before,actual,counts}=await setup(t,'tram','uncommitted-double-read');
  assert.equal(await session.travel('link',{id:'ack'}),null);assert.equal(session.canRecoverLinkLanding(),true);
  assert.equal(await session.recoverLinkLandingFault(()=>true),false);
- assert.equal(session.canRecoverLinkLanding(),false);assert.ok(session.fault());
+ assert.equal(session.canRecoverLinkLanding(),true);assert.ok(session.fault());
  const after=await actual();assert.equal(after.link.seq,before.link.seq);assert.deepEqual(after.pose,before.pose);
  assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(counts(),{acks:1,reads:4});
 });
@@ -547,4 +549,29 @@ test('actual tram projection slightly ahead of owner reads once immediately, wai
  assert.deepEqual(requests,[null]);assert.equal(counts().acks,0);
  advance(end);local=end+651;game.step(local);await drain();assert.deepEqual(requests,[null,null]);assert.equal(session.journey('link').pose.stage,'outside');
  game.step(local);await drain();const landed=await actual();assert.deepEqual(requests,[null,null,{id:'ack'}]);assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);assert.equal(session.fault(),null);assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+for(const error of ['uncommitted','known-not-committed'])test('actual same original tram outside remains read-only and may confirm a later legitimate owner landing '+error,async t=>{
+ const q=await setup(t,'tram',error),{session,before,leg,counts}=q;
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ assert.equal(session.canRecoverLinkLanding(),true);
+ if(error==='known-not-committed')assert.match(session.fault(),/尚未提交/);
+ assert.deepEqual(session.saved().point,before.pose.point);
+ assert.deepEqual(counts(),{acks:1,reads:2});
+ assert.equal(await session.recoverLinkLandingFault(),false);
+ assert.equal(session.canRecoverLinkLanding(),true);
+ assert.deepEqual(counts(),{acks:1,reads:4});
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ // A separate original same-scope page can later legally finalize its
+ // actual trip; this tab's recovery does not call the ACK again.
+ const separate=await q.externalAck();assert.equal(separate.status,200);assert.equal((await separate.json()).settled,true);
+ assert.equal(await session.recoverLinkLandingFault(),true);
+ assert.deepEqual(session.saved().point,leg.destination.street);
+ assert.equal(session.canRecoverLinkLanding(),false);assert.deepEqual(counts(),{acks:1,reads:5});
+});
+test('old outside with changed receipt amount is not a pending ordinary proof',async t=>{
+ const {session,before,counts}=await setup(t,'tram','uncommitted-wrong-receipt');
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ assert.equal(session.canRecoverLinkLanding(),false);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(counts(),{acks:1,reads:2});
 });
