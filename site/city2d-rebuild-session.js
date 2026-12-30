@@ -149,6 +149,29 @@ function sameCapturedLegacyExit(a,b){
     ['kind','phase','departMs','arriveMs'].every(k=>x.visit.legacy[k]===y.visit.legacy[k])&&
     x.visit.exitMs===y.visit.exitMs&&a.pose.stageEndsMs===b.pose.stageEndsMs&&same(a.pose.point,b.pose.point)
 }
+// A still-current outside owner read is not success. Keep a private
+// retryable read-only condition only for the exact ordinary paid/free trip.
+class OrdinaryLandingPending extends Error{}
+function exactOldLandingFoot(saved,p){
+  return p.scene==='street'&&p.seq===saved.seq&&p.district===saved.district&&
+    Number.isSafeInteger(saved.motionMs)&&p.motionMs===saved.motionMs&&same(p.point,saved.point);
+}
+function ordinaryPendingLink(saved,p,last,current){
+  const visit=last.model?.visit,receipt=last.receipt,mode=last.model?.leg?.mode;
+  return exactOldLandingFoot(saved,p)&&!last.pose.cancelled&&['bus','tram','ferry'].includes(mode)&&
+    sameOrdinaryVisit(last,current)&&!!receipt?.id&&sameOrdinaryReceipt(receipt,current.receipt)&&
+    receipt.mode===mode&&receipt.runId===visit.runId&&Number.isSafeInteger(receipt.amount)&&receipt.amount>=0&&
+    Number.isSafeInteger(visit.boardedMs)&&Number.isSafeInteger(visit.exitMs);
+}
+function landingNotCommittedReply(body,request,scope,pin){
+  try{
+    if(body?.ok!==false||body.reason!=='landing-not-committed'||request?.id!=='ack'||
+      !/^[a-f0-9]{64}$/.test(scope)||body.scope!==scope||!Number.isSafeInteger(request.seq)||
+      body.seq!==request.seq)return false;
+    expectRevision(body.pin,pin);return true;
+  }catch{return false}
+}
+
 // A link acknowledgement settles the original ground and link CAS together.
 // A GET after a lost response omits the transient settled flag. Reconstruct
 // only that confirmed fact, never a receipt, a new journey or a guessed foot.
@@ -174,13 +197,14 @@ export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>ne
     if(link.pose===null&&!link.held&&link.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
       return snapshot;
     const outside=link.pose,prior=link.model?.visit;
-    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+    if(link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
        (legacy?sameCapturedLegacyExit(last,link):
        outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&
        link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&
        ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&
        ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k]))){
-      await pause();continue
+      if(attempt===0){await pause();continue}
+      if(!legacy&&ordinaryPendingLink(saved,p,last,link))throw new OrdinaryLandingPending('original link landing still pending');
     }
     throw Error('unconfirmed link arrival');
   }
@@ -231,11 +255,14 @@ export async function readAirPassengerLanding(saved,last,read,verify,pause=()=>n
     expectRevision(air.pin,saved.pin);
     if(air.pose===null&&!air.held&&air.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
       return snapshot;
-    if(attempt===0&&air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+    if(air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
        civilianAirExit(air)&&same(air.pose.point,end.point)&&
        ['siteId','from','to','runId'].every(k=>air.pose[k]===end[k])&&
        ['stage','from','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===last.itinerary[k])){
-      await pause();continue
+      if(attempt===0){await pause();continue}
+      if(exactOldLandingFoot(saved,p)&&last.itinerary.stage==='aboard'&&last.itinerary.role===null&&
+        air.itinerary.role===null&&['runId','from','to','revision'].every(k=>air.run?.[k]===last.run?.[k]))
+        throw new OrdinaryLandingPending('original air landing still pending');
     }
     throw Error('unconfirmed airport arrival');
   }
@@ -445,6 +472,10 @@ export async function openRebuildSession(binding) {
         if(path==='pose'&&request?.action==='move'&&res.status===409&&
           res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()==='application/json'){
           try{error.moveNotCommitted=moveNotCommittedReply(await res.json(),request,scope)}catch{}
+        }
+        if(['link','air'].includes(path)&&request?.id==='ack'&&res.status===409&&
+          res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()==='application/json'){
+          try{error.landingNotCommitted=landingNotCommittedReply(await res.json(),request,scope,pin)}catch{}
         }
         throw error
       }
@@ -1167,7 +1198,7 @@ export async function openRebuildSession(binding) {
       acceptLinkLanding(snapshot,last,response);
       return true;
     }catch(e){
-      if(!owner.transient(e))retireLinkLandingFault();
+      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();
       return false;
     }finally{locked=false}
   }
@@ -1194,7 +1225,7 @@ export async function openRebuildSession(binding) {
       if(!stillCurrent()||airLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       acceptAirLanding(snapshot,response);return true;
     }catch(e){
-      if(!owner.transient(e))retireAirLandingFault();
+      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();
       return false;
     }finally{locked=false}
   }
@@ -1217,9 +1248,11 @@ export async function openRebuildSession(binding) {
       if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){
         // One original write. Both the normal reply and a lost reply must
         // bind the same completed street foot before releasing journey UI.
-        let response=null;
+        let response=null,notCommitted=false;
         try{response=await exchange(mode,request)}catch(e){
           if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+          notCommitted=e?.landingNotCommitted===true&&ordinaryLinkVisit(last)&&!last.pose.cancelled&&
+            ['bus','tram','ferry'].includes(last.model.leg.mode)&&!!last.receipt?.id;
         }
         if(response){
           expectRevision(response.pin,pin);
@@ -1236,14 +1269,15 @@ export async function openRebuildSession(binding) {
           // Only the original acknowledgement was sent; after an actual
           // read/transport outage retain its exact old owner and endpoint
           // for an explicit read-only retry. No new ACK, fare or trip.
-          if(owner.transient(e))linkLandingFault={before,last,response};
+          if(owner.transient(e)||e instanceof OrdinaryLandingPending)linkLandingFault={before,last,response,notCommitted};
           throw e;
         }
       }
       if(mode==='air'&&fields?.id==='ack'&&civilianAirExit(last)){
-        let response=null;
+        let response=null,notCommitted=false;
         try{response=await exchange(mode,request)}catch(e){
           if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+          notCommitted=e?.landingNotCommitted===true&&last.itinerary?.stage==='aboard'&&last.itinerary.role===null;
         }
         if(response){
           expectRevision(response.pin,pin);
@@ -1259,7 +1293,7 @@ export async function openRebuildSession(binding) {
         }catch(e){
           // One original civilian ACK; read-only recheck requires the
           // same actual airport endpoint and both original CAS receipts.
-          if(owner.transient(e))airLandingFault={before,last,response};
+          if(owner.transient(e)||e instanceof OrdinaryLandingPending)airLandingFault={before,last,response,notCommitted};
           throw e;
         }
       }
@@ -1422,7 +1456,9 @@ export async function openRebuildSession(binding) {
       }
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||
          mode==='air'&&civilianAirExit(last)))
-        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
+        fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?
+          '服务端确认本次出站尚未提交。原行程已保留，可重新核对，不会重复提交。':
+          airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }

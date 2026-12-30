@@ -1,0 +1,79 @@
+{
+  "sourceBase": "695c50009f10882e0737a849b50741761950a431",
+  "scope": "Ordinary bus/tram/ferry and already-boarded passenger air only, same original exact outside read twice retains read-only recovery. Original verified same ground seq/motion/district/point, original trip identity/receipt fields or original private air proof projected itinerary/run/seat, original scope/pin, original dual seq and physical endpoint. Known 409 marker strict same original request/identity/pin differs from unknown, never resend ACK. Mismatched/unknown/real new position refuses rather than guessing. Legacy, native cancellation, terminal/no-flight, training, job, rail historical unaffected.",
+  "source": {
+    "path": "site/city2d-rebuild-session.js",
+    "oldGitBlob": "099fe7236addcd0272e684a2ae04c1faa7183e76",
+    "newGitBlob": "aaed7e4252944ec37e25b0ca7c4e411d0594954a",
+    "anchors": [
+      {
+        "old": "// A link acknowledgement settles the original ground and link CAS together.",
+        "new": "// A still-current outside owner read is not success. Keep a private\n// retryable read-only condition only for the exact ordinary paid/free trip.\nclass OrdinaryLandingPending extends Error{}\nfunction exactOldLandingFoot(saved,p){\n  return p.scene==='street'&&p.seq===saved.seq&&p.district===saved.district&&\n    Number.isSafeInteger(saved.motionMs)&&p.motionMs===saved.motionMs&&same(p.point,saved.point);\n}\nfunction ordinaryPendingLink(saved,p,last,current){\n  const visit=last.model?.visit,receipt=last.receipt,mode=last.model?.leg?.mode;\n  return exactOldLandingFoot(saved,p)&&!last.pose.cancelled&&['bus','tram','ferry'].includes(mode)&&\n    sameOrdinaryVisit(last,current)&&!!receipt?.id&&sameOrdinaryReceipt(receipt,current.receipt)&&\n    receipt.mode===mode&&receipt.runId===visit.runId&&Number.isSafeInteger(receipt.amount)&&receipt.amount>=0&&\n    Number.isSafeInteger(visit.boardedMs)&&Number.isSafeInteger(visit.exitMs);\n}\nfunction landingNotCommittedReply(body,request,scope,pin){\n  try{\n    if(body?.ok!==false||body.reason!=='landing-not-committed'||request?.id!=='ack'||\n      !/^[a-f0-9]{64}$/.test(scope)||body.scope!==scope||!Number.isSafeInteger(request.seq)||\n      body.seq!==request.seq)return false;\n    expectRevision(body.pin,pin);return true;\n  }catch{return false}\n}\n\n// A link acknowledgement settles the original ground and link CAS together."
+      },
+      {
+        "old": "    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&",
+        "new": "    if(link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&"
+      },
+      {
+        "old": "       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k]))){\n      await pause();continue\n    }\n    throw Error('unconfirmed link arrival');",
+        "new": "       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k]))){\n      if(attempt===0){await pause();continue}\n      if(!legacy&&ordinaryPendingLink(saved,p,last,link))throw new OrdinaryLandingPending('original link landing still pending');\n    }\n    throw Error('unconfirmed link arrival');"
+      },
+      {
+        "old": "    if(attempt===0&&air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&",
+        "new": "    if(air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&"
+      },
+      {
+        "old": "       ['stage','from','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===last.itinerary[k])){\n      await pause();continue\n    }\n    throw Error('unconfirmed airport arrival');",
+        "new": "       ['stage','from','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===last.itinerary[k])){\n      if(attempt===0){await pause();continue}\n      if(exactOldLandingFoot(saved,p)&&last.itinerary.stage==='aboard'&&last.itinerary.role===null&&\n        air.itinerary.role===null&&['runId','from','to','revision'].every(k=>air.run?.[k]===last.run?.[k]))\n        throw new OrdinaryLandingPending('original air landing still pending');\n    }\n    throw Error('unconfirmed airport arrival');"
+      },
+      {
+        "old": "        throw error\n      }\n      return res.json();",
+        "new": "        if(['link','air'].includes(path)&&request?.id==='ack'&&res.status===409&&\n          res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()==='application/json'){\n          try{error.landingNotCommitted=landingNotCommittedReply(await res.json(),request,scope,pin)}catch{}\n        }\n        throw error\n      }\n      return res.json();"
+      },
+      {
+        "old": "      if(!owner.transient(e))retireLinkLandingFault();",
+        "new": "      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();"
+      },
+      {
+        "old": "      if(!owner.transient(e))retireAirLandingFault();",
+        "new": "      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();"
+      },
+      {
+        "old": "        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='stale-visit')return response;",
+        "new": "        let response=null,notCommitted=false;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n          notCommitted=e?.landingNotCommitted===true&&ordinaryLinkVisit(last)&&!last.pose.cancelled&&\n            ['bus','tram','ferry'].includes(last.model.leg.mode)&&!!last.receipt?.id;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='stale-visit')return response;"
+      },
+      {
+        "old": "          if(owner.transient(e))linkLandingFault={before,last,response};",
+        "new": "          if(owner.transient(e)||e instanceof OrdinaryLandingPending)linkLandingFault={before,last,response,notCommitted};"
+      },
+      {
+        "old": "        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='out-of-date')return response;",
+        "new": "        let response=null,notCommitted=false;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n          notCommitted=e?.landingNotCommitted===true&&last.itinerary?.stage==='aboard'&&last.itinerary.role===null;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='out-of-date')return response;"
+      },
+      {
+        "old": "          if(owner.transient(e))airLandingFault={before,last,response};",
+        "new": "          if(owner.transient(e)||e instanceof OrdinaryLandingPending)airLandingFault={before,last,response,notCommitted};"
+      },
+      {
+        "old": "        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';",
+        "new": "        fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?\n          '服务端确认本次出站尚未提交。原行程已保留，可重新核对，不会重复提交。':\n          airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';"
+      }
+    ]
+  },
+  "tests": {
+    "paths": [
+      "development/map-versioning/rebuild/official/link-landing-recovery.test.mjs",
+      "development/map-versioning/rebuild/air/passenger-landing-pending-r1068.test.mjs"
+    ],
+    "gitBlobs": [
+      "07fa02a49397537d7ca2cd2d10bf40b11698d88f",
+      "f1a3f098b43154d7b0fa354463feb4b348c05772"
+    ],
+    "commands": [
+      "CITY_NATIONAL=1 node --test --test-name-pattern='uncommitted|same original tram outside|changed receipt amount|double read|double-read' development/map-versioning/rebuild/official/link-landing-recovery.test.mjs",
+      "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/air/passenger-landing-pending-r1068.test.mjs"
+    ],
+    "status": "Unrun due cloud offline; syntax body parse and bytewise old reversal only. Need actual old/new browser/session and original signed owner fixture."
+  },
+  "release": "Candidate/source only. New module dependency/cache version chain and actual latest static asset must be verified by integration owner after tests. Independent of optional server #2032; no production changes."
+}
