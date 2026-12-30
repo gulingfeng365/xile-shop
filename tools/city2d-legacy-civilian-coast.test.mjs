@@ -115,3 +115,60 @@ test('old manual lake water and ordinary legal painted bridge remain exactly the
  assert.equal(waterHullClear(world,models.sedan,lake.x+35,lake.y+440,0),true);
  assert.ok(m.unchanged.some(p=>p.n==='city2d-drive-ground.js'&&p.before===m.publicLegacyDependencies['site/city2d-drive-ground.js']));
 });
+
+// Independently discovered actual legacy map: labels field/urban etc are
+// not national land authority. These are original native road slots, not
+// invented terrain, and all four must run the existing full older pipeline.
+for(const [i,j]of [[10865,1296],[10906,1272],[10949,1247],[10622,1164]])test('actual unmarked national shoreline '+i+'/'+j+' cold and moving body remains dry',t=>{
+ const x=i*840+420,y=streetTop(j)+streetInset(j)+280,tiles=tilesAround(x,y,1);
+ const visible=v=>Math.abs(v.x-x)<900&&Math.abs(v.y-y)<850;
+ const center=world.at(x,y),old=pipeline(oldMotion,tiles,visible),next=pipeline(newMotion,tiles,visible);
+ let oldWet=0,newWet=0,nextDry=0,unmarkedWet=0,first=null;
+ for(let ms=0;ms<=3000;ms+=100){
+  const a=old(ms),b=next(ms);assert.deepEqual(a.nominal,b.nominal,'same ordinary original nominal source');
+  for(const v of a.out){if(!ordinary(v)||!visible(v)||dry(v))continue;oldWet++;
+   const q=world.at(v.x,v.y),marked=q.zone==='coast'||q.lake||q.water||q.place?.canal||q.harbor||q.portBasin||q.rebuild?.waterRects?.length;
+   if(!marked){unmarkedWet++;if(!first)first={route:v.route,x:v.x,y:v.y,ms,zone:q.zone};}
+  }
+  for(const v of b.out){if(!ordinary(v)||!visible(v))continue;if(dry(v))nextDry++;else newWet++;}
+ }
+ assert.ok(oldWet>0&&unmarkedWet>0,'actual missing native wet marker is proven, not invented terrain');
+ assert.equal(newWet,0,'whole national geometry is the authority, even outside coast-marked terrain');
+ t.diagnostic(JSON.stringify({tile:[i,j],centerZone:center.zone,oldWet,unmarkedWet,first,nextWet:newWet,nextDry}));
+});
+test('isolated carry of exact prior wet legacy car retains same physical body and no origin rebound',async t=>{
+ // Instrument only the isolated harness to capture and carry the true old
+ // motion owner state; neither source candidate nor regular runtime exposes it.
+ const observe='previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);\n  return output;';
+ assert.equal(before.split(observe).length,2);
+ const {createAmbientMotion:trace}=await importAmbient(before.replace(observe,observe.replace('return output;','globalThis.__coastPrevious=previous; return output;')));
+ const stop=coastFerryStops[0],tiles=tilesAround(stop.x,stop.landY,2),visible=v=>Math.abs(v.x-stop.x)<1700&&Math.abs(v.y-stop.landY)<1200;
+ const f=pipeline(trace,tiles,visible),id='v15912/2092/-1';
+ let oldState;
+ for(let ms=0;ms<=2250;ms+=50){f(ms);if(ms===2250)oldState=globalThis.__coastPrevious.get(id);}
+ assert.ok(oldState&&!dry(oldState.car),'old actual body already entered water, not a fabricated coordinate');
+ globalThis.__coastSeed={state:new Map([[id,oldState]]),world,lastTime:2250};
+ const start='const previous=new Map();\n let lastTime=null,scope=null;';
+ assert.equal(after.split(start).length,2);
+ const {createAmbientMotion:resume}=await importAmbient(after.replace(start,'const previous=new Map(globalThis.__coastSeed.state);\n let lastTime=globalThis.__coastSeed.lastTime,scope=globalThis.__coastSeed.world;'));
+ const step=pipeline(resume,tiles,visible);let prev=oldState.car,held=0;
+ for(let ms=2300;ms<=3250;ms+=50){
+  const {out}=step(ms,v=>v.route===id);const q=out.find(v=>v.route===id);
+  assert.ok(q,'the already visible prior body cannot vanish from the current frame');
+  const dist=Math.hypot(q.x-prev.x,q.y-prev.y);assert.ok(dist<=31,'no rebasing or teleporting the old physical body');
+  if(!dry(q)){assert.equal(dist,0);assert.ok(q.brake||q.stopped);held++;}
+  prev=q;
+ }
+ assert.ok(held>0);t.diagnostic(JSON.stringify({route:id,old:[oldState.car.x,oldState.car.y],last:[prev.x,prev.y],held}));
+ delete globalThis.__coastSeed;delete globalThis.__coastPrevious;
+});
+test('unrelated actual inland east-west express-junction identities and positions remain exactly unchanged by this legacy water candidate',t=>{
+ const j=11583,coords=[9404,9405,9406,9407,9408],tiles=coords.map(i=>world.at(i*840+420,streetTop(j)+streetInset(j)+280));
+ assert.ok(tiles.some(q=>q?.avenue&&q.network?.tunnel));
+ const visible=v=>v.x>coords[0]*840&&v.x<(coords.at(-1)+1)*840&&Math.abs(v.y-(streetTop(j)+streetInset(j)+280))<480;
+ const a=pipeline(oldMotion,tiles,visible),b=pipeline(newMotion,tiles,visible);let samples=0,ids=new Set();
+ for(let ms=0;ms<=10000;ms+=50){const filter=v=>ordinary(v)&&/^a[0-9]/.test(v.route);
+  const x=a(ms,filter),y=b(ms,filter);assert.deepEqual(y.out,x.out);for(const v of y.out){assert.ok(dry(v));samples++;ids.add(v.route);}
+ }
+ assert.ok(samples>100&&ids.size>4);t.diagnostic(JSON.stringify({samples,ids:ids.size}));
+});
