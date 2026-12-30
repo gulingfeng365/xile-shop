@@ -4,8 +4,8 @@ import {metre,localLane,national} from './city2d-grid.js';
 import {preparePerspectiveStreetModels,queuePerspectiveStreetModels,localStreetVisual,perspectiveModelStyle,visiblePerspectiveModel,paintPerspectiveModelLabel} from './city2d-perspective-model-layer.js?v=sealed-street-perspective-v1';
 import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
-import {roadCenter,parkingBays,localFootwaySpan,countryClass} from './city2d-streets.js';
-import {coastCrossingTile} from './city2d-coast-port-access.js';
+import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad} from './city2d-streets.js';
+import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
@@ -151,6 +151,45 @@ export function nativeFootways(tile,bays=parkingBays(tile)){
  }
  nativeFootwayCache.set(tile,{key,rails:rails.slice(),rects});
  return rects;
+}
+// Port markings are the original clipped 2D cells, not the generic
+// native street marks. Cache the two ordinary immutable rural alignments
+// only; a future differently configured port is sampled from its own tile.
+const coastCrossingCache=new WeakMap();
+export function coastCrossingPaint(tile){
+ if(!coastCrossingTile(tile))return [];
+ const key=tile.place?null:[tile.key,tile.x,tile.y,tile.dy,!!tile.busCourt].join('/');
+ const old=key&&coastCrossingCache.get(tile);if(old?.key===key)return old.groups;
+ const groups=[];let color;
+ paintCoastCrossings({save(){},restore(){},set fillStyle(v){color=v},fillRect(x,y,w,h){
+  let group=groups.at(-1);if(group?.color!==color)groups.push(group={color,rects:[]});
+  group.rects.push([tile.x+x,tile.y+y,w,h]);
+ }},tile,onRoad);
+ // Exact union of opaque 2-unit source cells: join horizontal runs
+ // before extending identical adjacent rows, never their bounding box.
+ for(const group of groups){
+  const rows=new Map();
+  for(const [x,y,w,h] of group.rects){
+   const k=y+'/'+h;let row=rows.get(k);
+   if(!row)rows.set(k,row={y,h,spans:[]});
+   row.spans.push([x,x+w]);
+  }
+  const joined=[],active=new Map();
+  for(const {y,h,spans} of [...rows.values()].sort((a,b)=>a.y-b.y||a.h-b.h)){
+   const merged=[];
+   for(const [l,r] of spans.sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
+    const p=merged.at(-1);if(p&&p[1]>=l)p[1]=Math.max(p[1],r);else merged.push([l,r]);
+   }
+   for(const [l,r] of merged){
+    const k=l+'/'+r,p=active.get(k);
+    if(p&&p[1]+p[3]===y)p[3]+=h;
+    else{const q=[l,y,r-l,h];joined.push(q);active.set(k,q)}
+   }
+  }
+  group.rects=joined;
+ }
+ if(key)coastCrossingCache.set(tile,{key,groups});
+ return groups;
 }
 // Cache immutable signed geometry, not live road permissions. The same
 // complete segment endpoints and junction trim as the top-down renderer
@@ -773,7 +812,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
    if(tile.fourLane){fourLaneGround(tile);return}
    if(tile.key&&tile.rural&&!tile.place&&tile.roadTier==null&&!tile.network&&!tile.avenue&&!tile.center&&!tile.harbor&&!tile.lake&&
-      tile.area!=='境外水域'&&!coastCrossingTile(tile)){countryGround(tile);return}
+      (tile.area!=='境外水域'||coastCrossingTile(tile))){countryGround(tile);return}
    const end=560+tile.dy,bays=parkingBays(tile);
    const footways=nativeFootways(tile,bays);
    if(footways.length){
@@ -878,6 +917,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const u=tile.x,v=tile.y;
      rectangle(u,v,840,560+tile.dy,streetBase(tile));
      streetGround(tile);
+     // Actual two-port land crossing stripes and the dry approach ramp
+     // come from the same clipped road/land source as the overhead map.
+     for(const {color,rects} of coastCrossingPaint(tile)){
+      if(!ctx.moveTo){for(const r of rects)rectangle(...r,color,.15);continue}
+      ctx.fillStyle=color;ctx.beginPath();let any=false;
+      for(const [u,v,w,h] of rects){
+       const camera=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([a,b])=>view(a,b,.15));
+       if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+          camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+       const pts=clip(camera).map(project);if(!pts.length)continue;
+       any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+      }
+      if(any)ctx.fill();
+     }
      // The retained Cloud Port basin is a real, rectangular waterbody:
      // townGround and driveWater already use this exact water rectangle.
      // Draw its existing occupied rim and wet surface after the native
