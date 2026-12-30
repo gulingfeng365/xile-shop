@@ -1,0 +1,95 @@
+{
+  "classification": "Independent source snapshot and replacement candidate for the serving public telecom client Worker, not the older national Git site/telecom.js.",
+  "production": {
+    "route": "/telecom* and /telecom.js*",
+    "worker": "xile-telecom-audio-client",
+    "module": "index.mjs",
+    "compatibilityDate": "2026-12-14",
+    "beforeWorkerSHA256": "87434ba83315514e38fc44d61d671a20cc2abee2e838c30270e21daff755235b",
+    "afterWorkerSHA256": "c5072d5dfc18d7ad5eaab6c2a555ba9f0e960c763405ea165a4ce9eb16760d5d",
+    "beforeClientSHA256": "56ae9cb9ecf495a0bed832d46c92d00e97c1c3e2ed745b136f86dc30e31dbd2d",
+    "afterClientSHA256": "39e1a317a4adcd0e53038c7355eb02b5aef2f7939a993b6fd918febe60880a41",
+    "beforeClientBytes": 49696,
+    "afterClientBytes": 51305,
+    "tag": {
+      "old": "multisim-meter-14",
+      "next": "multisim-meter-14-funding-read-v1"
+    },
+    "tagOccurrences": 2,
+    "literalSerializationIdentical": true,
+    "wrapperInverseExact": true,
+    "clientHunks": [
+      {
+        "from": "  async function refreshFunding(){\n    const user=snapshot?.uid;if(!user)return;\n    const data=await cardApi('sim-billing');if(snapshot?.uid!==user)return;\n    const rows=(data.accounts??[]).filter(r=>r.active&&r.funding==='secondary');\n    const prev=fundingSelect.value;\n    fundingSelect.replaceChildren(...rows.map(r=>{const o=make('option',(namesSim[r.carrierId]??'运营商')+' · '+r.phoneNumber+' · 余额 '+(r.balanceCenti/100).toFixed(2));o.value=r.simId;return o;}));\n    if(rows.some(r=>r.simId===prev))fundingSelect.value=prev;\n    fundingBox.hidden=!rows.length||(document.body.classList.contains('telecom-embedded')&&document.body.dataset.phoneArea!=='carrier');\n  }",
+        "to": "  const fundingReadNotice=make('p');fundingReadNotice.id='telecom-card-funding-read';fundingReadNotice.setAttribute('role','status');fundingReadNotice.hidden=true;fundingBox.after(fundingReadNotice);\n  let fundingOwner=null,fundingRead=null,fundingNeedsRetry=false;\n  async function refreshFunding(){\n    const user=snapshot?.uid;if(!user)return;\n    // The balance list is an owner-scoped read, not an independent\n    // transaction. A later read or changed card roster wins.\n    const read={user,version:simVersion};fundingRead=read;\n    const current=()=>fundingRead===read&&snapshot?.uid===user&&simVersion===read.version;\n    try{\n      const data=await cardApi('sim-billing');\n      if(!current())return;\n      if(!Array.isArray(data?.accounts))throw Error('副卡话费回执不完整。');\n      const rows=data.accounts.filter(r=>r.active&&r.funding==='secondary');\n      const prev=fundingSelect.value;\n      fundingSelect.replaceChildren(...rows.map(r=>{const o=make('option',(namesSim[r.carrierId]??'运营商')+' · '+r.phoneNumber+' · 余额 '+(r.balanceCenti/100).toFixed(2));o.value=r.simId;return o;}));\n      if(rows.some(r=>r.simId===prev))fundingSelect.value=prev;\n      fundingBox.hidden=!rows.length||(document.body.classList.contains('telecom-embedded')&&document.body.dataset.phoneArea!=='carrier');\n      fundingNeedsRetry=false;fundingReadNotice.hidden=true;\n    }catch(err){\n      if(current()){\n        fundingNeedsRetry=true;\n        fundingReadNotice.textContent='暂时无法查询分卡话费。请点击刷新通信状态后重试。';\n        fundingReadNotice.hidden=!ownCards().some(c=>c.state==='issued'&&!!c.simId&&!c.legacy);\n      }\n      throw err;\n    }finally{if(fundingRead===read)fundingRead=null;}\n  }"
+      },
+      {
+        "from": "  function updateCards(){\n    const rows=ownCards(),version=JSON.stringify([!!snapshot,!!snapshot?.idCard,rows]);if(simLabel){const primary=rows.find(r=>r.legacy);simLabel.textContent=primary?(namesSim[primary.carrierId]??'旧号码，待确认运营商'):'暂无主 SIM';}\n    if(version===simVersion)return;simVersion=version;",
+        "to": "  function updateCards(manualRead=false){\n    const rows=ownCards(),owner=snapshot?.uid??null,version=JSON.stringify([owner,!!snapshot?.idCard,rows]);if(simLabel){const primary=rows.find(r=>r.legacy);simLabel.textContent=primary?(namesSim[primary.carrierId]??'旧号码，待确认运营商'):'暂无主 SIM';}\n    if(version===simVersion){\n      // Only an explicit refresh retries a failed same-roster read. The\n      // ordinary background poll must not start another billing request.\n      if(owner&&manualRead&&fundingNeedsRetry&&!fundingRead)refreshFunding().catch(()=>{});\n      return;\n    }\n    simVersion=version;fundingRead=null;fundingNeedsRetry=false;fundingReadNotice.hidden=true;\n    if(owner!==fundingOwner){\n      fundingOwner=owner;fundingSelect.replaceChildren();fundingBox.hidden=true;fundingStatus.textContent='';\n    }"
+      },
+      {
+        "from": "  function show(data){",
+        "to": "  function show(data,manualRead=false){"
+      },
+      {
+        "from": "    snapshot=data;recentRead=Date.now();updateCards();refreshCardSms();",
+        "to": "    snapshot=data;recentRead=Date.now();updateCards(manualRead);refreshCardSms();"
+      },
+      {
+        "from": "      show(data);\n      if(user)note",
+        "to": "      show(data,user);\n      if(user)note"
+      }
+    ],
+    "originalPagesDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
+    "originalPagesGitCommit": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+    "originalPagesHTMLBlob": "49541f8f49131e943556bbcc2fcec42a15b19fab",
+    "oldNationalGitClientBlob": "8643e0d6a170f7c383fe69fd041a1c0c63f4a8da"
+  },
+  "fixture": {
+    "description": "Locally reconstructed actual public Worker HTMLRewriter response using its recorded Pages production commit; no official GET or authenticated game account. Local Workerd compatibility date 2026-08-06 is older than production.",
+    "htmlBeforeSHA256": "2a29a0541ee08a447ff5a0ba1f013ecbb7f681d0605bf279c0d6770422a9af76",
+    "htmlAfterSHA256": "7d48c32a6806eb00950fee4f99466a98227010e0adcac0ee90acab75986c8f06",
+    "htmlOnlyClientTagChanged": true,
+    "carrierJSUnchangedSHA256": "5abd2e5a11500b34a23ff4b8086fba3ef3b9d691ba4e7e0a968ae1c5016aaf6e",
+    "noActualAccounts": true
+  },
+  "chromium": {
+    "red": {
+      "firstSMSHeadersHung": true,
+      "firstFundingJSONBodyHung": true,
+      "bothOriginalNativeTimeoutAborted": true,
+      "primaryBefore": 1,
+      "primaryAfter": 4,
+      "smsBefore": 1,
+      "smsAfter": 2,
+      "fundingBefore": 1,
+      "fundingAfter": 1,
+      "fundingHiddenAfterManualRefresh": true,
+      "selectionAndSendStillEnabled": true,
+      "posts": 0,
+      "pageErrors": 0
+    },
+    "green": {
+      "sameScenario": true,
+      "fundingBefore": 1,
+      "fundingAfter": 2,
+      "fundingVisibleAfterManualRefresh": true,
+      "selectedCurrentCardValid": true,
+      "smsRecovered": true,
+      "posts": 0,
+      "pageErrors": 0
+    },
+    "race": {
+      "legalSlowResponseMs": 1800,
+      "manualDuringSlowNoDuplicate": true,
+      "selectionPreserved": true,
+      "priorSameOwnerReplyIgnored": true,
+      "priorDifferentSyntheticOwnerReplyIgnored": true,
+      "oldOwnerOptionsCleared": true,
+      "posts": 0,
+      "pageErrors": 0
+    }
+  },
+  "scope": "Only owner-scoped read-only funding list recovery, explicit manual refresh retry, latest read epoch, and read-only status. Existing cardApi function (including original native timeout), cardWrite, funding submit, SMS send/charge, routes, bindings, permissions and price confirmation remain byte-identical outside five hunks. No network writes, real balance or message changes.",
+  "repositoryParent": "01103d7da0498bb639362a6d144735c5ed7008a6"
+}
