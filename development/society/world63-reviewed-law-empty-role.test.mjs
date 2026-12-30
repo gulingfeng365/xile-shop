@@ -19,6 +19,10 @@ test('actual existing nonviolent traffic-case accepted record through the author
  const scope='b'.repeat(64),render=createReviewedLawHud(),wanted={hidden:true,textContent:''},status={hidden:true,textContent:''};
  const paint=()=>render({snapshot:{...view(s,subject),visualReturnScope:scope},scope,expected:scope,accepted:true,wanted,status});
  paint();assert.equal(wanted.hidden,false);assert.match(status.textContent,/游戏内通缉/);
+ // A temporary request can have no snapshot at all. It must not erase
+ // the last confirmed case for the same exact identity.
+ render({snapshot:null,scope,expected:scope,accepted:false,wanted,status});
+ assert.equal(status.textContent,'本人案件状态待核验');
  const incomplete=JSON.parse(JSON.stringify({...view(s,subject),visualReturnScope:scope}));delete incomplete.me.armory;
  render({snapshot:incomplete,scope,expected:scope,accepted:true,wanted,status});
  assert.equal(status.textContent,'本人案件状态待核验');

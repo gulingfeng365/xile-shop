@@ -86,13 +86,18 @@ test('same role active -> unknown -> verified still active -> verified absence: 
  const f=newFixture(),frame=host(current,f);
  f.snapshot=overview(caseFile('pursuit',2));frame(16);
  assert.equal(f.nodes.wantedHud.textContent,'★★☆☆☆');
- f.read='transient';f.snapshot=overview({});frame(32);
+ f.read='transient';f.snapshot=null;frame(32);
  assert.deepEqual(hud(f),[true,'',false,'本人案件状态待核验']);
- f.read='confirmed';f.snapshot=overview(caseFile('pursuit',2));frame(48);
+ // Missing armory after a completely absent temporary snapshot is still
+ // unknown for the same prior verified case; a new confirmed actor alone
+ // is allowed the legitimate no-armory empty display.
+ f.read='confirmed';f.snapshot=overview(undefined);frame(48);
+ assert.deepEqual(hud(f),[true,'',false,'本人案件状态待核验']);
+ f.snapshot=overview(caseFile('pursuit',2));frame(64);
  assert.equal(f.nodes.wantedHud.textContent,'★★☆☆☆');
- f.snapshot=overview({});frame(64);
+ f.snapshot=overview({});frame(80);
  assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
- frame(80);assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
+ frame(96);assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
 });
 test('authoritative custody and confirmed release update read-only HUD without legacy case actions or movement',()=>{
  const f=newFixture(),frame=host(current,f);

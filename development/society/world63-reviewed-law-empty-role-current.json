@@ -8,6 +8,10 @@
   ],
   "lawPatches": [
     [
+      "  if(key!==role){role=key;prior=null;completed=null}",
+      "  // An unverified response may briefly omit the entire own-role snapshot.\n  // Hide private details, but retire the last confirmed identity only when\n  // another exact own role has itself been accepted.\n  if(accepted&&key&&key!==role){role=key;prior=null;completed=null}"
+    ],
+    [
       "  const armory=me?.armory,record=armory?.case;\n  const validArmory=",
       "  const armory=me?.armory,record=armory?.case;\n  // A confirmed full owner overview may omit armory for a clean role.\n  // This is an empty display, never a completion of a prior known case.\n  if(accepted&&key&&armory===undefined&&!prior&&!completed){\n   paint(wanted,true,'');paint(status,true,'');return;\n  }\n  const validArmory="
     ]
@@ -23,7 +27,7 @@
     "law": {
       "path": "/city2d-law.js",
       "old": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
-      "next": "ad7045b1ff3b53cd1e971c9b61974e76278830251b9ecbbd090486124ddecb6a",
+      "next": "2f426929ede9b7f5666805f1c7b1b86d3106c6f82b78ac371e5b598d2ca4601c",
       "undo": "97356abbbfa8caa8e8fbf3be3b223b6a46a93bae275f6f3752b05fcf1ca62283",
       "exact": true
     }
