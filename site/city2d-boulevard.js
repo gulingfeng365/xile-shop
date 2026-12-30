@@ -65,6 +65,31 @@ export function nativeTramTrackRects(tile){
  }
  tramGroundCache.set(tile,{edge,x:tile.x,y:tile.y,rows});return rows;
 }
+// The original station platform is an actual dry public non-carriageway
+// surface. Use its exact overhead paint source for both views; this does
+// not add another boarding point or change a foot/vehicle guard.
+const originalTramPlatforms=[-1,1].flatMap(d=>{
+ const y=rail.mid+d*rail.platform,rows=[
+  {rect:[483,y-10,336,21],color:'#796945',radius:6},
+  {rect:[481,y-12,336,20],color:'#e8d9af',radius:6},
+  {line:[488,y-d*6,813,y-d*6],rect:[488,y-d*6-2,325,4],color:gold}
+ ];
+ for(let n=0;n<17;n++)rows.push({rect:[489+n*19,y-d*6-1,12,2],color:'#fff2a7'});
+ return rows;
+}),tramPlatformCache=new WeakMap();
+export function nativeTramPlatformRects(tile){
+ // Real original stations are interior nodes, never a clipped terminal
+ // edge. Do not manufacture a platform on an edge/other ground layer.
+ if(!tile?.key||tile.rebuild||!tile.avenue?.tram||!tile.avenue.station||
+    tile.avenue.edge||tile.network?.tunnel||tile.water)return [];
+ const cached=tramPlatformCache.get(tile);
+ if(cached?.x===tile.x&&cached.y===tile.y)return cached.rows;
+ const rows=originalTramPlatforms.map(q=>{
+  const [x,y,w,h]=q.rect;return {rect:[tile.x+x,tile.y+y,w,h],color:q.color,radius:q.radius||0}
+ });
+ tramPlatformCache.set(tile,{x:tile.x,y:tile.y,rows});return rows;
+}
+
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
  const barShift=tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0;
@@ -120,13 +145,8 @@ export function boulevard(c,tile,flat=false){
  }
  if(tram){
   for(const q of tramGroundRows())rect(c,...q.rect,q.color);
-  if(station){
-   for(const d of [-1,1]){
-    const y=rail.mid+d*rail.platform;
-    rect(c,483,y-10,336,21,'#796945',6);rect(c,481,y-12,336,20,'#e8d9af',6);
-    line(c,488,y-d*6,813,y-d*6,gold,4);
-    for(let n=0;n<17;n++)rect(c,489+n*19,y-d*6-1,12,2,'#fff2a7')
-   }
+  if(station)for(const q of originalTramPlatforms){
+   if(q.line)line(c,...q.line,q.color,4);else rect(c,...q.rect,q.color,q.radius||0)
   }
  }else{
   for(const x of [0,477]){
