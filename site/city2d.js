@@ -5004,12 +5004,18 @@ function reviewedVehiclePresenceAllowed(){
  if(!rebuilt)return true;
  if(!reviewedMapIdentityReady())return false;
  if(mapEntryPainted)return true;
+ if(!rebuilt.managed&&society?.tradeSnapshot()?.me?.highwayJourney&&!roadTrip)return false;
  if(reviewedDriveBoot)return !!(mountedReviewedDrive(reviewedDriveBoot.expected)&&['anchor','ready'].includes(reviewedDriveBoot.stage)&&
   sameOrdinaryDrive(reviewedDriveBoot.expected,verifiedOrdinaryDrive(society?.tradeSnapshot(),reviewedDriveBoot.scope,i=>society.canDrive(i))));
  return rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot());
 }
 function reviewedNativeDriveBoot(scope){
  if(mapEntryPainted)return true;
+ if(!reviewedDriveBoot&&society?.tradeSnapshot()?.me?.highwayJourney&&!roadTrip&&!car){
+  const restored=restoreHighwayJourney(true);
+  if(restored==='waiting'){reviewedDriveResumeWaiting=true;return false}
+  if(restored==='restored')return true
+ }
  const current=()=>verifiedOrdinaryDrive(society?.tradeSnapshot(),scope,i=>society.canDrive(i));
  const live=()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()&&
   society.visualReturnScope()===scope&&rebuilt.session.scope===scope&&rebuilt.session.scene()==='street'&&
@@ -7188,19 +7194,61 @@ function activateHighway(route,finish=null){
  $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 选择下车方式。';
  tell(roadLabel(route));closePerspective()
 }
-function restoreHighwayJourney(){
-  const highway=society?.tradeSnapshot()?.me?.highwayJourney,title=registeredTitle();
-  if(mapEntryPainted&&world63OwnerPlay&&society?.tradeSnapshot()?.highwayToll?.enabled&&!roadTrip&&!car&&!indoor()&&highway&&title?.key===highway.vehicle&&highway.scope===society.visualReturnScope()){
-   const route=motorway(highway.x,highway.y,highway.to,{surveyOnly:true,expressId:highway.expressId||undefined});
-   if(route&&Number.isFinite(highway.at)&&highway.at>=0&&highway.at<=route.length){
-    route.at=highway.at;route.entryAt=highway.entryAt;route.side=highway.side;route.official=true;route.journey=highway.id;route.etc=highway.etc;route.issue=()=>false;
-    for(const gate of route.gates)gate.paid=highway.paid.includes(gate.id);
-    const pos=route.point(route.at,route.side);x=pos.x;y=pos.y;bodyYaw=heading=pos.heading;
-    drivingRegistered=title.key;garage.selected=title.model;garage.paint=paintFor(garage,title.model);car=true;
-    $('dashboard').hidden=false;drivingDashboard?.driving(true);canvas.dataset.car='true';
-    activateHighway(route);void syncHighway(route);tell('已恢复服务器保存的城际行程，到达收费口须重新确认缴费。')
-   }
+// The reviewed map can load an existing formal highway owner's vehicle
+// before the first visible frame. This is a view of the saved road journey,
+// not a registered parking or walking-position grant.
+function reviewedActiveHighway(snapshot,scope,title){
+ const me=snapshot?.me,h=me?.highwayJourney,caravan=me?.caravan,water=caravan?.waterIncident;
+ if(!h||snapshot?.highwayToll?.enabled!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+  snapshot.visualReturnScope!==scope||h.scope!==scope||typeof me.cid!=='string'||!me.cid||
+  !Number.isSafeInteger(me.generation)||me.generation<1||
+  snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
+  !title?.plate||title.key!==h.vehicle||me.ride||me.railJourney||me.metro2Journey||me.tram||me.busRide||me.coastRide||
+  me.flight?.until>snapshot.now||me.incident||me.deceased||me.lifeStatus==='deceased'||
+  water&&(water.stage!=='cleared'||water.recoveryDeparturePending)||
+  typeof h.id!=='string'||!h.id||!Number.isFinite(h.x)||!Number.isFinite(h.y)||!Number.isInteger(h.to)||
+  h.expressId!=null&&typeof h.expressId!=='string'||!Number.isSafeInteger(h.last)||h.last<0||typeof h.etc!=='boolean'||
+  !Number.isFinite(h.side)||h.side<44||h.side>300||!Array.isArray(h.paid))return null;
+ const route=motorway(h.x,h.y,h.to,{surveyOnly:true,expressId:h.expressId||undefined});
+ if(!route||!Number.isFinite(h.at)||h.at<0||h.at>route.length||
+  !Number.isFinite(h.entryAt)||h.entryAt<0||h.entryAt>route.length||
+  h.paid.length>route.gates.length||h.paid.some((id,i)=>id!==route.gates[i].id)||
+  route.gates.some(g=>!h.paid.includes(g.id)&&h.at>g.at+.001))return null;
+ const pos=route.point(h.at,h.side);
+ return pos&&[pos.x,pos.y,pos.heading].every(Number.isFinite)?{route,pos}:null;
+}
+function restoreHighwayJourney(firstReviewed=false){
+ const snapshot=society?.tradeSnapshot(),highway=snapshot?.me?.highwayJourney,title=registeredTitle();
+ if((!mapEntryPainted&&!firstReviewed)||!world63OwnerPlay||!snapshot?.highwayToll?.enabled||roadTrip||car||indoor()||
+  !highway||title?.key!==highway.vehicle||highway.scope!==society.visualReturnScope())return false;
+ let route,pos;
+ if(rebuilt){
+  const scope=society.visualReturnScope();
+  if(rebuilt.managed||!reviewedMapIdentityReady()||rebuilt.session.scope!==scope||rebuilt.session.scene()!=='street'||
+   rebuilt.inside()||inDetention()||cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||
+   rebuilt.session.map.pin().manifestDigest!==rebuilt.session.pin.manifestDigest)return false;
+  const verified=reviewedActiveHighway(snapshot,scope,title);
+  if(!verified)return false;
+  ({route,pos}=verified);
+  // Do not reveal the saved pedestrian view or send a presence from it
+  // while the actual current highway district is still being verified.
+  if(document.hidden||rebuilt.session.locked()||firstReviewed&&!rebuilt.session.ready(pos.x,pos.y)){
+   if(firstReviewed){holdRebuildFrame('正在核对原正式城际行程的实际位置…');return 'waiting'}
+   return false
   }
+ }else{
+  if(firstReviewed)return false;
+  route=motorway(highway.x,highway.y,highway.to,{surveyOnly:true,expressId:highway.expressId||undefined});
+  if(!route||!Number.isFinite(highway.at)||highway.at<0||highway.at>route.length)return false;
+  pos=route.point(highway.at,highway.side)
+ }
+ route.at=highway.at;route.entryAt=highway.entryAt;route.side=highway.side;route.official=true;route.journey=highway.id;route.etc=highway.etc;route.issue=()=>false;
+ for(const gate of route.gates)gate.paid=highway.paid.includes(gate.id);
+ if(rebuilt)clearInput();x=pos.x;y=pos.y;bodyYaw=heading=pos.heading;
+ drivingRegistered=title.key;garage.selected=title.model;garage.paint=paintFor(garage,title.model);car=true;
+ $('dashboard').hidden=false;drivingDashboard?.driving(true);canvas.dataset.car='true';
+ activateHighway(route);void syncHighway(route);tell('已恢复服务器保存的城际行程，到达收费口须重新确认缴费。');
+ return 'restored'
 }
 function leaveRoad(){
  const finish=roadTrip?.finish;
