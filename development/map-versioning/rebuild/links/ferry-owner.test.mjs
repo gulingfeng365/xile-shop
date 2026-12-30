@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {linkPose} from '../../../../site/city2d-rebuild-link-visit.js';
+import {prepareRebuildGame} from '../../../../site/city2d-rebuild-game.js';
 import {drawLinkView} from '../../../../site/city2d-rebuild-link-view.js';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
@@ -135,6 +136,30 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
   }return q;
  }
  const initial=await walk(approach);assert.deepEqual(initial.pose.point,ground.point);
+ // The actual official browser shell is approved (not managed-memory).
+ // Boot both real binding variants in this isolated original owner; only
+ // the latter is localhost preview. No extra gate or mocked permission.
+ const originalDocument=globalThis.document,originalLocation=globalThis.location;
+ globalThis.document={createElement:()=>({}),head:{append(){}}};
+ globalThis.location={hostname:'127.0.0.1'};
+ t.after(()=>{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;
+  if(originalLocation===undefined)delete globalThis.location;else globalThis.location=originalLocation});
+ const prefix='/world63-map/'+pin.revision+'/';
+ t.mock.method(globalThis,'fetch',async(path,opts={})=>{
+  assert.ok(path.startsWith(prefix));const part=path.slice(prefix.length);
+  if(!part.startsWith('scene/'))return new Response(read(part));
+  const action=part.slice(6),intent=opts.body?JSON.parse(opts.body):null;
+  if(action==='link')assert.equal(new Headers(opts.headers).get('X-Map-Actor'),scope);
+  const q=await call(action,intent);const {status,...reply}=q;return Response.json(reply,{status});
+ });
+ const approvedBinding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
+ const approved=await prepareRebuildGame(approvedBinding);
+ assert.equal(approved.managed,false);assert.equal(approved.session.scope,scope);
+ assert.deepEqual(approved.session.street(),initial.pose.point);
+ const preview=await prepareRebuildGame({pin,mode:'managed-memory'});
+ assert.equal(preview.managed,true);assert.equal(preview.session.scope,scope);assert.deepEqual(preview.session.street(),initial.pose.point);
+ const ownerList=await approved.session.travel('link',{id:'nearby'});
+ assert.ok(ownerList.ok);assert.ok(ownerList.stations.some(s=>s.kind==='ferry'));
  const stations=await call('link',{id:'nearby',seq:0});assert.ok(stations.ok,JSON.stringify(stations));
  const wanted={siteId:'coast-ferry:0',service,to:coastFerryStops[1].name};
  const plan=await call('link',{id:'plan',seq:0,...wanted});assert.equal(plan.plan.fare.amount,0);assert.ok(plan.plan.canStart);
@@ -150,6 +175,12 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
  advance(run.departMs+1);
  const reloaded=await call();assert.equal(reloaded.link.pose.stage,'ride');assert.equal(reloaded.link.receipt.id,onboard.receipt.id);
  assert.deepEqual(reloaded.pose.point,initial.pose.point);
+ const approvedReload=await prepareRebuildGame(approvedBinding);
+ assert.equal(approvedReload.managed,false);assert.equal(approvedReload.session.scope,scope);
+ assert.equal(approvedReload.session.journey('link').pose.stage,'ride');
+ assert.equal(approvedReload.session.journey('link').receipt.id,onboard.receipt.id);
+ assert.deepEqual(approvedReload.session.street(),initial.pose.point);
+
  const direct=await call('pose',{action:'move',seq:initial.pose.seq,pin,points:[terminal(coastFerryStops[1])]});
  assert.equal(direct.ok,false);assert.deepEqual(direct.pose.point,initial.pose.point);
  // Revoking admission cannot enable another rider; confirmed held voyage
@@ -161,6 +192,12 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
  advance(exit.pose.stageEndsMs);const landed=await call('link',{id:'ack',seq:exit.seq});assert.ok(landed.settled);
  const fresh=await call();assert.deepEqual(fresh.pose.point,terminal(coastFerryStops[1]));
  assert.equal(fresh.pose.seq,initial.pose.seq+1);assert.equal(fresh.link.pose,null);
+ const approvedLanding=await prepareRebuildGame(approvedBinding);
+ assert.equal(approvedLanding.managed,false);assert.equal(approvedLanding.session.scope,scope);
+ assert.equal(approvedLanding.session.saved().seq,initial.pose.seq+1);
+ assert.equal(approvedLanding.session.journey('link').pose,null);
+ assert.deepEqual(approvedLanding.session.street(),terminal(coastFerryStops[1]));
+
  assert.equal(row().link.ferryCompleted.receipt.id,onboard.receipt.id);
  assert.equal((await call('link',{id:'ack',seq:exit.seq})).ok,false);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);

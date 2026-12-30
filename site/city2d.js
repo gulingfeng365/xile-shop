@@ -3111,7 +3111,18 @@ function draw(t){
     const v=paintVehicles[i],visualOnly=i>=moving.length;
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
-    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
+    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale){
+     // The physical body may be wider on screen than the old scalar
+     // sprite guard (a civil coach can have a 132-unit half length).
+     // Only rejected edge candidates need this projection; the existing
+     // inner viewport and roof/near/occlusion margins stay untouched.
+     const roadBody=roadVehicleFootprint(v);
+     if(!roadBody)continue;
+     const bx=roadBody.c*cos-roadBody.s*sin,by=roadBody.c*sin+roadBody.s*cos;
+     const rx=Math.max(r,Math.abs(bx)*roadBody.halfLength+Math.abs(by)*roadBody.halfWidth);
+     const ry=Math.max(r,Math.abs(cam.pitch)*(Math.abs(by)*roadBody.halfLength+Math.abs(bx)*roadBody.halfWidth));
+     if(sx< -rx*scale||sx>w+rx*scale||sy< -ry*scale||sy>h+(ry+55)*scale)continue;
+    }
     if(!visualOnly){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
@@ -9903,7 +9914,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   if(plan.kind==='coast-ferry'){
-   tripSummary.textContent=rebuilt?.managed?'先核对 '+plan.from+' 的正式步行码头与实际原船班次 → 确认免费登船 → 在 '+plan.to+' 正式下船后继续步行。':'步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
+   tripSummary.textContent=rebuilt?'先核对 '+plan.from+' 的正式步行码头与实际原船班次 → 确认免费登船 → 在 '+plan.to+' 正式下船后继续步行。':'步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
    return
   }
   if(plan.kind==='metro2'){
@@ -9948,7 +9959,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   transitGuide?.cancel();
   const partial=plan.kind==='bus-partial';
   if(plan.kind==='coast-ferry'){
-   if(rebuilt?.managed){openReviewedCoast(plan.from,plan.to,destination);return}
+   if(rebuilt){openReviewedCoast(plan.from,plan.to,destination);return}
    const scope=coastScope();if(!scope)return;
    autoTrip={coast:true,plan,scope,destination,state:'coast-approach'};
    if(!startAutoWalk({...plan.board,exactFootPoint:true})){
@@ -10263,7 +10274,7 @@ const coastNow=()=>performance.now();
 const coastBoard=button('上渡轮',()=>boardCoast(society?.trafficTime(),autoTrip?.coast?autoTrip:null));
 let reviewedCoastOpening=null;
 function openReviewedCoast(from,to,destination=null){
- if(!rebuilt?.managed)return false;
+ if(!rebuilt)return false;
  if(reviewedCoastOpening)return true;
  const scope=coastScope();
  if(!scope||scope!==rebuilt.session.scope||rebuilt.session.locked()||rebuilt.active()||
@@ -10291,7 +10302,7 @@ function openReviewedCoast(from,to,destination=null){
  return true
 }
 function boardCoast(phase,trip){
- if(rebuilt?.managed){
+ if(rebuilt){
   const s=coastFerryStops.find(q=>Math.hypot(x-q.x,y-q.landY)<650);
   const from=trip?.plan?.from??s?.name,to=trip?.plan?.to??coastFerryStops.find(q=>q.name!==from)?.name;
   return from&&to?openReviewedCoast(from,to,trip?.destination):false;
@@ -10330,7 +10341,7 @@ function updateAutomaticCoast(trip){
 }
 coastHud.append(coastCaption,coastBoard);if(coastPilotEnabled)worldViewport.append(coastHud);
 function coastCanBoard(boat){
- if(rebuilt?.managed)return !!coastScope()&&canPlanAtFeet()&&!rebuilt.active()&&!rebuilt.session.locked()&&
+ if(rebuilt)return !!coastScope()&&canPlanAtFeet()&&!rebuilt.active()&&!rebuilt.session.locked()&&
   !paused()&&society?.live()===true&&!document.hidden&&coastFerryStops.some(s=>Math.hypot(x-s.x,y-s.landY)<650);
  const me=society?.tradeSnapshot()?.me,metro2Journey=me?.metro2Journey;
  const activeMetro=metro2Journey&&metro2Journey.generation===(me.generation??0);
@@ -10346,7 +10357,7 @@ function updateCoastRide(){
  const stop=coastFerryStops.find(s=>Math.hypot(x-s.x,y-s.landY)<650);
  coastHud.hidden=(!coastRide&&!stop)||indoor();
  coastBoard.hidden=!coastCanBoard(boat);
- if(rebuilt?.managed){
+ if(rebuilt){
   const title='查看正式渡轮',caption='晓港原免费渡轮：仅使用核验后的正式码头和乘船记录。';
   if(coastBoard.textContent!==title)coastBoard.textContent=title;
   if(coastCaption.textContent!==caption)coastCaption.textContent=caption;
