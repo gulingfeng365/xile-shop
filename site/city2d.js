@@ -4438,7 +4438,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code)&&
     leverInput(['ArrowUp','KeyW'].includes(e.code)?-1:1)){e.preventDefault();return}
   if(pickingDestination&&e.code==='Escape'){
-   if(pocketModalOpen($))return; // Let the native dialog close before handling map selection.
+   if(document.querySelector('dialog:modal'))return; // Let the active native dialog close before handling map selection.
    e.preventDefault();pickingDestination=false;openDestinationFinder();return
   }
   if(paused())return;
