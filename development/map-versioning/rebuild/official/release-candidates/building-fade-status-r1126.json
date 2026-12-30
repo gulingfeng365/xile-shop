@@ -1,0 +1,23 @@
+{
+  "kind": "official-map-building-fade-status",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "c571c5d2-29f5-41a6-9dfe-6af35af23352",
+  "baselineDeployment": "f58e1299-6635-4a07-b3cd-05846efac6ed",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "asset": "city2d.js",
+  "before": "e838b1365e954553ea9bc9b9f09056e7351cf17a9c4d2bc7400b3c02b6c9fd6d",
+  "after": "c02933085c1f9b3d5d70c0240762fae3a0a819a56c7373423f6467b9048daa80",
+  "reverse": "e838b1365e954553ea9bc9b9f09056e7351cf17a9c4d2bc7400b3c02b6c9fd6d",
+  "edits": [
+    {
+      "before": " fadeControl.querySelector('span').textContent=fadeBuildings?'开':'关'\n",
+      "after": " fadeControl.lastElementChild.textContent=fadeBuildings?'开':'关'\n"
+    }
+  ],
+  "officialEvidence": {
+    "before": "Actual desktop view at 1440 × 900 showed 开 / 开 when enabled and 关 / 开 after disabling. A normal reload retained the false pressed state and the misleading captions. The test restored the initial preference using the same control.",
+    "acceptance": "Toggle off and on in the actual desktop view menu. Confirm 建筑淡出 stays in the label and the last visible caption, pressed state, and saved preference agree after a normal refresh. Keep the existing mobile short label and control reachability."
+  }
+}
