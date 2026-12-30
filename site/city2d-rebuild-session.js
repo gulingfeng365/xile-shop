@@ -9,6 +9,7 @@ import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
 import {createMetroSession} from './city2d-rebuild-metro-session.js';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
+import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -122,6 +123,46 @@ export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>ne
     throw Error('unconfirmed link arrival');
   }
   throw Error('unconfirmed link arrival');
+}
+
+// Civilian terminal visitors and boarded passengers only. A job, training
+// or helicopter action is never inferred from this ordinary street landing.
+function civilianAirExit(last){
+  const p=last?.pose,q=last?.itinerary;
+  return p?.kind==='air'&&p.stage==='outside'&&q?.kind==='air'&&!q.role&&
+    (q.stage==='exit'&&q.from===p.siteId||
+      q.stage==='aboard'&&Number.isSafeInteger(q.seat)&&q.seat>0&&q.runId===last.run?.runId&&
+      q.from===last.run?.from&&p.siteId===last.run?.to&&p.runId===q.runId);
+}
+export async function readAirPassengerLanding(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(!civilianAirExit(last)||saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||
+     !Number.isSafeInteger(last.seq)||!point(last.pose.point))throw Error('unverified air exit');
+  const from=airAirport(last.itinerary.from),to=airAirport(last.pose.siteId),end=last.pose;
+  if(!from||!to||airOperatorSite(null,saved)!==from||
+     !same(end.point,to.point))throw Error('unverified airport door');
+  expectRevision(last.pin,saved.pin);
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot),air=snapshot.air;
+    if(!snapshot.ok||p.scene!=='street'||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.link?.pose||snapshot.link?.held||
+       !air?.ok||!Number.isSafeInteger(air.seq))throw Error('unconfirmed airport arrival');
+    expectRevision(air.pin,saved.pin);
+    if(air.pose===null&&!air.held&&air.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
+      return snapshot;
+    if(attempt===0&&air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       civilianAirExit(air)&&same(air.pose.point,end.point)&&
+       ['siteId','from','to','runId'].every(k=>air.pose[k]===end[k])&&
+       ['stage','from','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===last.itinerary[k])){
+      await pause();continue
+    }
+    throw Error('unconfirmed airport arrival');
+  }
+  throw Error('unconfirmed airport arrival');
 }
 
 export async function openRebuildSession(binding) {
@@ -459,6 +500,24 @@ export async function openRebuildSession(binding) {
         transfers.link=confirmed;onChange('scene');
         return confirmed;
       }
+      if(mode==='air'&&fields?.id==='ack'&&civilianAirExit(last)){
+        let response=null;
+        try{response=await exchange(mode,request)}catch(e){
+          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+        }
+        if(response){
+          expectRevision(response.pin,pin);
+          if(!response.ok&&response.reason!=='out-of-date')return response;
+          if(response.ok&&(!response.settled||response.seq!==last.seq+1))
+            throw Error('unconfirmed air acknowledgement');
+        }
+        const snapshot=await readAirPassengerLanding(saved,last,()=>exchange('pose'),verified);
+        await restore(snapshot);
+        transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
+        const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
+        transfers.air=confirmed;onChange('scene');
+        return confirmed;
+      }
       const response=await exchange(mode,request);
       expectRevision(response.pin,pin);
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
@@ -481,7 +540,8 @@ export async function openRebuildSession(binding) {
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
       if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
-      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy)
+      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||
+         mode==='air'&&civilianAirExit(last)))
         fault='尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
