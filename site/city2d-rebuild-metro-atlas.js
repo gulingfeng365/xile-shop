@@ -1,5 +1,5 @@
 import {bookSummary} from './city2d-rebuild-pay.js';
-import {metroBook} from './city2d-rebuild-metro-book.js';
+import {metroBook} from './city2d-rebuild-metro-book.js?v=w63owner3-nation296-metro-near-match-v1';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
 import {territories} from './city2d-territories.js';
 import {sameRevision} from './city2d-map-contract.js';
