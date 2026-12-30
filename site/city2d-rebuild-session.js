@@ -268,7 +268,13 @@ export async function readBuildingSceneReceipt(saved,request,building,visible,re
        snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
        snapshot.link?.held||snapshot.link?.pose)throw Error('unconfirmed building change');
     if(exact(p,snapshot))return snapshot;
-    if(attempt===0&&unchanged(p)){await pause();continue}
+    if(unchanged(p)){
+      if(attempt===0){await pause();continue}
+      // A delayed original scene write may still follow both genuine
+      // old checkpoints. Never infer failure, enter another room or
+      // repeat the operation; keep an explicit read-only candidate.
+      throw Object.assign(Error('building owner receipt pending'),{code:'building-owner-pending'})
+    }
     throw Error('unconfirmed building change');
   }
   throw Error('unconfirmed building change');
@@ -740,7 +746,8 @@ export async function openRebuildSession(binding) {
             // Only a real temporary read outage after the original scene
             // mutation enables an explicit fresh check. Never re-enter,
             // re-exit, replay floor changes, or infer a missing room.
-            if(building&&owner.transient(e))buildingFault={before,request,building,visible,oldFloor,oldLot};
+            if(building&&(owner.transient(e)||e?.code==='building-owner-pending'))
+              buildingFault={before,request,building,visible,oldFloor,oldLot};
           }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
@@ -809,7 +816,7 @@ export async function openRebuildSession(binding) {
       if(!stillCurrent()||buildingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       buildingFault=null;fault=null;onChange('scene');return true
     }catch(e){
-      if(stillCurrent()&&!owner.transient(e))retireBuildingFault();
+      if(stillCurrent()&&!owner.transient(e)&&e?.code!=='building-owner-pending')retireBuildingFault();
       return false
     }finally{locked=false}
   }

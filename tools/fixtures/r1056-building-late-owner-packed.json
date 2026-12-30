@@ -1,0 +1,54 @@
+{
+  "source": "cf5f643073320c837f09567e945e0e50f7a0f7de",
+  "release": "R1056",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "    if(exact(p,snapshot))return snapshot;\n    if(attempt===0&&unchanged(p)){await pause();continue}\n    throw Error('unconfirmed building change');",
+        "    if(exact(p,snapshot))return snapshot;\n    if(unchanged(p)){\n      if(attempt===0){await pause();continue}\n      // A delayed original scene write may still follow both genuine\n      // old checkpoints. Never infer failure, enter another room or\n      // repeat the operation; keep an explicit read-only candidate.\n      throw Object.assign(Error('building owner receipt pending'),{code:'building-owner-pending'})\n    }\n    throw Error('unconfirmed building change');"
+      ],
+      [
+        "            if(building&&owner.transient(e))buildingFault={before,request,building,visible,oldFloor,oldLot};",
+        "            if(building&&(owner.transient(e)||e?.code==='building-owner-pending'))\n              buildingFault={before,request,building,visible,oldFloor,oldLot};"
+      ],
+      [
+        "      if(stillCurrent()&&!owner.transient(e))retireBuildingFault();",
+        "      if(stillCurrent()&&!owner.transient(e)&&e?.code!=='building-owner-pending')retireBuildingFault();"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-building-scene-recovery-v1-",
+        "-building-scene-recovery-v1-building-late-owner-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-building-scene-recovery-v1-",
+        "-building-scene-recovery-v1-building-late-owner-v1-"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d-rebuild-session.js": {
+      "old": "7df69034809a5c5aef1cbe3ac4e97910ba34bde1688f095d4367be8aa44ab9c2",
+      "new": "b0af668613c9170b9c8755e1e5cba69aed6825945aae594f30fc4c9663423c00",
+      "anchors": 3,
+      "reverse": "7df69034809a5c5aef1cbe3ac4e97910ba34bde1688f095d4367be8aa44ab9c2"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "c51f58192eaea762d7066db49b03c4ff2664973c1a9f1402995afffeac51e728",
+      "new": "50346465e6f40fd4dc1ea70cc7916d2e5406796d6893674a148d15674af1fb5a",
+      "anchors": 1,
+      "reverse": "c51f58192eaea762d7066db49b03c4ff2664973c1a9f1402995afffeac51e728"
+    },
+    "site/city2d.js": {
+      "old": "f983907495f02b01de54793dd09a279fec6938b1e50e8d1338c257c968a4689c",
+      "new": "e9b4c2307eaf37c7d75628ec7712590503b5f0c9fb2ddaa1954a30fbbcc9aa43",
+      "anchors": 1,
+      "reverse": "f983907495f02b01de54793dd09a279fec6938b1e50e8d1338c257c968a4689c"
+    }
+  },
+  "note": "Original two unchanged fully verified ground snapshots cannot establish an ambiguous building write was rejected. Only exact same old ground keeps read-only candidate; original authority/room/seq errors remain terminal. Five anchors unique & reversible, no production write."
+}
