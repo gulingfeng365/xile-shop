@@ -9,6 +9,7 @@ function part(source,a,b){
  const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j)
 }
 const handler=part(city,"addEventListener('keydown',e=>{\n  if(motionModalActive())return;","  if(paused())return;")+"});";
+const streetScene=part(city,'const mapPickStreetScene=','function retireMapPickOutsideStreet()');
 const picker=part(city," const startMapPick=mode=>{"," const mark=button(");
 const pocket=part(guide,'export const pocketModalOpen=','// The official backpack').replace('export ','');
 // Actual production map-pick opening and keydown prefix with native dialogs.
@@ -24,10 +25,12 @@ const html=`<!doctype html><meta charset="utf-8"><meta name=viewport content="wi
 const $=id=>document.getElementById(id),canvas=$('canvas'),finder=$('travel');
 const rebuilt=null,perspective=null,canOrbit=()=>false,motionModalActive=()=>false,canPlanAtFeet=()=>true;
 const path=[[100,200]];
+const indoor=()=>false,car=false,cab=false,cycleRide=null,passage=null,silverRide=null,streetTramRide=null,coastRide=null,bridgeRide=null,trainRide=null,roadTrip=null;
 let mapPickSearch=null,mapPickPress=null,pickingDestination=false,opens=0;
 const tell=t=>$('status').textContent=t;
 function openDestinationFinder(){opens++;if(!finder.open)finder.showModal()}
 ${pocket}
+${streetScene}
 ${picker}
 ${handler}
 $('find').onclick=openDestinationFinder;
