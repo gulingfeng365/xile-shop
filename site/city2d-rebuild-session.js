@@ -107,6 +107,7 @@ export function ordinaryOutbox(scope,pin,life=null){
       request?.action!=='move'||request.seq!==before.seq||
       !Array.isArray(request.points)||!request.points.length||request.points.length>512||
       !request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||
+      value.draft!==undefined&&(value.draft!==true||tail.length!==0)||
       before.scene==='street'&&distanceAlong(before.point,[...request.points,...tail])>768||
       Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
       Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;
@@ -126,13 +127,27 @@ export function ordinaryOutbox(scope,pin,life=null){
   else storage()?.setItem(indexKey,JSON.stringify({life:stable,scope,pins:pins.slice(0,8)}));
  }
  return {
-  write(before,request,tail){
+  write(before,request,tail,draft=false){
    try{
-    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{}};
-    if(!match(value,before,request,tail))return;
-    storage()?.setItem(key,JSON.stringify(value));
-    if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true;}
-   }catch{}
+    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{},...draft?{draft:true}:{}};
+    const s=storage();
+    if(!s||!match(value,before,request,tail))return false;
+    // Single-key replacement commits the attempted marker before fetch.
+    // An optional historical index failure cannot undo that replacement.
+    s.setItem(key,JSON.stringify(value));
+    try{if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true}}catch{}
+    return true;
+   }catch{return false}
+  },
+  discardDraft(){
+   try{
+    const s=storage();if(!s)return false;
+    const q=JSON.parse(s.getItem(key)??'null');
+    if(q?.draft!==true)return true;
+    if(q.life!==stable||q.scope!==scope)return false;
+    s.removeItem(key);
+    return s.getItem(key)===null;
+   }catch{return false}
   },
   read(){
    try{
@@ -627,9 +642,19 @@ export async function openRebuildSession(binding) {
   const historicPending=outbox.historical();
   const historicNotice=historicPending?'旧图 '+historicPending.pin.revision+' 本机未确认位置 ['+
     historicPending.point.join(', ')+']；原请求不重发，当前正式位置以当前地图核实结果为准。':null;
-  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false;
+  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false,draftStored=false;
   function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){
-    if(candidate)outbox.write(candidate.saved,candidate.request,steps);
+    if(candidate?.localDraft)return (draftStored=outbox.write(candidate.saved,candidate.request,[],true)||draftStored);
+    if(candidate)return outbox.write(candidate.saved,candidate.request,steps);
+    return false;
+  }
+  function newDraft(){
+    const request={pin,action:'move',seq:saved.seq,points:steps};
+    if(saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
+    return {saved,request,localDraft:true};
+  }
+  function persistDraft(){
+    if(steps.length)persistMovement(newDraft());
   }
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
@@ -726,15 +751,22 @@ export async function openRebuildSession(binding) {
       const sameBase=outcome==='restore'&&saved.seq===pending.saved.seq&&
         same(saved.point,pending.saved.point)&&saved.motionMs===pending.saved.motionMs;
       if(sameBase&&saved.scene===pending.saved.scene){
-        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);
+        const draft=pending.draft===true;
+        const tail=(draft?pending.request.points:pending.tail).map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);
         const visit=floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;
         // Never use a stored foreign/invalid room or grant it an official
         // receipt. Same verified scene only; the original POST remains unknown.
         if(!floor||visit){
           steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;
-          queuedMotionDistance=distanceAlong(pending.request.points.at(-1),steps);
-          movementFault={saved,request:pending.request,awaitingCommit:true};
-          fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';
+          queuedMotionDistance=distanceAlong(draft?saved.point:pending.request.points.at(-1),steps);
+          if(draft){
+            draftStored=true;
+            movementFault={saved,request:pending.request,localDraft:true};
+            fault='上次尚未提交的本机位置已保留，请重新核对后续步行。';
+          }else{
+            movementFault={saved,request:pending.request,awaitingCommit:true};
+            fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';
+          }
         }
       }else if(outcome==='committed'){
         // A real current GET confirms the original endpoint. Any retained
@@ -892,10 +924,11 @@ export async function openRebuildSession(binding) {
     append(steps,position,p);
     position=[...p];
     if(!floor)street=[...p];
-    // An abrupt tab loss may occur before either pagehide or the original
-    // ACK. Save each actual appended stride only while a write or its
-    // already-confirmed unsent tail is pending. This does not issue a POST.
+    // Every actual position has local evidence, including the first
+    // half-second before any ordinary POST is attempted. No idle-frame
+    // storage writes and no extra network requests.
     if(ordinaryFlight||retainedFlight)persistMovement();
+    else persistDraft();
   }
   async function write(action,fields={},keepalive=false) {
     if(sending)await sending;
@@ -909,7 +942,17 @@ export async function openRebuildSession(binding) {
     if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
     if(action==='move'){
       retainedFlight=null;oldLifeHeld=false;
-      ordinaryFlight={saved,request};persistMovement(ordinaryFlight);
+      ordinaryFlight={saved,request};
+      const recorded=persistMovement(ordinaryFlight);
+      // Never leave an older durable draft tagged as unattempted while
+      // sending its request. If storage cannot replace or remove it, keep
+      // the actual local path and do not create an ambiguous old attempt.
+      if(draftStored&&!recorded&&!outbox.discardDraft()){
+        steps=[...points,...steps];queuedMotionDistance+=inFlightMotionDistance;inFlightMotionDistance=0;
+        ordinaryFlight=null;movementFault=newDraft();
+        fault='本机位置仍已保留，暂不能安全记录提交状态。请重新核对后续步行。';return false;
+      }
+      draftStored=false;
     }
     const flight=(async()=>{
       try{
@@ -1061,7 +1104,7 @@ export async function openRebuildSession(binding) {
   const canRecoverMovement=()=>!!fault&&!!movementFault;
   function retireMovementFault(preserve=false){
     if(preserve)persistMovement(movementFault);else outbox.clear();
-    movementFault=null;retainedFlight=null;
+    movementFault=null;retainedFlight=null;draftStored=false;
     fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
   }
   async function recoverMovementFault(stillCurrent=()=>true){
@@ -1082,6 +1125,18 @@ export async function openRebuildSession(binding) {
       if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
          candidate.definiteRefusal&&!unchanged||result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
         retireMovementFault();return false;
+      }
+      if(candidate.localDraft){
+        // An unattempted draft is local, never a negative owner receipt.
+        // The fresh verified original unchanged life and exact base permit
+        // a NEW ordinary bounded path, not a replay of an attempted POST.
+        // No direct POST here; normal advance/flush records the attempted
+        // marker atomically first and uses every existing owner check.
+        if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){
+          retireMovementFault(true);return false;
+        }
+        saved=p;movementFault=null;fault=null;persistDraft();
+        onChange('rejected','movement-draft');return true;
       }
       if(candidate.awaitingCommit&&unchanged){
         // A third (or later) real old checkpoint still does not settle
