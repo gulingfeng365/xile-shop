@@ -1,0 +1,29 @@
+{
+  "member": "world63-map296-runtime.mjs",
+  "purpose": "Forward-safe containment after #2080: retain trusted read and physical escape from already reached non-original-dry location; do not admit a new ordinary fallback from an original-dry or old-shallow start. Not a blanket rollback; #2074 remains independent.",
+  "before": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+  "after": "ecdfe00d30d2c15fe6220ec925c6e8506787a01d995e8e020c93b3bf7a003a56",
+  "reverse": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+  "edits": [
+    [
+      "async function I(R,Q=!1,__ordinaryFoot=!1){let J,z,T=new Map;",
+      "async function I(R,Q=!1,__ordinaryFoot=!1){let J,z,T=new Map,__ordinaryRecovery=!1;"
+    ],
+    [
+      "if(__ordinaryFoot===!0&&([...W].every(__net=>__net.clear(O,V,8))||await __xileOrdinaryReachedFoot(O,V,T,e,u,H))){z=J;continue}",
+      "if(__ordinaryFoot===!0){let __oldDry=[...W].every(__net=>__net.clear(O,V,8));if(N===0)__ordinaryRecovery=!__oldDry&&![...W].every(__net=>__xile2060NativeShore(__net,O,V));if(__oldDry||__ordinaryRecovery&&await __xileOrdinaryReachedFoot(O,V,T,e,u,H)){if(N>0&&(T.get(J).clear(V,V,8)||__xile2060NativeShore(T.get(J),V,V)))__ordinaryRecovery=!1;z=J;continue}}"
+    ]
+  ],
+  "compositionWith2074": {
+    "before": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+    "after": "95e62e7c84b918c1c01c384513b62a4baa096e889954521150de4549ad9781a5",
+    "reverse": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d"
+  },
+  "evidence": {
+    "signedMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "cases": 8,
+    "result": "PASS on exact before/after runtime via test-only export; old naked cold restore rejected",
+    "scope": "isolated signed map, no production write",
+    "instructions": "Construct candidate by applying edits exactly once to the exact before bytes and hash-verify after/reverse. For offline test copies only append the named createPoseHost export used by the existing dependency bundle. Run the adjacent test with XILE_SIGNED_MAP_ROOT, XILE_OLD_POSE_RUNTIME, XILE_FULL_POSE_RUNTIME, XILE_FORWARD_POSE_RUNTIME set to absolute validated test copies. No deployment intent; current #2080 remains complete."
+  }
+}

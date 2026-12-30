@@ -1,0 +1,45 @@
+import {pathToFileURL} from 'node:url';
+import {openMapSnapshot} from '../../../../../site/city2d-map-reader.js';
+import {nativeProjection} from '../../../../../site/city2d-rebuild-native.js';
+import {expand} from '../../../../../site/city2d-roam.js';
+import {region,simulate} from '../../../../../site/city2d-region.js';
+import {streetGround} from '../../../../../site/city2d-rebuild-ground.js';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const {XILE_SIGNED_MAP_ROOT:root,XILE_OLD_POSE_RUNTIME:oldPath,XILE_FULL_POSE_RUNTIME:fullPath,XILE_FORWARD_POSE_RUNTIME:safePath}=process.env;
+assert(root&&oldPath&&fullPath&&safePath,'supply isolated signed map and verified test-copy paths');
+const [old,full,safer]=await Promise.all([oldPath,fullPath,safePath].map(async path=>(await import(pathToFileURL(path).href)).createPoseHost));
+let reads=0;
+const read=k=>{reads++;return readFileSync(join(root,k))};
+const pin=JSON.parse(read('pin.json')),view=await openMapSnapshot({pin,read,acceptCandidate:true});
+const original=nativeProjection(view).streets(expand(region(simulate(0)),0,()=>{}));
+const shop=await view.locate('shop',pin),area=await view.district(shop.district,pin),g=streetGround(area,original);
+const a=shop.point,b=[[8,0],[-8,0],[0,8],[0,-8]].map(([x,y])=>[a[0]+x,a[1]+y]).find(p=>g.clear(a,p,8));
+const dry=[7844562,8347863],shallow=[7844550,8347863],deep=[7844482,8347863],lip=[7844560,8347863];
+let t=2000;
+const host=async(create,start)=>{
+ const h=create({pin,view,resumeOnly:true,clock:()=>({motionMs:t,revision:1,paused:false}),original,validScope:s=>s==='owner'});
+ await h.restore('owner',{pose:{pin,point:start,district:view.districtAt(...start),seq:1,motionMs:0,scene:'street'},credit:0,revision:1});
+ return h;
+}
+const move=(h,seq,points)=>h.move('owner',{pin,action:'move',seq,points});
+const h=await host(full,dry);assert((await move(h,1,[lip,shallow,deep])).ok);
+const checkpoint=h.checkpoint('owner');assert.deepEqual(checkpoint.pose.point,deep);
+const hold=safer({pin,view,resumeOnly:true,clock:()=>({motionMs:t,revision:1,paused:false}),original,validScope:s=>s==='owner'});
+await hold.restore('owner',checkpoint);
+assert.deepEqual(hold.read('owner').point,deep);
+t+=1000;let r=await move(hold,2,[[7844500,8347863]]);assert(r.ok);
+const recoveryCheckpoint=hold.checkpoint('owner');
+const resumed=safer({pin,view,resumeOnly:true,clock:()=>({motionMs:t,revision:1,paused:false}),original,validScope:s=>s==='owner'});
+await resumed.restore('owner',recoveryCheckpoint);assert.deepEqual(resumed.read('owner').point,[7844500,8347863]);
+t+=1000;r=await move(resumed,3,[shallow,lip,dry]);assert(r.ok);assert.deepEqual(resumed.read('owner').point,dry);
+t+=1000;
+r=await move(resumed,4,[lip,shallow,deep]);assert.equal(r.ok,false);assert.deepEqual(resumed.read('owner').point,dry);
+const shore=await host(safer,shallow);r=await move(shore,1,[deep]);assert.equal(r.ok,false);
+const treeTile=original.at(...deep),tree=[treeTile.x+735,treeTile.y+330];
+const stuck=await host(safer,deep);t+=10000;r=await move(stuck,1,[tree]);assert.equal(r.ok,false);
+assert.equal(stuck.read('stranger'),null);
+const walking=await host(safer,a);r=await move(walking,1,[b]);assert(r.ok);assert.deepEqual(walking.read('owner').point,b);
+try{await host(old,deep);assert.fail('unsafe bare rollback accepted historical deep point')}catch(e){assert.notEqual(e.code,'ERR_ASSERTION')}
+console.log('8/8 actual signed forward containment: old naked restore red; current deep checkpoint cold; step and restart; escape dry; dry and old-shore new deep denied; solid/foreign denied; original ordinary dry accepted');
