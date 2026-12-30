@@ -96,9 +96,28 @@ function reusableRoadside(car,prior){
    m.departure===d.departure&&m.receiptId===h.receiptId&&m.parkRevision===prior.revision&&h.parkingRevision===prior.revision&&
    h.epochId===m.epochId&&h.epochAt===m.epochAt&&m.scope===d.scope&&same(m.pin,d.pin);
 }
+const nativePolicyDecision=Symbol('original-licensed-driver-request');
 function signedDriverGrant(env,uid,person,finishing=false,prior=person?.caravan?.vehicleParking,recover=false){
  let g;try{g=JSON.parse(env?.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE)}catch{return null}
- const now=Date.now();return g&&g.v===1&&(Object.keys(g).length===5||Object.keys(g).length===6&&(finishing&&prior?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true&&(g.finishOnly===true||g.retireExisting===true)||recover&&g.retireExisting===true&&reusableRoadside(person?.caravan,prior)))&&typeof uid==='string'&&uid&&g.uid===uid&&
+ const now=Date.now();
+ // Server release policy, never a client-supplied subject, coordinate, or credential.
+ // The existing native request already authenticates UID and loads this UID's own actor,
+ // car title, insurance/lease and permitted model. Both original owners validate and
+ // fence these again, including signed scope, active epoch, authoritative point and CAS.
+ if(g?.v===2&&Object.keys(g).length===2&&Object.hasOwn(g,'mode')&&
+    ['native-licensed-driver-v1','drain-existing-v1'].includes(g.mode)){
+  if(typeof uid!=='string'||!uid||typeof person?.cid!=='string'||!person.cid||
+     !Number.isSafeInteger(person.generation)||person.generation<1||
+     typeof person.caravan?.vehicleInstanceId!=='string'||!person.caravan.vehicleInstanceId||
+     typeof person.caravan.plate!=='string'||!person.caravan.plate)return null;
+  const v=prior?.lastPickupProof?.mapDeparture;
+  if(g.mode==='drain-existing-v1'&&!(finishing&&v?.signedOrdinaryDriver===true&&v.vehicleId===person.caravan.vehicleInstanceId||
+    recover&&reusableRoadside(person.caravan,prior)))return null;
+  // Short request-local lease only. No public ID, special role, persisted grant or
+  // wildcard exists. Issuance is not permission to touch this or another person's car.
+  return {[nativePolicyDecision]:true,uid,cid:person.cid,generation:person.generation,expiresAt:now+30000}
+ }
+ return g&&g.v===1&&(Object.keys(g).length===5||Object.keys(g).length===6&&(finishing&&prior?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true&&(g.finishOnly===true||g.retireExisting===true)||recover&&g.retireExisting===true&&reusableRoadside(person?.caravan,prior)))&&typeof uid==='string'&&uid&&g.uid===uid&&
  typeof person?.cid==='string'&&person.cid&&g.cid===person.cid&&Number.isSafeInteger(g.generation)&&g.generation>=1&&g.generation===person.generation&&
  Number.isSafeInteger(g.expiresAt)&&g.expiresAt>now&&g.expiresAt-now<=7200000?g:null
 }
@@ -159,13 +178,14 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  if(after?.status==='stopped'&&!ordinaryEligible)throw Error('ordinary roadside scope not current');
  if(approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
  let grant=ordinaryEligible?ordinaryGrant:null;if(!grant)try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
- const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant?.v===1&&
-  (Object.keys(grant).length===5||ordinaryEligible&&Object.keys(grant).length===6&&(grant.finishOnly===true||grant.retireExisting===true))&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
+ const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant&&
+  (ordinaryEligible&&grant[nativePolicyDecision]===true||grant.v===1&&(Object.keys(grant).length===5||ordinaryEligible&&Object.keys(grant).length===6&&(grant.finishOnly===true||grant.retireExisting===true)))&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
   Number.isSafeInteger(grant.expiresAt)&&grant.expiresAt>Date.now()&&grant.expiresAt-Date.now()<=7200000;
  // A qualified opt-in trip must not silently fall through to a split write
  // after a conflicting map reread or mixed server module.
  if(after?.status==='stopped'&&!strictAtomic)throw Error('roadside foot needs its original atomic map owner');
- const unavailable=()=>{if(strictAtomic)throw Error('approved native park map egress unavailable');return null};
+ const requiredDeparture=command?.op==='depart'&&ordinaryEligible&&grant?.[nativePolicyDecision]===true;
+ const unavailable=()=>{if(strictAtomic||requiredDeparture)throw Error('approved native park map egress unavailable');return null};
  if(!provider||!car?.vehicleInstanceId||!before||!after||!validClock(clock)||
     command?.type!=='vehicleParking'||!['depart','park'].includes(command.op)||
     !ok(before.revision)||after.revision!==before.revision+1)return unavailable();
