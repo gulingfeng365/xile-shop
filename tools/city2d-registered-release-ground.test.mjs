@@ -46,7 +46,7 @@ import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 import {atOrdinaryDrive,verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 import {registeredVehicleReleaseReason} from '../site/city2d-society.js';
-for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent','generic-handoff-stride-stop','generic-handoff-stride-running','generic-handoff-stride-other-actor'])test('actual original vehicle return: '+scenario,async t=>{
+for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent','generic-handoff-stride-stop','generic-handoff-stride-running','generic-handoff-stride-other-actor','generic-handoff-atomic-work','generic-handoff-atomic-rollback','generic-handoff-atomic-replay','generic-handoff-atomic-other-actor','generic-handoff-atomic-competition'])test('actual original vehicle return: '+scenario,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -64,6 +64,8 @@ for(const scenario of ['midride','pre-handoff','normal','expired','competing-lat
   const r=await app.fetch(new Request(origin+'/api/world/world63/society'+suffix,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
   const data=await r.json();assert.equal(r.status,status,JSON.stringify({error:data.error,op:body?.op}));return data
  };
+ const atomic=scenario.startsWith('generic-handoff-atomic-');
+ if(atomic){await call(a,{type:'apply',firm:6,role:0,request:crypto.randomUUID()});await call(a,{type:'start',request:crypto.randomUUID()})}
  const model=fleet.findIndex(m=>m[4]==='v-bean'),rent=who=>call(who,{type:'rentCar',model,city:0,price:quoteCar(model).daily,request:crypto.randomUUID()});
  const ar=await rent(a),br=await rent(b),car=ar.me.caravan,other=br.me.caravan;
  const own=async who=>(await readState(env.XILE_DB)).state.people[who.id],scope=async who=>world63VisualReturnScope(env.XILE_DB,who.id,await own(who));
@@ -82,6 +84,8 @@ for(const scenario of ['midride','pre-handoff','normal','expired','competing-lat
  const hold=async()=>{const c=await getContext(),h=await stepFormalPlayerMotion(env,a.id,{requestId:crypto.randomUUID(),expectedSeq:start.head.seq,direction:'hold'},c,formalMotionEncounterAuthority);assert.equal(h.ok,true,JSON.stringify(h));start=h;return c};
  await fresh(a,door,false);await hold();await fresh(a,door,false);
  const mapScenario=await openParkScenario({env,actor:a.id,world,door,clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
+ if(atomic)env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE=JSON.stringify({v:1,uid:scenario.endsWith('other-actor')?b.id:a.id,cid:ctx.actorCid,generation:ctx.actorGeneration,expiresAt:Date.now()+120000});
+ if(atomic){await fresh(a,door,false);await hold();await fresh(a,door,false)}
  const prep=await action(a,as,car,'preparePickup');
  await fresh(a,p);await action(a,as,car,'depart',200,{pickupId:prep.me.caravan.vehicleParking.pickup.id});
  await fresh(a,p);await new Promise(r=>setTimeout(r,200));await fresh(a,q);
@@ -138,6 +142,60 @@ for(const scenario of ['midride','pre-handoff','normal','expired','competing-lat
    return Response.json(reply,{status})
   });
   const prior=await openRebuildSession(binding),events=[];prior.listen((...event)=>events.push(event));assert.deepEqual(prior.saved(),departureMap.pose);
+  if(atomic){
+   const request=crypto.randomUUID(),park=(status=200,id=request)=>action(a,as,car,'park',status,{request:id});
+   const receipts=()=>env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND CASE WHEN json_valid(command) THEN json_extract(command,'$.type')='vehicleParking' AND json_extract(command,'$.op')='park' END").get(a.id).n;
+   const originalCount=receipts(),heldOldTab=scenario.endsWith('-work')?await openRebuildSession(binding):null;
+   await fresh(a,q);await new Promise(r=>setTimeout(r,350));await fresh(a,q);
+   if(scenario.endsWith('rollback')){
+    // Original parking failure AFTER the prepared map update: the local D1
+    // transaction must roll the already executed map statement back too.
+    env.db.exec(`CREATE TRIGGER tmp_parking_owner_refusal BEFORE INSERT ON society_receipts
+      WHEN CASE WHEN json_valid(NEW.command) THEN json_extract(NEW.command,'$.op')='park' END
+      BEGIN SELECT RAISE(ABORT,'isolated parking owner refusal'); END;`);
+    await park(503);assert.deepEqual((await mapScenario.call()).pose,departureMap.pose);assert.equal(receipts(),originalCount);
+    assert.equal((await own(a)).caravan.vehicleParking.status,'driving');env.db.exec('DROP TRIGGER tmp_parking_owner_refusal');
+   }
+   let response;
+   if(scenario.endsWith('competition')){
+    const d1=env.XILE_DB,originalBatch=d1.batch;let competing=null,armed=true;
+    d1.batch=async function(statements){
+      if(armed){armed=false;competing=await park(200,crypto.randomUUID())}
+      return originalBatch.call(this,statements);
+    };
+    try{await park(409);response=competing;assert.ok(response)}finally{d1.batch=originalBatch}
+   }else response=await park();
+   const foot=response.me.caravan.vehicleParking.footHead.position,initial=(await mapScenario.call());
+   if(scenario.endsWith('other-actor')){
+    assert.equal(initial.parkArrivalPending,true);assert.deepEqual(initial.pose,departureMap.pose);return;
+   }
+   assert.notEqual(initial.parkArrivalPending,true);assert.deepEqual(initial.pose.point,foot);assert.equal(initial.pose.seq,departureMap.pose.seq+1);
+   assert.equal(receipts(),originalCount+1);assert.equal((await call(a)).account.deposit,balance);
+   if(scenario.endsWith('replay')){
+    await park();assert.equal(receipts(),originalCount+1);assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+   }
+   const before=await own(a);await call(a,{type:'pulse',request:crypto.randomUUID()});const after=await own(a);
+   assert.equal(before.work.offSite,false);assert.equal(after.work.offSite,true);assert.ok(after.work.elapsed>before.work.elapsed);
+   assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+   const priorPost=counts.posts;assert.equal(await prior.confirmRegisteredPark(foot),true);assert.deepEqual(prior.saved(),initial.pose);
+   const reopened=await openRebuildSession(binding);assert.deepEqual(reopened.saved(),initial.pose);assert.equal(reopened.locked(),false);
+   assert.equal(counts.posts,priorPost,'neither a warm acknowledgement nor a cold open issues a second write');
+   if(heldOldTab){
+    // Return through the real native owner at the observed pressed door. A
+    // cached tab may never write its old departure back over the next walk.
+    await fresh(a,{x:foot[0],y:foot[1]},false);
+    const title=await call(a,{...command,request:crypto.randomUUID()});
+    assert.ok(!title.me.caravan);assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+    now+=2000;motion+=2000;
+    const point=[foot[0]+3,foot[1]],moved=await mapScenario.call({action:'move',pin,seq:initial.pose.seq,points:[point]});
+    assert.equal(moved.ok,true,JSON.stringify(moved));assert.deepEqual(moved.pose.point,point);
+    assert.equal(await heldOldTab.confirmRegisteredPark(foot),false);
+    assert.deepEqual((await mapScenario.call()).pose,moved.pose);
+    const reopenedAgain=await openRebuildSession(binding);assert.deepEqual(reopenedAgain.saved(),moved.pose);
+    assert.equal(counts.posts,priorPost,'old client writes nothing over a later genuine walk and return');
+   }
+   return;
+  }
   let expected=departureMap.pose;
   if(scenario!=='generic-handoff-absent'){
    const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position;

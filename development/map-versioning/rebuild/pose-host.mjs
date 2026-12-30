@@ -452,12 +452,12 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   // An original transport or parking owner has confirmed a completed
   // trip. This method is never dispatched by move(); no browser coordinate
   // or saved ticket can be substituted for the owner's verified endpoint.
-  function handoff(scope,seq,position) {
+  function handoff(scope,seq,position,verifiedRoadside=false) {
     const end=point(position)?copy(position):null;
     return transact(scope,async record=>{
       check(record.pose.seq===seq&&!record.lot,'stale-pose');
       check(end,'invalid-arrival');
-      return {credit:0,position:end,district:await street([end])};
+      return {credit:0,position:end,district:await street([end],false,verifiedRoadside?'park-side-door':false)};
     });
   }
 

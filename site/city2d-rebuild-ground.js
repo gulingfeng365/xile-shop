@@ -135,7 +135,7 @@ export function streetGround(view,original=null) {
     if(local.water.has(first)||local.water.has(last))return false;
     return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
   }
-  function groundClear(a,b,r) {
+  function groundClear(a,b,r,actualRoad=false) {
     const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
     const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
     if(!inGrid(fromI,fromJ)||!inGrid(toI,toJ))return false;
@@ -161,7 +161,7 @@ export function streetGround(view,original=null) {
       }
       if(!original)continue;
       if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;
-      if(r>8)continue;
+      if(r>8||actualRoad)continue;
       const [x,y,w,h]=bounds;
       // A walker may traverse a native road only on the painted crossing.
       // The small unpainted lip is bounded to the edges of a zebra stripe.
@@ -418,7 +418,23 @@ export function streetGround(view,original=null) {
     const extra=road&&local.roads.get(road.id);
     return extra?{...road,...extra}:road;
   }
-  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
+  // Physical occupancy differs from a recommended pedestrian route. This
+  // exception is deliberately limited to the original verified dry roadway.
+  // Keep radius, buildings, station volumes, river reservations, native
+  // water/solids and all other terrain tests. It never adds a routing edge.
+  function reachedRoad(a,b=a) {
+    let touchesRoad=false;
+    const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2));
+    for(let k=0;k<=n;k++){
+      const u=a[0]+(b[0]-a[0])*k/n,v=a[1]+(b[1]-a[1])*k/n;
+      const cell=lookup(Math.floor(u/840),streetRow(v));
+      if(cell.changed||!cell.tile||!cell.terrain||cell.tile.lake||cell.tile.water||
+         cell.tile.network?.tunnel||cell.tile.network?.bridge||cell.tile.avenue?.bridge)return false;
+      if(pedestrianRoadPlace(cell.tile,u,v)==='road')touchesRoad=true;
+    }
+    return touchesRoad&&network.clear(a,b,8,true);
+  }
+  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,reachedRoad,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
     invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}
   });
 }

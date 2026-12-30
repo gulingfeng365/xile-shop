@@ -168,6 +168,10 @@ export function fleetAct(s,p,a,check,log,issueInstances=false,spot=null){
   check(['returnCar','serviceCar'].includes(a.type)&&Number.isSafeInteger(w.depotRecoveredAt)&&w.recoveryDepot&&w.pose&&spot?.room==='street'&&!spot.vehicle&&Math.hypot(spot.x-w.pose.x,spot.y-w.pose.y)<=120,'车辆未真实回库或本人尚未到接收车位，不能办理退租、保养、营运或转让');
  }
  const rental=!!car.rentedUntil;
+ // A roadside stop fixes the driver's location only; it does not fulfil
+ // parking requirements for a rental return or transfer. Preserve all original
+ // expiry/disablement and water-recovery exits.
+ if(car.vehicleParking?.status==='stopped'&&['returnCar','sellCar'].includes(a.type)&&car.condition>0&&!wetVehicle(car)&&(car.rentedUntil??car.insuredUntil)>s.now)check(false,'车辆仍在路边临停，请先驶入正式车位再办理还车或转让');
  if(a.type==='returnCar'){
   check(rental&&!ride&&car.plate===a.plate,'请先结清本车订单');
   delete p.caravan;return [0,'已还车，不再续租']

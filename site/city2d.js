@@ -8335,7 +8335,7 @@ async function saveRegisteredParking(){
    if(!current()||fresh?.visualReturnScope!==scope)throw Error('先核对原停车回执，暂不能下车');
    const t=fresh?.me?.caravan;
    if(t?.plate!==title.plate||t?.purchased!==title.purchased)throw Error('车辆权属已经变化');
-   if(t.vehicleParking?.status==='parked')saved=t.vehicleParking;
+   if(['parked','stopped'].includes(t.vehicleParking?.status))saved=t.vehicleParking;
    else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');
   }
   if(!saved){
@@ -8345,7 +8345,7 @@ async function saveRegisteredParking(){
    if(reviewed)registeredParkAwaiting={key,scope};
    const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});
    saved=result?.me?.caravan?.vehicleParking;
-   if(saved?.status!=='parked'||!saved.pose||!current()){
+   if(!['parked','stopped'].includes(saved?.status)||!saved.pose||!current()){
     // A confirmed normal rejection may use the original action again after
     // correcting the bay; an ambiguous reply must never repeat the park.
     if(reviewed&&result?.error&&!result.error.includes('操作结果未确认')&&
@@ -8354,9 +8354,10 @@ async function saveRegisteredParking(){
    }
   }
   if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');
-  let exit=null;
+  const nativeDoor=saved.footHead?.position;
+  let exit=Array.isArray(nativeDoor)&&nativeDoor.length===2&&nativeDoor.every(Number.isSafeInteger)?{x:nativeDoor[0],y:nativeDoor[1]}:null;
   if(reviewed){
-   const p=saved?.footHead?.position;
+   const p=nativeDoor;
    if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('原所有者尚未确认合法下车侧门');
    if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');
    exit={x:p[0],y:p[1]};
@@ -8365,7 +8366,7 @@ async function saveRegisteredParking(){
   setCar(false,0,false,true,exit);
   if(car)throw Error('车辆已停车，但下车尚未确认');
   registeredParkingReady=null;registeredParkAwaiting=null;
-  tell('已保存实际停车位置，刷新后仍从原车位提车。');
+  tell(saved.status==='stopped'?'已在实际侧门下车，车辆临停在原处。此处不是正式车位。':'已保存实际停车位置，刷新后仍从原车位提车。');
  }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}
  finally{registeredParkingPending=false}
 }
@@ -8377,7 +8378,7 @@ function projectRegisteredParking(record){
  const stored=wet??(repaired?.recoveryDeparturePending===true?repaired:null);
  if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}
  const verified=society?.tradeSnapshot()?.me,formal=verified?.caravan?.vehicleParking;
- if(formal){const p=formal.status==='parked'?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;
+ if(formal){const p=['parked','stopped'].includes(formal.status)?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;
   if(!p||![p.x,p.y,p.angle].every(Number.isFinite))return null;
   registeredParked={...record,scope,spot:{x:p.x,y:p.y,heading:p.angle}};return registeredParked;
  }
@@ -8415,6 +8416,58 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
+// Only for a currently seated actor with a private scoped owner capability.
+// Never substitutes the old on-foot checkpoint or a browser parking hint.
+let seatedRecoveryProbe=null,seatedPrepareUnknown=null;
+async function recoverSeatedDriverExit(){
+ const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,session=rebuilt?.session,me=society?.tradeSnapshot()?.me;
+ if(!title||!scope||!me?.ordinarySeatRecovery||!key||seatedRecoveryProbe||registeredParkingPending)return;
+ if(Math.abs(throttle)>8){tell('请先实际刹车停稳，再核对当前车门。');return}
+ const initial={x:Math.round(x),y:Math.round(y),angle:Math.round((bodyYaw%(2*Math.PI))*100)/100},claim={scope,key,cid:me.cid,generation:me.generation};
+ const sameScope=()=>car&&!document.hidden&&drivingRegistered===key&&society.visualReturnScope()===scope&&session===rebuilt?.session&&
+  society.tradeSnapshot()?.me?.cid===claim.cid&&society.tradeSnapshot()?.me?.generation===claim.generation&&parkingTitle()?.plate===title.plate&&parkingTitle()?.purchased===title.purchased;
+ const still=()=>sameScope()&&Math.round(x)===initial.x&&Math.round(y)===initial.y&&Math.round((bodyYaw%(2*Math.PI))*100)/100===initial.angle;
+ const source=q=>q&&q.cid===claim.cid&&q.generation===claim.generation&&q.title.key===key&&atOrdinaryDrive(q,initial);
+ const canDrive=i=>society.canDrive(i);
+ let resume=false;seatedRecoveryProbe=claim;
+ try{
+  if(!await online.refresh()||!still())return;
+  let fresh=await society.refreshResidents();
+  if(!still()||fresh?.visualReturnScope!==scope||fresh?.me?.ordinarySeatRecovery!==true)return;
+  let own=verifiedOrdinaryDrive(fresh,scope,canDrive);
+  if(own){
+   if(!source(own)){tell('本人车辆最后核实的位置和当前画面不同。已保留当前车内位置，不会将你拉回。');return}
+   registeredParkingReady=key;resume=true;
+  }else{
+   if(!session||session.scope!==scope||session.scene()!=='street'||session.locked()){tell('这次旧行程没有可核实的出发点，已留在当前车内，没有回到旧脚点。');return}
+   const ground=session.saved();
+   if(!Array.isArray(ground?.point)||!Number.isSafeInteger(ground.seq))return;
+   let permit=fresh.me?.caravan?.vehicleParking?.pickup;
+   if(seatedPrepareUnknown&&seatedPrepareUnknown.scope===scope&&seatedPrepareUnknown.key===key&&!permit){
+    tell('上一笔续接尚未取得可核实的回执，已保留当前车内位置，不重复提交。');return
+   }
+   if(!permit){
+    if(!['parked','stopped',undefined].includes(fresh.me?.caravan?.vehicleParking?.status))return;
+    seatedPrepareUnknown={scope,key};
+    const q=await society.compete({type:'vehicleParking',op:'preparePickup',scope,plate:title.plate,purchased:title.purchased,resumeSeated:true});
+    if(!still())return;
+    if(!q?.me?.caravan?.vehicleParking?.pickup?.id){
+     if(typeof q?.error==='string'&&!q.error.includes('操作结果未确认'))seatedPrepareUnknown=null;
+     tell('没有原车可核实的在途记录。你可以继续驾驶；经过本人原来的提车位并停稳时可以续接，无需下车重上。');return
+    }
+    fresh=await society.refreshResidents();permit=fresh?.me?.caravan?.vehicleParking?.pickup;
+   }
+   const bound=registeredDepartureClaim(fresh,scope,key,permit?.id,canDrive);
+   if(!bound||!still()||!atOrdinaryDrive(bound,initial)||session.saved()?.seq!==ground.seq)return;
+   seatedPrepareUnknown=null;
+   registeredPickupPermit={id:permit.id,scope,key,claim:{...bound,ground:{point:[...ground.point],seq:ground.seq}}};
+   await beginRegisteredParkingMotion();
+   resume=still()&&registeredParkingReady===key;
+  }
+ }catch{if(sameScope())tell('核对暂未完成，保留当前车内位置，不会自动重新出发。')}
+ finally{if(seatedRecoveryProbe===claim)seatedRecoveryProbe=null}
+ if(resume&&still())await saveRegisteredParking();
+}
 function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
  if(registeredExternalRelease)return;
  if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}
@@ -8423,11 +8476,12 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
  const wet=currentWetVehicle();
  const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;
+ if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}
  if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){
   if(registeredParkingPending)return;
   if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}
  }
- const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
+ const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
   (verifiedExit??pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard())):null;
  if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
  if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){

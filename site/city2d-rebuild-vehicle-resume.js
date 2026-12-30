@@ -58,7 +58,7 @@ export function registeredDepartureClaim(snapshot,scope,key,pickupId,mayDrive){
     !Number.isSafeInteger(me.generation)||me.generation<1||
     snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
     typeof pickupId!=='string'||!pickupId||park?.pickup?.id!==pickupId||
-    !Number.isSafeInteger(park.revision)||park.revision<1||!['parked','driving'].includes(park.status)||!validPose(park.pose))return null;
+    !Number.isSafeInteger(park.revision)||park.revision<1||!['parked','stopped','driving'].includes(park.status)||!validPose(park.pose))return null;
  return {scope,cid:me.cid,generation:me.generation,key,pickupId,
   revision:park.revision,priorStatus:park.status,pose:{...park.pose}};
 }
@@ -80,10 +80,10 @@ export const knownRegisteredDepartureRefusal=message=>typeof message==='string'&
 
 export function verifiedUnstartedRegisteredDeparture(snapshot,claim,localPose,mayDrive){
  const me=snapshot?.me,car=me?.caravan,park=car?.vehicleParking,title=activeDepotTitle(snapshot,mayDrive);
- if(!claim||claim.priorStatus!=='parked'||snapshot?.visualReturnScope!==claim.scope||
+ if(!claim||!['parked','stopped'].includes(claim.priorStatus)||snapshot?.visualReturnScope!==claim.scope||
     me?.cid!==claim.cid||me?.generation!==claim.generation||
     snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
-    !title?.plate||title.key!==claim.key||park?.status!=='parked'||park.revision!==claim.revision||
+    !title?.plate||title.key!==claim.key||park?.status!==claim.priorStatus||park.revision!==claim.revision||
     park.pickup?.id!==claim.pickupId||me.verifiedVehicleResume||me.highwayJourney||me.ride||me.railJourney||
     me.metro2Journey||me.tram||me.busRide||me.coastRide||me.incident||me.deceased||
     me.lifeStatus==='deceased'||me.flight?.until>snapshot.now||car.waterIncident||

@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "base": {
+    "release": "R1097",
+    "moduleCount": 71,
+    "unchangedCount": 66,
+    "git": "fb690aed69504e626ef94c05d3117d7283deeb73"
+  },
+  "unchangedGuard": "Keep each non-target module byte-for-byte, preserve complete existing bindings and existing content. No migration.",
+  "sourceParent": "38da3d4a1ab14700c48ac97c608edb4f28af53fc",
+  "before": {
+    "worker.js": "3d691238cbf65279dbdf2ed233fefb2a63fcb11b15394379315341087b80f56a",
+    "world63-map296-runtime.mjs": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+    "vehicle-parking-runtime.mjs": "08cbcb91a128c52b470306acff3962881fc3459c609bee064b173f01b7deaa05",
+    "world63-map296-entry.mjs": "9d755aaaf7334ad75cd65902c28171fadb9ed86a27443566028147cc0afbd8a2",
+    "world63-reviewed-park-handoff.mjs": "37758f23bf707ce528e5895c035f8cfd1bf34a261ac331cb23a6b59ff6f031fc"
+  },
+  "after": {
+    "worker.js": "2a0ab5d8e26c4b08e425dca4c9203906450921ceba36206b4652e2b0385c0b7d",
+    "world63-map296-runtime.mjs": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+    "vehicle-parking-runtime.mjs": "563ef8226f95f8238725002f348aaf7506d772adacef4914067c9f527dbdb753",
+    "world63-map296-entry.mjs": "6df2405e20afa0eef3e49437b4f7762382502586450ebd806d5a11bece5c8f93",
+    "world63-reviewed-park-handoff.mjs": "3346c5c1ccf2bde29f39fced6f573d204afcba7cb3d65b27652d6329fb04ae8b"
+  },
+  "assetHashes": {
+    "/city2d-rebuild-ground.js": [
+      "c7397fa4e053a1eab451dd3ce736fa3d5e521853bac352c91f8023b0f24a535b",
+      "4c5f7692507a4f82f89e57da82d10f979f743cabc5e2060f04fea990275583e2"
+    ],
+    "/city2d-rebuild-streets.js": [
+      "29f6d59c3aba5db0744d211491e964e2a07f591a730cc6d60e3541e76b1f7f86",
+      "93afe77e8d53220ace7b1fc83e8cebb57bea6d25e35768de230208dd30eed3f0"
+    ],
+    "/city2d-rebuild-vehicle-resume.js": [
+      "2d7ba4e72ce3c4e1a1e73131c1b5744a5b6381832bc23a29c6237056982d6c9d",
+      "c693681deb241d1d6b36ded24915daa0fa61e6c27906cbfbbc96e706b8d8cae2"
+    ],
+    "/city2d-society.js": [
+      "c84dfc55140066f6ee235caa508cc5cfcabe8d7c9f394b1c03dc0296164009cc",
+      "ec55da8e3b70928db88f3793bfd0762be59b6986e4cdc6cb00258b5cdde6f1d8"
+    ],
+    "/city2d.js": [
+      "cd8e57cd9d360b137f06ee7e13189753c6a6b967db3325b633b3333f3adf7ad0",
+      "978147489f4e5d20a40cbe4568c411cc2101f36e8df7bf96e10e0009505fe433"
+    ]
+  },
+  "parkSource": "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs",
+  "patches": {
+    "main": [
+      [
+        "B,parkingFence,registeredParkingRegion=null",
+        "B,parkingFence,_xile2053StagedFoot,registeredParkingRegion=null"
+      ],
+      [
+        "__xlParkBefore&&G===0&&(parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,await __xlMapPark.stagedParkingMapWitness(e,t,h.people[t],__xlParkBefore,n,d)))",
+        "__xlParkBefore&&G===0&&(_xile2053StagedFoot=await __xlMapPark.stagedParkingMapWitness(e,t,h.people[t],__xlParkBefore,n,d),parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,_xile2053StagedFoot),_xile2053StagedFoot=_xile2053StagedFoot?.staged)"
+      ],
+      [
+        "try{await A.batch([S&&__g10QaReceiptFence1147?l(\"INSERT INTO society_receipts VALUES",
+        "try{if(_xile2053StagedFoot&&(!S||__g10QaReceiptFence1147!==parkingFence))throw new d0(\"停车位置或业务归属发生变化，本次停车未提交\");await A.batch([...(S&&parkingFence&&_xile2053StagedFoot?[_xile2053StagedFoot]:[]),S&&__g10QaReceiptFence1147?l(\"INSERT INTO society_receipts VALUES"
+      ],
+      [
+        "WORLD63_VEHICLE_INSTANCE:o.WORLD63_VEHICLE_INSTANCE===",
+        "WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:o.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE,WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE:o.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE,WORLD63_VEHICLE_INSTANCE:o.WORLD63_VEHICLE_INSTANCE==="
+      ],
+      [
+        "delete S.motion;S.serverNow=Date.now();\n  if(n.op===\"startArrivalFoot\")",
+        "delete S.motion;S.serverNow=Date.now();if(n.op===\"park\")S.allowRoadsideExit=__xlMapPark.mayStopOrdinaryCar(e,t,h.people[t]);\n  if(n.op===\"startArrivalFoot\")"
+      ],
+      [
+        "let A=!!i.rentedUntil;if(n.type===\"returnCar\")",
+        "let A=!!i.rentedUntil;if(i.vehicleParking?.status===\"stopped\"&&[\"returnCar\",\"sellCar\"].includes(n.type)&&i.condition>0&&!_xileVehicleWater.wetVehicle(i)&&(i.rentedUntil??i.insuredUntil)>e.now)r(false,\"车辆仍在路边临停，请先驶入正式车位再办理还车或转让\");if(n.type===\"returnCar\")"
+      ],
+      [
+        "if(mapped){S.footAuthority=mapped.proof;S.parkingMap=native.map;",
+        "if(mapped){S.allowSeatedAnchor=mapped.allowSeatedAnchor===true;S.footAuthority=mapped.proof;S.parkingMap=native.map;"
+      ],
+      [
+        "if(e[u2]===!0&&h.people[t]?.caravan?.vehicleParking?.status===\"driving\"){",
+        "if(e[u2]===!0&&t&&T.me&&__xlMapPark.ordinarySeatRecoveryAvailable(e,t,h.people[t]))T.me.ordinarySeatRecovery=true;if(e[u2]===!0&&h.people[t]?.caravan?.vehicleParking?.status===\"driving\"){"
+      ],
+      [
+        "u=l.people[t];if(s&&u.caravan?.vehicleParking?.status===\"driving\"){",
+        "u=l.people[t];if(s&&e.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE&&d.me&&__xlMapPark.ordinarySeatRecoveryAvailable(e,t,u))d.me.ordinarySeatRecovery=true;if(s&&u.caravan?.vehicleParking?.status===\"driving\"){"
+      ]
+    ],
+    "pk": [
+      [
+        "[\"parked\",\"driving\"].includes(e.status)",
+        "[\"parked\",\"stopped\",\"driving\"].includes(e.status)"
+      ],
+      [
+        "n?.status===\"parked\"?S4(n.pose):",
+        "(n?.status===\"parked\"||n?.status===\"stopped\")?S4(n.pose):"
+      ],
+      [
+        "return n?.status!==\"parked\"||!o||o.title",
+        "return ![\"parked\",\"stopped\"].includes(n?.status)||!o||o.title"
+      ],
+      [
+        "g===e||M?.status!==\"parked\"||!y",
+        "g===e||![\"parked\",\"stopped\"].includes(M?.status)||!y"
+      ],
+      [
+        "let u=r9(i,a,h);s(u,",
+        "let u=r9(i,a,h);const _egressStop=!u&&A?.allowRoadsideExit===true;s(u||_egressStop,"
+      ],
+      [
+        "a.vehicleParking={status:\"parked\",pose:h,kind:u.kind,key:u.key,at:t.now",
+        "a.vehicleParking={status:_egressStop?\"stopped\":\"parked\",pose:h,kind:_egressStop?\"roadside-stop\":u.kind,key:_egressStop?null:u.key,at:t.now"
+      ],
+      [
+        "topologyHash:A.parkingContext.topologyHash}},\"\\u5DF2\\u4FDD\\u5B58",
+        "topologyHash:A.parkingContext.topologyHash}},_egressStop?\"已保存临停位置和真实车门。不占正式车位，不代表此处允许停车。\":\"\\u5DF2\\u4FDD\\u5B58"
+      ],
+      [
+        "\"pickupId\",\"direction\",\"expectedSeq\"].includes(g))&&[\"preparePickup\"",
+        "\"pickupId\",\"direction\",\"expectedSeq\",\"resumeSeated\"].includes(g))&&(!Object.hasOwn(o,\"resumeSeated\")||o.op===\"preparePickup\"&&o.resumeSeated===true)&&[\"preparePickup\""
+      ],
+      [
+        "let G=A8(i,a,e,c,g,A);if(s(G,",
+        "const _seated=o.resumeSeated===true;if(_seated)s(A.allowSeatedAnchor===true&&A.footAuthority?.source===\"server-owned-reviewed-map-foot\"&&(!d||d.status===\"parked\"||d.status===\"stopped\")&&A.room===\"street\"&&!!A.vehicle&&A.style===M4(a)&&X(A.seen)&&Math.max(0,A.serverNow-A.seen)<=5000&&A0(h,g)&&!A.registeredMotion,\"原车辆尚未在本人原核实车位取得新的驾驶起点，未移动角色或车辆\");let G=A8(i,a,e,c,g,A,_seated);if(s(G,"
+      ],
+      [
+        "function o0(t,e,n,exit=!1){",
+        "function o0(t,e,n,exit=!1,open=()=>true){"
+      ],
+      [
+        "&&(!exit||x0(t,[Math.round(A),Math.round(r)])),clear:",
+        "&&(!exit||x0(t,[Math.round(A),Math.round(r)],exit===\"roadside\"))&&open(A,r),clear:"
+      ],
+      [
+        "function x0(t,e){let n=t.at(...e);return!!n&&!n.lake",
+        "function x0(t,e,ordinaryRoad=false){let n=t.at(...e);return!!n&&!n.lake"
+      ],
+      [
+        "&&p4(n,...e)!==\"road\"}function c9(t,e,n){if(!x0(t,e)||!x0(t,n))",
+        "&&(ordinaryRoad||p4(n,...e)!==\"road\")}function c9(t,e,n,ordinaryRoad=false){if(!x0(t,e,ordinaryRoad)||!x0(t,n,ordinaryRoad))"
+      ],
+      [
+        "Math.round(e[1]+(n[1]-e[1])*A/o)]))return!1;return!0}function f9",
+        "Math.round(e[1]+(n[1]-e[1])*A/o)],ordinaryRoad))return!1;return!0}function f9"
+      ],
+      [
+        "s(c9(i,g.position,D),",
+        "s(c9(i,g.position,D,d?.status===\"stopped\"&&d.kind===\"roadside-stop\"&&d.key===null&&d.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true),"
+      ],
+      [
+        "H();let p=o0(i,a,h,!0);s(p&&A?.parkingContext&&x0(i,[Math.round(p.x),Math.round(p.y)])",
+        "H();const _openDoor=(x,y)=>{if(!_egressStop)return true;const hit=(p,d)=>p&&d&&r8({x,y,angle:0},[2,2],p,d);for(const [id,person] of Object.entries(t.people)){if(id===e)continue;const title=person.caravan,rec=P4(title);if([\"stopped\",\"parked\"].includes(rec?.status)&&hit(rec.pose,V[M4(title)]))return false}return !(r??[]).some(o=>hit(S4(o),V[o.style]))};let p=o0(i,a,h,true,_openDoor)??(_egressStop?o0(i,a,h,\"roadside\",_openDoor):null);s(p&&A?.parkingContext&&x0(i,[Math.round(p.x),Math.round(p.y)],_egressStop)"
+      ]
+    ],
+    "rt": [
+      [
+        "key:E?.key??j,scope:v,subject:C,version:L,pin:m,record:F}}",
+        "key:E?.key??j,scope:v,subject:C,version:L,pin:m,record:F,stageParkFoot:(()=>{const branch=E,record=F,clock=k,epochAt=M,activeRelease=o,releaseDigest=y,row=D,legacy=H,createPoseHost=mk,pin=m,view=t,original=e,scope=v,sameRecord=m0,nat=c6,ownerArgs=Q,version=L;return async function stageParkFoot(endpoint,nativeClock,roadside=false){\n   if(!branch||branch.migrate||!record||record.ground?.pose?.scene!=='street'||\n    !Array.isArray(endpoint)||endpoint.length!==2||!endpoint.every(Number.isSafeInteger)||\n    nativeClock?.protocol!==clock.protocol||nativeClock.revision!==clock.revision||nativeClock.rate!==clock.rate||\n    nativeClock.paused!==false||clock.paused||!nat(nativeClock.motionMs)||!nat(nativeClock.worldMs)||\n    nativeClock.motionMs>clock.motionMs||nativeClock.worldMs>clock.worldMs||nativeClock.worldMs<epochAt||activeRelease()!==releaseDigest||\n    row.occupied||legacy.active||legacy.unclaimedArrival||record.transit?.saved||record.air?.trip||record.link?.trip)return null;\n   const pose=createPoseHost({pin,view,original,clock:()=>nativeClock,resumeOnly:true,validScope:s=>s===scope});\n   const from=await pose.restore(scope,record.ground);\n   if(!sameRecord(from,record.ground.pose))return null;\n   const move=await pose.handoff(scope,from.seq,endpoint,roadside),ground=pose.checkpoint(scope);\n   if(move?.ok!==true||ground?.pose?.seq!==from.seq+1||ground.pose.scene!=='street'||!sameRecord(ground.pose.point,endpoint))return null;\n   if(activeRelease()!==releaseDigest)return null;\n   let statement=null;\n   const staged=await branch.finish(ownerArgs,{...branch.data,ground},q=>{statement=q;return true});\n   return staged===true&&statement?{statement,ground,version:version+1}:null;\n  }})()}}"
+      ],
+      [
+        "function y(G,S=G,E=8){if(!O6(G)||",
+        "function y(G,S=G,E=8,_realRoad=false){if(!O6(G)||"
+      ],
+      [
+        "return i(G,S,E)===!0}function x(G,S,E)",
+        "return i(G,S,E,_realRoad)===!0}function x(G,S,E)"
+      ],
+      [
+        "function p(b,Y,C){if(o&&v5(b,Y))",
+        "function p(b,Y,C,_realRoad=false){if(o&&v5(b,Y))"
+      ],
+      [
+        "if(C>8)continue;let[F,P,e0,Z]=X,",
+        "if(C>8||_realRoad)continue;let[F,P,e0,Z]=X,"
+      ],
+      [
+        "segment:M,bridgeDeck:n.over,passages:t.passages??[]",
+        "segment:M,reachedRoad:(a,b=a)=>{let touch=false;const steps=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2));for(let k=0;k<=steps;k++){const x=a[0]+(b[0]-a[0])*k/steps,y=a[1]+(b[1]-a[1])*k/steps,cell=d(Math.floor(x/840),G0(y));if(cell.changed||!cell.tile||!cell.terrain||cell.tile.lake||cell.tile.water||cell.tile.network?.tunnel||cell.tile.network?.bridge||cell.tile.avenue?.bridge)return false;if(F0(cell.tile,x,y)===\"road\")touch=true}return touch&&w.clear(a,b,8,true)},bridgeDeck:n.over,passages:t.passages??[]"
+      ],
+      [
+        "_.clear(O,V,8)||__ordinaryFoot&&__xile2060NativeShore(_,O,V)",
+        "_.clear(O,V,8)||__ordinaryFoot===true&&__xile2060NativeShore(_,O,V)||__ordinaryFoot&&_.reachedRoad(O,V)"
+      ],
+      [
+        "n1.clear(Q0,Q0,8)||__ordinaryFoot&&__xile2060NativeShore(n1,Q0,Q0)",
+        "n1.clear(Q0,Q0,8)||__ordinaryFoot&&(__xile2060NativeShore(n1,Q0,Q0)||n1.reachedRoad(Q0,Q0))"
+      ],
+      [
+        "function X(R,Q,J){let z=r5(J)?Pt(J):null",
+        "function X(R,Q,J,_roadside=false){let z=r5(J)?Pt(J):null"
+      ],
+      [
+        "f0(z,\"invalid-arrival\"),{credit:0,position:z,district:await I([z])}",
+        "f0(z,\"invalid-arrival\"),{credit:0,position:z,district:await I([z],false,_roadside?\"park-side-door\":false)}"
+      ]
+    ],
+    "stat": {
+      "/city2d-rebuild-ground.js": [
+        [
+          "    return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);\n  }\n  function groundClear(a,b,r) {\n    const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);\n    const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));\n",
+          "    return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);\n  }\n  function groundClear(a,b,r,actualRoad=false) {\n    const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);\n    const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));\n"
+        ],
+        [
+          "      if(!original)continue;\n      if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;\n      if(r>8)continue;\n      const [x,y,w,h]=bounds;\n      // A walker may traverse a native road only on the painted crossing.\n",
+          "      if(!original)continue;\n      if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;\n      if(r>8||actualRoad)continue;\n      const [x,y,w,h]=bounds;\n      // A walker may traverse a native road only on the painted crossing.\n"
+        ],
+        [
+          "    return extra?{...road,...extra}:road;\n  }\n  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],\n    invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}\n  });\n",
+          "    return extra?{...road,...extra}:road;\n  }\n  // Physical occupancy differs from a recommended pedestrian route. This\n  // exception is deliberately limited to the original verified dry roadway.\n  // Keep radius, buildings, station volumes, river reservations, native\n  // water/solids and all other terrain tests. It never adds a routing edge.\n  function reachedRoad(a,b=a) {\n    let touchesRoad=false;\n    const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2));\n    for(let k=0;k<=n;k++){\n      const u=a[0]+(b[0]-a[0])*k/n,v=a[1]+(b[1]-a[1])*k/n;\n      const cell=lookup(Math.floor(u/840),streetRow(v));\n      if(cell.changed||!cell.tile||!cell.terrain||cell.tile.lake||cell.tile.water||\n         cell.tile.network?.tunnel||cell.tile.network?.bridge||cell.tile.avenue?.bridge)return false;\n      if(pedestrianRoadPlace(cell.tile,u,v)==='road')touchesRoad=true;\n    }\n    return touchesRoad&&network.clear(a,b,8,true);\n  }\n  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,reachedRoad,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],\n    invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}\n  });\n"
+        ]
+      ],
+      "/city2d-rebuild-streets.js": [
+        [
+          "  }\n  const steps=saved?cached:neighbours;\n  function clear(a,b=a,radius=8) {\n    if(!point(a)||!point(b)||!Number.isFinite(radius)||radius<0||distance(a,b)>840*90)return false;\n    const box=[Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,\n",
+          "  }\n  const steps=saved?cached:neighbours;\n  function clear(a,b=a,radius=8,actualRoad=false) {\n    if(!point(a)||!point(b)||!Number.isFinite(radius)||radius<0||distance(a,b)>840*90)return false;\n    const box=[Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,\n"
+        ],
+        [
+          "      if(block.lots.some(l=>clip(l.rect,a,b,radius))||block.stations?.some(s=>clip(s.rect,a,b,radius)))return false;\n    }\n    return groundClear(a,b,radius)===true;\n  }\n  function describe(i,j,axis) {\n",
+          "      if(block.lots.some(l=>clip(l.rect,a,b,radius))||block.stations?.some(s=>clip(s.rect,a,b,radius)))return false;\n    }\n    return groundClear(a,b,radius,actualRoad)===true;\n  }\n  function describe(i,j,axis) {\n"
+        ]
+      ],
+      "/city2d-rebuild-vehicle-resume.js": [
+        [
+          "    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n    typeof pickupId!=='string'||!pickupId||park?.pickup?.id!==pickupId||\n    !Number.isSafeInteger(park.revision)||park.revision<1||!['parked','driving'].includes(park.status)||!validPose(park.pose))return null;\n return {scope,cid:me.cid,generation:me.generation,key,pickupId,\n  revision:park.revision,priorStatus:park.status,pose:{...park.pose}};\n",
+          "    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n    typeof pickupId!=='string'||!pickupId||park?.pickup?.id!==pickupId||\n    !Number.isSafeInteger(park.revision)||park.revision<1||!['parked','stopped','driving'].includes(park.status)||!validPose(park.pose))return null;\n return {scope,cid:me.cid,generation:me.generation,key,pickupId,\n  revision:park.revision,priorStatus:park.status,pose:{...park.pose}};\n"
+        ],
+        [
+          "export function verifiedUnstartedRegisteredDeparture(snapshot,claim,localPose,mayDrive){\n const me=snapshot?.me,car=me?.caravan,park=car?.vehicleParking,title=activeDepotTitle(snapshot,mayDrive);\n if(!claim||claim.priorStatus!=='parked'||snapshot?.visualReturnScope!==claim.scope||\n    me?.cid!==claim.cid||me?.generation!==claim.generation||\n    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n    !title?.plate||title.key!==claim.key||park?.status!=='parked'||park.revision!==claim.revision||\n    park.pickup?.id!==claim.pickupId||me.verifiedVehicleResume||me.highwayJourney||me.ride||me.railJourney||\n    me.metro2Journey||me.tram||me.busRide||me.coastRide||me.incident||me.deceased||\n",
+          "export function verifiedUnstartedRegisteredDeparture(snapshot,claim,localPose,mayDrive){\n const me=snapshot?.me,car=me?.caravan,park=car?.vehicleParking,title=activeDepotTitle(snapshot,mayDrive);\n if(!claim||!['parked','stopped'].includes(claim.priorStatus)||snapshot?.visualReturnScope!==claim.scope||\n    me?.cid!==claim.cid||me?.generation!==claim.generation||\n    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n    !title?.plate||title.key!==claim.key||park?.status!==claim.priorStatus||park.revision!==claim.revision||\n    park.pickup?.id!==claim.pickupId||me.verifiedVehicleResume||me.highwayJourney||me.ride||me.railJourney||\n    me.metro2Journey||me.tram||me.busRide||me.coastRide||me.incident||me.deceased||\n"
+        ]
+      ],
+      "/city2d-society.js": [
+        [
+          " if(specialPermit(title.model)||title.condition===0||water&&(['wading','stalled','rescue-requested'].includes(water.stage)||water.recoveryDeparturePending)||\n    Number.isSafeInteger(clock?.worldMs)&&Number.isSafeInteger(expiry)&&expiry<=clock.worldMs)return null;\n if(title.vehicleParking?.status==='driving'||localReleaseBlocked?.(title)===true)\n  return '请先停稳，并完成正式停车和下车位置核对，再办理还车或转让。当前未提交交易。';\n",
+          " if(specialPermit(title.model)||title.condition===0||water&&(['wading','stalled','rescue-requested'].includes(water.stage)||water.recoveryDeparturePending)||\n    Number.isSafeInteger(clock?.worldMs)&&Number.isSafeInteger(expiry)&&expiry<=clock.worldMs)return null;\n if(title.vehicleParking?.status==='stopped')return '车辆仍在路边临停。请先正常驶入正式车位再办理还车或转让。';\n if(title.vehicleParking?.status==='driving'||localReleaseBlocked?.(title)===true)\n  return '请先停稳，并完成正式停车和下车位置核对，再办理还车或转让。当前未提交交易。';\n"
+        ]
+      ],
+      "/city2d.js": [
+        [
+          "   const t=fresh?.me?.caravan;\n   if(t?.plate!==title.plate||t?.purchased!==title.purchased)throw Error('车辆权属已经变化');\n   if(t.vehicleParking?.status==='parked')saved=t.vehicleParking;\n   else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');\n  }\n",
+          "   const t=fresh?.me?.caravan;\n   if(t?.plate!==title.plate||t?.purchased!==title.purchased)throw Error('车辆权属已经变化');\n   if(['parked','stopped'].includes(t.vehicleParking?.status))saved=t.vehicleParking;\n   else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');\n  }\n"
+        ],
+        [
+          "   const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});\n   saved=result?.me?.caravan?.vehicleParking;\n   if(saved?.status!=='parked'||!saved.pose||!current()){\n    // A confirmed normal rejection may use the original action again after\n    // correcting the bay; an ambiguous reply must never repeat the park.\n",
+          "   const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});\n   saved=result?.me?.caravan?.vehicleParking;\n   if(!['parked','stopped'].includes(saved?.status)||!saved.pose||!current()){\n    // A confirmed normal rejection may use the original action again after\n    // correcting the bay; an ambiguous reply must never repeat the park.\n"
+        ],
+        [
+          "  }\n  if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  let exit=null;\n  if(reviewed){\n   const p=saved?.footHead?.position;\n   if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('原所有者尚未确认合法下车侧门');\n   if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');\n",
+          "  }\n  if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  const nativeDoor=saved.footHead?.position;\n  let exit=Array.isArray(nativeDoor)&&nativeDoor.length===2&&nativeDoor.every(Number.isSafeInteger)?{x:nativeDoor[0],y:nativeDoor[1]}:null;\n  if(reviewed){\n   const p=nativeDoor;\n   if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('原所有者尚未确认合法下车侧门');\n   if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');\n"
+        ],
+        [
+          "  if(car)throw Error('车辆已停车，但下车尚未确认');\n  registeredParkingReady=null;registeredParkAwaiting=null;\n  tell('已保存实际停车位置，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}\n finally{registeredParkingPending=false}\n",
+          "  if(car)throw Error('车辆已停车，但下车尚未确认');\n  registeredParkingReady=null;registeredParkAwaiting=null;\n  tell(saved.status==='stopped'?'已在实际侧门下车，车辆临停在原处。此处不是正式车位。':'已保存实际停车位置，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}\n finally{registeredParkingPending=false}\n"
+        ],
+        [
+          " if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}\n const verified=society?.tradeSnapshot()?.me,formal=verified?.caravan?.vehicleParking;\n if(formal){const p=formal.status==='parked'?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;\n  if(!p||![p.x,p.y,p.angle].every(Number.isFinite))return null;\n  registeredParked={...record,scope,spot:{x:p.x,y:p.y,heading:p.angle}};return registeredParked;\n",
+          " if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}\n const verified=society?.tradeSnapshot()?.me,formal=verified?.caravan?.vehicleParking;\n if(formal){const p=['parked','stopped'].includes(formal.status)?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;\n  if(!p||![p.x,p.y,p.angle].every(Number.isFinite))return null;\n  registeredParked={...record,scope,spot:{x:p.x,y:p.y,heading:p.angle}};return registeredParked;\n"
+        ],
+        [
+          " tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true\n}\nfunction setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){\n if(registeredExternalRelease)return;\n",
+          " tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true\n}\n// Only for a currently seated actor with a private scoped owner capability.\n// Never substitutes the old on-foot checkpoint or a browser parking hint.\nlet seatedRecoveryProbe=null,seatedPrepareUnknown=null;\nasync function recoverSeatedDriverExit(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,session=rebuilt?.session,me=society?.tradeSnapshot()?.me;\n if(!title||!scope||!me?.ordinarySeatRecovery||!key||seatedRecoveryProbe||registeredParkingPending)return;\n if(Math.abs(throttle)>8){tell('请先实际刹车停稳，再核对当前车门。');return}\n const initial={x:Math.round(x),y:Math.round(y),angle:Math.round((bodyYaw%(2*Math.PI))*100)/100},claim={scope,key,cid:me.cid,generation:me.generation};\n const sameScope=()=>car&&!document.hidden&&drivingRegistered===key&&society.visualReturnScope()===scope&&session===rebuilt?.session&&\n  society.tradeSnapshot()?.me?.cid===claim.cid&&society.tradeSnapshot()?.me?.generation===claim.generation&&parkingTitle()?.plate===title.plate&&parkingTitle()?.purchased===title.purchased;\n const still=()=>sameScope()&&Math.round(x)===initial.x&&Math.round(y)===initial.y&&Math.round((bodyYaw%(2*Math.PI))*100)/100===initial.angle;\n const source=q=>q&&q.cid===claim.cid&&q.generation===claim.generation&&q.title.key===key&&atOrdinaryDrive(q,initial);\n const canDrive=i=>society.canDrive(i);\n let resume=false;seatedRecoveryProbe=claim;\n try{\n  if(!await online.refresh()||!still())return;\n  let fresh=await society.refreshResidents();\n  if(!still()||fresh?.visualReturnScope!==scope||fresh?.me?.ordinarySeatRecovery!==true)return;\n  let own=verifiedOrdinaryDrive(fresh,scope,canDrive);\n  if(own){\n   if(!source(own)){tell('本人车辆最后核实的位置和当前画面不同。已保留当前车内位置，不会将你拉回。');return}\n   registeredParkingReady=key;resume=true;\n  }else{\n   if(!session||session.scope!==scope||session.scene()!=='street'||session.locked()){tell('这次旧行程没有可核实的出发点，已留在当前车内，没有回到旧脚点。');return}\n   const ground=session.saved();\n   if(!Array.isArray(ground?.point)||!Number.isSafeInteger(ground.seq))return;\n   let permit=fresh.me?.caravan?.vehicleParking?.pickup;\n   if(seatedPrepareUnknown&&seatedPrepareUnknown.scope===scope&&seatedPrepareUnknown.key===key&&!permit){\n    tell('上一笔续接尚未取得可核实的回执，已保留当前车内位置，不重复提交。');return\n   }\n   if(!permit){\n    if(!['parked','stopped',undefined].includes(fresh.me?.caravan?.vehicleParking?.status))return;\n    seatedPrepareUnknown={scope,key};\n    const q=await society.compete({type:'vehicleParking',op:'preparePickup',scope,plate:title.plate,purchased:title.purchased,resumeSeated:true});\n    if(!still())return;\n    if(!q?.me?.caravan?.vehicleParking?.pickup?.id){\n     if(typeof q?.error==='string'&&!q.error.includes('操作结果未确认'))seatedPrepareUnknown=null;\n     tell('没有原车可核实的在途记录。你可以继续驾驶；经过本人原来的提车位并停稳时可以续接，无需下车重上。');return\n    }\n    fresh=await society.refreshResidents();permit=fresh?.me?.caravan?.vehicleParking?.pickup;\n   }\n   const bound=registeredDepartureClaim(fresh,scope,key,permit?.id,canDrive);\n   if(!bound||!still()||!atOrdinaryDrive(bound,initial)||session.saved()?.seq!==ground.seq)return;\n   seatedPrepareUnknown=null;\n   registeredPickupPermit={id:permit.id,scope,key,claim:{...bound,ground:{point:[...ground.point],seq:ground.seq}}};\n   await beginRegisteredParkingMotion();\n   resume=still()&&registeredParkingReady===key;\n  }\n }catch{if(sameScope())tell('核对暂未完成，保留当前车内位置，不会自动重新出发。')}\n finally{if(seatedRecoveryProbe===claim)seatedRecoveryProbe=null}\n if(resume&&still())await saveRegisteredParking();\n}\nfunction setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){\n if(registeredExternalRelease)return;\n"
+        ],
+        [
+          " const wet=currentWetVehicle();\n const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;\n if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){\n  if(registeredParkingPending)return;\n  if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}\n }\n const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n  (verifiedExit??pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard())):null;\n if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}\n",
+          " const wet=currentWetVehicle();\n const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;\n if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}\n if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){\n  if(registeredParkingPending)return;\n  if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}\n }\n const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n  (verifiedExit??pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard())):null;\n if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}\n"
+        ]
+      ]
+    }
+  },
+  "productionWrite": false
+}

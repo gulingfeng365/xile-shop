@@ -1639,6 +1639,7 @@ export function registeredVehicleReleaseReason(snapshot,command,localReleaseBloc
  const expiry=title.rentedUntil??title.insuredUntil,water=title.waterIncident,clock=readPublicClock(snapshot.trafficClock);
  if(specialPermit(title.model)||title.condition===0||water&&(['wading','stalled','rescue-requested'].includes(water.stage)||water.recoveryDeparturePending)||
     Number.isSafeInteger(clock?.worldMs)&&Number.isSafeInteger(expiry)&&expiry<=clock.worldMs)return null;
+ if(title.vehicleParking?.status==='stopped')return '车辆仍在路边临停。请先正常驶入正式车位再办理还车或转让。';
  if(title.vehicleParking?.status==='driving'||localReleaseBlocked?.(title)===true)
   return '请先停稳，并完成正式停车和下车位置核对，再办理还车或转让。当前未提交交易。';
  if(typeof localReleaseBlocked!=='function'&&title.vehicleParking?.footHead)
