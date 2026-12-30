@@ -3,7 +3,7 @@
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
 import {createNationalMap} from './city2d-map-reader.js';
-import {createRebuildWorld} from './city2d-rebuild-world.js';
+import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owner-v1';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
@@ -300,8 +300,9 @@ export async function openRebuildSession(binding) {
       if(!visit)throw Error('unavailable floor');
     }
     const foot=home?home.point:p.point;
-    await world.ensure(...foot);
+    const loaded=await world.ensure(...foot);
     if(!stillCurrent())return false;
+    if(!loaded||!world.ready(...foot))throw Error('actor map window superseded');
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
   }
   async function prepareMetro(remote){
@@ -650,7 +651,9 @@ export async function openRebuildSession(binding) {
         // Keep the original street locked even if the transport mirror
         // clears before its combined ground receipt reaches the browser.
         landing=true;
-        await world.ensure(...end.point);
+        if(!await world.ensure(...end.point)||!world.ready(...end.point)){
+          landing=false;return false
+        }
         const accepted=await metro.acknowledge();
         if(!accepted&&metro.lastError()==='identity-unavailable')throw Error('unconfirmed identity');
         const owner=linkLandingRead();
@@ -912,10 +915,15 @@ export async function openRebuildSession(binding) {
   }
   function ready(x,y) {
     if(!world.ready(x,y)){
-      if(!world.busy()&&!fault)void world.ensure(x,y).then(()=>onChange('district'))
+      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})
         .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
       return false;
     }
+    // A genuine return to the current resident scene supersedes an
+    // obsolete walking-window request, but never an in-flight owner
+    // placement or locked transition loading its own confirmed target.
+    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)
+      .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
     return true;
   }
   return Object.freeze({
