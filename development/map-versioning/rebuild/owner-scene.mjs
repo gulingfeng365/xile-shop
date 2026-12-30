@@ -326,14 +326,15 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       ...(air?{air}:{}),...(link?{link}:{}),...(meter?{metroMeter:meter}:{})}:null;
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
-    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
+    const ordinaryFoot=ordinaryMove&&arrival===null&&result?.ok===true&&Number.isSafeInteger(body.seq)&&
+      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene;
+    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot});
     if(accepted===true)return reply(200,result);
     // Once only, reopen the original owner and validate a step known not to
     // have committed. A second CAS rejection is explicit, never a replay
     // grant. Exceptions (including unknown storage outcomes) do not retry.
     if(moveRetry)return reply(409,moveRetry.denial);
-    if(ordinaryMove&&arrival===null&&result?.ok===true&&Number.isSafeInteger(body.seq)&&
-      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene){
+    if(ordinaryFoot){
       const denial={ok:false,reason:'move-not-committed',scope,pin,seq:body.seq};
       return execute(env,context,body,{denial,scope,actor,version,prior,
         rights:structuredClone(services?.rights??null),units:structuredClone(result.units)});
@@ -354,6 +355,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        // Read the private movement witness only for a possible ordinary POST.
+        ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
         ...['link','air','crowd'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
