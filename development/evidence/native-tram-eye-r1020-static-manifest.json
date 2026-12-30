@@ -1,0 +1,194 @@
+{
+  "city2d.js": {
+    "oldRawSHA256": "cc19ad634d09bca0f33207016d0400b7e0fc5882af760ec59f8903247f5fc12d",
+    "newRawSHA256": "0084378a1d46429f62aea322dc1a0bc787c3c83eca7f1756ad20918b70bb0021",
+    "hunks": [
+      [
+        "  if(Math.abs(cross)>range+135||!surface.some(([a,b])=>at+range>=a&&at-range<b))continue;\n  const draw=actor.draw;",
+        "  if(Math.abs(cross)>range+135||!surface.some(([a,b])=>at+range>=a&&at-range<b))continue;\n  // The overhead deck has a different projected grade mask. Do not\n  // admit this currently masked ordinary tram to an unverified eye layer.\n  if(actor.civilTramVisual)actor.civilTramVisual.gradeMasked=true;\n  const draw=actor.draw;"
+      ],
+      [
+        "    return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;\n   };\n   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});\n   if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){",
+        "    return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;\n   };\n   const civilTrams=world63OwnerPlay&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{\n    const v=actor.civilTramVisual;return v?.painted&&!v.gradeMasked&&actor.tramBody===v.body?[v]:[]\n   }):[];\n   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});\n   if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){"
+      ],
+      [
+        "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+        "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910"
+      ],
+      [
+        "/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1",
+        "/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910"
+      ],
+      [
+        "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1",
+        "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910"
+      ]
+    ]
+  },
+  "city2d-perspective.js": {
+    "oldRawSHA256": "e5b68a7a4c222b673e21b0bf54cc937e230afcc177652fcab4e2c56fc00b99e7",
+    "newRawSHA256": "30596fdc32a8f724755e7d4d7ac52e2fffed2c1f464862b6bcc6aadda464eb86",
+    "hunks": [
+      [
+        "import {section} from './city2d-corridors.js';\nimport {spineHalf,parkEntrances} from './city2d-network.js';",
+        "import {section} from './city2d-corridors.js';\nimport {nativeTramTrackRects} from './city2d-boulevard.js';\nimport {spineHalf,parkEntrances} from './city2d-network.js';"
+      ],
+      [
+        "import {drawPoliceHeldWeapon} from './city2d-police-visual.js';\nimport {models as civilianModels,transitSize as civilianTransitSize} from './city2d-vehicles.js';\nimport {catalog as vehicleCatalogue} from './city2d-catalog.js';",
+        "import {drawPoliceHeldWeapon} from './city2d-police-visual.js';\nimport {models as civilianModels,transitSize as civilianTransitSize,tramSpacing,tramLength,tramGroundBody} from './city2d-vehicles.js';\nimport {catalog as vehicleCatalogue} from './city2d-catalog.js';"
+      ],
+      [
+        "  [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];\n}\n\n// The street artwork already contains vertical projection. Undo it exactly",
+        "  [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];\n}\n\n// Only the original public trackScene's actually painted, unmasked surface\n// tram is admitted. Its clipped current body must exactly match the owner;\n// this cannot create a second boardable or colliding vehicle.\nexport function civilTramArtwork(rows){\n const out=[],seen=new Set();\n for(const q of Array.isArray(rows)?rows:[]){\n  if(!q||q.painted!==true||q.gradeMasked||q.body?.level!=='surface'||q.body.kind!=='tram'||\n     ![q.x,q.y,q.doors].every(Number.isFinite)||Math.abs(q.dir)!==1||q.doors<0||q.doors>1||\n     typeof q.color!=='string'||!/^[#][0-9a-f]{6}$/i.test(q.color))continue;\n  const edge=q.edge;\n  if(edge&&(!Number.isFinite(edge.left)||!Number.isFinite(edge.right)||edge.right-edge.left!==480))continue;\n  const body=tramGroundBody(q.x,q.y,q.dir,edge);\n  if(!body||!['x','y','c','s','halfLength','halfWidth','kind','level'].every(k=>q.body[k]===body[k]))continue;\n  const k=[q.x,q.y,q.dir,edge?.left,edge?.right].join('/');\n  if(seen.has(k))continue;seen.add(k);\n  out.push({x:q.x,y:q.y,dir:q.dir,color:q.color,doors:q.doors,edge:edge?{left:edge.left,right:edge.right}:null,body})\n }\n return out;\n}\n// The original 2D edge clips only; do not add a new physical end cap\n// or display the unused portion past the real terminal boundary.\nexport function clipCivilTramFace(vertices,edge){\n if(!edge)return vertices;\n let p=vertices;\n for(const [limit,sign] of [[edge.left,1],[edge.right,-1]]){\n  const next=[];\n  for(let i=0;i<p.length;i++){\n   const a=p[i],b=p[(i+1)%p.length],inside=sign*(a[0]-limit)>=0,after=sign*(b[0]-limit)>=0;\n   if(inside)next.push(a);\n   if(inside!==after){\n    const f=(limit-a[0])/(b[0]-a[0]);next.push([limit,a[1]+f*(b[1]-a[1]),a[2]+f*(b[2]-a[2])]);\n   }\n  }\n  p=next;if(p.length<3)return [];\n }\n return p;\n}\n\n// The street artwork already contains vertical projection. Undo it exactly"
+      ],
+      [
+        " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);",
+        " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);"
+      ],
+      [
+        "  // night-beam flag; it is not inferred from local sky or the clock.\n  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam);\n  if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));",
+        "  // night-beam flag; it is not inferred from local sky or the clock.\n  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor?[]:civilTramArtwork(civilTrams);\n  if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));"
+      ],
+      [
+        "    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }\n  }\n  // The original two-port painter owns the signed coastal outline and",
+        "    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }\n  }\n  function nativeTramGround(tile){\n   const rows=nativeTramTrackRects(tile);\n   if(!rows.length)return;\n   for(let i=0;i<rows.length;){\n    const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;\n    if(!ctx.moveTo){for(let k=j;k<i;k++)rectangle(...rows[k].rect,color,.16);continue}\n    ctx.fillStyle=color;ctx.beginPath();let any=false;\n    for(let k=j;k<i;k++){\n     const [a,b,m,n]=rows[k].rect,cam=[[a,b],[a+m,b],[a+m,b+n],[a,b+n]].map(([u,v])=>view(u,v,.16));\n     if(cam.every(q=>q[2]<near)||cam.every(q=>q[2]>1100)||\n        cam.every(q=>q[0]>(q[2]+8)*1.2)||cam.every(q=>q[0]<-(q[2]+8)*1.2))continue;\n     const pts=clip(cam).map(project);if(!pts.length)continue;\n     any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();\n    }\n    if(any)ctx.fill();\n   }\n  }\n  // The original two-port painter owns the signed coastal outline and"
+      ],
+      [
+        "     streetGround(tile);\n     // Actual two-port land crossing stripes and the dry approach ramp",
+        "     streetGround(tile);\n     // Original ordinary tram sleepers, rail edges and ground bed\n     // paint share their exact native overhead source and end clip.\n     nativeTramGround(tile);\n     // Actual two-port land crossing stripes and the dry approach ramp"
+      ],
+      [
+        "      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      if(civilRoadArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);\n      if(lot.tower&&!lot.measured){",
+        "      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      if(civilRoadArt.length||tramArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);\n      if(lot.tower&&!lot.measured){"
+      ],
+      [
+        "  // selected for the overhead frame. This is not a second traffic actor.\n  function drawCivilRoadVehicle(v){",
+        "  // selected for the overhead frame. This is not a second traffic actor.\n  function civilBodyHidden(u,q,bodyCorners,H){\n   const blockingWall=(f,p)=>{\n    let l=0,h=1;\n    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){\n     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}\n     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));\n     if(l>=h)return false;\n    }\n    return l>0&&l<1-1e-6;\n   };\n   return civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p)));\n  }\n  function drawCivilRoadVehicle(v){"
+      ],
+      [
+        "   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));\n   const blockingWall=(f,p)=>{\n    let l=0,h=1;\n    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){\n     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}\n     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));\n     if(l>=h)return false;\n    }\n    return l>0&&l<1-1e-6;\n   };\n   if(civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p))))return;\n   const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);",
+        "   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));\n   if(civilBodyHidden(u,q,bodyCorners,H))return;\n   const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);"
+      ],
+      [
+        "      if(W-6>9)lensRect(L,d*9,d*(W-6),h-6,h-3,end>0?'#ffffeb':brake?'#ffbb5b':lowBeam?'#ff987c':'#fd8451');\n     }\n    }\n   }\n  }\n  for(const v of civilRoadArt)drawCivilRoadVehicle(v);",
+        "      if(W-6>9)lensRect(L,d*9,d*(W-6),h-6,h-3,end>0?'#ffffeb':brake?'#ffbb5b':lowBeam?'#ff987c':'#fd8451');\n     }\n    }\n   }\n  }\n  // Preserve the original three 132×46-unit sections, 138-unit\n  // spacing, native 61-unit body height and the current open fraction\n  // of the original bilateral centre doors, as a visual projection only.\n  function drawCivilTram(v){\n   const {x:u,y:q,dir,color,doors,edge,body}=v;\n   const [length,breadth,high]=civilianTransitSize['有轨电车'],L=length/2,W=breadth/2,\n    H=high+3,cx=dir*(x-u),cy=dir*(y-q),side=Math.sign(cy);\n   const ink='#263e3c',ivory='#fff4d1',hi=civilTint(color,.35),roof='#e4ddd0';\n   const point=([a,b,z])=>[u+dir*a,q+dir*b,z];\n   const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;\n   const outside=(left,right,halfWidth,height)=>{\n    const box=[];\n    for(const a of [left,right])for(const b of [q-halfWidth,q+halfWidth])for(const z of [0,height])box.push(view(a,b,z));\n    return box.every(p=>p[2]<near)||box.every(p=>p[2]>1100)||\n     box.every(p=>p[0]>sideMax*p[2])||box.every(p=>p[0]<-sideMax*p[2])||\n     box.every(p=>p[1]>topMax*p[2])||box.every(p=>p[1]<-bottomMax*p[2])\n   };\n   if(outside(body.x-body.halfLength,body.x+body.halfLength,W,86))return;\n   const visible=pts=>{\n    const [a,b,c]=pts,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n    return (uy*vz-uz*vy)*(cx-a[0])+(uz*vx-ux*vz)*(cy-a[1])+(ux*vy-uy*vx)*(eye-a[2])>0\n   };\n   const surface=(pts,k,line=null,always=false)=>{\n    if(!always&&!visible(pts))return;\n    const clipped=clipCivilTramFace(pts.map(point),edge);\n    if(clipped.length>=3)face(clipped,k,line)\n   };\n   const shift=(pts,a)=>pts.map(([x,y,z])=>[x+a,y,z]);\n   const band=(bot,top,k,line=ink)=>{\n    for(let i=0;i<bot.length;i++){const j=(i+1)%bot.length;surface([bot[i],bot[j],top[j],top[i]],k,line)}\n   };\n   const deck=(pts,k)=>{if(eye>pts[0][2])surface(pts,k,ink,true)};\n   const sectionHidden=(a,l,w,z)=>{\n    let left=u+dir*a-l,right=u+dir*a+l;\n    if(edge){left=Math.max(left,edge.left);right=Math.min(right,edge.right)}\n    if(left>=right||outside(left,right,w,z))return true;\n    if(x>left&&x<right&&Math.abs(y-q)<w&&eye<z)return true;\n    return civilBodyHidden((left+right)/2,q,[[left,q-w],[left,q+w],[right,q-w],[right,q+w]],z)\n   };\n   for(const a of [-tramSpacing,0,tramSpacing]){\n    if(sectionHidden(a,L,W,H))continue;\n    const base=shift(civilRing(-L,L,W,10,5),a),top=shift(civilRing(-L+2,L-4,W-1,high,5),a),\n     crown=shift(civilRing(-L+5,L-7,W-4,H,4),a);\n    const chassis0=shift(civilRing(-L+5,L-5,W-2,6,2),a),chassis1=shift(civilRing(-L+5,L-5,W-2,16,2),a);\n    band(chassis0,chassis1,ink);band(base,top,ivory);deck(top,roof);band(top,crown,hi);deck(crown,roof);\n    if(side){\n     for(const axle of [16-L,32-L,L-32,L-16])for(const hub of [false,true]){\n      const rad=hub?7*.44:7,b=side*(hub?W-.8:W-1);\n      surface(Array.from({length:20},(_,i)=>[a+axle+rad*Math.cos(i*Math.PI/10),b,7+rad*Math.sin(i*Math.PI/10)]),hub?'#778482':'#292f32',null,true)\n     }\n     const panel=(l,r,z0,z1,k,edgeColor=ink,b=side*(W-.4))=>surface([[a+l,b,z0],[a+r,b,z0],[a+r,b,z1],[a+l,b,z1]],k,edgeColor,true);\n     panel(-L+4,L-5,13,19,color,null,side*W);\n     const slot=(length-21)/5;\n     for(let i=0;i<5;i++){\n      const l=(i-2.5)*slot,r=l+slot-2;\n      if(i===2){\n       const mid=(l+r)/2,open=doors*(r-l)*.43;\n       panel(l,r,8,high-6,ink);panel(l+1,r-1,9,12,'#efbd68',null);\n       if(doors)panel(l+2,r-2,12,high-8,'#1b322c',null);\n       for(const d of [-1,1]){\n        const z=(d<0?l:mid)+d*open,e=z+(r-l)/2;\n        panel(z,e,9,high-6,color);panel(z+1.4,e-1.4,high-27,high-9,'#8dc4c1')\n       }\n      }else{panel(l,r,high-27,high-3,'#294648');panel(l+1.5,r-1.5,high-25,high-5,'#86b9b4',null)}\n     }\n    }\n    const end=Math.sign(cx-a);\n    if(end&&a===end*tramSpacing){\n     const p=a+end*L,g=15,k=end>0?'#fff3be':'#c23b31';\n     surface([[p,-g,22],[p,g,22],[p-4*end,g-1,high-3],[p-4*end,1-g,high-3]],'#396367',ink,true);\n     for(const d of [-1,1])surface([[p,d*9,13],[p,d*14,13],[p,d*14,17],[p,d*9,17]],k,null,true);\n    }\n   }\n   for(const a of [-tramSpacing/2,tramSpacing/2]){\n    if(sectionHidden(a,9,W-2,62))continue;\n    const lo=shift(civilRing(-9,9,W-2,1,1),a),hi=shift(civilRing(-9,9,W-2,62,1),a);\n    band(lo,hi,'#46504c');deck(hi,'#46504c');\n    if(side)for(let d=-6;d<=6;d+=3){\n     const b=side*(W-2);\n     surface([[a+d,b,2],[a+d+1.5,b,2],[a+d+1.5,b,60],[a+d,b,60]],'#75817b',null,true)\n    }\n   }\n   if(!sectionHidden(0,34,2,86)){\n    const strip=(a,b)=>{\n     const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy),e=1.25,\n      t=[-dy*e/m,dx*e/m];\n     surface([[a[0]+t[0],0,a[1]+t[1]],[b[0]+t[0],0,b[1]+t[1]],[b[0]-t[0],0,b[1]-t[1]],[a[0]-t[0],0,a[1]-t[1]]],ink,null,true)\n    };\n    strip([-19,60],[-3,72]);strip([-3,72],[-19,84]);\n    surface([[-34,0,82.5],[-4,0,82.5],[-4,0,85.5],[-34,0,85.5]],ink,null,true)\n   }\n  }\n  for(const tram of tramArt)drawCivilTram(tram);\n  for(const v of civilRoadArt)drawCivilRoadVehicle(v);"
+      ],
+      [
+        "import {nativeTramTrackRects} from './city2d-boulevard.js';",
+        "import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';"
+      ],
+      [
+        "const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];",
+        "// Compatible with a previously cached native boulevard module. Until\n// the same ground artwork export is available, keep the prior eye\n// presentation, with no new tram or floating tracks.\nconst hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';\nconst walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];"
+      ],
+      [
+        "tramArt=indoor?[]:civilTramArtwork(civilTrams);",
+        "tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams);"
+      ],
+      [
+        "   const rows=nativeTramTrackRects(tile);\n   if(!rows.length)return;",
+        "   if(!hasNativeTramGround)return;\n   const rows=nativeTramGroundModule.nativeTramTrackRects(tile);\n   if(!rows.length)return;"
+      ]
+    ],
+    "actualHunks": [
+      [
+        "import {section} from './city2d-corridors.js?v=w63owner2-r149-pr71';\nimport {spineHalf,parkEntrances} from './city2d-network.js';",
+        "import {section} from './city2d-corridors.js?v=w63owner2-r149-pr71';\nimport {nativeTramTrackRects} from './city2d-boulevard.js';\nimport {spineHalf,parkEntrances} from './city2d-network.js';"
+      ],
+      [
+        "import {drawPoliceHeldWeapon} from './city2d-police-visual.js?v=w63owner2-r149-pr71';\nimport {models as civilianModels,transitSize as civilianTransitSize} from './city2d-vehicles.js';\nimport {catalog as vehicleCatalogue} from './city2d-catalog.js';",
+        "import {drawPoliceHeldWeapon} from './city2d-police-visual.js?v=w63owner2-r149-pr71';\nimport {models as civilianModels,transitSize as civilianTransitSize,tramSpacing,tramLength,tramGroundBody} from './city2d-vehicles.js';\nimport {catalog as vehicleCatalogue} from './city2d-catalog.js';"
+      ],
+      [
+        "  [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];\n}\n\n// The street artwork already contains vertical projection. Undo it exactly",
+        "  [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];\n}\n\n// Only the original public trackScene's actually painted, unmasked surface\n// tram is admitted. Its clipped current body must exactly match the owner;\n// this cannot create a second boardable or colliding vehicle.\nexport function civilTramArtwork(rows){\n const out=[],seen=new Set();\n for(const q of Array.isArray(rows)?rows:[]){\n  if(!q||q.painted!==true||q.gradeMasked||q.body?.level!=='surface'||q.body.kind!=='tram'||\n     ![q.x,q.y,q.doors].every(Number.isFinite)||Math.abs(q.dir)!==1||q.doors<0||q.doors>1||\n     typeof q.color!=='string'||!/^[#][0-9a-f]{6}$/i.test(q.color))continue;\n  const edge=q.edge;\n  if(edge&&(!Number.isFinite(edge.left)||!Number.isFinite(edge.right)||edge.right-edge.left!==480))continue;\n  const body=tramGroundBody(q.x,q.y,q.dir,edge);\n  if(!body||!['x','y','c','s','halfLength','halfWidth','kind','level'].every(k=>q.body[k]===body[k]))continue;\n  const k=[q.x,q.y,q.dir,edge?.left,edge?.right].join('/');\n  if(seen.has(k))continue;seen.add(k);\n  out.push({x:q.x,y:q.y,dir:q.dir,color:q.color,doors:q.doors,edge:edge?{left:edge.left,right:edge.right}:null,body})\n }\n return out;\n}\n// The original 2D edge clips only; do not add a new physical end cap\n// or display the unused portion past the real terminal boundary.\nexport function clipCivilTramFace(vertices,edge){\n if(!edge)return vertices;\n let p=vertices;\n for(const [limit,sign] of [[edge.left,1],[edge.right,-1]]){\n  const next=[];\n  for(let i=0;i<p.length;i++){\n   const a=p[i],b=p[(i+1)%p.length],inside=sign*(a[0]-limit)>=0,after=sign*(b[0]-limit)>=0;\n   if(inside)next.push(a);\n   if(inside!==after){\n    const f=(limit-a[0])/(b[0]-a[0]);next.push([limit,a[1]+f*(b[1]-a[1]),a[2]+f*(b[2]-a[2])]);\n   }\n  }\n  p=next;if(p.length<3)return [];\n }\n return p;\n}\n\n// The street artwork already contains vertical projection. Undo it exactly"
+      ],
+      [
+        " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);",
+        " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);"
+      ],
+      [
+        "  // night-beam flag; it is not inferred from local sky or the clock.\n  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam);\n  if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));",
+        "  // night-beam flag; it is not inferred from local sky or the clock.\n  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor?[]:civilTramArtwork(civilTrams);\n  if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));"
+      ],
+      [
+        "    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }\n  }\n  // The original two-port painter owns the signed coastal outline and",
+        "    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }\n  }\n  function nativeTramGround(tile){\n   const rows=nativeTramTrackRects(tile);\n   if(!rows.length)return;\n   for(let i=0;i<rows.length;){\n    const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;\n    if(!ctx.moveTo){for(let k=j;k<i;k++)rectangle(...rows[k].rect,color,.16);continue}\n    ctx.fillStyle=color;ctx.beginPath();let any=false;\n    for(let k=j;k<i;k++){\n     const [a,b,m,n]=rows[k].rect,cam=[[a,b],[a+m,b],[a+m,b+n],[a,b+n]].map(([u,v])=>view(u,v,.16));\n     if(cam.every(q=>q[2]<near)||cam.every(q=>q[2]>1100)||\n        cam.every(q=>q[0]>(q[2]+8)*1.2)||cam.every(q=>q[0]<-(q[2]+8)*1.2))continue;\n     const pts=clip(cam).map(project);if(!pts.length)continue;\n     any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();\n    }\n    if(any)ctx.fill();\n   }\n  }\n  // The original two-port painter owns the signed coastal outline and"
+      ],
+      [
+        "     streetGround(tile);\n     // Actual two-port land crossing stripes and the dry approach ramp",
+        "     streetGround(tile);\n     // Original ordinary tram sleepers, rail edges and ground bed\n     // paint share their exact native overhead source and end clip.\n     nativeTramGround(tile);\n     // Actual two-port land crossing stripes and the dry approach ramp"
+      ],
+      [
+        "      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      if(civilRoadArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);\n      if(lot.tower&&!lot.measured){",
+        "      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      if(civilRoadArt.length||tramArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);\n      if(lot.tower&&!lot.measured){"
+      ],
+      [
+        "  // selected for the overhead frame. This is not a second traffic actor.\n  function drawCivilRoadVehicle(v){",
+        "  // selected for the overhead frame. This is not a second traffic actor.\n  function civilBodyHidden(u,q,bodyCorners,H){\n   const blockingWall=(f,p)=>{\n    let l=0,h=1;\n    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){\n     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}\n     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));\n     if(l>=h)return false;\n    }\n    return l>0&&l<1-1e-6;\n   };\n   return civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p)));\n  }\n  function drawCivilRoadVehicle(v){"
+      ],
+      [
+        "   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));\n   const blockingWall=(f,p)=>{\n    let l=0,h=1;\n    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){\n     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}\n     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));\n     if(l>=h)return false;\n    }\n    return l>0&&l<1-1e-6;\n   };\n   if(civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p))))return;\n   const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);",
+        "   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));\n   if(civilBodyHidden(u,q,bodyCorners,H))return;\n   const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);"
+      ],
+      [
+        "      if(W-6>9)lensRect(L,d*9,d*(W-6),h-6,h-3,end>0?'#ffffeb':brake?'#ffbb5b':lowBeam?'#ff987c':'#fd8451');\n     }\n    }\n   }\n  }\n  for(const v of civilRoadArt)drawCivilRoadVehicle(v);",
+        "      if(W-6>9)lensRect(L,d*9,d*(W-6),h-6,h-3,end>0?'#ffffeb':brake?'#ffbb5b':lowBeam?'#ff987c':'#fd8451');\n     }\n    }\n   }\n  }\n  // Preserve the original three 132×46-unit sections, 138-unit\n  // spacing, native 61-unit body height and the current open fraction\n  // of the original bilateral centre doors, as a visual projection only.\n  function drawCivilTram(v){\n   const {x:u,y:q,dir,color,doors,edge,body}=v;\n   const [length,breadth,high]=civilianTransitSize['有轨电车'],L=length/2,W=breadth/2,\n    H=high+3,cx=dir*(x-u),cy=dir*(y-q),side=Math.sign(cy);\n   const ink='#263e3c',ivory='#fff4d1',hi=civilTint(color,.35),roof='#e4ddd0';\n   const point=([a,b,z])=>[u+dir*a,q+dir*b,z];\n   const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;\n   const outside=(left,right,halfWidth,height)=>{\n    const box=[];\n    for(const a of [left,right])for(const b of [q-halfWidth,q+halfWidth])for(const z of [0,height])box.push(view(a,b,z));\n    return box.every(p=>p[2]<near)||box.every(p=>p[2]>1100)||\n     box.every(p=>p[0]>sideMax*p[2])||box.every(p=>p[0]<-sideMax*p[2])||\n     box.every(p=>p[1]>topMax*p[2])||box.every(p=>p[1]<-bottomMax*p[2])\n   };\n   if(outside(body.x-body.halfLength,body.x+body.halfLength,W,86))return;\n   const visible=pts=>{\n    const [a,b,c]=pts,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n    return (uy*vz-uz*vy)*(cx-a[0])+(uz*vx-ux*vz)*(cy-a[1])+(ux*vy-uy*vx)*(eye-a[2])>0\n   };\n   const surface=(pts,k,line=null,always=false)=>{\n    if(!always&&!visible(pts))return;\n    const clipped=clipCivilTramFace(pts.map(point),edge);\n    if(clipped.length>=3)face(clipped,k,line)\n   };\n   const shift=(pts,a)=>pts.map(([x,y,z])=>[x+a,y,z]);\n   const band=(bot,top,k,line=ink)=>{\n    for(let i=0;i<bot.length;i++){const j=(i+1)%bot.length;surface([bot[i],bot[j],top[j],top[i]],k,line)}\n   };\n   const deck=(pts,k)=>{if(eye>pts[0][2])surface(pts,k,ink,true)};\n   const sectionHidden=(a,l,w,z)=>{\n    let left=u+dir*a-l,right=u+dir*a+l;\n    if(edge){left=Math.max(left,edge.left);right=Math.min(right,edge.right)}\n    if(left>=right||outside(left,right,w,z))return true;\n    if(x>left&&x<right&&Math.abs(y-q)<w&&eye<z)return true;\n    return civilBodyHidden((left+right)/2,q,[[left,q-w],[left,q+w],[right,q-w],[right,q+w]],z)\n   };\n   for(const a of [-tramSpacing,0,tramSpacing]){\n    if(sectionHidden(a,L,W,H))continue;\n    const base=shift(civilRing(-L,L,W,10,5),a),top=shift(civilRing(-L+2,L-4,W-1,high,5),a),\n     crown=shift(civilRing(-L+5,L-7,W-4,H,4),a);\n    const chassis0=shift(civilRing(-L+5,L-5,W-2,6,2),a),chassis1=shift(civilRing(-L+5,L-5,W-2,16,2),a);\n    band(chassis0,chassis1,ink);band(base,top,ivory);deck(top,roof);band(top,crown,hi);deck(crown,roof);\n    if(side){\n     for(const axle of [16-L,32-L,L-32,L-16])for(const hub of [false,true]){\n      const rad=hub?7*.44:7,b=side*(hub?W-.8:W-1);\n      surface(Array.from({length:20},(_,i)=>[a+axle+rad*Math.cos(i*Math.PI/10),b,7+rad*Math.sin(i*Math.PI/10)]),hub?'#778482':'#292f32',null,true)\n     }\n     const panel=(l,r,z0,z1,k,edgeColor=ink,b=side*(W-.4))=>surface([[a+l,b,z0],[a+r,b,z0],[a+r,b,z1],[a+l,b,z1]],k,edgeColor,true);\n     panel(-L+4,L-5,13,19,color,null,side*W);\n     const slot=(length-21)/5;\n     for(let i=0;i<5;i++){\n      const l=(i-2.5)*slot,r=l+slot-2;\n      if(i===2){\n       const mid=(l+r)/2,open=doors*(r-l)*.43;\n       panel(l,r,8,high-6,ink);panel(l+1,r-1,9,12,'#efbd68',null);\n       if(doors)panel(l+2,r-2,12,high-8,'#1b322c',null);\n       for(const d of [-1,1]){\n        const z=(d<0?l:mid)+d*open,e=z+(r-l)/2;\n        panel(z,e,9,high-6,color);panel(z+1.4,e-1.4,high-27,high-9,'#8dc4c1')\n       }\n      }else{panel(l,r,high-27,high-3,'#294648');panel(l+1.5,r-1.5,high-25,high-5,'#86b9b4',null)}\n     }\n    }\n    const end=Math.sign(cx-a);\n    if(end&&a===end*tramSpacing){\n     const p=a+end*L,g=15,k=end>0?'#fff3be':'#c23b31';\n     surface([[p,-g,22],[p,g,22],[p-4*end,g-1,high-3],[p-4*end,1-g,high-3]],'#396367',ink,true);\n     for(const d of [-1,1])surface([[p,d*9,13],[p,d*14,13],[p,d*14,17],[p,d*9,17]],k,null,true);\n    }\n   }\n   for(const a of [-tramSpacing/2,tramSpacing/2]){\n    if(sectionHidden(a,9,W-2,62))continue;\n    const lo=shift(civilRing(-9,9,W-2,1,1),a),hi=shift(civilRing(-9,9,W-2,62,1),a);\n    band(lo,hi,'#46504c');deck(hi,'#46504c');\n    if(side)for(let d=-6;d<=6;d+=3){\n     const b=side*(W-2);\n     surface([[a+d,b,2],[a+d+1.5,b,2],[a+d+1.5,b,60],[a+d,b,60]],'#75817b',null,true)\n    }\n   }\n   if(!sectionHidden(0,34,2,86)){\n    const strip=(a,b)=>{\n     const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy),e=1.25,\n      t=[-dy*e/m,dx*e/m];\n     surface([[a[0]+t[0],0,a[1]+t[1]],[b[0]+t[0],0,b[1]+t[1]],[b[0]-t[0],0,b[1]-t[1]],[a[0]-t[0],0,a[1]-t[1]]],ink,null,true)\n    };\n    strip([-19,60],[-3,72]);strip([-3,72],[-19,84]);\n    surface([[-34,0,82.5],[-4,0,82.5],[-4,0,85.5],[-34,0,85.5]],ink,null,true)\n   }\n  }\n  for(const tram of tramArt)drawCivilTram(tram);\n  for(const v of civilRoadArt)drawCivilRoadVehicle(v);"
+      ],
+      [
+        "import {nativeTramTrackRects} from './city2d-boulevard.js';",
+        "import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';"
+      ],
+      [
+        "const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];",
+        "// Compatible with a previously cached native boulevard module. Until\n// the same ground artwork export is available, keep the prior eye\n// presentation, with no new tram or floating tracks.\nconst hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';\nconst walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];"
+      ],
+      [
+        "tramArt=indoor?[]:civilTramArtwork(civilTrams);",
+        "tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams);"
+      ],
+      [
+        "   const rows=nativeTramTrackRects(tile);\n   if(!rows.length)return;",
+        "   if(!hasNativeTramGround)return;\n   const rows=nativeTramGroundModule.nativeTramTrackRects(tile);\n   if(!rows.length)return;"
+      ]
+    ]
+  },
+  "city2d-boulevard.js": {
+    "oldRawSHA256": "0f61bc77beaa6af8a747ffd515d59b657765e41fb3cb4d4f0e0d0559bc0aff08",
+    "newRawSHA256": "ae14de832e256421d9c725d71ef1d259578f16563bc38c786cf62e60fe19c8b3",
+    "hunks": [
+      [
+        " c.strokeStyle=color;c.lineWidth=width;c.stroke()\n}\nfunction track(c,x,y,width){\n for(let n=x;n<x+width-3;n+=15.6)rect(c,n,y-31,6,62,'#77664d');\n for(const d of [-1,1]){\n  rect(c,x,y+d*18.12-2,width,5,'#48504a');\n  rect(c,x,y+d*18.12-2,width,1.7,'#bcc3b5')\n }\n}\nexport function boulevard(c,tile,flat=false){",
+        " c.strokeStyle=color;c.lineWidth=width;c.stroke()\n}\nfunction trackRects(x,y,width){\n const out=[];\n for(let n=x;n<x+width-3;n+=15.6)out.push({rect:[n,y-31,6,62],color:'#77664d'});\n for(const d of [-1,1]){\n  out.push({rect:[x,y+d*18.12-2,width,5],color:'#48504a'});\n  out.push({rect:[x,y+d*18.12-2,width,1.7],color:'#bcc3b5'})\n }\n return out;\n}\nfunction track(c,x,y,width){for(const q of trackRects(x,y,width))rect(c,...q.rect,q.color)}\n// Single original ground paint source, not a rail/road rule. Preserve\n// the original row order, exact sleeper pitch, rail strips and bed.\nfunction makeTramGroundRows(){\n const rows=[{rect:[0,rail.mid-74,840,148],color:'#b8aa87'}];\n for(const u of [0,479]){\n  rows.push({rect:[u,rail.mid-74,361,148],color:'#96b475'});\n  for(const y of [rail.mid-76,rail.mid+73])rows.push({rect:[u,y,361,4],color:cream})\n }\n for(const y of [railY(-1),railY(1)])rows.push(...trackRects(0,y,840));\n return rows;\n}\n// The eye ground sees only the same existing native surface. Match\n// the original 480-unit end clip exactly, without changing a track,\n// physical footprint, water or routing.\nconst tramGroundRows=()=>tramGroundRowData;\nconst tramGroundRowData=makeTramGroundRows(),tramGroundCache=new WeakMap();\nexport function nativeTramTrackRects(tile){\n if(!tile?.key||tile.rebuild||!tile.avenue?.tram||tile.network?.tunnel||tile.water)return [];\n const edge=tile.avenue.edge||0,cached=tramGroundCache.get(tile);\n if(cached?.edge===edge&&cached.x===tile.x&&cached.y===tile.y)return cached.rows;\n const left=edge<0?360:0,right=edge?left+480:840,rows=[];\n for(const q of tramGroundRows()){\n  const [u,v,w,h]=q.rect,a=Math.max(u,left),b=Math.min(u+w,right);\n  if(a<b)rows.push({rect:[tile.x+a,tile.y+v,b-a,h],color:q.color})\n }\n tramGroundCache.set(tile,{edge,x:tile.x,y:tile.y,rows});return rows;\n}\nexport function boulevard(c,tile,flat=false){"
+      ],
+      [
+        " if(tram){\n  rect(c,0,rail.mid-74,840,148,'#b8aa87');\n  for(const u of [0,479]){\n   rect(c,u,rail.mid-74,361,148,'#96b475');\n   for(const y of [rail.mid-76,rail.mid+73])rect(c,u,y,361,4,cream)\n  }\n  for(const y of [railY(-1),railY(1)])track(c,0,y,840);\n  if(station){",
+        " if(tram){\n  for(const q of tramGroundRows())rect(c,...q.rect,q.color);\n  if(station){"
+      ],
+      [
+        "     const left=tile.x+(road.edge<0?360:0);\n     const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);\n     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{\n      c.save();",
+        "     const left=tile.x+(road.edge<0?360:0);\n     const edge=road.edge?{left,right:left+480}:null;\n     const tramBody=tramGroundBody(x,y,d,edge);\n     // Current public ordinary tram artwork only. No route, passenger,\n     // identity, ticket, collision or alternate clock is copied here.\n     const civilTramVisual=tramBody?{x,y,dir:d,color,doors,edge,body:tramBody,painted:false,gradeMasked:false}:null;\n     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,civilTramVisual,draw:()=>{\n      c.save();"
+      ],
+      [
+        "      if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}\n      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()\n     }})",
+        "      if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}\n      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore();\n      if(civilTramVisual)civilTramVisual.painted=true\n     }})"
+      ]
+    ]
+  },
+  "city2d-art.js": {
+    "oldRawSHA256": "c6003ab647e28d7f27f465e6e1e56fa198a9b4dc4163fbc0ab0b79c9c65ddb93",
+    "newRawSHA256": "bf43d211656df5b4fec87cdea83d8fbc89bd42e4971bfe60d4d343ee0c6e4e23",
+    "hunks": [
+      [
+        "import {boulevard,trackScene} from './city2d-boulevard.js';",
+        "import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';"
+      ]
+    ],
+    "actualHunksAlternativeIfLegacyQuery": [
+      [
+        "import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71';",
+        "import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';"
+      ]
+    ]
+  }
+}
