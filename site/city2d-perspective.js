@@ -454,6 +454,29 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
   }
+  // Clip the original signed arrow polygon to each tile; the usual
+  // scene paint order can then draw adjacent halves exactly once.
+  function laneArrow(tile,segment,line){
+   if(!Array.isArray(segment.restrictions)||segment.restrictions.length||!['forward','reverse'].includes(line.direction))return;
+   const [[x,y],[u,v]]=line.points,dx=Math.sign(u-x),dy=Math.sign(v-y);
+   if(Math.abs(dx)+Math.abs(dy)!==1)return;
+   const cx=(u+x)/2,cy=(v+y)/2,[left,top,w,h]=tile.rebuild.bounds;
+   if(cx+16<left||cx-16>left+w||cy+16<top||cy-16>top+h)return;
+   let pts=[[-15,-2],[3,-2],[3,-6],[16,0],[3,6],[3,2],[-15,2]]
+    .map(([a,b])=>[cx+dx*a-dy*b,cy+dy*a+dx*b]);
+   for(const [axis,edge,sign] of [[0,left,1],[0,left+w,-1],[1,top,1],[1,top+h,-1]]){
+    const kept=[];
+    for(let i=0;i<pts.length;i++){
+     const p=pts[i],q=pts[(i+1)%pts.length],a=sign*(p[axis]-edge),b=sign*(q[axis]-edge);
+     if(a>=0)kept.push(p);
+     if((a>=0)!==(b>=0)){
+      const f=a/(a-b);kept.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]);
+     }
+    }
+    pts=kept;if(pts.length<3)return;
+   }
+   face(pts.map(([x,y])=>[x,y,.125]),'#e3e5cc',null,true);
+  }
   function streetGround(tile){
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
@@ -491,6 +514,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
 
     }
+    // Actual original lane markings. Do not infer permission from a
+    // direction label: restricted or unknown segments receive no arrow.
+    for(const s of segments)for(const line of s.lanes??[])laneArrow(tile,s,line);
     // The signed wet rectangles already exclude all bridge decks. Paint
     // them after the road/apron/pavement so the first-person surface
     // agrees with collision classification. The same solid rail can
