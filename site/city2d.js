@@ -382,6 +382,11 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
+let crossingWaitNotice=null;
+function tellCrossingWait(message){
+ crossingWaitNotice={route:path,message};
+ tell(message);
+}
 if(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();
 let reviewedFrontageHold=null;
 let ownerAk47Pulse=null;
@@ -2857,9 +2862,15 @@ function update(dt){
       if(x0===x&&y0===y){
        noteStep();
        if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&
-          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tell))return;
+          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
        stop();tell('这里走不通，请换个方向。');return
+      }
+      // This stride moved; only retire the notice owned by this same route.
+      if(crossingWaitNotice?.route===path){
+       const {message}=crossingWaitNotice;
+       crossingWaitNotice=null;
+       if($('status').textContent===message)tell('');
       }
     }
     if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
