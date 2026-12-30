@@ -72,6 +72,58 @@ export function renderCityShopOffers(firms,city,{body,card,action,el}){
   }
  }
 }
+// The original shop command is one manually chosen unit. Do not queue
+// another purchase while its result is unsettled, or reuse a stale modal
+// selection. A missing receipt permits only a fresh read, never auto-retry.
+export function currentCityShopPurchase(snapshot,city,args){
+ if(snapshot?.preview!==false||!snapshot.me||snapshot.paused||!Number.isSafeInteger(args?.firm)||args.firm<0||
+    !Number.isSafeInteger(args.price)||args.price<=0)return false;
+ const f=snapshot.firms?.[args.firm];
+ return !!f&&f.city===city&&isMarketStock(f.sector)&&f.open===true&&!f.sealed&&
+  Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;
+}
+export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{}}){
+ const unconfirmed=new Set();
+ let active=null;
+ const role=t=>typeof t?.scope==='string'&&/^[a-f0-9]{64}$/.test(t.scope)&&typeof t.cid==='string'&&t.cid&&
+  Number.isSafeInteger(t.generation)&&t.generation>0?JSON.stringify([t.scope,t.cid,t.generation]):null;
+ function phase(ticket){
+  const key=role(ticket);
+  return !key?'unavailable':active?'busy':unconfirmed.has(key)?'verify':'ready';
+ }
+ async function purchase(ticket,args){
+  if(!current(ticket))return false;
+  if(phase(ticket)!=='ready'||isBusy()){
+   feedback(ticket,'当前交易或其他操作尚在同步，本次未提交新购买。');return false
+  }
+  if(!currentCityShopPurchase(ticket.snapshot,ticket.city,args)){
+   feedback(ticket,'本址库存、报价或状态未确认，本次未提交。请刷新账目。');return false
+  }
+  const key=role(ticket);
+  active={key};
+  let reply=null;
+  try{reply=await send({type:'shop',firm:args.firm,price:args.price})}catch{}
+  finally{active=null}
+  if(!confirmed(ticket,reply)){
+   unconfirmed.add(key);feedback(ticket,'原购买结果未确认，请先只读刷新核对账目，勿重复提交。');
+  }
+  changed(ticket);
+  return reply;
+ }
+ async function verify(ticket){
+  if(phase(ticket)!=='verify'||isBusy()||!current(ticket))return false;
+  const key=role(ticket);active={key};
+  let reply=null;
+  try{reply=await refresh()}catch{}
+  finally{active=null}
+  if(confirmed(ticket,reply)){
+   unconfirmed.delete(key);feedback(ticket,'已同步当前账目。请先核对实际库存、背包及余额，再决定是否购买。');
+  }else feedback(ticket,'原账目暂未核实，请稍后只读刷新。');
+  changed(ticket);
+  return reply;
+ }
+ return {phase,purchase,verify};
+}
 // Automatic national-map UI refresh is not a settlement instruction.
  // Only an actual in-progress work/assignment/tram requires the historic
  // heartbeat. Passive body meters continue to refresh from authoritative GET.
@@ -800,6 +852,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   Number.isSafeInteger(ticket.generation)&&roleGeneration(data)===ticket.generation&&sceneWakeEpoch===ticket.scene&&
   trafficFocusEpoch===ticket.traffic&&dialog.open&&!document.hidden&&!sessionRejected;
  const volunteerPending=createWorld63VolunteerPending({current:volunteerCurrent});
+ const cityShopRoleCurrent=ticket=>mapScopeReadState==='confirmed'&&volunteerCurrent(ticket)&&data?.visualReturnScope===ticket.scope;
+ const cityShopViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&data===ticket.snapshot&&tab===5&&city===ticket.city&&
+  !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const cityShopCheckout=createCityShopCheckout({current:cityShopViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
  dialog.addEventListener('close',()=>overviewGrace.clear());
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -1963,7 +2025,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    el(body,'h3',towns[city]+'商铺');
    el(body,'p','同城同商品按已同步的可购报价排列，最低价仅作推荐；也可自行选择其他店。当前报价及库存以购买时核验为准。');
-   renderCityShopOffers(firms,city,{body,card,action,el});
+   if(world63OwnerPlay&&!world63ReadOnly&&data.preview===false){
+    const ticket={...volunteerScope(),snapshot:data,city},phase=cityShopCheckout.phase(ticket);
+    if(phase==='verify'){
+     const checking=card('购买账目待核对','上一笔原购买结果未确认，先读取实际库存、背包和余额，不会自动重复付款。');
+     button(checking,'只读刷新购买账目',()=>cityShopCheckout.verify(ticket),busy||!cityShopViewCurrent(ticket));
+    }else if(phase==='busy')el(body,'p','本柜台上一笔操作正在核对，暂不提交新购买。');
+    else if(phase==='unavailable'||!cityShopViewCurrent(ticket))el(body,'p','当前角色或市集快照尚待正式同步，暂不可购买。');
+    const guardedAction=(box,label,_type,args)=>{
+     const b=button(box,label,async()=>{
+      b.disabled=true;
+      await cityShopCheckout.purchase(ticket,args);
+      if(b.isConnected)b.disabled=cityShopCheckout.phase(ticket)!=='ready'||data.paused||!cityShopViewCurrent(ticket);
+     },phase!=='ready'||data.paused||!cityShopViewCurrent(ticket));
+    };
+    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el});
+   }else renderCityShopOffers(firms,city,{body,card,action,el});
    return
   }
   if(tab===1&&towns.length>3)appendCurrentJobChoices(body);
