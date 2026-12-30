@@ -1,0 +1,3 @@
+# Additional native multi-cell limit (not a pass)
+
+40 target across 2 cells on one local runtime, staggered5 boot: peak20 active, fifth group 5 of10 refresh denied, 5 access closes; no steady40. 20 two-cell coarse parallel renewal: initial20 all positive, only first full group pass then5 access close. 20 two-cell serial renewal: initial20 all positive, 36 completed groups with all20 recently visible; 37th 4/5 refresh, one ordinary transport timeout (fixture didn't send protocol heartbeat), 19 live at ~12.61s. Separate heartbeat native rerun failed during cold boot: peak15, access expiry. Multi-cell result remains variable. One-cell20 stagger40 no closes is still the validated positive floor, not 1000 concurrent. No further blind repeats or production cap increase.

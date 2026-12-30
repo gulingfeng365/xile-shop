@@ -1,0 +1,596 @@
+{
+  "staggeredMultiCell": true,
+  "stats": {
+    "reads": 0,
+    "full": 0,
+    "delta": 0,
+    "invalidate": 0,
+    "overload": 0,
+    "rows": 464,
+    "bytes": 0,
+    "worstReadMs": 0,
+    "cellPrepare": 44
+  },
+  "staticV2ActualSchema": true,
+  "actualWorkerd": true,
+  "realD1": true,
+  "realDurableObjects": true,
+  "fixtureOnlyMutation": true,
+  "fixtureImmutableHoldReceipts": true,
+  "initial": 20,
+  "peak": 20,
+  "initialPositive": 20,
+  "elapsedMs": 12610.475106999998,
+  "rounds": [
+    {
+      "phase": "join-group",
+      "k": 0,
+      "renewed": [],
+      "refreshOk": 0,
+      "expectedRefresh": 0,
+      "opened": 5,
+      "activeSockets": 5,
+      "ms": 383.6931179999997
+    },
+    {
+      "phase": "join-group",
+      "k": 1,
+      "renewed": [
+        0
+      ],
+      "refreshOk": 5,
+      "expectedRefresh": 5,
+      "opened": 5,
+      "activeSockets": 10,
+      "ms": 625.4484249999996
+    },
+    {
+      "phase": "join-group",
+      "k": 2,
+      "renewed": [
+        0
+      ],
+      "refreshOk": 5,
+      "expectedRefresh": 5,
+      "opened": 5,
+      "activeSockets": 15,
+      "ms": 576.2955940000002
+    },
+    {
+      "phase": "join-group",
+      "k": 3,
+      "renewed": [
+        1
+      ],
+      "refreshOk": 5,
+      "expectedRefresh": 5,
+      "opened": 5,
+      "activeSockets": 20,
+      "ms": 578.0905130000001
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        4,
+        2
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 146.5126169999994
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        5,
+        2
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 120.67455299999983
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        5,
+        3
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 117.86636100000032
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        5,
+        4
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 136.76533199999994
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        6,
+        4
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 125.8373100000008
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        7,
+        4
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 126.70171800000026
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        7,
+        5
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 123.11221999999998
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        7,
+        6
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 126.35168599999997
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        8,
+        6
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 115.4112010000008
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        9,
+        6
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 113.40331700000024
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        9,
+        7
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 124.07316600000013
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        9,
+        8
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 130.91212300000007
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        10,
+        8
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 125.03829100000075
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        11,
+        8
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 148.6530469999998
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        11,
+        9
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 111.34356999999909
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        11,
+        10
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 120.74418499999956
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        12,
+        10
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 118.93361300000106
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        13,
+        10
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 120.71853999999985
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        13,
+        11
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 117.13340199999948
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        13,
+        12
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 121.61267399999997
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        14,
+        12
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 127.69355200000064
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        15,
+        12
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 115.36148400000093
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        15,
+        13
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 118.03678899999977
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        15,
+        14
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 115.76093600000058
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        16,
+        14
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 165.6618070000004
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        17,
+        14
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 115.09093200000098
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        17,
+        15
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 117.6181230000002
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        17,
+        16
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 133.48705100000006
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        18,
+        16
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 152.04074000000037
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        19,
+        16
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 115.4411
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        19,
+        17
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 118.04865099999915
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        19,
+        18
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 130.09754799999973
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        20,
+        18
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 113.77242800000022
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        2
+      ],
+      "npcSeq": [
+        21,
+        18
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 127.66147300000011
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        1
+      ],
+      "npcSeq": [
+        21,
+        19
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 123.37799900000027
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        3
+      ],
+      "npcSeq": [
+        21,
+        20
+      ],
+      "refreshOk": 5,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 20,
+      "ms": 117.08974099999978
+    },
+    {
+      "phase": "staggered-renew",
+      "groups": [
+        0
+      ],
+      "npcSeq": [
+        22,
+        20
+      ],
+      "refreshOk": 4,
+      "actualRecentlyPositiveTarget": 20,
+      "activeSockets": 19,
+      "ms": 115.09094800000094
+    }
+  ],
+  "closeReasons": [
+    "timeout"
+  ],
+  "production": false,
+  "strictReceiptFreshnessMs": 2000,
+  "stillActive": 19
+}
