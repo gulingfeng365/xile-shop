@@ -869,6 +869,15 @@ function coastTurnReservations(kind='coast'){
    state.key=chosen.key;states.set(id,state);
    if(kind==='coast')for(const r of rows)if(r.key!==chosen.key&&!r.committed)blocked.set(r.key,r.turn);
    const {turn,body}=chosen,main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];
+   // Check the actual full receiving swept body before an uncommitted long
+   // measured turn enters; a short predecessor may still occupy that lane.
+   const exitBlocked=r=>{
+    if(kind!=='measured'||r.committed||r.body.halfLength<=localLane)return false;
+    const t=r.turn,m=1-t.axis,d=t.axis?-t.d:t.d,u=m?'y':'x',p=r===chosen?poses:arc(t,r.body);
+    return streets.some(q=>q.key!==r.key&&q.car.axis===m&&q.car.d===d&&(q.body[u]-t[u])*d>0&&p.some(a=>overlap(a,q.body)))
+   };
+   const blockedExit=exitBlocked(chosen);
+   for(const r of rows)if(r===chosen?blockedExit:exitBlocked(r))blocked.set(r.key,r.turn);
    for(const row of streets){
     const {car,body:b}=row,d=car.d;
     if(rows.some(r=>r.key===row.key)||car.axis!==main||Math.abs(d)!==1||Math.abs(main?b.s:b.c)<.9||Math.abs(b[v]-turn[v])>100||
@@ -889,7 +898,7 @@ function coastTurnReservations(kind='coast'){
    if(!chosen.committed&&(occupied||cooling))blocked.set(chosen.key,chosen.turn);
    // A waiting turn must get one gap under a continuous main-road stream.
    // Cars already physically inside retain the right to finish.
-   const reserve=chosen.committed||!cooling&&(!occupied||now-chosen.wait>=3000);
+   const reserve=chosen.committed||!blockedExit&&!cooling&&(!occupied||now-chosen.wait>=3000);
    if(reserve)for(const r of mainRows)if(!r.inside){const list=limits.get(r.row.key)??[];list.push({u,origin:turn[u],d:r.d,...r.z});limits.set(r.row.key,list);}
   }
   return (key,from,to)=>{
