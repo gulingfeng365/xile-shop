@@ -4,8 +4,8 @@
 import * as T from './three-walk/vendor/three.module.min.js';
 import {metre} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
-import {isRetailStore} from './city2d-rebuild-services.js';
-import {floorClear} from './city2d-rebuild-physics.js';
+import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';
+import {floorClear} from './city2d-rebuild-physics.js?v=w63owner3-nation296';
 import {interiorFont,interiorLayout,interiorScope,paintInteriorFloor} from './city2d-rebuild-interior.js';
 
 const eyeHeight=1.64;
