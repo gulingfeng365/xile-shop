@@ -53,6 +53,19 @@ export function movementRecovery(saved,request,current){
   return 'reconnect';
 }
 
+// Only the original ordinary move owner can explicitly report a CAS that
+// did not commit. A gateway 409, non-JSON, missing or mismatched proof has
+// no such meaning. Keep the original uncertain-write path in that case.
+export function moveNotCommittedReply(body,request,scope){
+  try{
+    if(body?.ok!==false||body.reason!=='move-not-committed'||request?.action!=='move'||
+      !/^[a-f0-9]{64}$/.test(scope)||body.scope!==scope||!Number.isSafeInteger(request.seq)||
+      body.seq!==request.seq)return false;
+    expectRevision(body.pin,request.pin);
+    return true
+  }catch{return false}
+}
+
 // An ambiguous move can still finish after the first owner read. Only re-read
 // an unchanged checkpoint or a transient *read* failure. Do not repeat the
 // POST, take a transport action, or adopt coordinates from an unverified reply.
@@ -427,7 +440,14 @@ export async function openRebuildSession(binding) {
     const readResponse=async bootSignal=>{
       if(signal||bootSignal)options.signal=signal??bootSignal;
       const res=await fetch(base+'scene/'+path,options);
-      if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});
+      if(!res.ok){
+        const error=Object.assign(Error('scene unavailable'),{status:res.status});
+        if(path==='pose'&&request?.action==='move'&&res.status===409&&
+          res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()==='application/json'){
+          try{error.moveNotCommitted=moveNotCommittedReply(await res.json(),request,scope)}catch{}
+        }
+        throw error
+      }
       return res.json();
     };
     // Only the initial owner's GETs share the startup deadline. A runtime
@@ -755,24 +775,30 @@ export async function openRebuildSession(binding) {
       }catch(error){
         // Never repeat a write on an ambiguous response. Only verified
         // read-only checkpoints may settle a lost ordinary move receipt.
-        const status=error?.status;
+        const status=error?.status,definiteRefusal=action==='move'&&status===409&&error.moveNotCommitted===true;
         // A closing/hidden tab's keepalive must never initiate follow-up
         // reads. A foreground timeout/rate limit also must not immediately
         // add more requests. Preserve this exact ordinary move for the
         // existing explicit, read-only verification control instead.
-        if(action==='move'&&(keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status))||
+        if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||
            !keepalive&&[408,429].includes(status)))
-          movementFault={saved,request};
+          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal&&(!status||status===409||status>=500)};
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
-            const {current,p,result}=await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
+            // A verified negative CAS receipt needs one independent owner
+            // read, not another write or a speculative coordinate replay.
+            const known=definiteRefusal?await exchange('pose'):null;
+            if(known)expectRevision(known.journey?.pin,pin);
+            const {current,p,result}=known?
+              {current:known,p:verified(known),result:movementRecovery(saved,request,known)}:
+              await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
             if(result==='committed'){saved=p;return true}
             if(result==='restore'){
               // Two genuine unchanged reads can both precede a delayed
               // original write. They are not a definitive refusal. Keep
               // its exact request and the visible movement frozen until
               // the original owner actually resolves that uncertainty.
-              if(p.seq===request.seq&&same(p.point,saved.point))
+              if(p.seq===request.seq&&same(p.point,saved.point)&&!definiteRefusal)
                 movementFault={saved,request,awaitingCommit:true};
               else{
                 await restore(current);onChange('rejected','movement-uncertain');
@@ -786,7 +812,7 @@ export async function openRebuildSession(binding) {
             // Only an actual transient read failure enables a later explicit
             // read. A verified identity/scene refusal cannot be retried here.
             if(recoveryError instanceof TypeError||[408,429,502,503,504].includes(recoveryError?.status))
-              movementFault={saved,request};
+              movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
           }
         }
         if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){
@@ -824,6 +850,7 @@ export async function openRebuildSession(binding) {
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
     try{
       const current=await exchange('pose'),p=verified(current);
+      if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
       const result=movementRecovery(before,request,current);
       // The original single-CAS move may have committed its exact endpoint
       // or an explicitly negotiated contiguous prefix. An unchanged real
