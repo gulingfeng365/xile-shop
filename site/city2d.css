@@ -1691,3 +1691,12 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
   left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 10px);transform:none;bottom:5px
  }
 }
+
+/* Compact portrait has room between both thumb controls above the wallet.
+   Keep a lawful street boarding target at the same point when the actual
+   view tray closes on pointerdown (including its third-row fullscreen button). */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px) and (max-height:700px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)
+ }
+}

@@ -501,6 +501,18 @@ export function currentProduceMarketAction(snapshot,city,args){
  return stall.item===10&&stall.event!=='conflict'&&Number.isSafeInteger(snapshot.tick)&&stall.lastDeal!==snapshot.tick&&
   (me.marketBonds?.[city*4+args.index]??0)>=2&&positive(farm?.stock)&&deposit(12);
 }
+// Verify only the original completed-shift wage. No new salary, elapsed time,
+// position requirement, escrow or bank operation is introduced here.
+export function currentCareerPay(snapshot,_city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.incident||snapshot.me.suspended||args?.type!=='pay')return false;
+ const me=snapshot.me,work=me.work,account=snapshot.account;
+ if(!Number.isSafeInteger(me.firm)||!Number.isSafeInteger(me.role)||args.firm!==me.firm||args.role!==me.role||
+    !work||args.work!==work||work.done!==true||work.elapsed!==shiftMs)return false;
+ const employer=snapshot.firms?.[me.firm],job=employer&&jobAt(employer,me.role),pay=job?.pay;
+ if(!Number.isSafeInteger(pay)||pay<=0||work.escrow!==pay||!account||!(account.frozen===false||account.frozen===0)||
+    !Number.isSafeInteger(account.deposit)||account.deposit<0)return false;
+ return Number.isSafeInteger(account.deposit+pay);
+}
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
@@ -1781,6 +1793,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
  });
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
+ const careerPayViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===3&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const careerPayCheckout=createCityShopCheckout({current:careerPayViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentCareerPay,label:'领薪',details:'原已完成班次、工时、薪资托管或银行账户状态',
+  verifyDetails:'原班次、薪资及本人银行流水',commandFor:()=>({type:'pay'}),
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===3)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===3)notice.textContent=text}
+ });
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
  const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();
  const residentAgeTime=()=>{
@@ -3203,6 +3226,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   const careerPayTicket={...volunteerScope(),snapshot:data,city,anchor:body};
+   const formalCareerPay=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+   const careerPayPhase=formalCareerPay?careerPayCheckout.phase(careerPayTicket):'ready';
+   // A successful receipt can clear the old work or even a closed employer.
+   // The same role must still be able to read-only recover that receipt.
+   if(formalCareerPay&&careerPayPhase==='verify'){
+    const paycheck=card('先核对上一班工资','上一笔领薪回执尚未确认，请先读取原班次、本人薪资及银行流水。');
+    const ticket={...careerPayTicket,anchor:paycheck};
+    button(paycheck,'只读刷新工资账目',()=>careerPayCheckout.verify(ticket),busy||!careerPayViewCurrent(ticket));
+   }else if(formalCareerPay&&careerPayPhase==='busy')el(body,'p','上一笔领薪正在核对，暂不重复提交。');
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
    if(journal)renderJournal();
    if(data.agenda){
@@ -3329,7 +3362,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       prerequisite.id='career-pay-bank-prerequisite';prerequisite.setAttribute('role','status');
       const link=el(box,'a','前往原耽银行（新窗口）');link.href='/bank.html';link.target='_blank';link.rel='noopener noreferrer';
      }
-     const payControl=action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs||ownPayBankMissing);
+     const payArgs={type:'pay',firm:me.firm,role:me.role,work};
+     const payTicket={...careerPayTicket,anchor:box};
+     const payControl=formalCareerPay?button(box,'领薪 '+j.pay,async()=>{
+      if(payControl.disabled||!payControl.isConnected)return;
+      payControl.disabled=true;
+      await careerPayCheckout.purchase(payTicket,payArgs);
+      if(payControl.isConnected)payControl.disabled=careerPayCheckout.phase(payTicket)!=='ready'||!careerPayViewCurrent(payTicket)||!currentCareerPay(data,city,payArgs);
+     },ownPayBankMissing||careerPayPhase!=='ready'||!careerPayViewCurrent(payTicket)||!currentCareerPay(data,city,payArgs)):
+      action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs||ownPayBankMissing);
      if(ownPayBankMissing)payControl.setAttribute('aria-describedby','career-pay-bank-prerequisite');
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
