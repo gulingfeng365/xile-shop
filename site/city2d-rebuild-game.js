@@ -153,6 +153,73 @@ export async function prepareRebuildGame(binding) {
     choices=document.createElement('div');choices.id='xlMapChoices';choices.hidden=true;
     choices.append(lines,shortcut,connection,shop,stopGuide);
     viewport.append(bar,readout,choices);
+    // A short ordinary portrait has a single spare horizontal tools row.
+    // Keep the existing, signed travel choices outside the movement HUD,
+    // without changing their handlers, visibility, or the original route row.
+    const choiceDoc=viewport.ownerDocument,choiceWin=choiceDoc.defaultView;
+    const choiceFrame=viewport.closest('.frame'),choiceMain=viewport.closest('main');
+    const choiceDirections=choiceMain?.querySelector(':scope > .directions');
+    const shortStreetChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');
+    if(choiceDirections&&choiceFrame&&shortStreetChoice){
+      const place=choiceDoc.createComment('original street choice overlay');choices.before(place);
+      // A suggestion can appear between a real touch down and click.
+      // Browsers may retarget that click to the new button at the old
+      // coordinate. Only keep a gesture for its original node and target.
+      const presses=new Map();
+      let lastPress=null;
+      const docked=()=>choiceDirections.hasAttribute('data-street-choice-dock');
+      const actionable=e=>e.target?.closest?.('button,select,a[href]');
+      function targetKey(el){
+        if(el===shortcut)return JSON.stringify([nearestGate?.exitId,nearestGate?.entry?.id,nearestGate?.entry?.point]);
+        if(el===stopGuide)return JSON.stringify([guide.goal()?.id]);
+        if(el===connection){const link=guide.stage(ui.point());return JSON.stringify([guide.goal()?.id,link?.id,!!link?.arrived])}
+        if(el===shop){const target=shoppingFrom(world.area(),ui.point());return JSON.stringify([target?.destination,target?.from])}
+        return null
+      }
+      const forget=press=>{if(!press)return;if(presses.get(press.id)===press)presses.delete(press.id);if(lastPress===press)lastPress=null};
+      choiceDirections.addEventListener('pointerdown',e=>{
+        const id=e.pointerId??'primary';forget(presses.get(id));lastPress=null;
+        const el=actionable(e);
+        if(!docked()||!el||!choiceDirections.contains(el))return;
+        const press={id,el,key:targetKey(el),at:Date.now()};presses.set(id,press);lastPress=press;choiceWin.setTimeout(()=>forget(press),10000)
+      },true);
+      choiceDirections.addEventListener('pointercancel',e=>forget(presses.get(e.pointerId??'primary')),true);
+      choiceDirections.addEventListener('pointerup',e=>{const press=presses.get(e.pointerId??'primary');if(press)choiceWin.setTimeout(()=>forget(press),700)},true);
+      choiceDirections.addEventListener('click',e=>{
+        if(e.detail===0)return; // keyboard/assistive or original programmatic activation
+        const el=actionable(e),inRow=!!el&&choiceDirections.contains(el)&&docked();
+        const press=presses.get(e.pointerId??'primary')??(lastPress&&Date.now()-lastPress.at<900?lastPress:null);
+        if(!press&&!inRow)return;
+        if(!press&&el?.tagName==='SELECT')return; // original native selector popup
+        forget(press);
+        if(!press||!docked()||press.el!==el||!el?.isConnected||!el.getClientRects().length||targetKey(el)!==press.key){
+          e.preventDefault();e.stopImmediatePropagation()
+        }
+      },true);
+      function locateStreetChoices(){
+        const dock=shortStreetChoice.matches&&viewport.dataset.mapScene==='street'&&
+          !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&
+          !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&
+          !canvas.hasAttribute('data-car')&&!canvas.hasAttribute('data-passenger')&&
+          choiceDoc.body?.hasAttribute('data-world63-owner-play')&&!choiceDoc.body?.hasAttribute('data-world63-auth-readonly')&&
+          !choiceDoc.body?.classList.contains('handling')&&!choiceDoc.body?.classList.contains('competing')&&!choiceDoc.body?.classList.contains('driving-tram');
+        const focus=choiceDoc.activeElement;let moved=false;
+        if(dock&&choices.parentElement!==choiceDirections){choiceDirections.prepend(choices);moved=true}
+        else if(!dock&&choices.parentElement===choiceDirections){place.after(choices);moved=true}
+        choiceDirections.toggleAttribute('data-street-choice-dock',dock);
+        if(moved&&choices.contains(focus)&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
+      }
+      shortStreetChoice.addEventListener('change',locateStreetChoices);
+      choiceDoc.addEventListener('fullscreenchange',locateStreetChoices);
+      if(choiceWin.MutationObserver){
+        const visibility=new choiceWin.MutationObserver(locateStreetChoices);
+        visibility.observe(viewport,{attributes:true,attributeFilter:['data-map-scene','class']});
+        visibility.observe(choiceFrame,{attributes:true,attributeFilter:['data-map-presentation']});
+        visibility.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});
+        visibility.observe(choiceDoc.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly','data-world63-owner-play']});
+      }
+      locateStreetChoices();
+    }
     const navigate=async id=>{const ok=await guide.begin(id);gateKey='';return ok};
     const cancelGuide=async()=>{await guide.cancel();gateKey=''};
     const setup=(name,label)=>{
