@@ -1,0 +1,27 @@
+{
+  "base": "01b305becf709a4d5fe28bcacb184a3527090197",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-game.js",
+      "oldSha256": "2619e752ea28ba1c4d7b3c08e02fc0989e898d34e497136ee6cd05528cdb1dae",
+      "newSha256": "da99b5cc1ed587d96fd6cb476d40393bbeab38952e6a5d7efcc46e440eee3735",
+      "hunks": [
+        {
+          "before": "          !canvas.hasAttribute('data-car')&&!canvas.hasAttribute('data-passenger')&&",
+          "after": "          canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&"
+        }
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "oldSha256": "64cb83f4c0d6164c619d1cbe0ffbac5b80adb1675ddf80da36fc5362bf5abbb1",
+      "newSha256": "c6f37b8a2de4949739c2ef5d05f73382e70d382459a1e8f98239785cd5e68fdf",
+      "hunks": [
+        {
+          "before": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1');",
+          "after": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-dock-car-false-v1');"
+        }
+      ]
+    }
+  ]
+}

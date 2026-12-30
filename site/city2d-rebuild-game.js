@@ -204,7 +204,7 @@ export async function prepareRebuildGame(binding) {
         const dock=(shortStreetChoice.matches||tallFollowChoice?.matches&&followToolbar&&!followToolbar.hidden)&&viewport.dataset.mapScene==='street'&&
           !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&
           !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&
-          !canvas.hasAttribute('data-car')&&!canvas.hasAttribute('data-passenger')&&
+          canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
           choiceDoc.body?.hasAttribute('data-world63-owner-play')&&!choiceDoc.body?.hasAttribute('data-world63-auth-readonly')&&
           !choiceDoc.body?.classList.contains('handling')&&!choiceDoc.body?.classList.contains('competing')&&!choiceDoc.body?.classList.contains('driving-tram');
         const focus=choiceDoc.activeElement;let moved=false;
