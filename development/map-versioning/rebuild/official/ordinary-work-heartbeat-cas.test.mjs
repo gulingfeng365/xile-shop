@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {create,advance,act} from '../../../society/model.mjs';
+import {writeState} from '../../../society/storage.mjs';
+import {settleHome,homeInventory,homeQuote} from '../../../society/home-market.mjs';
+import {shiftMs} from '../../../../site/city2d-jobs.js';
+import {createOwnerScene as candidateScene} from '../owner-scene.mjs';
+import {liveActor as candidateActor} from './actor.mjs';
+import {database} from './isolated.mjs';
+import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
+import {streetGround} from '../../../../site/city2d-rebuild-ground.js';
+import {createFloorVisit} from '../../../../site/city2d-rebuild-floor.js';
+import {floorClear} from '../../../../site/city2d-rebuild-physics.js';
+import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
+import {expand} from '../../../../site/city2d-roam.js';
+import {region,simulate} from '../../../../site/city2d-region.js';
+const root=process.env.XILE_SIGNED_MAP_ROOT??fileURLToPath(new URL('../rail-map/',import.meta.url)),read=k=>readFileSync(join(root,k)),pin=JSON.parse(read('pin.json'));
+const view=await openMapSnapshot({pin,read,acceptCandidate:true});
+assert(view.manifest.stationReview);
+const original=nativeProjection(view).streets(expand(region(simulate(0)),0,()=>{}));
+const user='isolated-real-duty-heartbeat',bundleDigest='b'.repeat(64),releaseDigest='a'.repeat(64),origin='https://isolated.invalid';
+const timePaths=['.work.elapsed','.work.last','.work.checked','.work.away'];
+const diff=(a,b,p='')=>{
+ if(JSON.stringify(a)===JSON.stringify(b))return [];
+ if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b))
+  return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diff(a[k],b[k],p+'.'+k));
+ return [p];
+};
+const offsets=[[8,0],[-8,0],[0,8],[0,-8],[16,0],[-16,0],[8,8],[-8,-8],[16,16]];
+const neighbor=(p,clear)=>offsets.map(([x,y])=>[p[0]+x,p[1]+y]).filter(q=>clear(p,q));
+const shop=await view.locate('shop',pin),area=await view.district(shop.district,pin);
+const ground=streetGround(area,original);
+assert(ground.clear(shop.point,shop.point,8));
+const point=shop.point,nextPoints=neighbor(point,(p,q)=>ground.clear(p,q,8));
+assert(nextPoints.length>=2);
+const bankPoint=[8031210,8323906],wetPoint=[8031210,8323926],bankNext=[8031218,8323906];
+assert(ground.clear(bankPoint,bankNext,8)&&!ground.clear(bankPoint,wetPoint,8));
+const site=await view.locate('district-0-6',pin);
+assert(site,'real original bakery signed public door');
+async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
+ const {db,d1,set}=database(t);
+ const model=create(3600000);
+ const inside={room:'district-0-6:1',x:250,y:250,onlineSince:model.now};
+ const outside={room:'street',x:point[0],y:point[1],onlineSince:model.now};
+ const clock=()=>({protocol:'world63-dual-phase-v1',worldMs:model.now,motionMs:Math.floor(model.now/50),revision:1,rate:50,paused:false});
+ const submit=(cmd,spot)=>act(model,user,cmd,null,spot,[],null,clock(),null,true);
+ // Original ordinary bakery job, no qualification required at role0;
+ // actual original model issues the work and attendance state.
+ act(model,user,{type:'apply',firm:6,role:0},null,inside);
+ model.people[user].cid='person-'+user;model.people[user].generation=1;
+ submit({type:'start'},inside);
+ if(!indoor&&!privateHome){advance(model,model.now+25000,undefined,{formalWorld63:true});submit({type:'pulse'},outside)}
+ let lease=null,house=null;
+ if(privateHome){
+  const q=homeQuote(0,homeInventory(model).demand);
+  settleHome(model,user,{type:'homeMarket',op:'rent',unit:0,revision:0,price:q.rent});
+  lease=model.people[user].lease;assert(lease&&lease.until>model.tick);
+  house=await view.locate(lease.door,pin);assert(house);
+  // Clock-positioned synthetic lease boundary. Existing original lease is
+  // genuine within this fixture; no production clock or payment is touched.
+  model.tick=lease.until-1; model.now=lease.until*shiftMs-100000;
+ }
+ set(user,model.people[user]);
+ const d1Write={prepare(q){return {bind(...values){return {run(){return db.prepare(q).run(...values)}}}}}};
+ let previous=new Map(db.prepare('SELECT kind,entity_id,body FROM society_entities').all().map(r=>[r.kind+'/'+r.entity_id,r.body])),version=8;
+ const commit=()=>{for(const q of writeState(d1Write,model,++version,previous))q.run();
+  previous=new Map(db.prepare('SELECT kind,entity_id,body FROM society_entities').all().map(r=>[r.kind+'/'+r.entity_id,r.body]));};
+ commit();
+ const spawn=privateHome?house.point:indoor?site.point:wet?bankPoint:point;
+ db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(user,privateHome?lease.door+':'+lease.floor:indoor?'district-0-6:1':'street',...spawn,0,1);
+ const redirect=new Map([[privateHome?house.district:indoor?site.district:shop.district,[null,null,null,privateHome?house.id:indoor?site.id:shop.id]]]);
+ const person=()=>db.prepare("SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?").get(user);
+ const rows=()=>db.prepare('SELECT scope,revision,seq,state_json FROM world63_map_journeys_v1 ORDER BY revision').all();
+ let inject=null,attempts=0,pulses=0,history=[];
+ const pulse=()=>{
+  const before=person();
+  advance(model,model.now+25000,undefined,{formalWorld63:true});submit({type:'pulse'},indoor?inside:outside);commit();
+  const after=person(),fields=diff(JSON.parse(before.body),JSON.parse(after.body));
+  assert(after.revision>before.revision);assert(fields.length&&fields.every(k=>timePaths.includes(k)),JSON.stringify(fields));
+  history.push(fields);pulses++;
+ };
+ const race={prepare(sql){const st=d1.prepare(sql);return {bind(...a){const b=st.bind(...a);return{async first(){
+   if(/^UPDATE world63_map_journeys_v1 SET seq=seq\+1/.test(sql)&&inject){const kind=inject;attempts++;await kind()}
+   return b.first();
+ }}}}}};
+ const owner=candidateActor,scene=candidateScene;
+ const env={XILE_DB:race};
+ const originalOpen=owner({view,original,redirects:redirect,readClock:clock,activeRelease:()=>releaseDigest,onJourneyHold:r=>assert.fail(r)});
+ const open=async(env,ctx)=>{const real=await originalOpen(env,ctx);
+  // An existing trusted synthetic old owner bank checkpoint. The actual
+  // original pose.recover still validates the real legal signed ground;
+  // no candidate bypasses this physical validation.
+  return wet&&!real.record?{...real,migration:{ok:true,pose:{version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:bankPoint[0],y:bankPoint[1]}}}:real;
+ };
+ const send=async (body=null)=>{const handle=scene({view,original,openActor:open});
+ const r=await handle(new Request(origin+'/pose',{headers:{Origin:origin,'If-Match':'"'+pin.manifestDigest+'"','Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env,{user,action:'pose',pin,bundleDigest,releaseDigest});
+ return {status:r.status,body:await r.json()};};
+ const step=ms=>{advance(model,model.now+ms*50,undefined,{formalWorld63:true});commit()};
+ const start=await send();assert.equal(start.status,200,JSON.stringify(start));
+ const finishShiftNaturally=()=>{const before=person();for(let i=0;i<5&&model.people[user].work;i++){
+   advance(model,model.now+500000,undefined,{formalWorld63:true});submit({type:'pulse'},outside);commit();
+  }
+  assert.equal(model.people[user].work,null);assert.notEqual(person().revision,before.revision);
+ };
+ return {send,db,person,rows,start,step,pulse,model,commit,lease,house,finishShiftNaturally,install(fn){inject=fn},stats:()=>({attempts,pulses,history})};
+}
+
+test('real working ordinary role, repeated background attendance clocks persist one actual street move',async t=>{
+  const f=await setup(t,{candidate:true});
+  assert.deepEqual(f.start.body.pose.point,point);
+  const before=f.rows(),seq=f.start.body.pose.seq;
+  f.step(1000);
+  f.install(()=>{for(let i=0;i<3;i++)f.pulse()});
+  const res=await f.send({pin,action:'move',seq,points:[nextPoints[0]],acceptPrefix:true});
+  f.install(null);
+  const after=f.rows(),stats=f.stats();
+  assert.equal(res.status,200,JSON.stringify(res));assert(res.body.ok);assert.deepEqual(res.body.pose.point,nextPoints[0]);
+  assert.equal(res.body.pose.seq,seq+1);assert.equal(stats.pulses,3);assert.equal(stats.attempts,1);
+  assert.equal(after[0].seq,before[0].seq+1);
+  const cold=await f.send();assert.equal(cold.status,200);assert.deepEqual(cold.body.pose,res.body.pose);
+  assert.deepEqual(f.rows(),after);
+});
+test('same true owner positive indoor move while real work clocks pulse',async t=>{
+ const f=await setup(t,{candidate:true,indoor:true});
+ const p=f.start.body.pose.point;assert.equal(f.start.body.pose.scene,'indoor');
+ const floor=createFloorVisit({lot:site,level:1,visibleUnits:[]});assert(floor);
+ const plan=floor.pose().plan;const q=neighbor(p,(a,b)=>floorClear(site.spec,plan,a,b)&&!!floor.planTo(...b))[0];assert(q);
+ const before=f.rows();f.step(1000);f.install(()=>{for(let i=0;i<3;i++)f.pulse()});
+ const actual=await f.send({pin,action:'move',seq:f.start.body.pose.seq,points:[q]});
+ f.install(null);assert.equal(actual.status,200,JSON.stringify(actual));assert(actual.body.ok);assert.deepEqual(actual.body.pose.point,q);
+ assert.equal(f.rows()[0].seq,before[0].seq+1);assert.equal(f.stats().attempts,1);assert.equal(f.stats().pulses,3);
+ assert.deepEqual((await f.send()).body.pose,actual.body.pose);
+});
+test('true wet river bank preserves legal dry step and rejects real blocked water step',async t=>{
+ const f=await setup(t,{candidate:true,wet:true});
+ assert.deepEqual(f.start.body.pose.point,bankPoint);
+ const before=f.rows();f.step(1000);f.install(()=>{for(let i=0;i<3;i++)f.pulse()});
+ const q=await f.send({pin,action:'move',seq:f.start.body.pose.seq,points:[bankNext],acceptPrefix:true});
+ f.install(null);assert.equal(q.status,200,JSON.stringify(q));assert(q.body.ok);assert.deepEqual(q.body.pose.point,bankNext);assert.equal(f.rows()[0].seq,before[0].seq+1);
+ const saved=f.rows();f.step(1000);
+ const wet=await f.send({pin,action:'move',seq:q.body.pose.seq,points:[wetPoint]});
+ assert.equal(wet.status,200,JSON.stringify(wet));assert.equal(wet.body.ok,false);assert.deepEqual(f.rows(),saved);assert.deepEqual((await f.send()).body.pose.point,bankNext);
+});
+test('concurrent other page real head, actual end of work, vehicle change, and unknown DB failure remain fenced',async t=>{
+ // each family is an ordinary synthetic role; all guard outcomes are real SQL.
+ for(const mode of ['other','work-end','vehicle','life','unknown']){
+  const f=await setup(t,{candidate:true}),old=f.rows(),seq=f.start.body.pose.seq;f.step(1000);let other=null;
+  f.install(async()=>{f.install(null);
+   if(mode==='other'){
+    other=await f.send({pin,action:'move',seq,points:[nextPoints[1]],acceptPrefix:true});
+    assert.equal(other.status,200);assert(other.body.ok);
+   }else if(mode==='work-end')f.finishShiftNaturally();
+   else if(mode==='vehicle')f.db.prepare("UPDATE society_presence SET vehicle=1 WHERE actor=?").run(user);
+   else if(mode==='life'){f.model.people[user].generation++;f.commit()}
+   else throw Error('isolated unknown storage exception');
+  });
+  const result=await f.send({pin,action:'move',seq,points:[nextPoints[0]],acceptPrefix:true});
+  if(mode==='unknown'){assert.equal(result.status,503);assert.deepEqual(result.body,{ok:false})}
+  else{assert.equal(result.status,409,JSON.stringify({mode,result}));assert.equal(result.body.reason,'move-not-committed')}
+  if(mode==='other'){
+   assert.deepEqual((await f.send()).body.pose,other.body.pose);assert.equal(f.rows()[0].seq,old[0].seq+1);
+  }else assert.deepEqual(f.rows(),old);
+ }
+});
+
+test('original private rented-room authority expiry does not commit pending indoor motion',async t=>{
+ const f=await setup(t,{candidate:true,privateHome:true});
+ assert.equal(f.start.body.pose.scene,'indoor');
+ const p=f.start.body.pose.point,lot=f.house,lease=f.lease;
+ const floor=createFloorVisit({lot,level:lease.floor,visibleUnits:[lease.room]});assert(floor);
+ const q=neighbor(p,(a,b)=>floorClear(lot.spec,floor.pose().plan,a,b)&&!!floor.planTo(...b))[0];assert(q);
+ const before=f.rows();f.step(500); // still before expiration boundary
+ f.install(()=>{f.install(null);f.step(2000);assert(f.model.tick>=lease.until)});
+ const result=await f.send({pin,action:'move',seq:f.start.body.pose.seq,points:[q]});
+ assert([409,503].includes(result.status),JSON.stringify(result));assert.deepEqual(f.rows(),before);
+});
