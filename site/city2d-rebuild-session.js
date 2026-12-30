@@ -2,6 +2,7 @@
 // authorization are supplied by the position and transit owners. No writes to
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
+import {across,deep,streetTop} from './city2d-grid.js';
 import {createNationalMap} from './city2d-map-reader.js';
 import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
@@ -79,6 +80,90 @@ export function moveNotCommittedReply(body,request,scope){
     expectRevision(body.pin,request.pin);
     return true
   }catch{return false}
+}
+
+// A tab may close or lose connectivity before the original owner replies.
+// Keep a bounded same-life, same-pin outbox; it is never an authority.
+// Storage is optional, contains no credential, and cannot prove a refusal.
+// Only the original authenticated owner supplies the optional exact
+// UID/CID/generation/epoch tag. It can link this tab's pending local views
+// across map pins, but cannot authenticate a movement or grant a new scene.
+export function ordinaryOutbox(scope,pin,life=null){
+ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const stable=hex(life)?life:null;
+ const bounded=p=>point(p)&&p[0]>=0&&p[1]>=0&&p[0]<across*840&&p[1]<streetTop(deep);
+ const keyFor=digest=>'xl-ordinary-movement-v2:'+scope+':'+stable+':'+digest;
+ const key=keyFor(pin.manifestDigest),indexKey=stable?'xl-ordinary-movement-life-v1:'+stable:null;
+ const storage=()=>!stable||typeof window==='undefined'?null:globalThis.sessionStorage;
+ let indexed=false;
+ const match=(value,before,request,tail,expectedPin=pin)=>{
+  try{
+   // Never upgrade an old local record without the exact life tag.
+   // Old unbound bytes remain untouched and cannot follow a new CID.
+   if(!stable||!hex(scope)||value.scope!==scope||value.life!==stable||
+      !before||!bounded(before.point)||!Number.isFinite(before.motionMs)||before.motionMs<0||!Number.isSafeInteger(before.seq)||before.seq<0||
+      !['street','indoor'].includes(before.scene)||
+      before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||
+      request?.action!=='move'||request.seq!==before.seq||
+      !Array.isArray(request.points)||!request.points.length||request.points.length>512||
+      !request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||
+      before.scene==='street'&&distanceAlong(before.point,[...request.points,...tail])>768||
+      Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
+      Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;
+   expectRevision(value.pin,expectedPin);expectRevision(before.pin,expectedPin);expectRevision(request.pin,expectedPin);return true;
+  }catch{return false}
+ };
+ function index(){
+  try{
+   const q=JSON.parse(storage()?.getItem(indexKey)??'null');
+   if(!indexKey||q?.life!==stable||q.scope!==scope||!Array.isArray(q.pins)||q.pins.length>8)return [];
+   return q.pins.flatMap(p=>{try{return [requirePin(p)]}catch{return []}});
+  }catch{return []}
+ }
+ function writeIndex(pins){
+  if(!indexKey)return;
+  if(!pins.length)storage()?.removeItem(indexKey);
+  else storage()?.setItem(indexKey,JSON.stringify({life:stable,scope,pins:pins.slice(0,8)}));
+ }
+ return {
+  write(before,request,tail){
+   try{
+    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{}};
+    if(!match(value,before,request,tail))return;
+    storage()?.setItem(key,JSON.stringify(value));
+    if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true;}
+   }catch{}
+  },
+  read(){
+   try{
+    const q=JSON.parse(storage()?.getItem(key)??'null');
+    return q&&match(q,q.saved,q.request,q.tail)?q:null;
+   }catch{return null}
+  },
+  // This lookup is informational only. It does not populate "steps",
+  // change the local or official point, recreate a floor, or make a POST.
+  historical(){
+   if(!indexKey)return null;
+   try{
+    for(const old of index()){
+     if(old.manifestDigest===pin.manifestDigest)continue;
+     const q=JSON.parse(storage()?.getItem(keyFor(old.manifestDigest))??'null');
+     if(q&&match(q,q.saved,q.request,q.tail,old))
+      return Object.freeze({pin:requirePin(old),scene:q.saved.scene,point:[...(q.tail.at(-1)??q.request.points.at(-1))]});
+    }
+   }catch{}
+   return null
+  },
+  clear(){
+   try{
+    const current=JSON.parse(storage()?.getItem(key)??'null');
+    // Do not delete an older record of a different life, even at the same
+    // public scope and map digest.
+    if(!current||!stable||current.life===stable)storage()?.removeItem(key);
+    if(indexKey){writeIndex(index().filter(p=>p.manifestDigest!==pin.manifestDigest));indexed=false;}
+   }catch{}
+  }
+ };
 }
 
 // An ambiguous move can still finish after the first owner read. Only re-read
@@ -478,6 +563,8 @@ export async function openRebuildSession(binding) {
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
+      if(path==='pose'&&request.action==='move'&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))
+        headers['X-Map-Local-Life']=initial.ordinaryLocalLife;
     }
     const readResponse=async bootSignal=>{
       if(signal||bootSignal)options.signal=signal??bootSignal;
@@ -534,12 +621,29 @@ export async function openRebuildSession(binding) {
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
+  const outbox=ordinaryOutbox(scope,pin,initial.ordinaryLocalLife);
+  // A prior pin's same-life local coordinate is deliberately not a new
+  // placement or route. The current signed, confirmed foot stays primary.
+  const historicPending=outbox.historical();
+  const historicNotice=historicPending?'旧图 '+historicPending.pin.revision+' 本机未确认位置 ['+
+    historicPending.point.join(', ')+']；原请求不重发，当前正式位置以当前地图核实结果为准。':null;
+  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false;
+  function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){
+    if(candidate)outbox.write(candidate.saved,candidate.request,steps);
+  }
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
     if(reply.scope!==scope||!Number.isSafeInteger(p.seq)||!point(p.point)||
       !['street','indoor'].includes(p.scene))throw Error('invalid actor pose');
+    return p;
+  }
+  function verifiedMovementRead(reply){
+    const p=verified(reply);
+    if(!/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')||
+       reply.ordinaryLocalLife!==initial.ordinaryLocalLife)
+      throw Object.assign(Error('character life changed'),{code:'owner-life-changed'});
     return p;
   }
   async function restore(reply,stillCurrent=()=>true) {
@@ -613,6 +717,39 @@ export async function openRebuildSession(binding) {
   try{
     await restore(initial);
     await attachMetro(trip);
+    // A journal reloaded from this tab is only a read-only pending fact.
+    // A fresh authenticated owner GET may confirm its exact old endpoint,
+    // but local storage cannot certify that an old write never committed.
+    const pending=outbox.read();
+    if(pending&&!fault){
+      const outcome=movementRecovery(pending.saved,pending.request,initial);
+      const sameBase=outcome==='restore'&&saved.seq===pending.saved.seq&&
+        same(saved.point,pending.saved.point)&&saved.motionMs===pending.saved.motionMs;
+      if(sameBase&&saved.scene===pending.saved.scene){
+        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);
+        const visit=floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;
+        // Never use a stored foreign/invalid room or grant it an official
+        // receipt. Same verified scene only; the original POST remains unknown.
+        if(!floor||visit){
+          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;
+          queuedMotionDistance=distanceAlong(pending.request.points.at(-1),steps);
+          movementFault={saved,request:pending.request,awaitingCommit:true};
+          fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';
+        }
+      }else if(outcome==='committed'){
+        // A real current GET confirms the original endpoint. Any retained
+        // local tail was not part of that exact POST; it is a new ordinary
+        // path, submitted with the newly confirmed sequence and the same
+        // original owner checks. Never reissue the old ambiguous request.
+        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1);
+        const visit=last&&floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;
+        if(last&&(!floor||visit)){
+          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;
+          queuedMotionDistance=distanceAlong(saved.point,steps);
+          retainedFlight={saved:pending.saved,request:pending.request};
+        }else if(!tail.length)outbox.clear();
+      }else if(outcome==='reconnect')outbox.clear();
+    }
   }catch(error){endStartup(error);throw error}
   endStartup();
   // A native registered park may already have committed before this tab
@@ -755,6 +892,10 @@ export async function openRebuildSession(binding) {
     append(steps,position,p);
     position=[...p];
     if(!floor)street=[...p];
+    // An abrupt tab loss may occur before either pagehide or the original
+    // ACK. Save each actual appended stride only while a write or its
+    // already-confirmed unsent tail is pending. This does not issue a POST.
+    if(ordinaryFlight||retainedFlight)persistMovement();
   }
   async function write(action,fields={},keepalive=false) {
     if(sending)await sending;
@@ -766,6 +907,10 @@ export async function openRebuildSession(binding) {
     const request={pin,action,seq:saved.seq,points,...fields};
     // Negotiate with the actual owner: older hosts reject unknown fields.
     if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
+    if(action==='move'){
+      retainedFlight=null;oldLifeHeld=false;
+      ordinaryFlight={saved,request};persistMovement(ordinaryFlight);
+    }
     const flight=(async()=>{
       try{
         const reply=await exchange('pose',request,keepalive);
@@ -792,6 +937,12 @@ export async function openRebuildSession(binding) {
                p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
+            }
+            if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason)){
+              // This is a verified original-owner negative response, not
+              // a permission to erase an actual local foot or bypass physics.
+              movementFault={saved,request,definiteRefusal:true,awaitingCommit:false};
+              fault='位置未同步，已保留本机到达位置，请重新核对。';return false
             }
           }else if(['enter','exit','level'].includes(action)){
             // A stale rejection can contain another page's real indoor
@@ -831,7 +982,7 @@ export async function openRebuildSession(binding) {
         // existing explicit, read-only verification control instead.
         if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||
            !keepalive&&[408,429].includes(status)))
-          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal&&(!status||status===409||status>=500)};
+          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
             // A verified negative CAS receipt needs one independent owner
@@ -839,8 +990,8 @@ export async function openRebuildSession(binding) {
             const known=definiteRefusal?await exchange('pose'):null;
             if(known)expectRevision(known.journey?.pin,pin);
             const {current,p,result}=known?
-              {current:known,p:verified(known),result:movementRecovery(saved,request,known)}:
-              await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
+              {current:known,p:verifiedMovementRead(known),result:movementRecovery(saved,request,known)}:
+              await readMovementReceipt(saved,request,()=>exchange('pose'),verifiedMovementRead);
             // A proven negative receipt cannot become this tab's success
             // merely because another page subsequently chose the same
             // point (or a prefix) at the next sequence.
@@ -853,8 +1004,8 @@ export async function openRebuildSession(binding) {
               // original write. They are not a definitive refusal. Keep
               // its exact request and the visible movement frozen until
               // the original owner actually resolves that uncertainty.
-              if(p.seq===request.seq&&same(p.point,saved.point)&&!definiteRefusal)
-                movementFault={saved,request,awaitingCommit:true};
+              if(p.seq===request.seq&&same(p.point,saved.point))
+                movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
               else{
                 await restore(current);onChange('rejected','movement-uncertain');
                 return false
@@ -864,6 +1015,9 @@ export async function openRebuildSession(binding) {
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
           }catch(recoveryError){
+            if(recoveryError?.code==='owner-life-changed'){
+              oldLifeHeld=true;fault='角色已变化，旧角色本机位置单独保留。请重新连接。';return false
+            }
             // Only an actual transient read failure enables a later explicit
             // read. A verified identity/scene refusal cannot be retried here.
             if(recoveryError instanceof TypeError||[408,429,502,503,504].includes(recoveryError?.status))
@@ -887,16 +1041,27 @@ export async function openRebuildSession(binding) {
           }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
+        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。本机到达位置及正式回执均已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
     sending=flight;
-    try{return await flight}finally{if(sending===flight){sending=null;inFlightMotionDistance=0}}
+    try{return await flight}finally{if(sending===flight){
+      if(action==='move'){
+        if(oldLifeHeld)persistMovement(ordinaryFlight);
+        else if(movementFault?.request===request)persistMovement(movementFault);
+        else if(!fault&&steps.length){
+          retainedFlight=ordinaryFlight;persistMovement(retainedFlight);
+        }else {retainedFlight=null;outbox.clear()}
+        ordinaryFlight=null;
+      }
+      sending=null;inFlightMotionDistance=0
+    }}
   }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
-  function retireMovementFault(){
-    movementFault=null;
+  function retireMovementFault(preserve=false){
+    if(preserve)persistMovement(movementFault);else outbox.clear();
+    movementFault=null;retainedFlight=null;
     fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
   }
   async function recoverMovementFault(stillCurrent=()=>true){
@@ -904,7 +1069,7 @@ export async function openRebuildSession(binding) {
     locked=true;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
     try{
-      const current=await exchange('pose'),p=verified(current);
+      const current=await exchange('pose'),p=verifiedMovementRead(current);
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
       const result=movementRecovery(before,request,current);
       // The original single-CAS move may have committed its exact endpoint
@@ -924,11 +1089,54 @@ export async function openRebuildSession(binding) {
         fault='原移动结果仍待核实，已确认位置已保留。请再次核对或重新连接。';
         return false
       }
-      if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;
+      if(!stillCurrent())return false;
+      if(candidate.definiteRefusal&&unchanged){
+        // Only a real live negative owner receipt plus an independent
+        // identical head permits one exact retry. A local journal, old GET
+        // or gateway status can never authorize this POST.
+        if(candidate.retryUsed)return false;
+        candidate.retryUsed=true;
+        persistMovement(candidate);
+        let reply,q;
+        try{reply=await exchange('pose',request);q=verified(reply)}
+        catch(e){
+          if(!(e?.status===409&&e.moveNotCommitted===true)){
+            candidate.awaitingCommit=true;candidate.definiteRefusal=false;
+          }
+          return false;
+        }
+        if(!stillCurrent())return false;
+        const sameScene=q.scene===before.scene&&(q.scene!=='indoor'||q.door===before.door&&q.level===before.level);
+        if(reply.ok&&sameScene&&q.seq===before.seq+1&&same(q.point,request.points.at(-1))&&!Object.hasOwn(reply,'acceptedPoints')){
+          saved=q;movementFault=null;fault=null;
+          if(steps.length){retainedFlight={saved:before,request};persistMovement(retainedFlight)}
+          else {retainedFlight=null;outbox.clear()}
+          onChange('rejected','movement-uncertain');return true;
+        }
+        // A partial or rival reply is not authority for the local suffix.
+        if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){
+          if(reply.ok&&sameScene&&q.seq===before.seq+1&&request.acceptPrefix===true&&request.points.slice(0,-1).some(p=>same(p,q.point))){
+            await restore(reply,stillCurrent);movementFault=null;fault=null;outbox.clear();
+            onChange('rejected','blocked-street');return true;
+          }
+          retireMovementFault();
+        }
+        return false;
+      }
+      if(result==='committed'){
+        // Do not rewind actual later strides queued behind the exact
+        // original acknowledged endpoint.
+        const display=lot?lot.point:street;
+        if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;
+        saved=p;
+      }else if(await restore(current,stillCurrent)===false)return false;
       movementFault=null;fault=null;
+      if(result==='committed'&&steps.length){retainedFlight={saved:before,request};persistMovement(retainedFlight)}
+      else {retainedFlight=null;outbox.clear()}
       onChange('rejected','movement-uncertain');return true;
     }catch(e){
-      if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
+      if(e?.code==='owner-life-changed')retireMovementFault(true);
+      else if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
       return false;
     }finally{locked=false}
   }
@@ -958,6 +1166,9 @@ export async function openRebuildSession(binding) {
     }finally{locked=false}
   }
   async function flush(keepalive=false){
+    // Capture the local tail before a closing/hidden tab starts awaiting
+    // an already-sent request; no extra reads or writes here.
+    if(keepalive)persistMovement();
     if(sending&&!await sending)return false;
     while(steps.length)if(!await write('move',{},keepalive))return false;
     return !fault;
@@ -1543,7 +1754,7 @@ export async function openRebuildSession(binding) {
       expectRevision(q.pin,pin);return q.detail;
     },
     listen(fn){onChange=fn},
-    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],locationNotice:()=>locationNotice?.text??null,
+    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],locationNotice:()=>locationNotice?.text??null,historicPendingNotice:()=>historicNotice,
     floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'
   });
 }

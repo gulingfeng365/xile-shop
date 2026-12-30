@@ -61,6 +61,14 @@ function subject(owner,context) {
   return freeze({epochId,epochAt,cid,generation});
 }
 
+// A scoped browser-only reconciliation tag, not a database key or a
+// receipt. The exact original actor context is already authenticated. The
+// distinct domain prevents reuse for any other service or account lookup.
+async function ordinaryLocalLife(user,{cid,generation,epochId,epochAt}){
+  const input=JSON.stringify(['xile-ordinary-local-position-life:v1',user,cid,generation,epochId,epochAt]);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function publicDoors(index,view,pin,term,position) {
   expectRevision(index.pin,pin);
   const shortlist=await index.search(term,{point:[...position],limit:12});
@@ -129,6 +137,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
+    const localLife=(action==='pose'&&!body||context.ordinaryLocalLife!==undefined)?
+      await ordinaryLocalLife(context.user,actor):null;
+    // A new client binds every ordinary movement to the same original
+    // life tag. A concurrent CID change cannot retarget the old gesture.
+    if(context.ordinaryLocalLife!==undefined&&context.ordinaryLocalLife!==localLife)
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     const tick=freeze(structuredClone(owner.clock));
     check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
     const clock=()=>tick;
@@ -291,6 +305,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
+        result.ordinaryLocalLife=localLife;
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;
@@ -411,7 +426,11 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
+      const ordinaryLife=post&&action==='pose'&&body?.action==='move'?
+        request.headers.get('X-Map-Local-Life'):null;
+      if(ordinaryLife!==null&&!sha(ordinaryLife))return reply(403);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...ordinaryLife!==null?{ordinaryLocalLife:ordinaryLife}:{},
         // Read the private movement witness only for a possible ordinary POST.
         ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
         ...(post&&action==='pose'&&['enter','exit','level'].includes(body?.action)?
