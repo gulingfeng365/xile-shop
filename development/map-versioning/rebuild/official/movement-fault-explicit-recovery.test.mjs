@@ -106,6 +106,14 @@ test('genuine original double read outage '+error+' can be resolved from explici
  assert.deepEqual(counts(),{posts:1,reads:2});
  const events=[];session.listen(v=>events.push(v));
  if(error==='still-unavailable'){assert.equal(await session.recoverMovementFault(),false);assert.ok(session.fault());assert.ok(session.canRecoverMovement())}
+ if(error==='uncommitted'){
+   // The fixture knows this 503 did not write; the live client cannot.
+   // A fresh verified connection may display the owner checkpoint, but
+   // an old session cannot call it a final rejection or replay its move.
+   assert.equal(await session.recoverMovementFault(),false);assert.ok(session.fault());assert.ok(session.canRecoverMovement());
+   assert.deepEqual(counts(),{posts:1,reads:3});assert.deepEqual(events,[]);assert.deepEqual((await actual()).pose,before.pose);
+   const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);assert.deepEqual(fresh.street(),before.pose.point);assert.equal(counts().posts,1);return
+ }
  assert.ok(await session.recoverMovementFault());assert.equal(session.fault(),null);assert.equal(session.locked(),false);
  const after=await actual(),point=error==='uncommitted'?before.pose.point:next;
  assert.deepEqual(session.saved().point,point);assert.deepEqual(session.street(),point);
@@ -134,6 +142,11 @@ for(const error of ['committed','uncommitted'])test('background keepalive lost '
  const {session,before,actual,counts}=await setup(t,error,{keepalive:true});
  assert.deepEqual(counts(),{posts:1,reads:0});
  assert.ok(session.canRecoverMovement());
+ if(error==='uncommitted'){
+   assert.equal(await session.recoverMovementFault(),false);assert.ok(session.fault());assert.ok(session.canRecoverMovement());
+   assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual((await actual()).pose,before.pose);
+   const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);assert.deepEqual(fresh.street(),before.pose.point);assert.equal(counts().posts,1);return
+ }
  assert.ok(await session.recoverMovementFault());
  const after=await actual(),point=error==='committed'?next:before.pose.point;
  assert.deepEqual(after.pose.point,point);assert.deepEqual(session.saved().point,point);
