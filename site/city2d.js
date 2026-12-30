@@ -456,7 +456,11 @@ function plan(k,tx,ty){
    const route=rebuilt.world.walk([x,y],[tx,ty],{limit:4200});
    if(route){
     if(watching)autoWalk=false;
-    transitGuide?.cancel();nav=k;path=rebuilt.crossing.follow(route.points);
+    transitGuide?.cancel();
+    // A confirmed new building walk supersedes an ordinary direction arrow,
+    // but does not discard other task, transport, pickup or rescue markers.
+    if(waypoint?.directionOnly===true)setWaypoint(null);
+    nav=k;path=rebuilt.crossing.follow(route.points);
     if(!path.length)nav='';
     refresh();tell((path.length?'沿人行道前往':'已到达')+street[k][2]+' · '+Math.ceil(route.distanceM)+' 米。');
     return;
@@ -10104,7 +10108,7 @@ function selectFormalDestination(name,point){
  // Same-city/unverified city in motorway mode retains only the requested arrow.
  // An ordinary measured door path is not owned by transitGuide.cancel().
  if(directNamedFootRoute())stop();
- setWaypoint({name,x:u,y:v});
+ setWaypoint({name,x:u,y:v,directionOnly:true});
  tell(mode==='motorwayMode'?'本地点仅设自驾指路方向，未启动城际自驾；请选择可核实的跨城公路目的地。':'已保留目的地方向，按箭头自行行驶，点击方向提示可取消。');
 }
 function publicAreaGround(u,v){
@@ -11669,7 +11673,7 @@ if(rebuilt)rebuilt.bind({
    return ()=>path===ownedPath;
  },
  stopGuide:()=>{stop();setWaypoint(null);tell('已取消目的地。')},
- compass:(name,[x,y])=>{setWaypoint({name,x,y});tell('已标出入口方向。')},
+ compass:(name,[x,y])=>{setWaypoint({name,x,y,directionOnly:true});tell('已标出入口方向。')},
 
  invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
  hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
