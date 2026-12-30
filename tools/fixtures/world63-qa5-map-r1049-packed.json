@@ -1,0 +1,64 @@
+{
+  "status": "candidate-only, not deployed; source and extracted packed wrapper isolated 6/6 each; actual full-worker zero-traffic preview required",
+  "parent": "d8a7a23eb4e85a9dc9dd4dc256fa3506b39904df",
+  "module": "world63-map296-runtime.mjs",
+  "beforeSha256": "564088a283e622fa1b29d2a22d96632a6095818ab06a9a83c8cc029907f5e15b",
+  "afterSha256": "dfd4122f62748f5347f1b3748c92c6096d09ef31395b01be22909303c4aaf281",
+  "reverseSha256": "564088a283e622fa1b29d2a22d96632a6095818ab06a9a83c8cc029907f5e15b",
+  "exactReverse": true,
+  "anchors": [
+    {
+      "old": "function gM(t,{bundle:e,bundleDigest:n,releaseDigest:o,authorize:i,readClock:r,names:s,patched:a,prior:c,readRelease:l}){const __xilePublicAssetBytes=__xilePublicAssetByteCache();",
+      "next": "const __xileQa5Origin='https://qa5.xn--fjqs1p.shop';\nconst __xileQa5MapAuthorize=(()=>{\n// QA map entrance only. The existing private manufacturing scope is used\n// solely as the already registered identity tuple, never as map permission.\n// The separately approved, bounded release option owns this one host grant.\nconst QA5_MAP_ORIGIN='https://qa5.xn--fjqs1p.shop';\n// This one-time grant cannot outlive the specifically authorized window.\nconst QA5_MAP_MAX_UNTIL=1798618239000;\nconst obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);\nconst exact=(x,keys)=>obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));\nconst id=x=>typeof x==='string'&&x.length>0&&x.length<=160&&x.trim()===x;\nconst validTuple=x=>exact(x,['uid','cid','generation'])&&id(x.uid)&&id(x.cid)&&Number.isSafeInteger(x.generation)&&x.generation>0;\nfunction identity(env){\n if(!id(env?.XILE_OWNER_UID)||typeof env?.WORLD63_QA_MANUFACTURING_SCOPE!=='string')return null;\n try{\n  const x=JSON.parse(env.WORLD63_QA_MANUFACTURING_SCOPE);\n  if(!exact(x,['qa1','qa5','factory','crossCityBuyer','localBuyer'])||\n     x.factory!==7||x.crossCityBuyer!==18||x.localBuyer!==null&&![6,756].includes(x.localBuyer)||\n     !validTuple(x.qa1)||!validTuple(x.qa5)||x.qa1.uid===x.qa5.uid||x.qa1.cid===x.qa5.cid||\n     x.qa1.uid===env.XILE_OWNER_UID||x.qa5.uid===env.XILE_OWNER_UID)return null;\n  return x.qa5;\n }catch{return null}\n}\n// Query only the currently authenticated exact account, never other rows;\n// keep the original active-world and ordinary-role protections.\nconst currentSql=`SELECT u.id AS uid,\n CASE WHEN EXISTS(SELECT 1 FROM shop_admins a WHERE a.uid=u.id) THEN 1 ELSE 0 END admin,\n json_extract(p.body,'$.cid') cid,COALESCE(json_extract(p.body,'$.generation'),1) generation,\n json_extract(p.body,'$.health') health,json_extract(p.body,'$.deceased') deceased,\n json_extract(p.body,'$.lifeStatus') lifeStatus,json_extract(p.body,'$.suspended') suspended,\n json_extract(p.body,'$.incident') incident\n FROM users u JOIN society_entities p ON p.kind='people' AND p.entity_id=u.id\n CROSS JOIN society_world w WHERE u.id=?1 AND w.singleton=1\n AND p.revision<=w.version AND json_extract(w.body,'$.format')=2\n AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased'\n AND coalesce(json_extract(p.body,'$.deceased'),0)=0\n AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;\nfunction qa5MapAuthorize(authorize,until,{now=Date.now}={}){\n return async(request,env)=>{\n  const url=new URL(request.url),origin=request.headers.get('Origin');\n  // The bounded deployment option is not supplied by the browser. Do not\n  // replace a missing/expired grant with any prior occupational permission.\n  const live=()=>Number.isSafeInteger(until)&&until<=QA5_MAP_MAX_UNTIL&&until>now();\n  if(url.origin!==QA5_MAP_ORIGIN||!live()||\n     origin!==null&&origin!==QA5_MAP_ORIGIN||request.method==='POST'&&origin!==QA5_MAP_ORIGIN||\n     typeof authorize!=='function'||!env?.XILE_DB?.prepare)return null;\n  try{\n   const want=identity(env);if(!want)return null;\n   const user=await authorize(request,env);\n   if(user!==want.uid||user===env.XILE_OWNER_UID||!live())return null;\n   const p=await env.XILE_DB.prepare(currentSql).bind(user).first();\n   if(!live()||p?.uid!==want.uid||p.cid!==want.cid||p.generation!==want.generation||\n      p.admin!==0||!Number.isFinite(p.health)||p.health<=0||\n      p.deceased!==null&&p.deceased!==0||p.lifeStatus==='deceased'||\n      p.suspended!==null&&p.suspended!==0||p.incident!==null)return null;\n   // The original session is never synthesized and no scope data escapes.\n   return user;\n  }catch{return null}\n }\n}\n\nreturn qa5MapAuthorize;\n})();\nfunction gM(t,{bundle:e,bundleDigest:n,releaseDigest:o,authorize:i,readClock:r,names:s,patched:a,prior:c,readRelease:l,qa5MapUntil:__qaUntil}){const __qaAuthorize=__xileQa5MapAuthorize(i,__qaUntil);const __xilePublicAssetBytes=__xilePublicAssetByteCache();"
+    },
+    {
+      "old": "async function k(){if(D)return D;let Y=Yy({bundle:e,bundleDigest:n,origin:Pd,authorize:i,readAsset:m,readActive:h,scene:async(C,j,v)=>(await x(j)).host(C,j,v)});D=Y;try{return await Y}catch(C){throw D===Y&&(D=void 0),C}}",
+      "next": "async function k(__host){D??=new Map;if(D.has(__host))return D.get(__host);let Y=Yy({bundle:e,bundleDigest:n,origin:__host,authorize:__host===__xileQa5Origin?__qaAuthorize:i,readAsset:m,readActive:h,scene:async(C,j,v)=>(await x(j)).host(C,j,v)});D.set(__host,Y);try{return await Y}catch(C){throw D.get(__host)===Y&&D.delete(__host),C}}"
+    },
+    {
+      "old": "let M=async(Y,C,j)=>{let v=new URL(Y.url);if(v.origin!==Pd)return t.fetch(Y,C,j);let H=C?.XL_MAP_296_ASSETS;if(Y.method===\"POST\"&&H&&p()){",
+      "next": "let M=async(Y,C,j)=>{let v=new URL(Y.url);const __qa=v.origin===__xileQa5Origin;if(v.origin!==Pd&&!__qa)return t.fetch(Y,C,j);if(__qa&&v.pathname.startsWith(\"/world63-assets/national/\")&&!v.pathname.startsWith(f.prefix))return l6(404);if(__qa&&!(v.pathname===\"/open-world\"&&Y.method===\"GET\")&&!v.pathname.startsWith(\"/world63-map/\")&&!v.pathname.startsWith(f.prefix))return t.fetch(Y,C,j);let H=C?.XL_MAP_296_ASSETS;if(!__qa&&Y.method===\"POST\"&&H&&p()){"
+    },
+    {
+      "old": "if(S)return await w(Y,v,C,j);let E=await k();if(G)return await E.map(Y,C)??l6(404);",
+      "next": "if(S){if(__qa&&!await __qaAuthorize(Y,C))return l6(403);return await w(Y,v,C,j)}let E=await k(v.origin);if(G)return await E.map(Y,C)??l6(404);"
+    },
+    {
+      "old": "let L=await i(Y,C);if(typeof L!=\"string\"||!L.length)return l6(401);if(!await rM(C.XILE_DB,L))return B;",
+      "next": "let L=await(__qa?__qaAuthorize:i)(Y,C);if(typeof L!=\"string\"||!L.length)return __qa?B:l6(401);if(!await rM(C.XILE_DB,L))return B;"
+    }
+  ],
+  "entry": {
+    "name": "world63-map296-entry.mjs",
+    "beforeSha256": "4bc884ff23ef7f3e194dd112c93f78fdc59266955fa2ab4a5d261b6e93de2f0a",
+    "originalReleaseDigest": "aecb5acd8842f6786ed32165916f187e70daf70f5416204093c6678fb7507a7c",
+    "originalPatchedAssets": 170,
+    "option": "qa5MapUntil",
+    "disable": "omit property (default off) or expire; signed QA resources refuse; old page stays base",
+    "maxWallMs": 1798618239000,
+    "operation": "read exact current entry JSON option block; set qa5MapUntil to approved finite wall time <=maxWallMs; server gate itself rejects any value greater than max, non-integer or expired; preserve all current patched assets and binding IDs; root sets actual new release digest and paired release module via existing queue"
+  },
+  "geometry": {
+    "pin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "prefix": "/world63-map/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/",
+    "publicAssetsPrefix": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/"
+  },
+  "route": {
+    "required": "qa5.xn--fjqs1p.shop/world63-map/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/*",
+    "note": "only exact active revision prefix with trailing slash; no naked root, no other revision or broad API routes; existing assets/open-world/society remain unchanged"
+  },
+  "tests": {
+    "source": "7/7 (real signed current fixture six cases + standalone deny; >max page/API/static refused, max admitted)",
+    "actualPackedWrapper": "7/7 (actual current packed wrapNational plus standalone identity test, same hard max)",
+    "actualPublic": "manifest, directory, YX district exact SHA; isolated in-memory SQLite identities, no production session or data",
+    "unexecuted": "full production Worker zero-traffic compile, exact route addition, official QA5 identity gate result and actual walking/boarding pending root"
+  }
+}

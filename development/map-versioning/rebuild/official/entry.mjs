@@ -12,6 +12,7 @@ import {installRegisteredParkMap} from './registered-park-handoff.mjs';
 import {liveActor,playableAccount} from './actor.mjs';
 import {openNames,serverDoorSearch} from './search.mjs';
 import {createPublicAssetByteCache} from './public-asset-byte-cache.mjs';
+import {QA5_MAP_ORIGIN,qa5MapAuthorize} from './qa5-map-identity.mjs';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const fail=(status=503)=>Response.json({ok:false},{status,headers});
@@ -21,9 +22,10 @@ const checked=v=>{if(!v)throw Error('unavailable map integration')};
 const base64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const origin='https://xn--fjqs1p.shop';
 
-export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,readClock,names,patched,prior,readRelease}){
+export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,readClock,names,patched,prior,readRelease,qa5MapUntil}){
  const {pin,prefix,browser}=bundle;
  const previous=new Set(prior),publicAssetBytes=createPublicAssetByteCache();
+ const authorizeQa5=qa5MapAuthorize(authorize,qa5MapUntil);
  checked(typeof base.fetch==='function'&&typeof authorize==='function'&&typeof readClock==='function'&&
   typeof readRelease==='function'&&/^[a-f0-9]{64}$/.test(releaseDigest));
  const activeRelease=()=>readRelease()===releaseDigest?releaseDigest:null;
@@ -67,14 +69,17 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
     throw error;
   }
  }
- let handlers;
- async function obtain(){
-  if(handlers)return handlers;
-  const flight=createReviewedMapAssets({bundle,bundleDigest,origin,authorize,readAsset,readActive,
+ // Each exact host has its own CSP and authorization; only immutable
+ // public geometry is shared through the existing world cache.
+ const handlers=new Map();
+ async function obtain(host){
+  if(handlers.has(host))return handlers.get(host);
+  const flight=createReviewedMapAssets({bundle,bundleDigest,origin:host,
+   authorize:host===QA5_MAP_ORIGIN?authorizeQa5:authorize,readAsset,readActive,
    scene:async(request,env,context)=>(await world(env)).host(request,env,context)});
-  handlers=flight;
+  handlers.set(host,flight);
   try{return await flight}catch(error){
-    if(handlers===flight)handlers=undefined;
+    if(handlers.get(host)===flight)handlers.delete(host);
     throw error;
   }
  }
@@ -98,9 +103,17 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  }
  const fetch=async(request,env,ctx)=>{
   const url=new URL(request.url);
-  if(url.origin!==origin)return base.fetch(request,env,ctx);
+  const qa5=url.origin===QA5_MAP_ORIGIN;
+  if(url.origin!==origin&&!qa5)return base.fetch(request,env,ctx);
+  const page=url.pathname==='/open-world'&&request.method==='GET';
+  const api=url.pathname.startsWith('/world63-map/');
+  const asset=url.pathname.startsWith(browser.prefix);
+  if(qa5&&url.pathname.startsWith('/world63-assets/national/')&&!asset)return fail(404);
+  // The old QA owner continues every unrelated path unchanged. In
+  // particular this new grant never authorizes an original society write.
+  if(qa5&&!page&&!api&&!asset)return base.fetch(request,env,ctx);
   const key=env?.XL_MAP_296_ASSETS;
-  if(request.method==='POST'&&key&&activeRelease()){
+  if(!qa5&&request.method==='POST'&&key&&activeRelease()){
    const open=()=>world({XL_MAP_296_ASSETS:key});
    // The owner forwards the same D1 binding object into the authenticated
    // worker, which has a deliberately narrower environment than the page.
@@ -116,19 +129,19 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
    if(env.XILE_DB&&(url.pathname==='/api/world/world63/society'||url.pathname==='/api/world/world63/society/presence'))
     installVehicleWaterMap(env.XILE_DB,{pin,releaseDigest,active:()=>!!activeRelease()},open);
   }
-  const page=url.pathname==='/open-world'&&request.method==='GET';
-  const api=url.pathname.startsWith('/world63-map/');
-  const asset=url.pathname.startsWith(browser.prefix);
   if(!page&&!api&&!asset)return base.fetch(request,env,ctx);
   try{
    if(!activeRelease())return page?base.fetch(request,env,ctx):fail(404);
-   if(asset)return await serve(request,url,env,ctx);
-   const handlers=await obtain();
+   if(asset){
+    if(qa5&&!await authorizeQa5(request,env))return fail(403);
+    return await serve(request,url,env,ctx);
+   }
+   const handlers=await obtain(url.origin);
    if(api)return await handlers.map(request,env)??fail(404);
    const res=await base.fetch(request,env,ctx);
    if(res.status!==200)return res;
-   const user=await authorize(request,env);
-   if(typeof user!=='string'||!user.length)return fail(401);
+   const user=await (qa5?authorizeQa5:authorize)(request,env);
+   if(typeof user!=='string'||!user.length)return qa5?res:fail(401);
    // The original owner handles registration before a first playable
    // character exists. This path cannot create a guest or a scene record.
    if(!await playableAccount(env.XILE_DB,user))return res;
