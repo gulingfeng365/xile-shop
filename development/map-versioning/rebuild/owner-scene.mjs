@@ -312,7 +312,16 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
-    return accepted===true?reply(200,result):reply(409);
+    if(accepted===true)return reply(200,result);
+    // A validated ordinary step has only the original checkpoint CAS.
+    // This marker is not a transport failure, receipt or retry grant.
+    // Never issue it for first admission, another action or an exception.
+    if(action==='pose'&&body?.action==='move'&&!first&&!away&&!heldMetro&&
+      !services?.occupied&&!services?.rights?.vehicle&&!commerce&&arrival===null&&
+      result?.ok===true&&Number.isSafeInteger(body.seq)&&body.seq===prior.ground.pose.seq&&
+      ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene)
+      return reply(409,{ok:false,reason:'move-not-committed',scope,pin,seq:body.seq});
+    return reply(409);
   }
   return async function scene(request,env,binding){
     try{
