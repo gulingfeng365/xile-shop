@@ -261,7 +261,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
@@ -284,7 +284,7 @@ export async function openRebuildSession(binding) {
     if(!stillCurrent())return false;
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
   }
-  async function attachMetro(remote){
+  async function prepareMetro(remote){
     const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
     const passages=new Map((world.area().passages??[]).map(p=>[p.id,p]));
     const lineId=remote.pose?.lineId;
@@ -293,15 +293,17 @@ export async function openRebuildSession(binding) {
       const file=await map.district(district,pin);
       for(const line of file.metro.lines)served.set(line.id,line);
     }
-    lines=new Map([...served,...passages]);
+    const nextLines=new Map([...served,...passages]);
     let first=remote;
     const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],
       read:()=>{const value=first;first=null;return value??exchange('metro')},
       act:request=>exchange('metro',request)
     });
     if(!await session.sync())throw Error('invalid metro receipt');
-    metro=session;
+    return {metro:session,lines:nextLines};
   }
+  const installMetro=prepared=>{metro=prepared.metro;lines=prepared.lines};
+  async function attachMetro(remote){installMetro(await prepareMetro(remote))}
   await restore(initial);
   await attachMetro(trip);
   // A native registered park may already have committed before this tab
@@ -587,18 +589,57 @@ export async function openRebuildSession(binding) {
         await world.ensure(...end.point);
         const accepted=await metro.acknowledge();
         if(!accepted&&metro.lastError()==='identity-unavailable')throw Error('unconfirmed identity');
-        const result=await readMetroLandingReceipt(before,seq,end,()=>exchange('pose'),verified);
-        // The successful write reply can be lost. Rebuild the transit
-        // mirror from precisely the same authenticated committed snapshot.
-        await attachMetro(result.journey);
-        await restore(result);guide=result.guide??null;
-        transfers.air=result.air;transfers.link=result.link;
-        landing=false;onChange('scene');
-        return true;
+        const owner=linkLandingRead();
+        let result;
+        try{result=await readMetroLandingReceipt(before,seq,end,owner.read,verified)}
+        catch(e){
+          // ACK has already been sent, so later recovery is read-only.
+          // An explicit business refusal is not an unknown transport ACK.
+          if(owner.transient(e)&&(accepted||metro.lastError()==='unavailable'))
+            metroLandingFault={before,seq,end,mirror:metro};
+          throw e;
+        }
+        return await acceptMetroLanding(result);
+
       }
       return await write(action,fields);
-    }catch{fault='尚未确认行程。请重新连接以核对当前位置。';return false}
-    finally{locked=false}
+    }catch{
+      fault=metroLandingFault?'地铁出站位置暂未读到。原行程已保留，可以重新核对。':'尚未确认行程。请重新连接以核对当前位置。';
+      return false
+    }finally{locked=false}
+  }
+  async function acceptMetroLanding(result,stillCurrent=()=>true){
+    // Prepare the authenticated empty/settled metro mirror first, but do
+    // not replace the visible mirror until the same ground read is ready.
+    const prepared=await prepareMetro(result.journey);
+    if(!stillCurrent()||await restore(result,stillCurrent)===false)return false;
+    installMetro(prepared);guide=result.guide??null;
+    transfers.air=result.air;transfers.link=result.link;
+    landing=false;metroLandingFault=null;fault=null;onChange('scene');
+    return true
+  }
+  const canRecoverMetroLanding=()=>!!fault&&!!metroLandingFault;
+  function retireMetroLandingFault(){
+    metroLandingFault=null;
+    fault='尚未确认地铁出站位置。请重新连接核对，原行程已保留。';
+  }
+  async function recoverMetroLandingFault(stillCurrent=()=>true){
+    if(!canRecoverMetroLanding()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead();
+    try{
+      if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
+         !landing||metro!==mirror||riding()||floor){
+        retireMetroLandingFault();return false
+      }
+      // The original ACK may already have cleared the local mirror. Only
+      // its saved exact exit and the owner dual CAS can release the hold.
+      const snapshot=await readMetroLandingReceipt(before,seq,end,owner.read,verified);
+      return await acceptMetroLanding(snapshot,()=>stillCurrent()&&metroLandingFault===candidate);
+    }catch(e){
+      if(!owner.transient(e))retireMetroLandingFault();
+      return false
+    }finally{locked=false}
   }
   function linkLandingRead(){
     let failure=null;
@@ -747,7 +788,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

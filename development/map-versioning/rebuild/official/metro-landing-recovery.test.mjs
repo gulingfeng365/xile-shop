@@ -39,17 +39,23 @@ async function setup(t,mode,kind='metro'){
   return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await originalFetch(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,lost=false,before=null;
+ let acks=0,reads=0,lost=false,before=null,override=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='metro'&&body?.id==='ack';
   if(ack){acks++;if(mode==='auth')return new Response(null,{status:403});
-    if(mode==='uncommitted'){lost=true;return new Response(null,{status:503})}}
+    if(mode==='uncommitted'||mode==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}}
   const r=await originalFetch(action,body,Object.fromEntries(new Headers(options.headers)));
   if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;
-   if(mode==='lost-ack'||mode==='stale-first')return new Response(null,{status:503});}
+   if(['lost-ack','stale-first','dual-read-503','dual-read-auth','dual-read-wrong-foot','dual-read-hidden','dual-read-repeat'].includes(mode))return new Response(null,{status:503});}
   if(lost&&action==='pose'&&!body){reads++;
+   if(mode.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
+   if(override)return override(r);
+   if(mode==='dual-read-auth')return new Response(null,{status:403});
+   if(mode==='dual-read-wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
+   if(mode==='dual-read-partial-seq'){const data=await r.json();return Response.json({...data,journey:{...data.journey,seq:data.journey.seq-1}})}
+   if(mode==='dual-read-wrong-foot'){const data=await r.json();return Response.json({...data,pose:{...data.pose,point:originGate.point}})}
    if(mode==='first-read-503'&&reads===1)return new Response(null,{status:503});
    if(mode==='stale-first'&&reads===1)return Response.json(before);
    if(mode==='wrong-foot'){const data=await r.json();return Response.json({...data,pose:{...data.pose,point:originGate.point}})}
@@ -77,7 +83,7 @@ async function setup(t,mode,kind='metro'){
  advance(state.pose.proof.readyMs);session=await openRebuildSession(binding);
  assert.equal(session.metro().pose().stage,'outside');assert.deepEqual(session.metro().pose().point,destination.point);
  before=await actual();assert.deepEqual(before.pose.point,originGate.point);
- return {session,destination,before,db,actual,advance,clock,counts:()=>({acks,reads})};
+ return {session,destination,before,db,actual,advance,clock,setOverride:value=>override=value,counts:()=>({acks,reads})};
 }
 for(const mode of ['lost-ack','stale-first','first-read-503'])test('actual original metro landing survives '+mode+' without replaying ack or moving to the departure',async t=>{
  const {session,destination,before,db,actual,advance,clock,counts}=await setup(t,mode),events=[];
@@ -104,4 +110,49 @@ test('actual surveyed pedestrian underpass preserves original exit after lost ac
  assert(await session.transition('landing'));assert.equal(session.scene(),'street');assert.deepEqual(session.street(),destination.point);
  const after=await actual();assert.equal(after.pose.seq,before.pose.seq+1);assert.equal(after.journey.seq,before.journey.seq+1);
  assert.deepEqual(counts(),{acks:1,reads:2});assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+});
+
+
+for(const kind of ['metro','passage'])test('actual '+kind+' committed ACK survives two unavailable ground reads by explicit read alone',async t=>{
+ const {session,destination,before,actual,counts,db}=await setup(t,'dual-read-503',kind),events=[];
+ session.listen(type=>events.push(type));
+ assert.equal(await session.transition('landing'),false);
+ const end=await actual();assert.deepEqual(end.pose.point,destination.point);
+ assert.equal(end.pose.seq,before.pose.seq+1);assert.equal(end.journey.seq,before.journey.seq+1);assert(end.journey.settled);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'metro');assert.ok(session.locked());
+ assert.equal(session.canRecoverMetroLanding(),true);
+ assert.deepEqual(counts(),{acks:1,reads:2});
+ session.advance(performance.now()+5000);assert.deepEqual(counts(),{acks:1,reads:2});
+ assert(await session.recoverMetroLandingFault());
+ assert.deepEqual(session.street(),destination.point);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);
+ assert.equal(session.locked(),false);assert.equal(session.metro().pose(),null);assert.equal(session.canRecoverMetroLanding(),false);
+ assert.deepEqual(events,['scene']);assert.deepEqual(counts(),{acks:1,reads:3});
+ assert.equal((await actual()).pose.seq,end.pose.seq);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+});
+for(const mode of ['dual-read-auth','dual-read-wrong-foot','dual-read-wrong-scope','dual-read-partial-seq','dual-read-uncommitted'])test('actual already committed metro rejects later '+mode+' without releasing stale ground',async t=>{
+ const {session,before,counts}=await setup(t,mode);
+ assert.equal(await session.transition('landing'),false);assert(session.canRecoverMetroLanding());
+ assert.equal(await session.recoverMetroLandingFault(),false);assert.equal(session.canRecoverMetroLanding(),false);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'metro');assert(session.locked());
+ assert.deepEqual(counts(),{acks:1,reads:mode==='dual-read-uncommitted'?4:3});
+});
+test('actual metro explicit transient read retains one control and hidden response cannot mutate mirror or place a foot',async t=>{
+ const {session,before,counts,actual,destination,setOverride}=await setup(t,'dual-read-repeat');
+ assert.equal(await session.transition('landing'),false);assert(session.canRecoverMetroLanding());
+ setOverride(()=>new Response(null,{status:503}));assert.equal(await session.recoverMetroLandingFault(),false);
+ assert.deepEqual(counts(),{acks:1,reads:4});assert(session.canRecoverMetroLanding());
+ let foreground=true;setOverride(r=>{foreground=false;return r});
+ assert.equal(await session.recoverMetroLandingFault(()=>foreground),false);
+ assert.equal(session.metro().pose().stage,'outside');assert.deepEqual(session.saved().point,before.pose.point);assert(session.canRecoverMetroLanding());
+ foreground=true;setOverride(null);assert(await session.recoverMetroLandingFault(()=>foreground));
+ assert.deepEqual(session.street(),destination.point);assert.deepEqual(counts(),{acks:1,reads:6});
+ assert.deepEqual((await actual()).pose.point,destination.point);
+});
+
+test('actual normal ACK clears local metro mirror but dual ground outage keeps the same original exit evidence',async t=>{
+ const {session,destination,before,counts,actual}=await setup(t,'dual-read-ack-received');
+ assert.equal(await session.transition('landing'),false);assert(session.canRecoverMetroLanding());
+ assert.equal(session.metro().pose(),null);assert.equal(session.scene(),'metro');assert.deepEqual(session.saved().point,before.pose.point);
+ assert(await session.recoverMetroLandingFault());assert.deepEqual(session.street(),destination.point);
+ assert.deepEqual(counts(),{acks:1,reads:3});assert.equal((await actual()).pose.seq,before.pose.seq+1);
 });
