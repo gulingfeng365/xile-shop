@@ -151,7 +151,7 @@ function footprintOverlap(a,m,b,n){
 }
 export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const car=p.caravan,model=fleet[car?.model],identity={cid:p.cid,generation:p.generation??1};
- check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq'].includes(k))&&['preparePickup','depart','park','footStep','startArrivalFoot'].includes(a.op),'停车命令必须使用真实车辆位置');
+ check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq','resumeSeated'].includes(k))&&(!Object.hasOwn(a,'resumeSeated')||a.op==='preparePickup'&&a.resumeSeated===true)&&['preparePickup','depart','park','footStep','startArrivalFoot'].includes(a.op),'停车命令必须使用真实车辆位置');
  check(eligible(car,s.now)&&model&&car.plate===a.plate&&car.purchased===a.purchased&&permitted(car.model,p,s.firms[p.firm])&&!p.ride&&!p.highwayJourney&&!p.railJourney&&!p.metro2Journey&&!p.tram,'当前登记车或驾驶资格已变更');
  const point=pose(spot),prior=record(car),motion=previousMotion(car,identity,spot?.registeredMotion);
  if(a.op==='startArrivalFoot'){
@@ -180,7 +180,15 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
   check(!a.pickupId&&natural(spot?.serverNow),'服务器提车时钟尚未核验');
   const anchor=prior?.status==='driving'?verifiedParkingResume(car,identity,spot?.registeredMotion,world):actualAnchor(world,car);
   check(anchor&&dryHull(world,car,anchor)&&doorAt(world,car,anchor),'登记车辆当前位置尚未核验');
-  const proof=footAtDoor(world,car,id,identity,anchor,spot);
+  const seated=a.resumeSeated===true;
+  if(seated)check(spot.allowSeatedAnchor===true&&spot.footAuthority?.source==='server-owned-reviewed-map-foot'&&
+    (!prior||prior.status==='parked'||prior.status==='stopped')&&spot.room==='street'&&!!spot.vehicle&&spot.style===style(car)&&
+    natural(spot.seen)&&Math.max(0,spot.serverNow-spot.seen)<=5000&&same(point,anchor)&&!spot.registeredMotion,
+    '原车辆尚未在本人原核实车位取得新的驾驶起点，未移动角色或车辆');
+  // Prospective only: the old trip is not reconstructed. The signed original
+  // foot is physically at this exact titled vehicle door. Fresh authenticated
+  // seat presence must be at its actually stored anchor, not a remote hint.
+  const proof=footAtDoor(world,car,id,identity,anchor,spot,seated);
   check(proof,'当前没有权威步行到门记录，仍可沿用原普通驾驶，正式位置暂不支持持久化');
   check(!sameProofRef(prior?.lastPickupProof,proofRef(proof)),'该权威到门收据已使用，请重新取得当前位置收据');
   if(prior?.pickup&&sameProof(prior.pickup.proof,proof)){

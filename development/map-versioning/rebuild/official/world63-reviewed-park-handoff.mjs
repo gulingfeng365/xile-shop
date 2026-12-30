@@ -95,6 +95,7 @@ function signedDriverGrant(env,uid,person){
  typeof person?.cid==='string'&&person.cid&&g.cid===person.cid&&Number.isSafeInteger(g.generation)&&g.generation>=1&&g.generation===person.generation&&
  Number.isSafeInteger(g.expiresAt)&&g.expiresAt>now&&g.expiresAt-now<=7200000?g:null
 }
+export const ordinarySeatRecoveryAvailable=(env,user,person)=>!!signedDriverGrant(env,user,person);
 export function mayStopOrdinaryCar(env,user,person){
  const grant=signedDriverGrant(env,user,person);
  return !!grant&&person?.caravan?.vehicleParking?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true
@@ -126,7 +127,7 @@ export async function readReviewedMapParkingFoot(env,user,command,person,clock,n
   const proof={source:reviewedMapFootSource,uid:user,actorCid:a.cid,actorGeneration:a.generation,
    room:'street',position:g.point.slice(),epochId:a.epochId,epochAt:a.epochAt,topologyHash:a.topologyHash,
    receiptRevision:g.seq,receiptId,...(q.staticMotionFence?{staticMotionFence:q.staticMotionFence}:{})};
-  return {proof,fence:fenceOps.combineParkingFences(checkpointFence(ctx,g,ordinaryGrant?Math.min(expiresAt??ordinaryGrant.expiresAt,ordinaryGrant.expiresAt):expiresAt),fenceOps.parkingContextFence(proof))};
+  return {proof,allowSeatedAnchor:!!ordinaryGrant&&command.op==='preparePickup'&&command.resumeSeated===true,fence:fenceOps.combineParkingFences(checkpointFence(ctx,g,ordinaryGrant?Math.min(expiresAt??ordinaryGrant.expiresAt,ordinaryGrant.expiresAt):expiresAt),fenceOps.parkingContextFence(proof))};
  }catch{return null}
 }
 const equalPoint=(x,y)=>mapPoint(x)&&mapPoint(y)&&x[0]===y[0]&&x[1]===y[1];
