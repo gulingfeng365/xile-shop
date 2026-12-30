@@ -1266,12 +1266,17 @@ export async function openRebuildSession(binding) {
           }
         }
         candidate.retryUsed=true;
+        // The negative receipt no longer describes the outcome of the
+        // retry we are about to send. Publish unknown before this POST;
+        // a late committed ACK after a foreground change must be readable
+        // as our actual original endpoint, never retired as a rival.
+        candidate.awaitingCommit=true;candidate.definiteRefusal=false;
         persistMovement(candidate);
         let reply,q;
         try{reply=await exchange('pose',request);q=verified(reply)}
         catch(e){
-          if(!(e?.status===409&&e.moveNotCommitted===true)){
-            candidate.awaitingCommit=true;candidate.definiteRefusal=false;
+          if(stillCurrent()&&e?.status===409&&e.moveNotCommitted===true){
+            candidate.awaitingCommit=false;candidate.definiteRefusal=true;
           }
           return false;
         }
@@ -1288,9 +1293,15 @@ export async function openRebuildSession(binding) {
         // The owner may pause again between the fresh GET and this original
         // POST. Only its exact live negative receipt permits another later
         // explicitly checked attempt; a timeout or cold journal never does.
-        if(candidate.timingRefusal&&!reply.ok&&['paused','too-fast'].includes(reply.reason)&&
-           sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
-          candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+        if(!reply.ok&&sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
+          // This is another actual current negative from the original
+          // owner, not a local flag or a delayed read. Only now can the
+          // known-negative state return. Ordinary non-time retries remain
+          // used once; timed pause/too-fast may be explicitly checked later.
+          candidate.awaitingCommit=false;candidate.definiteRefusal=true;
+          if(candidate.timingRefusal&&['paused','too-fast'].includes(reply.reason)){
+            candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+          }
           return false;
         }
         // A partial or rival reply is not authority for the local suffix.
@@ -1871,8 +1882,9 @@ export async function openRebuildSession(binding) {
       return null;
     }finally{locked=false}
   }
-  const timingAutomaticPending=()=>!!movementFault&&(movementFault.autoTimeBusy===true||
-    movementFault.autoTimeAt!==undefined&&movementFault.autoTimeUsed!==true);
+  const timingOwnerCheck=()=>movementFault?.autoTimeAt!==undefined;
+  const timingAutomaticPending=()=>timingOwnerCheck()&&(movementFault.autoTimeBusy===true||
+    movementFault.autoTimeUsed!==true);
   function advance(now,stillCurrent){
     if(fault){
       const c=movementFault;
@@ -1932,7 +1944,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

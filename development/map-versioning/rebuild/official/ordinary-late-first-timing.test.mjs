@@ -26,7 +26,7 @@ function refine(points,stride=4){
  return out;
 }
 const path=refine(route.points);
-async function setup(t,{slow=false,onMove,onRead}={}){
+async function setup(t,{slow=false,onMove,onRead,holdRetry=false}={}){
  const {d1,set}=database(t);set(user);
  const env={XILE_DB:d1},clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[from.district,[null,null,null,from.id,null,[]]]])});
@@ -40,18 +40,19 @@ async function setup(t,{slow=false,onMove,onRead}={}){
  }
  let posts=0,ownerReads=0;const replies=[],requests=[],base='/world63-map/'+pin.revision+'/';
  let release,started;const receive=new Promise(r=>release=r),begin=new Promise(r=>started=r);
+ let retryRelease,retryStarted;const retryGate=new Promise(r=>retryRelease=r),retryBegin=new Promise(r=>retryStarted=r);
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,moving=action==='pose'&&body?.action==='move';
   if(moving){posts++;requests.push(body);onMove?.(posts,clock);if(slow&&posts===1){started();await receive}}else if(action==='pose'&&!body){ownerReads++;if(onRead?.(ownerReads))return new Response('temporary gateway outage',{status:503})}
   const result=await call(action,body,Object.fromEntries(new Headers(options.headers)));
-  if(moving){const data=await result.clone().json();replies.push(data);}
+  if(moving){const data=await result.clone().json();replies.push(data);if(holdRetry&&posts===3){retryStarted();await retryGate}}
   return result;
  });
  const session=await openRebuildSession(binding);
  assert.deepEqual(session.saved().point,from.point);
- return {session,replies,requests,ownerReads:()=>ownerReads,posts:()=>posts,begin,release,clock,set,call,actual:async()=>(await call()).json(),
+ return {session,replies,requests,ownerReads:()=>ownerReads,posts:()=>posts,begin,release,retryBegin,retryRelease,clock,set,call,actual:async()=>(await call()).json(),
   tick:ms=>{clock.motionMs+=ms;clock.worldMs+=Math.round(ms*1.5)}};
 }
 
@@ -160,4 +161,33 @@ test('actual active timing negative plus one temporary owner read 503 stops auto
  assert.equal(posts(),2);assert.equal(ownerReads(),reads+1);
  assert.ok(await session.recoverMovementFault());assert.equal(posts(),3);assert.equal(ownerReads(),reads+2);
  assert.deepEqual((await actual()).pose.point,last);assert.equal(session.fault(),null);
+});
+
+test('actual timing retry committed before foreground loss, late ACK stays awaiting and fresh original exact owner read resolves without replay',async t=>{
+ const f=await lateFirst(t,{holdRetry:true}),{session,tick,actual,posts,ownerReads,last,first,values,retryBegin,retryRelease}=f;
+ let active=true;tick(1000);await new Promise(r=>setTimeout(r,600));
+ try{
+  session.advance(50000,()=>active);await retryBegin;
+  assert.equal(posts(),3);assert.deepEqual((await actual()).pose.point,last);
+  active=false;retryRelease();
+  await awaitDone(session);
+  assert.deepEqual(session.street(),last);assert.ok(session.canRecoverMovement());assert.ok(session.timingOwnerCheck());
+  assert.ok(values.size>0);const read=ownerReads(),ok=await session.recoverMovementFault(()=>true);
+  assert.ok(ok);
+  assert.equal(posts(),3);assert.equal(ownerReads(),read+1);assert.equal(session.fault(),null);assert.equal(values.size,0);
+  assert.deepEqual(session.street(),last);assert.deepEqual(session.saved().point,last);
+  assert.deepEqual((await actual()).pose.point,last);
+  console.log('actual late own retry adoption',JSON.stringify({posts:posts(),read:ownerReads()-read,last,saved:session.saved().point}));
+ }finally{retryRelease()}
+});
+test('actual timing retry transport-unknown before owner commit never retains old negative authority or replays',async t=>{
+ const f=await lateFirst(t,{onMove:n=>{if(n===3)throw new TypeError('isolated original transport unavailable before owner')}});
+ const {session,tick,actual,posts,ownerReads,last,first,values}=f;
+ tick(1000);await new Promise(r=>setTimeout(r,600));session.advance(50000,()=>true);await awaitDone(session);
+ assert.equal(posts(),3);assert.deepEqual((await actual()).pose.point,first);assert.deepEqual(session.street(),last);
+ assert.ok(session.canRecoverMovement());const entries=[...values.entries()];
+ tick(2000);const reads=ownerReads();
+ assert.equal(await session.recoverMovementFault(()=>true),false);
+ assert.equal(posts(),3);assert.equal(ownerReads(),reads+1);assert.deepEqual([...values.entries()],entries);
+ assert.deepEqual(session.street(),last);
 });

@@ -68,6 +68,7 @@ test('actual public indoor floor original delayed request and current same-route
  // timing-sync listener exits before placing or resetting route.
  const game=readFileSync(new URL('../../../../site/city2d-rebuild-game.js',import.meta.url),'utf8');
  assert.ok(game.includes('frameCurrent=()=>context===ui&&!document.hidden'));
+ assert.equal(game.split('session.canRecoverMovement()&&!session.timingOwnerCheck?.()').length,3);
  const start=game.indexOf('session.listen((type,reason)=>{'),end=game.indexOf("if(type==='train')return;",start);
  const firstSettlement=game.slice(start,end);
  assert.ok(firstSettlement.includes("if(type==='movement-time-synced')"));
