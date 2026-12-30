@@ -31,8 +31,8 @@ const fp=v=>({...roadVehicleFootprint(v),level:replayRoadLevel(world,v),kind:v.b
 const driver=(x,y,angle)=>fp({x,y,angle,style:'sedan'});
 function contact(from,to,roads,{walkers=[],registration=null,episodes=createRoadContactEpisodes()}={}){
  const old=(x,y,angle)=>driver(x,y,angle);
- const args=['rail','express','arterialHalf','world','world63OwnerPlay','roadBodies','roadWalkers','driverBody','x','y','bodyYaw','drivingRegistered','isSpecialStreetShape','drivenStreetStyle','roadContactEpisodes','roadVehicleContact'];
- const f=Function(...args,source+';return carContactAt')(rail,express,arterialHalf,world,true,roads,walkers,old,from.x,from.y,Math.atan2(from.s,from.c),registration,isSpecialStreetShape,()=> 'sedan',episodes,roadVehicleContact);
+ const args=['rail','express','arterialHalf','world','world63OwnerPlay','roadBodies','roadWalkers','driverBody','x','y','bodyYaw','drivingRegistered','hijackedCar','isSpecialStreetShape','drivenStreetStyle','roadContactEpisodes','roadVehicleContact'];
+ const f=Function(...args,source+';return carContactAt')(rail,express,arterialHalf,world,true,roads,walkers,old,from.x,from.y,Math.atan2(from.s,from.c),registration,null,isSpecialStreetShape,()=> 'sedan',episodes,roadVehicleContact);
  return f(to.x,to.y,Math.atan2(to.s,to.c));
 }
 const resumeGround=(from,to,b)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{const t=world.at(x,y);return t&&!t.place?.bend&&!t.avenue&&!t.network?.tunnel&&!t.lake&&clearDriveHull(world,[b.halfLength,b.halfWidth],x,y,a)});

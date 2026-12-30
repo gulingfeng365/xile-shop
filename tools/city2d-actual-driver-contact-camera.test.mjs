@@ -11,6 +11,9 @@ import {streetRow} from '../site/city2d-grid.js';
 import {measuredTile} from '../site/city2d-rebuild-world.js';
 import {flows,roadVehicleFootprint,stationaryRoadOverlap,roadVehicleContact,createRoadContactEpisodes} from '../site/city2d-traffic.js';
 import {onRoad} from '../site/city2d-streets.js';
+import {rail,express} from '../site/city2d-corridors.js';
+import {arterialHalf} from '../site/city2d-network.js';
+import {isSpecialStreetShape} from '../site/city2d-npc-street-mobility.js';
 
 // Actual retained four-lane tile at the signed 9406·11562 western seam.
 const raw=JSON.parse(await readFile(new URL('./fixtures/YD-XL-XLC-YX-9406-11561-road-seam.json',import.meta.url)));
@@ -33,9 +36,10 @@ const playerAt=(distance)=>({...roadVehicleFootprint({x:blocker.x-blocker.c*dist
 const front=playerAt(0),touch=front.halfLength+blocker.halfLength+1;
 const start=playerAt(touch),attempt=playerAt(touch-4),back=playerAt(touch+20);
 const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
-const physical=source.slice(source.indexOf('function carContactAt('),source.indexOf('function manualLakeFooting()'));
+const physical=source.slice(source.indexOf('function portalRoadPeers('),source.indexOf('function manualLakeFooting()'));
 function harness(){
  let x=start.x,y=start.y,bodyYaw=originalCar.angle,throttle=660,yawRate=1,brakeUntil=0,contactUntil=0,driveCameraContactUntil=0,contactSequence=0,trafficContact=null,now=0,events=[],messages=[];
+ const drivingRegistered=null,hijackedCar=null,drivenStreetStyle=()=> 'sedan';
  const world63OwnerPlay=true,roadBodies=[blocker],roadWalkers=[],roadContactEpisodes=createRoadContactEpisodes(),performance={now:()=>now},canvas={dispatchEvent:e=>events.push(e)},tell=m=>messages.push(m),CustomEvent=class{constructor(type,o){this.type=type;this.detail=o.detail}};
  const driverBody=(px,py,angle)=>({...roadVehicleFootprint({x:px,y:py,angle,style:'sedan'}),level:'surface',kind:'car'});
  return eval(physical+`

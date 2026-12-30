@@ -1,0 +1,11 @@
+{
+  "retained": {
+    "city2d-district-infill-geography.js": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+    "city2d-district-infill-polygons.js": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+    "city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+  },
+  "candidateSha256": "630f3ab5885b322fd45ce6b246da351b5c80373b5575f025acab7bcb82037214",
+  "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+}
