@@ -46,7 +46,7 @@ import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 import {atOrdinaryDrive,verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 import {registeredVehicleReleaseReason} from '../site/city2d-society.js';
-for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent'])test('actual original vehicle return: '+scenario,async t=>{
+for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent','generic-handoff-stride-stop','generic-handoff-stride-running','generic-handoff-stride-other-actor'])test('actual original vehicle return: '+scenario,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -140,8 +140,39 @@ for(const scenario of ['midride','pre-handoff','normal','expired','competing-lat
   const prior=await openRebuildSession(binding),events=[];prior.listen((...event)=>events.push(event));assert.deepEqual(prior.saved(),departureMap.pose);
   let expected=departureMap.pose;
   if(scenario!=='generic-handoff-absent'){
-   const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position,pending=await mapScenario.call();
-   assert.equal(pending.parkArrivalPending,true);
+   const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position;
+   let pending=await mapScenario.call();assert.equal(pending.parkArrivalPending,true);
+   if(scenario.startsWith('generic-handoff-stride-')){
+    const who=scenario.endsWith('other-actor')?b:a;
+    const originalReceipt=(await own(a)).caravan.vehicleParking.footHead.receiptId;
+    assert.ok(originalReceipt);assert.equal(parked.me.caravan.vehicleParking.footHead.receiptId,undefined);
+    const stride=async run=>{
+     const command={type:'stride',run,request:crypto.randomUUID()};
+     await call(who,command);
+     const r=env.db.prepare('SELECT actor,command,delta FROM society_receipts WHERE request_id=?').get(command.request);
+     assert.equal(r.actor,who.id);assert.deepEqual(JSON.parse(r.command),command);assert.equal(r.delta,0);
+    };
+    if(scenario.endsWith('running'))await stride(true);
+    await stride(false);
+    pending=await mapScenario.call();
+    if(scenario.endsWith('running')){
+     // A later stop cannot launder a previous non-admitted event.
+     assert.notEqual(pending.parkArrivalPending,true);assert.deepEqual(pending.pose,departureMap.pose);
+     const rejected=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});
+     assert.equal(rejected.ok,false);assert.deepEqual((await mapScenario.call()).pose,departureMap.pose);return;
+    }
+    assert.equal(pending.parkArrivalPending,true);assert.deepEqual(pending.pose,departureMap.pose);
+    const before={...counts},freshSession=await openRebuildSession(binding);
+    // Cold start must actually consume the existing original proof once, never display its departure.
+    assert.deepEqual(freshSession.saved().point,foot);assert.equal(freshSession.saved().seq,pending.pose.seq+1);
+    assert.equal(counts.posts,before.posts+1);
+    const reconciled=(await mapScenario.call()).pose;assert.deepEqual(reconciled.point,foot);
+    const reloaded=await openRebuildSession(binding);assert.deepEqual(reloaded.saved(),reconciled);
+    assert.equal(counts.posts,before.posts+1,'reload must not issue a second handoff');
+    const position=await own(a);assert.deepEqual(position.caravan.vehicleParking.footHead.position,foot);
+    assert.equal(position.caravan.vehicleParking.footHead.receiptId,originalReceipt);
+    return;
+   }
    if(scenario==='generic-handoff-competing'){
     const settled=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});assert.ok(settled.ok);
     const otherTab=await openRebuildSession(binding),g=otherTab.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>foot.map((n,i)=>n+d[i])).find(p=>g.clear(foot,p));assert.ok(next);
