@@ -1,0 +1,101 @@
+// Civilian passenger only: actual original airport owner, actual signed
+// national map, original ticket and seat transaction in isolated SQLite.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {linksFixture} from '../links/fixture.mjs';
+import {airports,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
+import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
+import {openRebuildSession} from '../../../../site/city2d-rebuild-session.js';
+import {database} from './isolated.mjs';
+import {fakeLedger} from '../mobility/offline.mjs';
+import {liveActor} from './actor.mjs';
+import {createOwnerScene} from '../owner-scene.mjs';
+const {pin,view,original}=await linksFixture();
+const folder=new URL('../rail-map/',import.meta.url),read=p=>readFileSync(new URL(p,folder));
+const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
+const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-air-passenger.invalid',user='isolated-passenger';
+async function setup(t,error,kind='passenger'){
+ const airport=airports[0],start=kind==='terminal-near'?[airport.point[0]+24,airport.point[1]]:airport.point,district=airport.district;
+ const anchor=(await view.district(district)).blocks().next().value.lots[0];
+ const {db,set}=database(t);set(user);const env={XILE_DB:fakeLedger(db)};
+ db.prepare('INSERT INTO bank_accounts VALUES(?,300,0)').run(user);
+ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
+ const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[district,[null,null,null,anchor.id,null,[]]]])});
+ const openActor=async(e,c)=>{const a=await open(e,c);return a.record?a:{...a,initialDoor:anchor.id,migration:{ok:true,
+   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:start[0],y:start[1]}}}};
+ const scene=createOwnerScene({view,original,openActor});
+ function advance(ms){assert.ok(ms>=clock.motionMs);clock.worldMs+=Math.ceil((ms-clock.motionMs)*1.5);clock.motionMs=ms}
+ let scope;
+ async function call(action='pose',body=null,extra={}){
+   const h=new Headers({'If-Match':'"'+pin.manifestDigest+'"','Content-Type':'application/json',Origin:origin,...(scope?{'X-Map-Actor':scope}:{})});
+   for(const [k,v] of Object.entries(extra))h.set(k,v);
+   return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
+ }
+ const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
+ let acks=0,reads=0,lost=false,before=null;
+ t.mock.method(globalThis,'fetch',async(path,options={})=>{
+  assert.ok(path.startsWith(base));const part=path.slice(base.length);
+  if(!part.startsWith('scene/'))return new Response(read(part));
+  const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='air'&&body?.id==='ack';
+  if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
+    if(error==='uncommitted'){lost=true;return new Response(null,{status:503})}
+    if(error==='other-tab'){const actual=await call(action,body,Object.fromEntries(new Headers(options.headers)));assert.ok((await actual.json()).settled);lost=true;return call(action,body,Object.fromEntries(new Headers(options.headers)))}}
+  const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503')return new Response(null,{status:503})}
+  if(lost&&action==='pose'&&!body){reads++;
+    if(error==='first-read-503'&&reads===1)return new Response(null,{status:503});
+    if(error==='stale-first'&&reads===1)return Response.json(before);
+    if(error==='wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
+    if(error==='partial-seq'){const q=await r.json();return Response.json({...q,air:{...q.air,seq:q.air.seq-1}})}
+    if(error==='wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
+  }
+  return r;
+ });
+ let session=await openRebuildSession(binding);scope=session.scope;
+ assert.deepEqual(session.street(),start);
+ let state=await session.travel('air');
+ const choose=async(id,match=()=>true)=>{const q=state.actions.find(v=>v.id===id&&!v.disabled&&match(v.fields));
+   assert.ok(q,id+' '+JSON.stringify(state.actions));state=await session.travel('air',{id,...q.fields});
+   assert.ok(state?.ok,id+' '+JSON.stringify(state));return state};
+ const at=async(ms)=>{advance(Math.max(clock.motionMs,ms));state=await session.travel('air');assert.ok(state?.ok);return state};
+ await choose('enter-airport');await at(clock.motionMs+state.pose.remainingMs);assert.equal(state.pose.stage,'desk');
+ let destination=airport;
+ if(kind.startsWith('terminal')){
+   await choose('exit');await at(clock.motionMs+state.pose.remainingMs);
+ }else{
+   await choose('flight-list');const run=state.departures.find(q=>q.run.to===airports[1].id)?.run;assert.ok(run,'real signed destination airport is on the original offered roster');
+   await choose('select-flight',q=>q.runId===run.runId);
+   const {transfer}=state.connection;await choose('to-apron');await at(Math.max(transfer.endMs,run.boardOpenMs));
+   assert.equal(state.pose.phase,'gate-open');
+   await choose('admit');assert.equal(state.itinerary.seat,1);
+   const ticket=db.prepare('SELECT * FROM world63_transit_tickets_v1').get();assert.ok(ticket.paid>0);assert.equal(ticket.run,run.runId);
+   destination=airAirport(run.to);
+   const plan=airJourney(state.itinerary);await at(plan.returning.endMs+15000);
+ }
+ session=await openRebuildSession(binding);before=await actual();
+ assert.equal(session.journey('air').pose.stage,'outside');assert.deepEqual(before.air.pose.point,destination.point);
+ assert.deepEqual(session.saved().point,start);
+ const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n,balance=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit;
+ return {session,before,db,actual,receipts,balance,destination,counts:()=>({acks,reads})};
+}
+for(const [kind,error] of [['terminal','lost'],['terminal-near','lost'],['passenger','normal'],['passenger','lost'],['passenger','stale-first'],['passenger','first-read-503'],['passenger','other-tab']])
+test('original civilian '+kind+' airport exit '+error+' restores the authoritative door once',async t=>{
+ const {session,before,db,actual,receipts,balance,destination,counts}=await setup(t,error,kind);
+ const events=[];session.listen(type=>events.push(type));
+ const result=await session.travel('air',{id:'ack'});assert.ok(result?.settled||result?.recoveredLanding===true);
+ const after=await actual();assert.equal(after.air.pose,null);assert.equal(after.air.seq,before.air.seq+1);
+ assert.equal(after.pose.seq,before.pose.seq+1);assert.deepEqual(session.saved().point,destination.point);assert.deepEqual(session.street(),destination.point);
+ assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(events,['scene']);
+ assert.equal(counts().acks,1);assert.equal(counts().reads,['stale-first','first-read-503'].includes(error)?2:1);
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_transit_tickets_v1').get().n,kind.startsWith('terminal')?0:1);
+});
+for(const error of ['auth','uncommitted','wrong-foot','wrong-scope','partial-seq'])
+test('actual passenger owner refuses '+error+' without releasing the unverified street or replaying ack',async t=>{
+ const {session,before,counts,actual}=await setup(t,error);
+ assert.equal(await session.travel('air',{id:'ack'}),null);assert.ok(session.fault());assert.equal(session.locked(),true);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(await session.travel('air',{id:'ack'}),null);
+ assert.equal(counts().acks,1);assert.equal(counts().reads,error==='auth'?0:error==='uncommitted'?2:1);
+ const end=await actual();assert.equal(end.air.pose===null,!['auth','uncommitted'].includes(error));
+});
