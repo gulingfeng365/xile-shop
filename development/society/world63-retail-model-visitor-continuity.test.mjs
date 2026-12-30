@@ -240,3 +240,26 @@ test('a changed or duplicated individual and invalid newer packet metadata canno
   const s=await begin(reply);assert.equal(s.at(clientMs).length,0,'different or malformed authority cannot preserve old proof');
  }
 });
+
+test('current packet deduplicates identical same-kind proof, but conflicting repeated identity never picks the first or re-enters via a third row',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {f,b,clientMs,serverMs,begin}=await actualHandoff(),[first,second]=b.retailStays,
+  contradiction={...first,retailWindow:{...first.retailWindow,leftWorldMs:first.retailWindow.leftWorldMs+1}};
+ // In a same-signed, real owner packet, the repeated copy is a simulated
+ // transport anomaly only. No synthetic resident/extra authority is used.
+ const repeated={...b,retailStays:[first,second,first]};
+ const exact=await begin(repeated);
+ assert.deepEqual(exact.at(clientMs).map(x=>x.id),[second.modelId]);
+ assert.deepEqual(exact.at(serverMs).map(x=>x.id),[first.modelId,second.modelId],'identical retransmission remains one current individual, never erased');
+ const conflicting=[
+  {...b,retailStays:[first,second,contradiction,first]},
+  {...b,retailStays:[contradiction,second,first]},
+  {...b,retailStays:[first,second],plans:[...b.plans,{...first}]}
+ ];
+ for(const packet of conflicting){
+  const s=await begin(packet);
+  assert.deepEqual(s.at(clientMs).map(x=>x.id),[second.modelId],'no repeated old proof is permitted to bridge');
+  assert.deepEqual(s.at(serverMs).map(x=>x.id),[second.modelId],'conflict fails closed at actual new time; preserve the unique valid sibling');
+  const cold=setup(f,packet);cold.at(serverMs);await settle();
+  assert.deepEqual(cold.at(serverMs).map(x=>x.id),[second.modelId],'same protection without a prior packet');
+ }
+});
