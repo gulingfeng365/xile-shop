@@ -232,7 +232,7 @@ export function fleetAct(s,p,a,check,log,issueInstances=false,spot=null){
   const duration=Math.ceil(order.seconds*(qualified?.8:1));
   p.ride={...order,rough:order.effect==='passUntil'||car.model===2||!!catalog[m[4]]?.rough,due:s.now+duration*50000,escrow:order.pay};
   car.condition-=order.boxes>2?2:1;
-  return [0,order.title+' · '+duration+' 秒后预计到达，运费已托管']
+  return [0,order.title+' · '+duration*50+' 游戏秒后预计到达，运费已托管']
  }
  check(ride,'没有待处理订单');
  if(a.type==='abandonRide'){

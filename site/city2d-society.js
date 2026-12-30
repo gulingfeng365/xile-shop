@@ -2894,7 +2894,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const q of data.rideBoard){
      const row=card(q.title+' · '+q.pay+' 联邦币',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
-     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
+     const offerGameSeconds=Math.ceil(q.seconds*(employer?.sector===8?.8:1))*50;
+     const validOfferDuration=Number.isSafeInteger(offerGameSeconds)&&offerGameSeconds>0;
+     const formalOffer=world63OwnerPlay||world63ReadOnly;
+     const confirmedOffer=!formalOffer||mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&
+      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&enterpriseClockAccepted&&data.preview===false&&
+      data.visualReturnScope===visualReturnScope&&/^[a-f0-9]{64}$/.test(visualReturnScope??'')&&typeof me.cid==='string'&&!!me.cid&&
+      Number.isSafeInteger(roleGeneration(data))&&roleGeneration(data)>0;
+     const offerClock=confirmedOffer?readPublicClock(data.trafficClock):null;
+     if(fits&&validOfferDuration){
+      if(offerClock&&offerClock.paused===data.paused&&Number.isSafeInteger(data.now)&&data.now<=offerClock.worldMs){
+       if(offerClock.paused)el(row,'p','世界时间已暂停；恢复后才会推进送达。');
+       else el(row,'p','若按当前倍速，约 '+ordinaryTravelDuration(Math.ceil(offerGameSeconds/offerClock.rate))+'（现实时间）');
+      }
+     }
+     action(row,fits?'接单'+(validOfferDuration?' · 约 '+ordinaryTravelDuration(offerGameSeconds)+'（游戏时间）':' · 送达时长待核实'):'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
    }else{
     const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':ordinaryTravelEtaText(data,'receipt',{official:world63OwnerPlay||world63ReadOnly,scope:visualReturnScope,
