@@ -38,7 +38,7 @@ export function cartAgent(offer){
   greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 元。',
   reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}
 }
-export function marketCard({city,data,button,card,el,dialog,travel,counter,selected}){
+export function marketCard({city,data,button,card,el,dialog,travel,counter,selected,transactionBlocked=false}){
  const q=address(city,10);
  const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');
  button(r,'去菜市场',()=>{dialog.close();travel({...q,name:towns[city]+'菜市场'})});
@@ -71,7 +71,7 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
  if(stock.length){
   el(r,'p','菜篮 · '+stock.map(([item,n])=>item+' × '+n).join('、'));
   for(const [item] of stock)if(isMarketFruit(item))
-   button(r,'吃一份'+item,()=>counter('eatFruit',{item},'produce'),data.paused||data.me.energy>=100);
+   button(r,'吃一份'+item,()=>counter('eatFruit',{item},'produce'),transactionBlocked||data.paused||data.me.energy>=100);
   const makePicker=label=>{
    const holder=el(r,'label',label+' '),select=el(holder,'select');
    for(const [item,n] of stock)el(select,'option',item+' × '+n).value=item;
@@ -82,7 +82,7 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
   const cook=button(r,'做一份营养餐',()=>{
    counter('cook',{ingredients:[first.value,second.value]},'produce')
   });
-  const update=()=>{cook.disabled=data.paused||(first.value===second.value&&data.me.basket[first.value]<2)};
+  const update=()=>{cook.disabled=transactionBlocked||data.paused||(first.value===second.value&&data.me.basket[first.value]<2)};
   first.onchange=second.onchange=update;update()
  }
  const rel=data.me.marketBonds||{};
@@ -92,7 +92,7 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
   const line=card((index===selected?'面前 · ':'')+name+' · '+label+'摊',item+' · '+price+' 元 / 份 · '+(available?'可购':'休摊')+' · 交情 '+(rel[city*4+index]||0));
   if(story)el(line,'small',story);
   const place={city,index};
-  const send=(op,label)=>button(line,label,()=>counter(op,{...place,price,item},'produce'),data.paused||!available);
+  const send=(op,label)=>button(line,label,()=>counter(op,{...place,price,item},'produce'),transactionBlocked||data.paused||!available);
   send('buy','买一份'+item);
   const own=data.me.stall;
   if(own?.city===city){
