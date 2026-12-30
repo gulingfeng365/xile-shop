@@ -258,7 +258,7 @@ export async function prepareRebuildGame(binding) {
       ...(link?[{id:'link',label:'公交、电车与铁路',hint:'附近站点、车次、站台和换乘',start:()=>link.open()}]:[]),
       ...(air?[{id:'air',label:'航空与直升机',hint:'机场、机组训练和市内通航点',start:()=>air.open()}]:[])
     ];
-    access=createStreetAccess({session,population,context:ui,navigate,actions,onOpen:()=>ui.hold()});
+    access=createStreetAccess({session,population,context:ui,navigate,actions,onOpen:()=>typeof ui.pauseStreetMenu==='function'?ui.pauseStreetMenu():ui.hold()});
     document.addEventListener('fullscreenchange',()=>{
       if(!document.fullscreenElement)closeFirst();
     });
