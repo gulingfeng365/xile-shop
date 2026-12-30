@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCityShopCheckout,currentCareerPay,currentCareerExit} from '../../site/city2d-society.js';
+import {createCityShopCheckout,currentCareerPay,currentCareerExit,currentCareerStart,originalCareerStartAvailability} from '../../site/city2d-society.js';
 import {sandbox,guest} from '../society/preview.mjs';
 import {world63OwnerEntry} from '../society/world63-owner-entry.mjs';
-import {create} from '../society/model.mjs';
+import {create,act} from '../society/model.mjs';
 import {newBlankPlayer} from '../society/player-shape.mjs';
-import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
+import {jobAt,shiftMs,address} from '../../site/city2d-jobs.js';
 const api='/api/world/world63/society',host='https://isolated-existing-wage-receipt.invalid';
 const ids={A:{scope:'a'.repeat(64),cid:'fixture-completed-shift-A',generation:1},B:{scope:'b'.repeat(64),cid:'fixture-completed-shift-B',generation:1}};
 const who=cid=>Object.keys(ids).find(k=>ids[k].cid===cid);
 const wrap=(q,key)=>({...q,preview:false,visualReturnScope:ids[key].scope,me:{...q.me,cid:ids[key].cid,generation:ids[key].generation}});
-async function fixture(t,{closed=false,missingBank=false,shift={A:"full",B:"full"}}={}){
+async function fixture(t,{closed=false,missingBank=false,shift={A:"full",B:"full"},startEnergy=null}={}){
  const env=sandbox();t.after(()=>env.db.close());const users={A:await guest(env.db,1000),B:await guest(env.db,1000)};
  // Explicit synthetic pre-existing completed-shift checkpoint, not a claim of
  // attendance or elapsed production time. The fixed isolated clock never moves.
@@ -22,29 +22,44 @@ async function fixture(t,{closed=false,missingBank=false,shift={A:"full",B:"full
   // Reserve the input checkpoint escrow from the existing fixture employer's
   // existing funds, following the same original completed-duty accounting.
   const kind=shift[key]??"full",done=kind==="full"||kind==="partial"||kind==="zero";
-  if(done)f.cash-=wage;f.staff.push(u.id);
-  state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1,firm:firms[key],role:0,work:kind==="none"?null:{done,elapsed:kind==="full"?shiftMs:kind==="partial"?shiftMs/2:0,...(done?{escrow:wage}:{}),last:now}};
+  if(startEnergy){
+   // Original application, using an isolated pre-existing certificate.
+   // No invented official employment or attendance history.
+   state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1,energy:startEnergy[key],certificates:{[firms[key]+'-0']:true}};
+   assert.equal(act(state,u.id,{type:'apply',firm:firms[key],role:0}),0);
+  }else{
+   if(done)f.cash-=wage;f.staff.push(u.id);
+   state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1,firm:firms[key],role:0,work:kind==="none"?null:{done,elapsed:kind==="full"?shiftMs:kind==="partial"?shiftMs/2:0,...(done?{escrow:wage}:{}),last:now}};
+  }
   if(closed&&key==='A'){f.open=false;f.hiring=false;}
  }
  if(missingBank)env.db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(users.B.id);
  env.db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));const app=world63OwnerEntry({});let serial=0;
  const request=(key,body)=>app.fetch(new Request(host+api,{method:body?'POST':'GET',headers:{Cookie:'__Host-xile_session='+users[key].token,Origin:host,'X-Xile-Map-Mode':'national-63','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),env);
- const send=async(key,args,requestId='isolated-career-existing-pay-'+(++serial))=>{const r=await request(key,{...args,request:requestId}),q=await r.json();if(!r.ok)throw Error(q.error??'original rejected');return wrap(q,key);};
+ const send=async(key,args,requestId='isolated-career-existing-pay-'+(++serial))=>{
+  if(startEnergy&&args.type==='start'){
+   // This is the original legacy presence schema and an isolated original
+   // workplace fixture, not signed-new-map arrival or a real player's pose.
+   const f=state.firms[firms[key]];env.db.prepare('INSERT OR REPLACE INTO society_presence VALUES(?,?,?,?,?,?,?)').run(users[key].id,'fixture-'+key,address(f.city,f.sector).id+':1',420,250,0,Date.now());
+  }
+  const r=await request(key,{...args,request:requestId}),q=await r.json();if(!r.ok)throw Error(q.error??'original rejected');return wrap(q,key);
+ };
  const read=async key=>{const r=await request(key);assert.equal(r.status,200);return wrap(await r.json(),key);};
  const bank=key=>env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(users[key].id)?.deposit??null;
  const receipts=key=>env.db.prepare("SELECT delta,json_extract(command,'$.type') kind,world_ms FROM society_receipts WHERE actor=? AND json_valid(command) AND json_extract(command,'$.type') IN ('pay','cancel','handover','quit') ORDER BY rowid").all(users[key].id).map(q=>[q.kind,q.delta,q.world_ms]);
- return {env,clock,users,firms,pay,send,read,request,bank,receipts};
+ const startReceipts=key=>env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='start' ORDER BY rowid").all(users[key].id).map(q=>q.delta);
+ return {env,clock,users,firms,pay,send,read,request,bank,receipts,startReceipts};
 }
 const source=readFileSync(process.env.XILE_CAREER_PAY_UI||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
 const exitOldSource=process.env.XILE_CAREER_EXIT_OLD_UI?readFileSync(process.env.XILE_CAREER_EXIT_OLD_UI,'utf8'):null;
 const oldSource=process.env.XILE_CAREER_PAY_OLD_UI?readFileSync(process.env.XILE_CAREER_PAY_OLD_UI,'utf8'):null;
 function panel(initial,{send,read,src=source,loss=false}={}){
  const guarded=src.includes('const careerPayViewCurrent='),ga=src.indexOf(' const careerPayViewCurrent='),gb=src.indexOf(' const roadVisualTime=',ga),ta=src.indexOf('   const careerPayTicket='),tb=src.indexOf('   if(data.officialBackpackAvailable===true)renderOfficialShelf();',ta);
- const xa=src.indexOf('    const careerExitAction='),xb=src.indexOf('    if(!work){action(',xa);
+ const xa=src.indexOf('    const careerExitAction='),xb=src.indexOf('    if(!work){',xa);
  const pa=src.indexOf('     const ownPayBankMissing='),pb=src.indexOf("     if(work.done&&employer.sector===9)",pa);assert.ok(pa>0&&pb>pa);if(guarded)assert.ok(ga>0&&gb>ga&&ta>0&&tb>ta);
- const ya=src.indexOf("    if(!work){action("),yb=src.indexOf("\n    else{",ya),ea=src.indexOf("     if(!work.done){\n      el(box,'p',work.offSite",pb),eb=src.indexOf("     if(work.done&&!work.delivered)",ea);assert.ok(ya>0&&yb>ya&&ea>0&&eb>ea);
+ const ya=src.indexOf("    if(!work){",xa),yb=src.indexOf("\n    else{",ya),ea=src.indexOf("     if(!work.done){\n      el(box,'p',work.offSite",pb),eb=src.indexOf("     if(work.done&&!work.delivered)",ea);assert.ok(ya>0&&yb>ya&&ea>0&&eb>ea);
  return Function('env',`
- const {initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,jobAt,shiftMs}=env;
+ const {initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,currentCareerStart,originalCareerStartAvailability,jobAt,shiftMs}=env;
  const world63OwnerPlay=true,world63ReadOnly=false,document={hidden:false},dialog={open:true},notice={},body={children:[],isConnected:true,contains:n=>n.isConnected};
  let data=initial,city=62,tab=3,busy=false,sessionRejected=false,visualReturnScope=data.visualReturnScope,mapScopeReadState='confirmed',currentLoss=env.loss,controls=[],cards=[];
  const commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
@@ -65,7 +80,7 @@ function panel(initial,{send,read,src=source,loss=false}={}){
  ${src.slice(ea,eb)}
  }}}
  render();return {render,scope:q=>{data=q;visualReturnScope=q.visualReturnScope;render()},view:()=>data,cards:()=>cards,find:label=>controls.find(x=>x.label===label),call:label=>{const item=controls.find(x=>x.label===label);if(!item)throw Error('missing '+label);return item},calls,reads,notice,phase:${guarded?'()=>careerPayCheckout.phase({...volunteerScope(),snapshot:data,city,anchor:body})':'()=>null'},busy:v=>busy=v,readState:v=>mapScopeReadState=v};
- `)({initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,jobAt,shiftMs,loss});
+ `)({initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,currentCareerStart,originalCareerStartAvailability,jobAt,shiftMs,loss});
 }
 const ui=(f,s,options={})=>panel(s,{send:(cid,args)=>f.send(who(cid),args),read:cid=>f.read(who(cid)),...options});
 const payLabel=(f,key)=>'领薪 '+f.pay[key];
@@ -150,4 +165,30 @@ if(exitOldSource)test('original stale A direct partial settlement actually clear
 });
 if(exitOldSource)test('original stale A direct settle-and-resign actually clears B isolated legitimate original role',async t=>{
  const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),h=ui(f,await f.read('A'),{src:exitOldSource}),old=h.call(exitLabel(f,'A',true));h.scope(await f.read('B'));await old.callback();assert.deepEqual(h.calls,[{type:'quit',settle:true}]);assert.equal((await f.read('B')).me.firm,null);assert.equal((await f.read('A')).me.firm,f.firms.A);assert.equal(f.bank('B'),1000+Math.floor(f.pay.B/2));
+});
+
+const startOldSource=process.env.XILE_CAREER_START_OLD_UI?readFileSync(process.env.XILE_CAREER_START_OLD_UI,'utf8'):null;
+test('original real ordinary employee at low energy cannot start; after buying and eating an original meal, legal start creates one zero-pay shift, not completed attendance',async t=>{
+ const f=await fixture(t,{startEnergy:{A:9,B:70}}),before=await f.read('A');assert.equal(before.me.firm,6);assert.equal(before.me.energy,9);assert.equal(before.me.work,null);
+ if(startOldSource){const old=ui(f,before,{src:startOldSource}),control=old.call('接班');assert.equal(control.disabled,false);await assert.rejects(control.callback(),/需要先用餐/);assert.deepEqual(old.calls,[{type:'start'}]);}
+ else await assert.rejects(f.send('A',{type:'start'}),/需要先用餐/);
+ assert.equal(f.bank('A'),1000);assert.deepEqual(f.startReceipts('A'),[]);assert.equal((await f.read('A')).me.work,null);
+ const h=ui(f,before);assert.ok(h.call('接班').disabled);await h.call('接班').callback();assert.deepEqual(h.calls,[]);assert.match(h.cards().flatMap(x=>x.children).map(x=>x.text).join(' '),/体力不足 10/);
+ const price=before.firms[6].price;await f.send('A',{type:'shop',firm:6,price});const recovered=await f.send('A',{type:'eat'});assert.equal(recovered.me.energy,44);h.scope(await f.read('A'));
+ const go=h.call('接班');assert.equal(go.disabled,false);await go.callback();await go.callback();assert.deepEqual(h.calls,[{type:'start'}]);
+ const after=await f.read('A');assert.equal(after.me.work.elapsed,0);assert.equal(after.me.work.done,false);assert.equal(after.me.work.offSite,false);
+ assert.deepEqual(f.startReceipts('A'),[0]);assert.deepEqual(f.receipts('A'),[]);assert.equal(f.bank('A'),1000-price);
+});
+test('old start callback would start current B original work; new exact owner snapshot and in-flight receipt guard never does so',async t=>{
+ if(startOldSource){const legacy=await fixture(t,{startEnergy:{A:50,B:70}}),h=ui(legacy,await legacy.read('A'),{src:startOldSource}),old=h.call('接班');h.scope(await legacy.read('B'));await old.callback();assert.deepEqual(legacy.startReceipts('A'),[]);assert.deepEqual(legacy.startReceipts('B'),[0]);assert.ok((await legacy.read('B')).me.work);}
+ const f=await fixture(t,{startEnergy:{A:50,B:70},missingBank:true}),h=ui(f,await f.read('A'),{loss:true}),old=h.call('接班');h.scope(await f.read('B'));await old.callback();assert.deepEqual(h.calls,[]);
+ assert.equal(f.bank('B'),null);assert.equal(h.call('接班').disabled,false,'original zero-pay start never requires a new bank or salary');await h.call('接班').callback();assert.equal(h.phase(),'verify');await h.call('接班').callback();
+ assert.deepEqual(h.calls,[{type:'start'}]);assert.deepEqual(f.startReceipts('B'),[0]);assert.deepEqual(f.startReceipts('A'),[]);assert.equal(f.bank('B'),null);assert.ok((await f.read('B')).me.work);
+ h.scope(await f.read('B'));await h.call('只读刷新工资账目').callback();assert.equal(h.phase(),'ready');assert.deepEqual(h.reads,['GET']);assert.deepEqual(f.startReceipts('B'),[0]);
+});
+test('existing closed employer refuses start, missing optional read never fabricates block; known unit/tram/role changes preserve original start eligibility only',async t=>{
+ const f=await fixture(t,{closed:true,startEnergy:{A:50,B:70}}),a=await f.read('A'),b=await f.read('B');assert.equal(a.firms[a.me.firm].open,false);assert.match(originalCareerStartAvailability(a).note,/停业/);
+ const h=ui(f,a);assert.equal(h.call('接班').disabled,true);await h.call('接班').callback();assert.deepEqual(h.calls,[]);await assert.rejects(f.send('A',{type:'start'}),/无法接班/);assert.deepEqual(f.startReceipts('A'),[]);
+ const args={type:'start',firm:b.me.firm,role:b.me.role,work:b.me.work};assert.equal(currentCareerStart(b,0,args),true);assert.equal(currentCareerStart({...b,me:{...b.me,assignment:{test:true}}},0,args),false);assert.equal(currentCareerStart({...b,me:{...b.me,tram:{test:true}}},0,args),false);assert.equal(currentCareerStart(b,0,{...args,firm:6}),false);
+ const old=structuredClone(b);delete old.me.energy;assert.equal(originalCareerStartAvailability(old).blocked,false);assert.match(originalCareerStartAvailability(old).note,/待核实/);assert.equal(currentCareerStart(old,0,args),true);
 });

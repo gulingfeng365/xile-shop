@@ -639,6 +639,27 @@ export function currentCareerPay(snapshot,_city,args){
     !Number.isSafeInteger(account.deposit)||account.deposit<0)return false;
  return Number.isSafeInteger(account.deposit+pay);
 }
+// Starting an original shift is a zero-pay operation. It is not proof of
+// physical arrival, work time, task completion or entitlement to wages.
+// Only mirror known original conditions; absent optional data remains for
+// the original owner to decide, not a newly invented admission barrier.
+export function originalCareerStartAvailability(snapshot){
+ const me=snapshot?.me,employer=snapshot?.firms?.[me?.firm];
+ if(!me||!employer||!Number.isSafeInteger(me.firm)||!Number.isSafeInteger(me.role)||!jobAt(employer,me.role))
+  return {blocked:true,note:'当前任职岗位待核实，请先核对原任职记录。'};
+ if(me.work||me.assignment||me.tram)return {blocked:true,note:'已有班次、在途勤务或值乘，请先按原流程处理。'};
+ if(snapshot.paused===true||me.incident||me.suspended)return {blocked:true,note:'当前世界或本人状态暂不能接班。'};
+ if(employer.open===false||employer.sealed===true||Number.isSafeInteger(employer.sealed)&&employer.sealed>0)
+  return {blocked:true,note:'原任职单位停业或查封，暂不能接班。'};
+ if(Number.isFinite(me.energy)&&me.energy<10)return {blocked:true,note:'体力不足 10，先用餐、休息或接受原有护理。'};
+ if(!Number.isFinite(me.energy)||employer.open!==true)return {blocked:false,note:'当前体力或单位状态待核实；接班仍以原服务审核为准。'};
+ return {blocked:false,note:'接班仅开始原班次；实际在岗、任务及工时仍按原服务核验。'};
+}
+export function currentCareerStart(snapshot,_city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||args?.type!=='start'||!snapshot.me)return false;
+ const me=snapshot.me;
+ return args.firm===me.firm&&args.role===me.role&&args.work===me.work&&!originalCareerStartAvailability(snapshot).blocked;
+}
 // Existing end-of-shift and departure commands use the opening role, job
 // and work snapshot. Original attendance, case, coworker and bank authority
 // remain on the server; no end action grants or invents credit.
@@ -2023,8 +2044,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const careerPayViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===3&&
   ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  const careerPayCheckout=createCityShopCheckout({current:careerPayViewCurrent,isBusy:()=>busy||commandQueue.length>0,
-  validate:(snapshot,city,args)=>args.type==='pay'?currentCareerPay(snapshot,city,args):currentCareerExit(snapshot,city,args),
-  label:'班次结算或离职',details:'原单位、班次、工时、薪资托管或银行账户状态',
+  validate:(snapshot,city,args)=>args.type==='pay'?currentCareerPay(snapshot,city,args):args.type==='start'?currentCareerStart(snapshot,city,args):currentCareerExit(snapshot,city,args),
+  label:'接班、班次结算或离职',details:'原单位、班次、工时、薪资托管或银行账户状态',
   verifyDetails:'原单位、班次、薪资及本人银行流水',
   commandFor:(_ticket,args)=>({type:args.type,...(args.type==='quit'&&args.settle===true?{settle:true}:{})}),
   send:command=>sync(command),refresh:()=>sync(),
@@ -3689,15 +3710,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const careerExitAction=(host,label,type,params={})=>{
      if(!formalCareerPay)return action(host,label,type,params);
      const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};
+     const valid=()=>type==='start'?currentCareerStart(data,city,args):currentCareerExit(data,city,args);
      const control=button(host,label,async()=>{
       if(control.disabled||!control.isConnected)return;
       control.disabled=true;
       await careerPayCheckout.purchase(ticket,args);
-      if(control.isConnected)control.disabled=careerPayCheckout.phase(ticket)!=='ready'||!careerPayViewCurrent(ticket)||!currentCareerExit(data,city,args);
-     },careerPayPhase!=='ready'||!careerPayViewCurrent(ticket)||!currentCareerExit(data,city,args));
+      if(control.isConnected)control.disabled=careerPayCheckout.phase(ticket)!=='ready'||!careerPayViewCurrent(ticket)||!valid();
+     },careerPayPhase!=='ready'||!careerPayViewCurrent(ticket)||!valid());
      return control;
     };
-    if(!work){action(box,'接班','start');careerExitAction(box,'离职','quit')}
+    if(!work){
+     if(formalCareerPay){el(box,'small',originalCareerStartAvailability(data).note);careerExitAction(box,'接班','start')}
+     else action(box,'接班','start');
+     careerExitAction(box,'离职','quit');
+    }
     else{
      el(box,'p',careerShiftDisplay.remainingText(careerTiming(work.elapsed))+' · '+(work.done?'任务已完成':'待完成任务'));
      if(!work.done&&!work.event){
