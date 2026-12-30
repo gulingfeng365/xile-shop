@@ -437,7 +437,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -10182,7 +10182,7 @@ function resurveyBlockedApproach(trip,curb){
  transitGuide.retry()
 }
 function updateAutoTrip(){
- if(registeredParkAwaitingCurrent()||!autoTrip)return;
+ if(registeredParkAwaitingCurrent()||!autoTrip||$('xlCityGuide')?.open)return;
  canvas.dataset.autoTrip=autoTrip.state;
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.coast&&autoTrip.state.startsWith('coast-')){updateAutomaticCoast(autoTrip);return}
@@ -12953,6 +12953,8 @@ if(rebuilt)rebuilt.bind({
 
  invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
  hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
+ // Viewing the public street menu is not a new movement intention.
+ pauseStreetMenu:()=>{clearInput();lastAutoNavAdvance=null;if(perspective)closePerspective()},
  appearance:()=>({shirt:['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4],
    avatar:society?.tradeSnapshot()?.avatar}),
  avatar(c,p,stride,direction){
