@@ -183,7 +183,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -230,8 +230,23 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
    if(roof){
-    if(storeys>=4){
+    if(roofMode==='flat'||roofMode===null&&storeys>=4){
      face(points.map(([a,b])=>[a,b,f]),roof);return
+    }
+    if(roofMode==='pitched'){
+     // The measured exterior and orbit art both use a hipped roof on
+     // detached/lowrise housing, oriented along the actual long side.
+     // No surveyed roof elevation exists; retain a purely visual rise.
+     const vertical=dep>wid,long=Math.max(wid,dep),short=Math.min(wid,dep);
+     const inset=Math.min(long*.28,short*.39),peak=f+Math.min(24,short*.26);
+     const p=(l,s,z)=>vertical?[u+s,v+l,z]:[u+l,v+s,z];
+     const a=p(0,0,f),b=p(long,0,f),c=p(long,short,f),d=p(0,short,f);
+     const e=p(inset,short/2,peak),g=p(long-inset,short/2,peak);
+     face([a,b,g,e],roof,'#594c3a66');
+     face([e,g,c,d],roof,'#594c3a66');
+     face([a,e,d],roof,'#594c3a66');
+     face([b,c,g],roof,'#594c3a66');
+     return;
     }
     const ridge=v+dep*.5,peak=f+Math.min(24,dep*.26);
     face([[u,v,f],[u+wid,v,f],[u+wid,ridge,peak],[u,ridge,peak]],roof,'#594c3a66');
@@ -488,7 +503,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       // housingFloor and two metres for serviceFloor. Legacy artwork
       // keeps its original 38-unit door; no passage or right is changed.
       const spec=lot.measured?.spec,opening=spec?.kind==='housing'?32:spec?.kind==='service'?2*metre:38;
-      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening)
+      const roofMode=spec?(spec.type==='detached'||spec.type==='lowrise'?'pitched':'flat'):null;
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening,roofMode)
      }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
