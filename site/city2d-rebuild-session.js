@@ -1059,11 +1059,15 @@ export async function openRebuildSession(binding) {
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
-            if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason)){
-              // This is a verified original-owner negative response, not
-              // a permission to erase an actual local foot or bypass physics.
-              movementFault={saved,request,definiteRefusal:true,awaitingCommit:false};
-              fault='位置未同步，已保留本机到达位置，请重新核对。';return false
+            if(['blocked-street','unknown-district','ground-unavailable','paused'].includes(reply.reason)){
+              // A genuine paused-world refusal is not an erased previously
+              // reached foot. The exact original owner checkpoint remains
+              // authoritative; recovery still needs the same fresh life.
+              const pausedRefusal=reply.reason==='paused'&&p.motionMs===saved.motionMs;
+              movementFault={saved,request,definiteRefusal:reply.reason!=='paused'||pausedRefusal,
+                awaitingCommit:reply.reason==='paused'&&!pausedRefusal,pausedRefusal};
+              fault=pausedRefusal?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':
+                '位置未同步，已保留本机到达位置，请重新核对。';return false
             }
           }else if(['enter','exit','level'].includes(action)){
             // A stale rejection can contain another page's real indoor
@@ -1188,8 +1192,9 @@ export async function openRebuildSession(binding) {
   }
   async function recoverMovementFault(stillCurrent=()=>true){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
-    locked=true;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    if(candidate.pausedRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    locked=true;
     try{
       const current=await exchange('pose'),p=verifiedMovementRead(current);
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
@@ -1240,6 +1245,15 @@ export async function openRebuildSession(binding) {
         // identical head permits one exact retry. A local journal, old GET
         // or gateway status can never authorize this POST.
         if(candidate.retryUsed)return false;
+        if(candidate.pausedRefusal){
+          const clock=current.journey?.clock;
+          const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
+          if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
+             !Number.isFinite(clock.motionMs)||clock.motionMs-before.motionMs<need||clock.paused!==false){
+            candidate.pauseNextAt=performance.now()+1000;
+            return false;
+          }
+        }
         candidate.retryUsed=true;
         persistMovement(candidate);
         let reply,q;
@@ -1257,6 +1271,14 @@ export async function openRebuildSession(binding) {
           if(steps.length){retainedFlight={saved:before,request};persistMovement(retainedFlight)}
           else {retainedFlight=null;outbox.clear()}
           onChange('rejected','movement-uncertain');return true;
+        }
+        // The owner may pause again between the fresh GET and this original
+        // POST. Only its exact live negative receipt permits another later
+        // explicitly checked attempt; a timeout or cold journal never does.
+        if(candidate.pausedRefusal&&!reply.ok&&reply.reason==='paused'&&
+           sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
+          candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+          return false;
         }
         // A partial or rival reply is not authority for the local suffix.
         if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){

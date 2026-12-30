@@ -26,7 +26,7 @@ function refine(points,stride=4){
  return out;
 }
 const path=refine(route.points);
-async function setup(t,{slow=false}={}){
+async function setup(t,{slow=false,onMove}={}){
  const {d1,set}=database(t);set(user);
  const env={XILE_DB:d1},clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[from.district,[null,null,null,from.id,null,[]]]])});
@@ -44,7 +44,7 @@ async function setup(t,{slow=false}={}){
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,moving=action==='pose'&&body?.action==='move';
-  if(moving){posts++;requests.push(body)}else if(action==='pose'&&!body)ownerReads++;
+  if(moving){posts++;requests.push(body);onMove?.(posts,clock)}else if(action==='pose'&&!body)ownerReads++;
   const result=await call(action,body,Object.fromEntries(new Headers(options.headers)));
   if(moving){const data=await result.clone().json();replies.push(data);
    if(slow&&posts===1){started();await receive}}
@@ -118,7 +118,7 @@ test('pace read refuses a new actual CID before any old oversized tail POST and 
 test('actual pace no-progress/paused owner does not emit a new movement or repeat read bursts; resumes genuine exact held path',async t=>{
  const f=await startDense(t,true),{session,release,tick,actual,posts,last,clock}=f;
  try{
-  tick(15000);clock.paused=true;
+  tick(15000);clock.paused=true;clock.rate=0;
   // Original first POST was committed before pause, and its delayed ACK
   // remains the genuine earlier successful response. No new write.
   release();const reads=f.ownerReads();
@@ -126,7 +126,7 @@ test('actual pace no-progress/paused owner does not emit a new movement or repea
   const pausedReads=f.ownerReads();assert.equal(pausedReads-reads,1);
   for(let k=0;k<5;k++)assert.equal(await session.flush(),false);
   assert.equal(f.ownerReads(),pausedReads);assert.equal(posts(),1);
-  clock.paused=false;tick(3000);await new Promise(r=>setTimeout(r,1100));
+  clock.paused=false;clock.rate=1.5;tick(3000);await new Promise(r=>setTimeout(r,5100));
   assert.equal(await session.flush(),false);assert.equal(posts(),2);assert.deepEqual(session.street(),last);
   tick(3000);await new Promise(r=>setTimeout(r,2200));assert.ok(await session.flush());
   assert.equal(posts(),3);assert.deepEqual((await actual()).pose.point,last);
@@ -156,10 +156,15 @@ test('forward containment reads a truly reached 1024-point durable tail and expl
   const source=readFileSync(sourceUrl,'utf8');
   const original='(!pacedDrain||performance.now()>=paceNotBefore)&&steps.length';
   const containment='!pacedDrain&&steps.length';
-  assert.equal(source.split(original).length,2);
-  const body=source.replace(original,containment).replace(/from '(\.\/[^']+)'/g,(_,p)=>"from '"+new URL(p,sourceUrl).href+"'");
+  const originalFirst="lastSave=now;void write('move');";
+  const containedFirst="lastSave=now;if(ordinaryBatch(saved,steps).split){pacedDrain=true;return}void write('move');";
+  assert.equal(source.split(original).length,2);assert.equal(source.split(originalFirst).length,2);
+  const body=source.replace(original,containment).replace(originalFirst,containedFirst).replace(/from '(\.\/[^']+)'/g,(_,p)=>"from '"+new URL(p,sourceUrl).href+"'");
   const {openRebuildSession:containedOpen}=await import('data:text/javascript;base64,'+Buffer.from(body).toString('base64'));
   tick(15000);const cold=await containedOpen(binding);assert.deepEqual(cold.street(),last);
+  const firstReads=f.ownerReads();
+  for(let k=0;k<10;k++)cold.advance(1000+k*1000);
+  await new Promise(r=>setTimeout(r,25));assert.equal(posts(),1);assert.equal(f.ownerReads(),firstReads);
   assert.equal(await cold.flush(),false);assert.equal(posts(),2);
   tick(3000);await new Promise(r=>setTimeout(r,2200));const reads=f.ownerReads();
   for(let k=0;k<10;k++)cold.advance(1000+k*1000);
@@ -170,10 +175,57 @@ test('forward containment reads a truly reached 1024-point durable tail and expl
  }finally{release()}
 });
 
-test('actual previously reached ordinary point stays locally when original world motion pauses before the first valid save',async t=>{
+test('invalid clock/503 previously reached ordinary point stays locally when paused flag and rate disagree',async t=>{
  const {session,clock,tick,actual,posts,replies}=await setup(t),last=path[1];
  session.mark(path[0]);session.mark(last);tick(2000);clock.paused=true;
  assert.equal(await session.flush(),false);
- console.log('paused',JSON.stringify({last,shown:session.street(),reply:replies.at(-1),official:await actual(),fault:session.fault()}));
- assert.equal(posts(),1);assert.deepEqual(session.street(),last);
+ assert.equal(posts(),1);assert.deepEqual(session.street(),last);assert.ok(session.fault());
+});
+
+test('real paused owner refusal retains actual foot and original queue, throttles explicit checks and retries exactly once after real resume',async t=>{
+ const values=tabStore(t),f=await setup(t),{session,clock,tick,actual,posts,replies,requests,ownerReads}=f,last=path[1];
+ const old=session.saved().point;
+ session.mark(path[0]);session.mark(last);tick(2000);clock.paused=true;clock.rate=0;
+ assert.equal(await session.flush(),false);assert.equal(replies.at(-1).reason,'paused');
+ assert.equal(posts(),1);assert.deepEqual(session.street(),last);assert.deepEqual(session.saved().point,old);
+ assert.deepEqual((await actual()).pose.point,old);assert.ok(session.canRecoverMovement());
+ const journal=[...values.values()].map(JSON.parse).find(v=>v.request?.action==='move');
+ assert.ok(journal);assert.deepEqual(journal.request.points.at(-1),last);
+ const before=ownerReads();
+ assert.equal(await session.recoverMovementFault(),false);assert.equal(ownerReads(),before+1);
+ for(let i=0;i<5;i++)assert.equal(await session.recoverMovementFault(),false);
+ assert.equal(ownerReads(),before+1);assert.equal(posts(),1);assert.deepEqual(session.street(),last);
+ clock.paused=false;clock.rate=1.5;tick(50);await new Promise(r=>setTimeout(r,1100));
+ assert.ok(await session.recoverMovementFault());assert.equal(posts(),2);assert.equal(ownerReads(),before+2);
+ assert.deepEqual(requests[0],requests[1]);assert.deepEqual((await actual()).pose.point,last);
+ assert.equal(session.fault(),null);assert.deepEqual(session.street(),last);
+ console.log('real pause retains',JSON.stringify({old,last,posts:posts(),explicitReads:ownerReads()-before}));
+});
+test('cold real paused attempted journal retains actual foot and never authorizes blind POST after resume',async t=>{
+ const values=tabStore(t),f=await setup(t),{session,clock,tick,actual,posts,replies,ownerReads}=f,last=path[1];
+ const old=session.saved().point;session.mark(path[0]);session.mark(last);tick(2000);clock.paused=true;clock.rate=0;
+ assert.equal(await session.flush(),false);assert.equal(replies.at(-1).reason,'paused');
+ const bytes=[...values.entries()],cold=await openRebuildSession(binding);
+ assert.deepEqual(cold.street(),last);assert.deepEqual(cold.saved().point,old);assert.ok(cold.canRecoverMovement());
+ clock.paused=false;clock.rate=1.5;tick(3000);
+ assert.equal(await cold.recoverMovementFault(),false);assert.equal(posts(),1);
+ assert.deepEqual(cold.street(),last);assert.deepEqual((await actual()).pose.point,old);
+ assert.deepEqual([...values.entries()],bytes);
+});
+test('only another genuine unchanged paused negative receipt after fresh-read race permits later checked retry',async t=>{
+ const values=tabStore(t),f=await setup(t,{onMove:(n,clock)=>{if(n===2){clock.paused=true;clock.rate=0}}});
+ const {session,clock,tick,actual,posts,replies,requests,ownerReads}=f,last=path[1],old=session.saved().point;
+ session.mark(path[0]);session.mark(last);tick(2000);clock.paused=true;clock.rate=0;
+ assert.equal(await session.flush(),false);assert.equal(replies.at(-1).reason,'paused');
+ clock.paused=false;clock.rate=1.5;tick(50);
+ const reads=ownerReads();assert.equal(await session.recoverMovementFault(),false);
+ assert.equal(posts(),2);assert.equal(replies.at(-1).reason,'paused');assert.equal(ownerReads(),reads+1);
+ assert.deepEqual(session.street(),last);assert.deepEqual((await actual()).pose.point,old);
+ for(let i=0;i<5;i++)assert.equal(await session.recoverMovementFault(),false);
+ assert.equal(posts(),2);assert.equal(ownerReads(),reads+1);
+ clock.paused=false;clock.rate=1.5;tick(50);await new Promise(r=>setTimeout(r,1100));
+ assert.ok(await session.recoverMovementFault());assert.equal(posts(),3);
+ assert.deepEqual(requests[0],requests[1]);assert.deepEqual(requests[1],requests[2]);
+ assert.deepEqual((await actual()).pose.point,last);assert.deepEqual(session.street(),last);
+ assert.equal(session.fault(),null);
 });
