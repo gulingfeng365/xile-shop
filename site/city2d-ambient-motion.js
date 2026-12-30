@@ -1,10 +1,11 @@
 import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
-import {sweptDriveGround,clearDriveHull,waterSweepClear,driveWater} from './city2d-drive-ground.js';
+import {sweptDriveGround,clearDriveHull,waterSweepClear,driveWater,waterHullClear} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
 import {express,rail,section} from './city2d-corridors.js';
 import {localLane,coreX,coreY} from './city2d-grid.js';
-import {roadSignalGround,roadCenter,throughLane,onRoad} from './city2d-streets.js';
+import {layout,roadSignalGround,roadCenter,throughLane,onRoad} from './city2d-streets.js';
+import {coastFerryStops} from './city2d-coast-port-access.js';
 
 // A stalled queue may use spare lane width, never the platform. Compare
 // with the surveyed centre, not the previous pose (already displaced).
@@ -387,6 +388,57 @@ function dryAmbientStreet(world,from,to){
   for(const x of [left,right])for(const y of [top,bottom])if(!inTile(x,y)&&potentiallyWet(world.at(x,y)))touches=true;
  if(!touches)return true;
  return waterSweepClear(world,[to.halfLength,to.halfWidth],from?waterPose(from):null,waterPose(to));
+}
+// A legacy analytic h coach has no formal service owner or destination
+// and its native slot continues west on this exact row. Do not admit a
+// new one into a proven cul-de-sac where that actual lane pose would put
+// its whole chassis in the sea. A missing/changed next road is not proof;
+// retain existing visible bodies and all real service ownership unchanged.
+const backgroundWetPlans=new WeakMap();
+function backgroundBusNoDryExit(world,car,body){
+ const tile=world?.at?.(car.x,car.y);
+ if(!tile||tile.zone!=='coast'||tile.rebuild||tile.avenue||tile.lake||car.axis!==0||car.d!==-1)return false;
+ const model=[body.halfLength,body.halfWidth],row=tile.y+tile.dy+280;
+ // This is the retained native terminal road documented by the two
+ // actual coastal public stops; do not infer missing signed streets at
+ // an unloaded or unrelated coast elsewhere in the nation.
+ if(!coastFerryStops.some(s=>Math.abs(s.landY-row)<=72))return false;
+ const west=Math.min(...coastFerryStops.map(s=>s.x))-1500,east=Math.max(...coastFerryStops.map(s=>s.x))+1500;
+ if(car.x<west-4200||car.x>east+4200)return false;
+ const witnessedWet=(x,y,a)=>{
+  const c=Math.cos(a),s=Math.sin(a),corner=[-model[0],model[0]].some(u=>[-model[1],model[1]].some(v=>{
+   const px=x+u*c-v*s,py=y+u*s+v*c;return driveWater(world.at(px,py),px,py);
+  }));
+  return corner&&!waterHullClear(world,model,x,y,a);
+ };
+ const wetPose=p=>witnessedWet(p.x,p.y,p.angle)&&witnessedWet(p.x,row-localLane/2,Math.PI);
+ let plans=backgroundWetPlans.get(tile);if(!plans){plans=new Map();backgroundWetPlans.set(tile,plans)}
+ const key=body.halfLength+'/'+body.halfWidth;let proof=plans.get(key);
+ if(!proof||!proof.refs.every(({x,t})=>world.at(x,row)===t)){
+  const wet=[],refs=[];
+  for(let n=0;n<5;n++){
+   const left=tile.x-n*840,q=world.at(left+420,row);
+   refs.push({x:left+420,t:q});
+   // Same retained native corridor; never assume a replacement map or
+   // another route's dry bridge, turn permission or formal destination.
+   if(!q||q.x!==left||q.y+q.dy+280!==row||q.zone!=='coast'||q.rebuild||q.avenue||q.lake||q.network?.closed)break;
+   const g=layout(q),span=Math.max(1,Math.min(210,g.stop,840-g.stop));
+   for(let u=60;u<840;u+=120){
+    // The original flows() background-bus lateral berth curve. This is
+    // its actual old lane, not a made-up straight edge or a new timetable.
+    const offset=u-g.stop,f=Math.min(1,Math.abs(offset)/span),smooth=f*f*(3-2*f),
+     x=q.x+u,y=row-localLane/2-9*(1-smooth),angle=Math.PI+Math.atan(54*f*(1-f)*Math.sign(offset)/span);
+    // Also rule out the existing straight-lane continuation from an old
+    // curb dwell. Missing geometry or a temporarily crowded berth is not
+    // a water witness, and a physically dry lane is never suppressed.
+    if(x>=west&&x<=east&&wetPose({x,y,angle}))wet.push({x,y,angle});
+   }
+  }
+  proof={wet,refs};plans.set(key,proof);
+ }
+ // Recheck the actual witnessed water even for a cached plan; a later
+ // certified dry bridge or map replacement must never retain a stale ban.
+ return proof.wet.some(p=>p.x<car.x-1&&car.x-p.x<=4200&&wetPose(p));
 }
 function backgroundBusGround(world,from,to){
  if(!world?.at)return false;
@@ -1058,6 +1110,7 @@ export function createAmbientMotion(){
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
        persistentStreet(wanted)&&!dryAmbientStreet(world,null,wantedBody)||
+       backgroundBus(wanted)&&backgroundBusNoDryExit(world,wanted,wantedBody)||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),wantedBody,wantedBody)||
        backgroundBus(wanted)&&!backgroundBusGround(world,null,wantedBody)||
