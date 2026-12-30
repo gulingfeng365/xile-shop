@@ -27,7 +27,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;
   const groundGuard=typeof onGroundOwnerChange==='function',activeGroundGuard=groundGuard&&typeof verifyActiveGround==='function';
   let groundConflict=false;
-  let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
+  let inflight=null,passiveRead=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
   function projected() {
     if (!anchor) return null;
@@ -61,7 +61,8 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     return freeze({stage:'outside',status:'outside',lineId:pose.lineId,stationId:station.id,
       exitId:gate.id,point:gate.point,depthM:0,blocked:null,trip:null,proof:null});
   }
-  async function accept(raw,write) {
+  async function accept(raw,write,stillCurrent=()=>true) {
+    if(!stillCurrent())return false;
     if (raw?.ok!==true) { error=raw?.reason??'request-denied';return false; }
     const reply=structuredClone(raw);
     check();expectRevision(reply.pin,fixed);
@@ -88,7 +89,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     // same-ground check; steady projected time remains a single read.
     if(!write&&activeGroundGuard&&anchor&&(mirror||landing)&&pose&&
        (reply.seq>seq||mirror&&pose.stage==='outside')){
-      if(!await verifyActiveGround(reply)){
+      const verified=await verifyActiveGround(reply);
+      if(!stillCurrent())return false;
+      if(!verified){
         groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false
       }
     }
@@ -113,6 +116,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       const metro=createRebuildMetro({pin:fixed,currentPin,lines:roster,
         clock:()=>replay?reply.clock:mirrorClock(),readAccepted:()=>proof});
       visit=await resumeMetroVisit({metro,saved,avatar,shirt});
+      if(!stillCurrent())return false;
       const p=visit?.pose();
       if (!p||p.stage!==pose.stage||p.lineId!==pose.lineId||p.stationId!==pose.stationId||
           !samePoint(p.point,pose.point)||p.depthM!==pose.depthM||p.toId!==pose.toId||
@@ -124,6 +128,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       outside=exterior(pose,reply.clock);
       if (!outside||reply.settled) throw Error('unverified exit');
     }
+    if(!stillCurrent())return false;
     check();
     anchor={...value,receivedAt,server:freeze(reply.clock)};
     deadline=saved?.stage==='exit'||saved?.stage==='passage'?saved.proof.readyMs:null;
@@ -137,25 +142,44 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     expired=false;error=null;
     return true;
   }
-  async function exchange(request,refreshDenied=true) {
+  async function exchange(request,refreshDenied=true,readState=null) {
+    const stillCurrent=()=>!readState?.cancelled;
     try {
       check();
       lastRead=now();
-      const raw=request?await act({...request,seq}):await read();
-      const ok=await accept(raw,!!request);
+      const raw=request?await act({...request,seq}):await read(readState?.controller.signal);
+      if(!stillCurrent())return false;
+      const ok=await accept(raw,!!request,stillCurrent);
+      if(!stillCurrent())return false;
       if (!ok&&request&&refreshDenied&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error)) {
         const denied=error;
         await accept(await read(),false);
         error=denied;
       }
       return ok;
-    } catch(e) { error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }
+    } catch(e) { if(stillCurrent())error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }
   }
   function send(request,refreshDenied=true) {
     if(groundConflict)return Promise.resolve(false);
     if (inflight) return request?Promise.resolve(false):inflight;
-    inflight=exchange(request,refreshDenied).finally(()=>{inflight=null;});
-    return inflight;
+    const readState=request?null:{controller:new AbortController(),cancelled:false};
+    passiveRead=readState;
+    const work=exchange(request,refreshDenied,readState).finally(()=>{
+      if(inflight===work){inflight=null;passiveRead=null}
+    });
+    inflight=work;return work;
+  }
+  function canAlightIntent(){
+    const age=anchor?now()-anchor.receivedAt:Infinity;
+    return !groundConflict&&!expired&&age>=0&&age<holdMs&&(!inflight||!!passiveRead)&&
+      !!mirror?.actions().some(q=>q.id==='alight'&&!q.disabled);
+  }
+  function cancelPassiveReadForAlight(){
+    const state=passiveRead;
+    if(!state)return;
+    // A user action is not an automatic retry. Detach only the old read;
+    // even a transport that ignores abort cannot accept its stale reply.
+    state.cancelled=true;passiveRead=null;inflight=null;state.controller.abort();
   }
   const sync=()=>send(null);
   const pose=()=>mirror?.pose()??landing;
@@ -201,7 +225,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   function actions() {
     return (mirror?.actions()??[]).filter(q=>!q.id.startsWith('transfer:')||linked.has(q.id))
       .map(q=>{
-        const out={...q,disabled:q.disabled||!!inflight||expired||groundConflict};
+        const out={...q,disabled:q.disabled||!!inflight&&!(q.id==='alight'&&canAlightIntent())||expired||groundConflict};
         if(metered&&(q.id==='board'||q.id==='wait')){
           const price=currentFare();
           if(q.id==='board'&&(!price?.payable||!price.offer))out.disabled=true;
@@ -222,6 +246,14 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     // The combined ground/metro owner resolves uncertain new entry. Do
     // not silently install a different visit after explicit rejection.
     enterOwned:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId},false),
+    // Re-check the original live door, then give this one deliberate
+    // action priority over a passive read. No timer or retry submits it.
+    canAlightIntent,
+    alightOwned:async()=>{
+      if(!canAlightIntent()){error='alight-not-sent';return false}
+      cancelPassiveReadForAlight();
+      return send({id:'alight'},false);
+    },
     act:async (id,approval)=>{
       if(!actions().some(q=>q.id===id&&!q.disabled))return false;
       if(metered&&id==='board'){
