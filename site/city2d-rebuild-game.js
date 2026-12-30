@@ -265,9 +265,15 @@ export async function prepareRebuildGame(binding) {
     });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}
+      else if(context===ui&&session.canRecoverMovement())
+        void session.recoverMovementFault(()=>context===ui&&!document.hidden);
       else if(!session.fault()&&session.metro().pose())void session.metro().sync();
     });
     addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});
+    addEventListener('online',()=>{
+      if(context===ui&&!document.hidden&&session.canRecoverMovement())
+        void session.recoverMovementFault(()=>context===ui&&!document.hidden);
+    });
     session.listen((type,reason)=>{
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}

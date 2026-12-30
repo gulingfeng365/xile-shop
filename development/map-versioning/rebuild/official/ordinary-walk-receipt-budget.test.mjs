@@ -102,3 +102,25 @@ test('slow actual original movement response keeps unconfirmed plus queued path 
  assert.deepEqual((await actual()).pose.point,to.point);assert.deepEqual(session.saved().point,to.point);
  assert.ok(replies.every(v=>v.ok));
 });
+
+test('a completed original receipt plus unsent actual tail survive a same-tab cold reopen before the next heartbeat',async t=>{
+ const values=new Map(),descriptors=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [key,old] of descriptors){if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]}});
+ const {session,tick,begin,release,actual,posts}=await setup(t,{slow:true});
+ const first=path[1],last=path[3];
+ session.mark(path[0]);session.mark(first);tick(2000);session.advance(1000);await begin;
+ assert.equal(posts(),1);assert.deepEqual((await actual()).pose.point,first);
+ session.mark(path[2]);session.mark(last);release();
+ // Wait only for the known held response to finish; no extra original POST
+ // or periodic server read is involved.
+ for(let n=0;n<100&&!Array.from(values.values()).some(v=>JSON.parse(v).tail.length);n++)await new Promise(r=>setTimeout(r,10));
+ assert.deepEqual(session.saved().point,first);assert.deepEqual(session.street(),last);
+ const stored=Array.from(values.values()).map(JSON.parse)[0];
+ assert.deepEqual(stored.request.points.at(-1),first);assert.deepEqual(stored.tail.at(-1),last);
+ const cold=await openRebuildSession(binding);
+ assert.deepEqual(cold.saved().point,first);assert.deepEqual(cold.street(),last);assert.equal(cold.fault(),null);
+ tick(2000);assert(await cold.flush());assert.equal(posts(),2);
+ assert.deepEqual((await actual()).pose.point,last);assert.equal(values.size,0);
+});
