@@ -119,7 +119,7 @@ import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoi
 import {frontageEscapePoint,confirmFrontageEscape,confirmedFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,responseTrafficGuard,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-g10-direct-gear-hud-v1';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71-g10-direct-gear-hud-v1-short-stick-clamp-v1';
@@ -3226,7 +3226,7 @@ function draw(t){
    const stripe=feet&&rebuilt?.crossing.priority(path,x,y,busTile);
    if(stripe)busPriority.push([stripe]);
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),
-    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:responseTrafficGuard(scenes,closures,world),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
