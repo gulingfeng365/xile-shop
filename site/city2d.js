@@ -5,7 +5,7 @@ import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDist
 import {ruralDistrictShards} from './city2d-rural-shard-index.js?v=ruralDistrictShardV1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralLongFeeder10kmBatch2V1-ruralVerifiedTownChainV1';
 import {districtAtKm as ruralDistrictAtKm} from './city2d-district-infill-geography.js';
 import {project as ruralProject} from './city2d-nation.js';
-import {streetInset as ruralStreetInset} from './city2d-grid.js';
+import {streetInset as ruralStreetInset,blockKey as originalCapitalBlockKey} from './city2d-grid.js';
 import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-committed-scene-layer-v3';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js?v=w63owner2-r345';
 import {previousService,previousLines} from './city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-store-counter-offer-v1-school-door-finder-v1-registered-release-ground-v1';
+import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-store-counter-offer-v1-school-door-finder-v1-capital-finder-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -11209,6 +11209,19 @@ function openCivicRoute(target,driving=false){
  // tile after map reconstruction. Never search its former tile if indexed.
  // The existing exact ID Finder resolves the current door on user selection.
  const door=target?.door??target?.id;
+ // National overview's original city-center choice historically resolved
+ // the city hall. Its signed replacement may be far from that old cell.
+ const center=target?.kind==='city-center';
+ const capital=center&&Number.isSafeInteger(target.city)&&capitals[target.city];
+ const exactCapital=capital&&capital.city===target.city&&capital.i===target.i&&capital.j===target.j&&
+  capital.name===target.landmark&&target.name===cityNames[capital.city]+'市中心'&&door==null;
+ if(center&&!exactCapital){tell('原市中心选择已变化，请重新查看。');return false}
+ // 云埠、松泽的原中心是普通地面站，不改成政务大厅。
+ const centerDoor=exactCapital&&(capital.city===0||capital.city>=3)?
+  (capital.city===0?'district-0-0':'road-'+originalCapitalBlockKey(capital.i,capital.j)*4):null;
+ if(centerDoor&&rebuilt?.measuredKey('door:'+centerDoor)){
+  openDestinationFinder(null,centerDoor,driving);return true
+ }
  // Education uses the original school's road-* building ID. Require the
  // complete existing school catalogue identity, never a generic road ID.
  const school=Number.isSafeInteger(target?.index)&&schools[target.index];
@@ -11218,9 +11231,13 @@ function openCivicRoute(target,driving=false){
  }
  // Seed the regular Finder without moving, boarding, ejecting, or selecting
  // a generic shuttle origin. Resolve the exact endpoint again at selection.
- const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
-  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,
-  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
+ const resolve=()=>{
+  const candidate=civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
+   streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,
+   nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
+  // Do not relabel an unrelated old road marker as a known city hall.
+  return centerDoor&&candidate?.id!==centerDoor?null:candidate
+ };
  const selected=resolve();
  if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return false}
  openDestinationFinder({selected,resolve,driving});return true;
