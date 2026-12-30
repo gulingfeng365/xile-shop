@@ -210,7 +210,7 @@ import {camera,streetBearing} from '../../site/city2d-orbit.js';
 import {upright as stand} from '../../site/city2d-projection.js';
 test('actual overhead sealed model culls wholly offscreen artwork while preserving native CJK edge pixels', {skip:!FIXTURE||!native,timeout:60000}, async()=>{
  if(process.env.XILE_NATIVE_CJK_FONT)assert.ok(native.GlobalFonts.registerFromPath(process.env.XILE_NATIVE_CJK_FONT,'sans-serif'));
- const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&!population\.artworkInViewport\(ctx,q,sx,w,scale,cam\.a,historical\)\)continue;\s*painted\.push\(q\);/);
+ const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&population\.artworkInViewport\?\.\(ctx,q,sx,w,scale,cam\.a,historical\)===false\)continue;\s*painted\.push\(q\);/);
  const f=await scene(),{p,viewer,t}=f.chosen,w=390,h=844,[x,y]=viewer,base=Math.min(2.15,Math.max(w/840,h/560,.93));
  assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));assert.equal(f.calls(),1);
  function frame(index,zoom){
@@ -219,7 +219,7 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
   const sx=cam.sx+((p.x-x)*Math.cos(cam.a)-(p.y-y)*Math.sin(cam.a))*scale;
   const sy=cam.sy+((p.x-x)*Math.sin(cam.a)+(p.y-y)*Math.cos(cam.a))*scale*cam.pitch;
   const historical=false,contact=null;
-  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(!f.pop.artworkInViewport||contact||f.pop.artworkInViewport(ctx,p,sx,w,scale,cam.a,historical));
+  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(contact||f.pop.artworkInViewport?.(ctx,p,sx,w,scale,cam.a,historical)!==false);
   // Always paint to measure whether the real original art/label would show.
   ctx.save();ctx.translate(x,y);stand(ctx);ctx.scale(1,groundPitch);ctx.rotate(cam.a);ctx.translate(-x,-y);actualFigure(ctx,p.x,p.y,p.color||'#4d8079',p.step||0,false,p.dir,p);
   ctx.translate(p.x,p.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle='#195d52';
@@ -239,4 +239,23 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
  else assert.deepEqual(incorrect,[],'completely clipped native artwork and label must not be counted');
  for(const r of frames.filter(r=>!r.pixels&&!r.counted)){f.pop.rendered(0);assert.ok(f.pop.ambient());}
  f.pop.rendered(Number(frames[0].counted));assert.equal(f.pop.ambient(),false);
+});
+
+test('old and new overhead host adapters tolerate an independently cached module', {skip:!FIXTURE||!native,timeout:60000},async()=>{
+ const f=await scene(),{p,viewer,t}=f.chosen;assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));
+ const c=native.createCanvas(390,844).getContext('2d'),w=390,h=844,scale=(h/560)*1.55,angle=streetBearing(4),[x,y]=viewer;
+ const cam=camera(angle,x,y,w,h,scale,w/2-x*scale,h/2-y*scale);cam.apply(c);
+ const sx=cam.sx+((p.x-x)*Math.cos(cam.a)-(p.y-y)*Math.sin(cam.a))*scale;
+ const {artworkInViewport:omitted,...compat}=f.pop;
+ let legacy=compat;
+ if(process.env.XILE_R992_OLD_POPULATION){
+  assert.equal(sha(readFileSync(new URL(process.env.XILE_R992_OLD_POPULATION))),'798fdc3fc38e8a33d5c6a4663422d4f37d864001d84ddb22ddb4a689176ea69a');
+  const old=await import(process.env.XILE_R992_OLD_POPULATION);legacy=old.createStreetPopulation({}, {enabled:true});
+  assert.equal(typeof legacy.artworkInViewport,'undefined');
+ }
+ const oldHost=adapter=>adapter.inViewport(sx,422,w,h,scale);
+ const newHost=adapter=>adapter.inViewport(sx,422,w,h,scale)&&adapter.artworkInViewport?.(c,p,sx,w,scale,angle,false)!==false;
+ assert.equal(oldHost(legacy),true);assert.equal(oldHost(f.pop),true);
+ assert.equal(newHost(legacy),true,'new host cached against old helper retains old broad envelope without TypeError');
+ assert.equal(newHost(f.pop),false,'fresh helper performs exact clipping');assert.equal(f.calls(),1);
 });
