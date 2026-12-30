@@ -39,6 +39,7 @@ button{-webkit-tap-highlight-color:transparent}
 
 /* A live conversation is opt-in; inventory is still scoped to this tab. */
 #npcOpen{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#145241;background:#e1ecd7;border-color:#bed4af;padding:7px 14px;white-space:nowrap}
+body[data-world63-owner-play] #npcOpen[hidden]{display:none!important}
 #npcOpen+a{margin-left:0}#npcOpen svg{width:19px;height:19px}
 #npcTalk{max-width:min(424px,calc(100vw - 28px));width:100%;max-height:calc(100dvh - 28px);padding:22px;overscroll-behavior:contain;overflow:auto}
 dialog [hidden]{display:none}
