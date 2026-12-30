@@ -195,7 +195,6 @@ test('actual model entering and leaving measured retail foyer has deterministic 
  }
 });
 
-
 test('same real retail model cluster remains a legible anchored label when viewer approaches within body suppression range',{skip:!FIXTURE,timeout:30000},async()=>{
  const f=fixture(),packet=await f.call();assert.ok(packet.retailStays.length);let visit=createFloorVisit({lot:f.lot}),stamp=0,calls=0;
  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=> 'floor',floor:()=>visit,population:async()=>{calls++;return packet}};
