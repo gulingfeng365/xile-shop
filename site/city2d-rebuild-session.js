@@ -261,7 +261,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
@@ -683,6 +683,33 @@ export async function openRebuildSession(binding) {
       return false;
     }finally{locked=false}
   }
+  const canRecoverAirLanding=()=>!!fault&&!!airLandingFault;
+  function retireAirLandingFault(){
+    airLandingFault=null;
+    fault='尚未确认航空出站位置。请重新连接核对，原行程已保留。';
+  }
+  function acceptAirLanding(snapshot,response){
+    transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
+    const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
+    transfers.air=confirmed;airLandingFault=null;fault=null;onChange('scene');return confirmed;
+  }
+  async function recoverAirLandingFault(stillCurrent=()=>true){
+    if(!canRecoverAirLanding()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=airLandingFault,{before,last,response}=candidate,owner=linkLandingRead();
+    try{
+      if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
+         transfers.air?.seq!==last.seq||riding()!=='air'||floor||metro.pose()||!civilianAirExit(last)){
+        retireAirLandingFault();return false;
+      }
+      const snapshot=await readAirPassengerLanding(before,last,owner.read,verified);
+      if(!stillCurrent()||airLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
+      acceptAirLanding(snapshot,response);return true;
+    }catch(e){
+      if(!owner.transient(e))retireAirLandingFault();
+      return false;
+    }finally{locked=false}
+  }
   // The mode has an independent sequence. A pending write may have
   // committed even on a disconnect. Only a fresh read can resolve it.
   async function travel(mode,fields=null){
@@ -730,12 +757,17 @@ export async function openRebuildSession(binding) {
           if(response.ok&&(!response.settled||response.seq!==last.seq+1))
             throw Error('unconfirmed air acknowledgement');
         }
-        const snapshot=await readAirPassengerLanding(saved,last,()=>exchange('pose'),verified);
-        await restore(snapshot);
-        transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
-        const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
-        transfers.air=confirmed;onChange('scene');
-        return confirmed;
+        const before=saved,owner=linkLandingRead();
+        try{
+          const snapshot=await readAirPassengerLanding(before,last,owner.read,verified);
+          await restore(snapshot);
+          return acceptAirLanding(snapshot,response);
+        }catch(e){
+          // One original civilian ACK; read-only recheck requires the
+          // same actual airport endpoint and both original CAS receipts.
+          if(owner.transient(e))airLandingFault={before,last,response};
+          throw e;
+        }
       }
       const response=await exchange(mode,request);
       expectRevision(response.pin,pin);
@@ -761,7 +793,7 @@ export async function openRebuildSession(binding) {
       if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||
          mode==='air'&&civilianAirExit(last)))
-        fault=linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
+        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }
@@ -788,7 +820,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
