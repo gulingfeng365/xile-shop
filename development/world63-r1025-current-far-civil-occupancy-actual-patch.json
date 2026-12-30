@@ -1,0 +1,49 @@
+{
+  "asset": "/city2d.js",
+  "old": "e8ae5bbde0064ac578aa619bb52fe0d6c6fac3249f8c4b5f28f7c4a3bb756d8d",
+  "new": "45efc3e2dce935cebf9dcb39a8434bd0b5d040bffcd41619ad2409f992994aa1",
+  "reverse": "e8ae5bbde0064ac578aa619bb52fe0d6c6fac3249f8c4b5f28f7c4a3bb756d8d",
+  "counts": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "edits": [
+    [
+      "function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){",
+      "// Only the already accepted ordinary surface car from *this* paint\n// pass supplies the far end of the anonymous NPC's existing occupancy test.\n// Not a historical held renderer, train/bus, special vehicle or formal title.\n// The player's 410-unit interactions and the original near list are untouched.\nfunction visibleFarNpcOccupied(v,cam,x,y,w,h,makeBody){\n const shape=v?.shape??v?.style,spec=catalog[shape];\n // The real retained background news van is a civilian workspace body,\n // though the existing presentation class marks that catalog kit special.\n // Only this evidenced exception, and normal known civilian car shapes.\n const civil=shape==='v-news'||(!isSpecialStreetShape(shape)&&\n  (['compact','sedan','suv','wagon','van','truck'].includes(shape)||spec?.group>=1&&spec.group<=5));\n if(!v||!civil||![v.x,v.y,v.angle,x,y].every(Number.isFinite)||\n    Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410||v.bus||v.special||v.npcOwned||\n    v.parked||v.selfParked||v.depotKey||\n    !/^(?:[hv][0-9]+\\/-?[0-9]+|a[0-9]+\\/-?[0-9]+\\/[0-9]+)\\/-?1$/.test(v.route))return null;\n const body=makeBody({x:v.x,y:v.y,style:shape,angle:v.angle,route:v.route});\n return body?.level==='surface'&&visibleNpcRoadBody(body,cam,x,y,w,h)?body:null\n}\nfunction previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){"
+    ],
+    [
+      "  const nextNpcBodies=[];",
+      "  const nextNpcBodies=[],farNpcOccupiedBodies=[];"
+    ],
+    [
+      "     addRoadBody(v,true);\n    }\n    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined",
+      "     addRoadBody(v,true);\n     if(npcRoadScene){\n      const body=visibleFarNpcOccupied(v,cam,x,y,w,h,localRoadBody);\n      if(body)farNpcOccupiedBodies.push(body)\n     }\n    }\n    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined"
+    ],
+    [
+      "   const occupiedCars=[\n    ...visibleRoadScenes,",
+      "   const occupiedCars=[\n    ...visibleRoadScenes,...farNpcOccupiedBodies,"
+    ]
+  ],
+  "seen": [
+    "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c",
+    "e8ae5bbde0064ac578aa619bb52fe0d6c6fac3249f8c4b5f28f7c4a3bb756d8d"
+  ],
+  "sourceParent": "9f841893f7428b872dc75ac3cac19fdaee97c398",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "realCivilException": "v-news (catalog kit news, known original civilian)",
+  "oldContacts": [
+    5,
+    5
+  ],
+  "newContacts": [
+    0,
+    0
+  ],
+  "actualMoves": [
+    107,
+    102
+  ]
+}

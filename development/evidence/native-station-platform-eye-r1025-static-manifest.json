@@ -1,0 +1,79 @@
+{
+  "base": "9f841893f7428b872dc75ac3cac19fdaee97c398",
+  "official": "R1025",
+  "files": {
+    "site/city2d.js": {
+      "oldGitBlob": "bc89466e5c7ac2dc76c063b383ada47008842077",
+      "hunks": [
+        [
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910",
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+        ],
+        [
+          "/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910",
+          "/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910-nativeStationPlatform-v1"
+        ],
+        [
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1",
+          "./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1"
+        ]
+      ],
+      "forwardReverseExact": true,
+      "oldGitRawSHA256": "83fa53f9152b6eed26725501cbde2f293c1e80316669b1f405265921618695ac",
+      "newGitRawSHA256": "1696fc10485923ba58c2c839564227c7c4a43a719a5f51d3858de272a23026eb",
+      "newGitBlob": "2d72ea6072104000bf7b5ec658c1e04702caf00f"
+    },
+    "site/city2d-art.js": {
+      "oldGitBlob": "2b9e47c65e9692fe1c411a64cbc493b7a5b1ce1b",
+      "hunks": [
+        [
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910",
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+        ]
+      ],
+      "forwardReverseExact": true,
+      "oldGitRawSHA256": "bf43d211656df5b4fec87cdea83d8fbc89bd42e4971bfe60d4d343ee0c6e4e23",
+      "newGitRawSHA256": "5d7c8a02ffac0608536b0476f3511ff0b9761752bb29b967549d67f01e2d99b9",
+      "newGitBlob": "facb1b60bb4d0e94601761409644aa8cd53a5d94"
+    },
+    "site/city2d-boulevard.js": {
+      "oldGitBlob": "ddcceced7b1e8923fcf901bd01bc87263f417464",
+      "hunks": [
+        [
+          "export function boulevard(c,tile,flat=false){",
+          "// The original station platform is an actual dry public non-carriageway\n// surface. Use its exact overhead paint source for both views; this does\n// not add another boarding point or change a foot/vehicle guard.\nconst originalTramPlatforms=[-1,1].flatMap(d=>{\n const y=rail.mid+d*rail.platform,rows=[\n  {rect:[483,y-10,336,21],color:'#796945',radius:6},\n  {rect:[481,y-12,336,20],color:'#e8d9af',radius:6},\n  {line:[488,y-d*6,813,y-d*6],rect:[488,y-d*6-2,325,4],color:gold}\n ];\n for(let n=0;n<17;n++)rows.push({rect:[489+n*19,y-d*6-1,12,2],color:'#fff2a7'});\n return rows;\n}),tramPlatformCache=new WeakMap();\nexport function nativeTramPlatformRects(tile){\n // Real original stations are interior nodes, never a clipped terminal\n // edge. Do not manufacture a platform on an edge/other ground layer.\n if(!tile?.key||tile.rebuild||!tile.avenue?.tram||!tile.avenue.station||\n    tile.avenue.edge||tile.network?.tunnel||tile.water)return [];\n const cached=tramPlatformCache.get(tile);\n if(cached?.x===tile.x&&cached.y===tile.y)return cached.rows;\n const rows=originalTramPlatforms.map(q=>{\n  const [x,y,w,h]=q.rect;return {rect:[tile.x+x,tile.y+y,w,h],color:q.color,radius:q.radius||0}\n });\n tramPlatformCache.set(tile,{x:tile.x,y:tile.y,rows});return rows;\n}\n\nexport function boulevard(c,tile,flat=false){"
+        ],
+        [
+          "if(station){\n   for(const d of [-1,1]){\n    const y=rail.mid+d*rail.platform;\n    rect(c,483,y-10,336,21,'#796945',6);rect(c,481,y-12,336,20,'#e8d9af',6);\n    line(c,488,y-d*6,813,y-d*6,gold,4);\n    for(let n=0;n<17;n++)rect(c,489+n*19,y-d*6-1,12,2,'#fff2a7')\n   }\n  }",
+          "if(station)for(const q of originalTramPlatforms){\n   if(q.line)line(c,...q.line,q.color,4);else rect(c,...q.rect,q.color,q.radius||0)\n  }"
+        ]
+      ],
+      "forwardReverseExact": true,
+      "oldGitRawSHA256": "ae14de832e256421d9c725d71ef1d259578f16563bc38c786cf62e60fe19c8b3",
+      "newGitRawSHA256": "bcc99256ea36f1531e7537167c5366f1075290422ee7514a73bcadb2a5aa1105",
+      "newGitBlob": "73b698c79ceafab26a02965932cf926fd6ef8234"
+    },
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "47d74398e80ce69f20e5e9751f322f5e9eda4ebf",
+      "hunks": [
+        [
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910",
+          "./city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+        ],
+        [
+          "  // The original two-port painter owns",
+          "  function nativeTramPlatformGround(tile){\n   // Current renderer may load before the new optional platform export\n   // reaches its existing shared boulevard namespace. Preserve the old\n   // tracks and normal camera rather than failing module linkage.\n   const get=nativeTramGroundModule.nativeTramPlatformRects;\n   if(typeof get!=='function')return;\n   const rows=get(tile),z=.17;\n   for(let i=0;i<rows.length;){\n    const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;\n    const points=({rect:[u,v,w,h],radius:r})=>{\n     if(!r)return [[u,v,z],[u+w,v,z],[u+w,v+h,z],[u,v+h,z]];\n     const a=Math.min(r,w/2,h/2),p=[];\n     for(const [x,y,start] of [[u+w-a,v+a,-Math.PI/2],[u+w-a,v+h-a,0],[u+a,v+h-a,Math.PI/2],[u+a,v+a,Math.PI]])\n      for(let k=0;k<=8;k++)p.push([x+a*Math.cos(start+k*Math.PI/16),y+a*Math.sin(start+k*Math.PI/16),z]);\n     return p;\n    };\n    if(!ctx.moveTo){for(let k=j;k<i;k++)face(points(rows[k]),color,null,true);continue}\n    ctx.fillStyle=color;ctx.beginPath();let any=false;\n    for(let k=j;k<i;k++){\n     const [a,b,m,n]=rows[k].rect,bounds=[[a,b],[a+m,b],[a+m,b+n],[a,b+n]].map(([u,v])=>view(u,v,z));\n     if(bounds.every(q=>q[2]<near)||bounds.every(q=>q[2]>1100)||\n        bounds.every(q=>q[0]>(q[2]+8)*1.2)||bounds.every(q=>q[0]<-(q[2]+8)*1.2))continue;\n     const cam=points(rows[k]).map(p=>view(...p));\n     const projected=(bounds.every(q=>q[2]>=near)?cam:clip(cam)).map(project);if(!projected.length)continue;\n     any=true;ctx.moveTo(...projected[0]);for(const p of projected.slice(1))ctx.lineTo(...p);ctx.closePath();\n    }\n    if(any)ctx.fill();\n   }\n  }\n  // The original two-port painter owns"
+        ],
+        [
+          "     nativeTramGround(tile);\n     // Actual two-port",
+          "     nativeTramGround(tile);\n     nativeTramPlatformGround(tile);\n     // Actual two-port"
+        ]
+      ],
+      "forwardReverseExact": true,
+      "oldGitRawSHA256": "ae4ccb0ec10c16f738ed2272b76789591777fd5d953ac3b0e113f4d5506609a4",
+      "newGitRawSHA256": "02835cd1b51f276036819ace936cbf9410c4c68b38285f3b5eebaa299654e8ab",
+      "newGitBlob": "c94d852fb06e9cc2c4de554bccc1f5f73d276b78"
+    }
+  },
+  "note": "These hashes describe exact Git source; actual served Worker can preserve independent legacy import query strings. Apply only unique forward anchors and verify inverse original bytes in actual production preflight. No deployment from this branch."
+}

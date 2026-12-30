@@ -276,7 +276,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
@@ -506,15 +506,22 @@ export async function openRebuildSession(binding) {
           }
         }
         if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){
+          const owner=linkLandingRead(),before=saved,oldFloor=floor,oldLot=lot;
+          let building,visible;
           try{
-            const building=action==='enter'?await map.locate(request.door,pin):lot;
-            const snapshot=await readBuildingSceneReceipt(saved,request,building,floor?.pose().visibleUnits??[],
-              ()=>exchange('pose'),verified);
+            building=action==='enter'?await map.locate(request.door,pin):lot;
+            visible=structuredClone(floor?.pose().visibleUnits??[]);
+            const snapshot=await readBuildingSceneReceipt(before,request,building,visible,owner.read,verified);
             await restore(snapshot);onChange('scene');return true;
-          }catch{/* Preserve the prior scene until the original owner can be checked. */}
+          }catch(e){
+            // Only a real temporary read outage after the original scene
+            // mutation enables an explicit fresh check. Never re-enter,
+            // re-exit, replay floor changes, or infer a missing room.
+            if(building&&owner.transient(e))buildingFault={before,request,building,visible,oldFloor,oldLot};
+          }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+(movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
+        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
@@ -550,6 +557,31 @@ export async function openRebuildSession(binding) {
     }catch(e){
       if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
       return false;
+    }finally{locked=false}
+  }
+  const canRecoverBuilding=()=>!!fault&&!!buildingFault;
+  function retireBuildingFault(){
+    buildingFault=null;
+    fault='尚未确认建筑位置，请重新连接核对，原位置已保留。';
+  }
+  async function recoverBuildingFault(stillCurrent=()=>true){
+    if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead();
+    try{
+      if(saved.seq!==before.seq||saved.scene!==before.scene||saved.door!==before.door||saved.level!==before.level||
+         !same(saved.point,before.point)||oldFloor!==floor||oldLot!==lot||riding()||metro.pose()){
+        retireBuildingFault();return false
+      }
+      const snapshot=await readBuildingSceneReceipt(before,request,building,visible,()=>{
+        if(!stillCurrent())throw Error('building verification no longer foreground');
+        return owner.read()
+      },verified);
+      if(!stillCurrent()||buildingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
+      buildingFault=null;fault=null;onChange('scene');return true
+    }catch(e){
+      if(stillCurrent()&&!owner.transient(e))retireBuildingFault();
+      return false
     }finally{locked=false}
   }
   async function flush(keepalive=false){
@@ -870,7 +902,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

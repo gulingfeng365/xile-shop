@@ -112,7 +112,7 @@ const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js?v=w63owner2-r149-pr71';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
+import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
@@ -177,7 +177,7 @@ import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople,person as streetPerson} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,isLocalStreetArtworkModel,paintLocalStreetArtworkBadge,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,isLocalStreetArtworkModel,paintLocalStreetArtworkBadge,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -1329,7 +1329,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -2964,6 +2964,24 @@ function visibleNpcRoadBody(b,cam,x,y,w,h){
  const ry=(Math.abs(alongY)*b.halfLength+Math.abs(alongX)*b.halfWidth)*cam.scale*cam.pitch;
  return sx+rx>0&&sx-rx<w&&sy+ry>0&&sy-ry<h
 }
+// Only the already accepted ordinary surface car from *this* paint
+// pass supplies the far end of the anonymous NPC's existing occupancy test.
+// Not a historical held renderer, train/bus, special vehicle or formal title.
+// The player's 410-unit interactions and the original near list are untouched.
+function visibleFarNpcOccupied(v,cam,x,y,w,h,makeBody){
+ const shape=v?.shape??v?.style,spec=catalog[shape];
+ // The real retained background news van is a civilian workspace body,
+ // though the existing presentation class marks that catalog kit special.
+ // Only this evidenced exception, and normal known civilian car shapes.
+ const civil=shape==='v-news'||(!isSpecialStreetShape(shape)&&
+  (['compact','sedan','suv','wagon','van','truck'].includes(shape)||spec?.group>=1&&spec.group<=5));
+ if(!v||!civil||![v.x,v.y,v.angle,x,y].every(Number.isFinite)||
+    Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410||v.bus||v.special||v.npcOwned||
+    v.parked||v.selfParked||v.depotKey||
+    !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(v.route))return null;
+ const body=makeBody({x:v.x,y:v.y,style:shape,angle:v.angle,route:v.route});
+ return body?.level==='surface'&&visibleNpcRoadBody(body,cam,x,y,w,h)?body:null
+}
 function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){
  if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||
     !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
@@ -3119,7 +3137,7 @@ function draw(t){
    ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;
   const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
   const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());
-  const nextNpcBodies=[];
+  const nextNpcBodies=[],farNpcOccupiedBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -3413,6 +3431,10 @@ function draw(t){
     if(!visualOnly){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
+     if(npcRoadScene){
+      const body=visibleFarNpcOccupied(v,cam,x,y,w,h,localRoadBody);
+      if(body)farNpcOccupiedBodies.push(body)
+     }
     }
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
      if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
@@ -3451,7 +3473,7 @@ function draw(t){
    const clearFootway=(u,v)=>!pedestrianRoadPlace(world.at(u,v),u,v)&&walkable(u,v,0);
    const metroStop=gate&&clearFootway(gate[0],gate[1])?{x:gate[0],y:gate[1]}:null;
    const occupiedCars=[
-    ...visibleRoadScenes,
+    ...visibleRoadScenes,...farNpcOccupiedBodies,
     ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
      ...record.spot,heading:record.spot.heading,...npcCarFootprint(cars[record.model]?.[4]||'sedan')
     })),
@@ -12706,16 +12728,16 @@ function clearReviewedMoveRecovery(){
 }
 function holdRebuildFrame(message){
  const session=rebuilt?.session,note=$('world63LoadingText');
- const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),airLanding=!!session?.canRecoverAirLanding?.();
+ const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
  const transitLanding=linkLanding||metroLanding||airLanding;
- const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():session?.canRecoverMovement?.();
+ const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();
  const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();
  if(!recoverable)clearReviewedMoveRecovery();
  if(recoverable&&!reviewedMoveRecovery&&note){
   // Preserve a UI intent, not uncommitted coordinates or a stored path.
   // A new route preview after the owner read still requires confirmation.
   let target=null;
-  if(!transitLanding&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
+  if(!transitLanding&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
    if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))
     target=autoTrip.destination;
    else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;
@@ -12726,12 +12748,12 @@ function holdRebuildFrame(message){
   }
   const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
    {name:target.name,x:target.x,y:target.y}:null;
-  const record={scope:session.scope,intent,control:button(airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':'重新核对位置',async()=>{
+  const record={scope:session.scope,intent,control:button(airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{
    if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
       !canRecover()||record.control.disabled)return;
    record.control.disabled=true;
    const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope;
-   const recovered=linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):await session.recoverMovementFault(current);
+   const recovered=linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);
    if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;
    if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}
    clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();
@@ -12742,6 +12764,7 @@ function holdRebuildFrame(message){
     document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');
    }
    if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}
+   if(buildingRecovery){tell('已核实建筑位置，可以继续正常操作。');return}
    if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&
       !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&
       (!autoTrip||cancelAutoTrip())){

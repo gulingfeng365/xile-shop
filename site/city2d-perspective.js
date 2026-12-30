@@ -8,7 +8,7 @@ import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,stree
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import * as coastVisualSource from './city2d-coast-ferry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {section} from './city2d-corridors.js';
-import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
+import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {spineHalf,parkEntrances} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
@@ -1364,6 +1364,35 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     if(any)ctx.fill();
    }
   }
+  function nativeTramPlatformGround(tile){
+   // Current renderer may load before the new optional platform export
+   // reaches its existing shared boulevard namespace. Preserve the old
+   // tracks and normal camera rather than failing module linkage.
+   const get=nativeTramGroundModule.nativeTramPlatformRects;
+   if(typeof get!=='function')return;
+   const rows=get(tile),z=.17;
+   for(let i=0;i<rows.length;){
+    const color=rows[i].color,j=i;while(i<rows.length&&rows[i].color===color)i++;
+    const points=({rect:[u,v,w,h],radius:r})=>{
+     if(!r)return [[u,v,z],[u+w,v,z],[u+w,v+h,z],[u,v+h,z]];
+     const a=Math.min(r,w/2,h/2),p=[];
+     for(const [x,y,start] of [[u+w-a,v+a,-Math.PI/2],[u+w-a,v+h-a,0],[u+a,v+h-a,Math.PI/2],[u+a,v+a,Math.PI]])
+      for(let k=0;k<=8;k++)p.push([x+a*Math.cos(start+k*Math.PI/16),y+a*Math.sin(start+k*Math.PI/16),z]);
+     return p;
+    };
+    if(!ctx.moveTo){for(let k=j;k<i;k++)face(points(rows[k]),color,null,true);continue}
+    ctx.fillStyle=color;ctx.beginPath();let any=false;
+    for(let k=j;k<i;k++){
+     const [a,b,m,n]=rows[k].rect,bounds=[[a,b],[a+m,b],[a+m,b+n],[a,b+n]].map(([u,v])=>view(u,v,z));
+     if(bounds.every(q=>q[2]<near)||bounds.every(q=>q[2]>1100)||
+        bounds.every(q=>q[0]>(q[2]+8)*1.2)||bounds.every(q=>q[0]<-(q[2]+8)*1.2))continue;
+     const cam=points(rows[k]).map(p=>view(...p));
+     const projected=(bounds.every(q=>q[2]>=near)?cam:clip(cam)).map(project);if(!projected.length)continue;
+     any=true;ctx.moveTo(...projected[0]);for(const p of projected.slice(1))ctx.lineTo(...p);ctx.closePath();
+    }
+    if(any)ctx.fill();
+   }
+  }
   // The original two-port painter owns the signed coastal outline and
   // deck rectangles. Adapt its static ground shapes directly into eye
   // space, after the underlying tile paint. No new map or water rule.
@@ -1410,6 +1439,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      // Original ordinary tram sleepers, rail edges and ground bed
      // paint share their exact native overhead source and end clip.
      nativeTramGround(tile);
+     nativeTramPlatformGround(tile);
      // Actual two-port land crossing stripes and the dry approach ramp
      // come from the same clipped road/land source as the overhead map.
      for(const {color,rects} of coastCrossingPaint(tile)){

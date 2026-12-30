@@ -9,7 +9,7 @@ import {upright as stand,modelStreetFacing} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
-import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
+import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {streetSurface,junctionLights} from './city2d-streets.js';
 import {automobile,transitVehicle,tramSet} from './city2d-vehicles.js';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
