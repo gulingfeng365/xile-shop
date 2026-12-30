@@ -1,0 +1,90 @@
+{
+  "schema": "xile-public-pages-map-navigation-exact-delta-v1",
+  "status": "candidate",
+  "sourceBase": "03621acb95f2d3c3f50ddc83e53c0b690e02b5af",
+  "scope": "官网账户与普通无查询参数的超市页面顶部地图和更多菜单旧入口。两处链接指向同源 /open-world；超市查询、原站登录、商店脚本、交易、私有路由及旧会话接续沿用原处理。",
+  "pages": {
+    "project": "xile-shop",
+    "canonicalDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
+    "source": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+    "sourceType": "ad_hoc",
+    "fileCount": 247,
+    "usesFunctions": true,
+    "d1Count": 3,
+    "serviceCount": 9,
+    "exactDeploymentBlocker": "正式部署读回仅提供静态文件摘要、设置和绑定，未返回现役 Functions 包及其路由附件的可复制制品。原部署保留。"
+  },
+  "publicDocuments": [
+    {
+      "url": "https://xn--fjqs1p.shop/account",
+      "sha256": "10d8b5d26b69437200be1df86f1017c211e1e1837297f0b4fd48bf1b08cf306c",
+      "upstream": "https://xile-shop.pages.dev/account",
+      "upstreamSha256": "ac851714e80d213471819af94514ec9028620e2f4f0af6cec09b5f5047b50ad4"
+    },
+    {
+      "url": "https://xn--fjqs1p.shop/shop",
+      "sha256": "7b04feaaebad4105920fd6eba87be19effb674750669a81bfd2f64326034ddd6",
+      "upstream": "https://xile-shop.pages.dev/shop",
+      "upstreamSha256": "30ffaa5e16d1b6b46a2ba2b7783a20ae78db763d796b0d1d6181ef095f9d1101"
+    }
+  ],
+  "providers": [
+    {
+      "name": "xile-mailbox-owner-card-console",
+      "module": "index.mjs",
+      "version": "e885daf9-14d8-4f29-ae5d-dca51f54794a",
+      "deployment": "b8a751c7-2a37-43bf-ba61-18177769890c",
+      "sourceSha": "fad4e817851e8c33a09567f258a200f2a8e837fb8387148c63c7de095b492980",
+      "existingRoutes": [
+        "xn--fjqs1p.shop/account*"
+      ],
+      "edits": [
+        {
+          "before": " return new HTMLRewriter().on('head',{element(e){e.append(",
+          "after": " const rewriter=new HTMLRewriter();\n if(r.status===200)rewriter\n    .on('header.xile-nav nav > a[href=\"/\"]',{element(e){e.setAttribute('href','/open-world');}})\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}});\n return rewriter.on('head',{element(e){e.append("
+        }
+      ],
+      "beforeSha256": "fad4e817851e8c33a09567f258a200f2a8e837fb8387148c63c7de095b492980",
+      "afterSha256": "1bfa645157261e4a69041d256e2292469acfd0b8bf932850cf2a801e3cd76c1f",
+      "beforeBytes": 19303,
+      "afterBytes": 19608,
+      "reverseSha256": "fad4e817851e8c33a09567f258a200f2a8e837fb8387148c63c7de095b492980",
+      "compatibilityDate": "2026-12-14",
+      "compatibilityFlags": []
+    },
+    {
+      "name": "xile-home-classic63",
+      "module": "worker.mjs",
+      "version": "1033f150-facb-4bad-bc2e-53a78e4f94f6",
+      "deployment": "4114eca2-fd64-4a5a-b5ce-c27379fe5670",
+      "sourceSha": "5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924",
+      "existingRoutes": [
+        "https://xn--fjqs1p.shop/"
+      ],
+      "addExactRoute": "https://xn--fjqs1p.shop/shop",
+      "edits": [
+        {
+          "before": "export default {fetch(request) {\n const {pathname}=new URL(request.url);",
+          "after": "async function shopNavigation(request){\n if(request.method!=='GET'||request.headers.has('Range'))return fetch(request);\n const upstreamHeaders=new Headers(request.headers);\n upstreamHeaders.delete('If-None-Match');\n upstreamHeaders.delete('If-Modified-Since');\n const origin=await fetch(new Request(request,{headers:upstreamHeaders,redirect:'manual'}));\n const contentType=origin.headers.get('content-type')??'';\n if(origin.status!==200||!origin.body||!/^text\\/html\\b/i.test(contentType))return origin;\n const updated=new Response(origin.body,{status:origin.status,statusText:origin.statusText,headers:origin.headers});\n for(const field of ['Content-Length','ETag','Last-Modified','Content-MD5','Digest','Content-Digest','Repr-Digest'])\n  updated.headers.delete(field);\n updated.headers.set('Cache-Control','private, no-store');\n return new HTMLRewriter()\n    .on('header.xile-nav nav > a[href=\"/\"]',{element(e){e.setAttribute('href','/open-world');}})\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n    .transform(updated);\n}\nexport default {fetch(request) {\n const {hostname,pathname,search}=new URL(request.url);\n if(hostname==='xn--fjqs1p.shop'&&pathname==='/shop')return !search?shopNavigation(request):fetch(request);"
+        }
+      ],
+      "beforeSha256": "5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924",
+      "afterSha256": "117e9db58b41cd416b59eab251a5d289b356336b2de97538520f7b6f851ae534",
+      "beforeBytes": 8302,
+      "afterBytes": 9559,
+      "reverseSha256": "5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924",
+      "compatibilityDate": "2026-12-12",
+      "compatibilityFlags": []
+    }
+  ],
+  "acceptedOfficialEvidence": "正式匿名两页及公开 Pages 对照均有两个唯一旧导航锚点。两现役 Worker 100% 版本和源码摘要已读回。两个候选模块可从原字节精确合成并逐字节逆回。超市模块静态检查确认同源无参数 GET 完整 HTML 才改导航，查询请求、非 GET、Range 均直接透传。候选未上传或切换。",
+  "requiredAfterRelease": [
+    "正式 /account#desk 核对注册和登录按钮及原账户管理脚本，点击地图入口在未登录时仍回到正式账户校验。专用普通账号按获准范围核对已有登录态。",
+    "正式 /shop#shop 核对货架及原脚本读取得到，实点地图入口到正式 /open-world。核对带参数分店、静态资源和商店原路径返回，勿试扣款。",
+    "确认原无参数首页和原 Pages 部署仍命中已有版本，普通未授权浏览不触发生产写入。"
+  ],
+  "rollback": [
+    "账户 Worker 100% 恢复 e885daf9-14d8-4f29-ae5d-dca51f54794a。",
+    "移除本次新增的单条 https://xn--fjqs1p.shop/shop 精确路由。首页 Worker 如需恢复，回到 1033f150-facb-4bad-bc2e-53a78e4f94f6。"
+  ]
+}
