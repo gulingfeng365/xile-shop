@@ -11,6 +11,7 @@ import {contains} from '../../../../site/city2d-rebuild-block.js';
 import {schools} from '../../../../site/city2d-schools.js';
 import {address,towns} from '../../../../site/city2d-jobs.js';
 import {counters} from '../../../../site/city2d-market.js';
+import {localDay} from '../../../../site/city2d-leisure.js';
 import {WALKING_PRESENCE_MS} from '../../../society/presence.mjs';
 
 const hash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
@@ -39,6 +40,29 @@ const read=`SELECT p.revision actorRevision,w.version worldVersion,json_extract(
  AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'
  AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1 AND coalesce(vehicle,0)<>0)
  AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?1 AND request_id=?5)`;
+// The original society_guard receipt version is forced invalid if this
+// exact current row condition fails. No client SQL, separate transaction,
+// staged balance, legacy coordinates, or new table. Only school can use it.
+function schoolFence(user,command,observation){
+ const {row,key,baseKey}=observation;
+ const parent=key===baseKey?'1=1':row.parentState===null?
+  'NOT EXISTS(SELECT 1 FROM world63_map_journeys_v1 b WHERE b.scope=?)':
+  'EXISTS(SELECT 1 FROM world63_map_journeys_v1 b WHERE b.scope=? AND b.revision=? AND b.seq=? AND b.state_json=?)';
+ const parentBind=key===baseKey?[]:row.parentState===null?[baseKey]:[baseKey,row.parentRevision,row.parentSeq,row.parentState];
+ return Object.freeze({sql:`EXISTS(SELECT 1 FROM society_world w CROSS JOIN (${epoch}) e
+ JOIN society_entities p ON p.kind='people' AND p.entity_id=?
+ JOIN world63_map_journeys_v1 j ON j.scope=?
+ WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=?
+ AND e.request_id=? AND e.world_ms=? AND p.revision=? AND json_extract(p.body,'$.cid')=?
+ AND coalesce(json_extract(p.body,'$.generation'),1)=?
+ AND (CASE ? WHEN 'self' THEN json_extract(p.body,'$.students.self') WHEN 'child' THEN json_extract(p.body,'$.students.child') END) IS ?
+ AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased' AND coalesce(json_extract(p.body,'$.deceased'),0)=0 AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead' AND j.revision=? AND j.seq=? AND j.state_json=?
+ AND (${parent})
+ AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND coalesce(vehicle,0)<>0)
+ AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?))`,
+ bind:Object.freeze([user,key,row.worldVersion,row.worldMs,row.epochId,row.epochAt,row.actorRevision,row.cid,row.generation,command.person,row.student,
+ row.revision,row.seq,row.state,...parentBind,user,user,command.request])});
+}
 async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,'0')).join('')}
 function classify(a){
  check(a&&/^[-a-zA-Z0-9]{8,64}$/.test(a.request));
@@ -134,9 +158,9 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
   if(expected.room!==undefined)check(expected.room===(room?.id??null));
   if(business.kind==='market')check(room?.kind==='produce');
   const identity={kind:business.kind,operation:command.op,commandDigest:await digest(JSON.stringify(command)),source,door:p.door,level:p.level,room:room?.id??null,
-    seq:p.seq,sceneVersion:owner.version,scope:owner.scope,subject:owner.subject,pin,
+    seq:p.seq,sceneVersion:owner.version,sourceWorldVersion:owner.worldVersion,scope:owner.scope,subject:owner.subject,pin,
     clockRevision:clock.revision,motionMs:p.motionMs,worldMs:row.worldMs,request:command.request};
-  return {identity,row,clock};
+  return {identity,row,clock,key:checkpoint.key,baseKey};
  }
  async function readCurrent(env,context,expected,command){
   try{
@@ -153,12 +177,28 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
    const verifyBeforeUse=async()=>{
     if(checked)return false;checked=true;
     try{const q=await observation(env,context,expected,command);
-     return same(q.identity,second.identity)&&same(q.row,second.row)&&q.clock.phase>=second.clock.phase&&q.clock.worldMs>=second.clock.worldMs;
+     return same(q.identity,second.identity)&&same(q.row,second.row)&&q.clock.phase>=second.clock.phase&&q.clock.worldMs>=second.clock.worldMs&&
+      q.key===second.key&&q.baseKey===second.baseKey;
     }catch{return false}
+   };
+   // Only the isolated, same-instance original school command owner can use
+   // this in its EXISTING guarded receipt+state batch. The read result itself
+   // is never a formal authorization. Market never gets a mutation fence.
+   const atomicSchoolFence=async({user,worldVersion,clock,command:original})=>{
+    if(!school||user!==context.user||worldVersion!==second.row.worldVersion||!same(command,original))return null;
+    const c=readPublicClock(clock);
+    if(c?.epoch!=='world63-dual-phase-v1'||c.paused||c.revision!==second.identity.clockRevision||
+       c.worldMs<second.row.worldMs||c.worldMs>second.clock.worldMs||c.phase<second.identity.motionMs||
+       c.phase-second.identity.motionMs>WALKING_PRESENCE_MS||localDay(c.worldMs)!==localDay(second.clock.worldMs))return null;
+    if(!await verifyBeforeUse())return null;
+    const q=await observation(env,context,expected,command).catch(()=>null);
+    if(!q||!same(q.identity,second.identity)||!same(q.row,second.row)||q.clock.phase<second.clock.phase||
+       q.clock.worldMs<second.clock.worldMs||localDay(q.clock.worldMs)!==localDay(c.worldMs)||activeRelease()!==context.releaseDigest)return null;
+    return schoolFence(context.user,command,second);
    };
    return Object.freeze({...second.identity,observedWorldMs:second.clock.worldMs,observedMotionMs:second.clock.phase,verified:true,sourceKind:'committed-signed-map-scene-v1',
     schoolLocationEquivalent:school,authorizesPurchase:false,authorizesBusinessWrite:false,
-    ...(school?{}:{missing:'original-stall-to-measured-counter-binding'}),verifyBeforeUse});
+    ...(school?{atomicSchoolFence}:{missing:'original-stall-to-measured-counter-binding'}),verifyBeforeUse});
   }catch{return null}
  }
  return Object.freeze({readCurrent});

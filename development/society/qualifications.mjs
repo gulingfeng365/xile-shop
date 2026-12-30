@@ -1,3 +1,4 @@
+import {schoolLocationEquivalent} from './world63-school-scene-atomic-candidate.mjs';
 import {stacks,volume} from '../../site/city2d-reading.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {schools,stages,requirements,tracks,subjects} from '../../site/city2d-schools.js';
@@ -51,7 +52,7 @@ function creditCoursework(student,school,kind,day){
  entry[kind]=Math.min(entry[kind]+1,65535);
  entry.lastDay=day;
 }
-export function schooling(s,p,a,spot,check){
+export function schooling(s,p,a,spot,check,schoolLocation=null){
  check(national&&['self','child'].includes(a.person),'请选择学生');
  const family=p.students??={},person=a.person,student=family[person],day=localDay(s.now);
  const target=Number.isInteger(a.target)&&schools[a.target];
@@ -62,6 +63,7 @@ export function schooling(s,p,a,spot,check){
  }
  check(student&&!student.finished,'请先办理入学，或查看毕业档案');
  const school=schools[student.school];
+ const atSchool=level=>schoolLocation?schoolLocationEquivalent(schoolLocation,p,a,school,level):spot?.room===school.id+':'+level;
  if(a.op==='answer'){
   const q=student.question;
   if(q?.practice){
@@ -108,7 +110,7 @@ export function schooling(s,p,a,spot,check){
   return student.comment='已选修'+subjects[a.major]
  }
  if(a.op==='practice'){
-  check(!student.graduated&&student.major!=null&&!student.practice&&spot?.room===school.id+':2','请前往本校二楼实训');
+  check(!student.graduated&&student.major!=null&&!student.practice&&atSchool(2),'请前往本校二楼实训');
   student.question={...question(workshops[student.major],s.nextPaper=(s.nextPaper||0)+1),practice:true};
   return '已领取实训题'
  }
@@ -126,7 +128,7 @@ export function schooling(s,p,a,spot,check){
  }
  const attend=a.op==='attend';
  check(attend||a.op==='review','未知学业操作');
- if(attend)check(!student.graduated&&spot?.room===school.id+':1','请前往所读学校一楼');
+ if(attend)check(!student.graduated&&atSchool(1),'请前往所读学校一楼');
  check(student[a.op]!==day,'今天已经完成，明天继续');
  check(p.energy>=3,'体力不足');
  student[a.op]=day;p.energy-=3;
