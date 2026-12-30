@@ -4,14 +4,50 @@
   "asset": {
     "path": "/city2d-formal-encounter.js",
     "before": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
-    "after": "ec12871613ca2929cd329778c12d329f221070fabe962f9a74261e98d2e16063",
+    "after": "dcddc00cc639088c37cf98584173dc2d420bc38b4183b7b8763625dbb99dd111",
     "reverse": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
     "bytes": [
       37277,
-      37885
+      38985
     ],
     "exact": true,
     "checks": [
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
       {
         "forward": 1,
         "reverse": 1
@@ -37,6 +73,42 @@
       {
         "old": "const preferred=target==null?null:(state?.npcs??[]).find(x=>x.ordinal===target);paint(canvas,",
         "replacement": "const preferred=visibleConfirmedNeighbor(state?.npcs??[],target,p);paint(canvas,"
+      },
+      {
+        "old": " let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;",
+        "replacement": " let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;\n let displayScope=null,scopeEpoch=0;"
+      },
+      {
+        "old": "function render(v=state){showDiagnostic();displayReadProbe();state=v;",
+        "replacement": "function render(v=state){showDiagnostic();displayReadProbe();if(!S(checked)||checked!==scope()||displayScope!==checked)v=null;state=v;"
+      },
+      {
+        "old": "function repaintObserved(){const p=state?.position;",
+        "replacement": "function repaintObserved(){if(!approved||!S(checked)||checked!==scope()||displayScope!==checked){paint(canvas,null);return}const p=state?.position;"
+      },
+      {
+        "old": " async function check(){\n  const value=scope();",
+        "replacement": " // A pending authorization read must not keep the previous role's\n // canvas, selection, coordinates or observation alive. Clear BEFORE\n // starting the new read, including empty scope and A → B → A transitions.\n function retireForeignScene(value){\n  const next=S(value)?value:null;\n  if(next===displayScope)return;\n  displayScope=next;scopeEpoch++;probe=null;checked=null;\n  clearHeld();cancelReadback();confirmedAction=null;readbackNeeded=false;\n  state=null;target=null;pending=null;completedRequest=null;approved=authorized=false;\n  entry.hidden=true;entry.dataset.formalEncounterReady='no';\n  if(observeRequested)stopObservation('scope');\n  render(null);\n }\n async function check(){\n  const value=scope();retireForeignScene(value);"
+      },
+      {
+        "old": "  probe=value;const result=await load();if(scope()===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}probe=null;displayReadProbe();",
+        "replacement": "  const ticket=scopeEpoch;probe=value;const result=await load();if(ticket===scopeEpoch&&scope()===value&&displayScope===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}if(ticket===scopeEpoch&&probe===value){probe=null;displayReadProbe();}"
+      },
+      {
+        "old": "actionScope=checked;const runningScope=actionScope;busy=true;",
+        "replacement": "actionScope=checked;const runningScope=actionScope,actionEpoch=scopeEpoch;busy=true;"
+      },
+      {
+        "old": "if(scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应到达时身份已变化，未使用旧响应。需原身份只读核对。');",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应到达时身份已变化，未使用旧响应。需原身份只读核对。');"
+      },
+      {
+        "old": "if(scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应读取期间身份变化；未采用旧响应。');",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应读取期间身份变化；未采用旧响应。');"
+      },
+      {
+        "old": "if(scope()===runningScope&&checked===runningScope)pending=body;",
+        "replacement": "if(actionEpoch===scopeEpoch&&scope()===runningScope&&checked===runningScope)pending=body;"
       }
     ]
   },
@@ -57,6 +129,15 @@
     "posts": 0,
     "explicitSelectionPreserved": true,
     "anonymousAmbiguousOutsideDeniedNotAutoDrawn": true,
-    "source": "synthetic existing approved endpoint response semantics, not official account acceptance or actual NPC count"
+    "source": "synthetic existing approved endpoint response semantics, not official account acceptance or actual NPC count",
+    "scopeFence": {
+      "viewport": "412x915",
+      "priorScopePendingBeforeCandidate": 0,
+      "initialCandidateBeforeScopeFix": 90,
+      "finalCandidateDuringDifferentScopePending": 0,
+      "finalAfterDenial": 0,
+      "posts": 0,
+      "notes": "Independent reproduced first draft leak; latest candidate synchronously retires old state before read and fences async old GET/POST by scope epoch, including potential A-B-A. No additional request, no write."
+    }
   }
 }
