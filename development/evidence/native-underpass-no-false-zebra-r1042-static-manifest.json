@@ -1,0 +1,59 @@
+{
+  "base": "172bf818be2b23bbcf7f1cd92440262d5051d94d",
+  "actualVersion": "R1042",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "0be966a62d5fc749bbcb14c5e858da273c035ac9",
+      "newGitBlob": "cb098c1f7db9f8fe34d831d4ced21adf0cf9d50a",
+      "oldActualRawSHA256": "216845c7c32f748df837cd8456a39fab4955b71f734b2200a979e705cc1a4866",
+      "newActualRawSHA256": "c4922c44553c49d2a359b1d33b1cc44f666d1e11cfa7eeab9a36dd39f8e88ba4",
+      "hunks": [
+        [
+          "   }else for(const side of [-1,1])for(let k=-3;k<=3;k++){\n    const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);\n    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }",
+          "   // Original native tunnel/underpass has no surface zebra at this\n   // fallback junction. Do not depict a crossing where the original\n   // overhead marks and existing pedestrian ground both forbid it.\n   }else if(!tile.network?.tunnel)for(const side of [-1,1])for(let k=-3;k<=3;k++){\n    const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);\n    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)\n   }"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-underpass-no-false-zebra.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test actual-native-underpass-false-zebra-ab.test.mjs; 3/3, no skip. Canvas390×844 DPR1.5, current R1040 renderer identical to R1042; actual YX signed native network. Existing original 2D/ground modules and false stripe old renderer compared directly.",
+    "underpass": {
+      "key": 241281712,
+      "grid": [
+        9405,
+        11583
+      ],
+      "surface": "学林路",
+      "points": 12,
+      "oldOverhead": [
+        110,
+        122,
+        115,
+        255
+      ],
+      "oldFP": [
+        255,
+        239,
+        210,
+        255
+      ],
+      "newFP": [
+        109,
+        119,
+        115,
+        255
+      ],
+      "place": "road",
+      "onRoad": true,
+      "lawfulFoot": false,
+      "cameraLegal": true
+    },
+    "ordinary": "real native 9337/11592 (key241469105), 16 real visible original zebra sample centers, original ground legal for the stripes, whole frame RGBA identical before/after",
+    "rail": "G102 actual pos77720 surface bridge, original beam [115,102,84,255]; G102 actual pos2160 covered, no surface bridge rows; both current whole frames RGBA identical before/after",
+    "bounds": "Visual fallback only; no new legal crossing, no authority movement, ground, signal, or underlying signed map change. Central median art not claimed restored; actual source does not paint these false zebra groups. No website test or production deploy by this branch."
+  }
+}

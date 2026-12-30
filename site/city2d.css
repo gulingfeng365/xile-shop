@@ -1939,3 +1939,12 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
  body[data-world63-owner-play] #autoTripApproval > button:nth-of-type(-n+2){grid-row:3}
  body[data-world63-owner-play] #autoTripApproval > button:last-of-type{grid-row:4}
 }
+
+/* Fullscreen street: the existing authorized phone link occupies one tool slot.
+   Do not replace its original panel or alter the non-fullscreen header. */
+body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63PhoneLink:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+ box-sizing:border-box;min-width:44px;min-height:44px;height:44px;padding:4px 6px;
+ font-size:12px;color:#fffbe7;background:transparent;border:0;border-radius:15px;
+ text-decoration:none
+}

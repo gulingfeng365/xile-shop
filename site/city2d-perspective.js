@@ -1394,7 +1394,10 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      if(any)ctx.fill();
     }
-   }else for(const side of [-1,1])for(let k=-3;k<=3;k++){
+   // Original native tunnel/underpass has no surface zebra at this
+   // fallback junction. Do not depict a crossing where the original
+   // overhead marks and existing pedestrian ground both forbid it.
+   }else if(!tile.network?.tunnel)for(const side of [-1,1])for(let k=-3;k<=3;k++){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
    }

@@ -1298,6 +1298,33 @@ if(world63OwnerPlay){
   mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,doc:document,notice:tell,
    media:matchMedia('(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')});
   enter.addEventListener('click',closeViewTools);
+  // Keep the same authorized phone opener reachable when its header is hidden.
+  // Never duplicate its session, readback, or original submit handlers.
+  const phone=$('world63PhoneLink'),tools=$('tools');
+  if(phone&&tools&&phone.parentElement){
+   const home=document.createComment('street-phone-header-home');
+   phone.before(home);
+   const syncPhoneDock=()=>{
+    const dock=worldFrame.hasAttribute('data-map-presentation')&&
+     worldViewport.dataset.mapScene==='street'&&!worldViewport.matches('.eye-level,.onHighway,.flying,.riding,.driving-tram')&&
+     !document.body.matches('[data-world63-auth-readonly],.handling,.competing,.driving-tram')&&
+     canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
+     !tools.hidden&&!tools.classList.contains('inside')&&!phone.hidden;
+    const focus=document.activeElement===phone;
+    if(dock&&phone.parentElement!==tools)tools.append(phone);
+    else if(!dock&&phone.parentElement!==home.parentElement)home.after(phone);
+    else return;
+    if(focus&&phone.getClientRects().length)phone.focus({preventScroll:true});
+   };
+   const phoneDockObserver=new MutationObserver(syncPhoneDock);
+   phoneDockObserver.observe(worldFrame,{attributes:true,attributeFilter:['data-map-presentation']});
+   phoneDockObserver.observe(worldViewport,{attributes:true,attributeFilter:['data-map-scene','class']});
+   phoneDockObserver.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});
+   phoneDockObserver.observe(tools,{attributes:true,attributeFilter:['hidden','class']});
+   phoneDockObserver.observe(phone,{attributes:true,attributeFilter:['hidden']});
+   phoneDockObserver.observe(document.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly']});
+   syncPhoneDock();
+  }
  }
  document.addEventListener('pointerdown',e=>{
   if(expanded()&&!e.target.closest?.('#viewToolsToggle,#zoom,#orbit,#eyeToggle,#mapPresentationEnter'))closeViewTools()
