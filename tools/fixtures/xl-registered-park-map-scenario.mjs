@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {openMapSnapshot} from '../../site/city2d-map-reader.js';
 import {openRebuildSession} from '../../site/city2d-rebuild-session.js';
+import {createNationalMap} from '../../site/city2d-map-reader.js';
+import {createRebuildWorld} from '../../site/city2d-rebuild-world.js';
+import {clearDriveHull} from '../../site/city2d-drive-ground.js';
+import {fleet} from '../../site/city2d-fleet.js';
+import {models} from '../../site/city2d-vehicles.js';
 import {nativeProjection} from '../../site/city2d-rebuild-native.js';
 import {createOwnerScene} from '../../development/map-versioning/rebuild/owner-scene.mjs';
 import {liveActor} from '../../development/map-versioning/rebuild/official/actor.mjs';
@@ -64,5 +69,12 @@ export async function openParkScenario({env,actor,door,world,clock}){
    return committed;
   }finally{f.mock.restore()}
  }
- return {call,pin,initial,browserHandoff};
+ // Reuse the browser's actual signed local map/drive hull, not the
+ // underlying legacy parking owner's original road approximation alone.
+ async function vehicleGeometry(q){
+  const map=await createNationalMap({pin,read,acceptCandidate:true}),layer=createRebuildWorld(map),scene=layer.install(world,()=>{});
+  const {x,y,angle}=q.pose,dim=models[fleet[q.title.model]?.[4]];
+  return !!dim&&await layer.ensure(x,y)&&layer.ready(x,y)&&clearDriveHull(scene,dim,x,y,angle);
+ }
+ return {call,pin,initial,browserHandoff,vehicleGeometry};
 }

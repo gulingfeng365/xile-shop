@@ -20,6 +20,7 @@ import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from 
 import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
 import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
+import {verifiedOrdinaryDrive,recoverOrdinaryDrive} from '../site/city2d-rebuild-vehicle-resume.js';
 test('real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
@@ -70,6 +71,28 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  await action(a,as,car,'park',409);
  await new Promise(r=>setTimeout(r,350));await fresh(a,q);
  assert.deepEqual((await call(a)).me.verifiedVehicleResume,q);
+ // A cold page receives the original owner's scoped current car pose,
+ // which is distinct from the map departure foot and the stored car origin.
+ let projected=await call(a);const recovery=verifiedOrdinaryDrive(projected,as,()=>true);
+ assert.ok(recovery,'current scoped ordinary vehicle projection');assert.deepEqual(recovery.pose,q);
+ const beforeDrive=await mapScenario.call();assert.deepEqual(beforeDrive.pose.point,[door.x,door.y]);
+ const motionHead=()=>JSON.parse(env.db.prepare("SELECT json_extract(detail,'$.registeredMotion') m FROM society_outfits WHERE actor=?").get(a.id).m);
+ const prior=motionHead(),afterMove={x:q.x+8,y:q.y,angle:q.angle};
+ // Real elapsed interval, real original presence command: a changed first
+ // sample after a >5s reload gap does not become a new registered anchor.
+ await new Promise(r=>setTimeout(r,5100));await fresh(a,afterMove);
+ assert.deepEqual((await call(a)).me.verifiedVehicleResume,q);assert.equal(motionHead().seen,prior.seen);
+ let mounted=null,anchorRequests=0,ownerReads=0;
+ assert(await recoverOrdinaryDrive(recovery,{current:()=>verifiedOrdinaryDrive(projected,as,()=>true),
+  live:()=>true,geometry:mapScenario.vehicleGeometry,mount:value=>{mounted=value;return true},
+  anchor:async()=>{assert.deepEqual(mounted.pose,q);anchorRequests++;await fresh(a,q);return true},
+  read:async()=>{ownerReads++;projected=await call(a);return verifiedOrdinaryDrive(projected,as,()=>true)}}));
+ assert.equal(anchorRequests,1);assert.equal(ownerReads,1);assert.ok(motionHead().seen>prior.seen);
+ assert.deepEqual(motionHead().pose,q);assert.deepEqual((await mapScenario.call()).pose,beforeDrive.pose,
+  'mounting the existing vehicle never consumes or overwrites the pedestrian departure foot');
+ await new Promise(r=>setTimeout(r,200));await fresh(a,afterMove);
+ assert.deepEqual((await call(a)).me.verifiedVehicleResume,afterMove,'the next real movement follows the new same-position anchor');
+ await new Promise(r=>setTimeout(r,200));await fresh(a,q);await new Promise(r=>setTimeout(r,350));await fresh(a,q);
  const peer=await fresh(b,{x:q.x+120,y:q.y},false);assert.equal(JSON.stringify(peer).includes('registeredMotion'),false);
  await fresh(a,q);
  const parked=await action(a,as,car,'park');assert.equal(parked.me.caravan.vehicleParking.status,'parked');
