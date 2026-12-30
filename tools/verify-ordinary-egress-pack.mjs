@@ -2,7 +2,7 @@
 // No Cloudflare API, service credentials, deployment, database or permissions.
 import fs from 'node:fs/promises';import {join,resolve} from 'node:path';import {createHash} from 'node:crypto';import {spawnSync} from 'node:child_process';import assert from 'node:assert/strict';
 const arg=process.argv.slice(2),folder=arg[0],oi=arg.indexOf('--out'),out=oi<0?null:arg[oi+1];if(!folder||oi!==-1&&!out)throw Error('usage: node tools/verify-ordinary-egress-pack.mjs <original-module-dir> [--out <NEW-dir>]');
-const m=JSON.parse(await fs.readFile(new URL('./fixtures/r1094-ordinary-egress-pack.json',import.meta.url),'utf8')),root=new URL('../',import.meta.url),sha=x=>createHash('sha256').update(x).digest('hex'),src=new Map,updated=new Map;
+const m=JSON.parse(await fs.readFile(new URL('./fixtures/r1096-ordinary-egress-pack.json',import.meta.url),'utf8')),root=new URL('../',import.meta.url),sha=x=>createHash('sha256').update(x).digest('hex'),src=new Map,updated=new Map;
 const files=await fs.readdir(folder,{withFileTypes:true});assert.equal(files.length,m.base.moduleCount);for(const file of files){assert.ok(file.isFile()&&/^[\w.-]+$/.test(file.name));src.set(file.name,await fs.readFile(join(folder,file.name)))}
 const checked=(s,n)=>{const r=spawnSync(process.execPath,['--input-type=module','--check'],{input:s,encoding:'utf8',maxBuffer:1024*1024});assert.equal(r.status,0,'syntax '+n+': '+r.stderr.slice(0,200))};
 const replace=(source,list)=>{for(const [a,b]of list){assert.equal(source.split(a).length,2,'absent or ambiguous anchor '+a.slice(0,80));source=source.replace(a,()=>b)}return source};
