@@ -3,7 +3,7 @@ import {createLinkGame} from './city2d-rebuild-link-game.js';
 import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
-import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1';
+import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';

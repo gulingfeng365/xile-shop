@@ -1,0 +1,42 @@
+{
+  "source": "8ffd0416cfe6810e30fb51a26919924cae15ed60",
+  "entry": "7c932860bfda2da7669e5df7b902311d062a9d612a47d81ab5427328aaa95ea6",
+  "out": {
+    "/city2d.js": {
+      "base": "78ec21fa5f91a9b6687f3c246a85a03918874283592f39323dac5e538ec29aa5",
+      "newHash": "26a384be394b9462304910d33df1945b2bb7b243b898db9c5f2d8664395d2ef0",
+      "reverse": "78ec21fa5f91a9b6687f3c246a85a03918874283592f39323dac5e538ec29aa5",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "e06fa75e86f7fb60571efa8971361a55db1f0cafc4ae7540717bff9c3d53fe9b",
+      "newHash": "813ae24a95081ee152e58e881dfc606e4e628e3542e2467936ba1146e8394676",
+      "reverse": "e06fa75e86f7fb60571efa8971361a55db1f0cafc4ae7540717bff9c3d53fe9b",
+      "exact": true,
+      "counts": [
+        1
+      ]
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "192afa74527d94a4d901c71a9aa9af36b3834e520fac120819ab97d29fd611a2",
+      "newHash": "8563df381655d668d29043f4d8471da2ce2cbcf8d7bf9b410520feb94678c6b3",
+      "reverse": "192afa74527d94a4d901c71a9aa9af36b3834e520fac120819ab97d29fd611a2",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "excluded": "No server/owner, write, fare, schema, binding or deployment changes; exact reversible front-end only."
+}
