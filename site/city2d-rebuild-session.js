@@ -720,6 +720,18 @@ export async function openRebuildSession(binding) {
   }
   async function transition(action,fields) {
     if(locked||fault||riding()||metro.pending())return false;
+    if(action==='handoff'){
+      // The legacy native-trip exit knows no authoritative endpoint. Its
+      // local vehicle/body point is not a ground receipt. Reuse the same
+      // original one-shot parking-marker owner as the explicit park path.
+      try{
+        if(fields&&Object.keys(fields).length===0&&await confirmRegisteredPark()){
+          onChange('scene');return true
+        }
+      }catch{}
+      fault=fault||'原交通到达位置尚未核实，已保留确认位置，请重新连接。';
+      return false
+    }
     locked=true;
     try{
       if(!await flush())return false;
@@ -1094,7 +1106,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

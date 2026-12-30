@@ -1835,7 +1835,7 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
 /* A short non-fullscreen driving viewport cannot afford separate status
    and keyboard rows, or extra gauge wrapping. Keep all original buttons
    touchable without moving the actual steering input on a gauge update. */
-@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px){
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px){
  body[data-world63-owner-play]:not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]) > #play:has(> #dashboard[data-compact-dashboard]:not([hidden])){
   grid-template-columns:minmax(0,1fr) auto;gap:4px
  }

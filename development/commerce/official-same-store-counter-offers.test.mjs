@@ -11,7 +11,7 @@ import {metre} from '../../site/city2d-grid.js';
 import {stacks} from '../../site/city2d-reading.js';
 import {shopDoorNotice} from '../../site/city2d-enterprise.js';
 import {byDoor} from '../../site/city2d-development.js';
-import {currentRetailShopOffer,renderCityShopOffers,createCityShopCheckout,currentCityShopPurchase} from '../../site/city2d-society.js';
+import {currentRetailShopOffer,currentRetailShopTarget,renderRetailShopOrigin,renderCityShopOffers,createCityShopCheckout,currentCityShopPurchase} from '../../site/city2d-society.js';
 import {walk} from '../map-versioning/rebuild/interior-visit-audit.mjs';
 import {sandbox,guest} from '../society/preview.mjs';
 import {world63OwnerEntry} from '../society/world63-owner-entry.mjs';
@@ -37,12 +37,12 @@ const oldCounter=counterOld?Function('env',`
  `)({isRetailStore,metre,stacks}):null;
 const start=citySource.indexOf('function officialRetailDesk('),end=citySource.indexOf('let licensedCounterCleanup',start);
 const desk=Function('byDoor',citySource.slice(start,end)+'\nreturn officialRetailDesk')(byDoor);
-async function owner(t,key){
+async function owner(t,key,reorder=false){
  const env=sandbox();t.after(()=>env.db.close());const user=await guest(env.db,100),now=0;
  const clock={worldMs:now,motionMs:0,rate:1.5,paused:false,revision:3,protocol:'world63-dual-phase-v1'};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const state=create(now);state.people[user.id]={...newBlankPlayer(),cid:'fixture-shop-'+key,generation:1};
- const base=state.firms[6];base.stock=4;base.cash=500;
+ const base=state.firms[6];base.stock=4;base.cash=500;if(reorder)base.received=1;
  const other=state.firms.length;assert.equal(act(state,user.id,{type:'found',city:0,sector:6,name:'隔离同品另一店'}),-500);state.firms[other].stock=16;state.firms[other].cash=6500;
  env.db.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").run(now);
  env.db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));
@@ -55,29 +55,41 @@ async function owner(t,key){
   delta:()=>env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='shop' ORDER BY rowid").all(user.id).map(q=>q.delta),
   balance:()=>env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user.id).deposit};
 }
-function actualMarket(initial,owner){
- let data=initial,city=0,open=false,viewState='confirmed',focused=null;const calls=[],buttons=[],cards=[];
+function actualMarket(initial,owner,{oldSource=null}={}){
+ let data=initial,city=0,open=false,viewState='confirmed',focused=null,origin=null,serial=0;
+ const calls=[],buttons=[],cards=[],summary=[],controls=[];
+ const source=oldSource??societySource;
  const body={querySelector:s=>cards.find(q=>s==='[data-city-shop-firm="'+q.dataset.cityShopFirm+'"]')};
  const ticket=()=>({scope:data.visualReturnScope,cid:data.me.cid,generation:data.me.generation,snapshot:data,city});
  const checkout=createCityShopCheckout({current:t=>open&&data===t.snapshot&&city===t.city,isBusy:()=>false,
-  send:async cmd=>{await owner.send(cmd,'isolated-counter-customer-original-001');return data=await owner.read()},refresh:async()=>data=await owner.read(),
+  send:async cmd=>{await owner.send(cmd,'isolated-counter-customer-original-'+(++serial));return data=await owner.read()},refresh:async()=>data=await owner.read(),
   confirmed:(t,q)=>q===data&&q.visualReturnScope===t.scope&&q.me.cid===t.cid&&q.me.generation===t.generation});
- function show(c,k,i,section){
-  calls.push([c,k,i,section]);city=c;open=true;cards.length=buttons.length=0;
-  renderCityShopOffers(data.firms,city,{body,card:(name,text)=>{const q={name,text,dataset:{},scrollIntoView(){focused=q.dataset.cityShopFirm}};cards.push(q);return q},
-   el:()=>{},action:(box,label,_type,args)=>buttons.push({box,label,args,click:()=>checkout.purchase(ticket(),args)})});
+ function render(){
+  controls.forEach(q=>q.isConnected=false);cards.length=buttons.length=summary.length=controls.length=0;
+  const opening=data,openingShopOffer=origin,t=ticket(),current=()=>open&&data===opening&&data.visualReturnScope===t.scope&&data.me.cid===t.cid&&data.me.generation===t.generation;
+  const el=(parent,tag,text)=>{if(tag==='div')return {dataset:{}};if(parent?.dataset?.cityShopFirm)parent.badge=text;else if(text)summary.push(text);return {}};
+  const button=(_host,label,click)=>{const q={label,click,isConnected:true};controls.push(q);return q};
+  const card=(name,text)=>{const q={name,text,dataset:{},scrollIntoView(){focused=q.dataset.cityShopFirm}};cards.push(q);return q};
+  const guardedAction=(box,label,_type,args)=>buttons.push({box,label,args,click:()=>checkout.purchase(ticket(),args)});
+  // Execute the actual host's current rendering branch, not a simulated
+  // store selection. The fixture only supplies DOM elements and owner read.
+  const low=source.indexOf('    const source=openingShopOffer;');
+  if(low>=0){const high=source.indexOf('\n   }else renderCityShopOffers',low);assert.ok(high>low);const env={openingShopOffer,city,data,ticket:t,cityShopViewCurrent:current,body,el,button,card,guardedAction,firms:data.firms,renderRetailShopOrigin,renderCityShopOffers};
+   Function(...Object.keys(env),source.slice(low,high))(...Object.values(env));
+  }else renderCityShopOffers(data.firms,city,{body,card,el,action:guardedAction});
  }
- const a=societySource.indexOf(' const shopOfferReady=intent=>'),e=societySource.indexOf(' towns.forEach((name,i)=>el(citySelect',a);
+ function show(c,k,i,section,_stand,_outdoor,shopIntent){calls.push([c,k,i,section]);city=c;open=true;origin=shopIntent??null;render()}
+ const a=source.indexOf(' const shopOfferReady=intent=>'),e=source.indexOf(' towns.forEach((name,i)=>el(citySelect',a);
  assert.ok(a>0&&e>a);
  const adapter=Function('env',`
  const {openMenu,body,currentRetailShopOffer,initial}=env;
  let data=initial,visualReturnScope=initial.visualReturnScope,mapScopeReadState='confirmed',sessionRejected=false,visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
  const world63OwnerPlay=true,world63ReadOnly=false,dialog={open:false},document={hidden:false};
  const open=(...args)=>{dialog.open=true;openMenu(...args)};
- ${societySource.slice(a,e)}
+ ${source.slice(a,e)}
  return {shopOfferReady,openShopOffers,replace:q=>{data=q;visualReturnScope=q.visualReturnScope},unavailable:()=>mapScopeReadState='transient'};
  `)({initial,body,currentRetailShopOffer,openMenu:show});
- return {...adapter,calls,buttons,cards,get focused(){return focused},update:q=>{data=q;adapter.replace(q)}};
+ return {...adapter,calls,buttons,cards,summary,controls,render,get focused(){return focused},get origin(){return origin},update:q=>{data=q;adapter.replace(q)}};
 }
 function measuredCounter(lot,initial,market,{old=false,mixed=false}={}){
  const scope=initial.visualReturnScope,venue={...lot.source,plotId:lot.id,name:lot.name,use:lot.spec.use,measured:lot};
@@ -142,4 +154,30 @@ test('the actual original native desk also opens the same ordinary offer with no
  assert.ok(rides.children.find(q=>q.label==='查看本店正式经营记录'));
  const pick=rides.children.find(q=>q.label==='查看本店购买报价');assert.ok(pick);pick.click();
  assert.deepEqual(market.calls,[[0,6,6,5]]);assert.equal(market.focused,'6');assert.deepEqual(f.delta(),[]);assert.deepEqual(routes,[]);
+});
+
+const previousShopSource=process.env.XILE_STORE_FOCUS_OLD?readFileSync(process.env.XILE_STORE_FOCUS_OLD,'utf8'):null;
+test('same real signed store origin survives original accepted stock-price reorder without auto-purchase; original chosen store and all alternatives remain distinct',{skip:!root},async t=>{
+ const f=await owner(t,'origin',true),before=await f.read();assert.equal(before.firms[6].price,21);assert.equal(before.firms[f.other].price,24);
+ const market=actualMarket(before,f),counter=measuredCounter(b,before,market);await counter.open();counter.choose('查看本店购买报价');
+ assert.equal(market.focused,'6');assert.equal(market.origin.firm,6);assert.equal(market.origin.door,b.id);
+ assert.deepEqual(f.delta(),[]);assert.match(market.summary.join(' '),/本次从.*柜台进入.*当前报价 21/);
+ assert.equal(market.cards.find(q=>q.dataset.cityShopFirm==='6').dataset.cityShopOrigin,'1');
+ const old=previousShopSource?actualMarket(before,f,{oldSource:previousShopSource}):null;
+ if(old){const view=measuredCounter(b,before,old);await view.open();view.choose('查看本店购买报价');assert.equal(old.focused,'6');assert.equal(old.origin,null);}
+ const index=market.cards.findIndex(q=>q.dataset.cityShopFirm==='6');
+ const buy={type:'shop',firm:6,price:21};await f.send(buy,'isolated-stock-reorder-1');await f.send(buy,'isolated-stock-reorder-2');
+ const after=await f.read();assert.equal(after.firms[6].stock,2);assert.equal(after.firms[6].price,27);assert.equal(after.firms[f.other].price,24);assert.deepEqual(f.delta(),[-21,-21]);
+ if(old){old.update(after);old.render();assert.equal(old.cards[index].dataset.cityShopFirm,String(f.other));assert.ok(!old.summary.some(x=>x.includes('本次从')));assert.equal(old.controls.length,0);}
+ market.update(after);market.render();assert.equal(market.cards[index].dataset.cityShopFirm,String(f.other),'sorting still prioritizes the actual current cheapest store');
+ assert.match(market.summary.join(' '),/柜台进入.*当前报价 27/);assert.ok(market.summary.some(x=>x.includes('最低 24')));
+ const target=market.cards.find(q=>q.dataset.cityShopFirm==='6');assert.equal(target.dataset.cityShopOrigin,'1');assert.match(target.badge||'',/本次从此店柜台进入/);
+ const jump=market.controls.find(q=>q.label==='定位本店报价');assert.ok(jump);jump.click();assert.equal(market.focused,'6');assert.deepEqual(f.delta(),[-21,-21]);
+ assert.ok(market.buttons.find(q=>q.args.firm===f.other&&q.args.price===24));
+ const selected=market.buttons.find(q=>q.args.firm===6&&q.args.price===27);assert.ok(selected);await selected.click();
+ const receipt=await f.read();assert.deepEqual(f.delta(),[-21,-21,-27]);assert.equal(receipt.firms[6].stock,1);assert.equal(receipt.firms[f.other].stock,before.firms[f.other].stock);
+ const stale=market.controls.find(q=>q.label==='定位本店报价');const other=await owner(t,'other'),otherSnapshot=await other.read();market.update(otherSnapshot);market.render();
+ assert.ok(!market.summary.some(x=>x.includes('本次从')));assert.ok(!market.controls.some(q=>q.label==='定位本店报价'));stale.click();assert.deepEqual(other.delta(),[]);
+ assert.equal(currentRetailShopTarget(after,{...market.origin,door:'wrong-door'}),false);
+ const closed=structuredClone(after);closed.firms[6].open=false;assert.ok(currentRetailShopTarget(closed,market.origin));assert.equal(currentRetailShopOffer(closed,market.origin),false);
 });

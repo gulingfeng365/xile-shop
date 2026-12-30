@@ -46,7 +46,7 @@ import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 import {atOrdinaryDrive,verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 import {registeredVehicleReleaseReason} from '../site/city2d-society.js';
-for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival'])test('actual original vehicle return: '+scenario,async t=>{
+for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent'])test('actual original vehicle return: '+scenario,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -125,6 +125,41 @@ for(const scenario of ['midride','pre-handoff','normal','expired','competing-lat
   assert.notEqual(lost.parkArrivalPending,true);
   const impossible=await mapScenario.call({action:'handoff',pin:mapScenario.pin,seq:lost.pose.seq,points:[]});
   assert.equal(impossible.ok,false);return;
+ }
+ if(scenario.startsWith('generic-handoff-')){
+  const pin=mapScenario.pin,prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
+  t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert.ok(url.startsWith(prefix));const path=url.slice(prefix.length);
+   if(path!=='scene/pose')return new Response(readFileSync(new URL('../development/map-versioning/rebuild/rail-map/'+path,import.meta.url)));
+   if(options.body)counts.posts++;else counts.reads++;
+   const body=options.body?JSON.parse(options.body):null;
+   const data=await mapScenario.call(body),{status,...reply}=data;
+   if(body?.action==='handoff'&&scenario==='generic-handoff-lost'){assert.ok(data.ok);return Response.json({error:'temporary'}, {status:503})}
+   return Response.json(reply,{status})
+  });
+  const prior=await openRebuildSession(binding),events=[];prior.listen((...event)=>events.push(event));assert.deepEqual(prior.saved(),departureMap.pose);
+  let expected=departureMap.pose;
+  if(scenario!=='generic-handoff-absent'){
+   const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position,pending=await mapScenario.call();
+   assert.equal(pending.parkArrivalPending,true);
+   if(scenario==='generic-handoff-competing'){
+    const settled=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});assert.ok(settled.ok);
+    const otherTab=await openRebuildSession(binding),g=otherTab.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>foot.map((n,i)=>n+d[i])).find(p=>g.clear(foot,p));assert.ok(next);
+    now+=1500;motion+=1000;otherTab.mark(next);assert.ok(await otherTab.flush());
+    expected=(await mapScenario.call()).pose;assert.equal(expected.seq,pending.pose.seq+2);assert.deepEqual(expected.point,next);
+   }
+  }
+  const before={...counts},ok=await prior.transition('handoff',{});
+  if(scenario==='generic-handoff-absent'||scenario==='generic-handoff-competing'){
+   assert.equal(ok,false);assert.deepEqual(prior.saved(),departureMap.pose);assert.ok(prior.fault());assert.deepEqual(events,[]);
+   assert.deepEqual(counts,{posts:before.posts,reads:before.reads+1});
+   assert.equal(await prior.transition('handoff',{}),false);assert.deepEqual((await mapScenario.call()).pose,expected);
+  }else{
+   assert.ok(ok);const final=(await mapScenario.call()).pose;assert.equal(final.seq,departureMap.pose.seq+1);assert.deepEqual(prior.saved(),final);
+   assert.deepEqual(events,[['scene']]);assert.equal(prior.fault(),null);
+   assert.deepEqual(counts,{posts:before.posts+1,reads:before.reads+2});
+  }
+  return;
  }
  if(scenario==='competing-later-return'||scenario==='competing-exact-arrival'){
   const pin=mapScenario.pin,prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
@@ -228,4 +263,32 @@ test('reverse mixed cache fails closed at the existing reviewed loading screen b
  assert.match(note.textContent,/请刷新页面/);
  assert.match(note.textContent,/原存档及车辆记录均保留/);
  assert.match(city,/import \* as societyModule from '\.\/city2d-society\.js\?[^']*registered-release-ground-v1'/);
+});
+
+test('native travel host holds an old session only when a distinct native exit actually needs an owner handoff',()=>{
+ const src=readFileSync(new URL('../site/city2d-rebuild-game.js',import.meta.url),'utf8');
+ const exact=src.slice(src.indexOf('      if(away){'),src.indexOf('      if(!session.ready(...p))'));
+ assert.ok(exact.includes("session.transition('handoff',{})"));
+ const run=(guard,point,locked=false,halt=true)=>{
+  const v={calls:[],halts:[],readout:{hidden:true,textContent:''}};
+  const hold=src.includes('  function holdOwnerFrame(')?src.slice(src.indexOf('  function holdOwnerFrame('),src.indexOf('  function frame(options)')):'';
+  const result=new Function('v','guard','point','locked','halt',`
+   let away=true;const p=point,distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const session={nativeHandoffGuard:guard,street:()=>[1,1],locked:()=>locked,metro:()=>({pending:()=>false}),transition:(...a)=>v.calls.push(a)};
+   const context=halt?{halt:s=>v.halts.push(s)}:{},readout=v.readout,set=(el,value)=>{el.textContent=value};
+   ${hold}
+   const handled=(()=>{${exact};return false})();return {away,handled};
+  `)(v,guard,point,locked,halt);return {...v,...result}
+ };
+ const old=run(undefined,[2,1]);assert.equal(old.handled,true);assert.equal(old.away,true);assert.equal(old.halts.length,1);assert.deepEqual(old.calls,[]);
+ const current=run(1,[2,1]);assert.equal(current.handled,true);assert.equal(current.away,false);assert.deepEqual(current.halts,[]);assert.deepEqual(current.calls,[['handoff',{}]]);
+ const same=run(undefined,[1,1]);assert.equal(same.handled,false);assert.equal(same.away,false);assert.deepEqual(same.calls,[]);assert.deepEqual(same.halts,[]);
+ const held=run(1,[2,1],true);assert.equal(held.handled,true);assert.equal(held.away,true);assert.deepEqual(held.calls,[]);
+ const missing=run(undefined,[2,1],false,false);assert.equal(missing.handled,true);assert.equal(missing.away,true);assert.deepEqual(missing.calls,[]);assert.equal(missing.readout.hidden,false);assert.match(missing.readout.textContent,/刷新/);
+ // The same fallback must cover a real owner fault, not merely the old
+ // handoff capability warning. An old host missing halt must never throw.
+ const faultFrame=src.slice(src.indexOf('    if(session.fault())'),src.indexOf('    sync();',src.indexOf('    if(session.fault())')));
+ const helper=src.slice(src.indexOf('  function holdOwnerFrame('),src.indexOf('  function frame(options)'));
+ const faultView=new Function(`const context={},session={fault:()=> '请重新连接'},readout={hidden:true,textContent:''},set=(el,m)=>el.textContent=m,population={suspend(){}},retailModels={clear(){}};${helper};const result=(()=>{${faultFrame}})();return {result,readout};`)();
+ assert.equal(faultView.result,true);assert.equal(faultView.readout.hidden,false);assert.equal(faultView.readout.textContent,'请重新连接');
 });

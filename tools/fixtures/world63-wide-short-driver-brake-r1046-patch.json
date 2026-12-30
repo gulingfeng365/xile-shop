@@ -1,0 +1,57 @@
+{
+  "base": "0bf412fd291dfc25adfb59bf6c59ac52e91a8017",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "oldSHA256": "6667a99b7a5ab73f82cdb1a703ae778c00a80811cae2c8895a8f15e1edac54e6",
+      "newSHA256": "976e210d8715766a79207e5279e3eedfbc4351219e199a1afc76fddbed3924b9",
+      "patches": [
+        {
+          "before": "(min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)",
+          "after": "(min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px)"
+        }
+      ]
+    },
+    {
+      "path": "/city2d.css",
+      "oldSHA256": "af09ee4d6e48afcf874b2ecf611beaca0df4bc28a50a45dda9b63b9fe882f35e",
+      "newSHA256": "ae70051a86a34f2333b3ca4c9123fd6a6cd609ac6b558a2742e4825c77d25860",
+      "patches": [
+        {
+          "before": "(min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)",
+          "after": "(min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px)"
+        }
+      ]
+    }
+  ],
+  "hashes": [
+    [
+      "ordinary",
+      "5c119cc400ccb024e1b2a4775da7b07520762a9a784a87892616949f299fa12a"
+    ],
+    [
+      "dashboard",
+      "8702434da484288528f156a79c03c5ea4266ceb0e66718055fee62cd7baf497b"
+    ],
+    [
+      "view",
+      "7c03329e486099d503d88df5fba6e0800c354e5c846a1b9686d1e4f6d5bd426c"
+    ],
+    [
+      "transmission",
+      "37eabc4d444fea8cb75e8365992424b2925d0e12a4f919e1081147f73d2221f2"
+    ],
+    [
+      "reverse",
+      "6c8fd7b633ad82be40c6a2bc014d84f06bc431d10216aac6cb97763894b4042b"
+    ],
+    [
+      "pedal",
+      "cdf726d8129aa5f1184b3854c1fee04c9ab209bfdd3b2cb45d8347235b759c72"
+    ],
+    [
+      "vehicle",
+      "d7a068b4c9071118100be53e5ab9dba6ff5501caf0e26b3aad1c86c7825730d1"
+    ]
+  ]
+}

@@ -3,7 +3,7 @@ import {createLinkGame} from './city2d-rebuild-link-game.js?v=link-wait-owner-re
 import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
-import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1';
+import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
@@ -654,11 +654,18 @@ export async function prepareRebuildGame(binding) {
     }
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
+  function holdOwnerFrame(message){
+    if(typeof context.halt==='function')context.halt(message);
+    // The old host has no halt hook. Keep this frame suspended and show
+    // the same existing information output, without a repeated toast.
+    else if(readout){readout.hidden=false;set(readout,message)}
+    return true
+  }
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time);
-    if(session.fault()) {population.suspend();retailModels.clear();context.halt(session.fault());return true}
+    if(session.fault()) {population.suspend();retailModels.clear();return holdOwnerFrame(session.fault())}
     sync();
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
@@ -676,11 +683,15 @@ export async function prepareRebuildGame(binding) {
       }
       if(away){
         if(session.locked()||session.metro().pending())return true;
-        away=false;
         if(distance(p,session.street())>.01){
+          if(session.nativeHandoffGuard!==1){
+            return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。')
+          }
+          away=false;
           void session.transition('handoff',{});
           return true;
         }
+        away=false;
       }
       if(!session.ready(...p))return true;
       session.mark(p);
