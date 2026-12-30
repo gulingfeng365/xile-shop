@@ -119,10 +119,10 @@ import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoi
 import {frontageEscapePoint,confirmFrontageEscape,confirmedFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';
-import * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';
-import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1';
-import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1';
+import * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1';
+import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';
+import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-g10-direct-gear-hud-v1';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71-g10-direct-gear-hud-v1-short-stick-clamp-v1';
 import {bindSceneCondition} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
@@ -2378,6 +2378,23 @@ function portalRoadPeers(world,from,to,bodies){
  }
  return projected??bodies;
 }
+// The currently controlled civilian player's original solid is the only
+// obstacle allowed this query-local projection. No peer, parked car,
+// pedestrian, anonymous identity or persistent state is changed.
+function portalTrafficSolidProjector(world,player){
+ if(!player)return null;
+ const t=world.at(player.x,player.y);
+ if(!t?.network?.tunnel||!t.network.spine||!t.avenue||t.avenue.tram||t.rebuild)return null;
+ return (actor,pose,other)=>{
+  if(other!==player||!pose||!actor||actor.bus||actor.special||actor.npcOwned||
+     !/^[av][0-9]/.test(actor.route)||isSpecialStreetShape(actor.shape??actor.style))return other;
+  const probe={...pose,ordinary:true,kind:'car',route:actor.route};
+  const q=portalRoadPeers(world,player,player,[probe])[0];
+  if(q===probe)return other;
+  const level=q.level==='separate'?'separate':pose.level;
+  return level===other.level?other:{...other,level}
+ }
+}
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
@@ -3488,7 +3505,9 @@ function draw(t){
    // The original physical own-foot body is also an obstacle for the
    // local anonymous NPC's bay exit; no other role or collision rule.
    npcPlayerFoot=feet;
-   const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
+   const controlledRoadBody=car?driverBody():null;
+   const portalTrafficSolid=world63OwnerPlay&&controlledRoadBody&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?portalTrafficSolidProjector(world,controlledRoadBody):null;
+   const obstacles=[car?controlledRoadBody:cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
    const busTile=world63OwnerPlay?world.at(x,y):null;
@@ -3534,8 +3553,8 @@ function draw(t){
     if(canvas.dataset.roadClosureCompatibility!=='stale')tell('交通组件版本暂不同步，附近封闭道路按保守规则通行；可刷新页面重新同步。');
     canvas.dataset.roadClosureCompatibility='stale'
    }else delete canvas.dataset.roadClosureCompatibility;
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths),
-    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,contactStop:forcedStop,
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths,portalTrafficSolid),
+    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,contactStop:forcedStop,projectSolid:portalTrafficSolid,
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
