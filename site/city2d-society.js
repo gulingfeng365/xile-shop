@@ -380,6 +380,20 @@ export function currentHomeReturnIntent(snapshot,unit){
  const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);
  return {unit,scope,cid:me.cid,generation,door:address.id,stamp};
 }
+// Original firm sites, not the currently selected city or a fabricated
+// building. A custom firm without a registered site cannot claim the base
+// industry address; a normal base firm uses its original stable public ID.
+export function currentFirmEntrance(snapshot,index,site){
+ const f=snapshot?.firms?.[index];
+ if(!Number.isSafeInteger(index)||index<0||!f||!Number.isSafeInteger(f.city)||!towns[f.city]||
+    !Number.isSafeInteger(f.sector)||!industries[f.sector])return null;
+ if(f.sites!=null){
+  if(!Array.isArray(f.sites)||!Number.isSafeInteger(site)||site<0||!f.sites.includes(site))return null;
+  return {...frontage(f.city,site),name:f.name,city:f.city};
+ }
+ if(site!==undefined||index!==f.city*12+f.sector)return null;
+ return {...address(f.city,f.sector),city:f.city};
+}
 export function homeMarketViewSignature(snapshot,city){
  const me=snapshot?.me;
  if(!me||!snapshot.homeMarket||typeof snapshot.visualReturnScope!=='string'||!me.cid||
@@ -2262,6 +2276,26 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ function firmNavigationButton(host,label,index,site,personal=false){
+  const role=volunteerScope(),openingTab=tab,openingCity=city,openingPreview=data?.preview,openingRole=data?.me?.role;
+  const opening=currentFirmEntrance(data,index,site),formal=world63OwnerPlay&&openingPreview===false;
+  const current=()=>{
+   const latest=currentFirmEntrance(data,index,site);
+   if(!opening||!latest||latest.id!==opening.id||data?.preview!==openingPreview||
+      !host.isConnected||!body.contains(host)||tab!==openingTab)return null;
+   if(personal?(data?.me?.firm!==index||data?.me?.role!==openingRole||tab!==3):(city!==openingCity||firm!==index))return null;
+   if(formal&&(!cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep))return null;
+   return latest;
+  };
+  const control=button(host,label,()=>{
+   if(control.disabled||!control.isConnected)return;
+   const target=current();
+   if(!target){notice.textContent='当前单位或角色已变化，请重新核对原单位入口。';return}
+   dialog.close();travel(target)
+  },!current());
+  if(control.disabled&&!opening)el(host,'small','该单位尚未核实原营业入口。');
+  return control;
+ }
  function visitVehicleDelivery(c){
   if(!Number.isSafeInteger(c)||c<0||c>=63)return false;
   return travel(address(c,8),false,'vehicle-delivery-counter')===true
@@ -3279,10 +3313,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(note)el(r,'small',note);
    }
    if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');
-   if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{
-    dialog.close();travel({...frontage(city,index),name:f.name})
-   }));
-   else button(r,'前往'+s.place,()=>visit(city,sector));
+   if(f.sites?.length)f.sites.forEach((index,n)=>firmNavigationButton(r,n?'分店 '+n:'前往总店',firm,index));
+   else firmNavigationButton(r,'前往'+s.place,firm,undefined);
    if(tab===1){
     if(world63OwnerPlay&&sector===0){
      const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;
@@ -3499,10 +3531,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(employer){
     const j=jobAt(employer,me.role);
     const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · '+careerShiftDisplay.terms(careerTiming(0)));
-    button(box,'去单位',()=>{
-     if(!employer.sites)return visit(employer.city,employer.sector);
-     dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
-    });
+    firmNavigationButton(box,'去单位',me.firm,employer.sites?.[0],true);
     const careerExitAction=(host,label,type,params={})=>{
      if(!formalCareerPay)return action(host,label,type,params);
      const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};
