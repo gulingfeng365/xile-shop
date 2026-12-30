@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-registered-release-ground-v1';
+import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -11030,14 +11030,21 @@ function finderEntrance(entry){
   safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});
 }
 function openCivicRoute(target,driving=false){
+ // An original public unit may keep its stable door ID in another signed
+ // tile after map reconstruction. Never search its former tile if indexed.
+ // The existing exact ID Finder resolves the current door on user selection.
+ const door=target?.door??target?.id;
+ if(target?.kind!=='rented-apartment'&&typeof door==='string'&&/^(district|front)-[0-9]+-[0-9]+$/.test(door)&&rebuilt?.measuredKey('door:'+door)){
+  openDestinationFinder(null,door,driving);return true;
+ }
  // Seed the regular Finder without moving, boarding, ejecting, or selecting
  // a generic shuttle origin. Resolve the exact endpoint again at selection.
  const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
   streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,
   nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
  const selected=resolve();
- if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
- openDestinationFinder({selected,resolve,driving});
+ if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return false}
+ openDestinationFinder({selected,resolve,driving});return true;
 }
 // Only Finder display/search use the frontage as an indoor reference.
 // Route execution still uses the character's actual feet and its own guards.
@@ -12223,7 +12230,7 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
   }
  }
 }
-function openDestinationFinder(shortcut=null,doorSearch=''){
+function openDestinationFinder(shortcut=null,doorSearch='',requestedDriving=false){
   finderOpenSerial++;
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
@@ -12242,7 +12249,7 @@ function openDestinationFinder(shortcut=null,doorSearch=''){
    refreshPublicCoastMode?.();
    walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);
    $('autoPublicTrip').disabled=walkingOption.disabled;
-   const restored=shortcut?.driving?$('motorwayMode'):previous?$(previous):null;
+   const restored=(shortcut?.driving||requestedDriving)?$('motorwayMode'):previous?$(previous):null;
    const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');
    mode.checked=true;
    $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'
@@ -13149,7 +13156,7 @@ society=connect((target,navigate,source)=>{
    // selecting its measured result revalidates the right and map pin.
    openDestinationFinder(null,'我的住所');return
   }
-  if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}
+  if(world63OwnerPlay&&source!=='incident')return openCivicRoute(target,navigate);
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
     if(indoor()){tell('走到街上再开始导航。');return}
