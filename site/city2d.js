@@ -2713,7 +2713,7 @@ function update(dt){
     if(clearRoad(x,y,world63OwnerPlay?nextHeading+laneYaw:nextHeading,false,world63OwnerPlay)&&
        !carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
     else yawRate=0;
-    let tangent=heading;
+    let tangent=world63OwnerPlay&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?heading+laneYaw:heading;
     const block=world.at(x,y),fast=block?.avenue&&!block.avenue.tram&&Math.abs(y-block.y-rail.mid)<=express.half&&!inTunnel(block,x,y,heading);
     const rawLimit=reverse?Math.min(156,top):fast?Math.min(top,80*24/3.6):top;
     const ground=world63OwnerPlay?driveSurface(world.at(x,y),x,y):'paved';
@@ -7013,7 +7013,13 @@ function toggleReverse(){
   if(reverse)delete roadTrip.manualGateEscape;
   else if(roadTrip.waitingGate||roadTrip.failedGate||roadTrip.etcPending)roadTrip.manualGateEscape=true;
  }
- streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;
+ // Switching a stationary ordinary street car must not reset the last
+ // accepted lane tangent before the same swept body guard sees it.
+ const keepLanePose=world63OwnerPlay&&!roadTrip&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
+ const priorLaneYaw=laneYaw;
+ streetTransmission.reset();streetControlBrake=false;resetRamp();
+ if(keepLanePose)laneYaw=priorLaneYaw;
+ throttle=0;reverse=!reverse;
  if(roadTrip&&world63OwnerPlay)setHighwayTransmissionReason(highwayManualReason(roadTrip));
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
