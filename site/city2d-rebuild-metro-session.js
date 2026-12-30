@@ -117,13 +117,13 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     expired=false;error=null;
     return true;
   }
-  async function exchange(request) {
+  async function exchange(request,refreshDenied=true) {
     try {
       check();
       lastRead=now();
       const raw=request?await act({...request,seq}):await read();
       const ok=await accept(raw,!!request);
-      if (!ok&&request&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error)) {
+      if (!ok&&request&&refreshDenied&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error)) {
         const denied=error;
         await accept(await read(),false);
         error=denied;
@@ -131,9 +131,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       return ok;
     } catch(e) { error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }
   }
-  function send(request) {
+  function send(request,refreshDenied=true) {
     if (inflight) return request?Promise.resolve(false):inflight;
-    inflight=exchange(request).finally(()=>{inflight=null;});
+    inflight=exchange(request,refreshDenied).finally(()=>{inflight=null;});
     return inflight;
   }
   const sync=()=>send(null);
@@ -195,6 +195,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
+    // The combined ground/metro owner resolves uncertain new entry. Do
+    // not silently install a different visit after explicit rejection.
+    enterOwned:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId},false),
     act:async (id,approval)=>{
       if(!actions().some(q=>q.id===id&&!q.disabled))return false;
       if(metered&&id==='board'){

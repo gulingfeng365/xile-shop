@@ -194,7 +194,7 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1');
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1');
   return await prepareRebuildGame(binding);
  }catch(error){
   const note=document.getElementById('world63LoadingText');
@@ -3069,10 +3069,10 @@ function draw(t){
   // This stays local to this frame; never add peer/registered parking
   // visuals to the ambient interaction/inspection list.
   const civilEyeExtras=[];
-  const appendCivilEye=(body,shape,color,brake)=>{
+  const appendCivilEye=(body,shape,color,brake,npcOwned=false)=>{
    if(!body||body.level!=='surface'||!perspective?.civilRoadStyle?.(shape))return;
    const {x,y,c,s,halfLength,halfWidth,level}=body;
-   civilEyeExtras.push({x,y,c,s,halfLength,halfWidth,level,shape,color,brake:!!brake})
+   civilEyeExtras.push({x,y,c,s,halfLength,halfWidth,level,shape,color,brake:!!brake,...(npcOwned?{npcOwned:true}:{})})
   };
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
@@ -4102,8 +4102,21 @@ function draw(t){
      stopped:!!npcCar.selfParked||!!npcCar.yielding,special:false,bus:false
     });
    }
+   // The 410-unit list above remains the original interaction/collision
+   // envelope. The exact same already-painted ordinary NPC may be visible
+   // further away in the eye camera. Keep that appearance anonymous and
+   // frame-local, leaving actor generation, authority and road bodies alone.
+   const farEye=world63OwnerPlay&&!!perspective&&!drawingLandscape&&Number.isFinite(roadTime)&&
+    npcCar.npcOwned===true&&npcCar.special!==true&&!npcCar.visualOnly&&!npcCar.historical&&!npcCar.held&&
+    (Math.abs(npcCar.x-x)>410||Math.abs(npcCar.y-y)>410);
+   let eyeAdded=false;
    actors.push({x:npcCar.x,y:npcCar.y,draw:()=>{
-    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,npcCar.color||'#c45b3a',false,npcCar.shape||'sedan',{spin:(npcCar.spin||0),livery:npcCar.livery||0});
+    const shape=npcCar.shape||'sedan',color=npcCar.color||'#c45b3a';
+    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,color,false,shape,{spin:(npcCar.spin||0),livery:npcCar.livery||0});
+    if(farEye&&!eyeAdded){
+     eyeAdded=true;
+     appendCivilEye(localRoadBody({...npcCar,style:shape,angle:npcCar.heading}),shape,color,false,true)
+    }
    }});
   }
   if(!indoor()&&hijackedCar?.parked){

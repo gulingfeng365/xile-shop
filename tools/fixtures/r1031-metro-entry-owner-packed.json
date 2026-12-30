@@ -1,0 +1,81 @@
+{
+  "source": "7ba3b7c5375f9754a486f6b43efd3b02d96e5ec1",
+  "entry": "bab0109dbf712500709f21d774dc143058b010bf84dccba54c32ed9ebfd87586",
+  "out": {
+    "/city2d.js": {
+      "base": "afe47f43e1f2f36bee32e2aac80f736d61125bc2d53ae640f78dee99beca7782",
+      "candidate": "544c17cde271bbaebe6235b024d6e488540d05ed3b651b6e5ec4837f40171678",
+      "reverse": "afe47f43e1f2f36bee32e2aac80f736d61125bc2d53ae640f78dee99beca7782",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "68c17eb95961da68421e4c93045f2967df8e8d8411edf1d61058a375be931400",
+      "candidate": "de7018e52d3c70da33909dee08e3a8e460865727bf8f8beed53cdb235f8026dd",
+      "reverse": "68c17eb95961da68421e4c93045f2967df8e8d8411edf1d61058a375be931400",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "2841cc8b60addfcad69df38f658d4094586186793d8140d58742e77e54faba49",
+      "candidate": "5b2d80d400ef86e1f09e2d49edbee0299c30f4437596658b1ef9c40ec9bfd02b",
+      "reverse": "2841cc8b60addfcad69df38f658d4094586186793d8140d58742e77e54faba49",
+      "anchors": 3
+    },
+    "/city2d-rebuild-metro-session.js": {
+      "base": "aeb03780076b322a47b57a63d9e54071181e0860c7558bf25ce6f10ecaf73eea",
+      "candidate": "cffe2aeea4b32e43419b37f6555e0121c9bceeb05be9293672681c113793099f",
+      "reverse": "aeb03780076b322a47b57a63d9e54071181e0860c7558bf25ce6f10ecaf73eea",
+      "anchors": 5
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "export async function openRebuildSession(binding) {",
+        "// The original entry writes only the metro sequence while retaining the\n// same verified street foot. A lost response may have committed, but a\n// read cannot claim a different station, line, doorway or another trip.\nexport async function readMetroEntryReceipt(before,seq,request,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){\n  if(before?.scene!=='street'||!Number.isSafeInteger(before.seq)||!Number.isSafeInteger(seq))\n    throw Error('unverified metro entry');\n  for(let attempt=0;attempt<2;attempt++){\n    let snapshot;\n    try{snapshot=await read()}catch(e){\n      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}\n      throw e\n    }\n    const p=verify(snapshot),j=snapshot.journey;\n    if(!snapshot.ok||!j?.ok||p.scene!=='street'||p.seq!==before.seq||!same(p.point,before.point)||\n       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||\n       snapshot.link?.held||snapshot.link?.pose)throw Error('unconfirmed metro entrance');\n    expectRevision(j.pin,before.pin);\n    if(j.seq===seq&&!j.pose&&j.saved===null&&attempt===0){await pause();continue}\n    const saved=j.saved,pose=j.pose,proof=saved?.proof;\n    if(j.seq!==seq+1||j.settled||!pose||!proof||pose.lineId!==request.lineId||\n       saved.lineId!==request.lineId||pose.stationId!==request.stationId||\n       saved.stationId!==request.stationId||proof.lineId!==request.lineId)\n      throw Error('unconfirmed metro entrance');\n    const gate=request.exitId??request.stationId;\n    const exact=proof.kind==='enter'&&proof.stationId===request.stationId&&proof.exitId===gate&&\n      ['enter','platform'].includes(pose.stage)&&pose.stage===saved.stage||\n      proof.kind==='passage'&&proof.from===request.stationId&&gate===request.stationId&&\n      pose.stage==='passage'&&saved.stage==='passage';\n    if(!exact)throw Error('unconfirmed metro entrance');\n    return snapshot\n  }\n  throw Error('unconfirmed metro entrance');\n}\n\nexport async function openRebuildSession(binding) {"
+      ],
+      [
+        "      if(action==='metro'){\n        if(!lines.has(fields.lineId))await attachMetro(await exchange('metro'));\n        const ok=await metro.enter(fields);\n        if(ok)onChange('scene');\n        return ok;\n      }",
+        "      if(action==='metro'){\n        if(saved.scene!=='street'||metro.pose())return false;\n        if(!lines.has(fields.lineId)){\n          const original=await exchange('metro');\n          if(!original?.ok||original.pose||original.seq!==metro.sequence())throw Error('metro owner changed');\n          await attachMetro(original)\n        }\n        // A stale cached helper must not submit an entry that independently\n        // adopts a different visit after a rejected request.\n        if(typeof metro.enterOwned!=='function'){\n          fault='地铁入站核对功能需更新，请刷新并重新连接。';return false\n        }\n        const before=saved,seq=metro.sequence(),ok=await metro.enterOwned(fields);\n        if(ok){onChange('scene');return true}\n        const error=metro.lastError();\n        if(error==='unavailable'){\n          const snapshot=await readMetroEntryReceipt(before,seq,fields,()=>exchange('pose'),verified);\n          const prepared=await prepareMetro(snapshot.journey);\n          if(prepared.metro.sequence()!==seq+1||!prepared.metro.pose())throw Error('unconfirmed metro entrance');\n          installMetro(prepared);guide=snapshot.guide??null;onChange('scene');return true\n        }\n        if(['out-of-date','visit-pending','journey-active','identity-unavailable','stale-response'].includes(error))\n          throw Error('unconfirmed metro entrance');\n        return false;\n      }"
+      ],
+      [
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296",
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-metro-session.js": [
+      [
+        "  async function exchange(request) {",
+        "  async function exchange(request,refreshDenied=true) {"
+      ],
+      [
+        "if (!ok&&request&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error))",
+        "if (!ok&&request&&refreshDenied&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error))"
+      ],
+      [
+        "  function send(request) {",
+        "  function send(request,refreshDenied=true) {"
+      ],
+      [
+        "inflight=exchange(request).finally(",
+        "inflight=exchange(request,refreshDenied).finally("
+      ],
+      [
+        "    enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),",
+        "    enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),\n    // The combined ground/metro owner resolves uncertain new entry. Do\n    // not silently install a different visit after explicit rejection.\n    enterOwned:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId},false),"
+      ]
+    ]
+  },
+  "note": "Original combined scope/ground and metro single sequence proof only; preserve existing entry/fee owner, explicit stale rejection does not silently adopt another page. Old helper capability absence prevents only the unsafe original entry, no production write or data change."
+}
