@@ -52,7 +52,7 @@ async function setup(t,{slow=false}={}){
  });
  const session=await openRebuildSession(binding);
  assert.deepEqual(session.saved().point,from.point);
- return {session,replies,posts:()=>posts,begin,release,clock,actual:async()=>(await call()).json(),
+ return {session,replies,posts:()=>posts,begin,release,clock,set,call,actual:async()=>(await call()).json(),
   tick:ms=>{clock.motionMs+=ms;clock.worldMs+=Math.round(ms*1.5)}};
 }
 test('the actual original owner rejects the old unbounded 120-second client path, despite genuine elapsed time',async t=>{
@@ -144,4 +144,115 @@ test('real signed during-flight tail survives abrupt tab death BEFORE response a
   tick(2000);assert(await cold.flush());assert.equal(posts(),2);
   assert.deepEqual((await actual()).pose.point,last);
  }finally{release()}
+});
+
+test('actual legal arrival before first heartbeat is retained after abrupt renderer loss, no old POST',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts}=await setup(t);
+ const last=path[1];assert.ok(ground.clear(from.point,path[0]));assert.ok(ground.clear(path[0],last));
+ session.mark(path[0]);session.mark(last);
+ assert.deepEqual(session.street(),last);assert.equal(posts(),0);assert.deepEqual((await actual()).pose.point,from.point);
+ const cold=await openRebuildSession(binding);assert.equal(posts(),0);
+ assert.deepEqual(cold.saved().point,from.point);
+ assert.deepEqual(cold.street(),last,'actual unattempted pre-heartbeat foot is missing');
+ assert.equal(cold.canRecoverMovement(),true);
+ assert.equal(await cold.recoverMovementFault(),true);assert.equal(posts(),0);
+ tick(2000);assert.equal(await cold.flush(),true);assert.equal(posts(),1);
+ assert.deepEqual((await actual()).pose.point,last);assert.deepEqual(cold.saved().point,last);
+ assert.equal(values.size,0);
+});
+
+test('cannot ambiguously POST while an unattempted durable draft cannot be replaced or removed, then recover one real write',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ let readonly=false;
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>{if(readonly)throw Error('quota');values.set(k,v)},removeItem:k=>{if(readonly)throw Error('quota');values.delete(k)}},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts}=await setup(t),last=path[1];
+ session.mark(path[0]);session.mark(last);
+ const draft=()=>[...values.values()].map(JSON.parse).find(v=>Array.isArray(v.tail));
+ assert.equal(draft().draft,true);assert.deepEqual(draft().request.points.at(-1),last);
+ readonly=true;tick(2000);
+ assert.equal(await session.flush(),false);assert.equal(posts(),0);
+ assert.deepEqual(session.street(),last);assert.deepEqual((await actual()).pose.point,from.point);
+ assert.equal(draft().draft,true);
+ readonly=false;assert.ok(await session.recoverMovementFault());assert.equal(posts(),0);
+ assert.ok(await session.flush());assert.equal(posts(),1);assert.deepEqual((await actual()).pose.point,last);assert.equal(values.size,0);
+});
+
+test('attempted marker replaces prior draft before the actual held POST reaches the original owner',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,begin,release,actual,posts}=await setup(t,{slow:true}),last=path[1];
+ const draft=()=>[...values.values()].map(JSON.parse).find(v=>Array.isArray(v.tail));
+ session.mark(path[0]);session.mark(last);assert.equal(draft().draft,true);assert.equal(posts(),0);
+ tick(2000);session.advance(1000);await begin;
+ try{
+  assert.equal(draft().draft,undefined);assert.equal(posts(),1);
+  const cold=await openRebuildSession(binding);
+  assert.deepEqual(cold.saved().point,last);assert.deepEqual(cold.street(),last);assert.equal(posts(),1);
+  assert.equal(values.size,0);
+ }finally{release()}
+});
+
+test('no available local storage and no earlier durable draft does not block the original normal save',async t=>{
+ const ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:()=>{throw Error('unavailable')},setItem:()=>{throw Error('unavailable')},removeItem:()=>{throw Error('unavailable')}},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts}=await setup(t),last=path[1];
+ session.mark(path[0]);session.mark(last);tick(2000);assert.equal(await session.flush(),true);
+ assert.equal(posts(),1);assert.deepEqual((await actual()).pose.point,last);
+});
+
+test('real new CID with the same public scope and original birth does not inherit the prior-life unattempted draft',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,actual,posts,set}=await setup(t),initial=await actual(),last=path[1];
+ session.mark(path[0]);session.mark(last);assert.equal(posts(),0);
+ const oldBytes=[...values.entries()];set(user,{cid:'replacement-ordinary-draft'});
+ const fresh=await actual();assert.equal(fresh.scope,initial.scope);assert.notEqual(fresh.ordinaryLocalLife,initial.ordinaryLocalLife);
+ assert.deepEqual(fresh.pose.point,from.point);
+ const cold=await openRebuildSession(binding);
+ assert.deepEqual(cold.street(),from.point);assert.equal(cold.canRecoverMovement(),false);
+ assert.equal(await cold.recoverMovementFault(),false);assert.equal(posts(),0);
+ assert.deepEqual([...values.entries()],oldBytes);
+});
+
+test('a real different official same-life point from another tab defeats a stale local unattempted draft',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts,call}=await setup(t),initial=await actual(),last=path[1],other=path[3];
+ session.mark(path[0]);session.mark(last);assert.equal(posts(),0);tick(2000);
+ const r=await call('pose',{pin,action:'move',seq:initial.pose.seq,points:path.slice(0,4)});
+ assert.equal(r.status,200);const received=await r.json();assert.ok(received.ok);assert.deepEqual(received.pose.point,other);
+ const cold=await openRebuildSession(binding);assert.deepEqual(cold.street(),other);
+ assert.equal(cold.canRecoverMovement(),false);assert.equal(await cold.flush(),true);assert.equal(posts(),0);
+ assert.deepEqual((await actual()).pose.point,other);
+});
+
+test('same actual endpoint from another owner page after draft cold open is authoritative position, not a duplicate request',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts,call}=await setup(t),initial=await actual(),last=path[1];
+ session.mark(path[0]);session.mark(last);assert.equal(posts(),0);
+ const cold=await openRebuildSession(binding);assert.deepEqual(cold.street(),last);assert.equal(cold.canRecoverMovement(),true);
+ tick(2000);
+ const another=await call('pose',{pin,action:'move',seq:initial.pose.seq,points:path.slice(0,2)});
+ const receipt=await another.json();assert.ok(receipt.ok);assert.deepEqual(receipt.pose.point,last);assert.equal(posts(),0);
+ assert.ok(await cold.recoverMovementFault(),'same legitimate current formal foot must not remain frozen');
+ assert.equal(cold.fault(),null);assert.deepEqual(cold.saved().point,last);assert.equal(posts(),0);
+ tick(2000);cold.mark(path[2]);assert.ok(await cold.flush());assert.equal(posts(),1);
+ assert.deepEqual((await actual()).pose.point,path[2]);
 });

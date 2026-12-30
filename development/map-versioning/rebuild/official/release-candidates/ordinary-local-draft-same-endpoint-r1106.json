@@ -1,0 +1,22 @@
+{
+  "sourceBase": "05d25ecaa24c9850b0d8a75d7dca2aa86fbfe95c",
+  "dependsOn": "#2102",
+  "member": "/city2d-rebuild-session.js",
+  "before": "0ec0032f34ce444a57475c70d1ee62163331ade3ef617b3fa232ba90635748fc",
+  "after": "b0eb97e6caae171a9c08e6ea1f35aa8950bebec7f330c3714edbb69c960dfe2a",
+  "reverse": "0ec0032f34ce444a57475c70d1ee62163331ade3ef617b3fa232ba90635748fc",
+  "edits": [
+    [
+      "        if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){\n          retireMovementFault(true);return false;\n        }\n        saved=p;movementFault=null;fault=null;persistDraft();",
+      "        if(result==='committed'){\n          // Another same-life page may independently complete exactly\n          // this local, never-attempted endpoint while our draft is open.\n          // Adopt the real current position, not a fabricated receipt for\n          // this tab, and never submit our old draft.\n          const display=lot?lot.point:street;\n          if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;\n          saved=p;steps=[];queuedMotionDistance=0;\n          movementFault=null;fault=null;draftStored=false;outbox.clear();\n          onChange('rejected','movement-draft');return true;\n        }\n        if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){\n          retireMovementFault(true);return false;\n        }\n        saved=p;movementFault=null;fault=null;persistDraft();"
+    ]
+  ],
+  "runtimeUnchanged": "d9dc4213ee19103456cd729edecaefd3b34dc381dc9bdc3188f15f844e189053",
+  "sourceBlobs": {
+    "site/city2d-rebuild-session.js": "5f10c813df31f9a76ac7cfeb54b4372095b365f4",
+    "development/map-versioning/rebuild/official/ordinary-walk-receipt-budget.test.mjs": "6444e0bc475e010a306d9d24dde9d95dd6433059"
+  },
+  "scope": "Only unattempted same-life local draft with an independently verified same official endpoint now at seq+1. Adopt authoritative position; no receipt attributed to this tab and no retry or old POST. Other page different position, changed life/scene, old attempted cases retain existing semantics.",
+  "evidence": "Real original signed geometry+SQLite actual local draft cold opens. Other same-life page legitimately writes exact endpoint. Before: old local client still frozen with zero original POST despite current official at same point. After: exact current verified same life and point adopted, original POST count remains zero; only next distinct legitimate stride submits one new original POST. Full related candidate exact runtime/static 57/57. One static anchor reversible. No production action. Cost not relevant to ordinary per-frame since read-recovery only.",
+  "rollback": "This new isolated UI recovery condition adds no new persistent local format or server state; reversing the one anchor retains #2102 prior draft preservation but would reintroduce same-endpoint needless hold."
+}

@@ -1,0 +1,100 @@
+{
+  "sourceBase": "1e934e9bd0ced3fb904a27804bab332043bb25cd",
+  "observedRelease": "R1106 actual Cloudflare entry, read only",
+  "actualEntry": "14426dbb56c9f783df2be9496307d38346cffb25ac2b0610cb5ffacf0e8fbc46",
+  "runtimeUnchanged": "d9dc4213ee19103456cd729edecaefd3b34dc381dc9bdc3188f15f844e189053",
+  "member": "/city2d-rebuild-session.js",
+  "before": "b98a4169ef7ae18ec66ccfa65747ec05fc763fa7985a86522da217dc2808899e",
+  "after": "0ec0032f34ce444a57475c70d1ee62163331ade3ef617b3fa232ba90635748fc",
+  "reverse": "b98a4169ef7ae18ec66ccfa65747ec05fc763fa7985a86522da217dc2808899e",
+  "edits": [
+    [
+      "!request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||",
+      "!request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||\n      value.draft!==undefined&&(value.draft!==true||tail.length!==0)||"
+    ],
+    [
+      "  write(before,request,tail){\n   try{\n    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{}};\n    if(!match(value,before,request,tail))return;\n    storage()?.setItem(key,JSON.stringify(value));\n    if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true;}\n   }catch{}\n  },",
+      "  write(before,request,tail,draft=false){\n   try{\n    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{},...draft?{draft:true}:{}};\n    const s=storage();\n    if(!s||!match(value,before,request,tail))return false;\n    // Single-key replacement commits the attempted marker before fetch.\n    // An optional historical index failure cannot undo that replacement.\n    s.setItem(key,JSON.stringify(value));\n    try{if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true}}catch{}\n    return true;\n   }catch{return false}\n  },\n  discardDraft(){\n   try{\n    const s=storage();if(!s)return false;\n    const q=JSON.parse(s.getItem(key)??'null');\n    if(q?.draft!==true)return true;\n    if(q.life!==stable||q.scope!==scope)return false;\n    s.removeItem(key);\n    return s.getItem(key)===null;\n   }catch{return false}\n  },"
+    ],
+    [
+      "  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false;\n  function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){\n    if(candidate)outbox.write(candidate.saved,candidate.request,steps);\n  }",
+      "  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false,draftStored=false;\n  function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){\n    if(candidate?.localDraft)return (draftStored=outbox.write(candidate.saved,candidate.request,[],true)||draftStored);\n    if(candidate)return outbox.write(candidate.saved,candidate.request,steps);\n    return false;\n  }\n  function newDraft(){\n    const request={pin,action:'move',seq:saved.seq,points:steps};\n    if(saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;\n    return {saved,request,localDraft:true};\n  }\n  function persistDraft(){\n    if(steps.length)persistMovement(newDraft());\n  }"
+    ],
+    [
+      "      if(sameBase&&saved.scene===pending.saved.scene){\n        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);",
+      "      if(sameBase&&saved.scene===pending.saved.scene){\n        const draft=pending.draft===true;\n        const tail=(draft?pending.request.points:pending.tail).map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);"
+    ],
+    [
+      "          queuedMotionDistance=distanceAlong(pending.request.points.at(-1),steps);\n          movementFault={saved,request:pending.request,awaitingCommit:true};\n          fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';",
+      "          queuedMotionDistance=distanceAlong(draft?saved.point:pending.request.points.at(-1),steps);\n          if(draft){\n            draftStored=true;\n            movementFault={saved,request:pending.request,localDraft:true};\n            fault='上次尚未提交的本机位置已保留，请重新核对后续步行。';\n          }else{\n            movementFault={saved,request:pending.request,awaitingCommit:true};\n            fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';\n          }"
+    ],
+    [
+      "    // An abrupt tab loss may occur before either pagehide or the original\n    // ACK. Save each actual appended stride only while a write or its\n    // already-confirmed unsent tail is pending. This does not issue a POST.\n    if(ordinaryFlight||retainedFlight)persistMovement();",
+      "    // Every actual position has local evidence, including the first\n    // half-second before any ordinary POST is attempted. No idle-frame\n    // storage writes and no extra network requests.\n    if(ordinaryFlight||retainedFlight)persistMovement();\n    else persistDraft();"
+    ],
+    [
+      "      ordinaryFlight={saved,request};persistMovement(ordinaryFlight);\n    }\n    const flight=(async()=>{",
+      "      ordinaryFlight={saved,request};\n      const recorded=persistMovement(ordinaryFlight);\n      // Never leave an older durable draft tagged as unattempted while\n      // sending its request. If storage cannot replace or remove it, keep\n      // the actual local path and do not create an ambiguous old attempt.\n      if(draftStored&&!recorded&&!outbox.discardDraft()){\n        steps=[...points,...steps];queuedMotionDistance+=inFlightMotionDistance;inFlightMotionDistance=0;\n        ordinaryFlight=null;movementFault=newDraft();\n        fault='本机位置仍已保留，暂不能安全记录提交状态。请重新核对后续步行。';return false;\n      }\n      draftStored=false;\n    }\n    const flight=(async()=>{"
+    ],
+    [
+      "    movementFault=null;retainedFlight=null;\n    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';",
+      "    movementFault=null;retainedFlight=null;draftStored=false;\n    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';"
+    ],
+    [
+      "      if(candidate.awaitingCommit&&unchanged){\n        // A third (or later) real old checkpoint still does not settle",
+      "      if(candidate.localDraft){\n        // An unattempted draft is local, never a negative owner receipt.\n        // The fresh verified original unchanged life and exact base permit\n        // a NEW ordinary bounded path, not a replay of an attempted POST.\n        // No direct POST here; normal advance/flush records the attempted\n        // marker atomically first and uses every existing owner check.\n        if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){\n          retireMovementFault(true);return false;\n        }\n        saved=p;movementFault=null;fault=null;persistDraft();\n        onChange('rejected','movement-draft');return true;\n      }\n      if(candidate.awaitingCommit&&unchanged){\n        // A third (or later) real old checkpoint still does not settle"
+    ]
+  ],
+  "sourceBlobs": {
+    "site/city2d-rebuild-session.js": "d4212cb058284437520ecf637d5f1c6c044af422",
+    "development/map-versioning/rebuild/official/ordinary-walk-receipt-budget.test.mjs": "1141be746e4226a827ba8631fb6d4a87857b712a"
+  },
+  "scope": "Ordinary local walking before original first heartbeat only; existing travel/parking/rights/time/economy/permission are unchanged; no schema, new endpoint, role data writes, or production action.",
+  "invariant": "A same-life draft is a display/pending local path only, not an owner receipt. Current exact scope, pin, CID/generation/epoch tag, actual official head/scene and motion watermark must match at cold and at fresh GET before a new normal bounded owner request is allowed. A previous attempted POST is never made draft by reconstruction. Replace exact key with attempted marker before fetch; if existing durable draft cannot be safely replaced or removed, keep current actual path and allow fresh recovery after storage returns, without issuing ambiguous old POST; unavailable storage without a prior durable draft does not inhibit ordinary server save. Original CAS/sequence/speed/path and other ownership guards unchanged.",
+  "test": "Exact actual packed original runtime and session static with genuine national pin and real isolated SQLite, 56/56 (17 CAS, 28 movement, 11 budget including 6 new first-POST regressions). Before test reproduces actual local 7902484,8325219 versus cold old 7902492,8325219; zero original POST before cold; after fresh owner GET zero then ordinary flush exactly one. Old other-tab authoritative newer pose and updated CID negatives; storage failure with previous draft prevents ambiguous POST but keeps current actual path until retry, unavailable storage without older draft allows original save. No production login/write. Earlier original 50 plus new six included.",
+  "perf": {
+    "method": "Chromium 158.0.8127.0, 390x844, actual candidate sessionStorage write, synthetic draft data. 139 actual synchronous writes per fixture after first index, no idle writes. 500ms heartbeat ~30 actual steps at 60fps. Not whole game FPS.",
+    "straight": {
+      "meanMs": 0.0769784,
+      "medianMs": 0.1,
+      "p95Ms": 0.2,
+      "p99Ms": 0.2,
+      "maxMs": 0.2,
+      "firstMs": 0.5,
+      "maxChars": 1018,
+      "estimatedMeanPer500msAt60fps": 2.30935
+    },
+    "dense30": {
+      "meanMs": 0.0863309,
+      "medianMs": 0.1,
+      "p95Ms": 0.2,
+      "p99Ms": 0.2,
+      "maxMs": 0.2,
+      "firstMs": 0.1,
+      "maxChars": 1522,
+      "estimatedMeanPer500msAt60fps": 2.58993
+    },
+    "dense140": {
+      "meanMs": 0.113669,
+      "medianMs": 0.1,
+      "p95Ms": 0.2,
+      "p99Ms": 0.2,
+      "maxMs": 0.2,
+      "firstMs": 0.1,
+      "maxChars": 3502,
+      "estimatedMeanPer500msAt60fps": 3.41007
+    }
+  },
+  "forwardContainment": {
+    "before": "0ec0032f34ce444a57475c70d1ee62163331ade3ef617b3fa232ba90635748fc",
+    "after": "a3c520e00c20f64316c5b5e911cd67752d3151f9e20e37834a6dc471f0146ddf",
+    "reverse": "0ec0032f34ce444a57475c70d1ee62163331ade3ef617b3fa232ba90635748fc",
+    "edits": [
+      [
+        "    // Every actual position has local evidence, including the first\n    // half-second before any ordinary POST is attempted. No idle-frame\n    // storage writes and no extra network requests.\n    if(ordinaryFlight||retainedFlight)persistMovement();\n    else persistDraft();",
+        "    // Forward-compatible emergency containment retains existing\n    // unattempted drafts through cold recovery, but stops creating\n    // new drafts for normal, not-yet-attempted strides.\n    if(ordinaryFlight||retainedFlight)persistMovement();"
+      ]
+    ],
+    "evidence": "1/1 genuine two already reached signed strides in exact earlier candidate format, cold compatibility plus one actual owner move and follow-on normal move; new unattempted drafts disabled. Never use bare old restore alone where an already durable local draft would be incorrectly classified as a never-confirmed attempted POST. Retain new draft read/recovery and original write CAS if containment needed; do not deploy containment by default."
+  }
+}
