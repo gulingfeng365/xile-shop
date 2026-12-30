@@ -1,0 +1,153 @@
+{
+  "baselineRelease": "R1070",
+  "baselineGit": "0bb74afac369f0216632eac53d8a2cf56c047854",
+  "runtimePath": "world63-map296-runtime.mjs",
+  "old": "660377623dc0ee31401eb3de224d04ef43c59c5405fd09023cb3abb401eaa6a8",
+  "new": "62e324b5d7d27cdfff9fa4709f4361b63058a1b3412b2199bd9d8482ecbf5280",
+  "oldBytes": 2178493,
+  "newBytes": 2179885,
+  "counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "inverse": true,
+  "changes": [
+    {
+      "before": "let $=H?{format:xY,pin:r,scope:u,subject:f,guide:b,ground:M.checkpoint(u),transit:w.checkpoint(f),...I?{air:I}:{},...G?{link:G}:{},...B?{metroMeter:B}:{}}:null;return H&&j1($.ground&&$.ground.pose.seq===Y.seq),l0(t.pin,r),await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):moveRetry?z1(409,moveRetry.denial):ordinaryMove&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene?",
+      "after": "let $=H?{format:xY,pin:r,scope:u,subject:f,guide:b,ground:M.checkpoint(u),transit:w.checkpoint(f),...I?{air:I}:{},...G?{link:G}:{},...B?{metroMeter:B}:{}}:null;let ordinaryFoot=ordinaryMove&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene;return H&&j1($.ground&&$.ground.pose.seq===Y.seq),l0(t.pin,r),await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C,ordinaryFoot})===!0?z1(200,v):moveRetry?z1(409,moveRetry.denial):ordinaryFoot?"
+    },
+    {
+      "before": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...[\"link\",\"air\",\"crowd\"].includes(f)?{ownerScope:c.headers.get(\"X-Map-Actor\")}:{}})",
+      "after": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...h&&f===\"pose\"&&m?.action===\"move\"?{ordinaryFootCandidate:!0}:{},...[\"link\",\"air\",\"crowd\"].includes(f)?{ownerScope:c.headers.get(\"X-Map-Actor\")}:{}})"
+    },
+    {
+      "before": "function iM({view:t,original:e,readClock:n,activeRelease:o,redirects:i,onJourneyHold:r}){let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e);",
+      "after": "function iM({view:t,original:e,readClock:n,activeRelease:o,redirects:i,onJourneyHold:r}){let ordinaryBodySQL=\"json_remove(p.body,'$.work.elapsed','$.work.last','$.work.checked','$.work.away')\",movementActorSQL=TT.replace(\"p.revision,w.version AS worldVersion,\",\"p.revision,w.version AS worldVersion,\"+ordinaryBodySQL+\" AS ordinaryBodyFence,\"),ordinaryFootGuard=Td.replace(\"p.revision=?2\",\"p.revision>=json_extract(?2,'$.revision') AND \"+ordinaryBodySQL+\"=json_extract(?2,'$.body')\");let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e),ordinary=s&&re(t,ordinaryFootGuard,r,e);"
+    },
+    {
+      "before": "a6(h&&m0(t.pin,m)&&o()===y);let[D,k]=await Promise.all([x.prepare(TT).bind(h).first(),n(u)]);",
+      "after": "a6(h&&m0(t.pin,m)&&o()===y);let ordinaryIntent=p.action===\"pose\"&&p.ordinaryFootCandidate===!0,[D,k]=await Promise.all([x.prepare(ordinaryIntent?movementActorSQL:TT).bind(h).first(),n(u)]);"
+    },
+    {
+      "before": "let U=e0?.attach(W);if(E){if(!O&&!_)return E.finish(Q,W,U);",
+      "after": "let U=e0?.attach(W),stableStep=ordinaryIntent&&N.ordinaryFoot===!0&&F&&!E?.migrate&&!O&&!_&&!e0&&!D.occupied&&!D.vehicle&&!H.active&&!H.unclaimedArrival&&!T&&!F.transit?.saved&&!F.air?.trip&&!F.link?.trip&&W.ground?.pose?.seq===F.ground.pose.seq+1&&W.ground.pose.scene===F.ground.pose.scene&&typeof D.ordinaryBodyFence===\"string\"&&D.ordinaryBodyFence.length<=65536,stableArgs=stableStep?[h,JSON.stringify({revision:D.revision,body:D.ordinaryBodyFence}),...Q.slice(2)]:Q;if(E){if(stableStep){let exact=await ordinary({db:x,key:j,subject:C,vehicle:D.vehicle});if(exact.migrate||exact.version!==L||!m0(exact.data,E.data))return!1;return exact.finish(stableArgs,W,U)}if(!O&&!_)return E.finish(Q,W,U);"
+    },
+    {
+      "before": "let A0=T0=>x.prepare(O?T0.replace(A5,a):_?T0.replace(A5,A):G?T0.replace(A5,Td):T0),x0=L===0?A0(NT).bind(...J,o0):A0(FT).bind(...J,o0,L);",
+      "after": "let A0=T0=>x.prepare(stableStep?T0.replace(A5,ordinaryFootGuard):O?T0.replace(A5,a):_?T0.replace(A5,A):G?T0.replace(A5,Td):T0),commitArgs=stableStep?[...stableArgs,j,m.revision]:J,x0=L===0?A0(NT).bind(...commitArgs,o0):A0(FT).bind(...commitArgs,o0,L);"
+    }
+  ],
+  "source": [
+    {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "oldBlob": "5ceae493ecee70d87d6269ac4d5c64fe0b760e6d",
+      "newBlob": "4f0eec50a24143385a402b75204d8f5acb86ca8a"
+    },
+    {
+      "path": "development/map-versioning/rebuild/owner-scene.mjs",
+      "oldBlob": "4a7721f0cbca568ed420ca4b76f375e6ff82cd0b",
+      "newBlob": "64c38a4ddc1ac8350af786a04fabb62cda8821aa"
+    }
+  ],
+  "modelSource": "28e376ed7a460ef3ca259c0c02146715bfb0a6c5",
+  "storageSource": "2032c807baf778cd54cd16cb1b82d28f1af4d9e9",
+  "whitelist": [
+    "$.work.elapsed",
+    "$.work.last",
+    "$.work.checked",
+    "$.work.away"
+  ],
+  "realDifference": {
+    "idleAdvance": {
+      "n": 4,
+      "changed": 0
+    },
+    "activeAdvance": {
+      "n": 6,
+      "changed": 0
+    },
+    "activePulse": {
+      "n": 6,
+      "changed": 6,
+      "fields": {
+        "work.elapsed": 6,
+        "work.last": 6,
+        "work.checked": 6
+      }
+    },
+    "outdoorsAwayAdvance": {
+      "n": 4,
+      "changed": 0
+    },
+    "awayPulse": {
+      "n": 4,
+      "changed": 4,
+      "fields": {
+        "work.elapsed": 4,
+        "work.last": 4,
+        "work.checked": 4,
+        "work.offSite": 1,
+        "work.away": 3
+      }
+    },
+    "strideStartsStops": "Effort/runSeconds changes seen and explicitly NOT excluded. OffSite transition likewise kept."
+  },
+  "signedFixture": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "riverEdge": [
+      9559,
+      11561,
+      0
+    ],
+    "bank": [
+      8031210,
+      8323906
+    ],
+    "dryStep": [
+      8031218,
+      8323906
+    ],
+    "blockedWet": [
+      8031210,
+      8323926
+    ]
+  },
+  "evidence": {
+    "actualSourcePaired": {
+      "original": {
+        "status": 409,
+        "attempts": 2,
+        "actualWorkPulses": 6,
+        "seqFrom": 1,
+        "seqTo": 1
+      },
+      "candidate": {
+        "status": 200,
+        "attempts": 1,
+        "actualWorkPulses": 3,
+        "seqFrom": 1,
+        "seqTo": 2
+      },
+      "coldReadPreservesCandidate": true
+    },
+    "durableNodeTest": {
+      "command": "CITY_NATIONAL=1 XILE_SIGNED_MAP_ROOT=<same signed rail-map root> node --test development/map-versioning/rebuild/official/ordinary-work-heartbeat-cas.test.mjs",
+      "passed": 5,
+      "failed": 0,
+      "tests": [
+        "actual ordinary working street point, 3 genuine model/writeState pulses; single successful commit and refresh",
+        "actual signed public bakery interior from [230,344] to [238,344]; single successful commit and refresh",
+        "actual dry river bank move preserves checkpoint; blocked wet path remains rejected",
+        "another page actual competing new head, real end of work, concurrent vehicle, new generation and unknown DB exception remain fenced",
+        "actual original private rental in synthetic fixture, expiry at real original world-clock boundary rejects pending old movement"
+      ]
+    }
+  },
+  "boundary": "Only validated ordinary move posted by existing authenticated current map owner; no change to other action guards or p/body writes, no client-controlled witness, unknown fields and work.offSite transitions remain strict, owner/epoch/CID/lease and original atFoot plus exact parent/child CAS unchanged, no new tables, no production account or deployment; actual recurrent user production field not inspected, not claimed all activity conflicts fixed. Witness projection only read for ordinary pose POST; oversize (>65536 characters) falls back to strict original CAS."
+}

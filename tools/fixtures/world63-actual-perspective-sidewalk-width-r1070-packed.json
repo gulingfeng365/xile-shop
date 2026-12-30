@@ -1,0 +1,285 @@
+{
+  "source": "0bb74afac369f0216632eac53d8a2cf56c047854",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d-perspective-model-layer.js",
+      "before": "844ec4aca774405d52f2f8eb281878fe27230c86d89fe1d17aada4970bd14bdd",
+      "after": "41ef93237ec956e7fba419718f5db7afcedca23017b43e2bb2d1ec32a7a7c4f3",
+      "reverse": "844ec4aca774405d52f2f8eb281878fe27230c86d89fe1d17aada4970bd14bdd",
+      "exact": true,
+      "bytes": [
+        5161,
+        5285
+      ],
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": "  if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(p.x,p.y))continue;\n  const base=project(q),scale=lens/q[2]/rise;\n  if(!visiblePerspectiveModel(base,scale,w,h))continue;\n",
+          "replacement": "  if(q[2]<10||q[2]>470)continue;\n  const base=project(q),scale=lens/q[2]/rise;\n  // Use the real lens, viewport and artwork margin. A fixed ±45° cone\n  // clips genuine pedestrians still on screen in wide landscape views.\n  if(!visiblePerspectiveModel(base,scale,w,h)||!canSee(p.x,p.y))continue;\n"
+        }
+      ]
+    }
+  ],
+  "isolatedReplay": {
+    "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestSha256": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districtSha256": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "sealSequence": 1,
+    "viewportWidths": [
+      896,
+      1920,
+      390
+    ],
+    "chromium": {
+      "browser": "158.0.8127.0",
+      "cases": [
+        {
+          "w": 896,
+          "h": 320,
+          "side": -1,
+          "offset": 0,
+          "name": "old",
+          "x": 24,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": -1,
+          "offset": 0,
+          "name": "new",
+          "x": 24,
+          "shown": 1,
+          "ink": 14032
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": -1,
+          "offset": 0.35,
+          "name": "old",
+          "x": -474,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": -1,
+          "offset": 0.35,
+          "name": "new",
+          "x": -474,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": 1,
+          "offset": 0,
+          "name": "old",
+          "x": 872,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": 1,
+          "offset": 0,
+          "name": "new",
+          "x": 872,
+          "shown": 1,
+          "ink": 13710
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": 1,
+          "offset": 0.35,
+          "name": "old",
+          "x": 1370,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 896,
+          "h": 320,
+          "side": 1,
+          "offset": 0.35,
+          "name": "new",
+          "x": 1370,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": -1,
+          "offset": 0,
+          "name": "old",
+          "x": 112,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": -1,
+          "offset": 0,
+          "name": "new",
+          "x": 112,
+          "shown": 1,
+          "ink": 70833
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": -1,
+          "offset": 0.35,
+          "name": "old",
+          "x": -883,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": -1,
+          "offset": 0.35,
+          "name": "new",
+          "x": -883,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": 1,
+          "offset": 0,
+          "name": "old",
+          "x": 1808,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": 1,
+          "offset": 0,
+          "name": "new",
+          "x": 1808,
+          "shown": 1,
+          "ink": 70661
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": 1,
+          "offset": 0.35,
+          "name": "old",
+          "x": 2803,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 1920,
+          "h": 640,
+          "side": 1,
+          "offset": 0.35,
+          "name": "new",
+          "x": 2803,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": -1,
+          "offset": 0,
+          "name": "old",
+          "x": -172,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": -1,
+          "offset": 0,
+          "name": "new",
+          "x": -172,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": -1,
+          "offset": 0.35,
+          "name": "old",
+          "x": -604,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": -1,
+          "offset": 0.35,
+          "name": "new",
+          "x": -604,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": 1,
+          "offset": 0,
+          "name": "old",
+          "x": 562,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": 1,
+          "offset": 0,
+          "name": "new",
+          "x": 562,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": 1,
+          "offset": 0.35,
+          "name": "old",
+          "x": 994,
+          "shown": 0,
+          "ink": 0
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "side": 1,
+          "offset": 0.35,
+          "name": "new",
+          "x": 994,
+          "shown": 0,
+          "ink": 0
+        }
+      ]
+    }
+  }
+}

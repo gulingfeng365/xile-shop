@@ -55,9 +55,11 @@ export function queuePerspectiveStreetModels(scope,{view,project,canSee,figure,c
  let drawn=0;const visible=[];
  for(const p of scope.rows){
   const q=view(p.x,p.y,0);
-  if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(p.x,p.y))continue;
+  if(q[2]<10||q[2]>470)continue;
   const base=project(q),scale=lens/q[2]/rise;
-  if(!visiblePerspectiveModel(base,scale,w,h))continue;
+  // Use the real lens, viewport and artwork margin. A fixed ±45° cone
+  // clips genuine pedestrians still on screen in wide landscape views.
+  if(!visiblePerspectiveModel(base,scale,w,h)||!canSee(p.x,p.y))continue;
   const alpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)))*(scope.historical ? .78 : .9);
   if(alpha<=0)continue;
   const marker=Math.hypot(p.x-x,p.y-y)<26||[...people,...visible].some(r=>Math.hypot(p.x-r.x,p.y-r.y)<23);

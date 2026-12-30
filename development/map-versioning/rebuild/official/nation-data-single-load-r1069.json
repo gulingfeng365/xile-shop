@@ -1,0 +1,152 @@
+{
+  "base": {
+    "release": "R1069",
+    "source": "bbc0a6e4f2ca773c9a5645ffb286a0c14fe14856",
+    "map": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "table": {
+    "path": "/city2d-nation-data.js",
+    "bytes": 202163,
+    "sha256": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "canonical": "./city2d-nation-data.js?v=w63owner2-r149-pr71"
+  },
+  "entries": [
+    {
+      "path": "/city2d-rebuild-air-chart.js",
+      "fromSha256": "58425134de9ffb21c453d71ca95b4c5de279ca5efd4ba9a87a41f1c87d502b15",
+      "toSha256": "f9d320c2eefee9f0e923df4b2c8ddf94cea3538d377c5f6f19587bbd4de29d8d",
+      "old": "from './city2d-nation-data.js?v=w63owner3-nation296'",
+      "new": "from './city2d-nation-data.js?v=w63owner2-r149-pr71'",
+      "exactReverse": true
+    },
+    {
+      "path": "/city2d-rebuild-air-guidance.js",
+      "fromSha256": "65facea1c911ceb50c9cad67433116aa56303adcf93c90ba5b5b3ed2bbc2038b",
+      "toSha256": "894b4209057106826b6a91dbb28dee5c1ae2167d25ebf5ffb090f04cc42e313a",
+      "old": "from './city2d-nation-data.js?v=w63owner3-nation296'",
+      "new": "from './city2d-nation-data.js?v=w63owner2-r149-pr71'",
+      "exactReverse": true
+    }
+  ],
+  "control": {
+    "path": "/city2d-grid.js",
+    "sha256": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "anchor": "from './city2d-nation-data.js?v=w63owner2-r149-pr71'"
+  },
+  "browserFixtureHashes": {
+    "city2d-alignment.js": "587390abaf0da162084fb85487ac0dd9bb90e0b5447aa2bdb5570978c94e7c78",
+    "city2d-art.js": "4d927c89e9c3e1f84e40f7955658feb2409d53c408dc26124e4362eac9f460df",
+    "city2d-atlas.js": "7462c69bfcc2e28cd8a112aad83b463948cf395b2527f04836e3660f75a38da6",
+    "city2d-avatar.js": "b21b06d7fb2e2e74ddf9f53c2b01b243d5456cbde91fb733a9cb82e5bccd1940",
+    "city2d-boulevard.js": "4f1fc02ccfa059e6ba67a67e95b0075719f8b6b3795e5084d4bde07e0c2bf203",
+    "city2d-catalog.js": "8cedfd753d7803281a9855af7cc10c259f33bf8a559a6e27b94fab78d47760c8",
+    "city2d-cities.js": "ce24498a40079708772395d79d0be664a1229033e20a5ac14d19a71049be1e6e",
+    "city2d-coachwork.js": "75e45fa5d86b95f3480df8c2aa2e681efe54a3b099146cb09b89c978db3a108e",
+    "city2d-coast-port-access.js": "93c98628240dcbc05cad9eb63cb591a02e0bd4a0032fbabe8f5aa710e8447b36",
+    "city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "city2d-depot-title.js": "08c22a538f7192940497bfa849f4f3ec5f353d67f443439e5764e0db506b9aa5",
+    "city2d-farm-sites.js": "c36b1a0d029c245febeae00ffd8ecddcaa23c467c1d9cfb6485d9d4c973ace4a",
+    "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "city2d-g102-cabin.js": "d9ae893b904b449f6eb3ce909d834899407661a8b52e85a9f4c9d26c784a5de9",
+    "city2d-gear-catalog.js": "857d40b0f10700f1762e7b2fba71fec57b636648f8a573e95a8a414f926e7823",
+    "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-hubs.js": "b604136016f4f5f450db7f154524c6285889eaf25dcd6b1c6137b702cdf88104",
+    "city2d-jobs.js": "97fa1508036f113455fe3d441f1b955d66f14a0cbe119106e1d2305134023db1",
+    "city2d-law.js": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+    "city2d-map-contract.js": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+    "city2d-market.js": "42db36755cd61bcd7ef4647c5321eef55ea441e04c923df7c6f36fa505f27ebf",
+    "city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "city2d-nation.js": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "city2d-national-cover.js": "6d890aa6b85e1fbdcc94a2e31ab449dc02d18b68e25c45538e90a7b6963b3929",
+    "city2d-network.js": "f3a66f93d2252a959133865b0e7cf3970c8676b3ea250f1f064b5432f58e9937",
+    "city2d-projection.js": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+    "city2d-rail-cover.js": "1d35cb35d738a3e1d4984a37fdb828c4962bc6203984e4ba8041ee903919af96",
+    "city2d-rail-resume.js": "4a776554959697b8a3039a70f24e7033bd8a63c84b3e236809336993c1b57cbe",
+    "city2d-rail-time.js": "053c8f1eca278950e07b8bd2f167013a6a3b271a0076d62cc599a4b945f94775",
+    "city2d-reading.js": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+    "city2d-rebuild-air-airfield.js": "07fdc79f177728575713f03053b6931da8315908a757f5b3d26912e682818274",
+    "city2d-rebuild-air-airport.js": "ce755380319112733bb208a7b5a2308cfc4ed59cce111298356d6891a3125bc3",
+    "city2d-rebuild-air-art.js": "1f7ab4c64de3ffbb3b06d31aabafc65dbb252ad78201009952f855d6c5491cf9",
+    "city2d-rebuild-air-catalog.js": "d2bf60fae332783ae015c5ba130c3cf9a659b29dfd4593a92b23bb3720159ae3",
+    "city2d-rebuild-air-chart.js": "58425134de9ffb21c453d71ca95b4c5de279ca5efd4ba9a87a41f1c87d502b15",
+    "city2d-rebuild-air-course.js": "da6969f37b465fd6a8c77c957032ede856e721c5329ad6c0292858550edcea3c",
+    "city2d-rebuild-air-docks.js": "5aea2ae4f627f69dfcccff609f896d0c098a784892cd67ee05e35982a8330f9b",
+    "city2d-rebuild-air-geometry.js": "9928e7873dbad39dbf452f1cbac94e8d8f484621acb700cbee68651c6893a26c",
+    "city2d-rebuild-air-grid.js": "dd23566186b384fe79f4434d8d3a697059b5360d39fac2477b5d19acf4affa60",
+    "city2d-rebuild-air-guidance.js": "65facea1c911ceb50c9cad67433116aa56303adcf93c90ba5b5b3ed2bbc2038b",
+    "city2d-rebuild-air-jet.js": "e07eb52e50c43f2815b7b0d7df452a12f1ce44f3ddca043adaa749f230455db8",
+    "city2d-rebuild-air-kinematics.js": "342d1458e965e3a83d4b6ab28d1b3ad51f0a69648efafa858803807c5df397a4",
+    "city2d-rebuild-air-plane.js": "ac539b62698a0f13a1ebb6c7d284c971201c3cbf55ec099f9cfa1429b8faf696",
+    "city2d-rebuild-air-sites.js": "6e6d419fdb16918719735c14ddc4f7a1caef78229ae40153870b022f8ebce049",
+    "city2d-rebuild-air-space.js": "04633f118ef45588dcfa9f5868bacf055b77ef82f71ec9a564512982599f926b",
+    "city2d-rebuild-armor-art.js": "ef5e0f20b8be11a339393860492e18a3c4bddd5a58fd62a261629e060ce3003b",
+    "city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+    "city2d-rebuild-physics.js": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+    "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "city2d-streets.js": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c",
+    "city2d-territories.js": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+    "city2d-towers.js": "48cc1d7d35be07324990ab0e70213e2ca6fe7f83effdb297db21c3ce995275fd",
+    "city2d-vehicle-lights.js": "2fb96e9d89eed4cf45f993f85283edba1cf47fd8fb51563f4dc67a519c60fdc1",
+    "city2d-vehicles.js": "8f76e9007b7592619272f64cd335ceeeec5f5777e72f21f5a5b71af18381e68f",
+    "city2d-engine.mjs": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550"
+  },
+  "evidence": {
+    "scope": "isolated real Chromium cold ES modules; not QA5 or end-to-end load timing",
+    "browser": "158.0.8127.0",
+    "mapRasterHashes": [
+      "e6365fc281c466c0ddcb7b82607d7c4eef9bd26785398bbc9ea5313dbc40b116",
+      "f905323bdf6a47de4a0fdaa4a2df4817189f7f4b0c043a25a5e2a8c6b0118a36",
+      "75d59b13b84d8405e54d04e74403fe6a8ff44dcf0f7f346fae6073eefc3c4510",
+      "cd42ae8a875ea8b4a874ede44dc0e6a4fafe65b2563465943335b691e65b303b",
+      "1cd85bc56e7e17dde00fd4a97a4fc8a02cedc5b5329a2b1c522f9f4082dd04bd"
+    ],
+    "verifiedEqual": {
+      "cityAnchors": 63,
+      "airportReserveAndOutsidePairs": 20,
+      "realCanvasCharts": 5
+    },
+    "runs": [
+      {
+        "kind": "old",
+        "staticTableQueries": [
+          [
+            "v=w63owner2-r149-pr71",
+            202163
+          ],
+          [
+            "v=w63owner3-nation296",
+            202163
+          ]
+        ],
+        "decodedTableBytes": 404326
+      },
+      {
+        "kind": "new",
+        "staticTableQueries": [
+          [
+            "v=w63owner2-r149-pr71",
+            202163
+          ]
+        ],
+        "decodedTableBytes": 202163
+      },
+      {
+        "kind": "mixed",
+        "staticTableQueries": [
+          [
+            "v=w63owner2-r149-pr71",
+            202163
+          ],
+          [
+            "v=w63owner3-nation296",
+            202163
+          ]
+        ],
+        "decodedTableBytes": 404326
+      }
+    ],
+    "note": "This is a local cold-module graph, not end-to-end load time, mobile FPS or authenticated website QA."
+  }
+}
