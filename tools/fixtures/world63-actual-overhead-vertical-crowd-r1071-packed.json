@@ -1,0 +1,146 @@
+{
+  "source": "34697895826ef885aff582d14f7233338c9b8e92",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-population.js",
+      "before": "8e665f78c1acbe8e0643d59950292f263dde7585d859686b82e950b7e1825f25",
+      "after": "b93049fd79079bd47f020cf58ffe74184a5e10c0861bfe164db5f7c3601dbb91",
+      "reverse": "8e665f78c1acbe8e0643d59950292f263dde7585d859686b82e950b7e1825f25",
+      "exact": true,
+      "bytes": [
+        15484,
+        16289
+      ],
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": "// The broad original viewport remains the first admission check (including\n// contact markers and unrecognised artwork). Precisely retire an ordinary\n// sealed standing figure only when its native sprite and rendered label\n// are both horizontally outside. Upright art cancels the camera yaw but\n// the original figure rounds its model footpoint before drawing.\nexport function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false){\n if(sx>=0&&sx<=w)return true;\n if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||\n    p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;\n const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;\n const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;\n // The shadow and hair of the original .76-size standing sprite supply\n // its widest horizontal bounds. Keep an antialias pixel at both ends.\n if(body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;\n ctx.save();try{\n  ctx.font='bold 10px sans-serif';ctx.textAlign='center';\n  const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;\n  // An unavailable fallback font can report a width but no drawable glyph.\n  if(m.actualBoundingBoxAscent===0&&m.actualBoundingBoxDescent===0)return false;\n  const L=Number.isFinite(left)?left:m.width*.5,R=Number.isFinite(right)?right:m.width*.5;\n  if(!Number.isFinite(L)||!Number.isFinite(R))return true;\n  // The original centred text is stroked 3 world pixels wide; preserve\n  // genuine label-only edge visibility, including browser CJK fallback.\n  return sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;\n }finally{ctx.restore()}\n}\n",
+          "replacement": "// The broad original viewport remains the first admission check (including\n// contact markers and unrecognised artwork). Precisely retire an ordinary\n// sealed standing figure only when its native sprite and rendered label\n// are both outside the frame. Upright art cancels the camera yaw but\n// the original figure rounds its model footpoint before drawing.\nexport function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false,sy,h){\n const vertical=Number.isFinite(sy)&&Number.isFinite(h)&&h>0;\n if(sx>=0&&sx<=w&&(!vertical||sy>=0&&sy<=h))return true;\n if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||\n    p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;\n const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;\n const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;\n // The shadow and hair of the original .76-size standing sprite supply\n // its widest horizontal bounds. Keep an antialias pixel at both ends.\n // Rounded ground coordinates can shift the foot by less than one world\n // unit on either axis (even at full pitch). Ordinary .76-size figures\n // span at most 49 units up (hair bun) and 5 units down (ground shadow).\n const bodyY=!vertical||sy+(5*.76+1)*scale+2>=0&&sy-(49*.76+1)*scale-2<=h;\n if(bodyY&&body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;\n ctx.save();try{\n  ctx.font='bold 10px sans-serif';ctx.textAlign='center';\n  const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;\n  // An unavailable fallback font can report a width but no drawable glyph.\n  if(m.actualBoundingBoxAscent===0&&m.actualBoundingBoxDescent===0)return false;\n  const L=Number.isFinite(left)?left:m.width*.5,R=Number.isFinite(right)?right:m.width*.5;\n  if(!Number.isFinite(L)||!Number.isFinite(R))return true;\n  // The original centred text is stroked 3 world pixels wide; preserve\n  // genuine label-only edge visibility, including browser CJK fallback.\n  const withinX=sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;\n  if(!withinX||!vertical)return withinX;\n  const ascent=m.actualBoundingBoxAscent,descent=m.actualBoundingBoxDescent;\n  if(!Number.isFinite(ascent)||!Number.isFinite(descent))return true;\n  // Rendering uses the actual label at -47, with a 3-unit stroke; keep\n  // two CSS pixels for antialiasing and large map-coordinate rounding.\n  return sy+(-47+descent+1.5)*scale+2>=0&&sy+(-47-ascent-1.5)*scale-2<=h;\n }finally{ctx.restore()}\n}\n"
+        }
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "before": "5ef703716745fb5b6e07a474fc1dd5780231ae61b4028f6d0699a210c4a1e0cf",
+      "after": "58fa6f0be9bcce7ded216bb168d3c74ac296df8d710b3aa4c312ae8e44f90ab2",
+      "reverse": "5ef703716745fb5b6e07a474fc1dd5780231ae61b4028f6d0699a210c4a1e0cf",
+      "exact": true,
+      "bytes": [
+        867677,
+        867682
+      ],
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": "population.artworkInViewport?.(ctx,q,sx,w,scale,cam.a,historical)",
+          "replacement": "population.artworkInViewport?.(ctx,q,sx,w,scale,cam.a,historical,sy,h)"
+        }
+      ]
+    }
+  ],
+  "isolatedReplay": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "sealSequence": 1,
+    "browser": "158.0.8127.0",
+    "cases": [
+      {
+        "w": 390,
+        "h": 844,
+        "z": 1.35,
+        "hist": false,
+        "sx": 125.94193144423274,
+        "sy": 978.6080325594849,
+        "b": true,
+        "a": false,
+        "pixels": 0
+      },
+      {
+        "w": 390,
+        "h": 844,
+        "z": 1.35,
+        "hist": true,
+        "sx": 125.94193144423274,
+        "sy": 978.6080325594849,
+        "b": true,
+        "a": false,
+        "pixels": 0
+      },
+      {
+        "w": 390,
+        "h": 844,
+        "z": 1,
+        "hist": false,
+        "sx": 143.8458751438761,
+        "sy": 834.302246340359,
+        "b": true,
+        "a": true,
+        "pixels": 4296
+      },
+      {
+        "w": 390,
+        "h": 844,
+        "z": 1,
+        "hist": true,
+        "sx": 143.8458751438761,
+        "sy": 834.302246340359,
+        "b": true,
+        "a": true,
+        "pixels": 2813
+      },
+      {
+        "w": 896,
+        "h": 320,
+        "z": 1.2,
+        "hist": false,
+        "sx": 612.5844905915778,
+        "sy": 406.3521077923216,
+        "b": true,
+        "a": false,
+        "pixels": 0
+      },
+      {
+        "w": 896,
+        "h": 320,
+        "z": 1.2,
+        "hist": true,
+        "sx": 612.5844905915778,
+        "sy": 406.3521077923216,
+        "b": true,
+        "a": false,
+        "pixels": 0
+      },
+      {
+        "w": 896,
+        "h": 320,
+        "z": 0.8,
+        "hist": false,
+        "sx": 557.7229937277186,
+        "sy": 324.2347385282144,
+        "b": true,
+        "a": true,
+        "pixels": 1369
+      },
+      {
+        "w": 896,
+        "h": 320,
+        "z": 0.8,
+        "hist": true,
+        "sx": 557.7229937277186,
+        "sy": 324.2347385282144,
+        "b": true,
+        "a": true,
+        "pixels": 848
+      }
+    ]
+  }
+}

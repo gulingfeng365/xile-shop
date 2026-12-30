@@ -168,17 +168,22 @@ export function anonymousStreetFigureInViewport(sx,sy,w,h,scale){
 // The broad original viewport remains the first admission check (including
 // contact markers and unrecognised artwork). Precisely retire an ordinary
 // sealed standing figure only when its native sprite and rendered label
-// are both horizontally outside. Upright art cancels the camera yaw but
+// are both outside the frame. Upright art cancels the camera yaw but
 // the original figure rounds its model footpoint before drawing.
-export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false){
- if(sx>=0&&sx<=w)return true;
+export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false,sy,h){
+ const vertical=Number.isFinite(sy)&&Number.isFinite(h)&&h>0;
+ if(sx>=0&&sx<=w&&(!vertical||sy>=0&&sy<=h))return true;
  if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||
     p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;
  const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;
  const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;
  // The shadow and hair of the original .76-size standing sprite supply
  // its widest horizontal bounds. Keep an antialias pixel at both ends.
- if(body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;
+ // Rounded ground coordinates can shift the foot by less than one world
+ // unit on either axis (even at full pitch). Ordinary .76-size figures
+ // span at most 49 units up (hair bun) and 5 units down (ground shadow).
+ const bodyY=!vertical||sy+(5*.76+1)*scale+2>=0&&sy-(49*.76+1)*scale-2<=h;
+ if(bodyY&&body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;
  ctx.save();try{
   ctx.font='bold 10px sans-serif';ctx.textAlign='center';
   const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;
@@ -188,7 +193,13 @@ export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historic
   if(!Number.isFinite(L)||!Number.isFinite(R))return true;
   // The original centred text is stroked 3 world pixels wide; preserve
   // genuine label-only edge visibility, including browser CJK fallback.
-  return sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;
+  const withinX=sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;
+  if(!withinX||!vertical)return withinX;
+  const ascent=m.actualBoundingBoxAscent,descent=m.actualBoundingBoxDescent;
+  if(!Number.isFinite(ascent)||!Number.isFinite(descent))return true;
+  // Rendering uses the actual label at -47, with a 3-unit stroke; keep
+  // two CSS pixels for antialiasing and large map-coordinate rounding.
+  return sy+(-47+descent+1.5)*scale+2>=0&&sy+(-47-ascent-1.5)*scale-2<=h;
  }finally{ctx.restore()}
 }
 // A previously authorized anonymous model is not the same identity as a
