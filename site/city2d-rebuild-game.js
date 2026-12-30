@@ -8,7 +8,7 @@ import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-cu
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
 import {contains} from './city2d-rebuild-block.js';
-import {sameRevision} from './city2d-map-contract.js';
+import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 import {confirmPrice} from './city2d-rebuild-pay.js';

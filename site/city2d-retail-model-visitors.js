@@ -1,5 +1,5 @@
 // Scoped indoor model projection, NOT customers or actual NPC presence.
-import {sameRevision} from './city2d-map-contract.js';
+import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {isRetailStore} from './city2d-rebuild-services.js';
 import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1';
 

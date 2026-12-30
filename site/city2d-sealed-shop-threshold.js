@@ -2,7 +2,7 @@
 // authenticated street owner, and the viewer’s own CURRENT public ground-floor visit.
 // A model shopping interval is not a customer, receipt, sale, or permission to enter.
 import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-street-overlay.js?v=retail-current-model-v1-shopReturn-v1';
-import {sameRevision} from './city2d-map-contract.js';
+import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {floorClear} from './city2d-rebuild-physics.js';
 import {isRetailStore} from './city2d-rebuild-services.js';
 import {metre} from './city2d-grid.js';

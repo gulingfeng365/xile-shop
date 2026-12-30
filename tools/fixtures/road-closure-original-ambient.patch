@@ -1,0 +1,79 @@
+--- a/site/city2d-ambient-motion.js
++++ b/site/city2d-ambient-motion.js
+@@ -889,7 +889,7 @@
+ export function createAmbientMotion(){
+  const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations();
+  let lastTime=null,scope=null,lastView=null;
+- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
++ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true}={})=>{
+   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
+   if(typeof footprint!=='function')return [];
+   const visible=(car,body)=>isVisible(car)||persistentStreet(car)&&bodyInView(viewport,body);
+@@ -954,18 +954,26 @@
+    if(aidStops.has(key)&&!entry.car.bus)pending.set(key,entry.car);
+   }
+   // Continue a delayed street queue after its last timetable sample.
+-  const clearing=new Set(),coastIntents=new Map();
++  const clearing=new Set(),closureClearing=closurePermit.inside?new Set():null,coastIntents=new Map();
+   if(resumeGround)for(const [key,entry] of previous){
+    const {car,body}=entry;
+    const turn=car.parkTurn||parkApproach(world,car,body),certifiedTurn=turn?.measured||turn?.coast;
+    const divert=turn&&(turn.coast?turn.at>=turn.approach:turn.at>=-localLane/2-turn.radius-(certifiedTurn?52:0));
+    if(divert&&turn.coast)coastIntents.set(key,turn);
+-   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!visible(car,body)||
++   const targetSlot=pending.get(key);
++   // Do not drag a real already-committed car back to the nominal closure
++   // bar or freeze it on the closed segment. Use only the existing legal
++   // local continuation, still subject to the full collision/road rules.
++   const clearClosure=closureClearing&&persistentStreet(car)&&
++    (closurePermit.inside(car,body)||entry.closureClearing&&closurePermit.exitNearby?.(car,body))&&
++    (!targetSlot||targetSlot.unscheduled||targetSlot.brake||
++     (targetSlot.x-car.x)*body.c+(targetSlot.y-car.y)*body.s<=.001);
++   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert&&!clearClosure)||Math.abs(car.d)!==1||!visible(car,body)||
+       !streetRoute.test(key)||
+       (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
+    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
+    // even after its nominal sample has left the loaded blocks.
+-   clearing.add(key);
++   clearing.add(key);if(clearClosure)closureClearing.add(key);
+    const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(30,dt*245);
+    const pose=curvedQueuePose(world,car,pos)??{[along]:pos,angle:car.axis?car.d*Math.PI/2:car.d>0?0:Math.PI};
+    let next=pose;
+@@ -1132,7 +1140,7 @@
+     const arriving=previous.size>0&&visible(wanted,wantedBody);
+     const obstaclesAtEntry=[...solid,...unmoved.values()];
+     if(blocked||
+-       persistentStreet(wanted)&&!dryAmbientStreet(world,null,wantedBody)||
++       persistentStreet(wanted)&&(!closurePermit(wanted,null,wantedBody)||!dryAmbientStreet(world,null,wantedBody))||
+        backgroundBus(wanted)&&backgroundBusNoDryExit(world,wanted,wantedBody)||
+        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
+        !ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),wantedBody,wantedBody)||
+@@ -1187,7 +1195,7 @@
+     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
+    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
+    const clear=b=>{
+-    if(persistentStreet(wanted)&&!dryAmbientStreet(world,entry.body,b))return false;
++    if(persistentStreet(wanted)&&(!closurePermit(current,entry.body,b)||!dryAmbientStreet(world,entry.body,b)))return false;
+     if((current.underpassSlot||wanted.underpassSlot)&&!underpassGround(world,entry.body,b))return false;
+     if(!ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),entry.body,b)||
+        backgroundBus(wanted)&&!backgroundBusGround(world,entry.body,b))return false;
+@@ -1195,7 +1203,9 @@
+     const paddedObstacles=[];
+     for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o));
+     return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+-     rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
++     rule(signalActor,entry.body,b,obstacles,committed)&&
++     (!closureClearing?.has(key)||rule===canAdvance||canAdvance(signalActor,entry.body,b,obstacles,committed))&&
++     !roadVehicleContact(paddedObstacles,entry.body,b)&&
+      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
+      !committed.some(q=>mayRelativePass(entry.body,b,q)&&passing(entry.body,b,q.from,neighbor(b,q.to)));
+    };
+@@ -1230,7 +1240,7 @@
+    const stopped=!!wanted.stopped||held&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4;
+    const car=held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:!!wanted.brake};
+    output.push(car);committed.push({from:entry.body,to:body});
+-   nextFrame.set(key,{car,body,clearing:clearing.has(key),held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
++   nextFrame.set(key,{car,body,clearing:clearing.has(key),closureClearing:!!closureClearing?.has(key),held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
+   }
+   // A blocked, visible vehicle doesn't vanish just because its nominal
+   // clock position left the pane. It remains occupied, stopped, and can

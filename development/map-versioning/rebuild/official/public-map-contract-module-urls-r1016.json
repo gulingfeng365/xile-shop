@@ -1,0 +1,183 @@
+{
+  "task": "#29 initial map load repeated module URLs",
+  "status": "isolated Chromium test, no whole-game performance or official browser playability claim",
+  "baseSource": "f47a318a6af42945a84a8e42e2699560c875f7b6 R1016",
+  "originalActualEntry": "e4557407ee617360d5186cc9d7589905ebdb8f0ebeff2ee3030ee8025bbd217f",
+  "actualCurrentPacked": {
+    "entrySha": "fcc4557371d56b3bb27108e8cb92ba1615a2f8b2227430182e3607f8c191cb11",
+    "prefix": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/",
+    "sameContractSha": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+    "sameReaderSha": "e3f4df449f346c6f6c7df0b9a90f89a0c8edb4e3bd73bed1282b0dc02b617494",
+    "assets": [
+      {
+        "path": "/city2d-rebuild-game.js",
+        "originalSha": "813ae24a95081ee152e58e881dfc606e4e628e3542e2467936ba1146e8394676",
+        "candidateSha": "301aee458e0cea5379d3e01a5cad37115262ad55b0d9572a41af18771a4f4b3f",
+        "oldBytes": 31940,
+        "newBytes": 31962,
+        "old": "'./city2d-map-contract.js'",
+        "new": "'./city2d-map-contract.js?v=w63owner3-nation296'",
+        "rollbackExact": true
+      },
+      {
+        "path": "/city2d-retail-model-visitors.js",
+        "originalSha": "93537cdf91b3f0b86adf992058dddcc2bcd973f4f1217027a436ef7d653cdf70",
+        "candidateSha": "3608a1386246c1f009dcc055b25c7b99e05152a7c8d02621440f6a041aceb9c2",
+        "oldBytes": 9462,
+        "newBytes": 9484,
+        "old": "'./city2d-map-contract.js'",
+        "new": "'./city2d-map-contract.js?v=w63owner3-nation296'",
+        "rollbackExact": true
+      },
+      {
+        "path": "/city2d-rebuild-walkers.js",
+        "originalSha": "ff2d03fa8a0924537facb6acb694069e0c529ab0b1c7126a0603f8543df565e7",
+        "candidateSha": "1ab5bebc0a659f6ac6d792995fefdf8876e07f5cc437ed2672eb97ef13806894",
+        "oldBytes": 14363,
+        "newBytes": 14385,
+        "old": "'./city2d-map-contract.js'",
+        "new": "'./city2d-map-contract.js?v=w63owner3-nation296'",
+        "rollbackExact": true
+      },
+      {
+        "path": "/city2d-sealed-shop-threshold.js",
+        "originalSha": "ba099eab31d51d3999b50ba03143cf74dbaae0a13dc0979d128b646e2312179c",
+        "candidateSha": "b091be42da28d62abafe7c6fb584a200ae56e0e01966cc4ad0baf478825afcb0",
+        "oldBytes": 5300,
+        "newBytes": 5322,
+        "old": "'./city2d-map-contract.js'",
+        "new": "'./city2d-map-contract.js?v=w63owner3-nation296'",
+        "rollbackExact": true
+      }
+    ]
+  },
+  "originalTargetMeta": {
+    "base": "e4557407ee617360d5186cc9d7589905ebdb8f0ebeff2ee3030ee8025bbd217f",
+    "prefix": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/",
+    "targets": [
+      {
+        "path": "/city2d-map-contract.js",
+        "sha": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+        "bytes": 8404,
+        "lines": [
+          "import {metre,pixelsPerKm} from './city2d-grid.js?v=w63owner3-nation296';",
+          "import {parkingLength,parkingDepth,frontSetback,walkLine,directions,fromFloor,overlaps} from './city2d-rebuild-block.js?v=w63owner3-nation296';"
+        ]
+      },
+      {
+        "path": "/city2d-rebuild-block.js",
+        "sha": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+        "bytes": 5636,
+        "lines": [
+          "import {metre,localLane,streetInset,streetTop} from './city2d-grid.js?v=w63owner3-nation296';"
+        ]
+      },
+      {
+        "path": "/city2d-rebuild-game.js",
+        "sha": "813ae24a95081ee152e58e881dfc606e4e628e3542e2467936ba1146e8394676",
+        "bytes": 31940,
+        "lines": [
+          "import {sameRevision} from './city2d-map-contract.js';"
+        ]
+      },
+      {
+        "path": "/city2d-retail-model-visitors.js",
+        "sha": "93537cdf91b3f0b86adf992058dddcc2bcd973f4f1217027a436ef7d653cdf70",
+        "bytes": 9462,
+        "lines": [
+          "import {sameRevision} from './city2d-map-contract.js';"
+        ]
+      },
+      {
+        "path": "/city2d-rebuild-walkers.js",
+        "sha": "ff2d03fa8a0924537facb6acb694069e0c529ab0b1c7126a0603f8543df565e7",
+        "bytes": 14363,
+        "lines": [
+          "import {requirePin} from './city2d-map-contract.js';"
+        ]
+      },
+      {
+        "path": "/city2d-sealed-shop-threshold.js",
+        "sha": "ba099eab31d51d3999b50ba03143cf74dbaae0a13dc0979d128b646e2312179c",
+        "bytes": 5300,
+        "lines": [
+          "import {sameRevision} from './city2d-map-contract.js';"
+        ]
+      },
+      {
+        "path": "/city2d-map-reader.js",
+        "sha": "e3f4df449f346c6f6c7df0b9a90f89a0c8edb4e3bd73bed1282b0dc02b617494",
+        "bytes": 10322,
+        "lines": [
+          "import {expectRevision,requirePin,requireId,buildingPrefix,sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';"
+        ]
+      }
+    ]
+  },
+  "sourceBlobs": {
+    "site/city2d-map-contract.js": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+    "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+    "site/city2d-rebuild-game.js": "934c616d57de273f8f64888fe7fe43b359bbaee1",
+    "site/city2d-retail-model-visitors.js": "fd33c31d53ac818ea0f7a414f8e6e2d14668c49c",
+    "site/city2d-rebuild-walkers.js": "010e769293ee451117af0946b417aecfcdb33562",
+    "site/city2d-sealed-shop-threshold.js": "040d1770ca7094ce1fa4e2bd126a9e70dccbbf23"
+  },
+  "proof": {
+    "status": "isolated browser fixture; not game-wide or production speed measurement",
+    "browser": "Chromium",
+    "sourceEntrySha": "e4557407ee617360d5186cc9d7589905ebdb8f0ebeff2ee3030ee8025bbd217f",
+    "samePublicContractSha": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+    "signedManifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+    "signedDistrictDigest": "1279b9350da3eaee3b3809af957df03c7078d41d81d3dfe4f5c3821322be3d04",
+    "districtId": "YD-BC-01-D01",
+    "results": [
+      {
+        "mode": "old",
+        "contractGetCount": 2,
+        "contractRequests": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-map-contract.js",
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-map-contract.js?v=w63owner3-nation296"
+        ],
+        "decodedContractBytes": 16808,
+        "moduleInstances": 2,
+        "signedSpecs": 204,
+        "signedPlaces": 15,
+        "allExactSignedOutputs": true,
+        "invalidPinAndTypeRejected": true
+      },
+      {
+        "mode": "new",
+        "contractGetCount": 1,
+        "contractRequests": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-map-contract.js?v=w63owner3-nation296"
+        ],
+        "decodedContractBytes": 8404,
+        "moduleInstances": 1,
+        "signedSpecs": 204,
+        "signedPlaces": 15,
+        "allExactSignedOutputs": true,
+        "invalidPinAndTypeRejected": true
+      },
+      {
+        "mode": "mixed",
+        "contractGetCount": 2,
+        "contractRequests": [
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-map-contract.js?v=w63owner3-nation296",
+          "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-map-contract.js"
+        ],
+        "decodedContractBytes": 16808,
+        "moduleInstances": 2,
+        "signedSpecs": 204,
+        "signedPlaces": 15,
+        "allExactSignedOutputs": true,
+        "invalidPinAndTypeRejected": true
+      }
+    ]
+  },
+  "portableTest": {
+    "command": "XILE_MAP_CONTRACT_FIXTURE=<original signed fixture directory> XILE_MAP_CONTRACT_CHROMIUM=<existing Chromium executable> python development/map-versioning/rebuild/official/public-map-contract-module-urls.test.py",
+    "browser": "Chromium 158.0.8127.0",
+    "result": "PASSED in a fresh isolated browser context for each old/new/mixed case; same proof outputs. Four exact patched source files node --check passed.",
+    "safeScope": "One pure map-contract request, no actor/account/owner/data endpoints accessed; browser test serves local fixture and compares exact original caller clauses and signed geometry. It is not a complete game page, a production speed benchmark, or proof of private account access."
+  }
+}
