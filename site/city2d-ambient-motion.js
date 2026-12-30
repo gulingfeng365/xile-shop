@@ -890,7 +890,7 @@ export const ordinaryRoadClosureContract=1;
 export function createAmbientMotion(){
  const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations();
  let lastTime=null,scope=null,lastView=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
   if(typeof footprint!=='function')return [];
   const visible=(car,body)=>isVisible(car)||persistentStreet(car)&&bodyInView(viewport,body);
@@ -902,7 +902,7 @@ export function createAmbientMotion(){
    const frozen=[];
    for(const [key,{car,body}] of previous){
     if(persistentStreet(car)){
-     if(visible(car,body))frozen.push({...car,stopped:true,brake:true});
+     if(visible(car,body))frozen.push({...car,stopped:true,brake:true,...(key===contactStop?{hazard:true}:{})});
      else previous.delete(key);
     }
    }
@@ -939,6 +939,9 @@ export function createAmbientMotion(){
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
+   // A local contact is evidence of a body already rendered, not a
+   // permit to materialise a new ordinary vehicle on a cold/resynced pane.
+   if(wanted.route===contactStop&&persistentStreet(wanted)&&!previous.has(wanted.route))continue;
    // Clearance extrapolates when a timetable ends. For a visible
    // street vehicle use its last rendered pose below, and never
    // introduce an extrapolated vehicle that was not on screen.
@@ -954,10 +957,16 @@ export function createAmbientMotion(){
   if(aidStops?.size)for(const [key,entry] of previous){
    if(aidStops.has(key)&&!entry.car.bus)pending.set(key,entry.car);
   }
+  // The upstream analytic slot may already be far beyond the actual
+  // body which just made local contact. Retain the last accepted object
+  // at its true position for the existing presentation stop interval.
+  const contacted=previous.get(contactStop);
+  if(contacted&&persistentStreet(contacted.car))pending.set(contactStop,contacted.car);
   // Continue a delayed street queue after its last timetable sample.
   const clearing=new Set(),closureClearing=closurePermit.inside?new Set():null,coastIntents=new Map();
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
+   if(key===contactStop&&persistentStreet(car))continue;
    const turn=car.parkTurn||parkApproach(world,car,body),certifiedTurn=turn?.measured||turn?.coast;
    const divert=turn&&(turn.coast?turn.at>=turn.approach:turn.at>=-localLane/2-turn.radius-(certifiedTurn?52:0));
    if(divert&&turn.coast)coastIntents.set(key,turn);
@@ -1074,6 +1083,15 @@ export function createAmbientMotion(){
   const nextFrame=new Map();
   for(const [key,wanted] of sample){
    const entry=previous.get(key),current=entry?.car;
+   if(entry&&key===contactStop&&persistentStreet(current)){
+    // Do not move toward the upstream frozen target, replace an owner,
+    // or let surrounding bodies ignore the car at its actual position.
+    unmoved.delete(key);
+    const car={...current,stopped:true,brake:true,hazard:true};
+    output.push(car);committed.push({from:entry.body,to:entry.body});
+    nextFrame.set(key,{...entry,car,held:true,heldSince:now,speed:0});
+    continue
+   }
    const wantedBody=bodyAt(wanted);
    // A transient incomplete nominal pose cannot remove an already drawn car.
    if(!wantedBody){if(!(persistentStreet(current)&&visible(current,entry.body)))unmoved.delete(key);continue}
