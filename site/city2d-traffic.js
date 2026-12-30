@@ -987,9 +987,25 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
-    // A red or closure queue clamp is not an active pedestrian contact.
-    delete held.yieldPrompt;
-    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
+    // Retain an existing still-live courtesy only while the corresponding
+    // same-level pedestrian actually blocks a forward contact probe.
+    // This is the original collision predicate; it never moves the body.
+    const episode=entry.episode,active=prior.yieldPrompt&&(episode==='zebra'&&Number.isFinite(entry.yieldSince)&&time-entry.yieldSince<2200||
+     episode==='road'&&Number.isFinite(entry.askedAt)&&time-entry.askedAt<2000);
+    let genuine=false;
+    if(active){
+     const before=footprint(prior);
+     const feet=before&&blockers.filter(b=>b.kind==='pedestrian'&&b.roadPlace===episode&&
+      (before.level===undefined||b.level===before.level));
+     if(feet?.length){
+      const probe=footprint({...prior,x:prior.x+.25*before.c,y:prior.y+.25*before.s});
+      const guard=protectedSweep(prior,before,probe,feet);
+      genuine=!!probe&&!!roadVehicleContact(guard,before,probe);
+     }
+    }
+    if(!genuine)delete held.yieldPrompt;
+    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time,
+     ...(genuine?{episode,yieldSince:entry.yieldSince,askedAt:entry.askedAt,speed:0}:{})});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.

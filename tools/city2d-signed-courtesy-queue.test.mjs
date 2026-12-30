@@ -15,7 +15,7 @@ import {streetGround} from '../site/city2d-rebuild-ground.js';
 import {openDistrict} from '../site/city2d-rebuild-district.js';
 import {combineRebuildDistricts,measuredTile} from '../site/city2d-rebuild-world.js';
 import {streetRow} from '../site/city2d-grid.js';
-import {flows,createRoadClearance,roadVehicleFootprint} from '../site/city2d-traffic.js';
+import {flows,createRoadClearance,roadVehicleFootprint,responseTrafficGuard} from '../site/city2d-traffic.js';
 import {installation,instruction} from '../site/city2d-junction.js';
 import {onRoad,pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
@@ -51,22 +51,24 @@ function actualCrossings(){
    }
    if(match)break;
   }
-  if(found.length===2)return found;
+  if(found.length===3)return found;
  }
  throw Error('two actual signed street crossings not found');
 }
 const picked=actualCrossings(),moveCar=(car,x,brake=false)=>({...car,x,brake,stopped:brake});
-function doEpisode(f,render=false){
+function doEpisode(f,retainFoot=false){
  const C=createRoadClearance(),M=createAmbientMotion();
- const capture=(car,foot,t)=>{
+ const capture=(car,foot,t,closure=[])=>{
   const q=C([car],foot,t,body,null,world)[0];
-  const r=M([q],t,{world,footprint:body,solid:foot?[foot]:[],isVisible:()=>true,resumeGround:()=>true}).find(v=>v.route===car.route);
+  const r=M([q],t,{world,footprint:body,solid:foot?[foot]:[],isVisible:()=>true,resumeGround:()=>true,closurePermit:responseTrafficGuard([],closure,world)}).find(v=>v.route===car.route);
   return {q,r};
  };
  const a=capture(f.car,null,1000),b=capture(moveCar(f.car,a.q.x+30),f.foot,1200);
  assert.equal(b.q.yieldPrompt,'您先过','real measured zebra priority');
- const c=capture(moveCar(f.car,b.q.x-15,true),null,1400);
- const d=capture(moveCar(f.car,b.q.x-15,true),null,5200);
+ const L=b.q.x+body(b.q).halfLength+4,closure=[{l:L,r:L+50,t:b.q.y-70,b:b.q.y+70}];
+ assert.equal(responseTrafficGuard([],closure,world)(b.q,body(b.q),{...body(b.q),x:b.q.x+10}),false);
+ const target=moveCar(f.car,b.q.x-15,true),foot=retainFoot===true?f.foot:retainFoot==='far'?{...f.foot,x:f.foot.x+1000}:null;
+ const c=capture(target,foot,1400,closure),d=capture(target,foot,5200,closure);
  return {a,b,c,d};
 }
 for(const f of picked)test('actual signed '+f.i+'/'+f.j+' '+f.car.route+' leaves zebra and now holds for actual red without stale courtesy',()=>{
@@ -86,3 +88,10 @@ test('same signed ordinary road blockage does not claim zebra priority or penetr
  const a=C([car],null,1000,body,null,world)[0];let b;
  for(let i=1;i<=40;i++){b=C([moveCar(car,a.x+30+i)],foot,1000+i*200,body,null,world)[0];assert.notEqual(b.yieldPrompt,'您先过');assert.ok(b.x+hull.halfLength+foot.halfLength<=foot.x+.2)}
 });
+
+for(const f of picked)test('same active original zebra foot still yields during nominal red retraction '+f.car.route,()=>{
+ const {b,c,d}=doEpisode(f,true);assert.equal(c.q.yieldPrompt,'您先过');assert.equal(c.r.yieldPrompt,'您先过');
+ assert.equal(c.q.x,b.q.x);assert.equal(c.r.x,b.r.x);assert.equal(d.q.x,c.q.x);assert.equal(d.r.x,c.r.x);
+ assert.equal(d.q.yieldPrompt,undefined,'original 2.2 second courtesy naturally expires');assert.equal(d.r.yieldPrompt,undefined);
+});
+test('unrelated same-category pedestrian far away cannot keep a stale prior cue',()=>{const f=picked[2],{c,d}=doEpisode(f,'far');assert.equal(c.q.yieldPrompt,undefined);assert.equal(d.q.yieldPrompt,undefined);assert.equal(c.r.yieldPrompt,undefined)});

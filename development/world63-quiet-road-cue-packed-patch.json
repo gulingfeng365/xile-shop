@@ -1,27 +1,7 @@
 {
-  "base": "R1084",
-  "scope": "Only remove outdated pedestrian courtesy text when same car is held by queue behind it, not an active pedestrian contact; current physics untouched. Both legitimate packed entries.",
+  "base": "Current actual R1085 following independent review; existing legal/HUD assets preserved",
+  "scope": "Existing valid civilian courtesy message only while same-level current corresponding pedestrian truly blocks original forward geometric probe and within original display duration; no physical move. Current existing queue remains. Both legal packed entries.",
   "variants": [
-    {
-      "n": "city2d.js",
-      "member": "world63-map296-entry.mjs",
-      "active": true,
-      "before": "4390e8d9e96297b6388e2daac11be6f7a66d82e9465f6c9de06d30da8fd106e0",
-      "after": "cb5054c55f2f064735b1ade7293b73ec700db8a4cde3b7686d2dc30d8e58c1ad",
-      "matches": [
-        2
-      ],
-      "inverse": true,
-      "bytes": 826017,
-      "path": "/city2d.js",
-      "patches": [
-        {
-          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1",
-          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1",
-          "count": 2
-        }
-      ]
-    },
     {
       "n": "city2d.js",
       "member": "worker.js",
@@ -43,22 +23,22 @@
       ]
     },
     {
-      "n": "city2d-traffic.js",
+      "n": "city2d.js",
       "member": "world63-map296-entry.mjs",
       "active": true,
-      "before": "c3f3bd7173b2cf06b78954dd5ac41207e32c49abf9b535845684601327905839",
-      "after": "4dd7ced524aa4509347a9326a9b9469f9cbe4b240dd80b863bbeb72ea8e05c9a",
+      "before": "5ac54dce1f90e697795f6bdc2ff3474ba7ee7c60c8e0e5e3d51c25099e219c13",
+      "after": "b684f86c17069cb715a5e863456290c889445978bf29e5c34ab6c5199e8ddf08",
       "matches": [
-        1
+        2
       ],
       "inverse": true,
-      "bytes": 58391,
-      "path": "/city2d-traffic.js",
+      "bytes": 826559,
+      "path": "/city2d.js",
       "patches": [
         {
-          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
-          "after": "    const held={...prior,brake:true};\n    // A red or closure queue clamp is not an active pedestrian contact.\n    delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
-          "count": 1
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+          "count": 2
         }
       ]
     },
@@ -67,17 +47,37 @@
       "member": "worker.js",
       "active": false,
       "before": "e3bc24960d4c06a51022df9ba64ab818324bd5d1b116270b904213573d9943d4",
-      "after": "f776c45fe4f88af72ab346b76dccf07c0b8a00109cc17cbb5ffdcee6be485716",
+      "after": "a345eae02f95a7ffde4d179d8098ddf280dff7d54d8e52ef3ac8fb66ea45928b",
       "matches": [
         1
       ],
       "inverse": true,
-      "bytes": 50138,
+      "bytes": 51080,
       "path": "/city2d-traffic.js",
       "patches": [
         {
-          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
-          "after": "    const held={...prior,brake:true};\n    // A red or closure queue clamp is not an active pedestrian contact.\n    delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true",
+          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue",
+          "after": "    const held={...prior,brake:true};\n    // Retain an existing still-live courtesy only while the corresponding\n    // same-level pedestrian actually blocks a forward contact probe.\n    // This is the original collision predicate; it never moves the body.\n    const episode=entry.episode,active=prior.yieldPrompt&&(episode==='zebra'&&Number.isFinite(entry.yieldSince)&&time-entry.yieldSince<2200||\n     episode==='road'&&Number.isFinite(entry.askedAt)&&time-entry.askedAt<2000);\n    let genuine=false;\n    if(active){\n     const before=footprint(prior);\n     const feet=before&&blockers.filter(b=>b.kind==='pedestrian'&&b.roadPlace===episode&&\n      (before.level===undefined||b.level===before.level));\n     if(feet?.length){\n      const probe=footprint({...prior,x:prior.x+.25*before.c,y:prior.y+.25*before.s});\n      const guard=protectedSweep(prior,before,probe,feet);\n      genuine=!!probe&&!!roadVehicleContact(guard,before,probe);\n     }\n    }\n    if(!genuine)delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time,\n     ...(genuine?{episode,yieldSince:entry.yieldSince,askedAt:entry.askedAt,speed:0}:{})});output.push(held);continue",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "c3f3bd7173b2cf06b78954dd5ac41207e32c49abf9b535845684601327905839",
+      "after": "998f52f0d9fb7e3dedc2d539b0b4cc14ed194f0dc6b102ef0786e7fe96794c02",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "bytes": 59333,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": "    const held={...prior,brake:true};\n    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue",
+          "after": "    const held={...prior,brake:true};\n    // Retain an existing still-live courtesy only while the corresponding\n    // same-level pedestrian actually blocks a forward contact probe.\n    // This is the original collision predicate; it never moves the body.\n    const episode=entry.episode,active=prior.yieldPrompt&&(episode==='zebra'&&Number.isFinite(entry.yieldSince)&&time-entry.yieldSince<2200||\n     episode==='road'&&Number.isFinite(entry.askedAt)&&time-entry.askedAt<2000);\n    let genuine=false;\n    if(active){\n     const before=footprint(prior);\n     const feet=before&&blockers.filter(b=>b.kind==='pedestrian'&&b.roadPlace===episode&&\n      (before.level===undefined||b.level===before.level));\n     if(feet?.length){\n      const probe=footprint({...prior,x:prior.x+.25*before.c,y:prior.y+.25*before.s});\n      const guard=protectedSweep(prior,before,probe,feet);\n      genuine=!!probe&&!!roadVehicleContact(guard,before,probe);\n     }\n    }\n    if(!genuine)delete held.yieldPrompt;\n    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time,\n     ...(genuine?{episode,yieldSince:entry.yieldSince,askedAt:entry.askedAt,speed:0}:{})});output.push(held);continue",
           "count": 1
         }
       ]
