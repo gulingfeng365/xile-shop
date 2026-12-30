@@ -1,0 +1,61 @@
+{
+  "base": "26f1fd97bf0f87d55e4642484b0e87768949f276",
+  "release": "R1058",
+  "scope": "only active ordinary official manual reverse cosmetic 2D camera look-ahead; no physical heading, position, speed, collisions, lights, FP eligibility, data, permissions or transport changed",
+  "fixtureSha256": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "files": [
+    {
+      "path": "site/city2d.js",
+      "sourceOldGitBlob": "0fbdb798928a2bb0d8a5191ef791d819c7596ec2",
+      "sourceNewGitBlob": "71fc5eb5e06d8c7f6279595da2cb02989ab697a7",
+      "sourceOldSha256": "8607ab20174faeaa80151c472f59a9b25c746f575afec706b0924d16eb31ccbd",
+      "sourceNewSha256": "0b6976b18a32205b06c32aefe13cf662b08ee5d2291a8d10fff5313a4b00923e",
+      "actualOldSha256": "f2fa687d87fbca118782eb2f0efe4401fa92e2a0b480f9215a5cf6fdc3599e95",
+      "actualNewSha256": "release owner to verify exact single anchor and inverse",
+      "edits": [
+        {
+          "before": "  const [driveLookX,driveLookY]=drivingLook.sample(t,{\n   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale,contact:t<driveCameraContactUntil\n  });\n",
+          "after": "  const [driveLookX,driveLookY]=drivingLook.sample(t,{\n   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading:world63OwnerPlay&&reverse&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?heading+Math.PI:heading,speed:throttle,scale,contact:t<driveCameraContactUntil\n  });\n"
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "old": 8,
+    "oldNegativeControlPassed": true,
+    "candidatePassed": 9,
+    "candidateFailed": 0,
+    "candidateSkipped": 0,
+    "actualRoutes": [
+      "h11561/9405/-1",
+      "h11561/9405/1",
+      "h11562/9405/1",
+      "h11562/9406/-1",
+      "v9405/11563/1",
+      "v9406/11562/-1",
+      "v9407/11561/-1",
+      "v9407/11563/1"
+    ],
+    "reverseFramesEach": 161,
+    "reverseDistanceUnitsEach": 334.4058891352547,
+    "oldTravelLookUnits": {
+      "horizontal": -23.4,
+      "vertical": -15.6,
+      "diagonal": -17.627208121827408
+    },
+    "newTravelLookUnits": {
+      "horizontal": 23.4,
+      "vertical": 15.6,
+      "diagonal": 17.62720812182741
+    },
+    "maxCameraStepCss": 2.8800000000000026,
+    "unchangedContactHoldMs": 120,
+    "unchangedContactMs": 550,
+    "unchangedBrakeMs": 420,
+    "physicalCollisionStillStops": true,
+    "otherViewModesAndLegacyUnaffected": true,
+    "commands": [
+      "CITY_NATIONAL=1 XILE_ACTUAL_YX_DISTRICT=/absolute/signed-YD-XL-XLC-YX.json node --test tools/city2d-actual-reverse-contact-camera.test.mjs"
+    ]
+  }
+}

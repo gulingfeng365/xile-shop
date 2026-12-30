@@ -595,6 +595,66 @@ function roomGround(room){
  return room.startsWith('metro-')?'#bbb6a2':'#e4c38e';
 }
 
+
+const signedStaticGroundCache=new WeakMap(),sealedStaticGroundBlocks=new WeakSet();
+function measuredParcelRows(blocks,patch){
+ const parcels=new Set();
+ for(const block of blocks)for(const lot of block.lots){
+  if(parcels.has(lot.id))continue;
+  parcels.add(lot.id);
+  const [x,y,w,h]=lot.parcel;
+  if(w<=4||h<=4)continue;
+  patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);
+  patch([x,y,1,h],'#8d9b6538',.012);
+  patch([x,y,w,1],'#8d9b6538',.012);
+ }
+}
+function measuredParkingRows(blocks,patch){
+ const parkedRects=new Set();
+ for(const b of blocks)for(const plot of b.lots){
+  for(const [x,y,w,h] of plot.bays){
+   const key=[x,y,w,h].join('/');
+   if(parkedRects.has(key))continue;
+   parkedRects.add(key);
+   patch([x,y,w,h],'#6b7b6f',.09);
+   // Clip only AFTER deriving the original whole bay outline.
+   for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
+     [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
+    patch(r,'#f2ebce',.10);
+  }
+  patch(plot.approach,'#ece2c5',.10);
+ }
+}
+// Signed map-reader seals a block after generating the original lots and
+// reserved station bays. Never cache mutable/unverified geometry. This
+// does not cache traffic restrictions, rights, occupancy, or camera pixels.
+function canCacheStaticGround(block){
+ if(sealedStaticGroundBlocks.has(block))return true;
+ if(!Object.isFrozen(block)||!Object.isFrozen(block.lots)||
+    !block.lots.every(lot=>Object.isFrozen(lot)&&Object.isFrozen(lot.parcel)&&
+     Object.isFrozen(lot.spec)&&Object.isFrozen(lot.approach)&&Object.isFrozen(lot.bays)&&
+     lot.bays.every(Object.isFrozen)))return false;
+ sealedStaticGroundBlocks.add(block);
+ return true;
+}
+function staticMeasuredGround(tile){
+ const {blocks,bounds}=tile.rebuild,saved=signedStaticGroundCache.get(tile);
+ if(saved&&saved.bounds.every((v,i)=>v===bounds[i])&&
+    saved.blocks.length===blocks.length&&saved.blocks.every((v,i)=>v===blocks[i]))return saved;
+ if(!blocks.every(canCacheStaticGround))return null;
+ const [left,top,w,h]=bounds,parcels=[],parking=[];
+ const collect=rows=>([x,y,width,depth],colour,z)=>{
+  const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
+  if(a<u&&b<v)rows.push([a,b,u-a,v-b,colour,z]);
+ };
+ measuredParcelRows(blocks,collect(parcels));
+ measuredParkingRows(blocks,collect(parking));
+ const value={bounds:bounds.slice(),blocks:blocks.slice(),parcels,parking};
+ // Bound additional retained arrays even for unusually large signed tiles.
+ if(parcels.length+parking.length<=512)signedStaticGroundCache.set(tile,value);
+ return value;
+}
+
 export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
@@ -1117,16 +1177,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // The same signed parcel paint as the original 2D map depicts
     // land use and the actual boundary, not a new wall or access right.
     // Split only the existing flat tint/border at the loaded tile edge.
-    const parcels=new Set();
-    for(const block of blocks)for(const lot of block.lots){
-     if(parcels.has(lot.id))continue;
-     parcels.add(lot.id);
-     const [x,y,w,h]=lot.parcel;
-     if(w<=4||h<=4)continue;
-     patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);
-     patch([x,y,1,h],'#8d9b6538',.012);
-     patch([x,y,w,1],'#8d9b6538',.012);
-    }
+    const staticRows=staticMeasuredGround(tile);
+    if(staticRows)for(const row of staticRows.parcels)rectangle(...row);
+    else measuredParcelRows(blocks,patch);
     // Preserve the existing road/water overlay order: a physical deck
     // or marked carriageway wins wherever actual surfaces meet.
     for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
@@ -1139,24 +1192,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
      for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
     }
-    const parkedRects=new Set();
-    for(const b of blocks){
-     for(const plot of b.lots){
-      for(const [x,y,w,h] of plot.bays){
-       const key=[x,y,w,h].join('/');
-       if(parkedRects.has(key))continue;
-       parkedRects.add(key);
-       patch([x,y,w,h],'#6b7b6f',.09);
-       // Original measured slot outline, clipped AFTER deriving it from
-       // the whole signed bay. A tile seam is not a parking delimiter.
-       for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
-          [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
-        patch(r,'#f2ebce',.10);
-      }
-      patch(plot.approach,'#ece2c5',.10);
-     }
-
-    }
+    if(staticRows)for(const row of staticRows.parking)rectangle(...row);
+    else measuredParkingRows(blocks,patch);
     // Draw the original road centre and edge paint on open segments.
     // Batch projected cells to avoid hundreds of separate Canvas fills.
     // Re-check current restrictions each frame; no cached permission.

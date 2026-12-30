@@ -1,0 +1,197 @@
+{
+  "base": "26f1fd97bf0f87d55e4642484b0e87768949f276",
+  "release": "R1058 source retains R1057 renderer",
+  "runtime": {
+    "path": "/city2d-perspective.js",
+    "before": "164fab1e7187ea5210d3053fd2dee29ab0d6d49c42bb23b1c23d21b4860d5834",
+    "after": "65952ac9cd536d6b8591ebef4598d027d159358cbac34050cfac7508ebfe8230",
+    "uniqueForwardReverse": true,
+    "hunks": [
+      {
+        "from": "export function perspectiveView(canvas,{initial,figure,canSee}){",
+        "to": "\nconst signedStaticGroundCache=new WeakMap(),sealedStaticGroundBlocks=new WeakSet();\nfunction measuredParcelRows(blocks,patch){\n const parcels=new Set();\n for(const block of blocks)for(const lot of block.lots){\n  if(parcels.has(lot.id))continue;\n  parcels.add(lot.id);\n  const [x,y,w,h]=lot.parcel;\n  if(w<=4||h<=4)continue;\n  patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);\n  patch([x,y,1,h],'#8d9b6538',.012);\n  patch([x,y,w,1],'#8d9b6538',.012);\n }\n}\nfunction measuredParkingRows(blocks,patch){\n const parkedRects=new Set();\n for(const b of blocks)for(const plot of b.lots){\n  for(const [x,y,w,h] of plot.bays){\n   const key=[x,y,w,h].join('/');\n   if(parkedRects.has(key))continue;\n   parkedRects.add(key);\n   patch([x,y,w,h],'#6b7b6f',.09);\n   // Clip only AFTER deriving the original whole bay outline.\n   for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],\n     [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])\n    patch(r,'#f2ebce',.10);\n  }\n  patch(plot.approach,'#ece2c5',.10);\n }\n}\n// Signed map-reader seals a block after generating the original lots and\n// reserved station bays. Never cache mutable/unverified geometry. This\n// does not cache traffic restrictions, rights, occupancy, or camera pixels.\nfunction canCacheStaticGround(block){\n if(sealedStaticGroundBlocks.has(block))return true;\n if(!Object.isFrozen(block)||!Object.isFrozen(block.lots)||\n    !block.lots.every(lot=>Object.isFrozen(lot)&&Object.isFrozen(lot.parcel)&&\n     Object.isFrozen(lot.spec)&&Object.isFrozen(lot.approach)&&Object.isFrozen(lot.bays)&&\n     lot.bays.every(Object.isFrozen)))return false;\n sealedStaticGroundBlocks.add(block);\n return true;\n}\nfunction staticMeasuredGround(tile){\n const {blocks,bounds}=tile.rebuild,saved=signedStaticGroundCache.get(tile);\n if(saved&&saved.bounds.every((v,i)=>v===bounds[i])&&\n    saved.blocks.length===blocks.length&&saved.blocks.every((v,i)=>v===blocks[i]))return saved;\n if(!blocks.every(canCacheStaticGround))return null;\n const [left,top,w,h]=bounds,parcels=[],parking=[];\n const collect=rows=>([x,y,width,depth],colour,z)=>{\n  const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);\n  if(a<u&&b<v)rows.push([a,b,u-a,v-b,colour,z]);\n };\n measuredParcelRows(blocks,collect(parcels));\n measuredParkingRows(blocks,collect(parking));\n const value={bounds:bounds.slice(),blocks:blocks.slice(),parcels,parking};\n // Bound additional retained arrays even for unusually large signed tiles.\n if(parcels.length+parking.length<=512)signedStaticGroundCache.set(tile,value);\n return value;\n}\n\nexport function perspectiveView(canvas,{initial,figure,canSee}){"
+      },
+      {
+        "from": "    const parcels=new Set();\n    for(const block of blocks)for(const lot of block.lots){\n     if(parcels.has(lot.id))continue;\n     parcels.add(lot.id);\n     const [x,y,w,h]=lot.parcel;\n     if(w<=4||h<=4)continue;\n     patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);\n     patch([x,y,1,h],'#8d9b6538',.012);\n     patch([x,y,w,1],'#8d9b6538',.012);\n    }\n",
+        "to": "    const staticRows=staticMeasuredGround(tile);\n    if(staticRows)for(const row of staticRows.parcels)rectangle(...row);\n    else measuredParcelRows(blocks,patch);\n"
+      },
+      {
+        "from": "    const parkedRects=new Set();\n    for(const b of blocks){\n     for(const plot of b.lots){\n      for(const [x,y,w,h] of plot.bays){\n       const key=[x,y,w,h].join('/');\n       if(parkedRects.has(key))continue;\n       parkedRects.add(key);\n       patch([x,y,w,h],'#6b7b6f',.09);\n       // Original measured slot outline, clipped AFTER deriving it from\n       // the whole signed bay. A tile seam is not a parking delimiter.\n       for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],\n          [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])\n        patch(r,'#f2ebce',.10);\n      }\n      patch(plot.approach,'#ece2c5',.10);\n     }\n\n    }\n",
+        "to": "    if(staticRows)for(const row of staticRows.parking)rectangle(...row);\n    else measuredParkingRows(blocks,patch);\n"
+      }
+    ]
+  },
+  "unchangedR1057Bridge": {
+    "world": "58f70e0c44da2b4df96f72d8466978be41cf6dc37c0de87fcef6057a8aa5bc72",
+    "exterior": "e9b1b77094aa05b4fb1e67ede1e0be5312f8b1e91ea56f7d101472b55921cbc0"
+  },
+  "git": {
+    "before": "edb9b4d16426b4e539f7380f4f98b9fe7354e2e9",
+    "after": "989ab88f160e24841423e4219dfc0ea1dd90e998"
+  },
+  "signedFixture": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "regions": [
+      "YD-XL-XLC-YX",
+      "YD-XL-XLC-NW"
+    ],
+    "sameFullRGBA": 70,
+    "underlyingSource": "actual R1055 renderer and exact closure (55 public paths), then capped R1057 world + exterior exact refresh"
+  },
+  "cache": {
+    "maxRowsPerRetainedEntry": 512,
+    "ownership": "WeakMap does not retain tile objects; production measured world LRU default 144, other transient references may exist. Cache only deeply frozen relevant fields and unchanged bounds/block identities.",
+    "realObservedEntriesPerScene": [
+      4,
+      10
+    ],
+    "realObservedRowsPerScene": [
+      44,
+      194
+    ],
+    "realObservedMaxRowsPerTile": 53,
+    "syntheticOversizeProbeRows": 800,
+    "syntheticRetained": false
+  },
+  "performance": {
+    "note": "Local NAPI Canvas only, not official FPS. Heavy concurrency affects elapsed and GC. Cached only derived static signed geometry, no pixels or dynamic rights.",
+    "first": {
+      "pairs": 100,
+      "wallWins": 61,
+      "cpuWins": 54,
+      "wallPairedMedianSavedMs": 0.48,
+      "cpuPairedMedianSavedMs": 0.749,
+      "wallMeanSavedMs": -1.206,
+      "cpuMeanSavedMs": -1.203,
+      "sceneRows": [
+        [
+          "hospital",
+          8.8248,
+          8.0863,
+          12.419,
+          13.4,
+          31.2198,
+          11.7649
+        ],
+        [
+          "dense housing",
+          11.4858,
+          10.95,
+          18.869,
+          16.059,
+          26.1125,
+          20.45
+        ],
+        [
+          "tower",
+          13.7005,
+          12.1236,
+          14.714,
+          15.453,
+          32.773,
+          48.96
+        ],
+        [
+          "downtown",
+          5.6923,
+          4.9031,
+          8.637,
+          7.494,
+          97.8851,
+          290.2917
+        ],
+        [
+          "oblique",
+          37.1709,
+          35.6926,
+          42.529,
+          40.377,
+          206.6456,
+          102.1499
+        ]
+      ]
+    },
+    "reverse": {
+      "pairs": 80,
+      "wallWins": 50,
+      "cpuWins": 49,
+      "wallPairedMedianSavedMs": 1.261,
+      "cpuPairedMedianSavedMs": 1.554,
+      "wallMeanSavedMs": 6.927,
+      "cpuMeanSavedMs": 13.944,
+      "sceneRows": [
+        [
+          "oblique",
+          23.7184,
+          15.7926,
+          39.131,
+          35.311,
+          63.7742,
+          50.202
+        ],
+        [
+          "downtown",
+          12.103,
+          10.4052,
+          14.824,
+          10.853,
+          35.9427,
+          20.6049
+        ],
+        [
+          "tower",
+          17.6983,
+          21.1208,
+          39.885,
+          32.542,
+          302.5189,
+          166.0267
+        ],
+        [
+          "dense housing",
+          27.8751,
+          17.7662,
+          40.984,
+          27.277,
+          177.8385,
+          51.4073
+        ],
+        [
+          "hospital",
+          8.0428,
+          7.6931,
+          8.093,
+          8.048,
+          16.4079,
+          32.011
+        ]
+      ],
+      "gcStartWithinFrameApprox": {
+        "old": {
+          "events": 10,
+          "ms": 128.1
+        },
+        "candidate": {
+          "events": 1,
+          "ms": 7.4
+        },
+        "other": {
+          "events": 8,
+          "ms": 199.24
+        }
+      }
+    },
+    "columns": [
+      "scene",
+      "old median wall ms",
+      "candidate median wall ms",
+      "old median CPU ms",
+      "candidate median CPU ms",
+      "old wall p95 ms",
+      "candidate wall p95 ms"
+    ],
+    "finalCapped": "10/10 RGBA and 800 row oversize not retained; highly contended timing excluded."
+  },
+  "test": "CITY_NATIONAL=1 node --test tools/perspective-signed-static-ground-cache.test.mjs — 2/2 in exact isolated public source fixture."
+}
