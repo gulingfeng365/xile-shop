@@ -28,6 +28,7 @@ function element(){
 }
 function harness(){
  let [x,y]=from.point,path=route.points.slice(1).map(p=>[...p]),nav=to.name,current=originalScope,scopeRead='confirmed',rejected=false;
+ let reviewedFrontageHold=null;
  let last=0,frames=0,inputClears=0,elapsed=0,updates=0,reviewedScopeWait=null,reviewedScopeDenied=false,reviewedScopeEpoch=null,lastAutoNavAdvance=null,scopeReadEpoch=0,throttle=11,yawRate=2;
  const rebuilt={session:{scope:originalScope,fault:()=>null}},mapEntryPainted=true,visualReturn=null,mapEntryStarted=0;
  const body=element(),parent=element(),loading=element(),note=element(),canvas={dataset:{},parentElement:parent};

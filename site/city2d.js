@@ -116,6 +116,7 @@ import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.j
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {frontageEscapePoint,confirmFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
 import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -352,6 +353,7 @@ const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 if(rebuilt)[x,y]=rebuilt.session.street();
+let reviewedFrontageHold=null;
 let ownerAk47Pulse=null;
 const down=new Set();
 let curbEgressPath=null;
@@ -5219,9 +5221,59 @@ function reviewedScopeFrame(t){
  }
  return false;
 }
+function pauseReviewedFrontage(){
+ const session=rebuilt.session;
+ if(!reviewedFrontageHold){
+  reviewedFrontageHold={scope:session.scope,point:[x,y],pending:false};
+  clearInput();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();setWaypoint(null);path=[];nav='';
+  lastAutoNavAdvance=null;
+  tell('当前街区建筑发生变化，原脚点已保留。仅可沿已核实的邻近方向主动脱离；无法通行请等待地图核验。');
+ }
+}
+function reviewedFrontageFrame(t){
+ const hold=reviewedFrontageHold,session=rebuilt?.session;
+ if(!hold||!session)return false;
+ if(session.scene()!=='street'){reviewedFrontageHold=null;return false}
+ if(session.fault())return false; // the existing authoritative recovery UI owns this fault
+ const current=()=>reviewedFrontageHold===hold&&reviewedMapIdentityReady()&&hold.scope===session.scope&&
+  !document.hidden&&!indoor()&&!rebuilt.inside()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide&&!bridgeRide&&!trainRide&&!roadTrip;
+ const exact=()=>session.saved()?.scene==='street'&&session.saved().point[0]===x&&session.saved().point[1]===y&&
+  session.street()[0]===x&&session.street()[1]===y;
+ const release=()=>{reviewedFrontageHold=null;clearInput();last=t;lastAutoNavAdvance=null;
+  tell('原位置已核对，请重新规划步行路线。');};
+ const mapReady=current()&&session.ready(x,y),ground=rebuilt.world.ground();
+ if(mapReady&&!hold.pending&&!session.locked()&&exact()&&walkable(x,y,0)&&ground.clear([x,y],[x,y])){
+  release();return false;
+ }
+ // Settle only previously queued ordinary movement; never generate an
+ // automatic route, board a vehicle, or jump after the frontage refresh.
+ if(!hold.pending)session.advance(t);
+ path=[];nav='';lastAutoNavAdvance=null;last=t;
+ const input=streetMovementInput(stick,down);
+ if(mapReady&&!hold.pending&&!session.locked()&&exact()&&!paused()&&input.some(Boolean)){
+  const pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
+  const strength=Math.hypot(...input)/(Math.hypot(input[0],input[1]/pitch)||1);
+  const direction=perspective?rotate(input[0],input[1],perspective.heading()+Math.PI/2):
+   rotate(input[0]*strength,input[1]*strength/pitch,-angle());
+  const point=[x,y],next=frontageEscapePoint({point,input:direction,obstacle:(u,v)=>blocker('street',u,v,world,true),
+   groundClear:(from,to)=>ground.clear(from,to),trafficClear:(from,to)=>!pedestrianVehicleBlocked(roadBodies,...from,...to)});
+  if(next){
+   hold.pending=true;
+   void confirmFrontageEscape(session,point,next,()=>current()&&x===point[0]&&y===point[1]).then(p=>{
+    if(!p||!current()||x!==point[0]||y!==point[1])return;
+    [x,y]=p;lastPaint='';pedestrianRoadFramePending=true;destinations();refresh();release();
+   }).finally(()=>{hold.pending=false})
+  }
+ }
+ if(!document.hidden&&(lastPaint===''||Math.floor(t/(1000/32))!==lastTick)){
+  draw(t);lastPaint='frontage-hold';lastTick=Math.floor(t/(1000/32));
+ }
+ pad();queueMainFrame();return true;
+}
 function frame(t){
  retireMapPickOutsideStreet();
  if(reviewedScopeFrame(t))return;
+ if(reviewedFrontageFrame(t))return;
  preparePrivateMotion();prepareFormalEncounter();
  if(motionModalActive()){
   // The modal paints its own authoritative sample. The normal map frame,
@@ -8919,7 +8971,7 @@ function backgroundAutoNavSample(){
  const direct=directNamedFootRoute();
  const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide??direct;
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
- const ready=!!route&&mapEntryPainted&&!!world&&!rebuilt?.session.fault()&&(!world63OwnerPlay||
+ const ready=!!route&&mapEntryPainted&&!!world&&!reviewedFrontageHold&&!rebuilt?.session.fault()&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
   society?.visualReturnPending()===false&&!visualReturn?.locked()&&reviewedMapIdentityReady())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
@@ -9340,7 +9392,7 @@ const newLongWalkingBudget=()=>{
  };
  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,walkCost:(x,y)=>pedestrianWalkingPenalty(world?.at(x,y),x,y),budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
-const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const canPlanAtFeet=()=>!!world&&!reviewedFrontageHold&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
 const regionalPlanningAccess=240000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
@@ -12419,7 +12471,10 @@ society=connect((target,navigate,source)=>{
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){
-    if(!car&&!walkable(x,y))[x,y]=street['stop'+current.key];
+    if(rebuilt&&world63OwnerPlay){
+     if(!reviewedFrontageHold&&reviewedMapIdentityReady()&&rebuilt.session.saved()?.scene==='street'&&
+        !rebuilt.inside()&&canPlanAtFeet()&&!streetTramRide&&!walkable(x,y,0))pauseReviewedFrontage();
+    }else if(!car&&!walkable(x,y))[x,y]=street['stop'+current.key];
     destinations();refresh();current.changed=false
   }
   lastPaint=''
