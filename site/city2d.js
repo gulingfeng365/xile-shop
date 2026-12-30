@@ -5450,7 +5450,9 @@ let reviewedDriveBoot=null,reviewedDriveResumeWaiting=false;
 const mountedReviewedDrive=q=>!!(q&&car&&drivingRegistered===q.title.key&&atOrdinaryDrive(q,{x,y,angle:bodyYaw}));
 function reviewedVehiclePresenceAllowed(){
  if(!rebuilt)return true;
- if(unsignedCabinBoot&&(society?.sessionRejected()||society?.visualReturnScope()&&society.visualReturnScope()!==unsignedCabinBoot.scope))retireLocalCabinView();
+ if(unsignedCabinBoot){const current=society?.tradeSnapshot()?.me,scope=society?.visualReturnScope();
+  if(society?.sessionRejected()||scope&&scope!==unsignedCabinBoot.scope||current&&(current.cid!==unsignedCabinBoot.cid||current.generation!==unsignedCabinBoot.generation))retireLocalCabinView();
+ }
  if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed)return false;
  if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;
  if(!reviewedMapIdentityReady())return false;
@@ -5475,7 +5477,17 @@ function rememberUnsignedCabin(force=false){
   (!current||current.cid===unsignedCabinBound.cid&&current.generation===unsignedCabinBound.generation&&current.caravan?.plate===unsignedCabinBound.title.plate&&!current.caravan.vehicleParking)?unsignedCabinBound:null);
  if(!b||b.title.key!==drivingRegistered)return;
  const pose={x,y,angle:bodyYaw};if(unsignedCabin.owns(b))unsignedCabin.save(b,pose);
- else if(bound&&!unsignedCabinBoot&&!document.hidden)unsignedCabin.acquire(bound,pose);
+ else if(bound&&!document.hidden){
+  const j=unsignedCabinBoot;
+  if(!j)unsignedCabin.acquire(bound,pose);
+  else if(j.dismissed&&j.scope===bound.scope&&j.cid===bound.cid&&j.generation===bound.generation&&j.titleKey===bound.title.key){
+   // This is a new observed native drive after the player explicitly chose to continue,
+   // not the recovered private marker. Do not reclaim a newer tab's checkpoint.
+   const current=unsignedCabin.read(bound);
+   if(j.stamp===bound.stamp&&current?.writer===j.writer&&current?.seq===j.seq)unsignedCabin.acquire(bound,pose,current);
+   else if(j.stamp!==bound.stamp&&!current)unsignedCabin.acquire(bound,pose);
+  }
+ }
  unsignedCabinBound=b;lastCabinSave=performance.now();
 }
 function localCabinPane(b,held){
@@ -5521,7 +5533,7 @@ function pendingCabinBoot(scope){
  }
  if(!reviewedMapIdentityReady()||society.sessionRejected()||ordinaryDrivePending(now))return false;
  const b=unsignedBinding(scope),held=b&&unsignedCabin.read(b);if(!b||!held)return false;
- if(!document.hidden){unsignedCabinBoot={scope,cid:b.cid,generation:b.generation,titleKey:b.title.key,pose:held.pose};unsignedCabinBoot.dialog=localCabinPane(b,held)}
+ if(!document.hidden){unsignedCabinBoot={scope,cid:b.cid,generation:b.generation,titleKey:b.title.key,stamp:b.stamp,writer:held.writer,seq:held.seq,pose:held.pose};unsignedCabinBoot.dialog=localCabinPane(b,held)}
  reviewedDriveResumeWaiting=true;return true;
 }
 function reviewedNativeDriveBoot(scope){

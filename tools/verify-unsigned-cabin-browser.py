@@ -56,7 +56,11 @@ with sync_playwright() as pl:
  d.get_by_role('button',name='放大/缩小').click();d.get_by_role('button',name='核对本人车辆').click();one.wait_for_function("document.querySelector('dialog')?.textContent.includes('还没有这辆车')")
  d.get_by_role('button',name='继续操作已确认的角色（保留本机记录）').click();assert not d.count();assert one.evaluate('fixture.rows().pose.x')==35646 
  assert not one.evaluate('fixture.preview()')
- two=fresh();assert two.evaluate('fixture.preview()');assert two.get_by_role('dialog').is_visible()
+ # Only an actual, newly observed native drive after choosing to continue may
+ # become the next local writer. A still-open old tab may not replace it.
+ one.evaluate('fixture.drive(45680,76400,.6)');assert one.evaluate('fixture.rows().pose.x')==45680
+ old.evaluate('fixture.drive(12,14,0)');assert old.evaluate('fixture.rows().pose.x')==45680
+ two=fresh();assert two.evaluate('fixture.preview()');assert two.get_by_role('dialog').is_visible() and '45680，76400' in two.get_by_role('dialog').inner_text()
  assert not two.evaluate('fixture.switchRole()') and not two.get_by_role('dialog').count()
  three=fresh();three.evaluate('fixture.corrupt()');assert three.evaluate('fixture.preview()');assert '999999999999' in three.get_by_role('dialog').inner_text()
  assert three.evaluate('fixture.underlying()')=={'x':17,'y':23,'car':False}
