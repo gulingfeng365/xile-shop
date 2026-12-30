@@ -39,9 +39,9 @@ async function setup(t,kind,race){
  let attempts=0,ownerReads=0,ackArmed=false;
  const openActor=async(e,c)=>{
   const a=await base(e,c);
+  if(ackArmed&&c.action===mode)ownerReads++;
   if(!a.record)return {...a,initialDoor:anchor.id,migration:{ok:true,pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:start[0],y:start[1]}}};
   if(!ackArmed||c.action!==mode)return a;
-  ownerReads++;
   const mobility=race==='pending-unproved'&&a.mobility.commerce?{...a.mobility,commerce:{...a.mobility.commerce,hasPendingPosting:undefined}}:a.mobility;
   return {...a,mobility,async finish(change){
     assert.ok(a.record[mode].trip);
