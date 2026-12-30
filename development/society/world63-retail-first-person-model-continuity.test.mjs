@@ -194,3 +194,39 @@ test('actual model entering and leaving measured retail foyer has deterministic 
   eye.dispose();console.log(JSON.stringify({shop:f.lot.name,actualPhase:example.phase,sameModel:poses.every(q=>q.p.id===example.id),originalFootpoints:poses.map(q=>[q.p.x,q.p.y]),nativeLegRotations:poses.map(q=>q.rot),overheadFeet:poses.map(q=>q.feet),formalWrites:0,reads:calls}));
  }
 });
+
+
+test('same real retail model cluster remains a legible anchored label when viewer approaches within body suppression range',{skip:!FIXTURE,timeout:30000},async()=>{
+ const f=fixture(),packet=await f.call();assert.ok(packet.retailStays.length);let visit=createFloorVisit({lot:f.lot}),stamp=0,calls=0;
+ const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=> 'floor',floor:()=>visit,population:async()=>{calls++;return packet}};
+ const client=createRetailModelVisitors(session,{enabled:true,mode:()=> 'live-v1',now:()=>stamp}),sample=()=>client.sample({active:true,worldMs:qms,lot:f.lot,pose:visit.pose()});
+ assert.deepEqual(sample(),[]);await settle();const rows=sample(),p=rows[0];assert.ok(rows.length===2&&rows.every(q=>q.x===p.x&&q.y===p.y&&!q.formalPresence));
+ const distances=[11,8,6,4,3,2],s=harness(),eye=await visit.first(s.canvas,{renderer:s.renderer}),frames=[];
+ assert.ok(eye.frame(rows));const farLayer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),farLabel=farLayer.children.find(v=>v.isSprite&&v.visible);
+ assert.equal(farLabel.position.y,1.78);assert.equal(farLabel.scale.x,.8);assert.equal(farLabel.scale.y,.18);assert.ok(farLayer.getObjectByName('sealed-retail-model-body').count>0);
+ const point=visit.pose();assert.equal(point.x,p.x);assert.ok(visit.move(0,p.y+distances[0]-point.y));
+ let prior=distances[0],lastFootVersion=null,sameLabel=null;
+ for(const dist of distances){
+  if(dist!==prior)assert.ok(visit.move(0,dist-prior));prior=dist;stamp+=30;
+  const pose=visit.pose();assert.ok(Math.abs(Math.hypot(pose.x-p.x,pose.y-p.y)-dist)<1e-7);assert.ok(floorClear(pose.spec,pose.plan,[pose.x,pose.y],[p.x,p.y]));
+  const same=sample();assert.deepEqual(same.map(q=>q.id),rows.map(q=>q.id));assert.ok(eye.frame(same));
+  const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),label=layer.children.find(v=>v.isSprite&&v.visible),body=layer.getObjectByName('sealed-retail-model-body');assert.ok(label);assert.equal(body.count,0,'preserve original near-body suppression');
+  assert.equal(label.position.x,p.x/metre);assert.equal(label.position.z,p.y/metre);assert.ok(label.material.depthTest);
+  const cam=s.renderer.camera,center=label.position.clone().project(cam),right=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(label.scale.x/2),a=label.position.clone().sub(right).project(cam),b=label.position.clone().add(right).project(cam);
+  const width=Math.abs(b.x-a.x),ray=new T.Raycaster(cam.position.clone(),label.position.clone().sub(cam.position).normalize(),0,cam.position.distanceTo(label.position)+.05);ray.camera=cam;
+  const hit=ray.intersectObjects(s.renderer.scene.children,true)[0];assert.ok(!hit||hit.object===label||layer.children.includes(hit.object),'true clear measured foyer; no artificial label through wall');
+  const foot=layer.getObjectByName('sealed-retail-model-foot');assert.equal(foot.count,1);assert.deepEqual(layer.userData.footpoints,rows.map(q=>[q.x,q.y]));
+  if(lastFootVersion!==null)assert.equal(foot.instanceMatrix.version,lastFootVersion,'moving the camera alone must not reupload a settled model');lastFootVersion=foot.instanceMatrix.version;
+  if(sameLabel)assert.equal(label,sameLabel);sameLabel=label;
+  frames.push({distance:dist,center:[center.x,center.y,center.z],ndcWidth:width,hit:hit?.object.name});
+ }
+ // At precisely the same xz there is no forward direction. The original
+ // ground marker remains and the original anchored label reappears once
+ // the viewer steps back; the camera cannot turn it into a moved body.
+ assert.ok(visit.move(0,-2));assert.ok(eye.frame(sample()));assert.equal(sameLabel.visible,false);assert.equal(farLayer.getObjectByName('sealed-retail-model-foot').count,1);
+ assert.ok(visit.move(0,2));assert.ok(eye.frame(sample()));assert.equal(sameLabel.visible,true);assert.equal(sameLabel.position.x,p.x/metre);assert.equal(sameLabel.position.z,p.y/metre);
+ eye.turn(Math.PI);assert.ok(eye.frame(sample()));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z>0,'the same depth-tested label is behind camera, not a HUD');
+ eye.turn(-Math.PI);assert.ok(eye.frame(sample()));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z<0);
+ assert.equal(calls,1);eye.dispose();console.log(JSON.stringify({actualModel:p.id,foot:[p.x,p.y],frames,reads:calls}));
+ assert.ok(frames.every(r=>Math.abs(r.center[0])<.9&&Math.abs(r.center[1])<.9&&r.center[2]>-1&&r.center[2]<1&&r.ndcWidth>.14&&r.ndcWidth<1.25),'original nonformal label must remain in view, not be giant clipped art or disappear at close distance');
+});
