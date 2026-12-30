@@ -501,6 +501,23 @@ export function currentProduceMarketAction(snapshot,city,args){
  return stall.item===10&&stall.event!=='conflict'&&Number.isSafeInteger(snapshot.tick)&&stall.lastDeal!==snapshot.tick&&
   (me.marketBonds?.[city*4+args.index]??0)>=2&&positive(farm?.stock)&&deposit(12);
 }
+// The existing university purchase credits the current employer only.
+// This local quote mirrors the original public discount, without changing
+// the server price, employment requirements or the historical fee ledger.
+export function currentStudyPurchase(snapshot,city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!args||args.type!=='study'||!Number.isSafeInteger(city)||
+    city<0||!Number.isSafeInteger(snapshot.tick)||args.tick!==snapshot.tick||args.firm!==city*12+5)return false;
+ const me=snapshot.me,university=snapshot.firms?.[args.firm],district=snapshot.districts?.[city],bank=snapshot.account;
+ if(!me||me.incident||me.suspended||!Number.isSafeInteger(me.firm)||!Number.isSafeInteger(me.role)||
+    args.employer!==me.firm||args.role!==me.role||!snapshot.firms?.[me.firm]||
+    !Number.isSafeInteger(me.xp?.[me.firm])||me.xp[me.firm]<1||me.studied===snapshot.tick||me.training?.[me.firm]===1)return false;
+ if(!district||district.schoolUntil!=null&&!Number.isSafeInteger(district.schoolUntil)||!university||
+    university.city!==city||university.sector!==5||university.open!==true||university.sealed||
+    !Number.isSafeInteger(university.stock)||university.stock<1||!Number.isSafeInteger(university.cash))return false;
+ const price=district.schoolUntil>snapshot.tick?12:24;
+ return args.price===price&&university.cash<=Number.MAX_SAFE_INTEGER-price&&!!bank&&(bank.frozen===false||bank.frozen===0)&&
+  Number.isSafeInteger(bank.deposit)&&bank.deposit>=price;
+}
 // Existing ordinary in-game hospital purchase: no new treatment, amount,
 // capacity or entitlement. The server still confirms actual hospital presence.
 export function currentClinicCare(snapshot,city,args){
@@ -1819,6 +1836,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
  });
+ const studyViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const studyCheckout=createCityShopCheckout({current:studyViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentStudyPurchase,label:'在职进修',details:'原单位、履历、进修资格、大学物资或银行余额',
+  verifyDetails:'本人原任职单位、进修状态及银行余额',commandFor:(_ticket,args)=>({type:'study',firm:args.firm}),
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
  const clinicCareViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&[3,5].includes(tab)&&tab===ticket.tab&&city===ticket.city&&
   ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  async function prepareClinicCare(ticket){
@@ -3070,7 +3098,25 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
      el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
    }
-   action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
+   const studyPrice=data.districts[city].schoolUntil>data.tick?12:24;
+   const studyBlocked=!me.xp[me.firm]||me.training?.[me.firm]===1;
+   const formalStudy=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+   if(formalStudy){
+    const ticket={...volunteerScope(),snapshot:data,city,anchor:row},args={type:'study',firm:city*12+5,employer:me.firm,role:me.role,tick:data.tick,price:studyPrice};
+    const phase=studyCheckout.phase(ticket);
+    if(phase==='verify'){
+     el(row,'p','上一笔大学进修结果尚未确认，请先核对本人当前单位、培训状态和银行余额。');
+     button(row,'只读刷新进修账目',()=>studyCheckout.verify(ticket),busy||!studyViewCurrent(ticket));
+    }else if(phase==='busy')el(row,'p','上一笔进修正在核对，暂不重复提交。');
+    const control=button(row,'大学进修 '+studyPrice,async()=>{
+     if(control.disabled||!control.isConnected)return;
+     control.disabled=true;
+     await studyCheckout.purchase(ticket,args);
+     if(control.isConnected)control.disabled=studyCheckout.phase(ticket)!=='ready'||!studyViewCurrent(ticket)||!currentStudyPurchase(data,city,args);
+    },studyBlocked||phase!=='ready'||!studyViewCurrent(ticket)||!currentStudyPurchase(data,city,args));
+    el(row,'small','当前报价 '+studyPrice+' 联邦币；实际依原服务器当班优惠结算。仅为本人现任单位进修。');
+    if(phase==='ready'&&!currentStudyPurchase(data,city,args))el(row,'small','需本人原单位已有履历、当前班未进修、大学营业且有物资、原银行余额足够；已完成或无法核实状态时暂不可提交。');
+   }else action(row,'大学进修 '+studyPrice,'study',{firm:city*12+5},studyBlocked);
    const peerMarketTicket={...volunteerScope(),snapshot:data,city:marketCity,anchor:row};
    const formalPeerMarket=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
    const peerPhase=formalPeerMarket?peerMarketCheckout.phase(peerMarketTicket):'ready';
