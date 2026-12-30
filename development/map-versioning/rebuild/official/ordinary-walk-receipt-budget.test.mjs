@@ -115,7 +115,7 @@ test('a completed original receipt plus unsent actual tail survive a same-tab co
  session.mark(path[2]);session.mark(last);release();
  // Wait only for the known held response to finish; no extra original POST
  // or periodic server read is involved.
- for(let n=0;n<100&&!Array.from(values.values()).some(v=>JSON.parse(v).tail?.length);n++)await new Promise(r=>setTimeout(r,10));
+ for(let n=0;n<100&&JSON.stringify(session.saved().point)!==JSON.stringify(first);n++)await new Promise(r=>setTimeout(r,10));
  assert.deepEqual(session.saved().point,first);assert.deepEqual(session.street(),last);
  const stored=Array.from(values.values()).map(JSON.parse).find(v=>Array.isArray(v.tail));
  assert.deepEqual(stored.request.points.at(-1),first);assert.deepEqual(stored.tail.at(-1),last);
@@ -123,4 +123,25 @@ test('a completed original receipt plus unsent actual tail survive a same-tab co
  assert.deepEqual(cold.saved().point,first);assert.deepEqual(cold.street(),last);assert.equal(cold.fault(),null);
  tick(2000);assert(await cold.flush());assert.equal(posts(),2);
  assert.deepEqual((await actual()).pose.point,last);assert.equal(values.size,0);
+});
+
+test('real signed during-flight tail survives abrupt tab death BEFORE response and without pagehide',async t=>{
+ const values=new Map(),descriptors=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of descriptors){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,begin,release,actual,posts}=await setup(t,{slow:true});
+ const first=path[1],last=path[3];session.mark(path[0]);session.mark(first);tick(2000);session.advance(1000);await begin;
+ assert.equal(posts(),1);assert.deepEqual((await actual()).pose.point,first);
+ session.mark(path[2]);session.mark(last);assert.deepEqual(session.street(),last);
+ const stored=Array.from(values.values()).map(JSON.parse).find(v=>Array.isArray(v.tail));
+ assert.deepEqual(stored.tail.at(-1),last);assert.deepEqual(stored.request.points.at(-1),first);
+ // Simulated abrupt tab death, no pagehide and no original ACK delivered
+ // to the old renderer before cold reopening the same authenticated tab.
+ try{
+  const cold=await openRebuildSession(binding);
+  assert.deepEqual(cold.saved().point,first);assert.deepEqual(cold.street(),last);assert.equal(posts(),1);
+  tick(2000);assert(await cold.flush());assert.equal(posts(),2);
+  assert.deepEqual((await actual()).pose.point,last);
+ }finally{release()}
 });

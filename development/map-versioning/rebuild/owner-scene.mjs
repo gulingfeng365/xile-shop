@@ -137,6 +137,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
+    const localLife=(action==='pose'&&!body||context.ordinaryLocalLife!==undefined)?
+      await ordinaryLocalLife(context.user,actor):null;
+    // A new client binds every ordinary movement to the same original
+    // life tag. A concurrent CID change cannot retarget the old gesture.
+    if(context.ordinaryLocalLife!==undefined&&context.ordinaryLocalLife!==localLife)
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     const tick=freeze(structuredClone(owner.clock));
     check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
     const clock=()=>tick;
@@ -295,7 +301,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
-        result.ordinaryLocalLife=await ordinaryLocalLife(context.user,actor);
+        result.ordinaryLocalLife=localLife;
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;
@@ -416,7 +422,11 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
+      const ordinaryLife=post&&action==='pose'&&body?.action==='move'?
+        request.headers.get('X-Map-Local-Life'):null;
+      if(ordinaryLife!==null&&!sha(ordinaryLife))return reply(403);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...ordinaryLife!==null?{ordinaryLocalLife:ordinaryLife}:{},
         // Read the private movement witness only for a possible ordinary POST.
         ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
         ...(post&&action==='pose'&&['enter','exit','level'].includes(body?.action)?
