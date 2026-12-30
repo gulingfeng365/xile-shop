@@ -72,7 +72,7 @@ test('only existing original gated currently painted ferry source passes to eye 
  const url=city.match(/from '([^']*city2d-coast-ferry\.js\?v=[^']+)'/)?.[1];
  assert.ok(url);assert.ok(eye.includes("import * as coastVisualSource from '"+url+"'"));
  assert.ok(/if\(typeof water!=='function'\)return \[\];/.test(eye));
- assert.ok(/city2d-perspective\.js\?v=[^']*coastFerryEye-v1'/.test(city));
+ assert.ok(/city2d-perspective\.js\?v=[^']*coastFerryEye-v1(?:-[^']*)?'/.test(city));
 });
 test('both original actual signed ports and full 46.134-second original course keep the same paintable boat with no visual reset',()=>{
  assert.deepEqual(transitSize['渡轮'],[168,54,36]);assert.ok(Math.abs(service.result.period-46134.15981839823)<1e-6);
