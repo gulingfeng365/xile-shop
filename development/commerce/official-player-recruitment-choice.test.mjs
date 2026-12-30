@@ -9,7 +9,7 @@ import {wards} from '../../site/city2d-atlas.js';
 const empty={firm:null,role:null,xp:{},training:{},certificates:{},review:[]};
 const unit0=wards.findIndex(w=>w.city===0),unit1=wards.findIndex(w=>w.city===1);
 assert.ok(unit0>=0&&unit1>=0);
-const data=(firms,me={...empty},extra={})=>({preview:false,paused:false,me,firms,tick:0,...extra});
+const data=(firms,me={...empty},extra={})=>({preview:false,paused:false,me,firms,cases:[],tick:0,...extra});
 const firm=(city,sector,extra={})=>({city,sector,name:'isolated-'+city+'-'+sector,open:true,hiring:true,staff:[],reputation:55,...extra});
 test('rank actual configured role quote, conditions and verified housing city; unknown route is not ranked as zero',()=>{
  const fs=[firm(0,6),firm(1,6),firm(0,0),firm(0,6,{staff:[0]}),firm(0,6,{staff:null}),firm(0,6,{hiring:false}),firm(0,6,{sealed:true})],
