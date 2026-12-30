@@ -329,6 +329,23 @@ function createRebuildStartupReadBudget(){
   },close};
 }
 
+// Only immutable signed-map runtime downloads receive this independent
+// limit. The initial scene still shares one 45s startup budget. Position
+// and journey requests retain their original, independent owner handling.
+const runtimeMapReadLimitMs=30000;
+async function runtimeMapRead(work){
+  const controller=new AbortController();
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      reject(Object.assign(Error('runtime map transport timed out'),{mapTransport:true}));
+      controller.abort()
+    },runtimeMapReadLimitMs);
+  });
+  try{return await Promise.race([Promise.resolve().then(()=>work(controller.signal)),deadline])}
+  finally{clearTimeout(timer)}
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -343,7 +360,7 @@ export async function openRebuildSession(binding) {
   const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};
   const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();
   async function read(path){
-    return startupRead(async signal=>{
+    const download=async signal=>{
       const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};
       if(signal)options.signal=signal;
       let res;
@@ -351,7 +368,8 @@ export async function openRebuildSession(binding) {
       catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}
       if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
       return res.arrayBuffer();
-    });
+    };
+    return starting||startupFailure?startupRead(download):runtimeMapRead(download);
   }
   async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
