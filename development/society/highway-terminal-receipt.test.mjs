@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {sandbox,guest} from './preview.mjs';
 import {processWorld} from './worker.mjs';
 import {activeDepotTitle} from '../../site/city2d-depot-title.js';
@@ -91,7 +92,30 @@ test('actual full original route, real checkpoint sequence and each paid gate pr
   t.mock.timers.tick(1000);f.pose(at);await f.post('toll',{journey:j.id,at,side:j.side,gate:gate.id,method:'人工'})
  }
  await advance(q.length);t.mock.timers.tick(1000);f.pose(at);
- const ended=await f.post('finish',{journey:j.id,at,side:j.side},'finish-exact');const proof=ended.me.verifiedHighwayEnd;
+ // Run the actual current client against this committed full-route owner: the
+ // response is lost only after the original finish transaction completed.
+ const client=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');
+ const start=client.indexOf('function highwayCommandClaim('),finish=client.indexOf('function activateHighway',start);
+ const body=client.slice(start,finish);
+ const endpoint=q.point(at,j.side);
+ let x=endpoint.x,y=endpoint.y,roadPosting=false,throttle=0,drivingRegistered=f.title.key;
+ let posts=0,reads=0,leaves=0,ended;
+ const trip={official:true,journey:j.id,at,side:j.side,gates:q.gates.map(g=>({...g})),point:q.point.bind(q),speed:0,cruise:false,destination:1};
+ let roadTrip=trip;
+ const notice=[],tell=m=>notice.push(m),refreshToll=()=>{},online={refresh:async()=>{}},cityNames=['起点','终点'];
+ function leaveRoad(){leaves++;roadTrip=null}
+ const exposed=r=>({...r,visualReturnScope:j.scope});
+ const initial=exposed(await f.read());
+ const society={tradeSnapshot:()=>initial,sessionRejected:()=>false,visualReturnScope:()=>j.scope,
+  compete:async command=>{posts++;ended=await f.post(command.op,{journey:command.journey,at:command.at,side:command.side},'finish-exact');return {error:'lost'}},
+  refreshResidents:async()=>{reads++;return exposed(await f.read())}};
+ const api=eval(body+';({sync:syncHighway,read:readHighwayReceipt})');
+ assert.equal(await api.sync(trip,'finish'),false);assert.ok(trip.commandHold);
+ assert.equal(await api.sync(trip,'finish'),false);assert.equal(posts,1);
+ assert.equal(await api.read(trip),true);assert.equal(trip.commandHold,undefined);
+ assert.equal(leaves,1);assert.equal(reads,1);assert.equal(posts,1);
+ assert.equal(x,endpoint.x);assert.equal(y,endpoint.y);assert.match(notice.at(-1),/正式结束回执已核对/);
+ const proof=ended.me.verifiedHighwayEnd;
  assert.ok(proof);assert.equal(proof.op,'finish');assert.equal(proof.at,q.length);assert.equal(proof.receiptId,'finish-exact');exact(q,proof);
  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND delta=-2").get(id).n,q.gates.length);
  assert.equal(env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND request_id=?").get(id,'finish-exact').delta,0);
