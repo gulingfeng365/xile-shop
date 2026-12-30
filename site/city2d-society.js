@@ -339,7 +339,7 @@ export function cityShopOfferGroups(firms,city){
    rows:rows.map(q=>({...q,lowest:q.available&&q.price===lowest,tied:q.available&&q.price===lowest&&tied}))};
  });
 }
-export function renderCityShopOffers(firms,city,{body,card,action,el}){
+export function renderCityShopOffers(firms,city,{body,card,action,el,originFirm=null}){
  for(const group of cityShopOfferGroups(firms,city)){
   el(body,'h4',group.product+(group.lowest===null?' · 暂无已核实有库存报价':
    ' · 本市已核实有库存最低 '+group.lowest+' 联邦币/份'));
@@ -349,6 +349,7 @@ export function renderCityShopOffers(firms,city,{body,card,action,el}){
    const recommend=q.lowest?(q.tied?' · 并列最低价':' · 已核实最低价'):'';
    const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);
    if(box.dataset)box.dataset.cityShopFirm=String(q.index);
+   if(q.index===originFirm){if(box.dataset)box.dataset.cityShopOrigin='1';el(box,'strong','本次从此店柜台进入')}
    // Still a manually chosen original owner-side purchase, with its own
    // up-to-date quote/stock guard; no click or reservation is synthesized.
    if(q.available)action(box,'购买 · '+q.price+' 联邦币','shop',{firm:q.index,price:q.price});
@@ -368,16 +369,37 @@ export function currentCityShopPurchase(snapshot,city,args){
 }
 // The physical counter only opens the existing ordinary shop offer. It
 // never submits a purchase or extends the original owner's eligibility.
-export function currentRetailShopOffer(snapshot,intent){
+export function currentRetailShopTarget(snapshot,intent){
  if(!intent||intent.schema!=='official-firm-food-offer-v1'||snapshot?.preview!==false||
     snapshot.visualReturnScope!==intent.scope||!/^[a-f0-9]{64}$/.test(intent.scope??'')||
     typeof intent.cid!=='string'||!intent.cid||snapshot.me?.cid!==intent.cid||
     !Number.isSafeInteger(intent.generation)||intent.generation<1||(snapshot.me?.generation??snapshot.life?.generation)!==intent.generation||
     !Number.isSafeInteger(intent.city)||!towns[intent.city]||!Number.isSafeInteger(intent.firm)||intent.firm<0)return false;
  const f=snapshot.firms?.[intent.firm];
- if(f?.sector!==6||f.city!==intent.city||!currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price}))return false;
- if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6;
- return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);
+ if(f?.sector!==6||f.city!==intent.city)return false;
+ if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6?f:false;
+ return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door)?f:false;
+}
+export function currentRetailShopOffer(snapshot,intent){
+ return !!currentRetailShopTarget(snapshot,intent)&&currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price});
+}
+// A counter opened the city market for one exact store. Keep that read-only
+// origin through accepted same-character refreshes, independently of the
+// sort order and current quote. Never choose or submit the actual purchase.
+export function renderRetailShopOrigin(snapshot,intent,{body,el,button,current}){
+ const f=currentRetailShopTarget(snapshot,intent);
+ if(!f||!current())return null;
+ const stock=Number.isSafeInteger(f.stock)&&f.stock>=0?'库存 '+f.stock+' 份':'库存待核实';
+ const price=Number.isSafeInteger(f.price)&&f.price>0?'当前报价 '+f.price+' 联邦币/份':'报价待核实';
+ const status=f.sealed?'查封中':f.open===true?'营业':f.open===false?'停业':'营业状态待核实';
+ const host=el(body,'div');if(host.dataset)host.dataset.cityShopOriginSummary=String(intent.firm);
+ el(host,'p','本次从 '+f.name+' 柜台进入 · '+status+' · '+stock+' · '+price+'。下方仍按同城现行报价比较，可自行选择。');
+ if(f.open===true&&!f.sealed){
+  const control=button(host,'定位本店报价',()=>{
+   if(control.isConnected&&current())body.querySelector('[data-city-shop-firm="'+intent.firm+'"]')?.scrollIntoView?.({block:'start'});
+  });
+ }
+ return intent.firm;
 }
 // Only read-only navigation to a catalogue school. A current enrolled
 // student's actual school and the original public admissions selection
@@ -2104,12 +2126,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   });
  }
  let municipalDutySnapshot=null;
- let currentListing=null;
+ let currentListing=null,openingShopOffer=null;
+ dialog.addEventListener('close',()=>{openingShopOffer=null});
  function clearListing(){
   currentListing?.node.remove();
   currentListing=null
  }
  function resetPersonalView(){
+  openingShopOffer=null;
   if(world63OwnerPlay){drafting=null;draftingScope=null}
   workforceCapacityReadState.clear?.();
   clearListing();
@@ -2335,8 +2359,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return true
  }
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
- function show(n=tab){
+ function show(n=tab,shopIntent=null){
   if(n!==tab)resetPersonalView();
+  if(shopIntent)openingShopOffer=shopIntent;
   offer=null;
   tab=n;body.scrollTop=0;render()
  }
@@ -3389,7 +3414,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(b.isConnected)b.disabled=cityShopCheckout.phase(ticket)!=='ready'||data.paused||!cityShopViewCurrent(ticket);
      },phase!=='ready'||data.paused||!cityShopViewCurrent(ticket));
     };
-    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el});
+    const source=openingShopOffer;
+    const originFirm=source?.city===city?renderRetailShopOrigin(data,source,{body,el,button,
+     current:()=>openingShopOffer===source&&cityShopViewCurrent(ticket)}):null;
+    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el,originFirm});
    }else renderCityShopOffers(firms,city,{body,card,action,el});
    return
   }
@@ -4001,7 +4029,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    readSceneOnWake();overviewGrace.flush()
   }
  }
- function open(c,k,index,section=1,stand,outdoor=false){
+ function open(c,k,index,section=1,stand,outdoor=false,shopIntent=null){
   fieldMode=outdoor===true;
   resetPersonalView();
   selectedStand=stand;
@@ -4012,7 +4040,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(towns[at]){city=at;firm=city*12+sector}
   }
   if(c!=null){city=c;sector=k;firm=index??city*12+sector}
-  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()
+  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0,shopIntent);overviewGrace.request()
  }
  // Stay on existing market pages. A stale offer cannot open another
  // character's shop selection; buying still requires that card's own click.
@@ -4021,12 +4049,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   visualReturnScope===intent?.scope&&currentRetailShopOffer(data,intent);
  function openShopOffers(intent){
   if(!shopOfferReady(intent))return false;
-  open(intent.city,6,intent.firm,5);
+  open(intent.city,6,intent.firm,5,undefined,false,{...intent});
   body.querySelector('[data-city-shop-firm="'+intent.firm+'"]')?.scrollIntoView?.({block:'start'});
   return true
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
+ citySelect.onchange=()=>{openingShopOffer=null;selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
