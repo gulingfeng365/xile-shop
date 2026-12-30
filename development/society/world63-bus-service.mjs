@@ -71,9 +71,9 @@ export function createWorld63PaidBusOwner(options,makeTickets){
  if(typeof makeTickets!=='function')return null;
  return createOwner(options,makeTickets)
 }
-function createOwner({world,db,numbers,readSnapshot,verifyAdminDuty},makeTickets){
+function createOwner({world,db,numbers,readSnapshot,verifyAdminDuty,actorScope},makeTickets){
  if(typeof readSnapshot!=='function')return null;
- const fleet=serverCityFleet({world,db,numbers,readSurface:sceneSurface(readSnapshot)});
+ const fleet=serverCityFleet({world,db,numbers,readSurface:sceneSurface(readSnapshot),actorScope});
  if(!fleet)return null;
  let busy=false;
  const run=async action=>{
