@@ -26,9 +26,13 @@ test('mixed old and surveyed street: blocked late nominal admissions remain abse
  assert.equal(advance([a,b],0,{...args,solid:[footprint(a),footprint(b)]}).length,0);
  assert.equal(advance([a,b],50,args).length,0,'no new visible center in either map layer');
  assert.equal(advance([car(-65,'h11569/325/1'),car(65,'h11569/326/1')],100,args).length,0);
- const edge=advance([car(-215,'h11569/327/1')],150,args)[0];assert.ok(edge);
+ // A compact car's 34-unit nose is already 29 units inside at -215.
+ // That is a late visible appearance, not the real entering bumper.
+ assert.equal(advance([car(-215,'h11569/327/1')],150,args).length,0);
+ const edge=advance([car(-242,'h11569/329/1')],200,args)[0];assert.ok(edge);
+ assert.equal(edge.x+footprint(edge).halfLength-viewport.left,2,'only the entering two-unit bumper is visible');
  const revealed={...viewport,left:x+300,right:x+720};
- assert.ok(advance([car(410,'h11569/328/1')],200,options(revealed)).some(c=>c.route==='h11569/328/1'));
+ assert.ok(advance([car(410,'h11569/328/1')],250,options(revealed)).some(c=>c.route==='h11569/328/1'));
 });
 test('mixed street: both committed vehicles freeze on lost clock and resume with the same route ID and no movement jump',()=>{
  const advance=createAmbientMotion(),args=options(),a=car(-145),b=car(125,'h11569/324/1'),start=advance([a,b],0,args);
