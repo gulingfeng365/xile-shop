@@ -504,8 +504,48 @@ function avenueOpposingReservations(){
   }
  }
 }
+// At a real native expressway terminal the three existing lane curves
+// converge to one ordinary street. Reserve the narrowing before two long
+// parallel bodies enter simultaneously, not by moving anyone sideways or
+// by relaxing their existing same-level collision clearance.
+function nativeExpressMergeReservations(){
+ const extent=b=>Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+ return (world,pending,previous,bodyAt)=>{
+  const active=new Map(),wait=new Map();
+  if(!world?.at)return ()=>true;
+  for(const [key,wanted] of pending){
+   if(!ordinaryStreet(wanted)||wanted.axis!==0||wanted.parkTurn||!/^a[0-9]/.test(key))continue;
+   const old=previous.get(key),car=old?.car??wanted,b=old?.body??bodyAt(car),d=car.d;
+   if(!b||b.level!=='surface'||Math.abs(d)!==1||!Number.isInteger(car.lane))continue;
+   let tile=world.at(b.x,b.y);
+   if(!tile?.avenue)tile=world.at(b.x-d*(extent(b)+96),b.y);
+   if(!tile?.avenue||tile.avenue.tram||tile.avenue.edge!==d||tile.rebuild||tile.lake)continue;
+   const seam=tile.x+(d>0?840:0),mid=tile.y+tile.dy+280,next=world.at(seam+d,mid);
+   if(!next||next.rebuild||next.avenue||next.lake||next.network?.tunnel||Math.abs(mid-next.y-next.dy-280)>1||
+      !onRoad(next,seam+d*4,mid+d*localLane/2))continue;
+   const center=(b.x-seam)*d,reach=extent(b),front=center+reach,tail=center-reach;
+   // A full-size ordinary coach is 132 units half-length. Its tail
+   // can still be outside the 360-unit curve when its centre turns.
+   const bar=-360-132-16;
+   if(tail>=24||front<bar-240)continue;
+   const id=tile.key+'/'+d,group=active.get(id)??{seam,d,bar,rows:[]};
+   group.rows.push({key,car,b,front,tail,center,prior:!!old,since:old?.heldSince??Infinity});active.set(id,group);
+  }
+  for(const g of active.values()){
+   if(new Set(g.rows.map(r=>r.car.lane)).size<2)continue;
+   const inside=g.rows.filter(r=>r.prior&&r.front>g.bar+2);
+   const sorted=(inside.length?inside:g.rows).sort((a,b)=>a.since-b.since||b.center-a.center||a.car.lane-b.car.lane||a.key.localeCompare(b.key));
+   const lead=sorted[0];
+   // Existing committed bodies cannot be pulled back. If two were
+   // already inside on a prior scene, the actual collision guard owns
+   // their exit and new entrants wait upstream.
+   for(const q of g.rows)if(q.key!==lead.key&&!(q.prior&&q.front>g.bar+2))wait.set(q.key,g)
+  }
+  return (key,from,to)=>{const g=wait.get(key);if(!g)return true;const front=(to.x-g.seam)*g.d+extent(to),old=from?(from.x-g.seam)*g.d+extent(from):-Infinity;return front<=g.bar||front<=old+1e-6}
+ }
+}
 export function createAmbientMotion(){
- const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations();
+ const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations();
  let lastTime=null,scope=null,lastView=null;
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
@@ -665,7 +705,7 @@ export function createAmbientMotion(){
    return giveWay.get(t)
   }
   const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
-  const avenueGrant=reserveAvenue(world,pending,previous,bodyAt);
+  const avenueGrant=reserveAvenue(world,pending,previous,bodyAt),expressGrant=reserveExpress(world,pending,previous,bodyAt);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
    if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&visible(entry.car,entry.body)))continue;
@@ -748,7 +788,7 @@ export function createAmbientMotion(){
     if(blocked||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
-       !avenueGrant(key,null,wantedBody)||
+       !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -802,7 +842,7 @@ export function createAmbientMotion(){
     if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
-    return avenueGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
