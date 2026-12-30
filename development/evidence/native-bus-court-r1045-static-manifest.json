@@ -1,0 +1,220 @@
+{
+  "base": "a76544be2dfadc11f585d8ea2db6ee97557e6eb1",
+  "actualVersion": "R1045",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "f8867f4603853b3875df626d94d67ce0f470cfaf",
+      "newGitBlob": "2c0fc4eb00f510502dca935551c0258e59dcf09f",
+      "oldActualRawSHA256": "7fe95e1ec49ec0d0dc0679a5cb7e72a559e72dcb9133535e2d9238812c85d50a",
+      "newActualRawSHA256": "562ace427dafe76aaddccc811ebd0f2aac4db640ee1e22d6660c61b61570bc39",
+      "hunks": [
+        [
+          "   }\n  }\n  function nativeTramGround(tile){",
+          "   }\n   // The retained bus court already has a paved, physical departure\n   // lane. Match the original flat blockArt's two rounded footprints\n   // and four edge bars without introducing a vehicle, stop or right.\n   if(tile.busCourt){\n    const rounded=(x,y,w,h,color)=>{\n     const r=4,pts=[];\n     for(const [u,v,start] of [[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],\n         [x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])\n      for(let i=0;i<=4;i++)pts.push([tile.x+u+r*Math.cos(start+i*Math.PI/8),tile.y+v+r*Math.sin(start+i*Math.PI/8),.153]);\n     face(pts,color,null,true);\n    };\n    rounded(0,242,322,55,'#e3cfac');\n    rounded(0,296,365,73,'#55716c');\n    for(const y of [298,365])rectangle(tile.x+4,tile.y+y-1.5,308,3,'#f3dea0',.154);\n    for(const x of [30,290])rectangle(tile.x+x-1.5,tile.y+303,3,57,'#fff3ce',.154);\n   }\n  }\n  function nativeTramGround(tile){"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-bus-court.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-native-bus-court.test.mjs; 3/3, no skip. Canvas390×844 DPR1.5; actual original YX signed native bus court tiles. Original overhead blockArt, original first-person and candidate directly compared.",
+    "cases": [
+      [
+        9403,
+        11569,
+        240990104
+      ],
+      [
+        9415,
+        11569,
+        240990116
+      ],
+      [
+        9427,
+        11569,
+        240990128
+      ],
+      [
+        9439,
+        11569,
+        240990140
+      ],
+      [
+        9463,
+        11581,
+        241240112
+      ]
+    ],
+    "actualSamples": [
+      {
+        "point": [
+          180,
+          312
+        ],
+        "oldFP": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newFPAndOverhead": [
+          85,
+          113,
+          108,
+          255
+        ],
+        "onRoad": true
+      },
+      {
+        "point": [
+          180,
+          350
+        ],
+        "oldFP": [
+          235,
+          217,
+          183,
+          255
+        ],
+        "newFPAndOverhead": [
+          85,
+          113,
+          108,
+          255
+        ],
+        "onRoad": true
+      },
+      {
+        "point": [
+          180,
+          265
+        ],
+        "oldFP": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newFPAndOverhead": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "onRoad": false
+      },
+      {
+        "point": [
+          30,
+          312
+        ],
+        "newFPAndOverhead": [
+          255,
+          243,
+          206,
+          255
+        ],
+        "onRoad": true
+      },
+      {
+        "point": [
+          290,
+          312
+        ],
+        "newFPAndOverhead": [
+          255,
+          243,
+          206,
+          255
+        ],
+        "onRoad": true
+      },
+      {
+        "point": [
+          180,
+          298
+        ],
+        "newFPAndOverhead": [
+          243,
+          222,
+          160,
+          255
+        ],
+        "onRoad": true
+      },
+      {
+        "point": [
+          180,
+          365
+        ],
+        "newFPAndOverhead": [
+          243,
+          222,
+          160,
+          255
+        ],
+        "onRoad": true
+      }
+    ],
+    "rightEdge": {
+      "case": [
+        9463,
+        11581
+      ],
+      "point": [
+        350,
+        329
+      ],
+      "newFPAndOverhead": [
+        85,
+        113,
+        108,
+        255
+      ],
+      "onRoad": true,
+      "cameraLegal": true
+    },
+    "outside": {
+      "point": [
+        330,
+        265
+      ],
+      "beforeAfter": [
+        235,
+        217,
+        183,
+        255
+      ],
+      "onRoad": false
+    },
+    "ordinaryControl": "real 9337/11592 16 actual original visible crosswalk samples, whole RGBA unchanged",
+    "performance": {
+      "pairedFramesEach": 14,
+      "medianMs": [
+        [
+          18.704361,
+          18.529302
+        ],
+        [
+          10.068066,
+          11.441117
+        ]
+      ],
+      "p95Ms": [
+        [
+          125.144182,
+          44.734552
+        ],
+        [
+          13.016297,
+          17.325619
+        ]
+      ],
+      "bounds": "Local same lawful camera trace CPU wall on concurrently shared executor. No global speed or FPS claim."
+    },
+    "bounds": "Visual two original ground rectangles with round corners (r=4) and four original edge strips only; existing dispatch room, shelters, text, buses, actual business and map/authority geometry unchanged. No new vehicle or route, access, collision, data or permission. Outside signed fixture other city probes not claimed as signed verification. No production website gameplay acceptance or deploy by this branch."
+  }
+}
