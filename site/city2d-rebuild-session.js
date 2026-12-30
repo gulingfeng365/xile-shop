@@ -262,7 +262,7 @@ export async function openRebuildSession(binding) {
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,steps=[],lastSave=0,onChange=()=>{};
-  let queuedMotionDistance=0,inFlightMotionDistance=0;
+  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
     const {pose:p}=reply;
@@ -662,7 +662,7 @@ export async function openRebuildSession(binding) {
     // ticket, seat or payment. A normal acknowledgement retains its own
     // original response; a lost one can only use the verified owner read.
     const confirmed=response?.ok?response:{...snapshot.link,recoveredLanding:true,...(last.nextRail?{nextRail:last.nextRail}:{})};
-    transfers.link=confirmed;onChange('scene');return confirmed;
+    transfers.link=confirmed;linkWriteUnknown=false;onChange('scene');return confirmed;
   }
   async function recoverLinkLandingFault(stillCurrent=()=>true){
     if(!canRecoverLinkLanding()||locked||sending||!stillCurrent())return false;
@@ -714,7 +714,8 @@ export async function openRebuildSession(binding) {
   // committed even on a disconnect. Only a fresh read can resolve it.
   async function travel(mode,fields=null){
     if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||
-       riding()&&riding()!==mode||floor||metro.pose())return null;
+       riding()&&riding()!==mode||floor||metro.pose()||
+       mode==='link'&&linkWriteUnknown&&fields)return null;
     locked=true;
     const last=transfers[mode];
     try{
@@ -774,6 +775,22 @@ export async function openRebuildSession(binding) {
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
           response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
       if(!response.ok)return response;
+      if(mode==='link'&&!request&&linkWriteUnknown&&!last.pose){
+        // An unknown initial wait has no confirmed visit yet. The link
+        // mirror alone cannot prove which role owns the old street foot.
+        // Resolve only the current authenticated combined snapshot; a
+        // different ground sequence/scene or scope stays held.
+        if(response.held)return response;
+        const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;
+        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||
+           snapshot.parkArrivalPending===true||inTransit(snapshot.air)||
+           p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
+           !link?.ok||link.held&&!link.pose||link.seq!==response.seq||link.nowMs<last.nowMs||
+           !!link.pose!==!!response.pose)throw Error('unconfirmed waiting position');
+        expectRevision(link.pin,pin);
+        transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;
+        return link
+      }
       if(response.settled||inTransit(last)&&!inTransit(response)){
         const snapshot=await exchange('pose');
         const p=verified(snapshot);
@@ -786,11 +803,14 @@ export async function openRebuildSession(binding) {
         transfers[mode]=response;
         onChange('scene');
       }else transfers[mode]=response;
+      if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;
       return response;
     }catch{
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
-      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
+      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){
+        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;
+      }
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||
          mode==='air'&&civilianAirExit(last)))
         fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
@@ -821,7 +841,7 @@ export async function openRebuildSession(binding) {
   }
   return Object.freeze({
     pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
-    travel,journey:kind=>transfers[kind],
+    travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
       const q=await exchange('metro',{id:'claim',receipt});

@@ -129,7 +129,7 @@ export function createLinkGame(options){
       complete:point=>{if(!hidden)options.resumeNative(q.destination,point)}};
   }
   function accept(r,confirmed=false){
-    if(!r||!r.ok||stopped)return;
+    if(!r||!r.ok||session.linkRecoveryPending?.()||stopped)return;
     if(r.pose&&r.model){
       // An unrelated visit discovered while walking cannot inherit the
       // old local remainder. A confirmed same-visit receipt remains owner.
@@ -171,8 +171,11 @@ export function createLinkGame(options){
   function received(){
     if(stopped)return;
     const r=read();
+    if(session.linkRecoveryPending?.()||r?.held&&(!r?.ok||!r.pose)){
+      if(!held){held=true;disarm();if(!journey)page='hold';note('未能核对上次行程，请重新同步。')}
+      return
+    }
     if(r?.ok&&(r.pose||journey&&r.seq>journey.seq||journey?.model.visit.legacy?.phase==='resume'))accept(r);
-    else if(r?.held&&!journey&&!page){held=true;page='hold';note('未能核对上次行程，请重新同步。')}
     else if(r?.ok&&!r.pose&&!journey)resumeStore.clear();
   }
   function active(){
@@ -206,9 +209,15 @@ export function createLinkGame(options){
       const value=await (fields?act(fields):sync?sync():act(null));
       if(stopped||key!==serial)return null;
       const r=value?.reply??(typeof value==='boolean'?value&&read():value??read());
+      if(session.linkRecoveryPending?.()||r?.held&&(!r?.ok||!r.pose)||value==null&&read()?.held){
+        // A null response may fall back to our old local mirror, whose
+        // ok flag still describes an earlier visit. Held never confirms it.
+        held=true;disarm();if(!journey)page='hold';
+        failed(r?.notice||'候车或交通操作尚未核实，请重新同步。');return null;
+      }
       if(!r?.ok){failed(r?.notice);return null}
-      if(held&&!r.pose&&!r.held&&!journey){
-        held=false;closeView();
+      if(held&&!r.pose&&!journey){
+        held=false;closeView();context.tell('已核实原街面位置，未有在途行程。');
         return r;
       }
       if(!fields&&r.pose&&!armed&&held)note('');

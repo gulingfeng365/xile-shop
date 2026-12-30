@@ -8,6 +8,7 @@ import {linkGround} from '../links/net.mjs';
 import {silverGroup} from '../links/bus.mjs';
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
+import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
 import {coastFerryStops} from '../../../../site/city2d-coast-ferry.js';
 import {ferryCatalog} from '../links/ferry-owner.mjs';
 const {openRebuildSession}=await import(process.env.XILE_LINK_LANDING_SESSION_SOURCE??'../../../../site/city2d-rebuild-session.js');
@@ -46,14 +47,19 @@ async function setup(t,kind,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,lost=false,before=null;
+ let acks=0,reads=0,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='link'&&body?.id==='ack';
+  const wait=action==='link'&&body?.id==='wait'&&error.startsWith('wait-loss');
+  if(wait){waitPosts++;if(waitPosts===1&&error==='wait-loss-uncommitted'){waitLost=true;return new Response(null,{status:503})}}
+  if(action==='link'&&!body&&waitLost){waitReads++;if(waitReads===1&&error==='wait-loss-repeat')return new Response(null,{status:503})}
+  if(action==='pose'&&!body&&waitLost&&error==='wait-loss-scope'){const actual=await call(action);return Response.json({...await actual.json(),scope:'f'.repeat(64)})}
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
     if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(wait&&waitPosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);waitLost=true;return new Response(null,{status:503})}
   if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503')return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error==='first-read-503'&&reads===1||(error.startsWith('double-read')||error.endsWith('-double-read'))&&reads<=(error==='double-read-more'?4:2))return new Response(null,{status:503});
@@ -71,6 +77,7 @@ async function setup(t,kind,error){
  assert.deepEqual(session.street(),start);
  const args={siteId:leg.siteId,service:leg.service,to:leg.to};
  const plan=await session.travel('link',{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
+ if(error.startsWith('wait-loss'))return {session,db,leg,args,actual,advance,clock,waitCounts:()=>({waitPosts,waitReads})};
  const begin=await session.travel('link',{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
  if(error==='cancel'||error==='cancel-double-read'){
   const cancel=await session.travel('link',{id:'cancel'});assert.ok(cancel?.ok);advance(cancel.pose.stageEndsMs);
@@ -208,4 +215,71 @@ test('actual cancelled tram with double read outage restores only the original e
  assert.deepEqual(session.street(),before.pose.point);assert.equal(session.journey('link').receipt,undefined);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
  assert.deepEqual(counts(),{acks:1,reads:3});
+});
+
+
+for(const kind of ['ferry','bus','tram'])test('actual '+kind+' wait commits but lost receipt cannot submit another wait or leave original ground before read',async t=>{
+ const {session,db,leg,args,actual,waitCounts,advance,clock}=await setup(t,kind,'wait-loss');
+ const before=await actual(),receiptCount=db.prepare('SELECT count(*) n FROM society_receipts').get().n,cash=kind==='bus'?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);
+ const after=await actual();assert.equal(after.link.seq,before.link.seq+1);assert.ok(after.link.pose);assert.deepEqual(after.pose.point,before.pose.point);assert.equal(after.pose.seq,before.pose.seq);
+ assert.equal(session.scene(),'link');assert.equal(session.journey('link').held,true);
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);
+ assert.equal(await session.travel('link',{id:'cancel'}),null);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:0});
+ session.mark([leg.origin.street[0]+2,leg.origin.street[1]]);assert.deepEqual(session.saved().point,before.pose.point);
+ const confirmed=await session.travel('link');assert.ok(confirmed?.ok&&confirmed.pose);
+ assert.equal(confirmed.seq,after.link.seq);assert.equal(confirmed.model.leg.siteId,leg.siteId);assert.deepEqual(confirmed.model.leg.origin.street,leg.origin.street);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});assert.equal(session.linkRecoveryPending(),false);
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receiptCount);
+ if(cash!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,cash);
+});
+test('actual ferry unknown wait not committed releases only original foot after explicit owner read',async t=>{
+ const {session,args,actual,waitCounts}=await setup(t,'ferry','wait-loss-uncommitted'),before=await actual();
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.equal(session.journey('link').held,true);
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:0});
+ const read=await session.travel('link');assert.ok(read?.ok);assert.equal(read.pose,null);assert.equal(session.scene(),'street');
+ assert.deepEqual(session.street(),before.pose.point);assert.equal((await actual()).pose.seq,before.pose.seq);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});
+});
+test('actual ferry repeat read outage retains the same held status rather than approving a duplicate wait',async t=>{
+ const {session,args,actual,waitCounts}=await setup(t,'ferry','wait-loss-repeat');
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.equal(await session.travel('link'),null);
+ assert.equal(session.journey('link').held,true);assert.equal(await session.travel('link',{id:'wait',...args}),null);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});assert.ok((await session.travel('link')).pose);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:2});assert.ok((await actual()).link.pose);
+});
+
+test('actual ferry unknown wait does not adopt a combined ground snapshot from another scope',async t=>{
+ const {session,args,waitCounts,before}=await setup(t,'ferry','wait-loss-scope');
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);
+ const old=session.saved();assert.equal(await session.travel('link'),null);assert.equal(session.journey('link').held,true);
+ assert.deepEqual(session.saved(),old);assert.equal(session.scene(),'link');assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});
+});
+class WaitElement{
+ constructor(doc){this.ownerDocument=doc;this.children=[];this.dataset={};this.style={}}
+ setAttribute(k,v){this[k]=v}
+ append(...children){this.children.push(...children)}
+ replaceChildren(...children){this.children=children}
+}
+class WaitDocument extends EventTarget{
+ constructor(){super();this.hidden=false;this.defaultView=new EventTarget()}
+ createElement(){return new WaitElement(this)}
+}
+test('actual free-pilot ferry wait with lost ACK uses only explicit old owner sync; UI cannot retry or close uncertain visit',async t=>{
+ const {session,leg,clock,actual,waitCounts}=await setup(t,'ferry','wait-loss-repeat');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),notices=[];
+ const act=fields=>{const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell:m=>notices.push(m)},
+  act,read:()=>session.journey('link'),controls,readout,now:()=>clock.motionMs});
+ const find=id=>controls.children[0]?.children.find(e=>e.dataset.mapAction==='link-'+id);
+ async function click(id){const b=find(id);assert.ok(b,id+' '+canvas.dataset.linkStage);assert.ok(!b.disabled);b.onclick();for(let i=0;i<5||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}}
+ assert(await game.open(leg.siteId));assert.equal(canvas.dataset.linkStage,'station');await click('plan');assert.equal(canvas.dataset.linkStage,'plan');
+ await click('wait');assert.ok((await actual()).link.pose);assert.equal(canvas.dataset.linkStage,'hold');assert.ok(find('refresh'));
+ assert.equal(find('wait'),undefined);assert.equal(find('close'),undefined);assert.equal(game.close(),false);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:0});
+ await click('refresh');assert.equal(canvas.dataset.linkStage,'hold');assert.ok(find('refresh'));assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:1});
+ await click('refresh');assert.ok(['enter','wait'].includes(canvas.dataset.linkStage));assert.equal(find('wait'),undefined);
+ assert.deepEqual(waitCounts(),{waitPosts:1,waitReads:2});assert.equal(game.close(),false);game.dispose();
 });
