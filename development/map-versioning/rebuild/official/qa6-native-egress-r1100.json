@@ -28,7 +28,7 @@
   ],
   "narrowModule": {
     "name": "world63-qa6-native-egress.mjs",
-    "sha": "3a73b9f75ab886191e43fb5f4f7ba2712bf8c33a29842c26e88d8937e546fd04"
+    "sha": "e2a46a90f81d18bc4ec69b015c73a24d9c5cd85cba4d7731947e1f59989d570f"
   },
   "entry": "302fd19838db6f3e4b38c9df1101f90efcd207eaf1d107f65bf83d9ac8718b71",
   "plan": {
@@ -86,5 +86,17 @@
     "routeTarget": "xile-world63-official",
     "existingQADomain": true,
     "expires": "close new QA gate after QA acceptance, keep same-compatible reader. Use native driver v2 only after acceptance and separately authorized release."
+  },
+  "compatibleUploadedCandidate": {
+    "note": "Latest uploaded R1101 candidate was not confirmed deployed at validation. Only if this exact input is verified current may use the second hash; other modules kept unchanged.",
+    "entry": "a3a280023b51fa91a0b4578b56975972e8b395f979455fb0f7407ed39ce5cf38",
+    "runtimeBefore": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+    "runtimeAfter": "b71c5d192313152c27a1a73e1b4e6b78293c9f0c5d2d8879c73e619f132bc6a0"
+  },
+  "bodyRace": {
+    "checks": "authenticate plus read actual current role before and after streamed body, unchanged exact uid/cid/generation/expiry and title identity; revalidate active grant after await; apply final current title/role to original gate; original owner writer still authenticates and verifies native/CAS",
+    "regression": "development/society/world63-qa6-native-egress-race.test.mjs",
+    "tests": 14,
+    "normalGateAndMapTests": 10
   }
 }

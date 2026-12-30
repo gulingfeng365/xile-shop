@@ -18,6 +18,7 @@ function policy(env,now){
   return g
  }catch{return null}
 }
+const samePolicy=(a,b)=>!!a&&!!b&&a.v===b.v&&a.uid===b.uid&&a.cid===b.cid&&a.generation===b.generation&&a.expiresAt===b.expiresAt;
 const currentSql=`SELECT u.id uid,u.username,
  CASE WHEN EXISTS(SELECT 1 FROM shop_admins a WHERE a.uid=u.id) THEN 1 ELSE 0 END admin,
  json_extract(p.body,'$.cid') cid,COALESCE(json_extract(p.body,'$.generation'),1) generation,
@@ -36,12 +37,27 @@ async function own(req,env,authorize,now=Date.now){
  try{
   if(await authorize(req,env)!==g.uid)return null;
   const p=await env.XILE_DB.prepare(currentSql).bind(g.uid).first();
-  const live=policy(env,now());if(!live||JSON.stringify(live)!==JSON.stringify(g)||p?.uid!==g.uid||p.username!=='xile_qa_06'||
+  const live=policy(env,now());if(!samePolicy(live,g)||p?.uid!==g.uid||p.username!=='xile_qa_06'||
     p.cid!==g.cid||p.generation!==g.generation||p.admin!==0||!Number.isFinite(p.health)||p.health<=0||
     p.deceased!==null&&p.deceased!==0||p.lifeStatus==='deceased'||p.suspended!==null&&p.suspended!==0||p.incident!==null||
     p.ride!==null||p.highway!==null||p.rail!==null||p.metro!==null)return null;
-  return p
+  return {person:p,grant:g}
  }catch{return null}
+}
+// A streamed request can arrive after the first authenticated read. Bind it
+// to the same approved original role AND native vehicle title, not mutable
+// parking pose/receipt/condition snapshots. Current eligibility and the
+// existing owner's own transaction/CAS are still required on every POST.
+function titleKey(p){
+ if(p.caravan===null)return JSON.stringify(['none']);
+ try{const c=JSON.parse(p.caravan);if(!obj(c))return null;
+  return JSON.stringify(['title',c.vehicleInstanceId??null,c.plate??null,c.purchased??null,c.model??null,c.city??null,c.insuredUntil??null,c.rentedUntil??null])
+ }catch{return null}
+}
+async function afterBody(req,env,authorize,first,now){
+ const next=await own(req,env,authorize,now),oldKey=titleKey(first.person);
+ if(!next||!samePolicy(first.grant,next.grant)||!samePolicy(next.grant,policy(env,now()))||oldKey===null||oldKey!==titleKey(next.person))return null;
+ return next.person
 }
 async function readBody(req,limit=800){try{
  if(req.headers.get('Content-Type')!=='application/json')return null;
@@ -54,16 +70,18 @@ async function readBody(req,limit=800){try{
 }catch{return null}}
 export function qa6DriveMapAuthorize(authorize,{now=Date.now}={}){
  return async(req,env)=>{
-  const p=await own(req,env,authorize,now);if(!p)return null;
+  const first=await own(req,env,authorize,now);if(!first)return null;
   if(req.method==='POST'){
    // Existing signed-map walking/door/floor only, with original pin + scene
    // source verification. Do not open rail, air, sea or other pilot commands.
    const u=new URL(req.url),a=await readBody(req,32768);
    if(!u.pathname.startsWith('/world63-map/')||!a)return null;
    const action=u.pathname.split('/').at(-1);
-   if(!['guide','search','crowd'].includes(action)&&!(action==='pose'&&['move','enter','exit','level'].includes(a.action)))return null
+   if(!['guide','search','crowd'].includes(action)&&!(action==='pose'&&['move','enter','exit','level'].includes(a.action)))return null;
+   const p=await afterBody(req,env,authorize,first,now);
+   return p?.uid??null
   }else if(!['GET','HEAD'].includes(req.method))return null;
-  return p.uid
+  return first.person.uid
  }
 }
 function vehicleTitle(p){try{
@@ -93,7 +111,8 @@ export async function qa6DriveWriteAllowed(req,env,authorize,{now=Date.now}={}){
  const url=new URL(req.url);
  if(url.origin!==QA6_DRIVE_ORIGIN||url.search||req.method!=='POST'||![bodyPath,presencePath].includes(url.pathname)||
     req.headers.get('X-Xile-Map-Mode')!=='national-63')return false;
- const p=await own(req,env,authorize,now);if(!p)return false;
- const a=await readBody(req),g=policy(env,now());if(!a||!g||g.uid!==p.uid||g.cid!==p.cid||g.generation!==p.generation)return false;
+ const first=await own(req,env,authorize,now);if(!first)return false;
+ const a=await readBody(req);if(!a)return false;
+ const p=await afterBody(req,env,authorize,first,now);if(!p)return false;
  return url.pathname===bodyPath?parkingAllowed(a,p):presenceAllowed(a,p)
 }
