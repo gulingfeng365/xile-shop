@@ -284,9 +284,9 @@ export async function prepareRebuildGame(binding) {
         return;
       }
       if(type==='movement-time-synced'){
-        // The recovered owner confirmed the same actual local path, not
-        // a scene transition. Do not call place() or clear the old route.
-        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=!['metro','floor'].includes(mode);
+        // This is an ordinary same-life accepted path prefix. The native
+        // or floor renderer already owns the physical camera and point.
+        if(readout?.textContent==='位置正在同步，仍可正常行走。')readout.hidden=!['metro','floor'].includes(mode);
         return;
       }
       if(type==='train')return;
@@ -574,7 +574,7 @@ export async function prepareRebuildGame(binding) {
       const k=budget/Math.max(1,Math.hypot(dx,dy));
       visit.move(dx*k,dy*k);
       const p=visit.pose();session.mark([p.x,p.y]);
-    }else while(budget>0&&floorPath.length&&!session.movementBackpressure()){
+    }else while(budget>0&&floorPath.length&&session.localMovementAllowed?.()!==false){
       const {x,y}=visit.pose(),[u,v]=floorPath[0],d=Math.hypot(u-x,v-y);
       if(d<.001){floorPath.shift();continue}
       const stride=Math.min(budget,d);
@@ -589,7 +589,7 @@ export async function prepareRebuildGame(binding) {
     // Preserve the actual floor position and route while a slow original
     // owner is draining the bounded queue; do not create an oversized
     // path and then rewind it after the server's legal limit rejects.
-    if(!paused&&!session.locked()&&!session.movementBackpressure())move(visit,input,dt,run);
+    if(!paused&&(session.localMovementAllowed?.()??!session.locked()))move(visit,input,dt,run);
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
@@ -694,7 +694,7 @@ export async function prepareRebuildGame(binding) {
   }
   function closeNativeArrivalUI(){
     if(!nativeArrivalUI)return;
-    if(nativeArrivalUI.painted){bar.replaceChildren();bar.hidden=readout.hidden=true;}
+    if(nativeArrivalUI.painted&&readout?.textContent==='位置正在同步，仍可正常行走。')readout.hidden=true;
     nativeArrivalUI=null;
   }
   function beginNativeAlight(p){
@@ -716,37 +716,27 @@ export async function prepareRebuildGame(binding) {
        typeof session.recoverNativeArrival!=='function')return 'native-arrival-hold';
     const remembered=session.nativeArrivalNotice?.();
     if(!nativeArrivalUI){
-      if(!remembered&&away)session.beginNativeArrival?.(p);
+      if(!remembered&&away||remembered&&!Array.isArray(remembered.point))session.beginNativeArrival?.(p);
       nativeArrivalUI={point:remembered?.point??[...p],busy:false,attempts:0,started:time,next:0,painted:false};
     }
     const state=nativeArrivalUI;
     function paint(){
-      if(nativeArrivalUI!==state)return;
-      // Normal successful handoff never adds a page, message or button.
-      // A delayed/unknown result has only this existing small street output.
-      if(performance.now()-state.started<1200&&state.attempts<4)return;
+      if(nativeArrivalUI!==state||performance.now()-state.started<1200)return;
       state.painted=true;readout.hidden=false;
-      set(readout,'位置正在同步，当前画面和实际行走已保留。');
-      if(!state.busy&&state.attempts>=4){
-        bar.hidden=false;
-        if(!bar.querySelector?.('[data-native-arrival-retry]')){
-          const retryButton=button('native-arrival-retry','重新核对位置',()=>{if(!state.busy)void retry(true)});
-          retryButton.dataset.nativeArrivalRetry='';bar.replaceChildren(retryButton)
-        }
-      }
+      set(readout,'位置正在同步，仍可正常行走。');
     }
-    async function retry(force=false){
-      if(state.busy||nativeArrivalUI!==state||!frameCurrent()||!force&&state.attempts>=4)return;
-      state.attempts++;state.busy=true;paint();
+    async function retry(){
+      if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;
+      state.attempts++;state.busy=true;
       try{
         const ok=await session.recoverNativeArrival(state.point,null,()=>nativeArrivalUI===state&&frameCurrent());
         if(ok&&nativeArrivalUI===state){away=false;closeNativeArrivalUI();return}
       }catch{}finally{
-        state.busy=false;state.next=performance.now()+[250,750,1500,3000][Math.min(3,state.attempts-1)];
-        if(nativeArrivalUI===state)paint()
+        state.busy=false;state.next=performance.now()+[250,750,1500,3000,5000,8000][Math.min(5,state.attempts-1)];
+        if(nativeArrivalUI===state)paint();
       }
     }
-    if(!state.busy&&state.attempts<4&&time>=state.next)void retry();
+    if(!state.busy&&time>=state.next)void retry();
     else if(time-state.started>=1200&&!state.painted)paint();
     if(!session.ready(...p))return 'native-arrival-hold';
     return session.nativeArrivalCanWalk?.()?'native-arrival-view':'native-arrival-paint';
@@ -763,13 +753,14 @@ export async function prepareRebuildGame(binding) {
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time,frameCurrent);
     if(session.fault()) {
-      if(session.timingAutomaticPending?.()){
-        // A single short timing reconciliation freezes new motion, not
-        // the last real picture or the existing street/interior route.
-        if(readout){readout.hidden=false;set(readout,'正在核对实际位置，原路线已保留。')}
-        return true;
+      if(session.localMovementAllowed?.()){
+        // Ordinary pending synchronization is a status, never a modal or
+        // an input constraint. Travel, building and identity errors retain
+        // their original independent protection.
+        if(readout){readout.hidden=false;set(readout,'位置正在同步，仍可正常行走。')}
+      }else{
+        population.suspend();retailModels.clear();return holdOwnerFrame(session.fault());
       }
-      population.suspend();retailModels.clear();return holdOwnerFrame(session.fault());
     }
     sync();
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
@@ -786,6 +777,11 @@ export async function prepareRebuildGame(binding) {
         // must not submit an entire journey as one pedestrian stride.
         return session.locked()||options.outdoor&&!session.ready(...p);
       }
+      if(session.fault()&&session.localMovementAllowed?.()===true&&!nativeArrivalViewActive()){
+        // Ordinary synchronization can keep physical walking, but must not
+        // dispatch the normal host's automatic arrival/transaction scene.
+        return session.ready(...p)?'ordinary-sync-view':'native-arrival-hold';
+      }
       if(away||session.nativeArrivalNotice?.()||nativeArrivalUI){
         if(session.metro().pending())return true;
         if(distance(p,session.street())>.01||session.nativeArrivalNotice?.()||nativeArrivalUI)
@@ -797,7 +793,7 @@ export async function prepareRebuildGame(binding) {
       link?.approachFrame();
       nearby(p,time);
       access.refresh(p);
-      return session.locked();
+      return session.localMovementAllowed?.()===true?false:session.locked();
     }
     ctx.setTransform(ratio,0,0,ratio,0,0);
     if(mode==='link'||mode==='air'){
