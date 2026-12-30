@@ -1,0 +1,149 @@
+{
+  "base": "eb21c79800ebc174b177ad1bfcdd63439365cb7a",
+  "release": "R1061",
+  "scope": "nearby metro book filter search only; original station/exit matching and permissions retained; non-near and empty search unchanged; cache URL chain only for atlas/game/city; no metro owner, fare, ride, alight, coordinates, data or permission writes",
+  "fixtures": [
+    {
+      "district": "YD-XL-02-D01",
+      "sha256": "f379714d84ab89117ab3f042de09366ca94c4aa67ed89e4be1a5f4cf68e38c08",
+      "origin": "xlr-yd-xl-02-village-0014-from",
+      "distanceBefore": 1790.2304320952653,
+      "distanceAfter": 0,
+      "otherDisplayedDistances": [
+        16108.849151941302,
+        18260.396189568284
+      ]
+    },
+    {
+      "district": "YD-XL-02-D02",
+      "sha256": "1940a83832998deadff7fef969fbab1ba60360a198baf960e15a9e70afabdc76",
+      "origin": "xlr-yd-xl-02-village-0094-from",
+      "distanceBefore": 2158.7111895758544,
+      "distanceAfter": 0
+    }
+  ],
+  "files": [
+    {
+      "path": "site/city2d-rebuild-metro-book.js",
+      "scope": "nearby searched matching station and final actual distance only",
+      "sourceOldGitBlob": "eef799d6d9c20589fa5405ec7852012df1b1a1dc",
+      "sourceNewGitBlob": "e5abb07f05379ee9404402852fb5a792cfac8504",
+      "sourceOldSha256": "d3646eb77114126ae7aa261804d377bdabcbb3ea0c300359c2c74c8ebfd2349a",
+      "sourceNewSha256": "cf34cda3c37d168c360ab2cbd65340c493f45b691ececff2b17407384c58580e",
+      "actualOldSha256": "b3c16ed7e1f74118329494cda88b50912b3228cf07a70ab7fc7353039d8055e8",
+      "actualNewSha256": "54701e40386cec2039fd8e0858bd1729772037c75a4fca09900bf532eeaae70a",
+      "edits": [
+        {
+          "before": "export function metroBook(metro,point){\n const roster=",
+          "after": "export function metroBook(metro,point){\n const nearbyOrder=(a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en');\n const roster="
+        },
+        {
+          "before": " }).sort((a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en'));",
+          "after": " }).sort(nearbyOrder);"
+        },
+        {
+          "before": "  return ranked.map(r=>{\n   const station=term&&r.raw.stations.find(s=>exits(s).some(g=>format(g.name).includes(term)));\n   return station?{...r,nearest:station.id,distance:distanceTo(station,point)}:r;\n  });",
+          "after": "  const rows=ranked.map(r=>{\n   if(!term)return r;\n   let station=null,distance=Infinity;\n   for(const s of r.raw.stations){\n    if(!exits(s).some(g=>format(g.name).includes(term)))continue;\n    const d=distanceTo(s,point);\n    if(!station||d<distance){station=s;distance=d}\n    // Keep the existing line-order match in the other filters.\n    if(filter!=='near')break;\n   }\n   return station?{...r,nearest:station.id,distance}:r;\n  });\n  // A searched station can be farther than the line's closest mouth.\n  // Rank nearby results by the same station/distance actually displayed.\n  return filter==='near'&&term?rows.sort(nearbyOrder):rows;"
+        }
+      ],
+      "actualEdits": [
+        {
+          "before": "export function metroBook(metro,point){\n const roster=",
+          "after": "export function metroBook(metro,point){\n const nearbyOrder=(a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en');\n const roster="
+        },
+        {
+          "before": " }).sort((a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en'));",
+          "after": " }).sort(nearbyOrder);"
+        },
+        {
+          "before": "  return ranked.map(r=>{\n   const station=term&&r.raw.stations.find(s=>exits(s).some(g=>format(g.name).includes(term)));\n   return station?{...r,nearest:station.id,distance:distanceTo(station,point)}:r;\n  });",
+          "after": "  const rows=ranked.map(r=>{\n   if(!term)return r;\n   let station=null,distance=Infinity;\n   for(const s of r.raw.stations){\n    if(!exits(s).some(g=>format(g.name).includes(term)))continue;\n    const d=distanceTo(s,point);\n    if(!station||d<distance){station=s;distance=d}\n    // Keep the existing line-order match in the other filters.\n    if(filter!=='near')break;\n   }\n   return station?{...r,nearest:station.id,distance}:r;\n  });\n  // A searched station can be farther than the line's closest mouth.\n  // Rank nearby results by the same station/distance actually displayed.\n  return filter==='near'&&term?rows.sort(nearbyOrder):rows;"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-rebuild-metro-atlas.js",
+      "scope": "existing unique module cache URL only",
+      "sourceOldGitBlob": "225b7d7830494ed346e8b3c0989b19d2a93d6dd7",
+      "sourceNewGitBlob": "cd53255ad8e910eb6912c2beb68288381d78824d",
+      "sourceOldSha256": "63968c7c85c1ba18aeb8e775a37bbed0b9e5df8a2a34052f49fd7fe94323d537",
+      "sourceNewSha256": "9ec96c489ddbc896d15397b0a7d7237156031c7340556f8f7339aef567f89c8d",
+      "actualOldSha256": "b000f18cdd0ba0f59426a2162f4e50f24ef6da0c862c4b5ef0d09af6313fa541",
+      "actualNewSha256": "8314a69d0cd39e87b298af7b7ef88ffc2779736154cd151594a8bf0d26110987",
+      "edits": [
+        {
+          "before": "import {metroBook} from './city2d-rebuild-metro-book.js';",
+          "after": "import {metroBook} from './city2d-rebuild-metro-book.js?v=w63owner3-nation296-metro-near-match-v1';"
+        }
+      ],
+      "actualEdits": [
+        {
+          "before": "import {metroBook} from './city2d-rebuild-metro-book.js?v=w63owner3-nation296';",
+          "after": "import {metroBook} from './city2d-rebuild-metro-book.js?v=w63owner3-nation296-metro-near-match-v1';"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-rebuild-game.js",
+      "scope": "existing unique module cache URL only",
+      "sourceOldGitBlob": "fa8ef1e06b9c722a899a41788d471e86601b7b28",
+      "sourceNewGitBlob": "1315bb9a0aaef3992e0bde925ae94c5029caeefe",
+      "sourceOldSha256": "ac203b910e679db17b71b6f2f616640e1cfbeb1d98d14b5a755e4aa9e2165d46",
+      "sourceNewSha256": "51ba3a372facab3d3616492a99f810a4d483468effeb94cbe1ff3e99d157c550",
+      "actualOldSha256": "6d01e411c8be4c3eb0bd5998e5e84c9bc602ae038ea7b2b1f8d4366798bc6163",
+      "actualNewSha256": "eaee4c304b7629efb39bb2a1c1af731d9961775c94f7b075e8f9207bc277aeb1",
+      "edits": [
+        {
+          "before": "import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';",
+          "after": "import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js?v=w63owner3-nation296-metro-near-match-v1';"
+        }
+      ],
+      "actualEdits": [
+        {
+          "before": "import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js?v=w63owner3-nation296';",
+          "after": "import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js?v=w63owner3-nation296-metro-near-match-v1';"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d.js",
+      "scope": "existing unique module cache URL only",
+      "sourceOldGitBlob": "c95867f0df4ce321feaa34b58d7b05eeae6392d9",
+      "sourceNewGitBlob": "2080110669c6d1d83b75b76e43a94552bb0efbb4",
+      "sourceOldSha256": "de79c76db4da5c068d7da34b63a6a8c0ab1efd193f625f84ed6624269b0b12a8",
+      "sourceNewSha256": "3af21cfc690284041914b0c3f24d8ab891764c73dda915973aba57c1a8a18327",
+      "actualOldSha256": "f7aa439042f79117de63fdcd7f578026b0c47e4970ae8793c0a5bf4f397e4871",
+      "actualNewSha256": "f6c344cfc1f6195a365bb007cb89920149d1d10c6ec7caf6a26c28e85afda107",
+      "edits": [
+        {
+          "before": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057');",
+          "after": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1');"
+        }
+      ],
+      "actualEdits": [
+        {
+          "before": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057');",
+          "after": "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1');"
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "actualBookOldRed": 2,
+    "actualBookNewPassed": 9,
+    "actualBookSkipped": 0,
+    "actualQueryRows": 114,
+    "actualTransferMidpointTiePassed": true,
+    "otherFiltersUnchanged": true,
+    "actualMultipleMouthsPassed": 2,
+    "isolatedChromiumViewport": [
+      390,
+      844
+    ],
+    "isolatedActualAtlasAndBookDOMPassed": 2,
+    "actualFourModulesUniqueInverse": true,
+    "commands": [
+      "CITY_NATIONAL=1 XILE_METRO_SIGNED_DIR=/absolute/signed-map-root node --test tools/city2d-actual-metro-near-search.test.mjs"
+    ]
+  }
+}

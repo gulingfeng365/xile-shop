@@ -26,6 +26,7 @@ export function trackSections(line){
  return list;
 }
 export function metroBook(metro,point){
+ const nearbyOrder=(a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en');
  const roster=metro.lines.map(raw=>{
   const gates=stops(raw).flatMap(exits);
   const near=stops(raw).reduce((a,b)=>distanceTo(a,point)<=distanceTo(b,point)?a:b);
@@ -33,16 +34,27 @@ export function metroBook(metro,point){
   const text=[raw.name,...gates.map(g=>g.name)].map(format).join('/');
   return {id:raw.id,name:raw.name,raw,nearest:near.id,distance:distanceTo(near,point),
    stops:stops(raw).length,mouths:gates.length,changes:changes.length,text};
- }).sort((a,b)=>a.distance-b.distance||b.stops-a.stops||a.id.localeCompare(b.id,'en'));
+ }).sort(nearbyOrder);
  const find=(q,filter='near')=>{
   const term=format(q);
   const matches=roster.filter(r=>r.text.includes(term));
   const ranked=filter==='change'?matches.filter(r=>r.changes>0):
    filter==='trunk'?matches.filter(r=>r.stops>2).sort((a,b)=>b.stops-a.stops||a.distance-b.distance):matches;
-  return ranked.map(r=>{
-   const station=term&&r.raw.stations.find(s=>exits(s).some(g=>format(g.name).includes(term)));
-   return station?{...r,nearest:station.id,distance:distanceTo(station,point)}:r;
+  const rows=ranked.map(r=>{
+   if(!term)return r;
+   let station=null,distance=Infinity;
+   for(const s of r.raw.stations){
+    if(!exits(s).some(g=>format(g.name).includes(term)))continue;
+    const d=distanceTo(s,point);
+    if(!station||d<distance){station=s;distance=d}
+    // Keep the existing line-order match in the other filters.
+    if(filter!=='near')break;
+   }
+   return station?{...r,nearest:station.id,distance}:r;
   });
+  // A searched station can be farther than the line's closest mouth.
+  // Rank nearby results by the same station/distance actually displayed.
+  return filter==='near'&&term?rows.sort(nearbyOrder):rows;
  };
  let cached;
  const lookup=(id,selected=null)=>{
