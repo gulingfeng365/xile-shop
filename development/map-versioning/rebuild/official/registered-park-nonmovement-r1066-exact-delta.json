@@ -1,0 +1,87 @@
+{
+  "sourceBase": "ab09e7dcff256137f5ec8ff9563c74998a7dd765",
+  "release": "R1066",
+  "scope": "Original registered park exit: whitelist only original same-actor request-bound shop negative receipt or zero delta divideMeal/eat/eatServing; retain unknown, scene, same title, parking foot head, ground seq, role, map pin, original region/authority and exact actor CAS. No production data, rights or transaction mutation. Actual packed shared original equals Git source bytes. Runtime anchor may be rebased after unrelated P0 module update; reverify unique forward/reverse current hashes.",
+  "sources": [
+    {
+      "path": "development/map-versioning/rebuild/official/registered-park-exit.mjs",
+      "beforeSha256": "9886e708c20a695f83d0be040a60e22743fe1f826cd502e8fda04940d73e31bd",
+      "afterSha256": "a80ac7e8f5b3842dab4d7c1e248504c62e3bc37233ee64f994a35927225d5cf2",
+      "anchors": [
+        {
+          "old": "n.actor=p.entity_id AND n.version>r.version",
+          "new": "n.actor=p.entity_id AND n.version>r.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=r.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        },
+        {
+          "old": "// position, the vehicle centre, an old egress after a new action, a",
+          "new": "// position, the vehicle centre, an old egress after an unproved/nonneutral action, a"
+        }
+      ]
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs",
+      "beforeSha256": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0",
+      "afterSha256": "81ccbd9d79259f5f35430b572b78adc09260d7dc8197c59e0f7e67f65f761c3f",
+      "anchors": [
+        {
+          "old": "n.actor=p.entity_id AND n.version>r.version",
+          "new": "n.actor=p.entity_id AND n.version>r.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=r.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        },
+        {
+          "old": "n.actor=z.actor AND n.version>z.version",
+          "new": "n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        },
+        {
+          "old": "// position, the vehicle centre, an old egress after a new action, a",
+          "new": "// position, the vehicle centre, an old egress after an unproved/nonneutral action, a"
+        }
+      ]
+    }
+  ],
+  "packed": [
+    {
+      "path": "world63-reviewed-park-handoff.mjs",
+      "beforeSha256": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0",
+      "afterSha256": "81ccbd9d79259f5f35430b572b78adc09260d7dc8197c59e0f7e67f65f761c3f",
+      "matchesBaseline": true,
+      "counts": [
+        1,
+        1
+      ],
+      "reverse": true,
+      "anchors": [
+        {
+          "old": "n.actor=p.entity_id AND n.version>r.version",
+          "new": "n.actor=p.entity_id AND n.version>r.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=r.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        },
+        {
+          "old": "n.actor=z.actor AND n.version>z.version",
+          "new": "n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        },
+        {
+          "old": "// position, the vehicle centre, an old egress after a new action, a",
+          "new": "// position, the vehicle centre, an old egress after an unproved/nonneutral action, a"
+        }
+      ]
+    },
+    {
+      "path": "world63-map296-runtime.mjs",
+      "beforeSha256": "11616e9d727b8a3c6f4e9a0dc6be1078ecec75e9bd44b1426f483c743812df49",
+      "afterSha256": "363d36f40a5e9f71083bd85f8a4f58ce966dd1d24fd6f38baa1c2cf7a5f4deb2",
+      "matchesBaseline": true,
+      "counts": [
+        1
+      ],
+      "reverse": true,
+      "anchors": [
+        {
+          "old": "n.actor=z.actor AND n.version>z.version",
+          "new": "n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    "CITY_NATIONAL=1 node --test tools/xl32-registered-park-nonmovement-receipt.test.mjs tools/xl32-reviewed-map-registered-parking.test.mjs"
+  ]
+}
