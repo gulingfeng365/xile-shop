@@ -4,7 +4,7 @@ import {land} from './city2d-nation-data.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
-import {rail} from './city2d-corridors.js';
+import {rail,section} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 // Water and bridge footprints match the painted map; road stripes alone
@@ -172,7 +172,11 @@ export const driveSurface=(tile,u,v)=>{
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
  // Keep the shared civic bus/tram clearance contract; its geometry is certified.
- if(tile.avenue&&Math.abs(y-rail.mid)<22)return null;
+ // The actual central divider/track rendering is clipped at each
+ // avenue end until the taper reaches full width. A fixed rail.mid
+ // barrier in that unpainted approach traps long vehicles at its edge.
+ // Full-width medians and underpass/road/water guards stay unchanged.
+ if(tile.avenue&&section(tile.avenue,x).mix===1&&Math.abs(y-rail.mid)<22)return null;
  if(tile.fourLane){
   const h=tile.streetSection?.(0,x).half??144,k=tile.streetSection?.(1,y).half??144;
   return Math.abs(y-center)<=h+34||Math.abs(x-420)<=k+34?'sidewalk':'green'
