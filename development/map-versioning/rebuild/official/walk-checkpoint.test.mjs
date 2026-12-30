@@ -12,6 +12,8 @@ export const createNationalMap=async({pin})=>({pin:()=>pin});
 export const createRebuildWorld=()=>({ensure:async()=>{},area:()=>({metro:{lines:[]}})});
 export const createMetroSession=()=>({sync:async()=>true,pose:()=>null,step:()=>null,pending:()=>false});
 export const createFloorVisit=()=>{},planFootway=()=>{},shoppingFrom=()=>{},guideDestination=()=>{},stationDoor=()=>{};
+// These ordinary walking-only cases contain no airport owner or route.
+export const airAirport=()=>null,airOperatorSite=()=>null;
 `);
 const url=new URL('../../../../site/city2d-rebuild-session.js',import.meta.url);
 const source=(await readFile(url,'utf8')).replace(/from '(\.\/[^']+\.js)'/g,()=>`from '${standIns}'`);
