@@ -414,7 +414,26 @@ export function currentCompanyManagement(snapshot,city,sector,firmIndex,args){
  }
  return false;
 }
-export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},
+export function currentStreetStallAction(snapshot,city,args){
+ const me=snapshot?.me;
+ if(snapshot?.preview!==false||snapshot.paused!==false||!me||me.suspended||me.incident||!args||args.type!=='stall')return false;
+ if(args.op==='open')return !me.stall&&Number.isSafeInteger(args.item)&&isMarketStock(args.item)&&
+  Number.isSafeInteger(args.amount)&&args.amount>0&&Number.isSafeInteger(me.bag?.[args.item])&&me.bag[args.item]>=args.amount&&
+  Number.isSafeInteger(args.price)&&args.price>0;
+ if(!Number.isSafeInteger(args.number)||args.number<0)return false;
+ if(args.op==='buy'){
+  const q=snapshot.stalls?.find(row=>row.number===args.number);
+  return !!q&&!q.mine&&q.city===city&&Number.isSafeInteger(q.left)&&q.left>0&&
+   Number.isSafeInteger(q.price)&&q.price>0&&args.price===q.price&&
+   !snapshot.account?.frozen&&Number.isSafeInteger(snapshot.account?.deposit)&&snapshot.account.deposit>=q.price;
+ }
+ const q=me.stall;
+ if(!q||q.number!==args.number||q.city!==city)return false;
+ if(args.op==='restock')return Number.isSafeInteger(me.bag?.[q.item])&&me.bag[q.item]>0;
+ if(args.op==='collect'||args.op==='close')return Number.isSafeInteger(q.left)&&q.left>=0&&Number.isSafeInteger(q.till)&&q.till>=0;
+ return false;
+}
+export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
 
@@ -436,9 +455,19 @@ export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,ch
   }
   const key=role(ticket);
   active={key};
-  let reply=null;
-  try{reply=await send(commandFor(ticket,args))}catch{}
+  let reply=null,submitted=false;
+  try{
+   // For a physical counter, an asynchronous original foot-position
+   // preflight belongs to the same single flight, and never queues a POST.
+   // A failed preflight is not an uncertain transaction: no send occurred.
+   if(!prepare||await prepare(ticket,args)&&current(ticket)&&!isBusy()&&validate(ticket.snapshot,ticket.city,args)){
+    const command=commandFor(ticket,args);submitted=true;reply=await send(command)
+   }
+  }catch{}
   finally{active=null}
+  if(!submitted){
+   feedback(ticket,'本次位置或角色核验未通过，尚未提交'+label+'。');changed(ticket);return false
+  }
   if(!confirmed(ticket,reply)){
    unconfirmed.add(key);feedback(ticket,'原'+label+'结果未确认，请先只读刷新核对账目，勿重复提交。');
   }
@@ -1596,6 +1625,33 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===2)render()},
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===2)notice.textContent=text}
  });
+ const stallOtherModal=()=>Array.from(document.querySelectorAll('dialog[open]')).some(sheet=>sheet!==dialog&&sheet.matches(':modal'));
+ const streetStallViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ async function prepareStreetStall(ticket){
+  let interrupted=false;
+  const inspect=()=>{if(!streetStallViewCurrent(ticket))interrupted=true};
+  const interrupt=()=>{interrupted=true};
+  document.addEventListener('visibilitychange',inspect);document.addEventListener('focusin',inspect);
+  dialog.addEventListener('close',interrupt);window.addEventListener('xile-npc-communication-scope',interrupt);
+  try{
+   if(!streetStallViewCurrent(ticket)||busy)return false;
+   const refreshed=await online.refresh();
+   return !interrupted&&streetStallViewCurrent(ticket)&&!busy&&!!refreshed&&online.confirmedFooting()===true;
+  }finally{
+   document.removeEventListener('visibilitychange',inspect);document.removeEventListener('focusin',inspect);
+   dialog.removeEventListener('close',interrupt);window.removeEventListener('xile-npc-communication-scope',interrupt);
+  }
+ }
+ const streetStallCheckout=createCityShopCheckout({current:streetStallViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentStreetStallAction,prepare:prepareStreetStall,label:'街摊交易',details:'原摊位、库存、报价或角色状态',
+  verifyDetails:'原摊位货款、库存、背包及银行余额',commandFor:(_ticket,args)=>args,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
  dialog.addEventListener('close',()=>overviewGrace.clear());
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -2527,10 +2583,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近 · '+profileLine(n.avatar)));
    const marketScope=visualReturnScope,marketCity=city,marketActor=me.cid,marketGeneration=roleGeneration(data);
+   const streetStallTicket={...volunteerScope(),snapshot:data,city:marketCity,anchor:row};
+   const stallPhase=world63OwnerPlay&&!world63ReadOnly&&!data.preview?streetStallCheckout.phase(streetStallTicket):'ready';
+   if(stallPhase==='verify'){
+    el(row,'p','上一笔街摊交易结果未确认，请先只读核对原摊位货款、库存与银行余额。');
+    button(row,'只读刷新街摊账目',()=>streetStallCheckout.verify(streetStallTicket),busy||!streetStallViewCurrent(streetStallTicket));
+   }else if(stallPhase==='busy')el(row,'p','上一笔街摊交易正在核对，暂不重复提交。');
+   const stallBlocked=world63OwnerPlay&&!world63ReadOnly&&!data.preview&&(stallPhase!=='ready'||!streetStallViewCurrent(streetStallTicket));
    let marketPending=false;
    const counter=async(op,params,type='stall')=>{
     // The ordinary formal market must not queue a second click or resume a
     // different role's old card after the asynchronous location preflight.
+    if(type==='stall'&&world63OwnerPlay){
+     if(world63ReadOnly||data?.preview!==false)return {error:'当前角色待正式确认，未提交街摊操作。'};
+     return streetStallCheckout.purchase(streetStallTicket,{type,op,...params})
+    }
     if(type!=='produce'||!world63OwnerPlay){
      await online.refresh();
      return sync({type,op,...params})
@@ -2576,12 +2643,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(own.story)el(r,'p',own.story);
      if(own.last)el(r,'small','上位顾客 · '+own.last);
      for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
-      button(r,label,()=>counter(op,{number:own.number}),data.paused)
+      button(r,label,()=>counter(op,{number:own.number}),data.paused||stallBlocked)
      }
     }
     for(const q of data.stalls||[])if(!q.mine&&q.city===city){
      const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
-     button(r,'当面买一份 · '+q.price+' 联邦币',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
+     button(r,'当面买一份 · '+q.price+' 联邦币',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left||stallBlocked)
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
@@ -2775,7 +2842,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(towns.length>3&&!me.stall&&isMarketStock(+item)){
      const price=priceField('摆摊单价',Number.MAX_SAFE_INTEGER);
      const amount=el(box,'input');amount.type='number';amount.min=1;amount.max=count;amount.value=count;amount.setAttribute('aria-label','摆摊数量');
-     button(box,'就地摆摊',()=>{if(price.reportValidity()&&amount.reportValidity())return counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber})},data.paused)
+     button(box,'就地摆摊',()=>{if(price.reportValidity()&&amount.reportValidity())return counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber})},data.paused||stallBlocked)
     }
     if(!me.offer){
      const price=priceField('挂单单价',Number.MAX_SAFE_INTEGER);
