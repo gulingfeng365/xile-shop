@@ -14,7 +14,7 @@ const lot=await view.locate('district-0-4',pin);
 const next=lot.sidewalk;assert.notDeepEqual(lot.point,next);
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-walk.invalid',user='isolated-walk-reconnect';
-async function setup(t,error){
+async function setup(t,error,{keepalive=false}={}){
  const {db,d1,set}=database(t);set(user);
  const env={XILE_DB:d1},clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[lot.district,[null,null,null,lot.id,null,[]]]])});
@@ -39,8 +39,8 @@ async function setup(t,error){
   if(move){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);lost=true;return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error==='read-auth')return new Response(null,{status:403});
-    if(reads<=2)return new Response(null,{status:503});
-    if(error==='still-unavailable'&&reads===3)return new Response(null,{status:503});
+    if(!keepalive&&reads<=2)return new Response(null,{status:503});
+    if(error==='still-unavailable'&&reads===(keepalive?1:3))return new Response(null,{status:503});
     if(error==='wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
     if(error==='wrong-point'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:[q.pose.point[0]+100,q.pose.point[1]]}})}
     if(error==='wrong-seq'){const q=await r.json();return Response.json({...q,pose:{...q.pose,seq:q.pose.seq+1}})}
@@ -52,7 +52,7 @@ async function setup(t,error){
  const session=await openRebuildSession(binding),before=await actual();
  const distance=Math.hypot(next[0]-lot.point[0],next[1]-lot.point[1]);
  const elapsed=Math.ceil(distance*1000/120)+200;clock.motionMs+=elapsed;clock.worldMs+=Math.ceil(elapsed*1.5);
- session.mark(next);assert.equal(await session.flush(),false);assert.ok(session.fault());assert.equal(session.locked(),true);
+ session.mark(next);assert.equal(await session.flush(keepalive),false);assert.ok(session.fault());assert.equal(session.locked(),true);
  assert.deepEqual(session.saved().point,before.pose.point);
  return {session,before,actual,db,counts:()=>({posts,reads})};
 }
@@ -84,4 +84,20 @@ test('same scope must remain current during read and loading; no stale UI placem
  assert.equal(await session.recoverMovementFault(()=>++checks<3),false);
  assert.ok(session.canRecoverMovement());assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(events,[]);
  assert.equal(counts().posts,1);assert.ok(await session.recoverMovementFault());assert.deepEqual(session.saved().point,next);
+});
+
+for(const error of ['committed','uncommitted'])test('background keepalive lost '+error+' does not read or replay until explicit return',async t=>{
+ const {session,before,actual,counts}=await setup(t,error,{keepalive:true});
+ assert.deepEqual(counts(),{posts:1,reads:0});
+ assert.ok(session.canRecoverMovement());
+ assert.ok(await session.recoverMovementFault());
+ const after=await actual(),point=error==='committed'?next:before.pose.point;
+ assert.deepEqual(after.pose.point,point);assert.deepEqual(session.saved().point,point);
+ assert.deepEqual(counts(),{posts:1,reads:1});
+});
+test('background keepalive authorization refusal does not permit recovery',async t=>{
+ const {session,counts}=await setup(t,'initial-auth',{keepalive:true});
+ assert.equal(session.canRecoverMovement(),false);
+ assert.equal(await session.recoverMovementFault(),false);
+ assert.deepEqual(counts(),{posts:1,reads:0});
 });
