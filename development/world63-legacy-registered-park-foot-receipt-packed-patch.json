@@ -1,0 +1,74 @@
+{
+  "sourceBase": "8f944e4482c5d7a5e2827cf5496fb42f40a2dccc",
+  "deploymentSource": "9881460f11369960f309ffddfb1065072777a1b8",
+  "deployment": "R1109",
+  "member": "worker.js",
+  "asset": "/city2d.js",
+  "scope": "Legacy native ordinary registered parking UI: consume same existing owner's exact parked footHead, hold ambiguous until read-only same receipt, preserve vehicle pose and immediately remember real street foot. No new server operation, permissions, roadside policy, protected modes, or formal writes.",
+  "before": "4f1d5e4e4600699749b7db15400c95cb4bf8a2fdb2062b7f11b055320090317e",
+  "after": "82639b94fe8f1511fd550f7ec4e027d9578c903bac7e7e964c21cc2ad08c6541",
+  "reverse": "4f1d5e4e4600699749b7db15400c95cb4bf8a2fdb2062b7f11b055320090317e",
+  "edits": [
+    [
+      "let registeredParkingPending=false,registeredParkingReady=null,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false;",
+      "let registeredParkingPending=false,registeredParkingReady=null,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false,registeredParkReceipt=null;"
+    ],
+    [
+      "async function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered;\n if(!title||!scope||registeredParkingReady!==key||registeredParkingPending)return;\n if(throttle>8){tell('请先实际刹车停稳，再办理正式停车。');return}\n registeredParkingPending=true;throttle=0;clearInput();\n try{\n  if(!await online.refresh()||scope!==society?.visualReturnScope()||key!==drivingRegistered||!car)throw Error('正在核对车辆实际位置，请稍后重试');\n  await new Promise(r=>setTimeout(r,300));\n  if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('停车位置尚未停稳核验');\n  const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope}),saved=result?.me?.caravan?.vehicleParking;\n  if(saved?.status!=='parked'||!saved.pose||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'实际停车位尚未核验，请驶入标线车位或正式提车场');\n  if(Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  x=saved.pose.x;y=saved.pose.y;heading=bodyYaw=saved.pose.angle;registeredParkingReady=null;setCar(false,0,false,true);tell('已保存实际停车位置，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}\n finally{registeredParkingPending=false}\n}",
+      "// The ordinary parking owner already returns its real side-door foot head.\n // Never substitute a visually walkable road-side door for that committed foot.\nfunction sameRegisteredParkOwner(snapshot,claim){\n const p=snapshot?.me,t=p?.caravan,g=p?.generation??snapshot?.life?.generation;\n return snapshot?.visualReturnScope===claim.scope&&p?.cid===claim.cid&&g===claim.generation&&\n  (snapshot.life?.generation==null||snapshot.life.generation===g)&&t?.plate===claim.plate&&t.purchased===claim.purchased&&\n  t.model===claim.model&&t.city===claim.city&&(t.rentedUntil??null)===claim.rentedUntil;\n}\nfunction registeredParkExitReceipt(snapshot,claim){\n if(!sameRegisteredParkOwner(snapshot,claim))return null;\n const saved=snapshot.me.caravan.vehicleParking,h=saved?.footHead,p=saved?.pose,f=h?.position;\n if(saved?.status!=='parked'||saved.revision!==claim.revision+1||!p||\n    !Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!Number.isFinite(p.angle)||\n    h?.seq!==0||!Array.isArray(f)||f.length!==2||!f.every(Number.isSafeInteger))return null;\n const dims=models[cars[claim.model]?.[4]],dx=f[0]-p.x,dy=f[1]-p.y,c=Math.cos(p.angle),s=Math.sin(p.angle);\n // The owner's projected footHead is private to this role and vehicle.\n // Reject a malformed non-door receipt without choosing another foot point.\n if(!dims||Math.abs(dx*c+dy*s)>28||Math.abs(dy*c-dx*s)<dims[1]+6||\n    Math.abs(dy*c-dx*s)>Math.max(35,dims[1]+9)+20)return null;\n return {saved,exit:{x:f[0],y:f[1]}};\n}\nasync function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,data=society?.tradeSnapshot(),p=data?.me,g=p?.generation??data?.life?.generation;\n if(!title||!scope||registeredParkingReady!==key||registeredParkingPending||!p?.cid||\n    !Number.isSafeInteger(g)||g<1||data?.visualReturnScope!==scope||data.life?.generation!=null&&data.life.generation!==g)return;\n if(throttle>8){tell('请先实际刹车停稳，再办理正式停车。');return}\n const current=claim=>car&&key===drivingRegistered&&scope===society?.visualReturnScope()&&\n  !!parkingTitle()&&sameRegisteredParkOwner(society.tradeSnapshot(),claim);\n if(registeredParkReceipt&&(!sameRegisteredParkOwner(data,registeredParkReceipt)||registeredParkReceipt.key!==key))registeredParkReceipt=null;\n let claim=registeredParkReceipt;\n if(!claim){\n  const parked=title.vehicleParking;\n  if(parked?.status!=='driving'||!Number.isSafeInteger(parked.revision)||parked.revision<1){tell('请先核对原登记车辆的出发回执。');return}\n  claim={scope,key,cid:p.cid,generation:g,plate:title.plate,purchased:title.purchased,city:title.city,\n   model:title.model,rentedUntil:title.rentedUntil??null,revision:parked.revision};\n }\n registeredParkingPending=true;throttle=0;clearInput();\n stop();setWaypoint(null);if(autoTrip)cancelAutoTrip();\n try{\n  let snapshot;\n  if(registeredParkReceipt){\n   snapshot=await society.refreshResidents();\n   if(!current(claim)||!sameRegisteredParkOwner(snapshot,claim))throw Error('先核对原停车回执，暂不能下车');\n  }else{\n   if(!await online.refresh()||!current(claim))throw Error('正在核对车辆实际位置，请稍后重试');\n   await new Promise(r=>setTimeout(r,300));\n   if(!await online.refresh()||!current(claim))throw Error('停车位置尚未停稳核验');\n   registeredParkReceipt=claim;\n   snapshot=await society.compete({type:'vehicleParking',op:'park',plate:claim.plate,purchased:claim.purchased,scope});\n   if(!current(claim))throw Error('停车期间角色或原车辆已变化');\n   if(snapshot?.error&&!snapshot.error.includes('操作结果未确认')&&\n      /车位|未停稳|核验|合法步行侧门/.test(snapshot.error))registeredParkReceipt=null;\n  }\n  const result=registeredParkExitReceipt(snapshot,claim);\n  if(!result||!current(claim))throw Error(snapshot?.error||'原停车和下车侧门回执尚未核实，请重新核对；不重复保存停车。');\n  const {saved,exit}=result;\n  if(Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  x=saved.pose.x;y=saved.pose.y;heading=bodyYaw=saved.pose.angle;\n  setCar(false,0,false,true,exit);\n  if(car||x!==exit.x||y!==exit.y)throw Error('原停车已完成；下车实际位置尚未确认，请重新核对。');\n  registeredParkingReady=null;registeredParkReceipt=null;rememberStreetView(true);\n  tell('已保存实际停车位置并从真实车门下车，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请核对原车后重试。')}\n finally{registeredParkingPending=false}\n}"
+    ],
+    [
+      "function setCar(on,direction=0,revoked=false,confirmed=false){\n const wet=currentWetVehicle();",
+      "function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){\n const wet=currentWetVehicle();"
+    ],
+    [
+      " const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n  pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard()):null;",
+      " const normalExit=!on&&car&&confirmed&&verifiedExit?verifiedExit:\n  !on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n  pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard()):null;"
+    ],
+    [
+      " if(registeredParkingPending){throttle=0;return}",
+      " if(registeredParkingPending||car&&registeredParkReceipt&&registeredParkReceipt.key===drivingRegistered&&registeredParkReceipt.scope===society?.visualReturnScope()){throttle=0;return}"
+    ]
+  ],
+  "ownerBlobs": {
+    "development/society/world63-vehicle-parking.mjs": "efe5b261c2d26e3af1eaa1afc88eb8c1105f5fb3",
+    "development/society/world63-vehicle-water.mjs": "a2ababf8b6d5ea5457e902ac34727fbc243a874a"
+  },
+  "projectionSource": {
+    "path": "development/society/model.mjs",
+    "blob": "28e376ed7a460ef3ca259c0c02146715bfb0a6c5",
+    "publicFields": "vehicleParking.footHead.position and seq only; private title/receipt unchanged and not exposed"
+  },
+  "fixtureNativeInputs": {
+    "city2d-drive-ground.js": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "city2d-visual-return.js": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29"
+  },
+  "evidence": {
+    "bay": "street:7892640:8349680:782.5:526",
+    "body": [
+      7893423,
+      8350206
+    ],
+    "oldClientWrongRoadDoor": [
+      7893423,
+      8350171
+    ],
+    "originalOwnerDoor": [
+      7893423,
+      8350241
+    ],
+    "walkedAndColdReopened": [
+      7893429,
+      8350241
+    ],
+    "walletUnchanged": 432,
+    "tests": "11 real isolated Chromium cases including old red, valid owner park then two local native-ground steps and cold reopen, eight malformed/uncertain owner-response cases recover one original read without repeating POST, explicit normal rejection. Null-safe ordinary nonregistered car control remains unblocked."
+  }
+}
