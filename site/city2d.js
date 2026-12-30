@@ -2557,15 +2557,19 @@ function update(dt){
   if(bridgeRide){walkBridge(dt);return}
   if(pedestrianRoadFramePending&&world63OwnerPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!trainRide&&!streetTramRide&&!roadTrip)return;
   const [inputX,inputY]=streetMovementInput(stick,down);
+  const civilController=car&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
+  // A real ordinary-car joystick gesture always owns automatic D/R;
+  // the stored selector is a keyboard preference, not a touch lockout.
+  const joystickAuto=civilController&&stickPointer!==null&&Boolean(stick[0]||stick[1]);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
    const explicitBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
    const trip=roadTrip;
    if(roadPosting||trip.commandHold){streetTransmission.reset();throttle=0;return}
    let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};
-   if(world63OwnerPlay){
+   if(world63OwnerPlay||joystickAuto){
     const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));
-    control=highwayTransmissionFrame(streetTransmission,{mode:transmissionMode,trip,inputY,reverse,dt,brake:explicitBrake,opposed});
+    control=highwayTransmissionFrame(streetTransmission,{mode:joystickAuto?'auto':transmissionMode,trip,inputY,reverse,dt,brake:explicitBrake,opposed});
     setHighwayTransmissionReason(control.reason);
     if(control.shiftTo!==null&&control.shiftTo!==reverse)toggleReverse();
    }
@@ -2667,15 +2671,14 @@ function update(dt){
     if(registeredParkingPending){throttle=0;return}
     const recovered=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
     const heldBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
-    let control=world63OwnerPlay?streetInput(down,a,b):null;
-    if(world63OwnerPlay){
-     const civilController=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
-     const automatic=streetTransmission.frame({mode:transmissionMode,
+    let control=world63OwnerPlay||joystickAuto?streetInput(down,a,b):null;
+    if(world63OwnerPlay||joystickAuto){
+     const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,
       enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
       keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
      control=automatic.input;
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
-    }
+    }else streetTransmission.reset();
     const moving=control?control.strength>0:a||b;
     const braking=heldBrake||control?.brake;
     streetControlBrake=Boolean(braking);
@@ -6996,11 +6999,11 @@ function syncTransmissionMode(reason=roadTransmissionReason){
  roadTransmissionReason=reason;
  const automatic=transmissionMode==='auto',restricted=!!reason&&world63OwnerPlay;
  transmissionButton.hidden=!world63OwnerPlay;transmissionButton.disabled=restricted;
- transmissionButton.textContent=restricted?reason+'手动':automatic?'自动挡':'手动挡';
+ transmissionButton.textContent=restricted?reason+'手动':automatic?'自动挡':'键盘手动';
  transmissionButton.setAttribute('aria-pressed',String(automatic&&!restricted));
  const preference=automatic?'自动挡':'手动挡';
- transmissionButton.setAttribute('aria-label',restricted?reason+'暂用手动挡，驶离后恢复'+preference:automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');
- transmissionButton.title=restricted?reason+'保持原有挡位，向上加速、向下制动；驶离后恢复'+preference:automatic?'街道和正常城际道路：向前行驶，向后停车再倒车；空格只刹车。':'W加速，S/空格刹车，R或挡位按钮换向。';
+ transmissionButton.setAttribute('aria-label',restricted?reason+'暂用手动挡，驶离后恢复'+preference:automatic?'摇杆自动；键盘自动挡，点击仅切换键盘手动挡':'摇杆自动；键盘手动挡，点击恢复键盘自动挡');
+ transmissionButton.title=restricted?reason+'保持原有挡位，向上加速、向下制动；驶离后恢复'+preference:automatic?'摇杆上推前进、下拉停稳后倒车，无需切换档位；W/S也自动换向，空格只刹车。':'摇杆仍自动；键盘W加速，S/空格刹车，R或挡位按钮换向。';
 }
 function setHighwayTransmissionReason(reason){if(reason!==roadTransmissionReason)syncTransmissionMode(reason)}
 if(transmissionButton)transmissionButton.onclick=()=>{
@@ -7008,7 +7011,7 @@ if(transmissionButton)transmissionButton.onclick=()=>{
  transmissionMode=transmissionMode==='auto'?'manual':'auto';
  saveTransmissionPreference(transmissionStorage,transmissionMode);
  streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();
- tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换手动挡；使用 R 或挡位按钮换向。')
+ tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换键盘手动挡；摇杆仍自动前后行驶。')
 };
 addEventListener('blur',()=>{streetTransmission.reset();streetControlBrake=false});
 document.addEventListener('visibilitychange',()=>{streetTransmission.reset();streetControlBrake=false});
@@ -8552,7 +8555,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
   drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}
   else if(parkingTitle())void beginRegisteredParkingMotion();
 }

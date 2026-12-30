@@ -9,13 +9,14 @@ assert.equal(national,true,'CITY_NATIONAL=1 required');
 const read=name=>readFileSync(new URL('../site/'+name,import.meta.url),'utf8');
 const city=read('city2d.js'),guide=read('city2d-journey-guide.js');
 function part(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i);return src.slice(i,j)}
-const step=part(city,'  const [inputX,inputY]=streetMovementInput(stick,down);\n  if(roadTrip&&car){','   [x,y]=step.position;');
+const step=part(city,'  const [inputX,inputY]=streetMovementInput(stick,down);','   [x,y]=step.position;');
 const input=part(guide,'export const streetMovementInput=','// Manual input and route').replace('export ','');
 const toggle=part(city,'function toggleReverse(){','function currentVehicleLights');
 const create=Function('api',`
  const {q,steering,driveRoad}=api,roadTrip=q,world63OwnerPlay=true,car=true,cars=[[null,660,410]],garage={selected:0},performance={now:()=>1000};
  const streetTransmission=steering.createStreetTransmission(),highwayTransmissionFrame=steering.highwayTransmissionFrame,highwayManualReason=steering.highwayManualReason,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- let laneYaw=0,reverse=false,roadPosting=false,brakePointer=null,brakeUntil=0,transmissionMode='auto',streetControlBrake=false,throttle=0,roadTransmissionReason='',down=new Set(),stick=[0,0];
+ let laneYaw=0,reverse=false,roadPosting=false,brakePointer=null,brakeUntil=0,transmissionMode='auto',streetControlBrake=false,throttle=0,roadTransmissionReason='',down=new Set(),stick=[0,0],stickPointer=null;
+ const drivingRegistered='ordinary-title',isSpecialStreetShape=()=>false,drivenStreetStyle=()=> 'sedan';
  const output={};const $=id=>({setAttribute:(k,v)=>output[id]=v,textContent:''});
  const tell=()=>{},resetRamp=()=>{},syncTransmissionMode=reason=>{roadTransmissionReason=reason},setHighwayTransmissionReason=reason=>{roadTransmissionReason=reason};
  ${input}
