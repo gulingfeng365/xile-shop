@@ -5804,14 +5804,32 @@ function openSunnyShowcase(){
  clearInput();modal.showModal();
 }
 // Only same-door verified business data may replace a map catalogue display.
+function officialRetailSnapshot(society,scope,hidden){
+ if(hidden||!scope||!society?.live()||society.sessionRejected()||society.visualReturnScope()!==scope)return null;
+ const snapshot=society.tradeSnapshot();
+ return snapshot?.me&&snapshot.visualReturnScope===scope?snapshot:null;
+}
 function officialRetailDesk(lot,floor,owner,development,snapshot,notice){
  if(!owner||floor!==1||lot?.use!=='retail'||lot.site)return null;
  const id=lot.plotId;
  if(lot.id===240&&id==='plot-ginkgo-241'&&lot.name==='东湖花市'&&lot.sector==null&&lot.firm==null&&!lot.closed)
   return {mode:'flowers',id};
  const record=development?.[id];
- if(record?.phase==='open'&&record.kind===1&&!lot.closed)
-  return {mode:'licensed-food',id,body:'本址食品经营柜台入口。实际登记、营业、库存及报价以营业执照与柜台中已同步的账目为准。'};
+ if(record?.phase==='open'&&record.kind===1&&!lot.closed){
+  const parcel=byDoor.get(id),entries=snapshot?.me&&snapshot.enterprises;
+  const original=parcel&&(lot.city==null||lot.city===parcel.city);
+  const q=original&&entries&&Object.hasOwn(entries,id)?entries[id]:null;
+  let body='本址食品经营柜台入口。';
+  if(q?.kind===1&&typeof q.number==='string'&&q.number.endsWith('/market/'+id)){
+   const stock=Number.isSafeInteger(q.stock)&&q.stock>=0?'库存 '+q.stock+' 份':'库存待核实';
+   const price=Number.isSafeInteger(q.price)&&q.price>=1&&q.price<=200?'报价 '+q.price+' 联邦币/份':'报价待核实';
+   const state=q.open===true?'营业':q.open===false?'休息中':'营业状态待核实';
+   body+='最近同步：'+state+' · '+stock+' · '+price+(q.open===true&&q.stock===0?' · 已售罄':'')+'。';
+  }else{
+   body+=original&&entries&&!Object.hasOwn(entries,id)?'最近同步未见本址经营登记。':'本址经营登记、营业、库存与报价尚待核实。';
+  }
+  return {mode:'licensed-food',id,body:body+'该信息只读，不构成空置、出租或成交证明。'};
+ }
  if(!lot.closed&&snapshot?.me&&lot.sector===6&&Array.isArray(snapshot.firms)){
   const q=notice(lot,id,snapshot.firms);
   if(q&&q.id===id&&q.sector===6&&q.city===lot.city&&Number.isSafeInteger(q.index)&&q.index>=0){
@@ -5883,7 +5901,7 @@ function desk(){
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
   const retailScope=world63OwnerPlay&&floor===1&&lot.use==='retail'&&society?.live()&&!society.sessionRejected()&&!document.hidden?society.visualReturnScope():null;
-  const retailSnapshot=()=>retailScope&&retailScope===society.visualReturnScope()&&society.live()&&!society.sessionRejected()&&!document.hidden?society.tradeSnapshot():null;
+  const retailSnapshot=()=>officialRetailSnapshot(society,retailScope,document.hidden);
   const retail=officialRetailDesk(lot,floor,world63OwnerPlay,development,retailSnapshot(),shopDoorNotice);
   if(retail&&retail.mode!=='flowers'){
    $('title').textContent=lot.name+' · '+(retail.mode==='licensed-food'?'食品经营柜台入口':retail.mode==='firm-food'?'正式食品供货点':'一楼导览');
@@ -11621,7 +11639,8 @@ if(rebuilt)rebuilt.bind({
    identity:()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null,
    venue:id=>world.venues.get(id),modal,button,clearInput,dialogAt,directoryPanel,
    society:(...args)=>society.open(...args),
-   retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,society.tradeSnapshot(),shopDoorNotice),
+   retail:lot=>officialRetailDesk(lot,1,world63OwnerPlay,development,
+    officialRetailSnapshot(society,rebuilt.session.scope,document.hidden),shopDoorNotice),
    library:(lot,index,current)=>{if(current())libraryPanel({lot,index,modal,button,society,online})}
  },
  walking:()=>path.length>0,
