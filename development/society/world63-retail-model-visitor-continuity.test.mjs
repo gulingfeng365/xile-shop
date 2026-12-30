@@ -168,3 +168,32 @@ test('pending same-seal clock handoff fails closed on scope, exact rollback, mod
   const s=await begin();s.stamp(22002);s.reply(denial);assert.equal(s.at(clientMs).length,0);await settle();assert.equal(s.at(serverMs).length,0);assert.equal(s.calls(),3);
  }
 });
+
+test('same real retail proof remains visible across actual separately timed owner start and end rechecks',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixture(),at=worldMs=>({...f.actor,clock:{...f.actor.clock,rate:1.5,worldMs}});
+ const oldStart=qms,oldEnd=qms+300,newStart=qms+16500,newEnd=qms+17300,local=qms+16800;
+ const a=await f.call(at(oldStart),at(oldEnd)),b=await f.call(at(newStart),at(newEnd));
+ assert.ok(a.available&&b.available);assert.equal(a.scope.worldMs,oldStart);assert.equal(a.worldMs,oldEnd);assert.equal(b.scope.worldMs,newStart);assert.equal(b.worldMs,newEnd);
+ assert.deepEqual(a.plans,b.plans);assert.deepEqual(a.retailStays,b.retailStays);assert.equal(a.sealSequence,b.sealSequence);assert.deepEqual(a.viewport,b.viewport);
+ const s=setup(f,a);s.at(oldEnd);await settle();const first=s.at(oldEnd);assert.equal(first.length,2);
+ s.stamp(11001);s.reply(b);assert.deepEqual(s.at(local).map(q=>q.id),first.map(q=>q.id));await settle();
+ const got=s.at(local);console.log(JSON.stringify({old:[a.scope.worldMs,a.worldMs],next:[b.scope.worldMs,b.worldMs],local,original:2,retained:got.length,sameSeal:a.sealSequence,exactPlans:true,reads:s.calls()}));
+ assert.deepEqual(got.map(q=>[q.id,q.x,q.y]),first.map(q=>[q.id,q.x,q.y]));
+ s.stamp(15000);assert.equal(s.at(local).length,0,'original absolute deadline does not renew during real dual-owner handoff');
+ s.stamp(15001);assert.deepEqual(s.at(newEnd).map(q=>q.id),first.map(q=>q.id));assert.equal(s.calls(),2);
+});
+
+test('dual-owner clock pairs outside immutable window, serial order, or owner proof all fail closed',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixture(),at=worldMs=>({...f.actor,clock:{...f.actor.clock,rate:1.5,worldMs}}),oldStart=qms,oldEnd=qms+300,newStart=qms+16500,newEnd=qms+17300,local=qms+16800;
+ const a=await f.call(at(oldStart),at(oldEnd)),b=await f.call(at(newStart),at(newEnd));assert.ok(a.available&&b.available);
+ const unordered=await f.call(at(qms+100),at(newEnd));assert.ok(unordered.available);assert.deepEqual(unordered.plans,a.plans);assert.deepEqual(unordered.retailStays,a.retailStays);
+ const backwards=await f.call(at(newEnd),at(newStart));assert.equal(backwards.ok,false);assert.equal(backwards.reason,'viewer-changed');
+ const expired=await f.call(at(target+299000),at(target+300001));assert.equal(expired.available,false);assert.equal(expired.reason,'sealed-model-stale');
+ const viewer=await f.call(at(newStart),{...at(newEnd),scope:'other-viewer'});assert.equal(viewer.ok,false);
+ f.materialize();const materialized=await f.call(at(newStart),at(newEnd));assert.ok(materialized.available);assert.equal(materialized.retailStays.length,0);
+ const malformed=[{...b,scope:{...b.scope,worldMs:b.worldMs+1}},{...b,scope:{...b.scope,worldMs:b.sealAsOfWorldMs-1}},{...b,worldMs:b.sealAsOfWorldMs+300001},{...b,scope:null}];
+ for(const reply of [unordered,backwards,expired,viewer,materialized,...malformed]){
+  const s=setup(f,a);s.at(oldEnd);await settle();assert.equal(s.at(oldEnd).length,2);s.stamp(11001);s.reply(reply);assert.equal(s.at(local).length,2);await settle();
+  assert.equal(s.at(local).length,0);assert.equal(s.at(newEnd).length,0,'no earlier or corrupt attestation reappears at proposed latest time');assert.equal(s.calls(),2);
+ }
+});

@@ -10,8 +10,15 @@ const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?
 // client's elapsed clock. Carry the OLD existing verified packet only
 // when the new read re-verifies the entire same physical/viewer scope and
 // identical original activity proof. A changed roster or plan fails closed.
+// The authenticated reader measures scope at the first owner read and
+// worldMs at the final owner recheck. They can advance ordinarily while
+// reading the seal. Both timestamps must be in the original sealed window.
+function verifiedRetailClockPair(p){
+ return validTime(p?.scope?.worldMs)&&validTime(p?.worldMs)&&validTime(p?.sealAsOfWorldMs)&&
+  p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=LAG;
+}
 function sameRetailHandoff(a,b){
- if(!a?.scope||!b?.scope||a.scope.worldMs!==a.worldMs||b.scope.worldMs!==b.worldMs||
+ if(!verifiedRetailClockPair(a)||!verifiedRetailClockPair(b)||b.scope.worldMs<a.worldMs||
     a.viewerScope!==b.viewerScope||a.venue!==b.venue||a.district!==b.district||
     !sameRevision(a.pin,b.pin)||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||
     a.rate!==b.rate||a.paused!==b.paused||!Number.isSafeInteger(a.sealSequence)||
@@ -55,8 +62,9 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
      q.viewerScope===session.scope&&q.district===lot.district&&sameRevision(q.pin,session.pin)&&
      q.source==='anonymous-current-street-scene-v1'&&q.modelOnly===true&&q.formalPresence===false&&q.formalWrites===0;
    if(sameScope&&q.available===false&&q.reason==='projection-deadline'){retry(pending,k);return}
+   const priorPacket=handoff??packet;
    if(!sameScope||q.available!==true||
-     !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs||q.worldMs-q.sealAsOfWorldMs>LAG||
+     !verifiedRetailClockPair(q)||priorPacket&&q.scope.worldMs<priorPacket.worldMs||
      !Array.isArray(q.retailStays)||!Array.isArray(q.plans)||q.plans.length+q.retailStays.length>MAX){
     discardPackets();next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;
    }

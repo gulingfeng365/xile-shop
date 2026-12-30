@@ -540,6 +540,28 @@ export async function openRebuildSession(binding) {
     while(steps.length)if(!await write('move',{},keepalive))return false;
     return !fault;
   }
+  // The original registered-vehicle owner needs one exact, committed
+  // pedestrian entry while its separate permit/identity read is underway.
+  // Existing scene locks prevent a competing local move/scene write; they
+  // grant neither a vehicle nor a new ground receipt.
+  async function holdStreetFoot(timeoutMs=15000){
+    if(locked||fault||riding()||floor||metro.pose()||metro.pending()||saved.scene!=='street')return null;
+    locked=true;
+    let retained=false,deadline;
+    try{
+      const flushed=await Promise.race([flush(),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),timeoutMs)})]);
+      if(!flushed||fault||riding()||floor||metro.pose()||metro.pending()||
+        saved.scene!=='street'||!point(saved.point)||!Number.isSafeInteger(saved.seq)||
+        sending||steps.length||!same(position,saved.point)||!same(street,saved.point))return null;
+      const seq=saved.seq,foot=Object.freeze([...saved.point]);let active=true;
+      retained=true;
+      return Object.freeze({seq,point:foot,
+        current:()=>active&&locked&&!fault&&!sending&&!steps.length&&!riding()&&!floor&&!metro.pose()&&!metro.pending()&&
+          saved.scene==='street'&&saved.seq===seq&&same(saved.point,foot)&&same(street,foot)&&same(position,foot),
+        release(){if(active){active=false;locked=false}}
+      });
+    }finally{clearTimeout(deadline);if(!retained)locked=false}
+  }
   async function transition(action,fields) {
     if(locked||fault||riding()||metro.pending())return false;
     locked=true;
@@ -680,7 +702,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

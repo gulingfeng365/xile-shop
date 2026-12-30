@@ -1,0 +1,28 @@
+{
+  "source": "4cabfb1f8276a17ec109eb3400c1aa71651014a6",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d-retail-model-visitors.js",
+      "before": "afc52f7b95aeaba2ff62a7fa7685e1f248becd292c53781a91e48f8d2a09ecd5",
+      "after": "93537cdf91b3f0b86adf992058dddcc2bcd973f4f1217027a436ef7d653cdf70",
+      "reverse": "afc52f7b95aeaba2ff62a7fa7685e1f248becd292c53781a91e48f8d2a09ecd5",
+      "exact": true,
+      "bytes": [
+        9004,
+        9462
+      ],
+      "anchors": 2,
+      "patches": [
+        {
+          "old": "function sameRetailHandoff(a,b){\n if(!a?.scope||!b?.scope||a.scope.worldMs!==a.worldMs||b.scope.worldMs!==b.worldMs||",
+          "replacement": "// The authenticated reader measures scope at the first owner read and\n// worldMs at the final owner recheck. They can advance ordinarily while\n// reading the seal. Both timestamps must be in the original sealed window.\nfunction verifiedRetailClockPair(p){\n return validTime(p?.scope?.worldMs)&&validTime(p?.worldMs)&&validTime(p?.sealAsOfWorldMs)&&\n  p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=LAG;\n}\nfunction sameRetailHandoff(a,b){\n if(!verifiedRetailClockPair(a)||!verifiedRetailClockPair(b)||b.scope.worldMs<a.worldMs||"
+        },
+        {
+          "old": "   if(!sameScope||q.available!==true||\n     !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs||q.worldMs-q.sealAsOfWorldMs>LAG||",
+          "replacement": "   const priorPacket=handoff??packet;\n   if(!sameScope||q.available!==true||\n     !verifiedRetailClockPair(q)||priorPacket&&q.scope.worldMs<priorPacket.worldMs||"
+        }
+      ]
+    }
+  ]
+}

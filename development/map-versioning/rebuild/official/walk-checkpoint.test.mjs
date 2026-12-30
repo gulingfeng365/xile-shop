@@ -153,3 +153,20 @@ test('parking handoff does not adopt a competing transfer, unconsumed park, chan
   assert.equal(gets,reads);assert.equal(posts,1);f.mock.restore();
  }
 });
+
+test('pickup-foot lock acquisition times out without leaving walking locked; a late original checkpoint remains ordinary',async t=>{
+ const writes=[],held=deferred();let pose=saved;
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+  if(!options.body)return Response.json(snapshot(pose));
+  const req=JSON.parse(options.body);writes.push(req);await held.promise;
+  pose={...pose,seq:req.seq+1,point:req.points.at(-1)};return Response.json(snapshot(pose));
+ });
+ const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+ session.mark([101,100]);session.advance(500);
+ const starting=session.holdStreetFoot(5);
+ assert.equal(session.locked(),true);session.mark([104,100]);
+ assert.equal(await starting,null);assert.equal(session.locked(),false);
+ held.resolve();await sleep(0);
+ assert.equal(session.saved().seq,saved.seq+1);assert.deepEqual(session.saved().point,[101,100]);assert.equal(writes.length,1);
+ session.mark([102,100]);assert.equal(await session.flush(),true);assert.deepEqual(session.saved().point,[102,100]);assert.equal(writes.length,2);
+});
