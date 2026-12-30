@@ -12,7 +12,7 @@ import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
 import {confirmPrice} from './city2d-rebuild-pay.js';
-import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';
+import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js?v=w63owner3-nation296-metro-near-match-v1';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
 import {streetFinder} from './city2d-rebuild-place-finder.js';
 import {createStreetAccess} from './city2d-rebuild-access.js';
