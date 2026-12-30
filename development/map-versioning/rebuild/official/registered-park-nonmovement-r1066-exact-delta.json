@@ -1,7 +1,7 @@
 {
   "sourceBase": "ab09e7dcff256137f5ec8ff9563c74998a7dd765",
   "release": "R1066",
-  "scope": "Original registered park exit: whitelist only original same-actor request-bound shop negative receipt or zero delta divideMeal/eat/eatServing; retain unknown, scene, same title, parking foot head, ground seq, role, map pin, original region/authority and exact actor CAS. No production data, rights or transaction mutation. Actual packed shared original equals Git source bytes. Runtime anchor may be rebased after unrelated P0 module update; reverify unique forward/reverse current hashes.",
+  "scope": "Only original registered parking egress. Whitelist original same-actor request-bound shop negative receipt or zero delta divideMeal/eat/eatServing; retain unknown, scene, same title, parking foot head, ground seq, role, map pin, and exact actor CAS. No data, rights, transaction mutation, or other transport feature.",
   "sources": [
     {
       "path": "development/map-versioning/rebuild/official/registered-park-exit.mjs",
@@ -63,25 +63,19 @@
           "new": "// position, the vehicle centre, an old egress after an unproved/nonneutral action, a"
         }
       ]
-    },
-    {
-      "path": "world63-map296-runtime.mjs",
-      "beforeSha256": "11616e9d727b8a3c6f4e9a0dc6be1078ecec75e9bd44b1426f483c743812df49",
-      "afterSha256": "363d36f40a5e9f71083bd85f8a4f58ce966dd1d24fd6f38baa1c2cf7a5f4deb2",
-      "matchesBaseline": true,
-      "counts": [
-        1
-      ],
-      "reverse": true,
-      "anchors": [
-        {
-          "old": "n.actor=z.actor AND n.version>z.version",
-          "new": "n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1"
-        }
-      ]
     }
   ],
   "tests": [
     "CITY_NATIONAL=1 node --test tools/xl32-registered-park-nonmovement-receipt.test.mjs tools/xl32-reviewed-map-registered-parking.test.mjs"
-  ]
+  ],
+  "productionDependencyEvidence": {
+    "mapRuntimeR1066SHA256": "11616e9d727b8a3c6f4e9a0dc6be1078ecec75e9bd44b1426f483c743812df49",
+    "imports": [
+      "readReviewedMapParkingFoot as ZX",
+      "installRegisteredParkMap as sg,reviewedMapFootSource as eW,stagedParkingMapWitness as nW,originalParkStillCurrent as ag,readParkMapArrival as cg"
+    ],
+    "sourceFile": "./world63-reviewed-park-handoff.mjs",
+    "runtimeChangeRequired": false,
+    "note": "The similar text in map runtime is the unrelated original rail/Metro2 latestOriginalArrivalGuard; do not modify it for parking. Current runtime imports and uses external parking shared module."
+  }
 }
