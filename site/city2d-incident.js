@@ -6,6 +6,8 @@ import {fleet,colors,stockPaint} from './city2d-fleet.js';
 import {address} from './city2d-jobs.js';
 import {figure} from './city2d-art.js';
 
+import * as incidentCalendar from './city2d-world-calendar.js';
+
 const $=id=>document.getElementById(id);
 const cream='#fff0c7',ink='#214e43';
 function rect(c,x,y,w,h,k,r=0){
@@ -109,12 +111,59 @@ export function streetResponse(c,s,t,actors,focus,lowBeam=false){
   if(actors)actors.push({x:u,y:v,draw:sign});else sign()
  }
 }
+// Only the existing hospital/observation panel uses this presentation
+// projection. Its countdown does not authorize release: the original
+// incident owner must have sampled the real game clock at or after due.
+function hospitalReportIdentity(data){
+ const e=data?.life?.report;
+ if(e?.stage!=='hospital'||!Number.isSafeInteger(e.number)||!Number.isSafeInteger(e.start)||e.start<0||
+    !Number.isSafeInteger(e.due)||e.due<e.start)return null;
+ const scope=data.visualReturnScope,cid=data.me?.cid,generation=data.me?.generation??data.life?.generation;
+ const formal=data.preview===false||document.body?.hasAttribute?.('data-world63-owner-play');
+ if(formal&&(!/^[a-f0-9]{64}$/.test(scope??'')||typeof cid!=='string'||!cid||
+    !Number.isSafeInteger(generation)||generation<1||data.life?.generation!=null&&data.life.generation!==generation))return null;
+ return JSON.stringify([data.preview===true,scope??null,cid??null,generation??null,e.number,e.start]);
+}
 export function incidentDialog(post,travel,clear){
  let avatar,nonlethal=false;
  const dialog=$('incident'),panel=$('incidentChoices'),note=$('incidentNote'),screen=$('incidentArt');
  const c=screen.getContext('2d');
  let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;
- const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);
+ let hospitalRead=null,hospitalLast=null,hospitalOwner=null,hospitalIdentity=null;
+ const originalNow=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);
+ function acceptHospitalClock(data,receivedAt){
+  const owner=hospitalReportIdentity(data);
+  if(owner!==hospitalOwner){hospitalRead=null;hospitalLast=null;hospitalOwner=owner}
+  if(!owner){hospitalIdentity=null;hospitalRead=null;return}
+  hospitalIdentity=JSON.stringify([owner,data.life.report.due]);
+  const clock=incidentCalendar.readPublicClock?.(data.trafficClock);
+  // Missing old cached helper, clock, mismatched pause or regressions never
+  // turn a display estimate into a release control.
+  const valid=clock&&typeof data.paused==='boolean'&&data.paused===clock.paused&&
+   Number.isSafeInteger(data.now)&&data.now>=0&&data.now<=clock.worldMs&&data.life.report.start<=clock.worldMs&&
+   (!hospitalLast||clock.worldMs>=hospitalLast.worldMs)&&
+   incidentCalendar.clockAnchorAccepted?.(hospitalLast,clock,receivedAt);
+  if(!valid||document.hidden){hospitalRead=null;return}
+  hospitalLast=hospitalRead={...clock,receivedAt};
+ }
+ function hospitalTiming(){
+  const anchor=hospitalRead,due=current?.due;
+  const fallback=Number.isSafeInteger(stampWorld)&&stampWorld>=0?stampWorld:0;
+  if(!anchor||!hospitalIdentity||document.hidden||!Number.isSafeInteger(due))
+   return {game:fallback,ready:false,remaining:null,text:'等待确认正式世界时钟',admitted:false};
+  if(anchor.paused)return {game:anchor.worldMs,ready:false,remaining:null,text:'世界时钟已暂停',admitted:true};
+  const game=anchor.worldMs+Math.max(0,performance.now()-anchor.receivedAt)*anchor.rate;
+  const remaining=Math.max(0,Math.ceil((due-game)/(anchor.rate*1000)));
+  const ready=anchor.worldMs>=due;
+  return {game,ready,remaining,admitted:true,text:remaining?'约 '+remaining+' 秒':ready?'':'等待最新正式时钟确认'}
+ }
+ const now=()=>current?.stage==='hospital'?hospitalTiming().game:originalNow();
+ // Sleep cannot be counted using an old rate/pause sample. The owning
+ // ordinary GET will provide a fresh sample when the page wakes.
+ const invalidateHospitalClock=()=>{hospitalRead=null};
+ document.addEventListener?.('visibilitychange',invalidateHospitalClock);
+ globalThis.addEventListener?.('pagehide',invalidateHospitalClock);
+ globalThis.addEventListener?.('pageshow',event=>{if(event.persisted)invalidateHospitalClock()});
  function act(choice,extra={}){
   const {stage,number}=current;
   note.textContent='正在处理…';
@@ -158,23 +207,35 @@ export function incidentDialog(post,travel,clear){
   }else{
    const medical=e.stage==='hospital';
    set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));
-   if(ready)option(medical?'办理出院':'办理离所','finish')
+   if(ready){
+    const finish=option(medical?'办理出院':'办理离所','finish');
+    if(medical){
+     const opening=hospitalIdentity;
+     finish.onclick=()=>{if(finish.isConnected!==false&&!finish.disabled&&!frozen&&opening&&opening===hospitalIdentity&&
+      current?.stage==='hospital'&&hospitalTiming().ready)act('finish')};
+    }
+   }
   }
   if(frozen)for(const b of panel.querySelectorAll('button'))b.disabled=true;
   dialog.dataset.stage=escort?'escort':e.stage
  }
  function draw(t){
   const e=current;if(!e)return;
-  const game=now(),elapsed=Math.max(0,game-e.start)/50;
-  const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));
-  const ready=!remaining;
-  const escort=e.escortAt!=null&&game<(e.journey?.arrival??e.escortAt+300000);
+  const medical=e.stage==='hospital'?hospitalTiming():null;
+  const game=medical?medical.game:now(),elapsed=Math.max(0,game-e.start)/50;
+  const remaining=medical?medical.remaining:Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));
+  const ready=medical?medical.ready:!remaining;
+  // Do not modify the original escort or any other incident stage.
+  const escortGame=medical?originalNow():game;
+  const escort=e.escortAt!=null&&escortGame<(e.journey?.arrival??e.escortAt+300000);
   screen.hidden=escort||['intercept','warning','driving','lastCall'].includes(e.stage);
-  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen].join();
+  const tokens=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen];
+  if(medical)tokens.push(medical.admitted,hospitalIdentity);
+  const token=tokens.join();
   if(token!==key){page(e,ready,previous,escort);key=token;
    if(!escort&&e.stage==='custody')travel(e.journey?.dest||address(e.city,1));
    if(e.stage==='hospital')travel(address(e.city,4))}
-  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
+  $('incidentClock').textContent=medical&&!escort?medical.text:frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-escortGame)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
   if(screen.hidden){frame=requestAnimationFrame(draw);return}
   c.setTransform(2,0,0,2,0,0);
   if(e.stage==='dead'){
@@ -194,9 +255,10 @@ export function incidentDialog(post,travel,clear){
   },
   observe(data){
    avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';
-   const life=data.life;if(!life)return;
+   const life=data.life;if(!life){hospitalRead=null;return}
    const old=current;previous=life;current=life.report;
    stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;
+   acceptHospitalClock(data,stamp);
    if(current&&dialog.hidden){
     clear();dialog.hidden=false;dialog.setAttribute('open','');
     document.body.classList.add('handling');draw(stamp)
@@ -209,6 +271,7 @@ export function incidentDialog(post,travel,clear){
    }
   },
   error(msg){
+   if(current?.stage==='hospital')invalidateHospitalClock();
    if(current)note.textContent=msg;
    else if(after){after();after=null}
   }

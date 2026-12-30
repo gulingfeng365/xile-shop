@@ -1,0 +1,50 @@
+{
+  "source": "855c7dfc71fde93ce8c5163f4b1d073176fb806b",
+  "release": "R1055",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "export async function openRebuildSession(binding) {\n",
+        "// Only immutable signed-map runtime downloads receive this independent\n// limit. The initial scene still shares one 45s startup budget. Position\n// and journey requests retain their original, independent owner handling.\nconst runtimeMapReadLimitMs=30000;\nasync function runtimeMapRead(work){\n  const controller=new AbortController();\n  let timer;\n  const deadline=new Promise((_,reject)=>{\n    timer=setTimeout(()=>{\n      reject(Object.assign(Error('runtime map transport timed out'),{mapTransport:true}));\n      controller.abort()\n    },runtimeMapReadLimitMs);\n  });\n  try{return await Promise.race([Promise.resolve().then(()=>work(controller.signal)),deadline])}\n  finally{clearTimeout(timer)}\n}\n\nexport async function openRebuildSession(binding) {\n"
+      ],
+      [
+        "  async function read(path){\n    return startupRead(async signal=>{\n      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};\n      if(signal)options.signal=signal;\n      let res;\n      try{res=await fetch(base+path,options)}\n      catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}\n      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});\n      return res.arrayBuffer();\n    });\n  }",
+        "  async function read(path){\n    const download=async signal=>{\n      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};\n      if(signal)options.signal=signal;\n      let res;\n      try{res=await fetch(base+path,options)}\n      catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}\n      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});\n      return res.arrayBuffer();\n    };\n    return starting||startupFailure?startupRead(download):runtimeMapRead(download);\n  }"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-runtime-window-retry-v1-",
+        "-runtime-window-retry-v1-runtime-window-deadline-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-runtime-window-retry-v1-",
+        "-runtime-window-retry-v1-runtime-window-deadline-v1-"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d-rebuild-session.js": {
+      "old": "d70c732d11d18b0a0b8e5a9f13108d81bd27c4628a9aa35cd9ea280206b7db14",
+      "new": "b383ad76a8e642ea4d23871ab69d560fac0c5e2e8a6445fe9674d50903d0cdd2",
+      "anchors": 2,
+      "reverse": "d70c732d11d18b0a0b8e5a9f13108d81bd27c4628a9aa35cd9ea280206b7db14"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "ca1f10f05c01a5f9143c2b9966c1be4ecfda51261e665f0ea955fa861bf79f1c",
+      "new": "881cf559457e8af52a53b446f24aea932895bbd8e56b60b2405bb4ed4eda941b",
+      "anchors": 1,
+      "reverse": "ca1f10f05c01a5f9143c2b9966c1be4ecfda51261e665f0ea955fa861bf79f1c"
+    },
+    "site/city2d.js": {
+      "old": "e4961ff1f0d5441ce233e471a13e53de1cc44764e482f896388c37c5f983d639",
+      "new": "a020620fe06ecc6c1faa29f5141042cc05b2c819aba639f4404563e6c952a874",
+      "anchors": 1,
+      "reverse": "e4961ff1f0d5441ce233e471a13e53de1cc44764e482f896388c37c5f983d639"
+    }
+  },
+  "note": "30s runtime immutable signed map download including body; initial 45s and original authority calls unchanged. Four exact anchors."
+}

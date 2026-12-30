@@ -303,7 +303,7 @@ function sceneCompaniesFromCrew(firms){
 }
 import {describe} from './city2d-sport.js?v=w63owner2-r149-pr71';
 import {challenges,createEffortDisplay} from './city2d-body.js?v=w63owner2-r149-pr71';
-import {incidentDialog} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {incidentDialog} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-hospital-clock-r1056';
 import {groups} from './city2d-catalog.js?v=w63owner2-r149-pr71';
 import {automobile} from './city2d-vehicles.js?v=w63owner2-r149-pr71';
 import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan as legacyYuan,parseFleetPlate} from './city2d-fleet.js?v=w63owner2-r149-pr71';
