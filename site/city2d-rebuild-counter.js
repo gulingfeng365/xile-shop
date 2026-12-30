@@ -158,28 +158,50 @@ export function createRebuildCounter({session,identity,venue,open}) {
 // Reuse the existing game modal. All outbound operations are original menu
 // callbacks, never commands. The host owns the live account and each service's
 // eligibility checks. Revisiting a button after leaving a room does nothing.
+const openCounterViews=new WeakMap();
 export function openRebuildCounter(request,current,ui) {
   const {modal,button,clearInput,walk,dialogAt,society,retail,library,directoryPanel}=ui;
-  if(!current()||modal.open)return false;
+  const doc=modal.ownerDocument,win=doc.defaultView;
+  if(doc.hidden||!current()||modal.open)return false;
+  openCounterViews.get(modal)?.();
   const {door,name,level,room,unit,spec,venue,registry:r,targets}=request;
-  const element=id=>modal.ownerDocument.getElementById(id);
+  const element=id=>doc.getElementById(id);
   const title=element('title'),body=element('body'),actions=element('rides'),link=element('visit');
   clearInput();actions.replaceChildren();
   link.hidden=true;link.removeAttribute('href');
   title.textContent=name+' · '+level+' 层 · '+(unit?homeLabels[room.kind]:room?.label??'楼层导览');
   const lines=[];
+  let active=true;
+  function cleanup(){
+    if(!active)return;
+    active=false;
+    win?.removeEventListener?.('xile-npc-communication-scope',invalidate);
+    doc.removeEventListener?.('visibilitychange',onVisibility);
+    modal.removeEventListener?.('close',onClose);
+    if(openCounterViews.get(modal)===cleanup)openCounterViews.delete(modal);
+  }
+  function invalidate(){
+    if(!active)return;
+    // The original scope signal also covers CID/generation changes. Do not
+    // leave a rendered private room/unit or earlier counter record visible
+    // just because no old action is clicked.
+    cleanup();
+    if(!modal.open)return;
+    title.textContent='楼层信息';
+    body.textContent='身份或位置已变更，原楼层资料已隐藏。请回到相应合法位置重新查看。';
+    actions.replaceChildren();link.textContent='';link.hidden=true;link.removeAttribute('href');
+  }
+  function onVisibility(){if(doc.hidden||!current())invalidate()}
+  function onClose(){if(!modal.open)cleanup()}
   function add(label,run){
     const choice=button(label,()=>{
-      if(!modal.open||!actions.contains(choice))return;
-      if(!current()){
-        body.textContent='身份或位置已变更，请回到原处再查看。';
-        actions.replaceChildren();link.hidden=true;link.removeAttribute('href');return;
-      }
+      if(!active||!modal.open||!actions.contains(choice))return;
+      if(doc.hidden||!current()){invalidate();return;}
       run();
     });
     actions.append(choice);
   }
-  function leave(fn){modal.close();fn()}
+  function leave(fn){cleanup();modal.close();fn()}
   function office(label,section){
     add(label,()=>leave(()=>society(r.city,r.sector,undefined,section)));
   }
@@ -246,5 +268,9 @@ export function openRebuildCounter(request,current,ui) {
   for(const target of targets)add('去'+target.label,()=>leave(()=>walk(target.point)));
   body.textContent=lines.join('\n');
   modal.showModal();
+  openCounterViews.set(modal,cleanup);
+  win?.addEventListener?.('xile-npc-communication-scope',invalidate);
+  doc.addEventListener?.('visibilitychange',onVisibility);
+  modal.addEventListener?.('close',onClose);
   return true;
 }
