@@ -5,8 +5,8 @@
     {
       "path": "/city2d-rebuild-session.js",
       "old": "d1fee6fca594e853b86c3563172c63b5a38ccde1b35edfdbf32ddc3e52006ab8",
-      "next": "0a248ad185922b59559429f2cd7a1b4900f5a2ba9bdebbe31819d7081cb18ed4",
-      "anchors": 7,
+      "next": "04bdbfa2d217bcebdec13a15e14c451f9a60cf05dd2e8663dc74289a0ee84030",
+      "anchors": 9,
       "inverse": "d1fee6fca594e853b86c3563172c63b5a38ccde1b35edfdbf32ddc3e52006ab8",
       "patches": [
         [
@@ -36,6 +36,14 @@
         [
           "      const current=await exchange('pose'),p=verified(current);\n      const result=movementRecovery(before,request,current);",
           "      const current=await exchange('pose'),p=verified(current);\n      if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);\n      const result=movementRecovery(before,request,current);"
+        ],
+        [
+          "            if(result==='committed'){saved=p;return true}",
+          "            // A proven negative receipt cannot become this tab's success\n            // merely because another page subsequently chose the same\n            // point (or a prefix) at the next sequence.\n            if(definiteRefusal&&p.seq!==request.seq){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n            if(result==='committed'){saved=p;return true}"
+        ],
+        [
+          "      if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||\n         result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){",
+          "      if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||\n         candidate.definiteRefusal&&!unchanged||result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){"
         ]
       ]
     },
@@ -66,5 +74,5 @@
       ]
     }
   ],
-  "evidence": "12 original signed SQLite/CAS joint tests pass; real one conflict one POST automatic server retry 200, two conflicts 409 original unchanged + one read unlock, next new user action 200, invalid marker scope/pin/seq/HTML/504, pending park/wrong read scope, read-only transient and hidden keepalive, another real page winning original CAS cannot be overwritten. No production data operations."
+  "evidence": "12 original signed SQLite/CAS joint tests pass; real one conflict one POST automatic server retry 200, two conflicts 409 original unchanged + one read unlock, next new user action 200, invalid marker scope/pin/seq/HTML/504, pending park/wrong read scope, read-only transient and hidden keepalive, another real page winning original CAS cannot be overwritten. No production data operations. Independently verified actual different page at the same terminal point and accepted prefix cannot be called this rejected write; two further narrow guards before any success or manual recover."
 }
