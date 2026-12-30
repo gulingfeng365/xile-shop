@@ -2,9 +2,9 @@ import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadO
 import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
-import {express,rail} from './city2d-corridors.js';
+import {express,rail,section} from './city2d-corridors.js';
 import {localLane,coreX,coreY} from './city2d-grid.js';
-import {roadSignalGround,roadCenter,throughLane} from './city2d-streets.js';
+import {roadSignalGround,roadCenter,throughLane,onRoad} from './city2d-streets.js';
 
 // A stalled queue may use spare lane width, never the platform. Compare
 // with the surveyed centre, not the previous pose (already displaced).
@@ -428,8 +428,84 @@ function rebuildJunctionReservations(){
   }
  }
 }
+
+// A long body exiting a native avenue can sweep into the opposing lane as
+// the median disappears, even when the two nominal lane centres never cross.
+// Reserve only the measured part of that opposing lane, while keeping all
+// normal swept-body contact and legal-road checks in force.
+function avenueOpposingReservations(){
+ const cache=new WeakMap();
+ const extent=b=>Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+ const band=(tile,a,b)=>{
+  let entries=cache.get(tile);
+  if(!entries){entries=new Map();cache.set(tile,entries)}
+  const key=[a.car.offset??36,a.body.halfLength,a.body.halfWidth,b.body.halfWidth].join('/');
+  if(entries.has(key))return entries.get(key);
+  const d=tile.avenue.edge,seam=tile.x+(d>0?840:0),otherY=tile.y+tile.dy+280-d*localLane/2;
+  const height=x=>{const {mid,mix}=section(tile.avenue,x-tile.x);return tile.y+mid+d*(36+((a.car.offset??36)-36)*mix)};
+  let lo=Infinity,hi=-Infinity;
+  // The canonical taper has a 360-unit span; use the actual oriented
+  // vehicle envelope at a fine, bounded geometric sampling interval.
+  for(let u=0;u<=360;u+=4){
+   const x=seam-d*u,y=height(x),yaw=Math.atan((height(x+2)-height(x-2))/4),c=Math.cos(yaw),s=Math.sin(yaw);
+   if(Math.abs(y-otherY)>Math.abs(s)*a.body.halfLength+Math.abs(c)*a.body.halfWidth+b.body.halfWidth+2)continue;
+   const reach=Math.abs(c)*a.body.halfLength+Math.abs(s)*a.body.halfWidth;
+   lo=Math.min(lo,-u-reach-4);hi=Math.max(hi,-u+reach+4)
+  }
+  const v=lo<=hi?{seam,lo,hi}:null;
+  entries.set(key,v);return v
+ };
+ return (world,pending,previous,bodyAt)=>{
+  if(!world?.at)return ()=>true;
+  const rows=[],byRoute=new Map(),limits=new Map();
+  for(const [key,wanted] of pending){
+   if(!ordinaryStreet(wanted)||wanted.axis!==0||wanted.parkTurn||!(/^[ah][0-9]/.test(key)))continue;
+   const prior=previous.get(key),car=prior?.car??wanted,body=prior?.body??bodyAt(car);
+   if(!body||body.level!=='surface'||Math.abs(car.d)!==1)continue;
+   const row={key,car,body,prior:!!prior};rows.push(row);
+   if(/^h[0-9]/.test(key)&&!car.outer){
+    const group=key.slice(1).split('/')[0]+'/'+car.d,list=byRoute.get(group)??[];
+    list.push(row);byRoute.set(group,list)
+   }
+  }
+  const hold=(row,origin,d,bar)=>{
+   const list=limits.get(row.key)??[];list.push({origin,d,bar});limits.set(row.key,list)
+  };
+  for(const a of rows){
+   if(!/^a[0-9]/.test(a.key))continue;
+   let tile=world.at(a.body.x,a.body.y);
+   const d=a.car.d;
+   if(!tile?.avenue)tile=world.at(a.body.x-d*(extent(a.body)+32),a.body.y);
+   if(!tile?.avenue?.tram||tile.avenue.edge!==d||tile.rebuild||tile.lake)continue;
+   const seam=tile.x+(d>0?840:0),mid=tile.y+tile.dy+280,next=world.at(seam+d,mid);
+   if(!next||next.rebuild||next.avenue||next.lake||next.network?.tunnel||next.fourLane||Math.abs(mid-next.y-next.dy-280)>1)continue;
+   const y=mid-d*localLane/2;
+   if(!onRoad(next,seam+d*4,y)||!onRoad(next,seam+d*100,y))continue;
+   const [r]=a.key.slice(1).split('/');
+   for(const b of byRoute.get(r+'/'+(-d))??[]){
+   if(Math.abs(b.body.y-y)>4||Math.abs(b.body.s)>.08||Math.abs(b.body.x-seam)>700)continue;
+   const area=band(tile,a,b);
+   if(!area)continue;
+   const ap=(a.body.x-seam)*d,ar=extent(a.body),bp=(b.body.x-seam)*d,br=extent(b.body);
+   // A body already beyond the conflicting section does not reserve it.
+   if(ap-ar>=area.hi+12||bp+br<=area.lo-12||ap+ar<area.lo-240||bp-br>area.hi+240)continue;
+   const aInside=a.prior&&ap+ar>area.lo-12,bInside=b.prior&&bp-br<area.hi+12;
+   if(aInside&&bInside)continue; // never evict or reverse a drawn body
+   if(bInside)hold(a,seam,d,area.lo-12);
+   else hold(b,seam,-d,-area.hi-12)
+   }
+  }
+  return (key,from,to)=>{
+   for(const {origin,d,bar} of limits.get(key)??[]){
+    const front=(to.x-origin)*d+extent(to),old=from?(from.x-origin)*d+extent(from):-Infinity;
+    if(front>bar&&front>old+1e-6)return false
+   }
+   return true
+  }
+ }
+}
 export function createAmbientMotion(){
- const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations();
+ const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations();
  let lastTime=null,scope=null,lastView=null;
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
@@ -589,6 +665,7 @@ export function createAmbientMotion(){
    return giveWay.get(t)
   }
   const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
+  const avenueGrant=reserveAvenue(world,pending,previous,bodyAt);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
    if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&visible(entry.car,entry.body)))continue;
@@ -671,6 +748,7 @@ export function createAmbientMotion(){
     if(blocked||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
+       !avenueGrant(key,null,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -724,7 +802,7 @@ export function createAmbientMotion(){
     if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
-    return rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+    return avenueGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
