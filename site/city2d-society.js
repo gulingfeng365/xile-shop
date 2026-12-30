@@ -1433,6 +1433,19 @@ function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,no
  return message?explain(message):null;
 }
 
+// The original ordinary rest owner prohibits active work, public duty and
+// tram shifts, not employment or membership alone. Mirror only these known
+// original blockers; all housing and actual rest authority remain server-owned.
+export function ordinaryRestBlockReason(me,tick,paused=false){
+ if(paused===true)return '世界时间已暂停，恢复后可休息。';
+ if(me.tram)return '正在值乘电车，结束值乘后可休息。';
+ if(me.assignment)return '正在执行公共勤务，完成或交班后可休息。';
+ if(me.work)return '正在执行当前工作班次，结束后可休息。';
+ if(me.rested===tick)return '本班已休息过。';
+ if(me.energy>=100)return '当前体力已充足。';
+ return null;
+}
+
 export function world63RecentOverviewCanWait(v){
  // This only reorders a not-yet-sent optional read. It never cancels an
  // active read or gives an action a new permission.
@@ -2733,6 +2746,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  const restAction=(host,label,args={})=>{
+   const reason=ordinaryRestBlockReason(me,data.tick,data.paused);
+   const control=action(host,label,'rest',args,!!reason);
+   if(reason)el(host,'small',reason);
+   return control;
+  };
   const formalClinicCare=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
   const clinicCareTicket={...volunteerScope(),snapshot:data,city,tab,anchor:body};
   const clinicCarePhase=formalClinicCare?clinicCareCheckout.phase(clinicCareTicket):'ready';
@@ -3125,7 +3144,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(post,'申请财政改造 300 · 两周通行','buildBypass',{city});
    for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
     if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
-   if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
+   if(d.housingUntil>data.tick)restAction(intro,'去安置点休息',{city});
    const nightSchoolTexts=(box,x)=>{
     if(x.kind!=='library')return;
     for(const r of data.culture?.nightReadings?.filter(q=>q.project===x.id)??[]){
@@ -3370,7 +3389,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(market,'p','自有住房 · '+cityNames[home.city]+' · '+home.name);
      roomInfo(home,el(market,'small'),me.homeTitle,sale.unit);
      homeReturnButton(market,home,sale.unit,home);
-     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
+     restAction(market,'休息');
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else{
       const saleState=marketPreview?'ready':homeSaleAvailability(data,sale.unit,sale.price),saleNote=homeSaleAvailabilityText(saleState);
@@ -3386,7 +3405,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
      roomInfo(home,el(market,'small'),me.lease,me.lease.unit);
      homeReturnButton(market,home,me.lease.unit,home);
-     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+     restAction(market,'休息')
     }else{
      const region=el(market,'select'),order=el(market,'select'),list=el(market,'select'),detail=el(market,'div');
      order.setAttribute('aria-label','房源排序');
@@ -3419,7 +3438,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
     roomInfo(home,el(lease,'p'),me.lease,me.lease.unit);
     homeReturnButton(lease,home,me.lease.unit,world63OwnerPlay?{...home,kind:'rented-apartment'}:home);
-    action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+    restAction(lease,'休息')
    }else if(world63OwnerPlay&&!data.preview){
     // No quote does not prove vacancy. Never resurrect the preview lease command.
     const waiting=card('公寓交易','正式租售报价暂未核实；不能据此判断本市是否有空房。等待与正式住房服务同步后再交易。');
@@ -3428,7 +3447,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const home=apartment(me.homeTitle.unit),owned=card('自有住房 · '+cityNames[home.city]+' · '+home.name,'本人现有住房登记；售回报价暂未核实。');
      roomInfo(home,el(owned,'p'),me.homeTitle,me.homeTitle.unit);
      homeReturnButton(owned,home,me.homeTitle.unit,{...home,kind:'rented-apartment'});
-     action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+     restAction(owned,'休息')
     }
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
