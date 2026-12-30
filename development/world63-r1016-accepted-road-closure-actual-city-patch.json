@@ -1,0 +1,57 @@
+{
+  "version": "R1016",
+  "source": "f47a318a6af42945a84a8e42e2699560c875f7b6",
+  "asset": "/city2d.js",
+  "purpose": "Read-only observed active owner browser module, exact reversible compatibility patch",
+  "old": "97b0bffa0100b99f1cb20bba93d62f8fd92aa0b42848cb815354fbcebcf5301c",
+  "new": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+  "reverse": "97b0bffa0100b99f1cb20bba93d62f8fd92aa0b42848cb815354fbcebcf5301c",
+  "bytes": [
+    822628,
+    825159
+  ],
+  "counts": [
+    {
+      "count": 1,
+      "anchor": "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,response"
+    },
+    {
+      "count": 1,
+      "anchor": "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54"
+    },
+    {
+      "count": 1,
+      "anchor": "const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();"
+    },
+    {
+      "count": 1,
+      "anchor": "   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,w"
+    },
+    {
+      "count": 1,
+      "anchor": "ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidSto"
+    }
+  ],
+  "edits": [
+    [
+      "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';",
+      "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';\nimport * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';"
+    ],
+    [
+      "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';",
+      "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';"
+    ],
+    [
+      "const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();",
+      "// A deployed host and its two modules must agree on accepted-body closure\n// support. Named imports remain the original compatible exports. If an old\n// cache is actually mixed in, keep normal unclosed traffic entirely intact;\n// only the affected area's ordinary solver receives conservative solids.\nfunction roadClosureFrame(trafficModule,motionModule,scenes,closures,world,solid){\n if(typeof trafficModule.responseTrafficGuard==='function'&&motionModule.ordinaryRoadClosureContract===1)\n  return {solid,permit:trafficModule.responseTrafficGuard(scenes,closures,world),stale:false};\n const boxes=closures.map(b=>[b.l,b.r,b.t,b.b]);\n for(const s of scenes){\n  if(s.e?.stage==='warning')continue;\n  if(s.tram){\n   const mid=s.y-s.dir*rail.offset;\n   boxes.push([Math.min(s.x-215,s.policeX-78),Math.max(s.x+215,s.policeX+78),mid-rail.half,mid+rail.half]);\n  }else{\n   const u=s.policeX??s.x;\n   boxes.push([Math.min(s.x,u)-90,Math.max(s.x,u)+90,s.y-84,s.y+84])\n  }\n }\n const blocked=boxes.filter(b=>b.every(Number.isFinite)&&b[0]<b[1]&&b[2]<b[3]).map(([l,r,t,b])=>({\n  x:(l+r)/2,y:(t+b)/2,c:1,s:0,halfLength:(r-l)/2,halfWidth:(b-t)/2,kind:'closed-road-compat'\n }));\n // Without both certified modules the old solver cannot prove a local\n // grade-separated crossing. Conservatively stop at the affected box on\n // either deck until the matched assets return; no synthetic road body is\n // drawn or passed to the manual driver's collision collection.\n return {solid:blocked.length?solid.concat(blocked):solid,permit:undefined,stale:!!blocked.length}\n}\nconst moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();"
+    ],
+    [
+      "   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),",
+      "   const closureFrame=world63OwnerPlay?roadClosureFrame(roadClosureTraffic,roadClosureMotion,scenes,closures,world,solid):{solid,permit:undefined,stale:false};\n   if(closureFrame.stale){\n    if(canvas.dataset.roadClosureCompatibility!=='stale')tell('交通组件版本暂不同步，附近封闭道路按保守规则通行；可刷新页面重新同步。');\n    canvas.dataset.roadClosureCompatibility='stale'\n   }else delete canvas.dataset.roadClosureCompatibility;\n   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths),"
+    ],
+    [
+      "ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),",
+      "ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,"
+    ]
+  ]
+}
