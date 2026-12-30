@@ -112,7 +112,7 @@ async function closeTray(p){if((await state(p)).menu)await tap(p,'viewToolsToggl
 
 const liveBase=before,proposed=candidate;
 assert.equal(hash(liveBase),'4c468bdb8ce3529f9c8066e06f1755520e1ffae9726f935a7040e86e816a19fe');
-assert.equal(hash(proposed),'a3560beae90667baca35bd88bbeb6cb77b97a0308220fc05894a431fe2f36fe5');
+assert.equal(hash(proposed),'2c76a4ea0ac3cdd28eac3e6c813ba745f0740889b526445ec89f5072dcdafed4');
 const controls=['streetBoard','jump','stick','run','everyday','quick','task','bearing','mapPresentationEnter','viewToolsToggle','world63Condition','breath','wallet','pin','dashboard','shortDrivingCameraTools'];
 const interactive=new Set(['jump','stick','run','everyday','quick','task','bearing','mapPresentationEnter','viewToolsToggle']);
 async function style(p,contents){await p.evaluate(({liveBase,proposed,contents})=>{const tag=[...document.querySelectorAll('style')].find(e=>e.textContent===liveBase||e.textContent===proposed);if(!tag)throw Error('missing exact stylesheet');tag.textContent=contents},{liveBase,proposed,contents});await p.waitForTimeout(130)}
@@ -150,7 +150,7 @@ async function brakeAndStick(p,open){
 async function health(p,injured){
  await longStatus(p,true);if(!injured)await p.evaluate(condition=>{new Function(condition+';return bindSceneCondition')()(document.getElementById('world63Condition'))({health:{value:100,max:100},shield:{value:30,max:30},protection:{value:0,max:100},injury:'healthy'});document.querySelector('#breath span').textContent='耐力 100.0%';},condition);
 }
-for(const [w,h,injured]of [[320,540,true],[350,501,true],[320,568,true],[390,568,false],[320,480,false],[350,519,false],[390,844,true]])if(!process.env.XILE_PRIVATE_BOARD_CASE||process.env.XILE_PRIVATE_BOARD_CASE===w+'x'+h)await check('private door and driving alight actual '+w+'x'+h+' injury='+injured,async()=>{
+for(const [w,h,injured]of [[320,540,true],[350,501,true],[320,568,true],[390,568,false],[320,480,false],[350,519,false],[390,844,true],[351,501,true],[360,540,false],[375,500,false],[390,520,true],[400,480,false],[414,540,true],[430,501,false],[430,560,true]])if(!process.env.XILE_PRIVATE_BOARD_CASE||process.env.XILE_PRIVATE_BOARD_CASE===w+'x'+h)await check('private door and driving alight actual '+w+'x'+h+' injury='+injured,async()=>{
  const p=await setup(w,h,{style:proposed});try{await health(p,injured);const reports=[];let mode='private';
  for(const opened of [true,false]){
   await p.evaluate(()=>setMode('private'));await tray(p,opened);
@@ -177,5 +177,9 @@ for(const kind of ['readonly','passenger','immersive'])if(!process.env.XILE_PRIV
  if(kind==='immersive'){await tap(p,'mapPresentationEnter');await p.waitForFunction(()=>routeState().presentation!==null);await p.waitForTimeout(300)}
  await style(p,liveBase);const before=await geometry(p);await style(p,proposed);const after=await geometry(p);assert.deepEqual(after,before);
  }finally{await p.close()}
+});
+
+for(const [w,h]of [[431,520],[430,561]])if(!process.env.XILE_PRIVATE_BOARD_CASE||process.env.XILE_PRIVATE_BOARD_CASE==='outside-'+w+'x'+h)await check('unchanged alight outside original compact-driver short band '+w+'x'+h,async()=>{
+ const p=await setup(w,h,{style:proposed});try{await health(p,true);await p.evaluate(()=>setMode('driver'));for(const opened of [true,false]){await tray(p,opened);const a=await unchanged(p,opened,'driver');assert.deepEqual(a.next,a.old);if(w===431)assert.equal(a.old.hit[0],false,'independent wider layout issue should remain explicitly separate');else{assert(a.next.hit.every(Boolean));await brakeAndStick(p,opened);const n=(await p.evaluate(()=>read())).calls.length;await clickTarget(p,'streetBoard',opened,1);assert.equal((await p.evaluate(()=>read())).calls.length,n+1);await p.evaluate(()=>setMode('driver'));}}}finally{await p.close()}
 });
 console.log('result',b.version(),passed+'/'+total);await b.close();assert.equal(failures.length,0,failures.join('\n'));
