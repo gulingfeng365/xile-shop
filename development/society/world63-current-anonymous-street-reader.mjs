@@ -2,7 +2,7 @@
 // authority. No SQL writes, no lane-head mutation, no formal identity creation.
 import {verifiedModelRouteSegments,readBoundedModelRoute} from '../../site/city2d-anonymous-route-segments.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {inspectSealedTravelWindow,inspectSealedShopWindow} from './world63-current-anonymous-phase-window.mjs';
+import {inspectSealedTravelWindow,inspectSealedShopWindow,inspectSealedShopReturnWindow} from './world63-current-anonymous-phase-window.mjs';
 export const anonymousCurrentStreetAuthority=Symbol('authenticated anonymous current street projection');
 export const ANON_STREET_PIN=Object.freeze({manifestHash:'14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd',sourceRoot:'a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5',sourceKernel:'163849c9ec42f9432bee7b2a3bc369534042f2f59d55a0e83743c4453eb02f2e',plannerHash:'4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831',epochId:'national-initial-world.formal.v2',epochAt:1802479753842,openingWorldMs:1805043030409,openingPrefix:'current-opening/v6590/4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831/'});
 export const ANON_STREET_CAPS=Object.freeze({visibleTiles:6,lanes:3,perTile:2,plans:8,probesPerTile:256,routeAttempts:8,pathPoints:64,liveLagMs:300000,radius:1500});
@@ -112,7 +112,7 @@ function rangeFor(origin,place){
 }
 const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t}return a};
 function probes(range,key){const n=range.hi-range.lo,seed=hash(key),start=seed%n;let step=1+(hash(key+'/stride')%Math.max(1,n));while(gcd(step,n)!==1)step=step%n+1;return Array.from({length:Math.min(n,C.probesPerTile)},(_,i)=>range.base+range.stride*(range.lo+(start+i*step)%n))}
-export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>false,includeRetailWindows=false,enableVerifiedRouteSegments=false}={}){
+export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>false,includeRetailWindows=false,enableVerifiedRouteSegments=false,includeVerifiedShopReturn=false}={}){
  return Object.freeze({async read({scope,mode,observer,geometry,deadline=Date.now()+6000}={},authority){
   if(authority!==anonymousCurrentStreetAuthority||!N(deadline,Date.now()+1)||enabled()!==true||!validScope(scope)||!['live-v1','historical-v1'].includes(mode)||!xy(observer?.position)||observer.room!=='street'||observer.city!==index.get(scope.district).city||!archive?.get||!input?.get||typeof geometry?.origins!=='function'||typeof geometry?.route!=='function'||typeof geometry?.sampleLegal!=='function')return nope(mode,scope,'not-authorized');
   try{
@@ -126,6 +126,10 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
    // This field belongs to the already authenticated map owner, not to the
    // public request. Scope only indoor reads to their actual measured venue.
    const retailVenue=includeRetailWindows===true&&mode==='live-v1'&&observer.surface==='retail-floor'&&S(observer.venue)?observer.venue:null;
+   // An explicitly scoped live street may project only the adjacent
+   // verifiable return after a sealed shopping phase. Before its actual
+   // boundary it remains indoors; history and all other callers are unchanged.
+   const retailReturn=includeVerifiedShopReturn===true&&mode==='live-v1'&&observer.surface==='street';
    for(const o of origins){
     if(plans.length+retailStays.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
     const place=byPlace.get(o.placeId),range=place&&rangeFor(o,place);if(!range)continue;
@@ -135,18 +139,19 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
      const li=Math.floor(offset/65536);let pair=usedLanes.get(li);
      if(!pair){if(usedLanes.size>=C.lanes)continue;const lane=seal.d.lanes[li];if(!lane)continue;
       pair={lane,frame:await readFrame(archive,st,row,seal,lane),desc:null};usedLanes.set(li,pair)}
-     checked++;const i=offset-pair.lane[0],phase=pair.frame.phase[i];if(phase!==1&&phase!==3&&!(includeRetailWindows===true&&mode==='live-v1'&&phase===10))continue;phaseMatches++;
+     checked++;const i=offset-pair.lane[0],phase=pair.frame.phase[i];if(phase!==1&&phase!==3&&!((includeRetailWindows===true&&mode==='live-v1'||retailReturn)&&phase===10))continue;phaseMatches++;
      if(Date.now()>=deadline)break;if(!pair.desc)pair.desc=await readDescriptor(archive,st,row,pair.lane);if(Date.now()>=deadline)break;
      const desc=pair.desc.value(i),ordinal=row.ordinalFirst+offset;if(!desc||selected.has(ordinal))continue;
      const phaseInput={ordinal,...desc,phase,target:seal.h.target,epoch:P.epochAt,openingWorldMs:P.openingWorldMs};
-     const stay=phase===10?inspectSealedShopWindow(phaseInput):null;
-     const win=stay?{intent:'shopping',startWorldMs:stay.enteredWorldMs,endWorldMs:stay.leftWorldMs}:inspectSealedTravelWindow(phaseInput);
+     const returnFromShop=phase===10&&retailReturn?inspectSealedShopReturnWindow(phaseInput):null;
+     const stay=phase===10&&!retailReturn?inspectSealedShopWindow(phaseInput):null;
+     const win=returnFromShop??(stay?{intent:'shopping',startWorldMs:stay.enteredWorldMs,endWorldMs:stay.leftWorldMs}:inspectSealedTravelWindow(phaseInput));
      if(!win)continue;
      // The seal already proves this shopping phase and its deterministic
      // interval. On a fresh floor read, an outbound model may have just
      // crossed its *same* shop door since the seal. Its travel interval is
      // over, but its independently verified shopping interval is current.
-     const shop=stay??(includeRetailWindows===true&&win.intent==='shopping'?inspectSealedShopWindow(phaseInput):null);
+     const shop=returnFromShop?.retailWindow??stay??(includeRetailWindows===true&&win.intent==='shopping'?inspectSealedShopWindow(phaseInput):null);
      if(retailVenue!==null){
       if(win.intent!=='shopping'||!shop||sampleAt<shop.enteredWorldMs||sampleAt>=shop.leftWorldMs)continue;
      }else if(sampleAt<win.startWorldMs||sampleAt>=win.endWorldMs)continue;
@@ -172,7 +177,7 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
        epochId:scope.epochId,epochAt:scope.epochAt,topologyRevision:scope.topologyRevision,sealSequence:seal.h.sequence,sealAsOfWorldMs:seal.h.target,
        sidewalk:r.pathPoints.at(-2),door:r.pathPoints.at(-1),retailWindow:stay,modelOnly:true,formalPresence:false,formalPurchase:false,confirmedVisit:false});continue;
      }
-     plans.push({source:'anonymous-current-sealed-street-plan-v1',modelId:id,mode,district:scope.district,city:row.city,epochId:scope.epochId,epochAt:scope.epochAt,topologyRevision:scope.topologyRevision,sealSequence:seal.h.sequence,sealAsOfWorldMs:seal.h.target,sourcePlace:place.id,direction:win.direction,intent:win.intent,startWorldMs:win.startWorldMs,endWorldMs:win.endWorldMs,pathPoints:r.pathPoints,...(segments?{routeSegments:segments}:{}),destination:{venue:r.destinationVenue,name:r.destinationName,confirmedVisit:false},origin:{type:'住宅片区公共步行点',confirmedHome:false},...(shop?{retailWindow:shop}:{}),cosmetic:r.cosmetic,routeProof:r.routeProof,samplingPartition:o.partition,formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false,interactable:false,solid:false});
+     plans.push({source:'anonymous-current-sealed-street-plan-v1',modelId:id,mode,district:scope.district,city:row.city,epochId:scope.epochId,epochAt:scope.epochAt,topologyRevision:scope.topologyRevision,sealSequence:seal.h.sequence,sealAsOfWorldMs:seal.h.target,sourcePlace:place.id,direction:win.direction,intent:win.intent,startWorldMs:win.startWorldMs,endWorldMs:win.endWorldMs,pathPoints:r.pathPoints,...(segments?{routeSegments:segments}:{}),destination:{venue:r.destinationVenue,name:r.destinationName,confirmedVisit:false},origin:{type:'住宅片区公共步行点',confirmedHome:false},...(shop?{retailWindow:shop}:{}),...(returnFromShop?{transitionProof:'sealed-shop-phase10-return-v1'}:{}),cosmetic:r.cosmetic,routeProof:r.routeProof,samplingPartition:o.partition,formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false,interactable:false,solid:false});
     }
    }
    if(Date.now()>=deadline)return nope(mode,scope,'projection-deadline');const last=await object(archive,prefix+'seals/national-head.json',16384);
