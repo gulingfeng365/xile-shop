@@ -59,9 +59,9 @@ function fixture(t){
  set('document',document);set('addEventListener',(name,fn)=>listen(winEvents,name,fn));
  get('incident').hidden=true;
  const panel=incidentDialog(x=>posts.push(x),x=>travel.push(x),noop);
- const finish=()=>get('incidentChoices').children.find(x=>x.textContent==='办理出院')??null;
+ const finish=(name='办理出院')=>get('incidentChoices').children.find(x=>x.textContent===name)??null;
  const frame=()=>nextFrame?.(wall);
- return {panel,posts,travel,finish,clock:()=>get('incidentClock').textContent,observe:q=>{panel.observe(q);frame()},advance:ms=>{wall+=ms;frame()},
+ return {panel,posts,travel,finish,stage:()=>get('incident').dataset.stage,clock:()=>get('incidentClock').textContent,observe:q=>{panel.observe(q);frame()},advance:ms=>{wall+=ms;frame()},
   get now(){return wall},hide(){document.hidden=true;emit(docEvents,'visibilitychange');emit(winEvents,'pagehide');frame()},show(){document.hidden=false;emit(docEvents,'visibilitychange');emit(winEvents,'pageshow',{persisted:true});frame()},
   setRaw:q=>panel.observe(q),frame};
 }
@@ -116,8 +116,8 @@ test('background/foreground or missing role response cannot extrapolate an old h
  h.setRaw({...current,visualReturnScope:null});same.onclick();assert.equal(h.posts.length,0);h.frame();assert.equal(h.finish(),null);assert.equal(h.clock(),'等待确认正式世界时钟');
  h.observe(current);assert.ok(h.finish());assert.equal(h.posts.length,0);
 });
-test('unchanged original non-hospital timer presentation does not acquire new hospital timing or button rules',t=>{
- const h=fixture(t);h.observe(snapshot({report:{...report,stage:'custody'}}));assert.equal(h.clock(),'约 3 秒');
+test('unchanged original intercept timer does not acquire hospital or custody timing rules',t=>{
+ const h=fixture(t);h.observe(snapshot({report:{...report,stage:'intercept'}}));assert.equal(h.clock(),'约 3 秒');
  h.advance(2400);assert.equal(h.clock(),'');assert.equal(h.finish(),null);assert.equal(h.posts.length,0);
 });
 test('the existing isolated fictional owner still rejects a hospital finish before the actual due, and accepts only its own original due/role record',()=>{
@@ -131,4 +131,59 @@ test('the existing isolated fictional owner still rejects a hospital finish befo
  assert.throws(()=>handleIncident(state,'isolated-hospital-role',p,{...command,number:72},check,noop),/事件已更新/);
  const receipt=handleIncident(state,'isolated-hospital-role',p,command,check,noop);
  assert.equal(receipt[0],0);assert.equal(p.incident.stage,'custody');
+});
+
+const custody={...report,stage:'custody',due:origin+60*50_000,detail:'隔离羁押记录'};
+const exitLabel='办理离所';
+test('1.5x custody never offers early release; estimated zero and a newer public clock do not replace the original due read',t=>{
+ const h=fixture(t);
+ h.observe(snapshot({report:custody}));assert.equal(h.clock(),'约 2000 秒');assert.equal(h.finish(exitLabel),null);
+ h.advance(60_000);assert.equal(h.clock(),'约 1940 秒');assert.equal(h.finish(exitLabel),null);
+ h.observe(snapshot({report:custody,worldMs:origin+90_000,motionMs:61_000}));
+ assert.equal(h.clock(),'约 1940 秒');assert.equal(h.finish(exitLabel),null);assert.equal(h.posts.length,0);
+ h.advance(1_940_000);assert.equal(h.clock(),'等待最新正式时钟确认');assert.equal(h.finish(exitLabel),null);
+ const atDue=snapshot({report:custody,worldMs:custody.due,motionMs:2_001_000});
+ h.observe({...atDue,now:custody.due-1});assert.equal(h.clock(),'等待最新正式时钟确认');assert.equal(h.finish(exitLabel),null);
+ h.observe(atDue);assert.equal(h.clock(),'');assert.ok(h.finish(exitLabel));assert.equal(h.posts.length,0);
+ h.finish(exitLabel).onclick();assert.deepEqual(h.posts,[{type:'rideDecision',number:custody.number,stage:'custody',choice:'finish'}]);
+});
+test('original legacy 50x custody is accurate, and an authoritative pause needs a fresh resumption sample',t=>{
+ const h=fixture(t);
+ h.observe(snapshot({report:custody,legacy:true,rate:50}));assert.equal(h.clock(),'约 60 秒');
+ h.advance(60_000);assert.equal(h.clock(),'等待最新正式时钟确认');assert.equal(h.finish(exitLabel),null);
+ const paused=snapshot({report:custody,paused:true,rate:0,revision:4,motionMs:2_060_000});
+ h.observe(paused);h.advance(1_000_000);assert.equal(h.clock(),'世界时钟已暂停');assert.equal(h.finish(exitLabel),null);
+ h.observe(snapshot({report:custody,revision:5,motionMs:2_060_000}));assert.equal(h.clock(),'约 2000 秒');
+ h.advance(60000);assert.equal(h.clock(),'约 1940 秒');assert.equal(h.posts.length,0);
+});
+test('background, GET failure, missing role scope and role/report changes invalidate the custody button, not the original travel',t=>{
+ const h=fixture(t),atDue=snapshot({report:custody,worldMs:custody.due,motionMs:2_001_000});
+ h.observe(atDue);let old=h.finish(exitLabel);assert.ok(old);assert.equal(h.travel.length,1);
+ h.panel.error('原GET中断');old.onclick();h.frame();assert.equal(h.finish(exitLabel),null);assert.equal(h.clock(),'等待确认正式世界时钟');assert.equal(h.travel.length,1);
+ h.observe(atDue);old=h.finish(exitLabel);assert.ok(old);h.hide();h.show();old.onclick();assert.equal(h.finish(exitLabel),null);assert.equal(h.travel.length,1);
+ h.observe(atDue);old=h.finish(exitLabel);assert.ok(old);
+ h.setRaw({...atDue,visualReturnScope:null});old.onclick();h.frame();assert.equal(h.finish(exitLabel),null);assert.equal(h.travel.length,1);
+ h.observe(atDue);old=h.finish(exitLabel);assert.ok(old);
+ h.setRaw(snapshot({report:{...custody,number:72},worldMs:custody.due,motionMs:2_001_000,cid:'fixture-B',generation:2,scope:'b'.repeat(64)}));
+ old.onclick();h.frame();assert.equal(h.posts.length,0);assert.ok(h.finish(exitLabel));
+});
+test('an original escort keeps the prior phase, estimated arrival, and single station travel before the custody panel',t=>{
+ const h=fixture(t),arrival=origin+300_000,dest={i:1,j:1,name:'隔离警务点'};
+ const transfer={...custody,escortAt:origin,journey:{arrival,dest},due:arrival+60*50_000};
+ h.observe(snapshot({legacy:true,rate:50,report:transfer}));assert.equal(h.stage(),'escort');
+ assert.equal(h.clock(),'距抵达约 6 秒');assert.equal(h.finish(exitLabel),null);assert.deepEqual(h.travel,[]);
+ h.advance(6_000);assert.equal(h.stage(),'custody');assert.equal(h.clock(),'约 60 秒');
+ assert.equal(h.finish(exitLabel),null);assert.deepEqual(h.travel,[dest]);assert.equal(h.posts.length,0);
+ h.observe(snapshot({legacy:true,rate:50,report:transfer,worldMs:arrival}));assert.deepEqual(h.travel,[dest]);assert.equal(h.posts.length,0);
+});
+test('the unchanged fictional owner rejects not-due or mismatched custody and permits only the original due event',()=>{
+ const p={health:80,incident:{...custody},recordLife:[]};
+ const state={now:custody.due-1};
+ const command={type:'rideDecision',number:custody.number,stage:'custody',choice:'finish'};
+ const check=(ok,msg)=>{if(!ok)throw Error(msg??'invalid original action')};
+ assert.throws(()=>handleIncident(state,'isolated-custody-role',p,command,check,noop),/尚未到办理时间/);assert.equal(p.incident.due,custody.due);
+ state.now=custody.due;
+ assert.throws(()=>handleIncident(state,'isolated-custody-role',p,{...command,number:72},check,noop),/事件已更新/);
+ const receipt=handleIncident(state,'isolated-custody-role',p,command,check,noop);
+ assert.equal(receipt[0],0);assert.equal(p.incident,undefined);assert.equal(p.health,80);
 });
