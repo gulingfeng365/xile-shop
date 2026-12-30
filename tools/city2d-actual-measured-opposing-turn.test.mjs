@@ -24,7 +24,7 @@ export function replay(i=9404,j=11559,limit=80000){
    if(v.parkTurn?.measured&&v.parkTurn.x===fx&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)upTurnIds.add(v.route);
    if(v.axis===1&&v.d===-1&&Math.abs(v.x-fx-36)<4&&v.y<fy-120&&v.y>fy-250)northIds.add(v.route);
    if(v.axis===1&&v.d===-1&&Math.abs(v.x-fx-36)<4&&v.y<fy-840&&v.y>fy-970)upNorthIds.add(v.route);
-   if(['h11560/9402/1','v9405/11563/-1','h11559/9403/1'].includes(v.route)){const z=seen.get(v.route)??{first:t,frames:0};z.frames++;z.last=t;z.lastPos=[v.x-fx,v.y-fy,v.angle];if(v.parkTurn?.measured&&v.axis===1&&v.d===1&&v.y>fy+150)z.turnDone??=t;if(v.d===-1&&v.y<fy-120)z.northDone??=t;if(v.parkTurn?.measured&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)z.upTurnDone??=t;seen.set(v.route,z)}
+   if(['h11560/9402/1','v9405/11563/-1','h11559/9403/1','h11559/9397/1','v9405/11567/-1'].includes(v.route)){const z=seen.get(v.route)??{first:t,frames:0};z.frames++;z.last=t;z.lastPos=[v.x-fx,v.y-fy,v.angle];if(v.parkTurn?.measured&&v.axis===1&&v.d===1&&v.y>fy+150)z.turnDone??=t;if(v.d===-1&&v.y<fy-120)z.northDone??=t;if(v.parkTurn?.measured&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)z.upTurnDone??=t;if(v.axis===1&&v.d===-1&&v.y<fy-840)z.upNorthDone??=t;seen.set(v.route,z)}
    prior.set(v.route,{v,t});
   }
  }
@@ -54,7 +54,13 @@ test('actual 80s measured T opposing long-turn blockade clears in both direction
  assert.ok(a.turnDone<=20000&&b.northDone<=25000&&c.upTurnDone<=12000&&c.turnDone<=25000);
  assert.equal(r.stats.contacts,0);assert.equal(r.stats.jumps,0);assert.equal(r.stats.reverse,0);assert.equal(r.stats.vanishInside,0);
  assert.ok(r.stats.longStop<20);assert.ok(r.stats.compare>20000);
- t.diagnostic(JSON.stringify({original:{turns:2,north:1,upTurns:4,upNorth:2,longStop:33},candidate:r}));
+ // R1045 replays the same signed upper T: the full coach body cannot clear
+ // when its shorter predecessor still occupies the receiving lane. The
+ // coach and the intervening opposite car must both finish as themselves.
+ const coach=r.seen['h11559/9397/1'],opposite=r.seen['v9405/11567/-1'];
+ assert.ok(coach.upTurnDone<=60000&&coach.turnDone<=80000&&opposite.upNorthDone<=45000);
+ assert.ok(r.stats.longStop<=2&&r.upTurnIds.length>=8&&r.upNorthIds.length>=9);
+ t.diagnostic(JSON.stringify({original:{turns:2,north:1,upTurns:4,upNorth:2,longStop:33},r1045:{turns:14,north:7,upTurns:6,upNorth:4,longStop:16},candidate:r}));
 });
 for(const [i,j,compare] of [[9411,11564,8157],[9419,11564,8335],[9399,11550,7463]])test('adjacent actual signed ordinary route keeps prior movement/no collision '+i+'/'+j,{skip:!bytes},t=>{
  const r=replay(i,j,40000);
