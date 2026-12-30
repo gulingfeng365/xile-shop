@@ -471,6 +471,84 @@ export function createWorld63VolunteerPending({current}){
  return Object.freeze({attach,begin,sent,finish});
 }
 
+// The existing player recruitment owner uses the actual firm index and a
+// configured role. A model unit/slot, NPC plan, hiring sign or projected wage
+// budget is not a confirmed appointment. Recommendations never submit apply.
+export function recruitmentHousingCity(snapshot){
+ const me=snapshot?.me;
+ if(!me||snapshot.preview!==false)return null;
+ const read=q=>Number.isSafeInteger(q?.unit)&&q.unit>=0&&wards[q.unit]?.city===q.city&&towns[q.city]?q.city:null;
+ const title=me.homeTitle?read(me.homeTitle):null;
+ if(me.homeTitle&&title===null)return null;
+ if(me.lease){
+  const clock=homeLeaseTiming(snapshot);
+  if(!clock)return null;
+  if(clock.active){
+   const lease=read(me.lease);
+   return lease===null||me.homeTitle&&me.lease.unit!==me.homeTitle.unit?null:lease;
+  }
+ }
+ return title;
+}
+const jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};
+export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){
+ const me=snapshot?.me,firms=snapshot?.firms;
+ if(!me||snapshot.preview!==false||!Array.isArray(firms)||city!==null&&(!Number.isSafeInteger(city)||!towns[city]))return [];
+ const home=recruitmentHousingCity(snapshot),rows=[];
+ const busy=!!(snapshot.paused||me.work||me.assignment||me.incident||me.suspended||me.review?.length);
+ firms.forEach((firm,index)=>{
+  if(!firm||!Number.isSafeInteger(firm.city)||!towns[firm.city]||city!==null&&firm.city!==city||
+     firm.open!==true||firm.hiring!==true||firm.sealed||!Number.isSafeInteger(firm.sector)||!industries[firm.sector])return;
+  const jobs=industries[firm.sector].jobs;
+  const staffKnown=Array.isArray(firm.staff)&&firm.staff.every(role=>Number.isSafeInteger(role)&&role>=0&&role<jobs.length);
+  const relation=home===null?null:home===firm.city?'same-city':'other-city';
+  jobs.forEach((_,role)=>{
+   const job=jobAt(firm,role);if(!job)return;
+   const pay=Number.isSafeInteger(job.pay)&&job.pay>0?job.pay:null;
+   const mine=me.firm===index&&me.role===role;
+   let status='unknown',condition='当前公示条件待核实';
+   if(mine){status='current';condition='当前任职'}
+   else if(!staffKnown){condition='原岗位任职情况待核实'}
+   else if(firm.staff.includes(role)){status='blocked';condition='原岗位已有任职'}
+   else if(busy){status='blocked';condition='先完成本人当前班次、事件或审查'}
+   else if(job.requires>0){
+    const experience=(me.xp?.[index]??0)+(me.training?.[index]??0);
+    if(me.firm!==index){status='blocked';condition='本单位内部任命，需原单位履历'}
+    else if(!Number.isFinite(experience)||!Number.isFinite(firm.reputation)){condition='任命履历或单位信誉待核实'}
+    else if(experience<job.requires||firm.reputation<50){status='blocked';condition='任命需本单位履历 '+job.requires+' 班及信誉≥50'}
+    else{status='appointment';condition='按已同步原条件可查看任命申请'}
+   }else if(job.requires===0){
+    let rule;try{rule=requirements(firm,role,me)}catch{}
+    if(rule&&Number.isSafeInteger(rule.pass)&&rule.pass>=0){
+     if(rule.pass>0&&!me.certificates?.[index+'-'+role]){
+      if(me.exam){status='blocked';condition='先完成原在途考核'}
+      else{status='exam';condition='须通过原岗位考核（答对 '+rule.pass+' / '+rule.questions+' 题）'}
+     }else{status='direct';condition='当前公示条件初筛可直接应聘'}
+    }
+   }
+   rows.push({firm:index,role,city:firm.city,sector:firm.sector,name:firm.name,title:job.title,pay,status,condition,
+    housingRelation:relation,commuteMinutes:null});
+  });
+ });
+ const conditions=(a,b)=>jobChoiceOrder[a.status]-jobChoiceOrder[b.status];
+ const wages=(a,b)=>a.pay===null?b.pay===null?0:1:b.pay===null?-1:b.pay-a.pay;
+ const housing=(a,b)=>Number(b.housingRelation==='same-city')-Number(a.housingRelation==='same-city')||
+  Number(a.housingRelation===null)-Number(b.housingRelation===null);
+ return rows.sort((a,b)=>(sort==='pay'?wages(a,b)||conditions(a,b)||housing(a,b):
+  sort==='housing'?housing(a,b)||conditions(a,b)||wages(a,b):conditions(a,b)||wages(a,b)||housing(a,b))||
+  a.firm-b.firm||a.role-b.role);
+}
+export function renderRecruitmentChoiceRows(host,rows,{el,button,openChoice}){
+ for(const q of rows){
+  const row=el(host,'article');
+  el(row,'strong',towns[q.city]+' · '+q.name+' · '+q.title);
+  const pay=q.pay===null?'每班报价待核实':q.pay+' 联邦币/班（公示报价）';
+  const relation=q.housingRelation==='same-city'?'与登记住房同城':q.housingRelation==='other-city'?'与登记住房异城':'登记住房所在城市待核实';
+  el(row,'p',pay+' · '+q.condition+' · '+relation+'；实际通勤耗时待核实。');
+  button(row,'查看原岗位',()=>openChoice(q));
+ }
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -478,6 +556,52 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const workforceCapacityReadState={};
  dialog.addEventListener('close',()=>workforceCapacityReadState.clear?.());
  let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
+ const jobChoiceState={open:false,area:'city',sort:'conditions',page:0};
+ function appendCurrentJobChoices(host){
+  if(!world63OwnerPlay||world63ReadOnly||data?.preview!==false||sessionRejected||!data?.me)return;
+  const snapshot=data,selectedCity=city,ticket=volunteerScope();
+  if(snapshot.visualReturnScope!==ticket.scope||!volunteerCurrent(ticket))return;
+  const group=el(host,'details');group.dataset.currentRecruitmentChoices='1';
+  el(group,'summary','按工资、条件与登记住房比较现有岗位');
+  group.open=jobChoiceState.open;
+  // A read-only list can render from the accepted snapshot during a normal
+  // foreground refresh; choosing a different original view still waits.
+  const current=()=>group.isConnected&&group.open&&tab===1&&city===selectedCity&&data===snapshot&&volunteerCurrent(ticket);
+  const canOpen=()=>current()&&!busy&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+  el(group,'p','只比较已同步的实际单位原岗位入口。每班公示报价不等于承诺发薪；招聘标志不等于全国正式空缺数。住房同城不代表实测通勤，实际路程与耗时未核实。点击只查看原岗位，由你选择是否应聘。');
+  const area=el(group,'select');area.setAttribute('aria-label','岗位推荐范围');
+  for(const [value,text] of [['city','当前城市'],['all','全国已有单位']])el(area,'option',text).value=value;
+  area.value=jobChoiceState.area;
+  const sorting=el(group,'select');sorting.setAttribute('aria-label','岗位比较顺序');
+  for(const [value,text] of [['conditions','公示条件优先，再按工资'],['pay','每班报价从高到低'],['housing','登记住房同城优先（非通勤时长）']])el(sorting,'option',text).value=value;
+  sorting.value=jobChoiceState.sort;
+  const list=el(group,'div'),page=el(group,'p'),paging=el(group,'div');
+  let ranked=null,rankKey=null;
+  function draw(){
+   if(!current())return;
+   list.replaceChildren();paging.replaceChildren();
+   const key=jobChoiceState.area+':'+jobChoiceState.sort;
+   if(!ranked||rankKey!==key){rankKey=key;ranked=formalRecruitmentChoices(snapshot,
+    {city:jobChoiceState.area==='city'?selectedCity:null,sort:jobChoiceState.sort})}
+   const rows=ranked,size=8,last=Math.max(0,Math.ceil(rows.length/size)-1);
+   jobChoiceState.page=Math.min(jobChoiceState.page,last);
+   page.textContent=rows.length?(jobChoiceState.page+1)+' / '+(last+1)+' 页 · '+rows.length+' 个原岗位入口（含暂不可申请）':'当前范围无已同步招聘单位岗位入口。';
+   renderRecruitmentChoiceRows(list,rows.slice(jobChoiceState.page*size,(jobChoiceState.page+1)*size),{el,button,openChoice:q=>{
+    if(!canOpen()){if(current())notice.textContent='招聘状态仍在同步，请稍候在当前推荐页重新选择。';return}
+    const f=snapshot.firms[q.firm],job=jobAt(f,q.role);
+    if(!f||f.city!==q.city||f.sector!==q.sector||job?.title!==q.title||!industries[f.sector])return;
+    at(f);show(1);
+    body.querySelector('[data-recruitment-role="'+q.role+'"]')?.scrollIntoView?.({block:'start'});
+   }});
+   button(paging,'上一页',()=>{if(current()){jobChoiceState.page--;draw()}},jobChoiceState.page===0);
+   button(paging,'下一页',()=>{if(current()){jobChoiceState.page++;draw()}},jobChoiceState.page>=last);
+  }
+  area.onchange=()=>{if(current()){jobChoiceState.area=area.value;jobChoiceState.page=0;draw()}};
+  sorting.onchange=()=>{if(current()){jobChoiceState.sort=sorting.value;jobChoiceState.page=0;draw()}};
+  group.ontoggle=()=>{if(group.isConnected){jobChoiceState.open=group.open;if(group.open)draw()}};
+  if(group.open)draw();
+ }
+
  const popPilotQuery=new URLSearchParams(location.search);
  const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
  let occupationPilotLoader=null;
@@ -1840,6 +1964,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    renderCityShopOffers(firms,city,{body,card,action,el});
    return
   }
+  if(tab===1&&towns.length>3)appendCurrentJobChoices(body);
   if(tab===1&&towns.length>3)appendOccupation(body,true,previousOccupationFocus);
   if(tab===1&&towns.length>3)registryPanel(body,city,data,async(key,number)=>{
    const reply=await sync({type:'registry',key,number});
@@ -1916,6 +2041,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const rule=requirements(f,i,me),passed=me.certificates?.[firm+'-'+i];
      const needs=!j.requires&&rule.pass&&!passed;
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
+     if(row.dataset)row.dataset.recruitmentRole=String(i);
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
      if(needs&&!mine&&!occupied){
       if(world63OwnerPlay){
