@@ -1,0 +1,68 @@
+{
+  "baselineRelease": "R1071",
+  "baselineGit": "34697895826ef885aff582d14f7233338c9b8e92",
+  "integratesPullRequests": [
+    2035
+  ],
+  "retainsFinalAckPR": 2032,
+  "runtimePath": "world63-map296-runtime.mjs",
+  "old": "f4775a438b981bdbc278f487d6393b41fd3645d1b82b9a15c6114a99a70cf1db",
+  "new": "31ebabf3646f8bfc22de182782c754bf5855078fc7a2129c7f4aed82d3b9e333",
+  "oldBytes": 2181461,
+  "newBytes": 2182849,
+  "counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "inverse": true,
+  "changes": [
+    {
+      "before": "let $=H?{format:xY,pin:r,scope:u,subject:f,guide:b,ground:M.checkpoint(u),transit:w.checkpoint(f),...I?{air:I}:{},...G?{link:G}:{},...B?{metroMeter:B}:{}}:null;H&&j1($.ground&&$.ground.pose.seq===Y.seq);l0(t.pin,r);let _xileLandingAcceptedR1068=await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C});if(_xileLandingAcceptedR1068===!0)return z1(200,v);if(landingRetry)return _xileLandingAcceptedR1068===!1?z1(409,landingRetry.denial):z1(503);if(_xileLandingAcceptedR1068===!1&&landingProof&&C===null&&(!E||E.hasPendingPosting?.()===!1)){let denial={ok:!1,reason:\"landing-not-committed\",scope:u,pin:r,seq:l.seq};return s(a,c,l,null,{denial,scope:u,actor:f,version:p,prior:g,tick:h,proof:landingProof})}return moveRetry?z1(409,moveRetry.denial):ordinaryMove&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene?",
+      "after": "let $=H?{format:xY,pin:r,scope:u,subject:f,guide:b,ground:M.checkpoint(u),transit:w.checkpoint(f),...I?{air:I}:{},...G?{link:G}:{},...B?{metroMeter:B}:{}}:null;H&&j1($.ground&&$.ground.pose.seq===Y.seq);l0(t.pin,r);let ordinaryFoot=ordinaryMove&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene,_xileLandingAcceptedR1068=await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C,ordinaryFoot});if(_xileLandingAcceptedR1068===!0)return z1(200,v);if(landingRetry)return _xileLandingAcceptedR1068===!1?z1(409,landingRetry.denial):z1(503);if(_xileLandingAcceptedR1068===!1&&landingProof&&C===null&&(!E||E.hasPendingPosting?.()===!1)){let denial={ok:!1,reason:\"landing-not-committed\",scope:u,pin:r,seq:l.seq};return s(a,c,l,null,{denial,scope:u,actor:f,version:p,prior:g,tick:h,proof:landingProof})}return moveRetry?z1(409,moveRetry.denial):ordinaryFoot?"
+    },
+    {
+      "before": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...[\"link\",\"air\",\"crowd\"].includes(f)?{ownerScope:c.headers.get(\"X-Map-Actor\")}:{}})",
+      "after": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...h&&f===\"pose\"&&m?.action===\"move\"?{ordinaryFootCandidate:!0}:{},...[\"link\",\"air\",\"crowd\"].includes(f)?{ownerScope:c.headers.get(\"X-Map-Actor\")}:{}})"
+    },
+    {
+      "before": "function iM({view:t,original:e,readClock:n,activeRelease:o,redirects:i,onJourneyHold:r}){let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e);",
+      "after": "function iM({view:t,original:e,readClock:n,activeRelease:o,redirects:i,onJourneyHold:r}){let ordinaryBodySQL=\"json_remove(p.body,'$.work.elapsed','$.work.last','$.work.checked','$.work.away')\",movementActorSQL=TT.replace(\"p.revision,w.version AS worldVersion,\",\"p.revision,w.version AS worldVersion,\"+ordinaryBodySQL+\" AS ordinaryBodyFence,\"),ordinaryFootGuard=Td.replace(\"p.revision=?2\",\"p.revision>=json_extract(?2,'$.revision') AND \"+ordinaryBodySQL+\"=json_extract(?2,'$.body')\");let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e),ordinary=s&&re(t,ordinaryFootGuard,r,e);"
+    },
+    {
+      "before": "a6(h&&m0(t.pin,m)&&o()===y);let[D,k]=await Promise.all([x.prepare(TT).bind(h).first(),n(u)]);",
+      "after": "a6(h&&m0(t.pin,m)&&o()===y);let ordinaryIntent=p.action===\"pose\"&&p.ordinaryFootCandidate===!0,[D,k]=await Promise.all([x.prepare(ordinaryIntent?movementActorSQL:TT).bind(h).first(),n(u)]);"
+    },
+    {
+      "before": "let U=e0?.attach(W);if(E){if(!O&&!_)return E.finish(Q,W,U);",
+      "after": "let U=e0?.attach(W),stableStep=ordinaryIntent&&N.ordinaryFoot===!0&&F&&!E?.migrate&&!O&&!_&&!e0&&!D.occupied&&!D.vehicle&&!H.active&&!H.unclaimedArrival&&!T&&!F.transit?.saved&&!F.air?.trip&&!F.link?.trip&&W.ground?.pose?.seq===F.ground.pose.seq+1&&W.ground.pose.scene===F.ground.pose.scene&&typeof D.ordinaryBodyFence===\"string\"&&D.ordinaryBodyFence.length<=65536,stableArgs=stableStep?[h,JSON.stringify({revision:D.revision,body:D.ordinaryBodyFence}),...Q.slice(2)]:Q;if(E){if(stableStep){let exact=await ordinary({db:x,key:j,subject:C,vehicle:D.vehicle});if(exact.migrate||exact.version!==L||!m0(exact.data,E.data))return!1;return exact.finish(stableArgs,W,U)}if(!O&&!_)return E.finish(Q,W,U);"
+    },
+    {
+      "before": "let A0=T0=>x.prepare(O?T0.replace(A5,a):_?T0.replace(A5,A):G?T0.replace(A5,Td):T0),x0=L===0?A0(NT).bind(...J,o0):A0(FT).bind(...J,o0,L);",
+      "after": "let A0=T0=>x.prepare(stableStep?T0.replace(A5,ordinaryFootGuard):O?T0.replace(A5,a):_?T0.replace(A5,A):G?T0.replace(A5,Td):T0),commitArgs=stableStep?[...stableArgs,j,m.revision]:J,x0=L===0?A0(NT).bind(...commitArgs,o0):A0(FT).bind(...commitArgs,o0,L);"
+    }
+  ],
+  "source": [
+    {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "oldBlob": "5ceae493ecee70d87d6269ac4d5c64fe0b760e6d",
+      "newBlob": "4f0eec50a24143385a402b75204d8f5acb86ca8a"
+    },
+    {
+      "path": "development/map-versioning/rebuild/owner-scene.mjs",
+      "oldBlob": "d3860e82cdc1af2fd884a5f73bd3d5eb9d74606c",
+      "newBlob": "694c54efe3643b48e311fb883eebd7a087b95277"
+    }
+  ],
+  "tests": {
+    "environment": "isolated SQLite, signed map manifest 306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "command": "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs development/map-versioning/rebuild/official/ordinary-work-heartbeat-cas.test.mjs",
+    "ordinaryFinalAckPassed": 8,
+    "ordinaryFootPassed": 5,
+    "failed": 0
+  },
+  "scope": "No change to building transitions, transport retry or physical checks. Only genuine ordinary ground walking with the four existing work cursors; no production data writes or deployment."
+}

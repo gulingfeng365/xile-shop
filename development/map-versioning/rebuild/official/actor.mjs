@@ -54,6 +54,13 @@ const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,w.vers
  AND h.generation=coalesce(json_extract(p.body,'$.generation'),1)
  AND h.epoch_id=e.request_id AND h.epoch_at=e.world_ms AND h.subject_kind='player'
  WHERE ${active} ORDER BY h.real_ms DESC LIMIT 1`;
+// The original civilian attendance heartbeat writes these four time cursors.
+ // Only an authenticated, validated ordinary foot CAS may ignore them.
+ // Keep all other body fields (including offSite, duty/role, health and any
+ // new fields) as a fail-closed exact witness; no client supplies this value.
+const ordinaryBodySQL="json_remove(p.body,'$.work.elapsed','$.work.last','$.work.checked','$.work.away')";
+const movementActorSQL=actorSQL.replace('p.revision,w.version AS worldVersion,',
+  `p.revision,w.version AS worldVersion,${ordinaryBodySQL} AS ordinaryBodyFence,`);
 const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
  WHERE ${active} AND p.revision=?2 AND e.request_id=?3 AND e.world_ms=?4
  AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
@@ -61,6 +68,8 @@ const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CR
  AND json_extract(w.body,'$.now')>=?8`;
 const atFoot=ownerGuard+` AND NOT EXISTS(SELECT 1 FROM society_presence
  WHERE actor=?1 AND coalesce(vehicle,0)<>0)`;
+const ordinaryFootGuard=atFoot.replace('p.revision=?2',
+ `p.revision>=json_extract(?2,'$.revision') AND ${ordinaryBodySQL}=json_extract(?2,'$.body')`);
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -103,12 +112,14 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  const parkGuard=ownerGuard+originalParkStillCurrent;
  const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
+ const ordinary=normal&&journeyRevision(view,ordinaryFootGuard,onJourneyHold,original);
  const arrivedGuard=atFoot+latestOriginalArrivalGuard;
  const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
-  const [row,clock]=await Promise.all([db.prepare(actorSQL).bind(user).first(),readClock(env)]);
+  const ordinaryIntent=context.action==='pose'&&context.ordinaryFootCandidate===true;
+  const [row,clock]=await Promise.all([db.prepare(ordinaryIntent?movementActorSQL:actorSQL).bind(user).first(),readClock(env)]);
   check(row&&typeof row.cid==='string'&&row.cid&&nat(row.generation)&&row.generation>0&&
    nat(row.revision)&&nat(row.tick)&&nat(row.epochAt)&&nat(row.worldMs)&&row.worldMs>=row.epochAt&&
    readPublicClock(clock)?.epoch===railMotionProtocol&&clock.worldMs>=row.worldMs);
@@ -199,7 +210,23 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     // mutually exclusive authority paths, never one another's receipt.
     if(recovering&&(consume||!legacy.unclaimedArrival||journey.link.trip.legacy.proof!==legacy.unclaimedArrival.proof))return false;
     const post=commerce?.attach(journey);
+    // Recheck the marker from createOwnerScene and use the same exact
+    // original child/parent CAS. Only monotonic work heartbeat counters
+    // are outside this witness. A legacy/new occupation or changed role,
+    // transport, parking, residence or any other field still rejects.
+    const stableStep=ordinaryIntent&&change.ordinaryFoot===true&&record&&!branch?.migrate&&
+      !consume&&!recovering&&!commerce&&!row.occupied&&!row.vehicle&&!legacy.active&&!legacy.unclaimedArrival&&
+      !canCheckPark&&!record.transit?.saved&&!record.air?.trip&&!record.link?.trip&&
+      journey.ground?.pose?.seq===record.ground.pose.seq+1&&
+      journey.ground.pose.scene===record.ground.pose.scene&&
+      typeof row.ordinaryBodyFence==='string'&&row.ordinaryBodyFence.length<=65536;
+    const stableArgs=stableStep?[user,JSON.stringify({revision:row.revision,body:row.ordinaryBodyFence}),...ownerArgs.slice(2)]:ownerArgs;
     if(branch){
+     if(stableStep){
+      const exact=await ordinary({db,key,subject,vehicle:row.vehicle});
+      if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+      return exact.finish(stableArgs,journey,post);
+     }
      if(!consume&&!recovering)return branch.finish(ownerArgs,journey,post);
      const exact=await (consume?parked:arrived)({db,key,subject,vehicle:row.vehicle});
      if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
@@ -207,9 +234,11 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
-    const s=version===0?prepare(insert).bind(...args,json):
-     prepare(update).bind(...args,json,version);
+    const prepare=sql=>db.prepare(stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
+      consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
+    const commitArgs=stableStep?[...stableArgs,key,pin.revision]:args;
+    const s=version===0?prepare(insert).bind(...commitArgs,json):
+     prepare(update).bind(...commitArgs,json,version);
     if(post)return post(s,key,version+1);
     const q=await s.first();
     return q?.seq===version+1;
