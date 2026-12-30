@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCityShopCheckout,currentCareerPay} from '../../site/city2d-society.js';
+import {createCityShopCheckout,currentCareerPay,currentCareerExit} from '../../site/city2d-society.js';
 import {sandbox,guest} from '../society/preview.mjs';
 import {world63OwnerEntry} from '../society/world63-owner-entry.mjs';
 import {create} from '../society/model.mjs';
@@ -11,7 +11,7 @@ const api='/api/world/world63/society',host='https://isolated-existing-wage-rece
 const ids={A:{scope:'a'.repeat(64),cid:'fixture-completed-shift-A',generation:1},B:{scope:'b'.repeat(64),cid:'fixture-completed-shift-B',generation:1}};
 const who=cid=>Object.keys(ids).find(k=>ids[k].cid===cid);
 const wrap=(q,key)=>({...q,preview:false,visualReturnScope:ids[key].scope,me:{...q.me,cid:ids[key].cid,generation:ids[key].generation}});
-async function fixture(t,{closed=false,missingBank=false}={}){
+async function fixture(t,{closed=false,missingBank=false,shift={A:"full",B:"full"}}={}){
  const env=sandbox();t.after(()=>env.db.close());const users={A:await guest(env.db,1000),B:await guest(env.db,1000)};
  // Explicit synthetic pre-existing completed-shift checkpoint, not a claim of
  // attendance or elapsed production time. The fixed isolated clock never moves.
@@ -21,8 +21,9 @@ async function fixture(t,{closed=false,missingBank=false}={}){
   const f=state.firms[firms[key]],wage=jobAt(f,0).pay;pay[key]=wage;assert.ok(f.cash>=wage);
   // Reserve the input checkpoint escrow from the existing fixture employer's
   // existing funds, following the same original completed-duty accounting.
-  f.cash-=wage;f.staff.push(u.id);
-  state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1,firm:firms[key],role:0,work:{done:true,elapsed:shiftMs,escrow:wage,last:now}};
+  const kind=shift[key]??"full",done=kind==="full"||kind==="partial"||kind==="zero";
+  if(done)f.cash-=wage;f.staff.push(u.id);
+  state.people[u.id]={...newBlankPlayer(),cid:ids[key].cid,generation:1,firm:firms[key],role:0,work:kind==="none"?null:{done,elapsed:kind==="full"?shiftMs:kind==="partial"?shiftMs/2:0,...(done?{escrow:wage}:{}),last:now}};
   if(closed&&key==='A'){f.open=false;f.hiring=false;}
  }
  if(missingBank)env.db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(users.B.id);
@@ -31,16 +32,19 @@ async function fixture(t,{closed=false,missingBank=false}={}){
  const send=async(key,args,requestId='isolated-career-existing-pay-'+(++serial))=>{const r=await request(key,{...args,request:requestId}),q=await r.json();if(!r.ok)throw Error(q.error??'original rejected');return wrap(q,key);};
  const read=async key=>{const r=await request(key);assert.equal(r.status,200);return wrap(await r.json(),key);};
  const bank=key=>env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(users[key].id)?.deposit??null;
- const receipts=key=>env.db.prepare("SELECT delta,json_extract(command,'$.type') kind,world_ms FROM society_receipts WHERE actor=? AND json_valid(command) AND json_extract(command,'$.type')='pay' ORDER BY rowid").all(users[key].id).map(q=>[q.kind,q.delta,q.world_ms]);
+ const receipts=key=>env.db.prepare("SELECT delta,json_extract(command,'$.type') kind,world_ms FROM society_receipts WHERE actor=? AND json_valid(command) AND json_extract(command,'$.type') IN ('pay','cancel','handover','quit') ORDER BY rowid").all(users[key].id).map(q=>[q.kind,q.delta,q.world_ms]);
  return {env,clock,users,firms,pay,send,read,request,bank,receipts};
 }
 const source=readFileSync(process.env.XILE_CAREER_PAY_UI||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
+const exitOldSource=process.env.XILE_CAREER_EXIT_OLD_UI?readFileSync(process.env.XILE_CAREER_EXIT_OLD_UI,'utf8'):null;
 const oldSource=process.env.XILE_CAREER_PAY_OLD_UI?readFileSync(process.env.XILE_CAREER_PAY_OLD_UI,'utf8'):null;
 function panel(initial,{send,read,src=source,loss=false}={}){
  const guarded=src.includes('const careerPayViewCurrent='),ga=src.indexOf(' const careerPayViewCurrent='),gb=src.indexOf(' const roadVisualTime=',ga),ta=src.indexOf('   const careerPayTicket='),tb=src.indexOf('   if(data.officialBackpackAvailable===true)renderOfficialShelf();',ta);
+ const xa=src.indexOf('    const careerExitAction='),xb=src.indexOf('    if(!work){action(',xa);
  const pa=src.indexOf('     const ownPayBankMissing='),pb=src.indexOf("     if(work.done&&employer.sector===9)",pa);assert.ok(pa>0&&pb>pa);if(guarded)assert.ok(ga>0&&gb>ga&&ta>0&&tb>ta);
+ const ya=src.indexOf("    if(!work){action("),yb=src.indexOf("\n    else{",ya),ea=src.indexOf("     if(!work.done){\n      el(box,'p',work.offSite",pb),eb=src.indexOf("     if(work.done&&!work.delivered)",ea);assert.ok(ya>0&&yb>ya&&ea>0&&eb>ea);
  return Function('env',`
- const {initial,send,read,createCityShopCheckout,currentCareerPay,jobAt,shiftMs}=env;
+ const {initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,jobAt,shiftMs}=env;
  const world63OwnerPlay=true,world63ReadOnly=false,document={hidden:false},dialog={open:true},notice={},body={children:[],isConnected:true,contains:n=>n.isConnected};
  let data=initial,city=62,tab=3,busy=false,sessionRejected=false,visualReturnScope=data.visualReturnScope,mapScopeReadState='confirmed',currentLoss=env.loss,controls=[],cards=[];
  const commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
@@ -54,11 +58,14 @@ function panel(initial,{send,read,src=source,loss=false}={}){
  ${guarded?src.slice(ga,gb):''}
  function render(){for(const n of [...cards,...controls])n.isConnected=false;cards=[];controls=[];body.children=[];
  ${guarded?src.slice(ta,tb):''}
- const me=data.me,work=me.work,employer=data.firms[me.firm];if(work&&employer){const box=card('work',''),j=jobAt(employer,me.role);
- ${src.slice(pa,pb)}
- }}
+ const me=data.me,work=me.work,employer=data.firms[me.firm];if(employer){const box=card('work',''),j=jobAt(employer,me.role);
+ ${xa>=0?src.slice(xa,xb):''}
+ ${src.slice(ya,yb)}
+ if(work){${src.slice(pa,pb)}
+ ${src.slice(ea,eb)}
+ }}}
  render();return {render,scope:q=>{data=q;visualReturnScope=q.visualReturnScope;render()},view:()=>data,cards:()=>cards,find:label=>controls.find(x=>x.label===label),call:label=>{const item=controls.find(x=>x.label===label);if(!item)throw Error('missing '+label);return item},calls,reads,notice,phase:${guarded?'()=>careerPayCheckout.phase({...volunteerScope(),snapshot:data,city,anchor:body})':'()=>null'},busy:v=>busy=v,readState:v=>mapScopeReadState=v};
- `)({initial,send,read,createCityShopCheckout,currentCareerPay,jobAt,shiftMs,loss});
+ `)({initial,send,read,createCityShopCheckout,currentCareerPay,currentCareerExit,jobAt,shiftMs,loss});
 }
 const ui=(f,s,options={})=>panel(s,{send:(cid,args)=>f.send(who(cid),args),read:cid=>f.read(who(cid)),...options});
 const payLabel=(f,key)=>'领薪 '+f.pay[key];
@@ -86,4 +93,61 @@ test('original frozen bank rejection keeps the pre-existing completed shift escr
 });
 if(oldSource)test('actual original cached A pay callback uses current legitimate B completed shift in untouched original wage owner (isolated only)',async t=>{
  const f=await fixture(t),a=await f.read('A'),h=ui(f,a,{src:oldSource}),old=h.call(payLabel(f,'A'));h.scope(await f.read('B'));await old.callback();assert.deepEqual(h.calls,[{type:'pay'}]);assert.equal(f.bank('A'),1000);assert.equal(f.bank('B'),1000+f.pay.B);assert.equal((await f.read('B')).me.work,null);assert.deepEqual(f.receipts('B'),[['pay',f.pay.B,f.clock.worldMs]]);
+});
+
+const exitLabel=(f,key,quit=false)=>[quit?'结清工资并离职 · ':'提前结算 ',Math.floor(f.pay[key]/2),' 联邦币'].join('');
+test('stale A partial-work settlement cannot clear B original work or credit B bank; explicit B settles partial once',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),a=await f.read('A'),b=await f.read('B'),h=ui(f,a),old=h.call(exitLabel(f,'A'));
+ h.scope(b);await old.callback();assert.deepEqual(h.calls,[]);assert.equal(f.bank('A'),1000);assert.equal(f.bank('B'),1000);
+ const before=b.firms[f.firms.B].cash,wage=f.pay.B,earned=Math.floor(wage/2);
+ await h.call(exitLabel(f,'B')).callback();assert.deepEqual(h.calls,[{type:'cancel'}]);assert.equal(f.bank('B'),1000+earned);assert.equal(f.bank('A'),1000);
+ assert.equal(h.view().me.work,null);assert.equal(h.view().me.firm,f.firms.B);assert.equal(h.view().firms[f.firms.B].cash,before+wage-earned);
+ assert.deepEqual(f.receipts('B'),[['cancel',earned,f.clock.worldMs]]);assert.ok((await f.read('A')).me.work);
+});
+test('original handover and cancel are zero-pay operations; same role can use original legal coworker and reputation effect',async t=>{
+ const f=await fixture(t,{shift:{A:'unfinished',B:'unfinished'},missingBank:true});
+ const a=await f.read('A'),b=await f.read('B'),ha=ui(f,a),hb=ui(f,b);
+ const hand=ha.call('提前交接');assert.equal(hand.disabled,false);await hand.callback();
+ assert.equal(ha.view().me.work,null);assert.equal(ha.view().me.lastShift.type,'提前交接');assert.equal(ha.view().me.lastShift.covered,true);
+ assert.equal(f.bank('A'),1000);assert.deepEqual(f.receipts('A'),[['handover',0,f.clock.worldMs]]);
+ const drop=hb.call('放弃本班');assert.equal(drop.disabled,false);await drop.callback();
+ assert.equal(hb.view().me.work,null);assert.equal(hb.view().me.lastShift.type,'放弃本班');assert.equal(f.bank('B'),null);assert.deepEqual(f.receipts('B'),[['cancel',0,f.clock.worldMs]]);
+});
+test('plain lawful quit uses exact original role; stale A cannot quit B while current B can normally leave without a bank',async t=>{
+ const f=await fixture(t,{shift:{A:'none',B:'none'},missingBank:true}),h=ui(f,await f.read('A')),old=h.call('离职');
+ h.scope(await f.read('B'));await old.callback();assert.equal(h.calls.length,0);assert.equal(h.view().me.firm,f.firms.B);
+ await h.call('离职').callback();assert.deepEqual(h.calls,[{type:'quit'}]);assert.equal(h.view().me.firm,null);assert.equal(h.view().me.role,null);assert.equal(f.bank('B'),null);
+ assert.equal((await f.read('A')).me.firm,f.firms.A);assert.deepEqual(f.receipts('B'),[['quit',0,f.clock.worldMs]]);
+});
+test('unknown partial quit receipt requires read-only recovery after employer is cleared; no second wage or quit',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),a=await f.read('A'),h=ui(f,a,{loss:true}),old=h.call(exitLabel(f,'A',true)),cash=a.firms[f.firms.A].cash;
+ await old.callback();assert.equal(h.phase(),'verify');await old.callback();assert.equal(h.calls.length,1);const earned=Math.floor(f.pay.A/2);
+ assert.equal(f.bank('A'),1000+earned);assert.equal(f.bank('B'),1000);assert.deepEqual(f.receipts('A'),[['quit',earned,f.clock.worldMs]]);
+ h.scope(await f.read('B'));assert.equal(h.find('只读刷新工资账目'),undefined);
+ h.scope(await f.read('A'));assert.equal(h.view().me.firm,null);assert.equal(h.view().me.work,null);assert.equal(h.view().firms[f.firms.A].cash,cash+f.pay.A-earned);
+ await h.call('只读刷新工资账目').callback();assert.equal(h.phase(),'ready');assert.deepEqual(h.reads,['GET']);assert.deepEqual(h.calls,[{type:'quit',settle:true}]);
+});
+test('original full-work pay and quit settlement share one in-flight gate: one wage, original experience and no duplicated escrow',async t=>{
+ const f=await fixture(t),a=await f.read('A'),h=ui(f,a,{send:async(cid,args)=>{await gate;return f.send(who(cid),args)}});let release;const gate=new Promise(r=>release=r);
+ const quit=h.call('结清工资并离职 · '+f.pay.A+' 联邦币'),pay=h.call(payLabel(f,'A')),pending=quit.callback();await pay.callback();assert.equal(h.calls.length,1);
+ release();await pending;assert.equal(h.view().me.firm,null);assert.equal(h.view().me.xp[f.firms.A],1);assert.equal(f.bank('A'),1000+f.pay.A);assert.equal(h.view().firms[f.firms.A].cash,a.firms[f.firms.A].cash);assert.deepEqual(f.receipts('A'),[['quit',f.pay.A,f.clock.worldMs]]);
+});
+test('frozen bank blocks positive partial but original zero settlement returns entire reserved company amount without a bank',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'zero'},missingBank:true});f.env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(f.users.A.id);
+ const a=await f.read('A'),ha=ui(f,a),b=await f.read('B'),hb=ui(f,b),cash=b.firms[f.firms.B].cash;
+ const cancel=ha.call(exitLabel(f,'A'));assert.equal(cancel.disabled,true);await cancel.callback();assert.deepEqual(ha.calls,[]);
+ const rejected=await f.request('A',{type:'cancel',request:'original-frozen-partial-cancel'});assert.equal(rejected.status,409);assert.equal(f.bank('A'),1000);assert.deepEqual(f.receipts('A'),[]);assert.equal((await f.read('A')).me.work.escrow,f.pay.A);
+ await hb.call('提前结算 0 联邦币').callback();assert.equal(f.bank('B'),null);assert.equal(hb.view().me.work,null);assert.equal(hb.view().firms[f.firms.B].cash,cash+f.pay.B);assert.deepEqual(f.receipts('B'),[['cancel',0,f.clock.worldMs]]);
+});
+test('career exit scope, exact shift reference, paused state, pending review and action arguments remain fenced',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),a=await f.read('A'),args={type:'cancel',firm:a.me.firm,role:a.me.role,work:a.me.work};assert.equal(currentCareerExit(a,62,args),true);
+ for(const bad of [{...args,firm:99},{...args,role:4},{...args,work:{...args.work}},{...args,type:'handover'},{...args,type:'quit'},{...args,settle:true}])assert.equal(currentCareerExit(a,62,bad),false);
+ assert.equal(currentCareerExit({...a,paused:true},62,args),false);assert.equal(currentCareerExit({...a,me:{...a.me,review:[1]}},62,{...args,type:'quit',settle:true}),false);
+ const h=ui(f,a);h.readState('transient');await h.call(exitLabel(f,'A')).callback();assert.deepEqual(h.calls,[]);assert.equal((await f.read('A')).now,f.clock.worldMs);
+});
+if(exitOldSource)test('original stale A direct partial settlement actually clears B isolated legitimate original shift and credits B, not A',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),h=ui(f,await f.read('A'),{src:exitOldSource}),old=h.call(exitLabel(f,'A'));h.scope(await f.read('B'));await old.callback();assert.deepEqual(h.calls,[{type:'cancel'}]);assert.equal(f.bank('A'),1000);assert.equal(f.bank('B'),1000+Math.floor(f.pay.B/2));assert.equal((await f.read('B')).me.work,null);assert.ok((await f.read('A')).me.work);
+});
+if(exitOldSource)test('original stale A direct settle-and-resign actually clears B isolated legitimate original role',async t=>{
+ const f=await fixture(t,{shift:{A:'partial',B:'partial'}}),h=ui(f,await f.read('A'),{src:exitOldSource}),old=h.call(exitLabel(f,'A',true));h.scope(await f.read('B'));await old.callback();assert.deepEqual(h.calls,[{type:'quit',settle:true}]);assert.equal((await f.read('B')).me.firm,null);assert.equal((await f.read('A')).me.firm,f.firms.A);assert.equal(f.bank('B'),1000+Math.floor(f.pay.B/2));
 });

@@ -513,6 +513,32 @@ export function currentCareerPay(snapshot,_city,args){
     !Number.isSafeInteger(account.deposit)||account.deposit<0)return false;
  return Number.isSafeInteger(account.deposit+pay);
 }
+// Existing end-of-shift and departure commands use the opening role, job
+// and work snapshot. Original attendance, case, coworker and bank authority
+// remain on the server; no end action grants or invents credit.
+export function currentCareerExit(snapshot,city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!args||!['cancel','handover','quit'].includes(args.type))return false;
+ const me=snapshot.me,work=me?.work;
+ if(!me||me.incident||me.suspended||!Number.isSafeInteger(me.firm)||!Number.isSafeInteger(me.role)||
+    args.firm!==me.firm||args.role!==me.role||args.work!==work)return false;
+ const employer=snapshot.firms?.[me.firm],job=employer&&jobAt(employer,me.role);
+ if(!job)return false;
+ if(args.type==='quit'){
+  if(Array.isArray(me.review)&&me.review.length)return false;
+  if(args.settle===undefined)return !work;
+  if(args.settle!==true||work?.done!==true)return false;
+ }else if(args.settle!==undefined||!work||typeof work.done!=='boolean')return false;
+ if(args.type==='handover')return work.done===false;
+ if(!work.done)return args.type==='cancel';
+ const escrow=work.escrow||0,elapsed=work.elapsed;
+ if(!Number.isSafeInteger(escrow)||escrow<0||!Number.isSafeInteger(elapsed)||elapsed<0||elapsed>shiftMs)return false;
+ if(args.type==='quit'&&elapsed===shiftMs)return currentCareerPay(snapshot,city,{...args,type:'pay'});
+ const earned=Math.floor(elapsed*escrow/shiftMs),account=snapshot.account;
+ if(!Number.isSafeInteger(earned)||earned<0)return false;
+ if(earned===0)return true;
+ return !!account&&(account.frozen===false||account.frozen===0)&&Number.isSafeInteger(account.deposit)&&account.deposit>=0&&
+  Number.isSafeInteger(account.deposit+earned);
+}
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
@@ -1796,8 +1822,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const careerPayViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===3&&
   ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  const careerPayCheckout=createCityShopCheckout({current:careerPayViewCurrent,isBusy:()=>busy||commandQueue.length>0,
-  validate:currentCareerPay,label:'领薪',details:'原已完成班次、工时、薪资托管或银行账户状态',
-  verifyDetails:'原班次、薪资及本人银行流水',commandFor:()=>({type:'pay'}),
+  validate:(snapshot,city,args)=>args.type==='pay'?currentCareerPay(snapshot,city,args):currentCareerExit(snapshot,city,args),
+  label:'班次结算或离职',details:'原单位、班次、工时、薪资托管或银行账户状态',
+  verifyDetails:'原单位、班次、薪资及本人银行流水',
+  commandFor:(_ticket,args)=>({type:args.type,...(args.type==='quit'&&args.settle===true?{settle:true}:{})}),
   send:command=>sync(command),refresh:()=>sync(),
   confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
    reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
@@ -3232,10 +3260,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // A successful receipt can clear the old work or even a closed employer.
    // The same role must still be able to read-only recover that receipt.
    if(formalCareerPay&&careerPayPhase==='verify'){
-    const paycheck=card('先核对上一班工资','上一笔领薪回执尚未确认，请先读取原班次、本人薪资及银行流水。');
+    const paycheck=card('先核对上一班操作','上一笔班次操作回执尚未确认，请先读取原单位、班次、本人薪资及银行流水。');
     const ticket={...careerPayTicket,anchor:paycheck};
     button(paycheck,'只读刷新工资账目',()=>careerPayCheckout.verify(ticket),busy||!careerPayViewCurrent(ticket));
-   }else if(formalCareerPay&&careerPayPhase==='busy')el(body,'p','上一笔领薪正在核对，暂不重复提交。');
+   }else if(formalCareerPay&&careerPayPhase==='busy')el(body,'p','上一笔班次操作正在核对，暂不重复提交。');
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
    if(journal)renderJournal();
    if(data.agenda){
@@ -3313,7 +3341,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(!employer.sites)return visit(employer.city,employer.sector);
      dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
     });
-    if(!work){action(box,'接班','start');action(box,'离职','quit')}
+    const careerExitAction=(host,label,type,params={})=>{
+     if(!formalCareerPay)return action(host,label,type,params);
+     const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};
+     const control=button(host,label,async()=>{
+      if(control.disabled||!control.isConnected)return;
+      control.disabled=true;
+      await careerPayCheckout.purchase(ticket,args);
+      if(control.isConnected)control.disabled=careerPayCheckout.phase(ticket)!=='ready'||!careerPayViewCurrent(ticket)||!currentCareerExit(data,city,args);
+     },careerPayPhase!=='ready'||!careerPayViewCurrent(ticket)||!currentCareerExit(data,city,args));
+     return control;
+    };
+    if(!work){action(box,'接班','start');careerExitAction(box,'离职','quit')}
     else{
      el(box,'p',careerShiftDisplay.remainingText(careerTiming(work.elapsed))+' · '+(work.done?'任务已完成':'待完成任务'));
      if(!work.done&&!work.event){
@@ -3375,11 +3414,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
       el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
-      action(box,'提前交接','handover');
+      careerExitAction(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
-     action(box,work.done?'提前结算 '+earned+' 联邦币':'放弃本班','cancel');
-     if(work.done)action(box,'结清工资并离职 · '+earned+' 联邦币','quit',{settle:true});
+     careerExitAction(box,work.done?'提前结算 '+earned+' 联邦币':'放弃本班','cancel');
+     if(work.done)careerExitAction(box,'结清工资并离职 · '+earned+' 联邦币','quit',{settle:true});
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
