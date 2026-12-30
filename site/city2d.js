@@ -72,7 +72,7 @@ import {silverRightStationAt} from './city2d-physical-bus.js?v=w63owner2-r328-xl
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb';
 import {availableTopics,streetInvite} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {directoryPanel,landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
-import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2';
+import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,nearbyShopChoices,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2-nearby-price-v1';
 import {byDoor,districtSites,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js?v=w63owner2-r149-pr71';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js?v=w63owner2-r149-pr71';
@@ -1406,10 +1406,15 @@ function marketHere(){
 // This panel belongs to the actual shopfront, not an online mall. Neither
 // reading the notice nor walking to another door buys or reserves stock.
 function showClosedShopNotice(id){
- const scope=society?.visualReturnScope();
+ const scope=society?.visualReturnScope(),opening=society?.tradeSnapshot(),cid=opening?.me?.cid;
+ const generation=opening?.me?.generation??opening?.life?.generation;
+ const latest=()=>{
+  const q=society?.tradeSnapshot();
+  return q?.visualReturnScope===scope&&q?.me?.cid===cid&&(q?.me?.generation??q?.life?.generation)===generation?q.firms:null;
+ };
  const current=()=>!document.hidden&&!!scope&&scope===society?.visualReturnScope()&&
-  society?.live()===true&&!society.sessionRejected()&&canPlanAtFeet()&&!coastRide&&!trainRide&&near()===id;
- const latest=()=>society?.tradeSnapshot()?.firms;
+  typeof cid==='string'&&!!cid&&Number.isSafeInteger(generation)&&society?.mapScopeReadState?.()==='confirmed'&&
+  !!latest()&&society?.live()===true&&!society.sessionRejected()&&canPlanAtFeet()&&!coastRide&&!trainRide&&near()===id;
  const doorFor=({i,j,id})=>{
   const left=i*width,top=originY(j);
   if(Math.abs(left-x)>4800+width||Math.abs(top-y)>4800+height)return null;
@@ -1424,9 +1429,13 @@ function showClosedShopNotice(id){
  $('title').textContent=notice.name+' · 店门告示';
  $('visit').hidden=true;choices.replaceChildren();
  body.textContent=read+'。平时供应'+notice.product+'。';
- const alternatives=similarShopDestinations(notice,latest(),{x,y,locate:doorFor})
-  .filter(p=>p.distance<=4800&&walkable(p.x,p.y,0)).slice(0,3);
+ const alternatives=nearbyShopChoices(notice,latest(),{x,y,locate:doorFor,walkable:(u,v)=>walkable(u,v,0)});
  if(!alternatives.length)body.append('附近暂未找到仍在营业、有库存且设有可用入口的同类店。');
+ else{
+  const lowest=alternatives.find(p=>p.lowestKnown);
+  body.append(lowest?' 附近已核同品有货最低报价 '+lowest.price+' 联邦币/份（限当前门点检查范围）；可自行选择其他门店。':
+   ' 附近暂没有已核实的同品价格；仍可自行选择有库存的门店。');
+ }
  for(const other of alternatives){
   const action=button('步行去 '+other.name,()=>{
    const active=source();
@@ -1436,6 +1445,9 @@ function showClosedShopNotice(id){
    if(!fresh||fresh.distance>4800||!walkable(fresh.x,fresh.y,0)){
     body.textContent='对方已停业、缺货或入口不可达，请重新看门口告示。';action.remove();return
    }
+   if(other.price!=null&&fresh.price!==other.price){
+    body.textContent='这家店的报价已变化或暂未核实，请重新查看门口告示再选择。';action.remove();return
+   }
    if(!walkingConnectionDistance({x,y},fresh,{width:world.w,walkable:(u,v)=>walkable(u,v,0)})){
     body.textContent='没找到通往这家店门口的可走路线。';action.remove();return
    }
@@ -1444,7 +1456,8 @@ function showClosedShopNotice(id){
   });
   const meta=document.createElement('small');
   meta.textContent='直线 '+destinationDistanceLabel(metresFor(other.distance))+
-   (other.price!=null?' · '+other.product+' '+other.price+' 元':'')+' · 余 '+other.stock+' 份';
+   (other.price!=null?' · '+other.product+' '+other.price+' 联邦币':' · 报价待核实')+
+   (other.lowestKnown?' · 附近已核最低报价':'')+' · 余 '+other.stock+' 份'+(other.sharedInventory?' · 同企业分店共享库存':'');
   action.append(meta);choices.append(action);
  }
  modal.showModal();return true;
