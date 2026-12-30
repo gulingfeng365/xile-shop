@@ -116,7 +116,7 @@ import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.j
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
-import {frontageEscapePoint,confirmFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
+import {frontageEscapePoint,confirmFrontageEscape,confirmedFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
 import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -5241,6 +5241,18 @@ function reviewedFrontageFrame(t){
   session.street()[0]===x&&session.street()[1]===y;
  const release=()=>{reviewedFrontageHold=null;clearInput();last=t;lastAutoNavAdvance=null;
   tell('原位置已核对，请重新规划步行路线。');};
+ // An original committed result may return while the page is hidden or
+ // the life read temporarily unavailable. Reconcile its exact receipt on the
+ // next visible frame, never send the same move again.
+ if(current()&&!hold.pending&&hold.escape){
+  const receipt=hold.escape,p=confirmedFrontageEscape(session,receipt);
+  if(p&&((x===receipt.from[0]&&y===receipt.from[1])||(x===p[0]&&y===p[1]))){
+   [x,y]=p;hold.escape=null;lastPaint='';pedestrianRoadFramePending=true;destinations();refresh();
+  }else if(!session.locked()&&!session.fault()&&session.saved().seq===receipt.seq&&
+     session.saved().point[0]===receipt.from[0]&&session.saved().point[1]===receipt.from[1]){
+   hold.escape=null;tell('邻近出口未获得正式位置确认，原脚点已保留。');
+  }
+ }
  const mapReady=current()&&session.ready(x,y),ground=rebuilt.world.ground();
  if(mapReady&&!hold.pending&&!session.locked()&&exact()&&walkable(x,y,0)&&ground.clear([x,y],[x,y])){
   release();return false;
@@ -5250,7 +5262,7 @@ function reviewedFrontageFrame(t){
  if(!hold.pending)session.advance(t);
  path=[];nav='';lastAutoNavAdvance=null;last=t;
  const input=streetMovementInput(stick,down);
- if(mapReady&&!hold.pending&&!session.locked()&&exact()&&!paused()&&input.some(Boolean)){
+ if(mapReady&&!hold.pending&&!hold.escape&&!session.locked()&&exact()&&!paused()&&input.some(Boolean)){
   const pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
   const strength=Math.hypot(...input)/(Math.hypot(input[0],input[1]/pitch)||1);
   const direction=perspective?rotate(input[0],input[1],perspective.heading()+Math.PI/2):
@@ -5258,11 +5270,9 @@ function reviewedFrontageFrame(t){
   const point=[x,y],next=frontageEscapePoint({point,input:direction,obstacle:(u,v)=>blocker('street',u,v,world,true),
    groundClear:(from,to)=>ground.clear(from,to),trafficClear:(from,to)=>!pedestrianVehicleBlocked(roadBodies,...from,...to)});
   if(next){
-   hold.pending=true;
-   void confirmFrontageEscape(session,point,next,()=>current()&&x===point[0]&&y===point[1]).then(p=>{
-    if(!p||!current()||x!==point[0]||y!==point[1])return;
-    [x,y]=p;lastPaint='';pedestrianRoadFramePending=true;destinations();refresh();release();
-   }).finally(()=>{hold.pending=false})
+   hold.pending=true;hold.escape={seq:session.saved().seq,from:point,next};
+   void confirmFrontageEscape(session,point,next,()=>current()&&x===point[0]&&y===point[1])
+    .finally(()=>{hold.pending=false;if(reviewedFrontageHold===hold)clearInput()})
   }
  }
  if(!document.hidden&&(lastPaint===''||Math.floor(t/(1000/32))!==lastTick)){

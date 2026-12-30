@@ -12,7 +12,7 @@ import {expand} from '../../../../site/city2d-roam.js';
 import {frontage} from '../../../../site/city2d-jobs.js';
 import {blocker} from '../../../../site/city2d-geometry.js';
 import {openRebuildSession} from '../../../../site/city2d-rebuild-session.js';
-import {frontageEscapePoint,confirmFrontageEscape} from '../../../../site/city2d-reviewed-frontage-hold.js';
+import {frontageEscapePoint,confirmFrontageEscape,confirmedFrontageEscape} from '../../../../site/city2d-reviewed-frontage-hold.js';
 import {database} from './isolated.mjs';
 import {liveActor} from './actor.mjs';
 import {createOwnerScene} from '../owner-scene.mjs';
@@ -85,4 +85,15 @@ test('no explicit permission or original owner speed budget means no relocation'
  assert.equal(o.posts(),0);
  assert.equal(await confirmFrontageEscape(o.session,point,target,()=>true),null);
  assert.deepEqual((await o.read()).pose.point,point);assert.equal(o.posts(),1);
+});
+
+test('original committed adjacent result arriving after tab hidden reconciles exact receipt without a second write',async t=>{
+ const o=await owner(t),receipt={seq:o.before.seq,from:point,next:target};
+ o.clock.motionMs+=300;o.clock.worldMs+=450;let checks=0;
+ assert.equal(await confirmFrontageEscape(o.session,point,target,()=>++checks===1),null);
+ assert.equal(o.posts(),1);
+ assert.deepEqual(confirmedFrontageEscape(o.session,receipt),target);
+ assert.equal(confirmedFrontageEscape(o.session,{...receipt,seq:receipt.seq+1}),null);
+ assert.equal(confirmedFrontageEscape(o.session,{...receipt,next:point}),null);
+ assert.equal(o.posts(),1);
 });

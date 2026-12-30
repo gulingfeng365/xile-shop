@@ -24,6 +24,11 @@ export function frontageEscapePoint({point,input,obstacle,groundClear,trafficCle
  }
  return null;
 }
+export function confirmedFrontageEscape(session,receipt){
+ const saved=session.saved();
+ return !session.fault()&&!session.locked()&&saved?.scene==='street'&&
+  saved.seq===receipt.seq+1&&same(saved.point,receipt.next)&&same(session.street(),receipt.next)?receipt.next:null;
+}
 export async function confirmFrontageEscape(session,point,next,stillCurrent){
  const before=session.saved();
  if(!stillCurrent()||session.locked()||before?.scene!=='street'||!same(before.point,point)||
@@ -31,6 +36,5 @@ export async function confirmFrontageEscape(session,point,next,stillCurrent){
  // Do not move the visible avatar before the existing original CAS accepts.
  session.mark(next);
  if(!await session.flush()||!stillCurrent())return null;
- const saved=session.saved();
- return saved?.scene==='street'&&saved.seq===before.seq+1&&same(saved.point,next)&&same(session.street(),next)?next:null;
+ return confirmedFrontageEscape(session,{seq:before.seq,next});
 }

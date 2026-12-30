@@ -36,5 +36,5 @@ test('reviewed frontage freeze precedes normal motion, blocks background catch-u
  assert.match(source,/const canPlanAtFeet=\(\)=>!!world&&!reviewedFrontageHold/);
  const hold=source.slice(source.indexOf('function reviewedFrontageFrame('),source.indexOf('function frame(t){',source.indexOf('function reviewedFrontageFrame(')));
  assert.match(hold,/input.some\(Boolean\)/);assert.match(hold,/confirmFrontageEscape\(session,point,next/);
- assert.match(hold,/if\(!p\|\|!current\(\)\|\|x!==point\[0\]\|\|y!==point\[1\]\)return;\s*\[x,y\]=p/);
+ assert.match(hold,/p=confirmedFrontageEscape\(session,receipt\)/);assert.match(hold,/if\(p&&\(\(x===receipt.from\[0\]&&y===receipt.from\[1\]\)\|\|\(x===p\[0\]&&y===p\[1\]\)\)\)\{\s*\[x,y\]=p/);
 });
