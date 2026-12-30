@@ -87,11 +87,21 @@ function checkpointFence(ctx,g,expiresAt=null){
 }
 // Exact same approved formal parking scope and original topology. A map
 // checkpoint is its own durable record, never a fabricated formal-motion head.
+// Separate, revocable ordinary licensed-driver rollout: never grants a formal
+// encounter/NPC observer, role, new car, balance or generic location writes.
+function signedDriverGrant(env,uid,person){
+ let g;try{g=JSON.parse(env?.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE)}catch{return null}
+ const now=Date.now();return g&&g.v===1&&Object.keys(g).length===5&&typeof uid==='string'&&uid&&g.uid===uid&&
+ typeof person?.cid==='string'&&person.cid&&g.cid===person.cid&&Number.isSafeInteger(g.generation)&&g.generation>=1&&g.generation===person.generation&&
+ Number.isSafeInteger(g.expiresAt)&&g.expiresAt>now&&g.expiresAt-now<=7200000?g:null
+}
 export async function readReviewedMapParkingFoot(env,user,command,person,clock,nativeContext,fenceOps){
  try{
-  if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1'||
-    !['preparePickup','depart'].includes(command?.op)||!validClock(clock)||!nativeContext||typeof fenceOps?.combineParkingFences!=='function'||typeof fenceOps?.parkingContextFence!=='function')return null;
-  const a=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE),q=nativeContext;
+  if(!['preparePickup','depart'].includes(command?.op)||!validClock(clock)||!nativeContext||typeof fenceOps?.combineParkingFences!=='function'||typeof fenceOps?.parkingContextFence!=='function')return null;
+  const q=nativeContext,ordinaryGrant=signedDriverGrant(env,user,person);
+  let a=null;try{if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE==='owner-approved-formal-encounter-v1')a=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE)}catch{}
+  if(ordinaryGrant)a={uid:user,cid:person.cid,generation:person.generation,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash};
+  if(!a)return null;
   if(!digest(q.topologyHash)||a?.uid!==user||q.uid!==user||
     a.cid!==person?.cid||a.cid!==q.actorCid||a.generation!==person?.generation||a.generation!==q.actorGeneration||
     a.epochId!==q.epochId||a.epochAt!==q.epochAt||a.topologyHash!==q.topologyHash||!q.clockRunning)return null;
@@ -112,7 +122,7 @@ export async function readReviewedMapParkingFoot(env,user,command,person,clock,n
   const proof={source:reviewedMapFootSource,uid:user,actorCid:a.cid,actorGeneration:a.generation,
    room:'street',position:g.point.slice(),epochId:a.epochId,epochAt:a.epochAt,topologyHash:a.topologyHash,
    receiptRevision:g.seq,receiptId,...(q.staticMotionFence?{staticMotionFence:q.staticMotionFence}:{})};
-  return {proof,fence:fenceOps.combineParkingFences(checkpointFence(ctx,g,expiresAt),fenceOps.parkingContextFence(proof))};
+  return {proof,fence:fenceOps.combineParkingFences(checkpointFence(ctx,g,ordinaryGrant?Math.min(expiresAt??ordinaryGrant.expiresAt,ordinaryGrant.expiresAt):expiresAt),fenceOps.parkingContextFence(proof))};
  }catch{return null}
 }
 const equalPoint=(x,y)=>mapPoint(x)&&mapPoint(y)&&x[0]===y[0]&&x[1]===y[1];
@@ -121,9 +131,16 @@ const equalPoint=(x,y)=>mapPoint(x)&&mapPoint(y)&&x[0]===y[0]&&x[1]===y[1];
 // an eligible map checkpoint does not invent or change a parking grant.
 export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  const db=env?.XILE_DB,provider=db&&owners.get(db),car=p?.caravan,after=car?.vehicleParking;
- let approved;try{approved=JSON.parse(env?.WORLD63_FORMAL_ENCOUNTER_SCOPE??'null')}catch{return null}
- if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1'||approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
- let grant=null;try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
+ const ordinaryGrant=signedDriverGrant(env,user,p);
+ let approved=null;try{if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE==='owner-approved-formal-encounter-v1')approved=JSON.parse(env?.WORLD63_FORMAL_ENCOUNTER_SCOPE??'null')}catch{}
+ let ordinaryEligible=false;
+ if(ordinaryGrant){
+  const dep=command?.op==='depart'&&before?.pickup?.proof?.source===reviewedMapFootSource?before.pickup.proof:
+    command?.op==='park'&&before?.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true?before.lastPickupProof.mapDeparture:null;
+  if(dep){ordinaryEligible=true;approved={uid:user,cid:p.cid,generation:p.generation,epochId:dep.epochId,epochAt:dep.epochAt,topologyHash:dep.nativeTopology??dep.topologyHash}}
+ }
+ if(approved?.uid!==user||approved.cid!==p?.cid||approved.generation!==p?.generation||!digest(approved.topologyHash))return null;
+ let grant=ordinaryEligible?ordinaryGrant:null;if(!grant)try{grant=JSON.parse(env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE??'null')}catch{}
  const strictAtomic=command?.op==='park'&&!!before?.lastPickupProof?.mapDeparture&&grant?.v===1&&
   Object.keys(grant).length===5&&grant.uid===approved.uid&&grant.cid===approved.cid&&grant.generation===approved.generation&&
   Number.isSafeInteger(grant.expiresAt)&&grant.expiresAt>Date.now()&&grant.expiresAt-Date.now()<=7200000;
@@ -155,7 +172,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
     !identity(proof)||proof.uid!==user||proof.actorCid!==p.cid||proof.actorGeneration!==ctx.subject.generation||
     !equalPoint(proof.position,g.point)||proof.topologyHash!==approved.topologyHash||after.lastPickupProof.receiptId!==proof.receiptId)return unavailable();
   target=after.lastPickupProof;name='mapDeparture';value={...fields,departure:command.request,carRevision:after.revision,
-    nativeTopology:proof.topologyHash,motionMs:clock.motionMs};
+    nativeTopology:proof.topologyHash,motionMs:clock.motionMs,...ordinaryEligible?{signedOrdinaryDriver:true}:{}};
  }else{
   const dep=before.lastPickupProof?.mapDeparture,h=after.footHead;
   if(before.status!=='driving'||after.status!=='parked'||!dep||!h||h.seq!==0||h.parkingRevision!==after.revision||
