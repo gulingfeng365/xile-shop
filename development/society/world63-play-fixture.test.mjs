@@ -24,7 +24,7 @@ async function login(f){
 }
 
 test('fixture only accepts loopback, nationally compiled routes and the official-shaped synthetic cookie',async()=>{
- const code=execFileSync('python',[build,'--world63-play-fixture'],{encoding:'utf8'});
+ const code=execFileSync('python',[build,'--world63-play-fixture'],{encoding:'utf8',maxBuffer:12_000_000});
  const transformed=code.replace("'./world63-play-fixture.mjs'",JSON.stringify(new URL('./world63-play-fixture.mjs',import.meta.url).href));
  const {default:make}=await import('data:text/javascript;base64,'+Buffer.from(transformed).toString('base64'));
  assert.throws(()=>make({origin:'https://production.example'}));

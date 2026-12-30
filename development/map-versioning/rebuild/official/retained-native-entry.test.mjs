@@ -17,7 +17,7 @@ const area='YD-XL-XLC-YX',district=await view.district(area,pin),ground=streetGr
 const start='xlb-yd-xl-xlc-dispersed-0002-4',startLot=await view.locate(start,pin);assert(startLot&&startLot.district===area);
 const redirects=new Map([[area,[area,'银杏区','喜乐城',start,[],[['喜乐城',7892220,8337320]]]]]);
 const clear=[7847020,8340360],blocked=[7846990,8340330],measured=(await view.locate('shop',pin)).point;
-const query=(f,p,opts={},native=original)=>f({row:{room:'street',x:p[0],y:p[1],vehicle:0,...opts},view,original:native,claim:null,birth:null,redirects});
+const query=(f,p,opts={},native=original)=>f({row:{room:'street',generation:1,x:p[0],y:p[1],vehicle:0,...opts},view,original:native,claim:null,birth:null,redirects});
 const info=p=>ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));
 test('retained real native street foot is not reassigned to a door',async()=>{
  assert.equal(info(clear).changed,false);assert(info(clear).tile);assert.equal(ground.clear(clear,clear,8),true);
@@ -35,6 +35,7 @@ test('native terrain, unavailable tile and occupied/vehicle historical foot reta
  for(const flags of [{vehicle:1},{occupied:1}]){
   const opts={...flags,mx:clear[0],my:clear[1],since:2,seen:1};
   assert.equal((await query(candidate,clear,opts)).migration,undefined);
+ }
 });
 test('current measured legal old point and normal indoor route unchanged',async()=>{
  assert(info(measured).changed&&blockClear(district.at(...measured),measured)&&ground.clear(measured,measured,8));
@@ -68,5 +69,4 @@ test('real owner first old-native admission and cold refresh retain only legitim
   const moved=await send({pin,action:'move',seq:first.pose.seq,points:[next],acceptPrefix:true});
   assert(moved.ok);assert.deepEqual(moved.pose.point,next);assert.equal(rows()[0].seq,checkpoint[0].seq+1);
   const recovered=await send();assert.deepEqual(recovered.pose,moved.pose);assert.deepEqual(originalPerson(),identity);
- }
 });
