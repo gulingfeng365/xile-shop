@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import{readFileSync}from'node:fs';import{createHash}from'node:crypto';import{pathToFileURL}from'node:url';import{join}from'node:path';import{createRequire}from'node:module';import{createServer}from'node:http';
+import {once} from 'node:events';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=process.env.XILE_COAST_TURN_SITE,hostPath=process.env.XILE_COAST_TURN_HOST;
 assert.ok(root&&hostPath,'XILE_COAST_TURN_SITE and XILE_COAST_TURN_HOST must identify exact current public legacy assets');
 const manifest=JSON.parse(readFileSync(process.env.XILE_COAST_TURN_MANIFEST||new URL('../development/world63-legacy-coast-terminal-turn-packed-patch.json',import.meta.url),'utf8')),read=p=>readFileSync(p,'utf8'),sha=s=>createHash('sha256').update(s).digest('hex');
@@ -8,6 +9,14 @@ const apply=(data,v)=>{assert.equal(sha(data),v.before);let z=data;for(const [a,
 const oldHost=read(hostPath),host=apply(oldHost,manifest.variants[0]),ambientPath=join(root,'city2d-ambient-motion.js'),raw=apply(read(ambientPath),manifest.variants[1]);
 assert.ok(host.includes('legacy-drive-query-reuse-r1102-v1-local-contact-pose-r1119-v1-coast-turn-r1124-v1'));
 assert.ok(host.includes('fixedGroundExtras.createDriveFixtureCue?.()??null'));
+const ambientImport = /\bfrom\s+['"](\.\/city2d-ambient-motion\.js\?[^'"]+)['"]/g;
+const importRefs = source => [...source.matchAll(ambientImport)].map(match => match[1]);
+const oldRefs = importRefs(oldHost);
+const candidateRefs = importRefs(host);
+assert.equal(oldRefs.length, 1, 'published host has one ambient dependency');
+assert.deepEqual(candidateRefs, [oldRefs[0].replace(/-local-contact-pose-r1119-v1$/, '-local-contact-pose-r1119-v1-coast-turn-r1124-v1')]);
+assert.notEqual(candidateRefs[0], oldRefs[0], 'changed bytes require a fresh module URL');
+const candidateImport = new URL(candidateRefs[0], 'https://preview.invalid/site/city2d.js');
 const native=n=>import(pathToFileURL(join(root,n)).href);
 const {region,simulate}=await native('city2d-region.js'),{expand}=await native('city2d-roam.js'),{streetTop,streetInset,streetRow,localLane}=await native('city2d-grid.js');
 const {coastFerryStops}=await native('city2d-coast-ferry.js'),{clearDriveHull,waterHullClear,sweptDriveGround,driveWater}=await native('city2d-drive-ground.js'),{crossing,instruction}=await native('city2d-junction.js'),{onRoad}=await native('city2d-streets.js');
@@ -73,6 +82,60 @@ for(const [kind,createAmbientMotion]of [['old',oldMotion],['new',newMotion]])for
 }
 const old=result.filter(q=>q.kind==='old'),fresh=result.filter(q=>q.kind==='new');for(let n=0;n<old.length;n++){const a=old[n],b=fresh[n];assert.ok(a.targets.some(v=>v.stall));assert.ok(b.turns.length>0,'actual same original right turn should pass');assert.ok(b.turnHull>0);assert.equal(b.wet+b.overlaps+b.reverse+b.disappeared,0);assert.ok(b.maxStep<=31);assert.ok(b.mainThrough.every(x=>x>=2));for(const v of a.targets.filter(v=>v.stall))assert.ok(b.turns.some(([id])=>id===v.route),v.route+' visible original stuck vehicle must actually turn, not be removed');}
 
+{
+ const stop = coastFerryStops[0];
+ const column = Math.floor(stop.x/840), row = streetRow(stop.landY);
+ const tiles = [];
+ for (let u=column-2;u<=column+2;u++) {
+  for (let v=row-2;v<=row+3;v++) {
+   const currentTile = tile(u,v);
+   if (currentTile) tiles.push(currentTile);
+  }
+ }
+ const focus = tile(15912,2092);
+ const route = 'v15912/2092/-1';
+ const obstacle = {
+  x:focus.x+630,y:focus.y+280+focus.dy+localLane/2,halfLength:40,halfWidth:26,c:1,s:0,
+  level:'surface',kind:'car',parked:true,route:'parked-coast-fixture',
+ };
+ const clearAtMs = 12_000;
+ const wide = new Set(tiles.filter(t=>t.fourLane).map(t=>t.key));
+ const view = {left:stop.x-1500,right:stop.x+1500,top:stop.landY-1200,bottom:stop.landY+1800};
+ const visible = car=>car.x>view.left-120&&car.x<view.right+120&&car.y>view.top-120&&car.y<view.bottom+120;
+ const move = newMotion(), queue = T.junctionTraffic(), clear = T.createRoadClearance();
+ let previous, completedAtMs, stoppedFrames=0;
+ for (let ms=0;ms<=24_000;ms+=50) {
+  const solid = ms<clearAtMs ? [obstacle] : [];
+  const rules = new Map(tiles.flatMap(t=>{
+   const node = crossing(t);
+   return node ? [[t,{node,...instruction(node,ms*50,[],[],ms)}]] : [];
+  }));
+  const nominal = tiles.flatMap(t=>T.flows(t,ms,null,wide,world));
+  const cleared = clear(queue(nominal,rules,ms,world,visible),solid,ms,fp,null,world);
+  const cars = move(cleared,ms,{world,viewport:view,footprint:fp,solid,canAdvance:T.ordinaryApproachGuard(rules),isVisible:visible,resumeGround});
+  const car = cars.find(car=>car.route===route);
+  if (!car) {
+   assert.ok(!previous,'same vehicle remained visible until passing the obstacle');
+   continue;
+  }
+  const body = fp(car);
+  assert.ok(!solid.length || !T.stationaryRoadOverlap(body,obstacle),'car yielded to the actual obstructing hull');
+  if (previous) {
+   const step = Math.hypot(car.x-previous.x,car.y-previous.y);
+   assert.ok(step<31,'the vehicle continued without jumping after the lane cleared');
+   if (ms>=6000 && ms<clearAtMs && step<.01) stoppedFrames++;
+  }
+  if (car.axis===0 && car.d===1 && car.x-body.halfLength>obstacle.x+obstacle.halfLength) {
+   completedAtMs = ms;
+   break;
+  }
+  previous = car;
+ }
+ assert.ok(stoppedFrames>0,'car waited for the receiving lane');
+ assert.ok(completedAtMs>clearAtMs,'same car continued when the lane cleared');
+ console.log(JSON.stringify({route,clearAtMs,completedAtMs,stoppedFrames}));
+}
+
 for(const [name,i,j,range]of [['ordinary four-lane',9397,11553,1],['native underpass',9405,11583,2],['native tram taper',9468,11596,1]]){
  const center=tile(i,j),x=center.x+420,y=center.y+280,tiles=[];for(let a=-range;a<=range;a++)for(let b=-range;b<=range;b++){const q=tile(i+a,j+b);if(q)tiles.push(q)}
  const wide=new Set(tiles.filter(q=>q.fourLane).map(q=>q.key));
@@ -88,7 +151,8 @@ for(const [name,i,j,range]of [['ordinary four-lane',9397,11553,1],['native under
 assert.ok(visualTraces.size>=3,'actual visible stalled cars must retain original identities during turn');
 const renderCode=`(async()=>{
  const [T,O]=await Promise.all(['city2d-traffic','city2d-orbit'].map(n=>import('/site/'+n+'.js')));
- const traces=await(await fetch('/traces')).json(),canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),results=[],w=390,h=844,scale=.6;
+ const traces=await(await fetch('/traces')).json(),canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),results=[],w=innerWidth,h=innerHeight,scale=.6;
+ canvas.width=w;canvas.height=h;
  for(const t of traces){
   const centerX=t.nodeX+170,centerY=t.nodeY+100,cam=O.camera(0,centerX,centerY,w,h,scale,w/2-centerX*scale,h/2-centerY*scale,true);
   let actualDraws=0,maxPixelStep=0,lastPx=null,maxTurnAngle=0,priorTurn=null,arcFrames=0;const first=t.frames[0]?.v,last=t.frames.at(-1)?.v;
@@ -103,9 +167,67 @@ const renderCode=`(async()=>{
  }
  window.result=results;
 })().catch(e=>window.fail=String(e.stack||e));`;
-const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/traces')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify([...visualTraces.values()]));if(u.pathname==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><html data-nation="63"><meta name=viewport content="width=device-width,initial-scale=1"><canvas id=scene width=390 height=844></canvas><script type=module>'+renderCode+'</script>');if(u.pathname.startsWith('/site/')){try{return res.writeHead(200,{'Content-Type':'application/javascript'}).end(readFileSync(join(root,u.pathname.slice(6))))}catch{}}res.writeHead(404).end()});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
-try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.result||window.fail,null,{timeout:45000});const {result,fail}=await page.evaluate(()=>({result:window.result,fail:window.fail}));assert.ok(!fail,fail);
- for(const r of result){assert.ok(r.actualDraws>=5);assert.ok(r.maxPixelStep<=245*.25*.6+2);assert.equal(r.firstAxis,1);assert.equal(r.firstDirection,-1);assert.ok(Math.sin(r.firstAngle)<-.5,'native approach may be a legitimate angled lane taper but must actually point north');assert.equal(r.lastAxis,0);assert.equal(r.lastDirection,1);assert.ok(Math.cos(r.lastAngle)>.99);assert.ok(Math.abs(r.lastY-r.nodeY-localLane/2)<3,'same actual car ends in the certified eastbound receiving lane');assert.ok(r.arcFrames>2&&r.maxTurnAngle<=2.4*.25+.02,'actual accepted turning orientation remains continuous');console.log(JSON.stringify(r));}
-}finally{await browser.close();server.close()}
+const server = createServer((request, response) => {
+ const url = new URL(request.url, 'http://127.0.0.1');
+ const send = (type, data) => response.writeHead(200, {'Content-Type':type}).end(data);
+ if (url.pathname === '/traces') return send('application/json', JSON.stringify([...visualTraces.values()]));
+ if (url.pathname === '/') return send('text/html', '<!doctype html><html data-nation="63"><meta name="viewport" content="width=device-width,initial-scale=1"><canvas id="scene"></canvas><script type="module">'+renderCode+'</script>');
+ if (url.pathname === '/site/city2d.js') return send('application/javascript', host);
+ if (url.pathname === candidateImport.pathname && url.search === candidateImport.search) return send('application/javascript', raw);
+ const moduleName = url.pathname.match(/^\/site\/(city2d-[a-z0-9-]+\.m?js)$/)?.[1];
+ if (moduleName) {
+  try {return send('application/javascript', readFileSync(join(root,moduleName)));}
+  catch (error) {if (error.code !== 'ENOENT') throw error;}
+ }
+ response.writeHead(404).end();
+});
 
+let browser;
+try {
+ const listening = once(server,'listening');
+ server.listen(0,'127.0.0.1');
+ await listening;
+ browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const origin = 'http://127.0.0.1:'+server.address().port;
+ for (const [viewport, isMobile] of [[{width:390,height:844},true],[{width:1280,height:820},false]]) {
+  const page = await browser.newPage({viewport,isMobile,hasTouch:isMobile});
+  try {
+   await page.goto(origin);
+   const proof = await page.evaluate(async () => {
+    const hostUrl = new URL('/site/city2d.js',document.URL);
+    const hostSource = await (await fetch(hostUrl)).text();
+    const [match] = hostSource.matchAll(/\bfrom\s+['"](\.\/city2d-ambient-motion\.js\?[^'"]+)['"]/g);
+    const url = new URL(match[1], hostUrl);
+    const candidate = await import(url.href);
+    const baseline = await import(new URL(url.pathname,hostUrl).href);
+    const bytes = await (await fetch(url)).arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2,'0')).join('');
+    return {url:url.pathname+url.search,sha256,candidate:Object.keys(candidate),baseline:Object.keys(baseline)};
+   });
+   assert.equal(proof.url,candidateImport.pathname+candidateImport.search);
+   assert.equal(proof.sha256,manifest.variants[1].after);
+   assert.deepEqual(proof.candidate,proof.baseline);
+   assert.ok(proof.candidate.includes('createAmbientMotion'));
+   await page.waitForFunction(()=>window.result||window.fail,null,{timeout:45000});
+   const {result,fail} = await page.evaluate(()=>({result:window.result,fail:window.fail}));
+   assert.ok(!fail,fail);
+   for (const frame of result) {
+    assert.ok(frame.actualDraws>=5);
+    assert.ok(frame.maxPixelStep<=245*.25*.6+2);
+    assert.equal(frame.firstAxis,1);
+    assert.equal(frame.firstDirection,-1);
+    assert.ok(Math.sin(frame.firstAngle)<-.5,'native approach actually points north');
+    assert.equal(frame.lastAxis,0);
+    assert.equal(frame.lastDirection,1);
+    assert.ok(Math.cos(frame.lastAngle)>.99);
+    assert.ok(Math.abs(frame.lastY-frame.nodeY-localLane/2)<3,'same car ends in the certified eastbound lane');
+    assert.ok(frame.arcFrames>2&&frame.maxTurnAngle<=2.4*.25+.02,'turn orientation remains continuous');
+    console.log(JSON.stringify({viewport,...frame}));
+   }
+  } finally {await page.close();}
+ }
+} finally {
+ try {await browser?.close();}
+ finally {if (server.listening) await new Promise((resolve,reject)=>server.close(error=>error ? reject(error) : resolve()));}
+}

@@ -1,14 +1,14 @@
 {
-  "productionRelease": "R1124",
-  "sourceBase": "5e0b8567859ea7192c070711e914d3fe2203cd8d",
+  "productionRelease": "R1126",
+  "sourceBase": "b804d07c20f4f176569b9a25af4c89f45cce761a",
   "scope": "Legacy ordinary native harbor road turn continuation only, reusing already-deployed national dry whole-body coastal right turn and physical give-way reservation. No map geometry/address, manual driving, vehicle rights, traffic authority, position storage, financial, weapon, or service changes.",
   "variants": [
     {
       "member": "worker.js",
       "asset": "city2d.js",
-      "before": "6d9ecbd9ee5748b209895f499e4364748a8254faa46a665b016c60a68c259e63",
-      "after": "76e0b915069c0fb8303b84314f29affefdbb8348539a260a107141b4329d4fc4",
-      "reverse": "6d9ecbd9ee5748b209895f499e4364748a8254faa46a665b016c60a68c259e63",
+      "before": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
+      "after": "91d04819a321e971b7ecc41d174add3c4982cb37c4dc29398abd83675de84685",
+      "reverse": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
       "edits": [
         [
           "-local-contact-pose-r1119-v1'",
@@ -90,5 +90,8 @@
     "city2d-projection.js": "f043aca781d601b6d711519dec2ea14d97fe486ab575be7487529b10fd812861",
     "city2d-boulevard.js": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c"
   },
-  "retained": "Previous #2120 contactStop, #2121 optional namespace compatibility, current #2100 versioned ground reuse, exact old projection and all manual movement unchanged."
+  "retained": "Previous #2120 contactStop, #2121 optional namespace compatibility, current #2100 versioned ground reuse, exact old projection and all manual movement unchanged.",
+  "workerVersion": "9f3065a3-f3aa-4c4b-bbeb-a2c1a9be3153",
+  "deployment": "ce731e0d-91a5-4980-961a-4571c4e9fb1f",
+  "sourcePullRequest": "https://github.com/gulingfeng365/xile-shop/pull/2124"
 }
