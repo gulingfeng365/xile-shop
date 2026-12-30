@@ -352,14 +352,17 @@ function rebuildJunctionReservations(){
   if(nodes)return nodes;
   const groups=new Map();
   for(const segment of rebuild.segments??[]){
-   if(segment.restrictions?.some(r=>r==='closed'||r==='no-drive'))continue;
    const a=segment.points?.[0],b=segment.points?.at(-1);
    if(!a||!b||a[0]!==b[0]&&a[1]!==b[1]||a[0]===b[0]&&a[1]===b[1])continue;
-   const axis=a[0]===b[0]?1:0,width=segment.lanes?.[0]?.width;
-   if(!(width>0))continue;
-   for(const [x,y] of [a,b]){
-    const key=x+':'+y,node=groups.get(key)??{key,x,y,widths:[0,0]};
-    node.widths[axis]=Math.max(node.widths[axis],width);
+   const axis=a[0]===b[0]?1:0,width=segment.lanes?.[0]?.width,dir=Math.sign(b[axis]-a[axis]);
+   const blocked=segment.restrictions?.some(r=>r==='closed'||r==='no-drive');
+   const ordinary=Array.isArray(segment.restrictions)&&segment.restrictions.length===0&&
+    segment.lanes?.length===2&&segment.lanes.every(l=>l.width===localLane);
+   for(const [[x,y],side] of [[a,dir],[b,-dir]]){
+    const key=x+':'+y,node=groups.get(key)??{key,x,y,widths:[0,0],legs:[]};
+    // Preserve even a prohibited fourth arm: it is not a missing street.
+    node.legs.push({axis,side,ordinary});
+    if(!blocked&&width>0)node.widths[axis]=Math.max(node.widths[axis],width);
     groups.set(key,node)
    }
   }
@@ -405,14 +408,36 @@ function rebuildJunctionReservations(){
    for(const key of state.arrived.keys())if(!live.has(key))state.arrived.delete(key);
    for(const row of rows)if(!state.arrived.has(row.key))state.arrived.set(row.key,now);
    const inside=rows.filter(row=>row.prior&&row.pose.inside);
+   // A continuously arriving legal right-turn feeder can fill the same
+   // receiving lane faster than a long through body can claim its full
+   // exit space. At a real unrestricted two-lane T, reserve one such
+   // waiting through body a gap without weakening its exit guard.
+   if(state.through&&!live.has(state.through.key)){state.through=null;state.lastThrough=now}
+   if(!state.through&&now-(state.lastThrough??-Infinity)>=2500&&node.legs.length===3&&node.legs.every(l=>l.ordinary)){
+    const candidates=[];
+    for(const row of rows){
+     const {axis,d,front,bar}=row.pose,held=previous.get(row.key)?.heldSince;
+     if(!row.prior||row.pose.inside||held==null||now-held<3000||front< -bar-12||front> -bar)continue;
+     const main=node.legs.filter(l=>l.axis===axis),feeder=node.legs.find(l=>l.axis===1-axis);
+     if(main.length!==2||main[0].side===main[1].side||!feeder)continue;
+     const fd=-feeder.side;
+     if((feeder.axis?-fd:fd)!==d)continue;
+     candidates.push({key:row.key,axis,d,fa:feeder.axis,fd,held});
+    }
+    candidates.sort((a,b)=>a.held-b.held||a.key.localeCompare(b.key));state.through=candidates[0]??null;
+   }
+   const deferred=new Set(rows.filter(r=>state.through&&!(r.prior&&r.pose.inside)&&r.pose.axis===state.through.fa&&r.pose.d===state.through.fd).map(r=>r.key));
    // On a rebuilt tile a cold sample can be upstream, in the junction
    // or already downstream. Existing rendered bodies always clear first.
-   state.grant=state.grant.filter(key=>live.has(key));
+   state.grant=state.grant.filter(key=>live.has(key)&&!deferred.has(key));
    if(inside.length){
     const committed=new Set(inside.map(r=>r.key));
     state.grant=state.grant.filter(key=>inside.some(r=>r.pose.axis===rows.find(q=>q.key===key)?.pose.axis));
     state.grant=[...new Set([...committed,...state.grant])];
     state.at=now;
+   }else if(state.through){
+    const lead=state.through,opposite=rows.find(r=>r.pose.axis===lead.axis&&r.pose.d===-lead.d);
+    state.grant=opposite?[lead.key,opposite.key]:[lead.key];state.at=now;
    }else if(now-state.at>2500){
     // A grant that has not physically entered may be stalled upstream.
     // Rotate it behind the other waiters, never displace an occupied body.
@@ -420,7 +445,7 @@ function rebuildJunctionReservations(){
     state.grant=[];
    }
    if(!state.grant.length){
-    const ordered=[...rows].sort((a,b)=>Number(b.pose.inside)-Number(a.pose.inside)||
+    const ordered=rows.filter(row=>!deferred.has(row.key)).sort((a,b)=>Number(b.pose.inside)-Number(a.pose.inside)||
      state.arrived.get(a.key)-state.arrived.get(b.key)||b.pose.front-a.pose.front||a.key.localeCompare(b.key));
     const lead=ordered[0];
     state.grant=[lead.key];
