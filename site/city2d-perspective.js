@@ -554,6 +554,19 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
      if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);
     };
+    // The same signed parcel paint as the original 2D map depicts
+    // land use and the actual boundary, not a new wall or access right.
+    // Split only the existing flat tint/border at the loaded tile edge.
+    const parcels=new Set();
+    for(const block of blocks)for(const lot of block.lots){
+     if(parcels.has(lot.id))continue;
+     parcels.add(lot.id);
+     const [x,y,w,h]=lot.parcel;
+     if(w<=4||h<=4)continue;
+     patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);
+     patch([x,y,1,h],'#8d9b6538',.012);
+     patch([x,y,w,1],'#8d9b6538',.012);
+    }
     // Preserve the existing road/water overlay order: a physical deck
     // or marked carriageway wins wherever actual surfaces meet.
     for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
