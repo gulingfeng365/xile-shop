@@ -182,4 +182,8 @@ for(const kind of ['readonly','passenger','immersive'])if(!process.env.XILE_PRIV
 for(const [w,h]of [[431,520],[430,561]])if(!process.env.XILE_PRIVATE_BOARD_CASE||process.env.XILE_PRIVATE_BOARD_CASE==='outside-'+w+'x'+h)await check('unchanged alight outside original compact-driver short band '+w+'x'+h,async()=>{
  const p=await setup(w,h,{style:proposed});try{await health(p,true);await p.evaluate(()=>setMode('driver'));for(const opened of [true,false]){await tray(p,opened);const a=await unchanged(p,opened,'driver');assert.deepEqual(a.next,a.old);if(w===431)assert.equal(a.old.hit[0],false,'independent wider layout issue should remain explicitly separate');else{assert(a.next.hit.every(Boolean));await brakeAndStick(p,opened);const n=(await p.evaluate(()=>read())).calls.length;await clickTarget(p,'streetBoard',opened,1);assert.equal((await p.evaluate(()=>read())).calls.length,n+1);await p.evaluate(()=>setMode('driver'));}}}finally{await p.close()}
 });
+
+if(!process.env.XILE_PRIVATE_BOARD_CASE||process.env.XILE_PRIVATE_BOARD_CASE==='outside-431x561-walk')await check('unchanged separate wide walking layout 431x561',async()=>{
+ const p=await setup(431,561,{style:proposed});try{await health(p,false);await p.evaluate(()=>setMode('private'));await tray(p,true);const a=await unchanged(p,true,'private');assert.deepEqual(a.next,a.old);assert(a.old.hit.every(x=>!x),'known separate wider walking obstruction changed unexpectedly');}finally{await p.close()}
+});
 console.log('result',b.version(),passed+'/'+total);await b.close();assert.equal(failures.length,0,failures.join('\n'));
