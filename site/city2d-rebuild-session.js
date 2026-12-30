@@ -1873,12 +1873,14 @@ export async function openRebuildSession(binding) {
   }
   // The mode has an independent sequence. A pending write may have
   // committed even on a disconnect. Only a fresh read can resolve it.
+  const linkLookups=new Set(['inspect','plan','nearby','railPlan']);
   async function travel(mode,fields=null){
     if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||
        riding()&&riding()!==mode||floor||metro.pose()||
        mode==='link'&&linkWriteUnknown&&fields)return null;
     locked=true;
     const last=transfers[mode];
+    const lookup=mode==='link'&&linkLookups.has(fields?.id);
     try{
       if(!await flush())return null;
       // A locally projected exit frame is not the authoritative owner
@@ -1939,7 +1941,14 @@ export async function openRebuildSession(binding) {
           throw e;
         }
       }
-      const response=await exchange(mode,request);
+      let response;
+      try{response=await exchange(mode,request)}catch(error){
+        // These consultations use POST to carry fields, but the journey
+        // host reads them without committing a visit, fare or ground move.
+        if(!reviewed||!lookup||![502,503,504].includes(error?.status))throw error;
+        await new Promise(resolve=>setTimeout(resolve,400));
+        response=await exchange(mode,request);
+      }
       expectRevision(response.pin,pin);
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
           response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
@@ -2090,12 +2099,14 @@ export async function openRebuildSession(binding) {
       }else transfers[mode]=response;
       if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;
       return response;
-    }catch{
+    }catch(error){
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
-      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){
+      if(fields&&!linkLookups.has(fields.id)){
         transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;
       }
+      if(lookup&&(error instanceof TypeError||[408,429,502,503,504].includes(error?.status)))
+        return {ok:false,notice:'暂时无法查询公共交通，请重试。'};
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||
          mode==='air'&&civilianAirExit(last)))
         fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?
