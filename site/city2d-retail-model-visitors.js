@@ -34,12 +34,19 @@ function sameRetailHandoffScope(a,b){
 // The same ID appearing more than once, a changed/removed proof, or a
 // proof not independently renderable at the new owner's real time never
 // borrows the old packet's authority. No new position/identity is built.
-function uniqueRetailProofs(p){
+function uniqueRetailProofs(p,strict=true){
  const rows=new Map(),duplicate=new Set();
  for(const kind of ['retailStays','plans'])for(const plan of p[kind]){
   const id=plan?.modelId;
   if(typeof id!=='string'||!id||duplicate.has(id))continue;
-  if(rows.has(id)){rows.delete(id);duplicate.add(id);continue}
+  if(rows.has(id)){
+   const old=rows.get(id);
+   // Only a current packet at its own admitted time may collapse a
+   // completely identical same-kind retransmission. Contradictory
+   // proofs cannot choose the first row or re-enter via a third row.
+   if(!strict&&old.kind===kind&&JSON.stringify(old.plan)===JSON.stringify(plan))continue;
+   rows.delete(id);duplicate.add(id);continue;
+  }
   rows.set(id,{kind,plan});
  }
  return rows;
@@ -136,12 +143,10 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
   if(!packet)return [];
   if(stamp>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;expires=0;return []}
   if(t<packet.worldMs)return [];
-  const seen=new Set(),out=[];
-  for(const plan of [...packet.retailStays,...packet.plans]){
-   if(seen.has(plan.modelId))continue;
+  const out=[];
+  for(const {plan} of uniqueRetailProofs(packet,false).values()){
    const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:floorView(packet,session,lot,pose,t,plan)});
    if(!q)continue;
-   seen.add(q.id);
    // Keep the lawful model's identity and exact position when the viewer
    // approaches. Overlapping sprites are a paint concern, not a presence or
    // access decision. No room position or visit is invented.
