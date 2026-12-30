@@ -1,0 +1,69 @@
+{
+  "version": "R1022",
+  "sourceParent": "bbdae73719f1a440dc395dd2ff69dcf4e1ca21e3",
+  "assets": [
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "3a31180218b596cc902f075686bca4639e83699991405cd4f2f039e29994c2f7",
+      "edits": [
+        [
+          "import {parkingBays,layout,throughLane} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';",
+          "import {parkingBays,layout,throughLane,onRoad} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';\nimport {national} from './city2d-grid.js?v=w63owner2-r149-pr71';"
+        ],
+        [
+          "function yieldDrive(tile,start,end,u,occupied){\n let held=u;\n for(let step=0;step<12;step++){\n  const x=lerp(start.x,end.x,held);\n  const laneY=tile.y+throughLane(tile,x-tile.x,1);\n  const pose={x,y:laneY,heading:end.x>=start.x?0:Math.PI};\n  if(!laneBlocked(pose,occupied)&&!occupiedHit(pose,occupied,6))return {u:held,pose,yielding:held<u-0.001,holdBay:false};\n  held=Math.max(0,held-0.08);\n }\n const startLane={x:start.x,y:tile.y+throughLane(tile,start.x-tile.x,1),heading:end.x>=start.x?0:Math.PI};\n if(!laneBlocked(startLane,occupied)&&!occupiedHit(startLane,occupied,6))\n  return {u:0,pose:startLane,yielding:true,holdBay:false};\n return {u:0,pose:{x:start.x,y:start.y,heading:start.heading??0},yielding:true,holdBay:true};\n}\n\n",
+          "// The retained national-map car animation can only link two actual\n// same-side, forward bays. Its existing straight lane/parking excursion is\n// not evidence for a U-turn, a cross-median trip, or a new parking space.\nconst lawfulBayGeometry=new WeakMap();\nfunction lawfulBayTransfer(tile,start,end,look,geometry){\n if(!start||!end||start.dir!==end.dir||Math.abs(start.dir)!==1||\n    start.y!==end.y||(end.x-start.x)*start.dir<2*look.halfLength+4)return false;\n let cached=lawfulBayGeometry.get(tile);\n if(!cached||cached.geometry!==geometry){cached={geometry,paths:new Map()};lawfulBayGeometry.set(tile,cached)}\n const key=[start.x,start.y,start.dir,end.x,end.y,look.halfLength,look.halfWidth].join('/');\n if(cached.paths.has(key))return cached.paths.get(key);\n const save=value=>{cached.paths.set(key,value);return value};\n const d=start.dir,lane=slot=>({x:slot.x,y:tile.y+throughLane(tile,slot.x-tile.x,d)});\n const hull=(x,y)=>[-look.halfLength,0,look.halfLength].every(a=>\n  [-look.halfWidth,0,look.halfWidth].every(b=>onRoad(tile,x+a,y+b)));\n const path=[start,lane(start),lane(end),end];\n for(let i=1;i<path.length;i++){\n  const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));\n  for(let j=0;j<=n;j++)if(!hull(lerp(a.x,b.x,j/n),lerp(a.y,b.y,j/n)))return save(false);\n }\n return save(true)\n}\nfunction forwardBay(tile,slots,start,occupied,look,geometry){\n return slots.map(slot=>bayWorld(tile,slot)).filter(end=>lawfulBayTransfer(tile,start,end,look,geometry)&&!bayTaken(end,occupied,look))\n  .sort((a,b)=>Math.abs(a.x-start.x)-Math.abs(b.x-start.x))[0]??null\n}\nfunction yieldDrive(tile,start,end,u,occupied){\n const dir=end.x===start.x&&national?start.dir||1:end.x>=start.x?1:-1,laneDir=national?dir:1;\n let held=u;\n for(let step=0;step<12;step++){\n  const x=lerp(start.x,end.x,held);\n  const laneY=tile.y+throughLane(tile,x-tile.x,laneDir);\n  const pose={x,y:laneY,heading:dir>0?0:Math.PI};\n  if(!laneBlocked(pose,occupied)&&!occupiedHit(pose,occupied,6))return {u:held,pose,yielding:held<u-0.001,holdBay:false};\n  held=Math.max(0,held-0.08);\n }\n const startLane={x:start.x,y:tile.y+throughLane(tile,start.x-tile.x,laneDir),heading:dir>0?0:Math.PI};\n if(!laneBlocked(startLane,occupied)&&!occupiedHit(startLane,occupied,6))\n  return {u:0,pose:startLane,yielding:true,holdBay:false};\n return {u:0,pose:{x:start.x,y:start.y,heading:start.heading??0},yielding:true,holdBay:true};\n}\n\n"
+        ],
+        [
+          "  const previous=memory.prior;\n  const dt=",
+          "  const previous=memory.prior;\n  // A four-lane/rural/otherwise absent parking bay is not a cold origin.\n  // Existing in-memory visual cars are handled below without relocating\n  // them; the old non-national compatibility scene keeps its own bays.\n  if(national&&!bays.length&&!previous)continue;\n  const dt="
+        ],
+        [
+          "  const bay=previous?.journey===journey?previous.bay:\n   previous?.journey===journey-1?previous.other:choose(journey);\n  if(!bay)continue;\n  const other=previous?.journey===journey?previous.other:choose(journey+1)||bay;\n  const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);\n  const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);\n",
+          "  let bay=previous?.journey===journey?previous.bay:\n   previous?.journey===journey-1?previous.other:choose(journey);\n  if(!bay)continue;\n  // Cold admission may choose another *actual* free starting bay with\n  // a real forward exit. Never change a car's established visible bay.\n  if(national&&bays.length&&!previous&&!forwardBay(tile,slots,bay,claimed,look,geometry)){\n   const start=slots.map(slot=>bayWorld(tile,slot)).find(p=>!bayTaken(p,claimed,look)&&forwardBay(tile,slots,p,claimed,look,geometry));\n   if(start)bay=start;\n  }\n  const other=previous?.journey===journey?previous.other:\n   (national?forwardBay(tile,slots,bay,claimed,look,geometry):choose(journey+1))||bay;\n  const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);\n  const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);\n  if(national&&(!bays.length||!lawfulBayTransfer(tile,bay,other,look,geometry))&&!stolenIds.has(id)){\n   // Without a proven forward connection the actual parked car remains\n   // available at its established bay. Do not create a trip/driver or\n   // replace an existing crowd occupant. A formerly visible body is\n   // retained in place, never flashed onto a later arbitrary bay.\n   const car=previous?.car?{...previous.car,spin:0,yielding:!previous.car.selfParked}:\n    {...look,...bay,route:id,id,npcOwned:true,owner,ownerId,driverId:id,special:false,selfParked:true,driverInside:false};\n   if(!previous&&bayTaken(car,claimed,look))continue;\n   cars.push(car);claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});\n   if(car.driverInside&&previous?.driver){\n    used.add(previous.driver.id);hidden.add(previous.driver.id)\n   }\n   memory.save({car:{...car},person:previous?.person??null,driver:previous?.driver??null,\n    inside:!!car.driverInside,phase:'parked',modelMs,journey,bay,other:bay});\n   continue;\n  }\n"
+        ],
+        [
+          "   car=result.car;held=result.held;\n   if(held){",
+          "   car=result.car;held=result.held;\n   if(held&&national&&!previous.person){\n    // The parked-only state did not board a driver. A failed next\n    // plan cannot materialise that occupant or move the actual bay.\n    const prior={...previous.car,spin:0,yielding:!previous.car.selfParked};\n    used.delete(driver.id);hidden.delete(driver.id);\n    cars.push(prior);claimed.push({...prior,halfLength:prior.halfLength,halfWidth:prior.halfWidth});\n    memory.save({...previous,car:prior});continue\n   }\n   if(held){"
+        ]
+      ],
+      "new": "8a76a58b23fb036b5e91d23d384909f13172a65c36f4e869c6f66960a4febac1",
+      "reverse": "3a31180218b596cc902f075686bca4639e83699991405cd4f2f039e29994c2f7",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "6d7fd0bb6ed94bff3be8688159120bad644165955fe3b6cbd34bef3d95f63115",
+      "new": "28587a98d2a3e44e47a2e6e2455289c64afa7de33588da74d363d561e5c9e555",
+      "reverse": "6d7fd0bb6ed94bff3be8688159120bad644165955fe3b6cbd34bef3d95f63115",
+      "counts": [
+        1
+      ],
+      "edits": [
+        [
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1",
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1"
+        ]
+      ],
+      "seen": [
+        "6d7fd0bb6ed94bff3be8688159120bad644165955fe3b6cbd34bef3d95f63115"
+      ]
+    }
+  ],
+  "signedGeometry": {
+    "sourceDigest": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+    "oldWrongDirectionFrames": 975,
+    "newWrongDirectionFrames": 0,
+    "retainedLegalTransferFrames": [
+      106,
+      99
+    ],
+    "explicitRemaining9431ParkedContactFrames": 24
+  }
+}

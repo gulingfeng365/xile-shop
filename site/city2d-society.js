@@ -2975,9 +2975,36 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }else if(formalProduceMarket&&producePhase==='busy')el(row,'p','上一笔菜市场操作正在核对，暂不重复提交。');
    const produceBlocked=world63ReadOnly||world63OwnerPlay&&(!formalProduceMarket||producePhase!=='ready'||!produceMarketViewCurrent(produceMarketTicket));
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,transactionBlocked:produceBlocked});
-   const roomInfo=home=>{
-    const unit=unitAt?.(home);
-    return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
+   const roomInfo=(home,node,right=null,unit=right?.unit)=>{
+    const formal=world63OwnerPlay&&data.preview===false;
+    const unknown='本址楼栋几何暂未核实；正式报价与入住权仍以原登记为准。';
+    if(!formal){
+     const unit=unitAt?.(home);
+     node.textContent=unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料';return
+    }
+    const role=volunteerScope();
+    if(!Number.isSafeInteger(unit)||unit<0||!wards[unit]||apartment(unit).id!==home.id){node.textContent=unknown;return}
+    const intent=right?currentHomeReturnIntent(data,unit):null;
+    const quote=!right&&data.homeMarket?.quotes?.find(q=>q[0]===unit),revision=data.homeMarket?.revision;
+    const current=()=>{
+     if(!node.isConnected||!body.contains(node)||tab!==5||!cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep)return false;
+     if(right)return !!intent&&currentHomeReturnIntent(data,unit)?.stamp===intent.stamp;
+     const q=data.homeMarket?.quotes?.find(q=>q[0]===unit);
+     return !!quote&&data.homeMarket?.revision===revision&&q?.[1]===quote[1]&&q?.[2]===quote[2]
+    };
+    node.textContent='正在只读核对现役楼栋门牌…';
+    const finish=value=>{
+     if(!current())return;
+     if(value?.geometrySchema!=='map-housing-geometry-v1'||!Number.isSafeInteger(value.capacity)||value.capacity<1){node.textContent=unknown;return}
+     const place=value.name+' · 全楼几何 '+value.capacity+' 户（非可租库存）';
+     const area=Number.isFinite(value.usableM2)?' · 本户测绘 '+value.usableM2.toFixed(2)+' m²':
+      Number.isFinite(value.minM2)&&Number.isFinite(value.maxM2)?' · 户型测绘 '+value.minM2.toFixed(2)+(value.maxM2!==value.minM2?'–'+value.maxM2.toFixed(2):'')+' m²':'';
+     node.textContent=place+(value.room?' · 登记 '+value.floor+'楼 '+value.room+'室':
+      value.legacy?' · 原有租约仅登记1楼入口':' · 本报价未提供具体房号')+area
+    };
+    if(!current()){node.textContent=unknown;return}
+    try{Promise.resolve(unitAt?.(home,{formal:true,right,current})).then(finish,()=>finish(null))}
+    catch{finish(null)}
    };
    const homeReturnButton=(host,home,unit,legacyTarget=home)=>{
     const formal=world63OwnerPlay&&data.preview===false;
@@ -3031,7 +3058,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      prompt.replaceChildren();
      const label={rent:'租住七天',buy:'购入',sell:'售回'}[op],home=apartment(unit);
      el(prompt,'p',cityNames[home.city]+' · '+home.name+' · '+label+'，'+(op==='sell'?'收入 ':'支付 ')+price+' 联邦币');
-     if(typeof roomInfo==='function')el(prompt,'small',roomInfo(home));
+     roomInfo(home,el(prompt,'small'),op==='sell'?me.homeTitle:null,unit);
      const available=data.account?.deposit;
      const after=available+(op==='sell'?price:-price);
      const usable=(data.preview||!!marketScope)&&!data.paused&&!data.account?.frozen&&Number.isSafeInteger(available)&&
@@ -3063,7 +3090,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(sale){
      const home=apartment(sale.unit);
      el(market,'p','自有住房 · '+cityNames[home.city]+' · '+home.name);
-     if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
+     roomInfo(home,el(market,'small'),me.homeTitle,sale.unit);
      homeReturnButton(market,home,sale.unit,home);
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
@@ -3074,7 +3101,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else if(me.lease?.until>data.tick){
      const home=apartment(me.lease.unit);
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
-     if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
+     roomInfo(home,el(market,'small'),me.lease,me.lease.unit);
      homeReturnButton(market,home,me.lease.unit,home);
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
     }else{
@@ -3089,7 +3116,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const offer=list.value!==''&&quotes.find(([unit])=>unit===Number(list.value));
       if(!offer){el(detail,'p','本市暂无空房');return}
       const [unit,rent,buy]=offer;
-      if(typeof roomInfo==='function')el(detail,'p',roomInfo(apartment(unit)));
+      roomInfo(apartment(unit),el(detail,'p'),null,unit);
       button(detail,'租七天 '+rent+' 联邦币',()=>confirmOffer('rent',unit,rent),data.paused);
       button(detail,'购买 '+buy+' 联邦币',()=>confirmOffer('buy',unit,buy),data.paused)
      };
@@ -3107,7 +3134,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }else if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
-    el(lease,'p',world63OwnerPlay&&!data.preview&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
+    roomInfo(home,el(lease,'p'),me.lease,me.lease.unit);
     homeReturnButton(lease,home,me.lease.unit,world63OwnerPlay?{...home,kind:'rented-apartment'}:home);
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else if(world63OwnerPlay&&!data.preview){
@@ -3116,7 +3143,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(me.lease)el(waiting,'small',homeLeaseTimingText(homeTiming));
     if(formalMarketScope&&validMarketUnit(me.homeTitle?.unit)){
      const home=apartment(me.homeTitle.unit),owned=card('自有住房 · '+cityNames[home.city]+' · '+home.name,'本人现有住房登记；售回报价暂未核实。');
-     el(owned,'p',roomInfo(home));
+     roomInfo(home,el(owned,'p'),me.homeTitle,me.homeTitle.unit);
      homeReturnButton(owned,home,me.homeTitle.unit,{...home,kind:'rented-apartment'});
      action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
     }
@@ -3129,7 +3156,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const note=el(rent,'small');
     const address=el(rent,'p');address.setAttribute('aria-live','polite');
     list.onchange=()=>{
-     address.textContent=list.value===''?'本市暂无可租房源':roomInfo(apartment(Number(list.value)))
+     if(list.value==='')address.textContent='本市暂无可租房源';else roomInfo(apartment(Number(list.value)),address,null,Number(list.value))
     };
     const apply=button(rent,'租住七天',()=>{
      if(list.value===''||apply.disabled)return;

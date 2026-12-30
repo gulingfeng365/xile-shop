@@ -46,7 +46,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63ow
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-registered-release-ground-v1';
+import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -11345,6 +11345,30 @@ function officialResidenceLandmark(binding=formalHomeDestinationRecord()){
   aliases:['我的住所','我的家','家','回家'],measured:id,current,point:()=>null,
   resolveMeasured:()=>resolveOfficialResidenceDoor(session,binding,current)};
 }
+// The formal market quote identifies a building and prices, not a room.
+// Read the same current signed door as the Finder. Geometric capacity is
+// descriptive, never stock or a claim that any other flat may be rented.
+async function readMarketHousingGeometry(session,home,right,current,loadSlots=()=>import('./city2d-rebuild-housing.js')){
+ if(!current())return null;
+ const id=home?.id,pin=session.pin,map=session.map,district=map.view().districtFor(id);
+ if(!district)return null;
+ try{
+  const [lot,{housingSlots}]=await Promise.all([session.destination(id),loadSlots()]);
+  const now=map.pin();
+  if(!current()||now.revision!==pin.revision||now.manifestDigest!==pin.manifestDigest||now.minor!==pin.minor||
+     map.view().districtFor(id)!==district||lot?.id!==id||lot.district!==district||lot.spec?.kind!=='housing'||
+     lot.spec.use!=='residential'||!Number.isSafeInteger(lot.spec.levels)||lot.spec.levels<1||lot.spec.levels>999)return null;
+  const units=Array.from({length:lot.spec.levels},(_,i)=>housingSlots(lot.spec,i+1)).flat();
+  if(!units.length||units.some(q=>!Number.isFinite(q.usableM2)||q.usableM2<=0))return null;
+  const result={geometrySchema:'map-housing-geometry-v1',name:lot.name,capacity:units.length,levels:lot.spec.levels,
+   minM2:Math.min(...units.map(q=>q.usableM2)),maxM2:Math.max(...units.map(q=>q.usableM2)),measured:true};
+  if(!right)return result;
+  if(right.city!==home.city||!matchesHomeAddress(home,right,right.floor??1))return null;
+  if(right.room==null)return {...result,legacy:true};
+  const slot=units.find(q=>q.floor===right.floor&&q.room===right.room);
+  return slot?{...result,floor:slot.floor,room:slot.room,usableM2:slot.usableM2}:null;
+ }catch{return null}
+}
 // Birth registration is a personal landmark, never a tenancy or entry grant.
 function birthLandmark(hasCurrentHome=false){
  if(!world63OwnerPlay||!visualScope||society?.sessionRejected()||society?.visualReturnScope()!==visualScope)return null;
@@ -13337,12 +13361,24 @@ society=connect((target,navigate,source)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-},joinWalk,home=>{
+},joinWalk,(home,options=null)=>{
+ if(options?.formal&&rebuilt){
+  const session=rebuilt.session,current=()=>options.current()&&rebuilt?.session===session;
+  return readMarketHousingGeometry(session,home,options.right,current);
+ }
  const tile=world.at(home.i*width+420,originY(home.j)+280);
  const lot=tile?.lots?.find(item=>item.plotId===home.id);
  if(!lot)return null;
- const first=residentialUnits(lot).next().value;
- return first?{...first,name:lot.name}:null
+ const units=[...residentialUnits(lot)],first=units[0];
+ if(!first)return null;
+ if(!options?.formal)return {...first,name:lot.name};
+ const result={geometrySchema:'map-housing-geometry-v1',name:lot.name,capacity:units.length,measured:false};
+ const right=options.right;
+ if(!right)return result;
+ if(right.city!==home.city||!matchesHomeAddress(home,right,right.floor??1))return null;
+ if(right.room==null)return {...result,legacy:true};
+ const slot=units.find(q=>q.floor===right.floor&&q.room===right.room);
+ return slot?{...result,floor:slot.floor,room:slot.room}:null
 },localRegisteredReleaseBlocked);
 for(const dialog of document.querySelectorAll('dialog'))bindDialogDismiss(dialog);
 addEventListener('pageshow',()=>{
