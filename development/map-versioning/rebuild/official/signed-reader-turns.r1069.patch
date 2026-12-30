@@ -1,0 +1,91 @@
+--- a/city2d-map-reader.js
++++ b/city2d-map-reader.js
+@@ -42,7 +42,8 @@
+   if(cities.size!==63||states.size!==12)throw Error('incomplete city or state list');
+   return {districts,cities,states,lines};
+ }
+-function verifyDirectory(dir,refs){
++async function verifyDirectory(dir,refs,nextTurn){
++  let until=nextTurn?performance.now()+8:0;
+   const places=new Map(),doors=new Map(),districts=new Map();
+   for(const row of dir){
+     const ref=refs.get(row.id);
+@@ -55,6 +56,8 @@
+       if(id.startsWith('xlb-'))throw Error('reserved door prefix');
+       put(doors,id,row.id);
+     }
++    // A partially checked index never escapes this function. Workers do not yield.
++    if(nextTurn&&performance.now()>=until){await nextTurn();until=performance.now()+8}
+   }
+   if(districts.size!==refs.size||places.size!==18138)throw Error('incomplete address directory');
+   function districtFor(id){
+@@ -71,18 +74,49 @@
+      !Number.isSafeInteger(cacheBlocks)||cacheBlocks<1)
+     throw Error('invalid map reader');
+   const pin=pinCopy(given);
++  // The owner/Worker still runs its original synchronous validator. Browsers
++  // may yield between signed-data stages without exposing a partial snapshot.
++  const ui=typeof document!=='undefined'&&typeof window!=='undefined';
++  const nextTurn=ui?()=>typeof globalThis.scheduler?.yield==='function'?
++    globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0)):null;
++  async function sealDownloaded(node) {
++    if(!ui)return immutable(node);
++    // Only private, freshly JSON-decoded trees reach this path. No cycles,
++    // accessors, custom array keys or object identity from active game state.
++    // Object.values on large arrays would itself allocate a full duplicate.
++    let until=performance.now()+8,units=0;
++    const stack=[];
++    const visit=x=>{
++      if(x===null||typeof x!=='object'||Object.isFrozen(x))return;
++      Object.freeze(x);
++      stack.push({x,keys:Array.isArray(x)?null:Object.keys(x),i:0});
++    };
++    visit(node);
++    while(stack.length){
++      const frame=stack[stack.length-1],{x,keys,i}=frame;
++      if(i===(keys?keys.length:x.length)){stack.pop();continue}
++      frame.i++;
++      visit(x[keys?keys[i]:i]);
++      if(++units===256){units=0;if(performance.now()>=until){await nextTurn();until=performance.now()+8}}
++    }
++    return node;
++  }
+   async function checked(path,ref,max) {
+     const bytes=await read(path,pin);
+     if(!(bytes instanceof ArrayBuffer||bytes instanceof Uint8Array)||!bytes.byteLength||bytes.byteLength>max||
+        ref.bytes!=null&&bytes.byteLength!==ref.bytes)throw Error('invalid map data length');
+     const copy=new Uint8Array(bytes instanceof ArrayBuffer?bytes.slice(0):bytes);
+     if(await digest(copy)!==ref.digest)throw Error('map data digest mismatch');
++    if(ui)await nextTurn();
+     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(copy));
+   }
+-  const manifest=immutable(await checked('manifest.json',{digest:pin.manifestDigest},4*1024*1024));
++  const rawManifest=await checked('manifest.json',{digest:pin.manifestDigest},4*1024*1024);
++  const manifest=ui?await sealDownloaded(rawManifest):immutable(rawManifest);
+   const {districts,cities,states,lines}=checkIndex(manifest,pin);
+   if(manifest.status==='candidate'&&acceptCandidate!==true)throw Error('unapproved map');
+-  const directory=verifyDirectory(await checked('directory.json',manifest.directory,32*1024*1024),districts);
++  const dir=await checked('directory.json',manifest.directory,32*1024*1024);
++  if(ui)await nextTurn();
++  const directory=await verifyDirectory(dir,districts,nextTurn);
+   const recent=new Map(),pending=new Map();
+   function cached(id) {
+     const data=recent.get(id);
+@@ -113,13 +147,15 @@
+     const hit=cached(id);
+     if(hit)return hit;
+     if(!pending.has(id)){
+-      const task=checked('districts/'+id+'.json',ref,16*1024*1024).then(raw=>{
++      const task=checked('districts/'+id+'.json',ref,16*1024*1024).then(async raw=>{
+         if(raw.district!==id||raw.state!==ref.state||raw.city!==ref.city||raw.places.length!==ref.settlements||
+            raw.legacy.length!==directory.districts.get(id).doors.length||
+            raw.legacy.some(([door])=>directory.districtFor(door)!==id)||
+            raw.places.some(place=>directory.districtFor(buildingPrefix(place.id)+'1')!==id))
+           throw Error('unmatched district contents');
+-        return store(id,openDistrict(immutable(raw),{cacheLimit:cacheBlocks,seal:immutable}));
++        const sealed=ui?await sealDownloaded(raw):immutable(raw);
++        if(ui)await nextTurn();
++        return store(id,openDistrict(sealed,{cacheLimit:cacheBlocks,seal:immutable}));
+       }).finally(()=>pending.delete(id));
+       pending.set(id,task);
+     }
