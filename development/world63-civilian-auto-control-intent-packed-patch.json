@@ -1,0 +1,51 @@
+{
+  "goal": "User P0 automatic forward/reverse switch on mobile: raw longitudinal intention, stationary D/R, independent camera, no auto shift when released/braking/opposed.",
+  "basis": {
+    "git": "fc99f5126d994360828eb5e20e225590180fb1b0",
+    "activeCity": "17b49052c49abaf2deb082b7a424a3c5c8fe5dcb0c2e2bbb58ac039f2910dccd",
+    "activeSteering": "d19dd3f01f6773194411899487e8911c7af76dba7b160be83e71952ad91274d1"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "old": "17b49052c49abaf2deb082b7a424a3c5c8fe5dcb0c2e2bbb58ac039f2910dccd",
+      "next": "dc9246f585dd942dad01b372284fb6ac4259cb58752aa8e44ead006b570c38c2",
+      "anchors": 2,
+      "inverse": "17b49052c49abaf2deb082b7a424a3c5c8fe5dcb0c2e2bbb58ac039f2910dccd",
+      "patches": [
+        [
+          "    if(world63OwnerPlay){\n     const automatic=streetTransmission.frame({mode:transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n",
+          "    if(world63OwnerPlay){\n     const civilController=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n     const automatic=streetTransmission.frame({mode:transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n"
+        ],
+        [
+          "city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1",
+          "city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-steering.js",
+      "old": "d19dd3f01f6773194411899487e8911c7af76dba7b160be83e71952ad91274d1",
+      "next": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "anchors": 1,
+      "inverse": "d19dd3f01f6773194411899487e8911c7af76dba7b160be83e71952ad91274d1",
+      "patches": [
+        [
+          "export function createStreetTransmission(){\n let pending=null,still=0;\n const reset=()=>{pending=null;still=0};\n return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false}){\n  const prior=streetInput(keys,a,b);\n  if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}\n  const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;\n  const strength=manualSteering?Number(f||r):clamp(Math.hypot(a,b),0,1);\n  const angle=manualSteering||strength<.12?null:Math.atan2(b,a);\n  let desired=null;\n  if(!brake&&!keys.has('Space')&&!(f&&r)){\n   if(f||r)desired=r;\n   else if(angle!==null){\n    const delta=Math.abs(wrap(angle-heading));\n    // Hysteresis near sideways input; only a clearly backward screen\n    // direction selects R, and R remains selected through a small bend.\n    desired=delta>(reverse?Math.PI*.55:Math.PI*.75);\n   }\n  }\n  const hold=()=>({...prior,strength:0,target:null,brake:true});\n  if(brake||keys.has('Space')||f&&r){reset();return {input:hold(),shiftTo:null}}\n  if(desired===null){reset();return {input:{...prior,strength:0,target:null,brake:false},shiftTo:null}}\n  if(desired!==reverse){\n   if(speed>0){reset();return {input:hold(),shiftTo:null}}\n   if(pending!==desired){pending=desired;still=0}\n   still+=Math.max(0,Math.min(dt,.1));\n   if(still<.28)return {input:hold(),shiftTo:null};\n   reset();return {input:hold(),shiftTo:desired}\n  }\n  reset();\n  const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));\n  return {input:{direct:manualSteering,steer:prior.steer,brake:false,strength,target},shiftTo:null}\n }};\n}\n\n",
+          "export function createStreetTransmission(){\n let pending=null,still=0;\n const reset=()=>{pending=null;still=0};\n return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){\n  const prior=streetInput(keys,a,b);\n  if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}\n  const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;\n  // Automatic street driving takes direction intent from the actual\n  // longitudinal controller axis, not the rotated camera/world heading.\n  // Legacy callers without raw axes keep their original geometric policy.\n  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;\n  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const angle=direct||strength<.12?null:Math.atan2(b,a);\n  const opposed=f&&r||screen&&(f||keys.has('ArrowUp'))&&(r||keys.has('ArrowDown'));\n  let desired=null;\n  if(!brake&&!keys.has('Space')&&!opposed){\n   if(f||r)desired=r;\n   else if(screen){\n    if(strength>=.12)desired=inputY>0;\n   }else if(angle!==null){\n    const delta=Math.abs(wrap(angle-heading));\n    // Older direct-coordinate callers retain the geometric hysteresis.\n    desired=delta>(reverse?Math.PI*.55:Math.PI*.75);\n   }\n  }\n  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});\n  if(brake||keys.has('Space')||opposed){reset();return {input:hold(),shiftTo:null}}\n  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}\n  if(desired!==reverse){\n   if(speed>0){reset();return {input:hold(),shiftTo:null}}\n   if(pending!==desired){pending=desired;still=0}\n   still+=Math.max(0,Math.min(dt,.1));\n   if(still<.28)return {input:hold(),shiftTo:null};\n   reset();return {input:hold(),shiftTo:desired}\n  }\n  reset();\n  const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));\n  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}\n }};\n}\n\n"
+        ]
+      ]
+    }
+  ],
+  "gate": "Only ordinary civilian street auto mode receives raw axes; manual, older direct calls, excluded vehicle types and highway existing owner / toll/entry/pull-over restrictions are untouched. Existing speed integration, map, vehicle title and permissions unchanged. Preserve old legacy packed copies, 100% official publish and test only through root.",
+  "evidence": {
+    "actualBrowser": "Chromium 158.0.8127.0 actual input touchStart/move/end and key events; source-isolated browser; initial 360x780 1/5 (down stayed in D sideways, rotation toggled twice, ArrowDown stayed D, lateral-only traction125.84). Candidate 320x568,360x780,412x915 each5/5, final civilian-gated360x780 5/5.",
+    "native": "30/30 including existing signed reverse/camera and actual highway toll guards; 9375/11578 actual signed mobile direction with camera opposite input, 6.9396m reverse, D shift stationary, no blocked hull.",
+    "signedMap": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "districtDigest": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "nodeParse": true,
+    "formalWebsiteAccountAcceptance": false
+  }
+}

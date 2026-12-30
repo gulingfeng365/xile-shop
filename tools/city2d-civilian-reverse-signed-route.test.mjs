@@ -53,9 +53,9 @@ function host(source,initial,mode='manual'){
  const clearRoad=(u,v,a,_p,_d,prior=bodyYaw)=>sweptDriveGround({x,y,heading:prior},{x:u,y:v,heading:a},(x,y,h)=>clearDriveHull(world,model,x,y,h)),carContactAt=()=>false;
  ${reset}\n${toggle}\n
  const sample=()=>({x,y,heading,laneYaw,bodyYaw,reverse,throttle,blocked,total});
- function step(keys,a=0,b=0,dt=.05){
+ function step(keys,a=0,b=0,dt=.05,inputX=null,inputY=null){
  const heldBrake=keys.has('Space');let control=streetInput(keys,a,b);
- const automatic=streetTransmission.frame({mode,enabled:true,keys,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
+ const automatic=streetTransmission.frame({mode,enabled:true,keys,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake,inputX,inputY});
  control=automatic.input;if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
  const braking=heldBrake||control.brake;
  const pose=steerStreet(control,dt,heading,throttle,turn,reverse,yawRate,wheelTurn);
@@ -162,4 +162,17 @@ test('same actual reverse drive advances the independent camera toward retreat w
  for(let f=0;f<90;f++){t+=16;p=h.step(keys('KeyW'),0,0,.016);const immutable={...p};const next=draw(p,drawing,t,f<34);assert.deepEqual(h.sample(),immutable);peak=Math.max(peak,1.5*Math.hypot(next[0]-offset[0],next[1]-offset[1]));offset=next;assert.ok(clearDriveHull(world,model,p.x,p.y,p.bodyYaw))}
  assert.ok(peak<=12+1e-8);assert.ok(offset[0]*Math.cos(p.heading)+offset[1]*Math.sin(p.heading)<0);assert.ok(p.y<before.y-10);
  console.log(JSON.stringify({cameraPeakPx:peak,bodyRetreatM:Math.hypot(p.x-before.x,p.y-before.y)/24,returnOffset:offset}));
+});
+
+test('raw phone down/up on actual signed taper keeps R/D independent of rotated world input and preserves every legal hull',()=>{
+ const start=actualStop(basePoint.x),h=host(candidate,start,'auto');
+ let first;
+ for(let f=0;f<16;f++){const p=h.step(keys(''),1,0,.05,0,1);if(p.reverse&&!first){first=p;assert.equal(p.throttle,0);assert.deepEqual([p.x,p.y],[start.x,start.y]);assert.ok(absYaw(p.bodyYaw,start.bodyYaw)<1e-10)}}
+ assert.ok(first,'screen-relative downward input must still shift on sideways surveyed chassis');
+ const before=h.sample();
+ for(let f=0;f<20;f++){const p=h.step(keys(''),-1,0,.05,0,1);assert.equal(p.reverse,true,'camera-only rotation must not change gear');assert.ok(clearDriveHull(world,model,p.x,p.y,p.bodyYaw))}
+ const retreat=h.sample();assert.ok(retreat.y<before.y-5);assert.equal(retreat.blocked,0);
+ let next;for(let f=0;f<40;f++){const p=h.step(keys(''),1,0,.05,0,-1);assert.ok(clearDriveHull(world,model,p.x,p.y,p.bodyYaw));if(!p.reverse){next=p;break}}
+ assert.ok(next);assert.equal(next.throttle,0);assert.equal(next.blocked,0);
+ console.log(JSON.stringify({rawMobileInput:true,signedRoad:'YD-XL-XLC-YX 9375/11578',retreatMeters:Math.hypot(retreat.x-start.x,retreat.y-start.y)/24,forwardStopped:next.throttle===0}))
 });

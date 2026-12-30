@@ -62,25 +62,33 @@ export function saveTransmissionPreference(storage,mode){
 export function createStreetTransmission(){
  let pending=null,still=0;
  const reset=()=>{pending=null;still=0};
- return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false}){
+ return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){
   const prior=streetInput(keys,a,b);
   if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}
   const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;
-  const strength=manualSteering?Number(f||r):clamp(Math.hypot(a,b),0,1);
-  const angle=manualSteering||strength<.12?null:Math.atan2(b,a);
+  // Automatic street driving takes direction intent from the actual
+  // longitudinal controller axis, not the rotated camera/world heading.
+  // Legacy callers without raw axes keep their original geometric policy.
+  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);
+  const direct=manualSteering||screen;
+  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;
+  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);
+  const angle=direct||strength<.12?null:Math.atan2(b,a);
+  const opposed=f&&r||screen&&(f||keys.has('ArrowUp'))&&(r||keys.has('ArrowDown'));
   let desired=null;
-  if(!brake&&!keys.has('Space')&&!(f&&r)){
+  if(!brake&&!keys.has('Space')&&!opposed){
    if(f||r)desired=r;
-   else if(angle!==null){
+   else if(screen){
+    if(strength>=.12)desired=inputY>0;
+   }else if(angle!==null){
     const delta=Math.abs(wrap(angle-heading));
-    // Hysteresis near sideways input; only a clearly backward screen
-    // direction selects R, and R remains selected through a small bend.
+    // Older direct-coordinate callers retain the geometric hysteresis.
     desired=delta>(reverse?Math.PI*.55:Math.PI*.75);
    }
   }
-  const hold=()=>({...prior,strength:0,target:null,brake:true});
-  if(brake||keys.has('Space')||f&&r){reset();return {input:hold(),shiftTo:null}}
-  if(desired===null){reset();return {input:{...prior,strength:0,target:null,brake:false},shiftTo:null}}
+  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});
+  if(brake||keys.has('Space')||opposed){reset();return {input:hold(),shiftTo:null}}
+  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}
   if(desired!==reverse){
    if(speed>0){reset();return {input:hold(),shiftTo:null}}
    if(pending!==desired){pending=desired;still=0}
@@ -90,7 +98,7 @@ export function createStreetTransmission(){
   }
   reset();
   const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));
-  return {input:{direct:manualSteering,steer:prior.steer,brake:false,strength,target},shiftTo:null}
+  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}
  }};
 }
 
