@@ -138,7 +138,7 @@ test('real physical lake ellipse and its original dry rim colors have the matchi
 });
 test('ordinary adjacent real tile is not a lake park and retains original roadway',()=>{
  const n=world.at(tile.x-420,tile.y+440);assert.ok(n&&!n.lake&&!n.rebuild);
- const f={p:[n.x+420,n.y+440],heading:Math.PI},{rows}=draw(f);assert.ok(rows.some(q=>q.color==='#6d7773'));
+ const f={p:[n.x+420,n.y+440],heading:Math.PI},{rows}=draw(f);assert.ok(rows.some(q=>q.color==='#747f77'));
  const p=projected(rectPoints([tile.x,tile.y+380,81,120],.39),f);assert.equal(p,null,'park entrance must be behind the control camera');
 });
 test('same native park geometry reuses cached artwork, changed local geometry is recomputed',()=>{
