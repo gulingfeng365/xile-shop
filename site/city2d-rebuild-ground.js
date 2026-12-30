@@ -209,7 +209,7 @@ export function streetGround(view,original=null) {
     const forward=a.i<b.i;
     const [left,right]=forward?[first.tile,last.tile]:[last.tile,first.tile];
     if([left,right].some(tile=>!tile||!tile.key||tile.fourLane||tile.avenue||tile.lake||
-      tile.harbor||tile.water||tile.network?.tunnel||tile.network?.spine||
+      tile.harbor||tile.water||tile.busCourt||tile.roadWorks||tile.network?.tunnel||tile.network?.spine||
       tile.place?.canal||tile.place?.promenade||layout(tile).rural))return null;
     const leftBays=parkingBays(left),rightBays=parkingBays(right),side=a.y;
     if(!leftBays.some(bay=>bay.dir===side)&&!rightBays.some(bay=>bay.dir===side))return null;
@@ -220,6 +220,11 @@ export function streetGround(view,original=null) {
       const band=localFootwaySpan(tile,'horizontal',x-tile.x,side,bays);
       return band&&[tile,band[0]+tile.y,band[1]+tile.y];
     };
+    const exit=span(seam-1),entry=span(seam);
+    if(!exit||!entry)return null;
+    const low=Math.max(exit[1],entry[1]),high=Math.min(exit[2],entry[2]);
+    if(low>high)return null;
+    const join=(low+high)/2;
     const onStrip=(x,y)=>{
       const bounds=span(x);
       if(!bounds)return false;
@@ -242,7 +247,7 @@ export function streetGround(view,original=null) {
       for(let n=k===1?0:1;n<=count;n++){
         const u=x+width*n/count,bounds=span(u);
         if(!bounds)return null;
-        add([u,(bounds[1]+bounds[2])/2]);
+        add([u,u===seam-1||u===seam?join:(bounds[1]+bounds[2])/2]);
       }
     }
     for(let k=1;k<points.length;k++){
