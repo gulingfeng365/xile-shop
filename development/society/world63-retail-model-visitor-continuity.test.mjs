@@ -17,14 +17,17 @@ import {projectSealedShopThreshold} from '../../site/city2d-sealed-shop-threshol
 const qms=target+1000,scopeId='local-test';
 function fixture(){
  const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),bytes=readFileSync(process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root));
- assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
- const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),dm=openDistrict(JSON.parse(bytes)),lot=dm.locate('xlb-yd-xl-xlc-main-0001-10zz'),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),knownDistrict={
+  '83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee':'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4',
+  '306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27':'6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7'};
+ assert.equal(sha(bytes),knownDistrict[pin.manifestDigest],'exact known signed district only');
+ const dm=openDistrict(JSON.parse(bytes)),lot=dm.locate('xlb-yd-xl-xlc-main-0001-10zz'),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
  const subject={cid:'isolated-cid',generation:1,epochId,epochAt},actor={verified:true,scope:scopeId,version:1,worldVersion,subject,mobility:{},releaseDigest:'fixture',clock:{worldMs:qms,paused:false,rate:50},record:{scope:scopeId,subject,pin,ground:{pose:{pin,scene:'indoor',district,door:lot.id,level:1,point:floor.plan.entry}}}};
  const view={pin,districtAt:()=>district,district:async()=>dm,locate:async id=>dm.locate(id)},archive=storage(fixtures()),checks=[];
  let materialized=false;
- const env={WORLD63_ANONYMOUS_STREET_PROJECTION:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_READ:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT:'wide-v1',XILE_CURRENT_LIFE_R2:archive.archive,WORLD63_NATIONAL_LIFE_INPUTS:archive.archive,XILE_DB:{prepare(sql){assert.match(sql,/^SELECT ordinal FROM society_pop_members/);return {bind(...args){checks.push(args);return {all:async()=>({success:true,results:materialized?args.slice(2).map(ordinal=>({ordinal})):[]})}}}}}};
+ const env={WORLD63_ANONYMOUS_STREET_PROJECTION:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_READ:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT:'wide-v1',XILE_CURRENT_LIFE_R2:archive.archive,WORLD63_NATIONAL_LIFE_INPUTS:archive.archive,XILE_DB:{prepare(sql){assert.match(sql,/^SELECT ordinal FROM society_pop_members/);return {bind(...args){checks.push(args);return {all:async()=>({success:true,results:args.slice(2).filter(ordinal=>materialized===true||Number.isSafeInteger(materialized)&&ordinal===materialized).map(ordinal=>({ordinal}))})}}}}}};
  const call=(o=actor,next=o,b={mode:'live-v1'})=>readStreetProjection({env,context:{ownerScope:scopeId},body:b,owner:o,view,recheck:async()=>next});
- return {pin,dm,lot,floor,actor,view,call,env,archive,checks,materialize:()=>materialized=true};
+ return {pin,dm,lot,floor,actor,view,call,env,archive,checks,materialize:(only=true)=>materialized=only};
 }
 
 import {createRetailModelVisitors,paintRetailModelVisitors} from '../../site/city2d-retail-model-visitors.js';
@@ -148,15 +151,23 @@ test('clock handoff never renews original expiry, promotes only at actual new ti
  assert.equal(expired.calls(),3);expired.stamp(26001);assert.equal(expired.at(serverMs).length,0,'expired or rejected pending proof cannot promote later');assert.equal(expired.calls(),3);
  const stale=await begin();assert.equal(stale.at(b.sealAsOfWorldMs+300001).length,0,'original immutable five-game-minute seal age always governs');
 });
-test('new real materialized roster or changed actual arrival plan cannot inherit old anonymous visibility',{skip:!FIXTURE,timeout:60000},async()=>{
+test('a materialized or changed proof cannot inherit visibility, while unchanged sibling identities survive unrelated real prefetch change',{skip:!FIXTURE,timeout:60000},async()=>{
  const {f,owner,clientMs,serverMs,begin}=await actualHandoff();f.materialize();const changed=await f.call(owner,owner);
  const empty=await begin(changed);assert.equal(empty.at(clientMs).length,0);assert.equal(empty.at(serverMs).length,0);
  assert.equal(empty.calls(),2);
  // Another real valid authoritative time in the same seal changes the
- // original prefetch phase evidence. Even the same stays may NOT bridge.
+ // original prefetch phase evidence for a DIFFERENT resident. Only the
+ // two separately re-attested byte-identical individual stays may bridge.
  const g=fixture(),p=await g.call(),client50=qms+225000,server50=client50+5000,latest={...g.actor,clock:{...g.actor.clock,worldMs:server50}},q=await g.call(latest,latest);
  assert.deepEqual(p.retailStays,q.retailStays);assert.notDeepEqual(p.plans,q.plans);
- const s=setup(g,p);s.at();await settle();s.stamp(4501);s.reply(q);assert.ok(s.at(client50).length);await settle();assert.equal(s.at(client50).length,0);assert.ok(s.at(server50).length);assert.equal(s.calls(),2);
+ const s=setup(g,p);s.at();await settle();s.stamp(4501);s.reply(q);const original=s.at(client50),stableIds=p.retailStays.map(x=>x.modelId),priorSame=original.filter(x=>stableIds.includes(x.id));assert.equal(priorSame.length,2);assert.ok(original.some(x=>!stableIds.includes(x.id)),'the unrelated prefetched model is actually distinct');await settle();
+ const retained=s.at(client50);assert.deepEqual(retained.map(x=>[x.id,x.x,x.y]),priorSame.map(x=>[x.id,x.x,x.y]));
+ assert.deepEqual(retained.map(x=>x.id),p.retailStays.map(x=>x.modelId));assert.ok(retained.every(x=>x.formalPresence===false&&x.formalPurchase===false));
+ assert.equal(s.calls(),2);
+ // The later packet takes over at its own actual time, without an extra
+ // read. Absolute TTL and backoff are unchanged by the earlier tests.
+ s.stamp(4502);assert.ok(s.at(server50).length);assert.equal(s.calls(),2);
+ console.log(JSON.stringify({signedMap:g.pin.revision,actualSeal:p.sealSequence,old:[p.retailStays.map(x=>x.modelId),p.plans.map(x=>x.modelId)],new:[q.retailStays.map(x=>x.modelId),q.plans.map(x=>x.modelId)],unrelatedPlanChanged:true,priorVisual:original.length,unchangedRetained:retained.length,formalWrites:0}));
 });
 test('pending same-seal clock handoff fails closed on scope, exact rollback, mode, scene and definite or malformed owner denial',{skip:!FIXTURE,timeout:60000},async()=>{
  const {f,clientMs,serverMs,begin}=await actualHandoff();
@@ -195,5 +206,37 @@ test('dual-owner clock pairs outside immutable window, serial order, or owner pr
  for(const reply of [unordered,backwards,expired,viewer,materialized,...malformed]){
   const s=setup(f,a);s.at(oldEnd);await settle();assert.equal(s.at(oldEnd).length,2);s.stamp(11001);s.reply(reply);assert.equal(s.at(local).length,2);await settle();
   assert.equal(s.at(local).length,0);assert.equal(s.at(newEnd).length,0,'no earlier or corrupt attestation reappears at proposed latest time');assert.equal(s.calls(),2);
+ }
+});
+
+test('partial materialization in the original isolated owner read revokes exactly one actual sealed model immediately, not its unchanged sibling',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {f,a,owner,clientMs,serverMs,begin}=await actualHandoff(),original=a.retailStays.map(x=>x.modelId);
+ const ordinals=f.checks.at(-1).slice(2);let reply=null;
+ for(const ordinal of ordinals){
+  f.materialize(ordinal);const candidate=await f.call(owner,owner);
+  if(candidate.available&&candidate.retailStays.length===1&&original.includes(candidate.retailStays[0].modelId)){reply=candidate;break}
+ }
+ assert.ok(reply,'actual existing sealed owner re-read removes exactly one candidate with the original materialization veto');
+ const remaining=reply.retailStays[0].modelId,old=a.retailStays.find(x=>x.modelId===remaining);
+ assert.deepEqual(reply.retailStays[0],old);
+ const s=await begin(reply);
+ assert.deepEqual(s.at(clientMs).map(x=>x.id),[remaining]);
+ assert.deepEqual(s.at(serverMs).map(x=>x.id),[remaining]);assert.equal(s.calls(),2);
+});
+test('a changed or duplicated individual and invalid newer packet metadata cannot borrow old model authority',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {b,clientMs,begin}=await actualHandoff(),[first,second]=b.retailStays;
+ for(const reply of [
+  {...b,retailStays:[{...first,retailWindow:{...first.retailWindow,leftWorldMs:first.retailWindow.leftWorldMs+1}},second]},
+  {...b,retailStays:[first,second,first]},
+  {...b,retailStays:[first,second,{...first,retailWindow:{...first.retailWindow,leftWorldMs:first.retailWindow.leftWorldMs+1}}]},
+  {...b,retailStays:[second,first],plans:[...b.plans,{...first}]}
+ ]){
+  const s=await begin(reply);assert.deepEqual(s.at(clientMs).map(x=>x.id),[second.modelId],'only one uniquely same fully attested model remains');
+  assert.equal(s.calls(),2);
+ }
+ for(const reply of [{...b,actualAttendance:1},{...b,actualPositions:[]},{...b,modelPopulation:1},
+  {...b,samplingPolicy:'other-policy'},{...b,scope:{...b.scope,topologyRevision:b.scope.topologyRevision+1}},
+  {...b,scope:{...b.scope,worldVersion:b.scope.worldVersion+1}},{...b,viewport:[b.viewport[0]+1,b.viewport[1]]}]){
+  const s=await begin(reply);assert.equal(s.at(clientMs).length,0,'different or malformed authority cannot preserve old proof');
  }
 });
