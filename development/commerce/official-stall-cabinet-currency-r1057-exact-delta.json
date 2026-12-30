@@ -1,0 +1,77 @@
+{
+  "sourceBase": "54eb825635a45237da808122bf7d87b7340cb59f",
+  "scope": "original same numeric stall sign and breakfast exercise federal-coin display only; exact sector3 old/new cached UI compatibility retains existing jobs canonical URL, no backend or original answer/rights/ledger changes",
+  "files": [
+    {
+      "path": "site/city2d-stalls.js",
+      "beforeSha256": "916faab6aa35142394aacbae4e3e2721ff54893d12501ab8a1e7c5cc5665248b",
+      "afterSha256": "3e63eda290774b66444482d1719bcef5b258d7175bbd479dfeec0bf9a1bd509b",
+      "anchors": [
+        {
+          "old": "  rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)\n }\n c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 元':'售罄',0,-7);\n c.restore();\n if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);\n",
+          "new": "  rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)\n }\n c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 联邦币':'售罄',0,-7,46);\n c.restore();\n if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);\n"
+        }
+      ],
+      "git": {
+        "beforeSha256": "0d53938915305cf4b3e8a182c8d1748ac12197b830621e3bb28b5947a71b01ba",
+        "afterSha256": "2d67cc61adbe4bf85ecc7f69923a7a04d11d22a677a73f0a24a561a4e4c98e94",
+        "anchors": [
+          {
+            "old": "  rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)\n }\n c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 元':'售罄',0,-7);\n c.restore();\n if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);\n",
+            "new": "  rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)\n }\n c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 联邦币':'售罄',0,-7,46);\n c.restore();\n if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);\n"
+          }
+        ]
+      }
+    },
+    {
+      "path": "site/city2d-jobs.js",
+      "beforeSha256": "ee6169cf1296c7001c75831e5230de81f23ee92156d89ea646146d1898aa46a8",
+      "afterSha256": "97fa1508036f113455fe3d441f1b955d66f14a0cbe119106e1d2305134023db1",
+      "anchors": [
+        {
+          "old": " if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};\n const [prompt,n,unit]={\n  3:['用计算器核对 '+amount+' 份早餐，每份 8 元，共多少元？',amount*8,' 元'],\n  6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],\n  7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],\n",
+          "new": " if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};\n const [prompt,n,unit]={\n  3:['用计算器核对 '+amount+' 份早餐，每份 8 联邦币，共多少联邦币？',amount*8,' 联邦币'],\n  6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],\n  7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],\n"
+        }
+      ],
+      "git": {
+        "beforeSha256": "5e21b822ba176d6f751ec7434e1ea9669013202bb4c2deb3f3470847411bf127",
+        "afterSha256": "c5f938428e55eae71823fd3ebf9421aad6f792684da49555fff121f9766aae15",
+        "anchors": [
+          {
+            "old": " if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};\n const [prompt,n,unit]={\n  3:['用计算器核对 '+amount+' 份早餐，每份 8 元，共多少元？',amount*8,' 元'],\n  6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],\n  7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],\n",
+            "new": " if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};\n const [prompt,n,unit]={\n  3:['用计算器核对 '+amount+' 份早餐，每份 8 联邦币，共多少联邦币？',amount*8,' 联邦币'],\n  6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],\n  7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],\n"
+          }
+        ]
+      }
+    },
+    {
+      "path": "site/city2d-everyday.js",
+      "beforeSha256": "7653210ebaa81ee71c3e36b08a202908e7401ab32890e6495220acf04240f146",
+      "afterSha256": "e8e67e902563fca515a9cbff9824118e0313eae388ce9e363c1c0309b3ed1d33",
+      "anchors": [
+        {
+          "old": "  }\n  const task=held&&!held.tool&&cabinetVisit(held,data.tick);\n  const fieldsPrompt=task&&task.title+' · '+task.prompt;\n  if(task?.firm===firm&&!held.missing&&!held.found){\n   if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';\n",
+          "new": "  }\n  const task=held&&!held.tool&&cabinetVisit(held,data.tick);\n  // Keep the single original jobs URL. A prior cached breakfast exercise\n  // may still spell out its old currency; normalize only that known display.\n  // The original task, numeric answer index and actual owner remain unchanged.\n  const breakfastCurrency=!!task&&Number.isSafeInteger(held?.firm)&&held.firm>=0&&held.firm%12===3;\n  const fieldsPrompt=task&&task.title+' · '+(breakfastCurrency?\n   task.prompt.replace('每份 8 元，共多少元？','每份 8 联邦币，共多少联邦币？'):task.prompt);\n  if(task?.firm===firm&&!held.missing&&!held.found){\n   if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';\n"
+        },
+        {
+          "old": "   else choices.append(button('协作 · '+task.title,()=>{\n    menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\\n完成后消耗 4 点体力，帮忙分担本班工作。');\n    task.options.forEach((option,answer)=>add(option,'visit',{answer,tick:data.tick,origin:held.firm}));\n    choices.append(button('回到柜台',()=>counter(false,back)))\n   }))\n",
+          "new": "   else choices.append(button('协作 · '+task.title,()=>{\n    menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\\n完成后消耗 4 点体力，帮忙分担本班工作。');\n    task.options.forEach((option,answer)=>add(breakfastCurrency?option.replace(/^([0-9]+) 元$/,'$1 联邦币'):option,\n     'visit',{answer,tick:data.tick,origin:held.firm}));\n    choices.append(button('回到柜台',()=>counter(false,back)))\n   }))\n"
+        }
+      ],
+      "git": {
+        "beforeSha256": "9f0b0bd2e3631bf3c6750fabbd646471ed206ab098cb281b38fc2cf861b2aa06",
+        "afterSha256": "c47428b8cef87a600871e1a6ab7ab4cfc8f9067b8f893fc24343b6db6515f511",
+        "anchors": [
+          {
+            "old": "  }\n  const task=held&&!held.tool&&cabinetVisit(held,data.tick);\n  const fieldsPrompt=task&&task.title+' · '+task.prompt;\n  if(task?.firm===firm&&!held.missing&&!held.found){\n   if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';\n",
+            "new": "  }\n  const task=held&&!held.tool&&cabinetVisit(held,data.tick);\n  // Keep the single original jobs URL. A prior cached breakfast exercise\n  // may still spell out its old currency; normalize only that known display.\n  // The original task, numeric answer index and actual owner remain unchanged.\n  const breakfastCurrency=!!task&&Number.isSafeInteger(held?.firm)&&held.firm>=0&&held.firm%12===3;\n  const fieldsPrompt=task&&task.title+' · '+(breakfastCurrency?\n   task.prompt.replace('每份 8 元，共多少元？','每份 8 联邦币，共多少联邦币？'):task.prompt);\n  if(task?.firm===firm&&!held.missing&&!held.found){\n   if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';\n"
+          },
+          {
+            "old": "   else choices.append(button('协作 · '+task.title,()=>{\n    menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\\n完成后消耗 4 点体力，帮忙分担本班工作。');\n    task.options.forEach((option,answer)=>add(option,'visit',{answer,tick:data.tick,origin:held.firm}));\n    choices.append(button('回到柜台',()=>counter(false,back)))\n   }))\n",
+            "new": "   else choices.append(button('协作 · '+task.title,()=>{\n    menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\\n完成后消耗 4 点体力，帮忙分担本班工作。');\n    task.options.forEach((option,answer)=>add(breakfastCurrency?option.replace(/^([0-9]+) 元$/,'$1 联邦币'):option,\n     'visit',{answer,tick:data.tick,origin:held.firm}));\n    choices.append(button('回到柜台',()=>counter(false,back)))\n   }))\n"
+          }
+        ]
+      }
+    }
+  ]
+}

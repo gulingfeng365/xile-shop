@@ -71,13 +71,19 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    else if(!held&&!f.loanTool)add('登记领用'+tool.name,'borrowTool',{tool:tool.id});
   }
   const task=held&&!held.tool&&cabinetVisit(held,data.tick);
-  const fieldsPrompt=task&&task.title+' · '+task.prompt;
+  // Keep the single original jobs URL. A prior cached breakfast exercise
+  // may still spell out its old currency; normalize only that known display.
+  // The original task, numeric answer index and actual owner remain unchanged.
+  const breakfastCurrency=!!task&&Number.isSafeInteger(held?.firm)&&held.firm>=0&&held.firm%12===3;
+  const fieldsPrompt=task&&task.title+' · '+(breakfastCurrency?
+   task.prompt.replace('每份 8 元，共多少元？','每份 8 联邦币，共多少联邦币？'):task.prompt);
   if(task?.firm===firm&&!held.missing&&!held.found){
    if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';
    else if(data.me.visitTick===data.tick||f.visitTick===data.tick)body.textContent+=' · 本班协作已完成。';
    else choices.append(button('协作 · '+task.title,()=>{
     menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\n完成后消耗 4 点体力，帮忙分担本班工作。');
-    task.options.forEach((option,answer)=>add(option,'visit',{answer,tick:data.tick,origin:held.firm}));
+    task.options.forEach((option,answer)=>add(breakfastCurrency?option.replace(/^([0-9]+) 元$/,'$1 联邦币'):option,
+     'visit',{answer,tick:data.tick,origin:held.firm}));
     choices.append(button('回到柜台',()=>counter(false,back)))
    }))
   }
