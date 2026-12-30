@@ -543,7 +543,13 @@ function nativeExpressMergeReservations(){
    const center=(b.x-seam)*d,reach=extent(b),front=center+reach,tail=center-reach;
    // A full-size ordinary coach is 132 units half-length. Its tail
    // can still be outside the 360-unit curve when its centre turns.
-   const bar=-360-132-16;
+   const mergeBar=-360-132-16;
+   // On a surface terminal, waiting for a merge must never occupy the
+   // crossing ahead of the existing traffic lights. Use the actual
+   // painted stop line; ordinaryApproachGuard retains its extra red-light
+   // approach margin. Never pull an already committed body back.
+   const signal=tile.network?.tunnel||tile.network?.closed?null:roadSignalGround(tile);
+   const bar=signal?Math.min(mergeBar,(signal.x-seam)*d-signal.bars[0]):mergeBar;
    if(tail>=24||front<bar-240)continue;
    const id=tile.key+'/'+d,group=active.get(id)??{seam,d,bar,rows:[]};
    group.rows.push({key,car,b,front,tail,center,prior:!!old,since:old?.heldSince??Infinity});active.set(id,group);
