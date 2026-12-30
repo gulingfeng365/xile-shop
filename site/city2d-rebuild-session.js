@@ -143,7 +143,7 @@ export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>ne
 
 // The stable current visit and its original receipt are separate from
 // time-projected doors, pose, or transient actions. No local ticket is made.
-const ordinaryLinkVisit=r=>!!(r?.pose&&['bus','tram','ferry'].includes(r.model?.leg?.mode)&&r.model?.visit&&!r.model.visit.legacy);
+const ordinaryLinkVisit=r=>!!(r?.pose&&['bus','tram','ferry','rail','hsr'].includes(r.model?.leg?.mode)&&r.model?.visit&&!r.model.visit.legacy);
 function sameOrdinaryVisit(a,b){
   if(!ordinaryLinkVisit(a)||!ordinaryLinkVisit(b))return false;
   const x=a.model,y=b.model;
