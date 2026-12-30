@@ -11,6 +11,7 @@ import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
 import {installRegisteredParkMap} from './registered-park-handoff.mjs';
 import {liveActor,playableAccount} from './actor.mjs';
 import {openNames,serverDoorSearch} from './search.mjs';
+import {createPublicAssetByteCache} from './public-asset-byte-cache.mjs';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const fail=(status=503)=>Response.json({ok:false},{status,headers});
@@ -22,7 +23,7 @@ const origin='https://xn--fjqs1p.shop';
 
 export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,readClock,names,patched,prior,readRelease}){
  const {pin,prefix,browser}=bundle;
- const previous=new Set(prior);
+ const previous=new Set(prior),publicAssetBytes=createPublicAssetByteCache();
  checked(typeof base.fetch==='function'&&typeof authorize==='function'&&typeof readClock==='function'&&
   typeof readRelease==='function'&&/^[a-f0-9]{64}$/.test(releaseDigest));
  const activeRelease=()=>readRelease()===releaseDigest?releaseDigest:null;
@@ -83,7 +84,8 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
     !/^\/three-walk\/vendor\/three\.(core|module)\.min\.js$/.test(key))return fail(404);
   if(!['GET','HEAD'].includes(req.method))return fail(405);
   if(Object.hasOwn(patched,key)){
-   const body=req.method==='HEAD'?null:new Response(base64(patched[key])).body.pipeThrough(new DecompressionStream('gzip'));
+   const body=req.method==='HEAD'?null:publicAssetBytes.body(key,patched[key],
+    ()=>new Response(base64(patched[key])).body.pipeThrough(new DecompressionStream('gzip')),ctx);
    return new Response(body,{headers:{...headers,'Content-Type':key.endsWith('.css')?
     'text/css; charset=utf-8':'text/javascript; charset=utf-8'}});
   }
