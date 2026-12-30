@@ -54,17 +54,16 @@ function paint(models){
 test('same genuine measured retail model remains visible when viewer reaches its lawful foyer point',{skip:!FIXTURE,timeout:60000},async()=>{
  const f=fixture(),p=await f.call();assert.equal(p.available,true);assert.ok(p.retailStays.length);
  const s=setup(f,p);assert.equal(s.at().length,0);await settle();
- const initial=s.at();assert.equal(initial.length,1);const m=initial[0];assert.equal(m.formalPresence,false);
+ const initial=s.at(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(initial.map(q=>q.id),ids);const m=initial[0];assert.ok(initial.every(q=>q.formalPresence===false));
  assert.equal(m.modelOnly,true);assert.equal(m.confirmedVisit,false);assert.equal(m.formalPurchase,false);
  for(const dx of [0,10,-10]){
   // Same exact authorized floor and same model point. No new person/route.
   s.pose(m.x+dx,m.y);const shown=s.at();
-  assert.equal(shown.length,1,'approaching the existing model must not reduce the verified visual number');
-  assert.deepEqual([shown[0].id,shown[0].x,shown[0].y],[m.id,m.x,m.y]);
-  assert.equal(shown[0].nearViewer,true);
+  assert.deepEqual(shown.map(q=>q.id),ids,'approaching either original model cannot reduce the verified visual number');
+  assert.ok(shown.every(q=>q.x===m.x&&q.y===m.y&&q.nearViewer===true));
   const out=paint(shown);
   assert.deepEqual(out.translations,[[m.x,m.y]]);assert.equal(out.labels.length,1);
-  assert.equal(out.labels[0].text,'模型');assert.ok(Math.abs(out.labels[0].x)>=25);
+  assert.equal(out.labels[0].text,'模型×2');assert.ok(Math.abs(out.labels[0].x)>=25);
   assert.equal(Math.sign(out.labels[0].x),dx>0?-1:1);
   assert.ok(Math.abs(out.labels[0].x-dx)>20,'label stays beside the main avatar, not over its body');
   assert.ok(out.lines.length>=2);assert.ok(out.ellipses.every(v=>v.alpha<1));
@@ -73,17 +72,17 @@ test('same genuine measured retail model remains visible when viewer reaches its
  // A retransmitted duplicate ID remains a single model even at overlap.
  s.model.clear();s.reply({...p,retailStays:[p.retailStays[0],p.retailStays[0]]});
  s.at();await settle();assert.equal(s.at().length,1);
- console.log(JSON.stringify({genuineSeal:p.sealSequence,measuredShop:f.lot.name,model:initial.length,nearVisible:1,unchangedAnchor:[m.x,m.y],formalPresence:false,formalWrites:0}));
+ console.log(JSON.stringify({genuineSeal:p.sealSequence,measuredShop:f.lot.name,model:initial.length,nearVisible:2,unchangedAnchor:[m.x,m.y],formalPresence:false,formalWrites:0}));
 });
 test('transient read failure preserves only original valid same-floor model until original expiry, never increases cadence',{skip:!FIXTURE,timeout:60000},async()=>{
- const f=fixture(),p=await f.call();
+ const f=fixture(),p=await f.call(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];
  for(const error of [{ok:false,reason:'projection-timeout'},Object.assign(Error('gateway timeout'),{status:503}),new Error('network lost'),
   {...p,available:false,reason:'projection-deadline',plans:[],retailStays:[]}]){
-  const s=setup(f,p);s.at();await settle();const first=s.at();assert.equal(first.length,1);
+  const s=setup(f,p);s.at();await settle();const first=s.at();assert.deepEqual(first.map(q=>q.id),ids);
   s.stamp(4501);s.reply(error);s.at(qms+2500);await settle();
-  const kept=s.at(qms+3000);assert.equal(kept.length,1,'still-valid same authorized packet must survive transient transport failure');
-  assert.deepEqual([kept[0].id,kept[0].x,kept[0].y],[first[0].id,first[0].x,first[0].y]);
-  for(let t=4600;t<14995;t+=90){s.stamp(t);assert.equal(s.at(qms+5000).length,1)}
+  const kept=s.at(qms+3000);assert.deepEqual(kept.map(q=>q.id),ids,'still-valid same authorized packet must survive transient transport failure');
+  assert.deepEqual(kept.map(q=>[q.id,q.x,q.y]),first.map(q=>[q.id,q.x,q.y]));
+  for(let t=4600;t<14995;t+=90){s.stamp(t);assert.deepEqual(s.at(qms+5000).map(q=>q.id),ids)}
   assert.equal(s.calls(),2);
   s.stamp(15000);assert.equal(s.at(qms+5000).length,0,'original 15-second TTL cannot be renewed');
   assert.equal(s.calls(),2);
@@ -91,21 +90,21 @@ test('transient read failure preserves only original valid same-floor model unti
  const cold=setup(f,p);cold.reply(new Error('cold offline'));cold.at();await settle();
  for(let t=100;t<12000;t+=100){cold.stamp(t);assert.equal(cold.at().length,0)}
  assert.equal(cold.calls(),1,'no cold fabrication or high-frequency retry');cold.reply(p);cold.stamp(12000);cold.at();await settle();
- assert.equal(cold.at().length,1);assert.equal(cold.calls(),2);
+ assert.deepEqual(cold.at().map(q=>q.id),ids);assert.equal(cold.calls(),2);
 });
 test('explicit auth rejection, malformed replies and scene/scope/time changes immediately remove retained model',{skip:!FIXTURE,timeout:60000},async()=>{
- const f=fixture(),p=await f.call();
+ const f=fixture(),p=await f.call(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];
  for(const error of [{ok:false,reason:'viewer-changed'},Object.assign(Error('Unauthorized'),{status:401}),
   Object.assign(Error('Forbidden'),{status:403}),Object.assign(Error('Bad request'),{status:400}),
   Object.assign(Error('Conflict'),{status:409}),Object.assign(Error('Rate limited'),{status:429}),
   {...p,viewerScope:'wrong'}, {...p,pin:null}]){
-  const s=setup(f,p);s.at();await settle();assert.equal(s.at().length,1);
+  const s=setup(f,p);s.at();await settle();assert.deepEqual(s.at().map(q=>q.id),ids);
   s.stamp(4501);s.reply(error);s.at();await settle();assert.equal(s.at().length,0);
  }
  for(const leave of [s=>s.room('street'),s=>s.pose(f.floor.plan.entry[0],f.floor.plan.entry[1],2),
   s=>s.mode('off'),s=>s.mode('historical-v1'),s=>s.scope('another-role'),s=>s.lot({...f.lot,id:'other-venue'})]){
-  const s=setup(f,p);s.at();await settle();assert.equal(s.at().length,1);
-  s.stamp(4501);s.reply({ok:false,reason:'projection-timeout'});s.at();await settle();assert.equal(s.at().length,1);
+  const s=setup(f,p);s.at();await settle();assert.deepEqual(s.at().map(q=>q.id),ids);
+  s.stamp(4501);s.reply({ok:false,reason:'projection-timeout'});s.at();await settle();assert.deepEqual(s.at().map(q=>q.id),ids);
   leave(s);assert.equal(s.at().length,0);
   s.model.clear();await settle();
  }
