@@ -361,13 +361,15 @@ export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
  * Call only after the usual drive guard rejected the full step. Unknown ground,
  * shorelines and a pre-existing overlap are not fixed-fixture contacts.
  */
-export function approachDriveFixture(world,model,from,to,permitted){
+export function approachDriveFixture(world,model,from,to,permitted,observeFixtures){
  const {x,y,heading}=from,{x:u,y:v,heading:angle}=to;
  const d=Math.hypot(u-x,v-y);
  if(![x,y,heading,u,v,angle].every(Number.isFinite)||angle!==heading||d<=0||d>4.1)return null;
  if(!sampleHull(world,model,x,y,heading))return null;
  const fixture=sampleHull(world,model,u,v,heading,true);
  if(!fixture?.size)return null;
+ // Absolute collision boxes, not tile identity or guessed obstacle position.
+ observeFixtures?.(fixture);
  let point=from;
  for(const f of [.25,.5,.75]){
   const q={x:x+(u-x)*f,y:y+(v-y)*f,heading};
@@ -375,4 +377,30 @@ export function approachDriveFixture(world,model,from,to,permitted){
   point=q
  }
  return point
+}
+
+// Cosmetic contact episodes only. Retain immutable measured rectangles until
+// the driver's real hull leaves a small clearance margin; missing samples or
+// a clock expiry cannot assert separation. Never alter driving geometry.
+export function createDriveFixtureCue(){
+ const contacts=new Map();
+ return {
+  reset:()=>contacts.clear(),
+  observe(model,x,y,angle){
+   if(!contacts.size)return;
+   const [length,width]=model??[];
+   if(![length,width,x,y,angle].every(Number.isFinite)||length<=0||width<=0)return;
+   const expanded={x,y,c:Math.cos(angle),s:Math.sin(angle),halfLength:length+6,halfWidth:width+6};
+   for(const [key,box] of contacts)if(!stationaryRoadOverlap(expanded,box))contacts.delete(key);
+  },
+  enter(fixtures){
+   if(!(fixtures instanceof Map)||!fixtures.size)return false;
+   let fresh=false;
+   for(const [key,box] of fixtures){
+    if(contacts.has(key))continue;
+    contacts.set(key,{...box});fresh=true;
+   }
+   return fresh;
+  }
+ };
 }
