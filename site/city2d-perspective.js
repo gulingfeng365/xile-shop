@@ -1192,6 +1192,12 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
      for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
     }
+    // Paint the exact accepted dry shoulder approach once, on its
+    // surveyed tile only, before bays and the unchanged road markings.
+    for(const {axis,half,points} of tile.rebuild.walkwayTransitions??[]){
+     const rim=(p,side)=>[p[0]+(axis?side*half:0),p[1]+(axis?0:side*half),.112];
+     face([...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))],'#ebd9b7',null,true);
+    }
     if(staticRows)for(const row of staticRows.parking)rectangle(...row);
     else measuredParkingRows(blocks,patch);
     // Draw the original road centre and edge paint on open segments.

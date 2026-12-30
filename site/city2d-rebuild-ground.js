@@ -3,7 +3,7 @@
 // district or a failed terrain sample never authorizes travel.
 import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
 import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
-import {terrainClear} from './city2d-rebuild-physics.js';
+import {terrainClear,clip} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js?v=mixed-walkway-v3';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
   boulevardSideZebraY,boulevardZebraOffset,throughLane,localFootwaySpan,pedestrianWalkingPenalty,parkingBays,layout} from './city2d-streets.js';
@@ -243,7 +243,41 @@ export function streetGround(view,original=null) {
     // The existing old corner can have its own bounded approach. This
     // preference never erases that endpoint or a genuine zebra crossing.
     const lead=old[axis]-entry[axis],count=Math.max(1,Math.ceil(Math.abs(lead)/24));
-    const path=[measured,seam,entry];
+    // An existing lawful same-side connection used to make almost the
+    // whole sideways movement inside two units around the tile seam.
+    // Keep the native painted strip unchanged. Smooth only the approach
+    // on the surveyed side, inside this street's open dry shoulder.
+    const half=12,offset=Math.abs(measured[across]-entry[across]);
+    let transition=null;
+    const distance=Math.min(144,Math.abs(mid-measured[axis])-12);
+    const edgeId=streetId(Math.min(a.i,b.i),Math.min(a.j,b.j),axis);
+    const measuredInfo=first.changed?first:last;
+    if(distance>=96&&offset>=16&&offset<=96&&!measuredInfo.bridgeWet&&
+       !local.roads.get(edgeId)?.bridge&&!local.water.has(blockKey(a.i,a.j))&&!local.water.has(blockKey(b.i,b.j))){
+      const vertices=Array.from({length:7},(_,k)=>{
+        const f=k/6,mix=f*f*(3-2*f),p=[];
+        p[axis]=mid-step*distance*(1-f);
+        p[across]=measured[across]+(entry[across]-measured[across])*mix;
+        return p;
+      });
+      const edge=vertices.at(-1);
+      const lo=vertices.reduce((v,p)=>[Math.min(v[0],p[0]),Math.min(v[1],p[1])],[Infinity,Infinity]);
+      const hi=vertices.reduce((v,p)=>[Math.max(v[0],p[0]),Math.max(v[1],p[1])],[-Infinity,-Infinity]);
+      const scan=[lo[0]-half,lo[1]-half,hi[0]-lo[0]+2*half,hi[1]-lo[1]+2*half];
+      const parking=view.around(scan).flatMap(b=>b.lots.flatMap(l=>l.bays??[]));
+      // Native bays keep their original collision/parking envelope too.
+      for(const q of bays)parking.push([tile.x+q.x-q.length/2-24,tile.y+q.y-22,q.length+48,44]);
+      const full=[measured,...vertices,entry];
+      const edgeSpan=spanAt(mid),entrySpan=spanAt(mid+step);
+      const fits=(p,r)=>r&&p[across]-origin[across]-half>=r[0]&&p[across]-origin[across]+half<=r[1];
+      if(fits(edge,edgeSpan)&&fits(entry,entrySpan)&&
+         vertices.every(p=>(p[across]-lineCenter)*side>=lane+half)&&
+         full.every((p,k)=>!k||network.clear(full[k-1],p,k===1?8:half))&&
+         [...vertices,entry].every((p,k,q)=>!k||!parking.some(r=>clip(r,q[k-1],p,half)))){
+        transition={axis,half,points:vertices};
+      }
+    }
+    const path=transition?[measured,...transition.points,entry]:[measured,seam,entry];
     for(let k=1;k<=count;k++){
       const p=at(entry[axis]+lead*k/count);
       if(!p)return null;
@@ -260,6 +294,9 @@ export function streetGround(view,original=null) {
     }
     if(Math.hypot(path.at(-1)[0]-old[0],path.at(-1)[1]-old[1])>40)return null;
     if(path.at(-1)[0]!==old[0]||path.at(-1)[1]!==old[1])path.push(old);
+    // Renderer may read only the approach on an actually accepted graph
+    // edge. Nothing here adds an edge, a bay, or a registered property.
+    if(transition)Object.defineProperty(path,'walkwayTransition',{value:transition});
     return first.changed?path:path.reverse();
   }
   function walkEdge(a,b,clear){
@@ -356,12 +393,32 @@ export function streetGround(view,original=null) {
   }
   const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
     footways});
+  function walkwayTransitions(i,j){
+    if(!lookup(i,j).changed)return [];
+    const result=[];
+    // Each junction can contribute at most two connectors per existing
+    // mixed arm; no recursion into drawing or creation of new road links.
+    for(const axis of [0,1])for(const sign of [-1,1]){
+      const u=i+(axis?0:sign),v=j+(axis?sign:0);
+      if(u<0||v<0||u>=across||v>=deep||lookup(u,v).changed)continue;
+      for(const side of [-1,1]){
+        const x=axis?side:sign,y=axis?sign:side;
+        const p=[streetX(i)+walkLine*x,streetY(j)+walkLine*y];
+        const key=blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0);
+        for(const e of network.neighbours({i,j,x,y,p,key}))if(e.node.i===u&&e.node.j===v){
+          if(e.path.walkwayTransition)result.push(e.path.walkwayTransition);
+          break;
+        }
+      }
+    }
+    return result;
+  }
   function segment(i,j,axis){
     const road=network.segment(i,j,axis);
     const extra=road&&local.roads.get(road.id);
     return extra?{...road,...extra}:road;
   }
-  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,bridgeDeck:local.over,passages:view.passages??[],
+  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
     invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}
   });
 }
