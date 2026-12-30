@@ -17,6 +17,8 @@ class Preview(BaseHTTPRequestHandler):
             self.send_error(404, "Only /life and /city2d are available in this preview")
             return
         data = (SITE / name).read_bytes()
+        if name == "life.html":
+            data = data.replace(b'class="primary" href="/open-world"', b'class="primary" href="/city2d"', 1)
         mime = {"html": "text/html", "css": "text/css"}.get(name.split(".")[-1], "text/javascript")
         self.send_response(200)
         self.send_header("Content-Type", mime + "; charset=utf-8")

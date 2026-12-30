@@ -77,6 +77,8 @@ if(import.meta.main){
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
    if(candidate&&file==='open-world.html'){res.setHeader('Cache-Control','no-store');res.end(candidate.entry(data));return}
+   // Existing legacy browser checks use this entry without a national bundle.
+   if(!candidate&&file==='life.html'){res.end(data.replace('class="primary" href="/open-world"','class="primary" href="/city2d"'));return}
    res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
     ?data.replace('<html ','<html data-nation="63" '):data)
   }catch{res.writeHead(404);res.end()}
