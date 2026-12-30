@@ -1,6 +1,6 @@
 import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js?v=w63owner2-r149-pr71-xl32pack533-b6d4bc03fb4c-g07-5286a0b396dc';
 import {bindWornProtection} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
-import {parcel} from './city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {parcel} from './city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r834-user-ui-7653210ebaa8';
 import {cityNames} from './city2d-cities.js?v=w63owner2-r149-pr71';
 import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {counters as marketBasketStands} from './city2d-market.js?v=w63owner2-r149-pr71';

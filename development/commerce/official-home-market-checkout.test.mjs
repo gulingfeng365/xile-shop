@@ -105,6 +105,9 @@ const quoteBlock=ui.slice(a,b);
 const gateStart=ui.indexOf(' const homeMarketViewCurrent=');
 const gateEnd=ui.indexOf(ui.includes(' const companyViewCurrent=')?' const companyViewCurrent=':" dialog.addEventListener('close',()=>overviewGrace.clear());",gateStart);
 const gateBlock=gateStart>=0&&gateEnd>gateStart?ui.slice(gateStart,gateEnd):'';
+const lifecycle=ui.split('\n').filter(q=>q.startsWith(' const armSceneWake=')||q.startsWith(' const resumeScene=')).join('\n');
+assert.ok(lifecycle.includes('const armSceneWake=')&&lifecycle.includes('const resumeScene='));
+assert.match(ui,/window.addEventListener\('pagehide',armSceneWake\)/);assert.match(ui,/window.addEventListener\('pageshow',event=>\{if\(event.persisted\)resumeScene\(\)\}\)/);
 function dom(parent,tag,text=''){
  const node={tag,text,value:'',disabled:false,children:[],parent,
   get isConnected(){return this===bodyRoot||!!this.parent?.isConnected},
@@ -122,21 +125,24 @@ function actualPanel(initial,{send,read=()=>initial}){
  const {body,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
   homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,homeSaleAvailability,homeSaleAvailabilityText,send,read}=env;
  const world63OwnerPlay=true,document={hidden:false},dialog={open:true,close(){this.open=false}},notice={};
- let visualReturnScope=scope,data=initial,city=0,tab=5,busy=false,currentListing=null,mapScopeReadState='confirmed',scene=1,traffic=1;
+ let visualReturnScope=scope,data=initial,city=0,tab=5,busy=false,currentListing=null,mapScopeReadState='confirmed',sceneWakeEpoch=1,trafficFocusEpoch=1;
  const routes=[];
- const commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
+ const commandQueue=[],visualReturnPending=false;
+ let sceneWakePending=false,sceneAsleep=false,enterpriseClockAccepted=true,activeOverviewRead=null;
+ const readSceneOnWake=()=>{};
+ `+lifecycle+`
  const el=(p,tag,text='')=>env.dom(p,tag,text),card=(title,detail)=>{const n=el(body,'article',title);el(n,'p',detail);return n},
  button=(p,label,fn,disabled=false)=>{const n=el(p,'button',label);n.onclick=fn;n.disabled=disabled;return n},
  action=(p,label)=>button(p,label,()=>{}),roomInfo=()=>'',travel=(...args)=>routes.push(args);
- const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene,traffic});
+ const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene:sceneWakeEpoch,traffic:trafficFocusEpoch});
  const roleGeneration=q=>q?.me?.generation;
  const cityShopRoleCurrent=t=>mapScopeReadState==='confirmed'&&t.scope===visualReturnScope&&data.visualReturnScope===t.scope&&
-  t.cid===data.me.cid&&t.generation===data.me.generation&&t.scene===scene&&t.traffic===traffic&&dialog.open&&!document.hidden;
+  t.cid===data.me.cid&&t.generation===data.me.generation&&t.scene===sceneWakeEpoch&&t.traffic===trafficFocusEpoch&&dialog.open&&!document.hidden;
  const sync=async command=>{const q=await(command?send(command):read());if(q&&!q.error)data=q;return q};
  `+gateBlock+`
  function render(){body.replaceChildren();const me=data.me,work=me.work,row=card('market','');`+quoteBlock+`}
  return {render,update:q=>data=q,busy:b=>busy=b,readState:s=>mapScopeReadState=s,tab:n=>tab=n,
-  scope:s=>visualReturnScope=s,notice,body,routes};
+  scope:s=>visualReturnScope=s,pagehide:()=>armSceneWake(),pageshow:q=>{resumeScene();sceneWakePending=false;data=q;},notice,body,routes};
  `);
  return script({...env,dom});
 }
@@ -257,4 +263,32 @@ test('owner buyback advisory does not invent missing public provider fields or u
  const p=actualPanel(owned,{send:()=>{throw Error('Stale confirmation must not write')}});p.render();button(p,'售回 ').onclick();const stale=button(p,'确认售回');assert.ok(!stale.disabled);
  const invalid=structuredClone(owned);invalid.firms[i].cash=sell.price-1;p.update(invalid);p.render();assert.ok(button(p,'售回 ').disabled);
  assert.equal(button(p,'确认售回'),null);stale.onclick();await Promise.resolve();assert.deepEqual(f.receipts(),[-buy.price]);
+});
+
+test('same-role confirmed housing quote after original pagehide/persisted pageshow builds a fresh current callback and supports the original explicit rent',async t=>{
+ const f=await officialResidenceFixture(t,'cached-page-lifecycle'),before=await f.read(),initial=offer(before,'rent');
+ let sends=0;
+ const p=actualPanel(before,{send:async command=>{sends++;return f.send(command,'isolated-fresh-listing-after-pagehide')}});
+ p.render();const old=chooseFirst(p);assert.ok(old&&!old.disabled);assert.deepEqual(f.receipts(),[]);
+ // The actual installed pagehide owner advances the scene epoch. In this
+ // lifecycle ordering there is no intervening visibilitychange/old-card clear.
+ // Its actual pageshow owner resumes the scene and ordinary GET confirms the
+ // very same authenticated role's unchanged quote and existing housing rights.
+ p.pagehide();const refreshed=await f.read();assert.equal(homeMarketViewSignature(refreshed,0),homeMarketViewSignature(before,0));
+ p.pageshow(refreshed);p.render();
+ assert.equal(old.isConnected,false,'an old payment confirmation must not be carried into a resumed scene');
+ old.onclick();assert.equal(sends,0);
+ const current=chooseFirst(p);
+ assert.ok(current&&!current.disabled,'same-role confirmed quote must allow a new explicit confirmation after page lifecycle');
+ current.onclick();
+ for(let i=0;i<30&&f.receipts().length===0;i++)await new Promise(r=>setTimeout(r,10));
+ assert.equal(sends,1);assert.deepEqual(f.receipts(),[-initial.price]);assert.equal((await f.read()).me.lease.unit,initial.unit);
+ old.onclick();await Promise.resolve();assert.equal(sends,1);
+});
+
+test('ordinary confirmed same-role harmless GET keeps the existing manual housing choice in its original view epoch, without auto-payment',async t=>{
+ const f=await officialResidenceFixture(t,'unchanged-listing'),before=await f.read();let sends=0;
+ const p=actualPanel(before,{send:async()=>{sends++;throw Error('no write')}});p.render();const confirm=chooseFirst(p);assert.ok(confirm);
+ const same=await f.read();assert.equal(homeMarketViewSignature(same,0),homeMarketViewSignature(before,0));p.update(same);p.render();
+ assert.equal(button(p,'确认租住七天'),confirm);assert.ok(confirm.isConnected&&!confirm.disabled);assert.equal(sends,0);assert.deepEqual(f.receipts(),[]);
 });

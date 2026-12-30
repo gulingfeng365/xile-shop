@@ -3,7 +3,7 @@
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
 import {createNationalMap} from './city2d-map-reader.js';
-import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3';
+import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
@@ -308,6 +308,27 @@ export async function readMetroEntryReceipt(before,seq,request,read,verify,pause
   throw Error('unconfirmed metro entrance');
 }
 
+// Initial map/owner reads share one wall-time budget, including body decode,
+// not a new attempt per request. A GET may have reached its original owner;
+// expiration never retries it or assumes the server did not commit.
+export const rebuildStartupReadLimitMs=45000;
+function createRebuildStartupReadBudget(){
+  const controller=new AbortController();
+  let active=true,reason=null,rejectGate;
+  const gate=new Promise((_,reject)=>{rejectGate=reject});
+  gate.catch(()=>{}); // a failure before another reader joins is still handled
+  function close(error){
+    if(!active)return;
+    active=false;reason=error??Error('map startup complete');clearTimeout(timer);
+    controller.abort();rejectGate(reason);
+  }
+  const timer=setTimeout(()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'})),rebuildStartupReadLimitMs);
+  return {run(work){
+    if(!active)return Promise.reject(reason);
+    return Promise.race([Promise.resolve().then(()=>{if(!active)throw reason;return work(controller.signal)}),gate]);
+  },close};
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -317,10 +338,20 @@ export async function openRebuildSession(binding) {
   if(!managed&&!reviewed)
     throw Error('untrusted national map binding');
   const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';
+  const boot=createRebuildStartupReadBudget();
+  let starting=true,startupFailure=null;
+  const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};
+  const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();
   async function read(path){
-    const res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'});
-    if(!res.ok)throw Error('missing map file');
-    return res.arrayBuffer();
+    return startupRead(async signal=>{
+      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};
+      if(signal)options.signal=signal;
+      let res;
+      try{res=await fetch(base+path,options)}
+      catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}
+      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
+      return res.arrayBuffer();
+    });
   }
   async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
@@ -329,20 +360,28 @@ export async function openRebuildSession(binding) {
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
     }
-    if(signal)options.signal=signal;
-    const res=await fetch(base+'scene/'+path,options);
-    if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});
-    return res.json();
+    const readResponse=async bootSignal=>{
+      if(signal||bootSignal)options.signal=signal??bootSignal;
+      const res=await fetch(base+'scene/'+path,options);
+      if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});
+      return res.json();
+    };
+    // Only the initial owner's GETs share the startup deadline. A runtime
+    // request, explicit abort signal, or any POST keeps its original owner.
+    return request||signal?readResponse():startupRead(readResponse);
   }
   // Restore the ground foot and any journey from the same committed
   // snapshot. Two independent first reads could race to initialize a save.
-  const [map,initial]=await Promise.all([
-    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')
-  ]);
-  const trip=initial.journey;
-  if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
-    !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
-  const scope=initial.scope,world=createRebuildWorld(map);
+  let map,initial,trip,scope,world;
+  try{
+    [map,initial]=await Promise.all([
+      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')
+    ]);
+    trip=initial.journey;
+    if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
+      !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
+    scope=initial.scope;world=createRebuildWorld(map);
+  }catch(error){endStartup(error);throw error}
   const transfers={air:initial.air,link:initial.link};
   const inTransit=r=>!!(r?.pose||r?.held);
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
@@ -423,8 +462,11 @@ export async function openRebuildSession(binding) {
     }
   };
   async function attachMetro(remote){installMetro(await prepareMetro(remote))}
-  await restore(initial);
-  await attachMetro(trip);
+  try{
+    await restore(initial);
+    await attachMetro(trip);
+  }catch(error){endStartup(error);throw error}
+  endStartup();
   // A native registered park may already have committed before this tab
   // receives a response. Never submit a second native transaction or a
   // guessed map location. Read the current owner and claim only its marker.
@@ -636,9 +678,11 @@ export async function openRebuildSession(binding) {
         // read-only checkpoints may settle a lost ordinary move receipt.
         const status=error?.status;
         // A closing/hidden tab's keepalive must never initiate follow-up
-        // reads. If that same document later resumes, a real ambiguous
-        // ordinary move can use the same explicit verification control.
-        if(action==='move'&&keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status)))
+        // reads. A foreground timeout/rate limit also must not immediately
+        // add more requests. Preserve this exact ordinary move for the
+        // existing explicit, read-only verification control instead.
+        if(action==='move'&&(keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status))||
+           !keepalive&&[408,429].includes(status)))
           movementFault={saved,request};
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
@@ -1115,16 +1159,24 @@ export async function openRebuildSession(binding) {
         if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){
           const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;
           if(!civilian(response))return changed();
-          // Ordinary time-projected updates retain the same sequence and
-          // cost no second request. An independently advanced sequence
-          // may be a different visit even at the exact same airport.
-          if(response.seq>last.seq){
+          // Ordinary time-projected updates retain the same sequence.
+          // The first outside frame is exceptional: it authorizes ACK,
+          // even without a sequence advance. A delayed independent GET
+          // can otherwise revive a visit another page already completed.
+          const firstOutside=civilianAirExit(response)&&last.pose.stage!=='outside';
+          if(response.seq>last.seq||firstOutside){
+            let snapshot;
+            try{snapshot=await exchange('pose')}catch(e){
+              if(firstOutside&&(e?.status>=500||e instanceof TypeError))return null;
+              return changed()
+            }
             try{
-              const snapshot=await exchange('pose'),p=verified(snapshot),air=snapshot.air;
+              const p=verified(snapshot),air=snapshot.air;
               if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
                  inTransit(snapshot.link)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
                  !air?.ok||air.held&&!air.pose||!civilian(air)||air.seq!==response.seq||
-                 !Number.isSafeInteger(air.nowMs)||air.nowMs<last.nowMs||
+                 !Number.isSafeInteger(air.nowMs)||air.nowMs<response.nowMs||
+                 firstOutside&&(!civilianAirExit(air)||!same(air.pose.point,response.pose.point))||
                  !['kind','from','stage','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===response.itinerary[k]))
                 return changed();
               expectRevision(air.pin,pin);transfers.air=air;guide=snapshot.guide??null;return air
@@ -1181,12 +1233,32 @@ export async function openRebuildSession(binding) {
       lastSave=now;void write('move');
     }
   }
+  let streetWindowRetry=null;
   function ready(x,y) {
     if(!world.ready(x,y)){
-      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})
-        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
+      // An ordinary signed map download outage must not permanently
+      // break movement when the same legitimate window is still needed.
+      // No coordinate is accepted until the original digest is verified.
+      const key=districtWindow(x,y).join('|');
+      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};
+      const attempt=streetWindowRetry;
+      if(!world.busy()&&!fault&&performance.now()>=attempt.nextAt){
+        attempt.attempts++;
+        void world.ensure(x,y).then(ok=>{
+          if(streetWindowRetry!==attempt)return;
+          streetWindowRetry=null;if(ok)onChange('district')
+        }).catch(e=>{
+          if(streetWindowRetry!==attempt)return;
+          if((e?.mapTransport===true||[502,503,504].includes(e?.status))&&attempt.attempts<3){
+            attempt.nextAt=performance.now()+750*attempt.attempts;return
+          }
+          streetWindowRetry=null;
+          fault='周边地图核验失败。请重新连接，原存档会保留。'
+        });
+      }
       return false;
     }
+    streetWindowRetry=null;
     // A genuine return to the current resident scene supersedes an
     // obsolete walking-window request, but never an in-flight owner
     // placement or locked transition loading its own confirmed target.

@@ -21,7 +21,7 @@ const oldDoor='xlb-yd-xl-xlc-dispersed-0001-y',YX='YD-XL-XLC-YX',NW='YD-XL-XLC-N
 const digest='83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee';
 const origin='https://isolated-street-window.invalid',user='isolated-street-window',releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64);
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}};
-async function setup(t,{failed=false,move=true,competingRestore=false}={}){
+async function setup(t,{failed=false,move=true,competingRestore=false,failures=[]}={}){
  const read=p=>readFileSync(join(root,p)),pin=JSON.parse(read('pin.json'));assert.equal(pin.manifestDigest,digest);
  const view=await openMapSnapshot({pin,read,acceptCandidate:true}),original=nativeProjection(view).streets(expand(region(simulate(0)),0,()=>{}));
  const door=await view.locate(oldDoor,pin);assert.ok([door.point,door.sidewalk].some(p=>p[0]===A[0]&&p[1]===A[1]));
@@ -49,6 +49,10 @@ async function setup(t,{failed=false,move=true,competingRestore=false}={}){
    if(part==='districts/'+NW+'.json'){
     nwReads++;
     if(nwReads===1){fetchStarted.resolve();await releaseFetch.promise;if(failed)return new Response(null,{status:503})}
+    const failure=failures[nwReads-1];
+    if(failure==='network')throw new TypeError('temporary transport failure');
+    if(failure==='digest'){const bad=Buffer.from(read(part));bad[0]^=1;return new Response(bad)}
+    if(failure)return new Response(null,{status:failure})
    }
    return new Response(read(part));
   }
@@ -114,4 +118,33 @@ test('actual original rejected walk cannot install a ground scene until its sign
  s.mark(P);assert.equal(await s.flush(),false);assert.equal(await q.raceFinished.promise,true);
  assert.deepEqual(places,[{reason:'movement-uncertain',ready:true}]);assert.deepEqual(s.street(),A);
  assert.equal((await actual()).pose.seq,before.pose.seq);assert.equal(posts(),1);assert.equal(nwReads(),1);
+});
+
+test('actual still-needed NW+YX signed window can recover a one-time 503 without returning the player to the origin',live,async t=>{
+ const q=await setup(t,{move:false,failures:[503]}),{s,clock,actual,before,events,nwReads,posts}=q;
+ const first=s.world.ensure(...B);q.releaseFetch.resolve();await assert.rejects(first);await new Promise(r=>setTimeout(r,0));
+ assert.equal(s.fault(),null);assert.equal(s.world.ready(...B),false);assert.deepEqual(s.street(),A);assert.deepEqual(s.saved(),before.pose);
+ for(let i=0;i<20;i++)assert.equal(s.ready(...B),false);assert.equal(nwReads(),1);assert.equal(posts(),0);
+ await new Promise(r=>setTimeout(r,800));assert.equal(s.ready(...B),false);assert.ok(await s.world.ensure(...B));await new Promise(r=>setTimeout(r,0));
+ assert.equal(nwReads(),2);assert.equal(s.world.ready(...B),true);assert.deepEqual(events,[['district']]);assert.equal(s.fault(),null);assert.equal(posts(),0);
+ clock.motionMs+=3000;clock.worldMs+=4500;s.mark(B);assert.ok(await s.flush());const after=await actual();
+ assert.deepEqual(after.pose.point,B);assert.equal(after.pose.seq,before.pose.seq+1);assert.equal(posts(),1);
+});
+
+for(const failure of [403,404,'digest'])test('actual needed signed district '+failure+' remains terminal and never retries',live,async t=>{
+ const q=await setup(t,{move:false,failures:[failure]}),{s,actual,before,events,nwReads,posts}=q;
+ const first=s.world.ensure(...B);q.releaseFetch.resolve();await assert.rejects(first);await new Promise(r=>setTimeout(r,0));
+ assert.ok(s.fault());assert.equal(s.world.ready(...B),false);assert.deepEqual(s.saved(),before.pose);assert.deepEqual(s.street(),A);
+ for(let i=0;i<20;i++)assert.equal(s.ready(...B),false);
+ assert.equal(nwReads(),1);assert.equal(posts(),0);assert.deepEqual(events,[]);assert.deepEqual((await actual()).pose,before.pose);
+});
+test('actual repeated 503 and transport failures exhaust three bounded signed window attempts without moving',live,async t=>{
+ const q=await setup(t,{move:false,failures:[503,'network',503]}),{s,actual,before,events,nwReads,posts}=q;
+ const first=s.world.ensure(...B);q.releaseFetch.resolve();await assert.rejects(first);await new Promise(r=>setTimeout(r,0));assert.equal(s.fault(),null);
+ for(let i=0;i<20;i++)assert.equal(s.ready(...B),false);assert.equal(nwReads(),1);
+ await new Promise(r=>setTimeout(r,800));assert.equal(s.ready(...B),false);await assert.rejects(s.world.ensure(...B));await new Promise(r=>setTimeout(r,0));assert.equal(s.fault(),null);
+ for(let i=0;i<20;i++)assert.equal(s.ready(...B),false);assert.equal(nwReads(),2);
+ await new Promise(r=>setTimeout(r,1550));assert.equal(s.ready(...B),false);await assert.rejects(s.world.ensure(...B));await new Promise(r=>setTimeout(r,0));assert.ok(s.fault());
+ for(let i=0;i<20;i++)assert.equal(s.ready(...B),false);assert.equal(nwReads(),3);
+ assert.equal(posts(),0);assert.deepEqual(events,[]);assert.deepEqual(s.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
 });

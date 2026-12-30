@@ -1,0 +1,86 @@
+{
+  "source": "eb1e484b9abf526a51d715b099f71b8ec7a8cadb",
+  "release": "R1054",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "import {createRebuildWorld} from './city2d-rebuild-world.js",
+        "import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js"
+      ],
+      [
+        "  async function read(path){\n    const res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'});\n    if(!res.ok)throw Error('missing map file');\n    return res.arrayBuffer();\n  }",
+        "  async function read(path){\n    let res;\n    try{res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'})}\n    catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}\n    if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});\n    return res.arrayBuffer();\n  }"
+      ],
+      [
+        "  function ready(x,y) {\n    if(!world.ready(x,y)){\n      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})\n        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});\n      return false;\n    }\n    // A genuine return to the current resident scene supersedes an",
+        "  let streetWindowRetry=null;\n  function ready(x,y) {\n    if(!world.ready(x,y)){\n      // An ordinary signed map download outage must not permanently\n      // break movement when the same legitimate window is still needed.\n      // No coordinate is accepted until the original digest is verified.\n      const key=districtWindow(x,y).join('|');\n      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};\n      const attempt=streetWindowRetry;\n      if(!world.busy()&&!fault&&performance.now()>=attempt.nextAt){\n        attempt.attempts++;\n        void world.ensure(x,y).then(ok=>{\n          if(streetWindowRetry!==attempt)return;\n          streetWindowRetry=null;if(ok)onChange('district')\n        }).catch(e=>{\n          if(streetWindowRetry!==attempt)return;\n          if((e?.mapTransport===true||[502,503,504].includes(e?.status))&&attempt.attempts<3){\n            attempt.nextAt=performance.now()+750*attempt.attempts;return\n          }\n          streetWindowRetry=null;\n          fault='周边地图核验失败。请重新连接，原存档会保留。'\n        });\n      }\n      return false;\n    }\n    streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-street-window-owner-v1-",
+        "-street-window-owner-v1-runtime-window-retry-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-street-window-owner-v1-",
+        "-street-window-owner-v1-runtime-window-retry-v1-"
+      ]
+    ]
+  },
+  "postStartupPatches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "import {createRebuildWorld} from './city2d-rebuild-world.js",
+        "import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js"
+      ],
+      [
+        "      const res=await fetch(base+path,options);\n      if(!res.ok)throw Error('missing map file');",
+        "      let res;\n      try{res=await fetch(base+path,options)}\n      catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}\n      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});"
+      ],
+      [
+        "  function ready(x,y) {\n    if(!world.ready(x,y)){\n      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})\n        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});\n      return false;\n    }\n    // A genuine return to the current resident scene supersedes an",
+        "  let streetWindowRetry=null;\n  function ready(x,y) {\n    if(!world.ready(x,y)){\n      // An ordinary signed map download outage must not permanently\n      // break movement when the same legitimate window is still needed.\n      // No coordinate is accepted until the original digest is verified.\n      const key=districtWindow(x,y).join('|');\n      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};\n      const attempt=streetWindowRetry;\n      if(!world.busy()&&!fault&&performance.now()>=attempt.nextAt){\n        attempt.attempts++;\n        void world.ensure(x,y).then(ok=>{\n          if(streetWindowRetry!==attempt)return;\n          streetWindowRetry=null;if(ok)onChange('district')\n        }).catch(e=>{\n          if(streetWindowRetry!==attempt)return;\n          if((e?.mapTransport===true||[502,503,504].includes(e?.status))&&attempt.attempts<3){\n            attempt.nextAt=performance.now()+750*attempt.attempts;return\n          }\n          streetWindowRetry=null;\n          fault='周边地图核验失败。请重新连接，原存档会保留。'\n        });\n      }\n      return false;\n    }\n    streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-street-window-owner-v1-",
+        "-street-window-owner-v1-runtime-window-retry-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-street-window-owner-v1-",
+        "-street-window-owner-v1-runtime-window-retry-v1-"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d-rebuild-session.js": {
+      "old": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "new": "dcdfe46740d9a7309b7a35adfdbeaf0ee7ef8e35f9ee5c2e0de120cb23c8197f",
+      "anchors": 3,
+      "reverse": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "variant": "pre"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "729e21dffde36265041e77a58840beb927c2309bbb1ff8aef6a5a7debe147211",
+      "new": "9462fcd6f4b4f03b842ee5ac09a0e315b4e9c04f9bf9fa870957931863c18d80",
+      "anchors": 1,
+      "reverse": "729e21dffde36265041e77a58840beb927c2309bbb1ff8aef6a5a7debe147211",
+      "variant": "pre"
+    },
+    "site/city2d.js": {
+      "old": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428",
+      "new": "6da91b516da0dd619a906a44cd58c3e91181646ca8d78438945e5127aec1aa43",
+      "anchors": 1,
+      "reverse": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428",
+      "variant": "pre"
+    }
+  },
+  "postStartupSource": "58c310dc0cb8c87280e7ab348bde8edc72063ec5",
+  "note": "Post startup variant only replaces fetch and HTTP error inside existing startupRead callback, retaining the original 45-second first read deadline unchanged; all other anchors are identical. Runtime retry only inside ready() after session open. No new owner write."
+}

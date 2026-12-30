@@ -916,7 +916,7 @@ export const ordinaryRoadClosureContract=1;
 export function createAmbientMotion(){
  const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations(),reserveMeasuredTurn=coastTurnReservations('measured');
  let lastTime=null,scope=null,lastView=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null,projectSolid=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
   if(typeof footprint!=='function')return [];
   const visible=(car,body)=>isVisible(car)||persistentStreet(car)&&bodyInView(viewport,body);
@@ -960,7 +960,7 @@ export function createAmbientMotion(){
    if(/^v[0-9]/.test(other.route)&&Math.abs(other.s)>.98&&b.level!==o.level)return {...o,level:b.level};
    return o
   };
-  const neighbor=(b,o)=>padded(b,b,adjacent(b,o));
+  const neighbor=(b,o,actor)=>padded(b,b,adjacent(b,projectSolid?projectSolid(actor,b,o)??o:o));
   const boxes=blockedBerths(berths,solid);
   const pending=new Map(),output=[];
   for(const wanted of actors){
@@ -1197,7 +1197,7 @@ export function createAmbientMotion(){
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
        committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||
-       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
+       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b,wanted)))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
        committed.some(q=>mayRelativePass(wantedBody,wantedBody,q)&&passing(wantedBody,wantedBody,q.from,neighbor(wantedBody,q.to))))continue;
@@ -1247,7 +1247,7 @@ export function createAmbientMotion(){
        backgroundBus(wanted)&&!backgroundBusGround(world,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=[];
-    for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o));
+    for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o,current));
     return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&measuredGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&
      (!closureClearing?.has(key)||rule===canAdvance||canAdvance(signalActor,entry.body,b,obstacles,committed))&&

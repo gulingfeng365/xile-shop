@@ -1,0 +1,50 @@
+{
+  "source": "a633437c1a50d3cafcc6361e97a975d9b5afdc72",
+  "release": "R1053",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "          // Ordinary time-projected updates retain the same sequence and\n          // cost no second request. An independently advanced sequence\n          // may be a different visit even at the exact same airport.\n          if(response.seq>last.seq){\n            try{\n              const snapshot=await exchange('pose'),p=verified(snapshot),air=snapshot.air;",
+        "          // Ordinary time-projected updates retain the same sequence.\n          // The first outside frame is exceptional: it authorizes ACK,\n          // even without a sequence advance. A delayed independent GET\n          // can otherwise revive a visit another page already completed.\n          const firstOutside=civilianAirExit(response)&&last.pose.stage!=='outside';\n          if(response.seq>last.seq||firstOutside){\n            let snapshot;\n            try{snapshot=await exchange('pose')}catch(e){\n              if(firstOutside&&(e?.status>=500||e instanceof TypeError))return null;\n              return changed()\n            }\n            try{\n              const p=verified(snapshot),air=snapshot.air;"
+      ],
+      [
+        "                 !Number.isSafeInteger(air.nowMs)||air.nowMs<last.nowMs||\n                 !['kind','from','stage','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===response.itinerary[k]))",
+        "                 !Number.isSafeInteger(air.nowMs)||air.nowMs<response.nowMs||\n                 firstOutside&&(!civilianAirExit(air)||!same(air.pose.point,response.pose.point))||\n                 !['kind','from','stage','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===response.itinerary[k]))"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-air-landing-recovery-v1-",
+        "-air-landing-recovery-v1-air-first-outside-owner-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-air-landing-recovery-v1-",
+        "-air-landing-recovery-v1-air-first-outside-owner-v1-"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d-rebuild-session.js": {
+      "old": "6d06bd20b3550abe1cda80e718a05e52daeeeac141ec839581c391d185ea0f08",
+      "new": "0daaccc0a0bc21745917804aa942de8b26c4942a3cdf74229aa666c7ce1e2337",
+      "anchors": 2,
+      "reverse": "6d06bd20b3550abe1cda80e718a05e52daeeeac141ec839581c391d185ea0f08"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "28fe5b1c2730b591cbcd68d8cb63066733f19805c6355e3181d56f3a6dd217be",
+      "new": "fb8128eb5bd89cc0e7df64a6b8c35156b4dbd40c26d5f607d9a904427abb8d54",
+      "anchors": 1,
+      "reverse": "28fe5b1c2730b591cbcd68d8cb63066733f19805c6355e3181d56f3a6dd217be"
+    },
+    "site/city2d.js": {
+      "old": "937a0c58d740069ebabd977e378f134b787a525f371a6b09dc6b506205c240da",
+      "new": "43b3eade9228d442a16629fa7a2511d894026ffa7239e30c8be2e35df5d2efc6",
+      "anchors": 1,
+      "reverse": "937a0c58d740069ebabd977e378f134b787a525f371a6b09dc6b506205c240da"
+    }
+  },
+  "note": "Four unique exact packed anchors, forward/reverse; independent from #1996 changes. Query suffix inserted beside air-landing-recovery, #1996 new cache suffix elsewhere retained. No production write."
+}

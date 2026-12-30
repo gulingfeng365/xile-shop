@@ -1,0 +1,97 @@
+{
+  "source": "a633437c1a50d3cafcc6361e97a975d9b5afdc72",
+  "modules": [
+    {
+      "module": "city2d.js",
+      "actualOldSha256": "937a0c58d740069ebabd977e378f134b787a525f371a6b09dc6b506205c240da",
+      "sourceOldSha256": "1450c7b5928cc50315ff403e9d56be5fdb2f7d9d9f5af09ca1b51fa4af6d7174",
+      "sourceNewSha256": "ca471cf8aeac87bcce301898a4490b99e5e3c25b2a9de7535500f1b3e307964f",
+      "patches": [
+        {
+          "old": "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';\nimport * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';",
+          "new": "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1';\nimport * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1';"
+        },
+        {
+          "old": "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1';\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1';",
+          "new": "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';"
+        },
+        {
+          "old": "function carContactAt(a,b,angle,prior=bodyYaw){",
+          "new": "// The currently controlled civilian player's original solid is the only\n// obstacle allowed this query-local projection. No peer, parked car,\n// pedestrian, anonymous identity or persistent state is changed.\nfunction portalTrafficSolidProjector(world,player){\n if(!player)return null;\n const t=world.at(player.x,player.y);\n if(!t?.network?.tunnel||!t.network.spine||!t.avenue||t.avenue.tram||t.rebuild)return null;\n return (actor,pose,other)=>{\n  if(other!==player||!pose||!actor||actor.bus||actor.special||actor.npcOwned||\n     !/^[av][0-9]/.test(actor.route)||isSpecialStreetShape(actor.shape??actor.style))return other;\n  const probe={...pose,ordinary:true,kind:'car',route:actor.route};\n  const q=portalRoadPeers(world,player,player,[probe])[0];\n  if(q===probe)return other;\n  const level=q.level==='separate'?'separate':pose.level;\n  return level===other.level?other:{...other,level}\n }\n}\nfunction carContactAt(a,b,angle,prior=bodyYaw){"
+        },
+        {
+          "old": "   const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);",
+          "new": "   const controlledRoadBody=car?driverBody():null;\n   const portalTrafficSolid=world63OwnerPlay&&controlledRoadBody&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?portalTrafficSolidProjector(world,controlledRoadBody):null;\n   const obstacles=[car?controlledRoadBody:cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);"
+        },
+        {
+          "old": "   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths),\n    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,contactStop:forcedStop,",
+          "new": "   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths,portalTrafficSolid),\n    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,contactStop:forcedStop,projectSolid:portalTrafficSolid,"
+        }
+      ]
+    },
+    {
+      "module": "city2d-traffic.js",
+      "actualOldSha256": "a1178df5d6b39fe17816665490045f60d37910f27f484e82c98bf3fa4646cf0c",
+      "sourceOldSha256": "912910bca041428f0416121f6bf42cb06a5a9766576a39f3a75987402e59d23b",
+      "sourceNewSha256": "905fd9e6cb937c3cd4ed4153222b2c04f1c967f5a692ce5b83c3b657d3021cac",
+      "patches": [
+        {
+          "old": " const tracked=new Map();\n let last=null;\n return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[])=>{\n  if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}\n  const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));\n",
+          "new": " const tracked=new Map();\n let last=null;\n return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[],projectSolid=null)=>{\n  if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}\n  const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));\n"
+        },
+        {
+          "old": "  last=time;\n  const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];\n  const output=[],visited=new Set();\n  function hold(car,blocker,entry,nominal){\n",
+          "new": "  last=time;\n  const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];\n  const projected=(actor,pose,list)=>projectSolid&&pose?list.map(b=>projectSolid(actor,pose,b)??b):list;\n  const protectedSweep=(actor,from,to,list)=>projected(actor,to,list).flatMap(foot=>{\n   const safe=followingFootEnvelope(actor,from,foot);\n   const gap=followingVehicleEnvelope(actor,from,safe);\n   return [...new Set([foot,safe,gap].filter(Boolean))]\n  });\n\n  const output=[],visited=new Set();\n  function hold(car,blocker,entry,nominal){\n"
+        },
+        {
+          "old": "    // incoming side, never on top of the player, and keep its identity.\n    const pose=footprint(v);\n    const overlaps=blockers.filter(b=>stationaryRoadOverlap(pose,b));\n    if(overlaps.length&&pose){\n     const {c,s}=pose;\n",
+          "new": "    // incoming side, never on top of the player, and keep its identity.\n    const pose=footprint(v);\n    const overlaps=projected(v,pose,blockers).filter(b=>stationaryRoadOverlap(pose,b));\n    if(overlaps.length&&pose){\n     const {c,s}=pose;\n"
+        },
+        {
+          "old": "     for(let n=0;n<=blockers.length;n++){\n      const check={...pose,x:v.x-c*back,y:v.y-s*back};\n      const hit=blockers.filter(b=>stationaryRoadOverlap(check,b));\n      if(!hit.length)break;\n      for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+\n       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap:.25));\n     }\n     const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};\n",
+          "new": "     for(let n=0;n<=blockers.length;n++){\n      const check={...pose,x:v.x-c*back,y:v.y-s*back};\n      const hit=projected(v,check,blockers).filter(b=>stationaryRoadOverlap(check,b));\n      if(!hit.length)break;\n      // The same physically projected player bumper also has the original\n      // downstream headway envelope. Leave the existing quarter-unit\n      // contact margin beyond that envelope, not an exactly touching spawn.\n      for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+\n       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap+(projectSolid&&!blockers.includes(b) ? .25 : 0):.25));\n     }\n     const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};\n"
+        },
+        {
+          "old": "   // upstream extension affects this car's approach only, never foot/route\n   // collision shapes or paths. Existing overlap still permits separation.\n   const guarded=nearSweep.flatMap(foot=>{\n    const safe=followingFootEnvelope(prior,before,foot);\n    const gap=followingVehicleEnvelope(prior,before,safe);\n    return [...new Set([foot,safe,gap].filter(Boolean))]\n   });\n   const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;\n   // A previous physical stop leaves a sub-step safety gap after bisection.\n   // Extremely short render frames can be shorter than that gap. Keep the\n",
+          "new": "   // upstream extension affects this car's approach only, never foot/route\n   // collision shapes or paths. Existing overlap still permits separation.\n   const nextBody=nearSweep.length?footprint(next):null,guarded=protectedSweep(prior,before,nextBody,nearSweep);\n   const contact=guarded.length?roadVehicleContact(guarded,before,nextBody):null;\n   // A previous physical stop leaves a sub-step safety gap after bisection.\n   // Extremely short render frames can be shorter than that gap. Keep the\n"
+        },
+        {
+          "old": "   // this probe never advances the vehicle or enlarges anyone's footprint.\n   if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){\n    const f=Math.min(1,.125/d),probe=f>ratio?roadVehicleContact(guarded,before,footprint(at(f))):null;\n    if(probe){hold(prior,probe,entry,v);continue}\n   }\n",
+          "new": "   // this probe never advances the vehicle or enlarges anyone's footprint.\n   if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){\n    const f=Math.min(1,.125/d),probeBody=f>ratio?footprint(at(f)):null,probe=f>ratio?roadVehicleContact(projectSolid?protectedSweep(prior,before,probeBody,nearSweep):guarded,before,probeBody):null;\n    if(probe){hold(prior,probe,entry,v);continue}\n   }\n"
+        },
+        {
+          "old": "     const f=(lo+hi)/2;\n     const point=at(f);\n     const candidate=roadVehicleContact(guarded,before,footprint(point));\n     if(candidate){hi=f;first=candidate}else lo=f\n    }\n",
+          "new": "     const f=(lo+hi)/2;\n     const point=at(f);\n     const check=footprint(point),candidate=roadVehicleContact(projectSolid?protectedSweep(prior,before,check,nearSweep):guarded,before,check);\n     if(candidate){hi=f;first=candidate}else lo=f\n    }\n"
+        },
+        {
+          "old": "    // actual lane instead of following this extrapolated tangent.\n    if(!step){output.push({...before,unscheduled:true});continue}\n    const prior=footprint(before),guarded=blockers.flatMap(foot=>{\n     const safe=followingFootEnvelope(before,prior,foot);\n     const gap=followingVehicleEnvelope(before,prior,safe);\n     return [...new Set([foot,safe,gap].filter(Boolean))]\n    });\n    const contact=roadVehicleContact(guarded,prior,footprint(next));\n    if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);\n    else{\n",
+          "new": "    // actual lane instead of following this extrapolated tangent.\n    if(!step){output.push({...before,unscheduled:true});continue}\n    const prior=footprint(before),after=footprint(next),guarded=protectedSweep(before,prior,after,blockers);\n    const contact=roadVehicleContact(guarded,prior,after);\n    if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);\n    else{\n"
+        }
+      ]
+    },
+    {
+      "module": "city2d-ambient-motion.js",
+      "actualOldSha256": "b3742aea350e99765ec0ac8be9c264e410738a7394ad6355b6539571e83f9530",
+      "sourceOldSha256": "b1a91726672f1e4535718eb18b8d4a3be7dc4e463980ab4f217016683008dc8e",
+      "sourceNewSha256": "22e8d8ec25f1e49ffb54bf752e73c4936f168e30fd9247e250a4b65c544cd236",
+      "patches": [
+        {
+          "old": " const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations(),reserveMeasuredTurn=coastTurnReservations('measured');\n let lastTime=null,scope=null,lastView=null;\n return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null}={})=>{\n  if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}\n  if(typeof footprint!=='function')return [];\n",
+          "new": " const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations(),reserveCoast=coastTurnReservations(),reserveMeasuredTurn=coastTurnReservations('measured');\n let lastTime=null,scope=null,lastView=null;\n return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null,closurePermit=()=>true,contactStop=null,projectSolid=null}={})=>{\n  if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}\n  if(typeof footprint!=='function')return [];\n"
+        },
+        {
+          "old": "   return o\n  };\n  const neighbor=(b,o)=>padded(b,b,adjacent(b,o));\n  const boxes=blockedBerths(berths,solid);\n  const pending=new Map(),output=[];\n",
+          "new": "   return o\n  };\n  const neighbor=(b,o,actor)=>padded(b,b,adjacent(b,projectSolid?projectSolid(actor,b,o)??o:o));\n  const boxes=blockedBerths(berths,solid);\n  const pending=new Map(),output=[];\n"
+        },
+        {
+          "old": "       [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||\n       committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||\n       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||\n       busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||\n       [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||\n",
+          "new": "       [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||\n       committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||\n       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b,wanted)))||\n       busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||\n       [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||\n"
+        },
+        {
+          "old": "    if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;\n    const paddedObstacles=[];\n    for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o));\n    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&measuredGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&\n     rule(signalActor,entry.body,b,obstacles,committed)&&\n",
+          "new": "    if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;\n    const paddedObstacles=[];\n    for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o,current));\n    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&measuredGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&\n     rule(signalActor,entry.body,b,obstacles,committed)&&\n"
+        }
+      ]
+    }
+  ]
+}
