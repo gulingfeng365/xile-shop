@@ -96,7 +96,8 @@ test('active measured model retains exact ID/footpoint, active clearance guard, 
 test('current host scopes the immutable walker cache to approved verified map pin and resets on source or permission changes',()=>{
  const body=readFileSync(new URL('../../site/city2d-rebuild-game.js',import.meta.url),'utf8');
  assert.match(body,/pin=binding\.mode==='approved'\?world\.pin\(\):null/);
- assert.match(body,/if\(ground!==currentGround\|\|!samePin\)\{\s*sampler\?\.invalidate\(\)/);
+ assert.match(body,/if\(ground!==currentGround\|\|!samePin\)\{[\s\S]*?sampler\.rebindGround\(currentGround,pin\)/);
+ assert.match(body,/if\(!retained\)\{sampler\?\.invalidate\(\);sampler=createRebuildWalkers/);
  assert.match(body,/if\(info\.mode!=='live-v1'\)sampler\?\.invalidate\(\)/);
 });
 
