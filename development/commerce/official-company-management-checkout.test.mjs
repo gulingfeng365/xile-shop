@@ -21,7 +21,7 @@ async function fixture(t){
 const source=readFileSync(process.env.XILE_COMPANY_CHECKOUT_UI||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
 function between(a,b,start=0){const i=source.indexOf(a,start),j=source.indexOf(b,i+1);assert.ok(i>=0&&j>i,{a,b});return source.slice(i,j)}
 const gateStart=source.indexOf(' const companyViewCurrent=');
-const gateBlock=gateStart>=0?between(' const companyViewCurrent='," dialog.addEventListener('close',()=>overviewGrace.clear());"):'';
+const gateBlock=gateStart>=0?between(' const companyViewCurrent=',source.includes(' const stallOtherModal=')?' const stallOtherModal=':" dialog.addEventListener('close',()=>overviewGrace.clear());"):'';
 const uiStart=source.indexOf('    const companyTicket=');
 const ticketBlock=uiStart>=0?between('    const companyTicket=',"    el(r,'p','公司资金 "):'';
 const actionsBlock=between('    if(f.mine&&f.open){','    if(sector>=3&&f.open){',source.indexOf("el(r,'p','公司资金 "));
