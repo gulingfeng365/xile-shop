@@ -165,12 +165,44 @@ function ambientLimit(car,world){
 // The park interrupts both axes. Turn at the last junction instead
 // of building a permanent queue at the water. Keep the same route ID
 // and advance only the distance accepted by the collision solver.
+// A native timetable may reach a signed replacement T junction.  The
+// straight slot has no continuation there, but an actual right-hand arm
+// may exist. Do not infer that arm from the pavement of the intersection:
+// preserve direction, explicit restrictions, and the same current car.
+function measuredTurnApproach(tile,car){
+ if(!tile?.rebuild||car.bus||![0,1].includes(car.axis)||Math.abs(car.d)!==1)return;
+ const {axis,d}=car,x=tile.x+420,y=tile.y+280+tile.dy,point=[x,y],radius=84;
+ const at=(axis?car.y-y:car.x-x)*d,begin=-localLane/2-radius;
+ const side=(axis?car.x-x:car.y-y)*d*(axis?-1:1);
+ // Reserve the tangent ahead of a delayed (up to 200ms) render step.
+ // A vehicle already beyond the old tangent must not be moved backwards.
+ if(at<begin-52||at>begin+12||Math.abs(side-localLane/2)>8)return;
+ const arms=(a,dir,incoming)=>(tile.rebuild.segments??[]).filter(segment=>{
+  const first=segment.points?.[0],last=segment.points?.at(-1);
+  if(!first||!last||first[1-a]!==last[1-a]||first[a]===last[a]||
+     Math.sign(last[a]-first[a])!==1)return false;
+  const [here,other]=incoming===(dir>0)?[last,first]:[first,last];
+  return here.every((value,i)=>value===point[i])&&Math.sign(other[a]-here[a])===dir*(incoming?-1:1);
+ });
+ const legal=(dir,segment)=>{
+  const r=segment.restrictions;
+  return Array.isArray(r)&&segment.lanes?.length===2&&segment.lanes.every(l=>l.width===localLane)&&
+   !r.includes('closed')&&!r.includes('no-drive')&&!r.includes(dir>0?'reverse-only':'forward-only')
+ };
+ const right=axis?-d:d;
+ // A real closed/one-way straight segment is NOT a missing street.
+ // Keep existing stop/clearance rules for those explicit restrictions.
+ if(!arms(axis,d,true).some(s=>legal(d,s))||arms(axis,d,false).length||
+    !arms(1-axis,right,false).some(s=>legal(right,s)))return;
+ return {axis,d,x,y,at,radius,measured:true}
+}
 function parkApproach(world,car){
  if(!/^[hv][0-9]/.test(car.route)||car.parkTurn)return;
+ const t=world?.at?.(car.x,car.y);
+ if(t?.rebuild)return measuredTurnApproach(t,car);
  const far=
     Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180;
  if(far&&car.axis!==1)return;
- const t=world?.at?.(car.x,car.y);
  if(!t||t.lake||t.fourLane||t.avenue||t.place?.bend)return;
  const {axis,d}=car,x=t.x+420,y=t.y+280+t.dy;
  if(!(axis===1&&t.network?.closed===d)&&(far||!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake))return;
@@ -445,7 +477,7 @@ export function createAmbientMotion(){
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
    const turn=car.parkTurn||parkApproach(world,car);
-   const divert=turn&&turn.at>=-localLane/2-turn.radius;
+   const divert=turn&&turn.at>=-localLane/2-turn.radius-(turn.measured?52:0);
    if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
       !streetRoute.test(key)||
       (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
@@ -454,7 +486,14 @@ export function createAmbientMotion(){
    clearing.add(key);
    const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(30,dt*245);
    const pose=curvedQueuePose(world,car,pos)??{[along]:pos,angle:car.axis?car.d*Math.PI/2:car.d>0?0:Math.PI};
-   const next=divert&&car.axis===turn.axis?parkTurnStep(turn,car,dt):pose;
+   let next=pose;
+   if(divert&&car.axis===turn.axis){
+    const at=(turn.axis?car.y-turn.y:car.x-turn.x)*turn.d,begin=-localLane/2-turn.radius;
+    // Reach the tangent first; never advance more than the existing 30
+    // unit recovery budget on a slow render or snap directly to the arc.
+    next=turn.measured&&at<begin?{[along]:car[along]+car.d*Math.min(30,dt*245,begin-at),angle:car.angle}:
+     parkTurnStep(turn,car,dt)
+   }
    const target={...car,...next,brake:false,stopped:false};
    // The legacy straight-only callback rejects every bend. The surveyed
    // continuation now has a heading and a fresh full hull sweep there.
