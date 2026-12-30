@@ -29,7 +29,7 @@ import {skylineReach} from '../site/city2d-towers.js';
 const host=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8'),orbit=readFileSync(new URL('../site/city2d-orbit.js',import.meta.url),'utf8');
 const fn=name=>{const at=host.indexOf('function '+name+'(');assert.ok(at>=0);const end=host.indexOf('\n}',at);return host.slice(at,end+2)};
 const visible=Function(fn('visibleNpcRoadBody')+';return visibleNpcRoadBody;')(),
- priorBodies=Function(['sameCrossingScene','visibleNpcRoadBody','previousNpcRoadBodies'].map(fn).join('\n')+';return previousNpcRoadBodies;')();
+ priorBodies=Function(['sameCrossingScene','visibleNpcRoadBody','visibleNpcRoadFringeBody','previousNpcRoadBodies'].map(fn).join('\n')+';return previousNpcRoadBodies;')();
 const camera=Function('groundPitch','skylineReach',orbit.slice(orbit.indexOf('export function rotate'),orbit.indexOf('export function hitFace')).replace(/export function/g,'function')+';return camera;')(groundPitch,skylineReach);
 
 import {catalog} from '../site/city2d-catalog.js';

@@ -2982,12 +2982,23 @@ function visibleFarNpcOccupied(v,cam,x,y,w,h,makeBody){
  const body=makeBody({x:v.x,y:v.y,style:shape,angle:v.angle,route:v.route});
  return body?.level==='surface'&&visibleNpcRoadBody(body,cam,x,y,w,h)?body:null
 }
+// Keep the actual accepted native car's near-screen physical fringe
+// at the same 120 world-unit reach already used by ordinary road flow.
+// This is collision input only, never a painted identity, visual carry,
+// clock hold, interaction target or historical vehicle.
+function visibleNpcRoadFringeBody(body,cam,x,y,w,h){
+ if(!cam||!Number.isFinite(cam.scale)||!Number.isFinite(cam.pitch)||cam.scale<=0||cam.pitch<=0)return false;
+ const u=120*cam.scale,v=u*cam.pitch;
+ return visibleNpcRoadBody(body,{...cam,sx:cam.sx+u,sy:cam.sy+v},x,y,w+2*u,h+2*v)
+}
 function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){
  if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||
     !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
     current.at<prior.at||current.clock<prior.clock||current.clock-prior.clock>30000)return [];
- return prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
-  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)
+ const fringe=!!current.scope&&Array.isArray(prior.fringeBodies)?prior.fringeBodies:[];
+ const eligible=!!current.scope?visibleNpcRoadFringeBody:visibleNpcRoadBody;
+ return prior.bodies.concat(fringe).filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
+  eligible(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)
 }
 // A confirmed forward authority catch-up can exhaust the ordinary
 // anonymous car's 30s *visual* cache despite a short real painted frame.
@@ -3168,7 +3179,7 @@ function draw(t){
    if(npcRoadScene)tell('道路时钟已同步，本地街车恢复。');
    delete canvas.dataset.npcCarClockStatus
   }
-  const nextNpcBodies=[],farNpcOccupiedBodies=[];
+  const nextNpcBodies=[],farNpcOccupiedBodies=[],nextNpcFringeBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -4070,9 +4081,11 @@ function draw(t){
    if(npcVisualScene){
     const body=localRoadBody({x:npcCar.x,y:npcCar.y,style:npcCar.shape||'sedan',
      angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
-    if(visibleNpcRoadBody(body,cam,x,y,w,h)){
+    const painted=visibleNpcRoadBody(body,cam,x,y,w,h);
+    const fringe=!painted&&!!npcRoadScene?.scope&&visibleNpcRoadFringeBody(body,cam,x,y,w,h);
+    if(painted||fringe){
      const tile=world.at(body.x,body.y);
-     if(tile&&!tile.rebuild)nextNpcBodies.push({body,tile})
+     if(tile&&!tile.rebuild)(painted?nextNpcBodies:nextNpcFringeBodies).push({body,tile})
     }
    }
    addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
@@ -4293,7 +4306,7 @@ function draw(t){
 
   if(!scene)armory.field.drawAir(ctx,combat.reduced);
   canvas.dataset.streetCases=scenes.length;
-  if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies};
+  if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies};
   canvas.dataset.occluded=String(occluded);
 
   if(!indoor()&&nightMix>0){

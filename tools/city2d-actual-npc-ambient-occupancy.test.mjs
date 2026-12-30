@@ -29,7 +29,7 @@ import {skylineReach} from '../site/city2d-towers.js';
 const host=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8'),orbit=readFileSync(new URL('../site/city2d-orbit.js',import.meta.url),'utf8');
 const fn=name=>{const at=host.indexOf('function '+name+'(');assert.ok(at>=0);const end=host.indexOf('\n}',at);return host.slice(at,end+2)};
 const visible=Function(fn('visibleNpcRoadBody')+';return visibleNpcRoadBody;')(),
- priorBodies=Function(['sameCrossingScene','visibleNpcRoadBody','previousNpcRoadBodies'].map(fn).join('\n')+';return previousNpcRoadBodies;')();
+ priorBodies=Function(['sameCrossingScene','visibleNpcRoadBody','visibleNpcRoadFringeBody','previousNpcRoadBodies'].map(fn).join('\n')+';return previousNpcRoadBodies;')();
 const camera=Function('groundPitch','skylineReach',orbit.slice(orbit.indexOf('export function rotate'),orbit.indexOf('export function hitFace')).replace(/export function/g,'function')+';return camera;')(groundPitch,skylineReach);
 const i=9431,j=11564,x=7922460,w=1280,h=720,zoom=.68,scale=Math.max(Math.min(2.15,Math.max(w/840,h/560,.93))*zoom,Math.max(w/1280,h/960));
 const tiles=[];for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)tiles.push(world.at(streetX(u),streetY(v)));
@@ -50,8 +50,8 @@ test('one original presented anonymous civilian hull is the only new ambient inp
  assert.ok(/const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;/.test(host));
  assert.ok(/const solid=\[\.\.\.obstacles,\.\.\.crossers,\.\.\.priorNpcBodies,\.\.\.combatSolids/.test(host));
  assert.ok(/const body=localRoadBody\(\{x:npcCar.x,y:npcCar.y,style:npcCar.shape/.test(host));
- assert.ok(/if\(tile&&!tile.rebuild\)nextNpcBodies.push/.test(host));
- assert.ok(/if\(npcVisualScene\)npcTrafficFrame=\{\.\.\.npcVisualScene,bodies:nextNpcBodies\}/.test(host));
+ assert.ok(/if\(tile&&!tile.rebuild\)\(painted\?nextNpcBodies:nextNpcFringeBodies\).push/.test(host));
+ assert.ok(/if\(npcVisualScene\)npcTrafficFrame=\{\.\.\.npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies\}/.test(host));
  assert.ok(/const npcVisualScene=npcRoadScene\?\?/.test(host));
 });
 test('scene, clock, current exact tile, current viewport, and stolen-route fences do not leave a stale previous body',()=>{
