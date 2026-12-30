@@ -1,7 +1,7 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
-import {storeyMetres} from './city2d-towers.js';
+import {storeyMetres,upperWidth} from './city2d-towers.js';
 import {roadCenter,parkingBays} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
@@ -255,6 +255,22 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     face([[u+wid,v,f],[u+wid,v+dep,f],[u+wid,ridge,peak]],color);
    }else face(points.map(([a,b])=>[a,b,f]),'#b79c78');
   }
+  // Retained native towers already have a two-storey podium and stepped
+  // upper masses in the orbit renderer. Use that exact existing design
+  // in eye space too; only the original ground envelope is a collider.
+  function retainedTower(lot,solid,wall,roof,front){
+   const {floors,style}=lot.tower,story=metre*storeyMetres(lot);
+   const depth=lot.footprint??122,centre=solid.x+solid.width/2,end=solid.y+solid.depth;
+   boxShape(solid.x,solid.y,solid.width,solid.depth,story*2,wall,roof,0,2,front,38,'flat');
+   const tiers=style===1?3:style===3?Math.ceil(floors/9):1;
+   let remaining=floors-2,base=story*2;
+   for(let j=0;j<tiers;j++){
+    const n=Math.ceil(remaining/(tiers-j)),height=n*story;
+    const w=upperWidth(lot)-j*9,d=depth-10-j*4,inset=5+2*j;
+    boxShape(centre-w/2,end-inset-d,w,d,height,wall,roof,base,n,-1,38,'flat');
+    remaining-=n;base+=height;
+   }
+  }
   function tree(u,v,style){
    const q=view(u,v,0);
    if(q[2]<near||q[2]>780||Math.abs(q[0])>q[2])return;
@@ -499,6 +515,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
+      if(lot.tower&&!lot.measured){
+       retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
+      }
       // The surveyed plans' actual ground entrance is 32 units for
       // housingFloor and two metres for serviceFloor. Legacy artwork
       // keeps its original 38-unit door; no passage or right is changed.
