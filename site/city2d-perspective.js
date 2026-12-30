@@ -1,8 +1,8 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
-import {storeyMetres} from './city2d-towers.js';
-import {roadCenter} from './city2d-streets.js';
+import {storeyMetres,upperWidth} from './city2d-towers.js';
+import {roadCenter,parkingBays,localFootwaySpan} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -15,6 +15,19 @@ const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
 const canvasColor='#dab987';
 const near=5;
+// Match the original top-down base materials, without painting a new
+// surface class or flattening a retained land-cover zone. (The detailed
+// original parcel and verge overlays still own their individual geometry.)
+const nativeLandBase=Object.freeze({coastal:'#dcc888',wetland:'#a4c285',alluvial:'#a6c57a',
+ woodland:'#abc879',conifer:'#90ab80',highland:'#b3bb81',alpine:'#c6d9d4',arid:'#d6ba83'});
+function streetBase(tile){
+ if(tile.rebuild)return '#b2ce75';
+ if(!tile.key||tile.lake||tile.avenue||tile.harbor)return canvasColor;
+ if(tile.place)return nativeLandBase[tile.landscape?.kind]??'#afcc77';
+ if(tile.rural)return nativeLandBase[tile.landscape?.kind]??
+  (tile.climate==='snow'?'#cbdeda':tile.zone==='coast'?'#efd095':tile.zone==='field'?'#c9d26f':'#9bbd6a');
+ return '#aacc77';
+}
 
 // The street artwork already contains vertical projection. Undo it exactly
 // once in eye space. Ground dimensions always remain in national map units.
@@ -26,6 +39,7 @@ export function buildingSolid(tile,lot){
 }
 // 与街面画法一致，优先使用同一地块的真实停靠点。四面依次为北东南西。
 function doorWall(tile,lot){
+ if(lot.measured)return ['N','E','S','W'].indexOf(lot.measured.facing);
  const stop=tile.stops?.[lot.plotId];
  if(stop){
   const dx=stop[0]-tile.x-lot.u,dy=stop[1]-tile.y-lot.v;
@@ -35,6 +49,152 @@ function doorWall(tile,lot){
   if(dx< -8)return 3
  }
  return lot.facing==='N'?0:lot.facing==='E'?1:lot.facing==='W'?3:2
+}
+// A measured door is indexed in just its owner tile, but its building
+// can extend over the neighbouring tiles. Paint the signed physical
+// footprint from the loaded block index, not from the door catalogue.
+// Deduplicate per frame: no historic doorway, unloaded lot or cached
+// previous-district object can create an additional building.
+function* streetBuildings(tile,painted){
+ if(!tile.rebuild){yield* (tile.key?tile.lots:homes);return}
+ const [left,top,width,depth]=tile.rebuild.bounds;
+ for(const block of tile.rebuild.blocks)for(const measured of block.lots){
+  if(painted.has(measured.id))continue;
+  const [x,y,w,h]=measured.rect;
+  if(x>=left+width||x+w<=left||y>=top+depth||y+h<=top)continue;
+  painted.add(measured.id);
+  let seed=0;
+  for(const c of measured.id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  yield {id:measured.source?.lotId??seed,plotId:measured.id,measured,
+   use:measured.spec.use,levels:measured.spec.levels,facing:measured.facing,
+   u:x-tile.x+w/2,v:y-tile.y+h,w,h,footprint:h};
+ }
+}
+// Keep only the measured parts of a continuous block footway which
+// the existing per-segment sidewalk strips do not cover. In a merged
+// block the erased internal junction is not an interruption of the
+// sidewalk. All rectangles remain within their signed source footprint.
+const extraFootwayCache=new WeakMap();
+function extraFootways(tile){
+ const {blocks,segments,bounds}=tile.rebuild,saved=extraFootwayCache.get(tile);
+ if(saved?.blocks===blocks&&saved.segments===segments&&saved.bounds===bounds)return saved.rects;
+ const overlap=([x,y,w,h],[u,v,a,b])=>{
+  const left=Math.max(x,u),top=Math.max(y,v),right=Math.min(x+w,u+a),bottom=Math.min(y+h,v+b);
+  return left<right&&top<bottom?[left,top,right-left,bottom-top]:null;
+ };
+ function subtract(r,q){
+  const hit=overlap(r,q);
+  if(!hit)return [r];
+  const [x,y,w,h]=r,[a,b,c,d]=hit;
+  return [[x,y,w,b-y],[x,b+d,w,y+h-b-d],[x,b,a-x,d],[a+c,b,x+w-a-c,d]]
+   .filter(p=>p[2]>0&&p[3]>0);
+ }
+ const occupied=segments.flatMap(s=>s.sidewalks).map(r=>overlap(r,bounds)).filter(Boolean);
+ const rects=[];
+ for(const block of blocks)for(const r of block.walks??[]){
+  const within=overlap(r,bounds);
+  if(!within)continue;
+  let pending=[within];
+  for(const mask of occupied){
+   pending=pending.flatMap(p=>subtract(p,mask));
+   if(!pending.length)break;
+  }
+  rects.push(...pending);occupied.push(...pending);
+ }
+ extraFootwayCache.set(tile,{blocks,segments,bounds,rects});
+ return rects;
+}
+// Reuse the exact authored localFootwaySpan used by pedestrian exit
+// planning and the two-dimensional painter. Only coalesce identical
+// four-unit cells; curved edges, parking bypass and rail/water gaps
+// keep the original cell geometry. Four-lane and measured ground have
+// their own already-matched surfaces and never enter this path.
+const nativeFootwayCache=new WeakMap();
+export function nativeFootways(tile,bays=parkingBays(tile)){
+ if(!tile.key||tile.rebuild||tile.fourLane||tile.lake||tile.harbor||tile.avenue||tile.rural&&!tile.place)return [];
+ const rails=tile.footwayRail??[],place=tile.place,net=tile.network;
+ const key=JSON.stringify([tile.dy,tile.rural,place?.bend,place?.promenade,place?.canal,place?.city,
+  !!net?.spine,net?.edge,net?.closed,tile.water,bays]);
+ const saved=nativeFootwayCache.get(tile);
+ if(saved?.key===key&&rails.length===saved.rails.length&&rails.every((r,i)=>r===saved.rails[i]))return saved.rects;
+ const rects=[];
+ // Same exclusion as city2d-streets.paintLocalFootways: continuous
+ // footway spans may not paint over the extant pond or open track.
+ const dry=(axis,i,a,b)=>{
+  if(tile.water){
+   const [cx,cy,rx,ry]=tile.water;
+   const [u,v,r,t]=axis==='horizontal'?[cx,cy,rx,ry]:[cy,cx,ry,rx];
+   const j=Math.max(a,Math.min(b,v));
+   if(r>0&&t>0&&((i-u)/r)**2+((j-v)/t)**2<1)return false;
+  }
+  return !rails.some(clear=>[a,(a+b)/2,b].some(j=>!clear(axis==='horizontal'?i:j,axis==='horizontal'?j:i,3)));
+ };
+ for(const [axis,max] of [['horizontal',840],['vertical',560+(tile.dy||0)]])
+ for(const side of [-1,1]){
+  let prior=null;
+  for(let i=0;i<max;i+=4){
+   const span=localFootwaySpan(tile,axis,i,side,bays);
+   if(!span||!dry(axis,i+2,...span)){prior=null;continue}
+   const [a,b]=span,w=Math.min(4,max-i),d=b-a;
+   if(axis==='horizontal'){
+    if(prior&&prior[1]===a&&prior[3]===d&&prior[0]+prior[2]===i)prior[2]+=w;
+    else rects.push(prior=[i,a,w,d]);
+   }else{
+    if(prior&&prior[0]===a&&prior[2]===d&&prior[1]+prior[3]===i)prior[3]+=w;
+    else rects.push(prior=[a,i,d,w]);
+   }
+  }
+ }
+ nativeFootwayCache.set(tile,{key,rails:rails.slice(),rects});
+ return rects;
+}
+// Cache immutable signed geometry, not live road permissions. The same
+// complete segment endpoints and junction trim as the top-down renderer
+// determine phase before clipping to a visible tile.
+const signedMarkCache=new WeakMap();
+function signedRoadMarks(tile){
+ const {segments,bounds}=tile.rebuild;
+ const saved=signedMarkCache.get(tile);
+ if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]))return saved.marks;
+ const [left,top,w,h]=bounds,right=left+w,bottom=top+h;
+ const seen=new Set(),edges=[],joints=new Map(),walkLine=localLane+3.5*metre,pad=walkLine+2*metre;
+ for(const s of segments){
+  if(!s||seen.has(s.id))continue;
+  const [a,b]=s.points,vertical=a[0]===b[0],length=vertical?Math.abs(a[1]-b[1]):Math.abs(a[0]-b[0]);
+  if(!length||(!vertical&&a[1]!==b[1]))continue;
+  const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
+  if(!(left<x+(vertical?0:length)+pad&&right>x-pad&&top<y+(vertical?length:0)+pad&&bottom>y-pad))continue;
+  seen.add(s.id);
+  for(const p of [a,b]){
+   const key=p.join(','),q=p===a?b:a;
+   let j=joints.get(key);
+   if(!j)joints.set(key,j={axes:0,arms:new Set()});
+   j.axes|=vertical?2:1;
+   j.arms.add(vertical?(q[1]<p[1]?'N':'S'):(q[0]<p[0]?'W':'E'));
+  }
+  edges.push({s,vertical,length,x,y});
+ }
+ const marks=[];
+ for(const {s,vertical,length,x,y} of edges){
+  const rect=(a,z,l,d,color)=>{
+   if(l<=0||d<=0)return;
+   const [u,v,du,dv]=vertical?[x-z-d,y+a,d,l]:[x+a,y+z,l,d];
+   const lft=Math.max(u,left),tp=Math.max(v,top),rt=Math.min(u+du,right),bt=Math.min(v+dv,bottom);
+   if(lft<rt&&tp<bt)marks.push({s,rect:[lft,tp,rt-lft,bt-tp],color});
+  };
+  const [first,last]=s.points.map(p=>joints.get(p.join(',')));
+  const trim=j=>j.axes===3||j.arms.size<2;
+  const start=trim(first)?localLane+3:0,end=trim(last)?localLane+3:0;
+  for(const z of [-localLane+4,localLane-6])rect(start,z,length-start-end,2,'#f9efd0');
+  const offset=walkLine+metre+14,n=Math.round(length/60);
+  for(let i=0;i<n;i++){
+   const center=(i+.5)*length/n;
+   if((start&&center<offset)||(end&&center>length-offset))continue;
+   rect(center-14,-1.5,28,3,'#f8d584');
+  }
+ }
+ signedMarkCache.set(tile,{bounds,segments:segments.slice(),marks});
+ return marks;
 }
 function clip(points){
  const result=[];
@@ -113,7 +273,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
-  const queue=[];
+  const queue=[],renderedBridgeRails=new Set(),renderedStreetLights=new Set();
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
@@ -128,7 +288,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -152,7 +312,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
      for(let j=0;j<columns;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
-      if(!level&&i===front&&l<.5+21/length&&r>.5-21/length)continue;
+      if(!level&&i===front&&l<.5+(opening/2+2)/length&&r>.5-(opening/2+2)/length)continue;
       panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
       panel(l,r,lo-3,lo,'#ffedca');
       if(distance<420){
@@ -163,7 +323,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
     }
     if(i===front){
-     const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);
+     const half=Math.min(.36,opening/(2*length)),door=Math.min(tall*.89,2.25*metre);
      panel(.5-half,.5+half,0,door,'#4e443b');
      panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');
      for(const j of [-1,1]){
@@ -175,8 +335,23 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
    if(roof){
-    if(storeys>=4){
+    if(roofMode==='flat'||roofMode===null&&storeys>=4){
      face(points.map(([a,b])=>[a,b,f]),roof);return
+    }
+    if(roofMode==='pitched'){
+     // The measured exterior and orbit art both use a hipped roof on
+     // detached/lowrise housing, oriented along the actual long side.
+     // No surveyed roof elevation exists; retain a purely visual rise.
+     const vertical=dep>wid,long=Math.max(wid,dep),short=Math.min(wid,dep);
+     const inset=Math.min(long*.28,short*.39),peak=f+Math.min(24,short*.26);
+     const p=(l,s,z)=>vertical?[u+s,v+l,z]:[u+l,v+s,z];
+     const a=p(0,0,f),b=p(long,0,f),c=p(long,short,f),d=p(0,short,f);
+     const e=p(inset,short/2,peak),g=p(long-inset,short/2,peak);
+     face([a,b,g,e],roof,'#594c3a66');
+     face([e,g,c,d],roof,'#594c3a66');
+     face([a,e,d],roof,'#594c3a66');
+     face([b,c,g],roof,'#594c3a66');
+     return;
     }
     const ridge=v+dep*.5,peak=f+Math.min(24,dep*.26);
     face([[u,v,f],[u+wid,v,f],[u+wid,ridge,peak],[u,ridge,peak]],roof,'#594c3a66');
@@ -184,6 +359,22 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     face([[u,v,f],[u,ridge,peak],[u,v+dep,f]],color);
     face([[u+wid,v,f],[u+wid,v+dep,f],[u+wid,ridge,peak]],color);
    }else face(points.map(([a,b])=>[a,b,f]),'#b79c78');
+  }
+  // Retained native towers already have a two-storey podium and stepped
+  // upper masses in the orbit renderer. Use that exact existing design
+  // in eye space too; only the original ground envelope is a collider.
+  function retainedTower(lot,solid,wall,roof,front){
+   const {floors,style}=lot.tower,story=metre*storeyMetres(lot);
+   const depth=lot.footprint??122,centre=solid.x+solid.width/2,end=solid.y+solid.depth;
+   boxShape(solid.x,solid.y,solid.width,solid.depth,story*2,wall,roof,0,2,front,38,'flat');
+   const tiers=style===1?3:style===3?Math.ceil(floors/9):1;
+   let remaining=floors-2,base=story*2;
+   for(let j=0;j<tiers;j++){
+    const n=Math.ceil(remaining/(tiers-j)),height=n*story;
+    const w=upperWidth(lot)-j*9,d=depth-10-j*4,inset=5+2*j;
+    boxShape(centre-w/2,end-inset-d,w,d,height,wall,roof,base,n,-1,38,'flat');
+    remaining-=n;base+=height;
+   }
   }
   function tree(u,v,style){
    const q=view(u,v,0);
@@ -199,6 +390,141 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     ctx.restore();
    }});
   }
+  // A retained streetlight is a real solid on the street, even where
+  // the measured atlas takes over on the next tile. Render the exact
+  // installed base and the existing artwork height/arm. Never synthesize
+  // posts on a measured tile with an empty streetLights array.
+  function streetLight(tile,p){
+   if(!Array.isArray(p.base)||p.base.length!==4||!p.base.every(Number.isFinite)||
+      ![p.x,p.y,p.height].every(Number.isFinite)||p.height<=0)return;
+   const [a,b,w,d]=p.base;
+   if(w<=0||d<=0)return;
+   const base=[tile.x+a,tile.y+b,w,d],key=base.join('/');
+   if(renderedStreetLights.has(key))return;
+   renderedStreetLights.add(key);
+   const x=tile.x+p.x,y=tile.y+p.y,top=p.height/rise;
+   const dark='#283a37';
+   boxShape(...base,8/rise,dark,null);
+   boxShape(x-1.7,y-1.7,3.4,3.4,top,dark,null);
+   boxShape(x-1.7,y-1.7,13,3.4,3.4/rise,dark,null,top-3.4/rise);
+   boxShape(x+4,y-2.5,16,5,5/rise,'#32443b',null,top-2/rise);
+   boxShape(x+5,y-1.5,14,3,3/rise,night?'#ffd984':'#e8d7aa',null,top-6/rise);
+  }
+  // The retained four-lane road has a measured carriageway profile
+  // (including its merge into a loaded two-lane tile). Use precisely the
+  // original districtStreet geometry in eye space, rather than painting
+  // the old constant two-lane strip over this physical road.
+  // The signed station lift is a real ground solid, not merely a map
+  // label. Use its original floor rectangle and current block membership;
+  // 2.5m is visual canopy height only, not a surveyed vertical clearance.
+  // The point marks the existing street-facing side, not an access portal.
+  const renderedStationLifts=new Set();
+  function stationLifts(tile){
+   if(!tile.rebuild)return;
+   const [left,top,width,depth]=tile.rebuild.bounds;
+   for(const block of tile.rebuild.blocks)for(const lift of block.stations??[]){
+    if(renderedStationLifts.has(lift.id))continue;
+    const [u,v,w,d]=lift.rect;
+    if(u>=left+width||u+w<=left||v>=top+depth||v+d<=top)continue;
+    renderedStationLifts.add(lift.id);
+    const passage=lift.id.startsWith('xlp-'),tint=passage?'#9a4d22':'#196b75',height=2.5*metre;
+    const points=[[u,v],[u+w,v],[u+w,v+d],[u,v+d]];
+    const [px,py]=lift.point;
+    const front=py<v?0:px>u+w?1:py>v+d?2:px<u?3:-1;
+    for(let i=0;i<4;i++){
+     if(i===0&&y>v||i===1&&x<u+w||i===2&&y<v+d||i===3&&x>u)continue;
+     const [a,b]=points[i],[e,g]=points[(i+1)%4];
+     const distance=face([[a,b,0],[e,g,0],[e,g,height],[a,b,height]],tint,'#375759');
+     if(distance==null)continue;
+     const length=Math.hypot(e-a,g-b);
+     const panel=(l,r,lo,hi,color)=>{
+      const p=(k,z)=>[a+(e-a)*k/length,b+(g-b)*k/length,z];
+      face([p(l,lo),p(r,lo),p(r,hi),p(l,hi)],color,null,false,distance);
+     };
+     panel(6,length-6,8,height-6,'#7db6b9');
+     panel(6,length-6,height-12,height-8,'#dce9d4');
+     if(i===front){
+      // Colour the actual sidewalk-facing facade without implying a
+      // walkable opening in the existing collision geometry.
+      const mid=length/2;
+      panel(mid-14,mid+14,8,height-15,passage?'#c68958':'#396f79');
+      panel(mid-14,mid+14,height-18,height-15,'#dce9d4');
+     }
+    }
+    face(points.map(([a,b])=>[a,b,height]),'#dce9d4');
+   }
+  }
+  function fourLaneGround(tile){
+   const cy=tile.dy+280,arms=[];
+   const half=(axis,a)=>tile.streetSection?.(axis,a).half??144;
+   for(const axis of [0,1])for(const d of [-1,1]){
+    const center=axis?cy:420,end=axis?(d>0?560+tile.dy-cy:cy):420;
+    const width=z=>half(axis,center+d*z);
+    const taper=width(end)<144,points=[0];
+    if(taper)for(let z=8;z<end;z+=8)points.push(z);
+    points.push(end);
+    const at=(z,q,height=.10)=>axis?[tile.x+420-q,tile.y+cy+d*z,height]:[tile.x+420+d*z,tile.y+cy+q,height];
+    arms.push({axis,d,end,width,points,taper,at});
+   }
+   // Both aprons precede both carriageways: their intersection is not
+   // falsely covered by a separate pale curb or pavement. Use the
+   // same eye-space asphalt material as adjoining measured roads; the
+   // existing retained district's pavement uses its original apron tint.
+   for(const apron of [34,0])for(const {width,points,at} of arms){
+    face([...points.map(z=>at(z,-width(z)-apron,.09)),
+      ...points.slice().reverse().map(z=>at(z,width(z)+apron,.09))],
+      apron?'#d8c7a3':'#536562',null,true);
+   }
+   const line=(at,a,x,b,y,color,thickness)=>{
+    const dx=b-a,dy=y-x,length=Math.hypot(dx,dy);
+    if(!length)return;
+    const u=-dy*thickness/2/length,v=dx*thickness/2/length;
+    face([at(a+u,x+v,.12),at(b+u,y+v,.12),at(b-u,y-v,.12),at(a-u,x-v,.12)],color,null,true);
+   };
+   for(const {d,end,width,taper,at} of arms){
+    for(const side of [-1,1]){
+     const step=taper?8:end;
+     for(let z=145;z<end;z+=step){
+      const next=Math.min(z+step,end);
+      line(at,z,(width(z)-4)*side,next,(width(next)-4)*side,'#f9efd0',2);
+     }
+     line(at,196,3*side,end,3*side,'#f8d584',2);
+     for(let z=207;z<end;z+=39){
+      const next=Math.min(z+19,end);
+      if(width(next)>105)line(at,z,72*side,next,72*side,'#f9efd0',2);
+     }
+    }
+    if(!tile.rural){
+     const h=Math.floor((width(178)-4)/12)*12;
+     for(let j=-h;j<h;j+=12)
+      face([at(154,j,.13),at(178,j,.13),at(178,j+6,.13),at(154,j+6,.13)],'#f9efd0',null,true);
+     line(at,190,-d*6,190,-d*(width(190)-6),'#f9efd0',4);
+    }
+   }
+  }
+  // Clip the original signed arrow polygon to each tile; the usual
+  // scene paint order can then draw adjacent halves exactly once.
+  function laneArrow(tile,segment,line){
+   if(!Array.isArray(segment.restrictions)||segment.restrictions.length||!['forward','reverse'].includes(line.direction))return;
+   const [[x,y],[u,v]]=line.points,dx=Math.sign(u-x),dy=Math.sign(v-y);
+   if(Math.abs(dx)+Math.abs(dy)!==1)return;
+   const cx=(u+x)/2,cy=(v+y)/2,[left,top,w,h]=tile.rebuild.bounds;
+   if(cx+16<left||cx-16>left+w||cy+16<top||cy-16>top+h)return;
+   let pts=[[-15,-2],[3,-2],[3,-6],[16,0],[3,6],[3,2],[-15,2]]
+    .map(([a,b])=>[cx+dx*a-dy*b,cy+dy*a+dx*b]);
+   for(const [axis,edge,sign] of [[0,left,1],[0,left+w,-1],[1,top,1],[1,top+h,-1]]){
+    const kept=[];
+    for(let i=0;i<pts.length;i++){
+     const p=pts[i],q=pts[(i+1)%pts.length],a=sign*(p[axis]-edge),b=sign*(q[axis]-edge);
+     if(a>=0)kept.push(p);
+     if((a>=0)!==(b>=0)){
+      const f=a/(a-b);kept.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]);
+     }
+    }
+    pts=kept;if(pts.length<3)return;
+   }
+   face(pts.map(([x,y])=>[x,y,.125]),'#e3e5cc',null,true);
+  }
   function streetGround(tile){
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
@@ -206,26 +532,106 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
      if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);
     };
+    // Preserve the existing road/water overlay order: a physical deck
+    // or marked carriageway wins wherever actual surfaces meet.
+    for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
     for(const s of segments){
      const [[x,y],[u,v]]=s.points,r=localLane;
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
      for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
-     for(const p of s.crossings)for(let n=0;n<6;n++){
-      const [a,b,w,d]=p;
-      patch(x===u?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
-     }
     }
+    const parkedRects=new Set();
     for(const b of blocks){
      for(const plot of b.lots){
-      for(const p of plot.bays)patch(p,'#6b7b6f',.09);
+      for(const [x,y,w,h] of plot.bays){
+       const key=[x,y,w,h].join('/');
+       if(parkedRects.has(key))continue;
+       parkedRects.add(key);
+       patch([x,y,w,h],'#6b7b6f',.09);
+       // Original measured slot outline, clipped AFTER deriving it from
+       // the whole signed bay. A tile seam is not a parking delimiter.
+       for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
+          [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
+        patch(r,'#f2ebce',.10);
+      }
       patch(plot.approach,'#ece2c5',.10);
      }
-     for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
-      boxShape(...e.rect,72,'#227e74','#f7d270');
+
+    }
+    // Draw the original road centre and edge paint on open segments.
+    // Batch projected cells to avoid hundreds of separate Canvas fills.
+    // Re-check current restrictions each frame; no cached permission.
+    const marks=signedRoadMarks(tile);
+    for(const color of ['#f9efd0','#f8d584']){
+     if(!ctx.moveTo){
+      for(const q of marks)if(q.color===color&&Array.isArray(q.s.restrictions)&&!q.s.restrictions.length)rectangle(...q.rect,color,.121);
+      continue;
+     }
+     let any=false;ctx.fillStyle=color;ctx.beginPath();
+     for(const q of marks){
+      if(q.color!==color||!Array.isArray(q.s.restrictions)||q.s.restrictions.length)continue;
+      const [x,y,w,h]=q.rect,camera=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>view(...p,.121));
+      if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+         camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const pts=clip(camera).map(project);
+      if(!pts.length)continue;
+      any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+     }
+     if(any)ctx.fill();
+    }
+    // Actual original lane markings. Do not infer permission from a
+    // direction label: restricted or unknown segments receive no arrow.
+    for(const s of segments)for(const line of s.lanes??[])laneArrow(tile,s,line);
+    // A marked crossing keeps the original visible priority over road
+    // edge/dash/arrow paint. No crossing geometry or rule is changed.
+    for(const s of segments){
+     const vertical=s.points[0][0]===s.points[1][0];
+     for(const p of s.crossings)for(let n=0;n<6;n++){
+      const [a,b,w,d]=p;
+      patch(vertical?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
+     }
+    }
+    // The signed wet rectangles already exclude all bridge decks. Paint
+    // them after the road/apron/pavement so the first-person surface
+    // agrees with collision classification. The same solid rail can
+    // intersect more than one tile; draw its original footprint once.
+    if(Array.isArray(tile.rebuild.waterRects)){
+     for(const [x,y,w,h] of tile.rebuild.waterRects)
+      patch([tile.x+x,tile.y+y,w,h],'#589ba9',.14);
+     for(const [x,y,w,h,kind] of tile.boxes??[])if(kind==='bridge-bank'){
+      const rect=[tile.x+x,tile.y+y,w,h],key=rect.join('/');
+      if(renderedBridgeRails.has(key))continue;
+      renderedBridgeRails.add(key);
+      boxShape(...rect,metre,'#466163',null);
+     }
     }
     return;
    }
-   const end=560+tile.dy;
+   if(tile.fourLane){fourLaneGround(tile);return}
+   const end=560+tile.dy,bays=parkingBays(tile);
+   const footways=nativeFootways(tile,bays);
+   if(footways.length){
+    // All cells are one opaque material. Batch the projected, clipped
+    // subpaths instead of one Canvas fill per four-unit curved cell.
+    // A minimal Canvas adapter may expose only the original lineTo path.
+    if(!ctx.moveTo)for(const [x,y,w,h] of footways)rectangle(tile.x+x,tile.y+y,w,h,'#ebd9b7',.09);
+    else{
+     ctx.fillStyle='#ebd9b7';ctx.beginPath();
+     let any=false;
+     for(const [a,b,w,h] of footways){
+      const u=tile.x+a,v=tile.y+b;
+      const camera=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([x,y])=>view(x,y,.09));
+      if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+        camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+      const points=clip(camera).map(project);
+      if(!points.length)continue;
+      any=true;ctx.moveTo(...points[0]);
+      for(const p of points.slice(1))ctx.lineTo(...p);
+      ctx.closePath();
+     }
+     if(any)ctx.fill();
+    }
+   }
    const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
    function strip(vertical,start,end,sectionAt){
     const point=(d,n)=>[tile.x+(vertical?n:d),tile.y+(vertical?d:n),.1];
@@ -245,6 +651,19 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     const {mid,half}=section(tile.avenue,u);
     return [mid,half]
    });
+   // The retained road's actual parkingBays already define its parking
+   // assistance/envelope and top-down slot markings. Paint that same
+   // footprint in eye space; a parking apron is not empty bare ground.
+   for(const bay of bays){
+    const x=tile.x+bay.x-bay.length/2,y=tile.y+bay.y,dir=bay.dir;
+    rectangle(x,y-14,bay.length,28,'#ada386',.12);
+    rectangle(x+1,y-13,bay.length-2,26,'#858c7d',.13);
+    const tip=y+dir*10;
+    for(const [z,side] of [[x+4,1],[x+bay.length-4,-1]]){
+     rectangle(z-1,Math.min(y-dir*11,tip),2,21,'#f9efd0',.14);
+     rectangle(Math.min(z,z+9*side),tip-1,9,2,'#f9efd0',.14);
+    }
+   }
    for(const side of [-1,1])for(let k=-3;k<=3;k++){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
@@ -261,22 +680,64 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    boxShape(25,90,5,435,55,'#7e9682');
    boxShape(810,90,5,435,55,'#7e9682');
   }else{
+   const painted=new Set();
    for(let j=row(y-820);j<=row(y+820);j++){
     for(let i=column(x-820);i<=column(x+820);i++){
      const tile=world.at(i*width,originY(j));
      if(!tile)continue;
      const u=tile.x,v=tile.y;
-     rectangle(u,v,840,560+tile.dy,canvasColor);
+     rectangle(u,v,840,560+tile.dy,streetBase(tile));
      streetGround(tile);
+     // The retained Cloud Port basin is a real, rectangular waterbody:
+     // townGround and driveWater already use this exact water rectangle.
+     // Draw its existing occupied rim and wet surface after the native
+     // road/footway paint, without adding a new drive bridge or collider.
+     if(!tile.rebuild&&tile.portBasin&&tile.boxes?.some(q=>q[0]===525&&q[1]===530&&q[2]===315&&q[3]===158)){
+      rectangle(u+525,v+530,315,158,'#a67d53',.16);
+      rectangle(u+531,v+537,309,146,'#65a9ad',.17);
+     }
+     // The original named harbour's authored water bands and central
+     // bridge already classify driving water. Use the same conservative
+     // maximum surf boundary; the existing road-deck paint remains in
+     // its original central gap instead of visually allowing a wide
+     // carriageway across either wet flank.
+     if(!tile.rebuild&&tile.harbor&&!tile.place&&
+        tile.boxes?.some(q=>q[0]===0&&q[1]===0&&q[2]===337&&q[3]===154)&&
+        tile.boxes?.some(q=>q[0]===496&&q[1]===0&&q[2]===344&&q[3]===154)){
+      rectangle(u,v,365,174,'#559eaa',.17);
+      rectangle(u+475,v,365,174,'#559eaa',.17);
+     }
+     // Retained ordinary canal bridges already have these exact two
+     // banks and a dry central deck. Only accept matching original
+     // bank geometry; widened/other alignments keep their own surfaces.
+     if(!tile.rebuild&&!tile.fourLane&&!tile.avenue&&tile.place?.canal&&!tile.place.promenade&&
+        tile.boxes?.some(q=>q[0]===0&&q[1]===0&&q[2]===339&&q[3]===91)&&
+        tile.boxes?.some(q=>q[0]===501&&q[1]===0&&q[2]===339&&q[3]===91)){
+      for(const a of [0,501]){
+       rectangle(u+a,v,339,91,'#936443',.16);
+       rectangle(u+a,v,339,87,'#4d999f',.17);
+      }
+      rectangle(u+339,v,162,97,'#737e76',.18);
+     }
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
      }
-     for(const lot of tile.key?tile.lots:homes){
+     for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))
+      if(lot.tower&&!lot.measured){
+       retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
+      }
+      // The surveyed plans' actual ground entrance is 32 units for
+      // housingFloor and two metres for serviceFloor. Legacy artwork
+      // keeps its original 38-unit door; no passage or right is changed.
+      const spec=lot.measured?.spec,opening=spec?.kind==='housing'?32:spec?.kind==='service'?2*metre:38;
+      const roofMode=spec?(spec.type==='detached'||spec.type==='lowrise'?'pitched':'flat'):null;
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening,roofMode)
      }
+     stationLifts(tile);
+     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
    }

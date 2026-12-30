@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {flows,responseTraffic,roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
+import {region,simulate} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {nativeProjection} from '../site/city2d-rebuild-native.js';
+import {streetX,streetY} from '../site/city2d-rebuild-block.js';
 import {models,transitSize} from '../site/city2d-vehicles.js';
 
 const hit=(v,x,y,u,w)=>pedestrianVehicleBlocked([roadVehicleFootprint(v)],x,y,u,w);
@@ -28,7 +32,12 @@ test('walk out of an old positional overlap but never farther into or along the 
  assert.equal(hit(bus,380,270,380,254),false);
 });
 test('traffic response changes the blocker to the rendered queue position',()=>{
- const [vehicle]=flows({x:0,y:0,dy:160,lake:false},3750).filter(v=>v.axis===0);
+ // The old (0,0) fabricated tile has no ordinary car at its clock
+ // phase. This retained native road is verified in the full signed YX
+ // foot-headway fixture; phase 0 produces the actual westbound fleet.
+ const world=nativeProjection({isLegacy:()=>false}).streets(expand(region(simulate(0)),0,()=>{}));
+ const tile=world.at(streetX(9339),streetY(11593));
+ const vehicle=flows(tile,0,null,null,world).find(v=>v.route==='h11593/9339/-1');
  assert.ok(vehicle);
  const d=Math.sign(Math.cos(vehicle.angle));
  const [queued]=responseTraffic([vehicle],[],[{l:vehicle.x-25,r:vehicle.x+25,t:vehicle.y-15,b:vehicle.y+15}]);

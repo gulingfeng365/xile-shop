@@ -9,6 +9,7 @@ import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
 import {createMetroSession} from './city2d-rebuild-metro-session.js';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
+import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -56,6 +57,159 @@ export async function readMovementReceipt(saved,request,read,verify,pause=()=>ne
   }
 }
 
+// The metro exit is committed by the original combined transit/ground
+// owner. Only an exact dual-CAS snapshot can release the old departure.
+// A temporary read failure or one unchanged pre-commit snapshot permits
+// a second GET; in no case do we repeat the acknowledgement POST.
+export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(seq)||
+    end?.stage!=='outside'||!point(end.point))throw Error('unverified exit');
+  for(let attempt=0;attempt<2;attempt++){
+    let current;
+    try{current=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(current),j=current.journey;
+    if(!current.ok||!j?.ok||p.scene!=='street'||!Number.isSafeInteger(j.seq)||
+       current.parkArrivalPending===true||current.air?.held||current.air?.pose||current.link?.held||current.link?.pose)
+      throw Error('unconfirmed landing');
+    expectRevision(j.pin,saved.pin);
+    if(j.settled===true&&j.pose===null&&j.saved===null&&j.seq===seq+1&&
+       p.seq===saved.seq+1&&same(p.point,end.point))return current;
+    const outside=j.pose;
+    if(attempt===0&&j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       outside?.stage==='outside'&&same(outside.point,end.point)&&
+       ['lineId','stationId','exitId','fromId','startMs','durationMs'].every(k=>outside[k]===end[k])){
+      await pause();continue;
+    }
+    throw Error('unconfirmed landing');
+  }
+  throw Error('unconfirmed landing');
+}
+
+// A link acknowledgement settles the original ground and link CAS together.
+// A GET after a lost response omits the transient settled flag. Reconstruct
+// only that confirmed fact, never a receipt, a new journey or a guessed foot.
+export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg;
+  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(last?.seq)||
+     end?.stage!=='outside'||!point(end.point)||!visit||visit.legacy||!leg||
+     !same(saved.point,visit.start)||
+     (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))
+    throw Error('unverified link exit');
+  expectRevision(last.pin,saved.pin);
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot),link=snapshot.link;
+    if(!snapshot.ok||p.scene!=='street'||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+       !link?.ok||!Number.isSafeInteger(link.seq))throw Error('unconfirmed link arrival');
+    expectRevision(link.pin,saved.pin);
+    if(link.pose===null&&!link.held&&link.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
+      return snapshot;
+    const outside=link.pose,prior=link.model?.visit;
+    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&
+       link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&
+       ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&
+       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k])){
+      await pause();continue
+    }
+    throw Error('unconfirmed link arrival');
+  }
+  throw Error('unconfirmed link arrival');
+}
+
+// Civilian terminal visitors and boarded passengers only. A job, training
+// or helicopter action is never inferred from this ordinary street landing.
+function civilianAirExit(last){
+  const p=last?.pose,q=last?.itinerary;
+  return p?.kind==='air'&&p.stage==='outside'&&q?.kind==='air'&&!q.role&&
+    (q.stage==='exit'&&q.from===p.siteId||
+      q.stage==='aboard'&&Number.isSafeInteger(q.seat)&&q.seat>0&&q.runId===last.run?.runId&&
+      q.from===last.run?.from&&p.siteId===last.run?.to&&p.runId===q.runId);
+}
+export async function readAirPassengerLanding(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(!civilianAirExit(last)||saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||
+     !Number.isSafeInteger(last.seq)||!point(last.pose.point))throw Error('unverified air exit');
+  const from=airAirport(last.itinerary.from),to=airAirport(last.pose.siteId),end=last.pose;
+  if(!from||!to||airOperatorSite(null,saved)!==from||
+     !same(end.point,to.point))throw Error('unverified airport door');
+  expectRevision(last.pin,saved.pin);
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot),air=snapshot.air;
+    if(!snapshot.ok||p.scene!=='street'||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.link?.pose||snapshot.link?.held||
+       !air?.ok||!Number.isSafeInteger(air.seq))throw Error('unconfirmed airport arrival');
+    expectRevision(air.pin,saved.pin);
+    if(air.pose===null&&!air.held&&air.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
+      return snapshot;
+    if(attempt===0&&air.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       civilianAirExit(air)&&same(air.pose.point,end.point)&&
+       ['siteId','from','to','runId'].every(k=>air.pose[k]===end[k])&&
+       ['stage','from','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===last.itinerary[k])){
+      await pause();continue
+    }
+    throw Error('unconfirmed airport arrival');
+  }
+  throw Error('unconfirmed airport arrival');
+}
+
+// Building scene recovery is deliberately separate from a movement or
+// travel receipt. The original owner alone enters, exits or changes floor.
+// After an ambiguous response, compare its exact physical landing and
+// single ground sequence, never replay an entry request to get a room.
+export async function readBuildingSceneReceipt(saved,request,building,visible,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  if(!building||request.seq!==saved?.seq||!Number.isSafeInteger(saved.seq)||
+     !['enter','exit','level'].includes(request.action)||request.points?.length!==0)
+    throw Error('unverified building change');
+  const unchanged=p=>p.seq===saved.seq&&same(p.point,saved.point)&&p.scene===saved.scene&&
+    (p.scene==='street'||p.door===saved.door&&p.level===saved.level);
+  let departure=null;
+  if(request.action!=='enter'){
+    if(saved.scene!=='indoor'||saved.door!==building.id)throw Error('unverified building departure');
+    departure=createFloorVisit({lot:building,level:saved.level,point:saved.point,visibleUnits:visible});
+    if(!departure)throw Error('unverified building departure');
+    if(request.action==='exit'&&departure.near()?.kind!=='exit'||
+       request.action==='level'&&!departure.change(request.level))
+      throw Error('unverified building destination');
+  }else if(saved.scene!=='street'||request.door!==building.id||!point(saved.point)||!point(building.point)||
+     Math.hypot(saved.point[0]-building.point[0],saved.point[1]-building.point[1])>1.5*saved.pin.unitsPerMetre)
+    throw Error('unverified building entrance');
+  function exact(p,snapshot){
+    if(p.seq!==saved.seq+1||p.district!==building.district)return false;
+    if(request.action==='exit')return p.scene==='street'&&same(p.point,building.point);
+    const expected=request.action==='enter'?createFloorVisit({lot:building,visibleUnits:snapshot.units??[]}):departure;
+    const q=expected?.pose();
+    return !!q&&p.scene==='indoor'&&p.door===building.id&&p.level===q.level&&same(p.point,[q.x,q.y]);
+  }
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot);
+    if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+       snapshot.link?.held||snapshot.link?.pose)throw Error('unconfirmed building change');
+    if(exact(p,snapshot))return snapshot;
+    if(attempt===0&&unchanged(p)){await pause();continue}
+    throw Error('unconfirmed building change');
+  }
+  throw Error('unconfirmed building change');
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -96,7 +250,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,steps=[],lastSave=0,onChange=()=>{};
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
@@ -104,7 +258,7 @@ export async function openRebuildSession(binding) {
       !['street','indoor'].includes(p.scene))throw Error('invalid actor pose');
     return p;
   }
-  async function restore(reply) {
+  async function restore(reply,stillCurrent=()=>true) {
     const p=verified(reply);
     let home=null,visit=null;
     if(p.scene==='indoor'){
@@ -114,6 +268,7 @@ export async function openRebuildSession(binding) {
     }
     const foot=home?home.point:p.point;
     await world.ensure(...foot);
+    if(!stillCurrent())return false;
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];
   }
   async function attachMetro(remote){
@@ -136,6 +291,61 @@ export async function openRebuildSession(binding) {
   }
   await restore(initial);
   await attachMetro(trip);
+  // A native registered park may already have committed before this tab
+  // receives a response. Never submit a second native transaction or a
+  // guessed map location. Read the current owner and claim only its marker.
+  async function confirmRegisteredPark(expected=null,first=null){
+    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street')return false;
+    locked=true;
+    try{
+      if(!await flush())return false;
+      const bind=r=>{
+        if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))
+          throw Error('parking owner unavailable');
+        const p=verified(r);
+        if(p.scene!=='street'||p.seq<saved.seq)throw Error('parking owner changed');
+        return p;
+      };
+      const before=first??await exchange('pose'),p=bind(before),seq=p.seq;
+      if(before.parkArrivalPending!==true){
+        if(!expected||!same(p.point,expected))return false;
+        await restore(before);return true;
+      }
+      if(seq!==saved.seq||!same(p.point,saved.point))return false;
+      let reply=null;
+      try{reply=await exchange('pose',{action:'handoff',pin,seq,points:[]})}
+      catch(e){
+        if(e?.status===401||e?.status===403)throw e;
+        // A lost write response is indeterminate; never resend the POST.
+      }
+      if(reply?.scope!=null&&reply.scope!==scope)throw Error('parking owner changed');
+      let confirmed=null;
+      if(reply?.ok===true||reply?.pose){
+        // The actual POST replies with ground, not the full journey view.
+        // Bind its exact observed foot before a separate read-only GET.
+        const observed=verified(reply);
+        if(observed.scene!=='street'||observed.seq<seq||observed.seq>seq+1||
+           observed.seq===seq&&!same(observed.point,p.point)||
+           reply.ok===true&&observed.seq!==seq+1)return false;
+        if(observed.seq===seq+1){
+          if(expected&&!same(observed.point,expected))return false;
+          confirmed=observed;
+        }
+      }
+      // A stale HTTP 200 rejection can mean another page already consumed
+      // the same original parking arrival. Read once and adopt only the
+      // currently confirmed ground, never an assumed new parking receipt.
+      const snapshot=await exchange('pose'),next=bind(snapshot);
+      if(snapshot.parkArrivalPending===true||next.seq!==seq+1||
+          expected&&!same(next.point,expected)||confirmed&&!same(next.point,confirmed.point))return false;
+      await restore(snapshot);return true;
+    }finally{locked=false}
+  }
+  if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
+    // Do not restore the stale departure as a usable street if the active
+    // native park has not been reconciled. A subsequent reload can read it.
+    if(!await confirmRegisteredPark(null,initial))throw Error('parking position unavailable');
+  }
 
   async function search(term) {
     if(typeof term!=='string'||!term.trim()||term.length>80)return [];
@@ -242,6 +452,11 @@ export async function openRebuildSession(binding) {
         // Never repeat a write on an ambiguous response. Only verified
         // read-only checkpoints may settle a lost ordinary move receipt.
         const status=error?.status;
+        // A closing/hidden tab's keepalive must never initiate follow-up
+        // reads. If that same document later resumes, a real ambiguous
+        // ordinary move can use the same explicit verification control.
+        if(action==='move'&&keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status)))
+          movementFault={saved,request};
         if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
           try{
             const {current,p,result}=await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
@@ -250,15 +465,59 @@ export async function openRebuildSession(binding) {
               await restore(current);onChange('rejected','movement-uncertain');
               return false;
             }
-          }catch{/* Keep the last verified checkpoint and surface reconnect below. */}
+          }catch(recoveryError){
+            // Only an actual transient read failure enables a later explicit
+            // read. A verified identity/scene refusal cannot be retried here.
+            if(recoveryError instanceof TypeError||[408,429,502,503,504].includes(recoveryError?.status))
+              movementFault={saved,request};
+          }
+        }
+        if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){
+          try{
+            const building=action==='enter'?await map.locate(request.door,pin):lot;
+            const snapshot=await readBuildingSceneReceipt(saved,request,building,floor?.pose().visibleUnits??[],
+              ()=>exchange('pose'),verified);
+            await restore(snapshot);onChange('scene');return true;
+          }catch{/* Preserve the prior scene until the original owner can be checked. */}
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+'。请重新连接，已确认的位置已保留。';
+        fault='角色位置未同步'+code+(movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
     sending=flight;
     try{return await flight}finally{if(sending===flight)sending=null}
+  }
+  const canRecoverMovement=()=>!!fault&&!!movementFault;
+  function retireMovementFault(){
+    movementFault=null;
+    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
+  }
+  async function recoverMovementFault(stillCurrent=()=>true){
+    if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    try{
+      const current=await exchange('pose'),p=verified(current);
+      const result=movementRecovery(before,request,current);
+      // The original single-CAS move may have committed its exact endpoint
+      // or an explicitly negotiated contiguous prefix. An unchanged real
+      // checkpoint is also safe. Another page's unrelated later position or
+      // a different scene/transport cannot inherit this movement.
+      const unchanged=p.seq===before.seq&&same(p.point,before.point);
+      const prefix=request.acceptPrefix===true&&p.seq===before.seq+1&&
+        request.points.some(point=>same(point,p.point));
+      if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
+         result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
+        retireMovementFault();return false;
+      }
+      if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;
+      movementFault=null;fault=null;
+      onChange('rejected','movement-uncertain');return true;
+    }catch(e){
+      if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
+      return false;
+    }finally{locked=false}
   }
   async function flush(keepalive=false){
     if(sending&&!await sending)return false;
@@ -282,16 +541,21 @@ export async function openRebuildSession(binding) {
         return ok;
       }
       if(action==='landing'){
-        const end=metro.pose();
+        const end=metro.pose(),before=saved,seq=metro.sequence();
         if(end?.stage!=='outside')return false;
-        // Acknowledging the visit clears its transport mirror. Keep the
-        // old scene until the ground owner confirms the very same landing.
+        // Keep the original street locked even if the transport mirror
+        // clears before its combined ground receipt reaches the browser.
         landing=true;
         await world.ensure(...end.point);
-        if(!await metro.acknowledge())throw Error('unconfirmed landing');
-        const result=await exchange('pose');
-        if(!result.ok||!same(result.pose?.point,end.point))throw Error('wrong landing');
-        await restore(result);landing=false;onChange('scene');
+        const accepted=await metro.acknowledge();
+        if(!accepted&&metro.lastError()==='identity-unavailable')throw Error('unconfirmed identity');
+        const result=await readMetroLandingReceipt(before,seq,end,()=>exchange('pose'),verified);
+        // The successful write reply can be lost. Rebuild the transit
+        // mirror from precisely the same authenticated committed snapshot.
+        await attachMetro(result.journey);
+        await restore(result);guide=result.guide??null;
+        transfers.air=result.air;transfers.link=result.link;
+        landing=false;onChange('scene');
         return true;
       }
       return await write(action,fields);
@@ -308,6 +572,47 @@ export async function openRebuildSession(binding) {
     try{
       if(!await flush())return null;
       const request=fields?{...fields,seq:last.seq}:null;
+      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){
+        // One original write. Both the normal reply and a lost reply must
+        // bind the same completed street foot before releasing journey UI.
+        let response=null;
+        try{response=await exchange(mode,request)}catch(e){
+          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+        }
+        if(response){
+          expectRevision(response.pin,pin);
+          if(!response.ok&&response.reason!=='stale-visit')return response;
+          if(response.ok&&(!response.settled||response.seq!==last.seq+1))
+            throw Error('unconfirmed link acknowledgement');
+        }
+        const snapshot=await readLinkLandingReceipt(saved,last,()=>exchange('pose'),verified);
+        await restore(snapshot);
+        transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
+        // Derived local flag: both actual server CAS went forward precisely
+        // once at the old visit's verified endpoint. The original owner did
+        // not return a second seat or a new payment receipt.
+        const confirmed=response?.ok?response:{...snapshot.link,recoveredLanding:true,...(last.nextRail?{nextRail:last.nextRail}:{})};
+        transfers.link=confirmed;onChange('scene');
+        return confirmed;
+      }
+      if(mode==='air'&&fields?.id==='ack'&&civilianAirExit(last)){
+        let response=null;
+        try{response=await exchange(mode,request)}catch(e){
+          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+        }
+        if(response){
+          expectRevision(response.pin,pin);
+          if(!response.ok&&response.reason!=='out-of-date')return response;
+          if(response.ok&&(!response.settled||response.seq!==last.seq+1))
+            throw Error('unconfirmed air acknowledgement');
+        }
+        const snapshot=await readAirPassengerLanding(saved,last,()=>exchange('pose'),verified);
+        await restore(snapshot);
+        transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
+        const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
+        transfers.air=confirmed;onChange('scene');
+        return confirmed;
+      }
       const response=await exchange(mode,request);
       expectRevision(response.pin,pin);
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
@@ -330,6 +635,9 @@ export async function openRebuildSession(binding) {
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
       if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
+      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||
+         mode==='air'&&civilianAirExit(last)))
+        fault='尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }
@@ -356,7 +664,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,canRecoverMovement,recoverMovementFault,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;

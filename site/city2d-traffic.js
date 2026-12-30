@@ -44,16 +44,32 @@ function localFleet(seed,park){
  }
  return {...car,shape:'compact',owner:streetOwner(seed,1)}
 }
-export function flows(tile,t,vehicle,wideBlocks){
+// A retained grade-separated spine is the same vertical street before,
+// beneath and after the expressway. Do not infer it from avenue paint:
+// both live adjoining road tiles must actually carry the same spine.
+function throughUnderpass(tile,world){
+ const n=tile.network,spine=n?.spine;
+ if(!tile.avenue||tile.avenue.tram||!n?.tunnel||!spine||n.edge||n.closed||
+    ![spine.number,spine.i,spine.city].every(Number.isSafeInteger)||
+    typeof world?.at!=='function')return false;
+ const same=t=>t&&!t.lake&&!t.rebuild&&!t.network?.closed&&t.network?.spine?.number===spine.number&&
+  t.network.spine.i===spine.i&&t.network.spine.city===spine.city;
+ const middle=world.at(tile.x+420,tile.y+rail.mid);
+ if(!same(middle)||middle.x!==tile.x||middle.y!==tile.y||!middle.network.tunnel||
+    middle.network.edge||!middle.avenue||middle.avenue.tram)return false;
+ return same(world.at(tile.x+420,tile.y-1))&&same(world.at(tile.x+420,tile.y+560+tile.dy));
+}
+export function flows(tile,t,vehicle,wideBlocks,world){
  if(tile.lake)return [];
- if(tile.avenue)return corridorFlow(tile,t,vehicle);
- const out=[],i=tile.x/840,j=streetRow(tile.y);
+ const underpass=throughUnderpass(tile,world);
+ if(tile.avenue&&!underpass)return corridorFlow(tile,t,vehicle);
+ const out=underpass?corridorFlow(tile,t,vehicle):[],i=tile.x/840,j=streetRow(tile.y);
  const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
  t=streetMotionMs(t);
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
- for(const d of [-1,1]){
+ if(!underpass)for(const d of [-1,1]){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
   if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
@@ -111,6 +127,7 @@ export function flows(tile,t,vehicle,wideBlocks){
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
+ const centres=new Map();
  for(const d of [-1,1]){
   if(tile.rebuild&&!tile.rebuild.through(1,d))continue;
   for(const center of [j-1,j,j+1]){
@@ -120,8 +137,22 @@ export function flows(tile,t,vehicle,wideBlocks){
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
   // A north/south cycle extends into the adjacent block. Evaluate the
   // stop bar at the cycle centre on both sides, avoiding duplicate poses.
-  const other=center===j?null:tile.roadLink?.((center-j)*across);
-  const phase=other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal;
+  // On a mixed map the native roadLink describes the former tile and
+  // the measured tile may have no roadLink at all. Both sides must sample
+  // the same effective centre, not this tile's possibly different light.
+  // A missing current centre has no proved slot; existing ambient
+  // continuity can clear a previously visible car without inventing it.
+  let phase=signal;
+  if(center!==j){
+   if(!centres.has(center)){
+    const live=typeof world?.at==='function';
+    const other=live?world.at(tile.x+420,streetY(center)):tile.roadLink?.((center-j)*across);
+    centres.set(center,live&&(!other||other.x!==tile.x||streetRow(other.y)!==center)?undefined:
+     other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal);
+   }
+   phase=centres.get(center);
+   if(phase===undefined)continue;
+  }
   const motion=phase?laneMotion(t/1000+5,0,d,false,
    bodyStopBeforeBar(vehicleSpec,phase.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
@@ -132,7 +163,8 @@ export function flows(tile,t,vehicle,wideBlocks){
   let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
   const outer=models[vehicleSpec.shape][0]<=54&&mod(id+i*3+(d<0?2:0),4)===2;
   if((tile.fourLane||national&&tile.network?.spine)&&outer){
-   const [mix,slope]=laneBlend(tile,1,v,wideBlocks);
+   // Same outer lane as the two full-width adjoining arterial blocks.
+   const [mix,slope]=underpass?[tile.network.spine.kind>=2?0:1,0]:laneBlend(tile,1,v,wideBlocks);
    x-=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
   }
   if(vehicle&&Math.abs(vehicle.x-x)<42){
@@ -143,7 +175,8 @@ export function flows(tile,t,vehicle,wideBlocks){
   // Keep north/south traffic in its own lane so opposing noses cannot meet.
   if(d>0)x=Math.min(x,laneX);
   else x=Math.max(x,laneX);
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,
+   ...(underpass?{underpassSlot:true}:{}),stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
   }
  }
  return out
@@ -347,18 +380,40 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
 // Compute a reservation around the entire response, including a patrol car
 // that is still approaching from ahead and the far lanes of a tram avenue.
 // Hold upstream traffic at the edge. Cars already clear continue normally.
-export function responseTraffic(vehicles,scenes,closures=[]){
+// Association closures are ground-level and the old non-route police
+// encounter is drawn horizontally on the surface. A routed scene without
+// layer evidence keeps its conservative original reservation.
+function surfaceClosureBands(areas,v,world){
+ if(v.axis!==1||!/^v[0-9]+\/-?[0-9]+\/-?1$/.test(v.route)||Math.abs(v.d)!==1||
+    Math.abs(Math.sin(v.angle))<.98||Math.sign(Math.sin(v.angle))!==v.d||
+    typeof world?.at!=='function')return areas;
+ const tile=world.at(v.x,v.y);
+ if(!tile||!throughUnderpass(tile,world)||Math.abs(v.x-tile.x-420)>=2*localLane)return areas;
+ const top=tile.y+rail.mid-express.half,bottom=tile.y+rail.mid+express.half;
+ const inside=v.y>=top&&v.y<=bottom,clipped=[];
+ for(const box of areas){
+  if(!box.surface){clipped.push(box);continue}
+  // The deck rectangle is on another level for this through-route.
+  // Keep any real surface approach/exit closure; a vehicle already
+  // underneath may clear a surface closure behind its rear.
+  if(box.t<top&&!(inside&&v.d>0))clipped.push({...box,b:Math.min(box.b,top)});
+  if(box.b>bottom&&!(inside&&v.d<0))clipped.push({...box,t:Math.max(box.t,bottom)});
+ }
+ return clipped
+}
+export function responseTraffic(vehicles,scenes,closures=[],world){
  if(!scenes.length&&!closures.length)return vehicles;
- const areas=[...closures];
+ const areas=closures.map(box=>({...box,surface:box.level!=='underpass'}));
  for(const s of scenes){
   if(s.e?.stage==='warning')continue;
   if(s.tram){
    const mid=s.y-s.dir*rail.offset;
    areas.push({l:Math.min(s.x-215,s.policeX-78),r:Math.max(s.x+215,s.policeX+78),
-    t:mid-rail.half,b:mid+rail.half})
+    t:mid-rail.half,b:mid+rail.half,surface:s.level!=='underpass'})
   }else{
    const u=s.policeX??s.x;
-   areas.push({l:Math.min(s.x,u)-90,r:Math.max(s.x,u)+90,t:s.y-84,b:s.y+84})
+   areas.push({l:Math.min(s.x,u)-90,r:Math.max(s.x,u)+90,t:s.y-84,b:s.y+84,
+    surface:s.level==='surface'||!s.route&&s.level!=='underpass'})
   }
  }
  if(!areas.length)return vehicles;
@@ -369,7 +424,7 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   const hull=roadVehicleFootprint(v),reach=Math.max(78,hull.halfLength+14);
   const x=horizontal?'x':'y',y=horizontal?'y':'x';
   let held;
-  for(const box of areas){
+  for(const box of surfaceClosureBands(areas,v,world)){
    const [left,right,low,high]=horizontal?[box.l,box.r,box.t,box.b]:[box.t,box.b,box.l,box.r];
    if(v[y]<low-hull.halfWidth||v[y]>high+hull.halfWidth)continue;
    const start=dir===1?left:right,end=dir===1?right:left;
@@ -380,8 +435,9 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   }
   const q=held||v;
   if(held){
-   const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21};
-   if(results.some(p=>stationaryRoadOverlap(clearance,roadVehicleFootprint(p))))continue
+   const level=p=>typeof world?.at==='function'?replayRoadLevel(world,p):undefined;
+   const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21,level:level(q)};
+   if(results.some(p=>stationaryRoadOverlap(clearance,{...roadVehicleFootprint(p),level:level(p)})))continue
   }
   results.push(q)
  }
@@ -486,11 +542,26 @@ export function junctionTraffic(){
     let lanes=queues.get(node.key);
     if(lights[axis]===2&&!lanes?.[key].length)continue;
     if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
-    const lane=lanes[key],last=lane.at(-1);
-    const radius=Math.max(64,roadVehicleFootprint(car).halfLength+13);
-    const stop=last?last.pos-last.radius-radius-vehicleFollowingGap:-bar-4-radius;
-    if(dist<stop-32)continue;
-    lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
+    const lane=lanes[key],last=lane.at(-1),body=roadVehicleFootprint(car);
+    if(!body)continue;
+    // A queue's comfort spacing is not the physical front bumper. The old
+    // minimum 64 plus a 13-unit margin moved compact cars backwards when
+    // emergency all-red took effect while their nose was still outside.
+    const front=axis?Math.abs(body.s)*body.halfLength+Math.abs(body.c)*body.halfWidth:
+     Math.abs(body.c)*body.halfLength+Math.abs(body.s)*body.halfWidth;
+    const radius=Math.max(64,body.halfLength+13);
+    // If the nose already crosses the real bar, keep the nominal target:
+    // the downstream swept signal guard distinguishes a committed vehicle
+    // from an unadmitted sample. Never pull a committed car back through it.
+    if(dist+front> -bar+1e-7)continue;
+    const ownStop=Math.max(-bar-4-front,dist);
+    const queueStop=last?last.pos-last.radius-radius-vehicleFollowingGap:ownStop;
+    if(dist<queueStop-32)continue;
+    // Do not fabricate a rearward slot for a new sample that is already
+    // closer than the retained leader's queue envelope. Its actual swept
+    // solver will wait outside the real occupied body until room exists.
+    if(last&&dist>queueStop+1e-7)continue;
+    lane.push({car,radius,stop:ownStop,pos:dist,at:time,speed:0});
     diverted.set(car.route,time+45000);
     queued=true;
     break
@@ -507,7 +578,7 @@ export function junctionTraffic(){
      const u=axis?'y':'x',v=axis?'x':'y';
      const dt=Math.max(0,Math.min(.25,(time-entry.at)/1000));
      entry.at=time;
-     const stop=-node.bars[axis]-4-radius;
+     const stop=entry.stop;
      const permitted=entry.pos>stop||lights[axis]===2;
      let limit=permitted?Infinity:stop;
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-vehicleFollowingGap);

@@ -4,7 +4,8 @@ import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
-import {createStreetPopulation} from './city2d-rebuild-population.js';
+import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
+import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-current-model-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
@@ -66,13 +67,21 @@ export async function prepareRebuildGame(binding) {
   const inside=()=>current()!=='street';
   const active=()=>inside()||session.locked();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
+  if(binding.mode==='approved')population.watch(info=>{
+    // Scope exit clears all owner-read anonymous packets; only local
+    // deterministic artwork may retain its already admitted route IDs.
+    if(info.mode!=='live-v1')sampler?.invalidate();
+    else if(info.suspended)sampler?.suspend();
+  });
+  const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
+  if(binding.mode==='approved')population.watch(info=>{if(info.mode!=='live-v1'){retailModels.clear();first?.clearRetailModels?.();}});
   const gatePreview=createGatePreview();
   function walkers(tile,person,frame,scale) {
     // A fresh sealed sample stops NEW local trips, not people already on
     // screen. Historical/off and ineligible scenes must still hide immediately.
     const allow=population.ambient();
     const s=allow?null:population.snapshot();
-    const admission=allow?'start':s.mode==='live-v1'&&s.plans>0?'drain':'off';
+    const admission=allow?'start':s.mode==='live-v1'?(s.suspended?'suspend':s.plans>0?'drain':'off'):'off';
     if(admission==='off'&&!sampler)return [];
     if(ground!==world.ground()){
       ground=world.ground();
@@ -147,7 +156,8 @@ export async function prepareRebuildGame(binding) {
     if(session.journey('air'))air=createAirGame(setup('air','航空操作'));
     if(session.journey('link'))link=createLinkGame({...setup('link','公共交通操作'),
       settleLegacy:()=>ui.settleLegacy?.(session.journey('link')?.legacyCommand)??false,
-      readLegacyIntent:()=>legacyBusIntent(ui.readLegacyRide?.(),session.scope)});
+      readLegacyIntent:()=>legacyBusIntent(ui.readLegacyRide?.(),session.scope),
+      resumeNative:(destination,arrival)=>ui.resumeNative?.(destination,arrival)});
     const actions=()=>[
       {id:'metro',label:'地铁',hint:'查线路、站口、换乘和场站',
        start:()=>openMetroAtlas({session,context:ui,cancelGuide,enter:interact})},
@@ -159,17 +169,20 @@ export async function prepareRebuildGame(binding) {
       if(!document.fullscreenElement)closeFirst();
     });
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden)void session.flush(true);
+      if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}
       else if(session.metro().pose())void session.metro().sync();
     });
-    addEventListener('pagehide',()=>void session.flush(true));
+    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});
     session.listen((type,reason)=>{
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
+      if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
+      if(type==='scene')first?.clearRetailModels?.();
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
       ui.place(session.street());
+      if(type==='rejected')link?.cancelApproach();
       if(type==='rejected')ui.tell(reason==='movement-uncertain'?'已重新核对位置。请从这里继续步行。':
         reason==='access-denied'?'这户住宅需要住户授权。':
         reason==='arrival-unconfirmed'?'尚未核实下车位置，已保留出发地点。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
@@ -183,7 +196,7 @@ export async function prepareRebuildGame(binding) {
     const next=current();
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
-    if(mode!=='street')access?.refresh(null,false);
+    if(mode!=='street'){population.suspend();access?.refresh(null,false);}
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=!['metro','floor'].includes(mode);
@@ -404,11 +417,16 @@ export async function prepareRebuildGame(binding) {
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
-    if(first)first.frame();
+    // Both camera views consume this same owner-scoped sampler. Changing
+    // viewpoint alone neither revokes a genuine floor packet nor creates
+    // another read/cache. The 3D view admits only its verified foyer poses.
+    const models=retailModels.sample({active:!document.hidden,worldMs:options.worldMs,lot:session.lot(),pose:p});
+    if(first){const shown=first.frame(models);canvas.dataset.sealedRetailModelCount=String(shown?(first.retailModelCount?.()??0):0)}
     else{
       const fit=Math.min((width-32)/(p.spec.frontage+32),(height-74)/(p.spec.depth+32));
       projection=visit.draw(ctx,{width,height,scale:Math.max(1.08,Math.min(2.65,fit))*scale,
-        avatar:(c,p)=>context.avatar(c,p,Math.sin(stride)*2.6,face)});
+        avatar:(c,p)=>{paintRetailModelVisitors(c,models);context.avatar(c,p,Math.sin(stride)*2.6,face)}});
+      canvas.dataset.sealedRetailModelCount=String(models.length);
     }
     canvas.dataset.mapDoor=session.lot().id;canvas.dataset.mapLevel=p.level;
     canvas.dataset.mapFloor=p.spec.type;
@@ -500,11 +518,15 @@ export async function prepareRebuildGame(binding) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time);
-    if(session.fault()) {context.halt(session.fault());return true}
+    if(session.fault()) {population.suspend();retailModels.clear();context.halt(session.fault());return true}
     sync();
+    if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){
+        // Native interiors/passenger views can bypass street drawing. Ordinary
+        // outdoor driving keeps the existing per-render eligibility decision.
+        if(!options.outdoor)population.suspend();
         access.refresh(null,false);
         choices.hidden=true;gateKey='';gatePreview.reset();
         if(options.nativeTrip)away=true;
@@ -522,6 +544,7 @@ export async function prepareRebuildGame(binding) {
       }
       if(!session.ready(...p))return true;
       session.mark(p);
+      link?.approachFrame();
       nearby(p,time);
       access.refresh(p);
       return session.locked();
@@ -560,6 +583,8 @@ export async function prepareRebuildGame(binding) {
   }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     drawAirShaft,crossing:createCrossingGuard(),
+    // Original street board requests are just an intent, never a legacy seat.
+    publicTransport:(intent,complete,destination)=>link?link.openNative(intent,complete,destination):Promise.resolve(false),
     measuredKey,search:async term=>{
       const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
       const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);

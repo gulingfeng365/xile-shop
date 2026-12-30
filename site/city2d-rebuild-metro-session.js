@@ -129,7 +129,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
         error=denied;
       }
       return ok;
-    } catch { error='unavailable';return false; }
+    } catch(e) { error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }
   }
   function send(request) {
     if (inflight) return request?Promise.resolve(false):inflight;
@@ -193,7 +193,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   return freeze({
     sync,step,pose,actions,plan,fare:currentFare,metered:()=>metered,card:()=>card,
     draw:(ctx,view)=>mirror?.draw(ctx,view),
-    pending:()=>!!inflight,settled:()=>settled,lastError:()=>error,
+    pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
     act:async (id,approval)=>{
       if(!actions().some(q=>q.id===id&&!q.disabled))return false;

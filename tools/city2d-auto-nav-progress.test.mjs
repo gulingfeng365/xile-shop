@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {autoNavElapsedSeconds,walkCatchUpDistance,autoNavBackgroundActive,integrateElapsedSteps} from '../site/city2d-auto-nav-progress.js';
+import {autoNavElapsedSeconds,walkCatchUpDistance,autoNavBackgroundActive,integrateElapsedSteps,autoNavSampleElapsed} from '../site/city2d-auto-nav-progress.js';
 import {walkingOverlaySuspends} from '../site/city2d-journey-guide.js';
 import {footGait} from '../site/city2d-journey-guide.js';
 
@@ -31,8 +31,14 @@ test('background auto-nav stays active while hidden, and ordinary walking still 
  const lookup=()=>({open:false});
  assert.equal(walkingOverlaySuspends(lookup,true),true);
  assert.equal(walkingOverlaySuspends(lookup,true,true),false);
- assert.match(client,/if\(!autoTrip\)return;/);
+ assert.match(client,/if\(!autoNavKeepsMoving\(\)\)\{/);
  assert.doesNotMatch(client,/if\(!autoTrip\|\|document\.hidden\)return;/);
  assert.match(client,/advanceAutoNavByElapsed/);
  assert.match(client,/setInterval\(pumpAutoNavBackground,120\)/);
+});
+
+test('a same-role route cannot catch up across a missing overview epoch even when both samples appear ready',()=>{
+ const route={},before={at:1000,route,scope:'original',ready:true,readEpoch:1};
+ assert.equal(autoNavSampleElapsed(before,{...before,at:10000,readEpoch:2}),0);
+ assert.equal(autoNavSampleElapsed(before,{...before,at:10000}),9);
 });

@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Platform} from './city2d-corridors.js';
-import {expressTrafficPace,streetMotionMs} from './city2d-grid.js';
+import {streetMotionMs} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -184,7 +184,12 @@ export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:express.lanes).entries()){
   const free=!!tile.network?.tunnel;
-  const seconds=streetMotionMs(t)*(free?expressTrafficPace:1)/1000;
+  // The route slot is a coordinate along this entire corridor. A local
+  // grade separation changes the crossing rule, not the route clock.
+  // Multiplying just this tile by 2.4 made the same route exist in two
+  // blocks and then jumped it backwards by more than a whole block.
+  // The downstream physical solver retains its local velocity envelope.
+  const seconds=streetMotionMs(t)/1000;
   const slot=q.n-d*Math.floor((seconds+5)/10);
   if((slot+4*k+d)%3===0)continue;
   const vehicleSpec=streetCar(slot*37+q.j*59+k*11+d,

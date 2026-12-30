@@ -8,7 +8,13 @@ import {metre} from './city2d-grid.js';
 import {directions,lane,parkingDepth,pavement,walkLine,overlaps} from './city2d-rebuild-block.js';
 
 const ink='#1f463f',cream='#fff0cd',shade='#3e321f32',glass='#598987';
-const paving='#ebd9b7',asphalt='#536562',grass='#adbf78';
+// Share the retained city's exterior material colours. The measured
+// network still supplies all actual widths, crossings, parking and geometry;
+// a material change must never widen a lane or create a missing arm.
+// These base values match city2d-art.js urban verge and the native
+// districtStreet palette in city2d-streets.js.
+const paving='#d8c7a3',asphalt='#747f77',grass='#b2ce75';
+const vergeDark='#7aaa4d',vergeLight='#d2df84',edgePaint='#f9efd0',centerPaint='#f8d584';
 const finishes={
   residential:[
     ['#783e30','#af5036','#cd6540','#eb9056'],
@@ -54,13 +60,14 @@ function label(c,text,x,y,size,width,color=cream) {
 // phase. Local coordinates are small even near the eastern country border.
 function ground(c,[x,y,w,h]) {
   rect(c,grass,0,0,w,h);
-  for(let j=Math.floor((y-20)/44);j*44<y+h+20;j++)
-    for(let i=Math.floor((x-20)/55);i*55<x+w+20;i++) {
+  // Fine flecks like the retained urban verge, not a second large-dot
+  // grass pattern. Use global cells so texture phase never restarts at a
+  // measured tile boundary; the cheaper tiny rects are clipped by the host.
+  for(let j=Math.floor((y-3)/27);j*27<y+h+3;j++)
+    for(let i=Math.floor((x-3)/27);i*27<x+w+3;i++) {
       const k=(Math.imul(i,73856093)^Math.imul(j,19349663))>>>0;
-      const u=i*55-x+k%46,v=j*44-y+(k>>>8)%38;
-      if(!(k%5))oval(c,'#a5b976',u,v,13,7);
-      rect(c,'#94ad65',u,v,4,2);rect(c,'#c7d386',u+4,v-3,6,2);
-      if(k%11===0){oval(c,'#fae694',u+3,v,1.8);oval(c,cream,u+8,v+4,1.5)}
+      const u=i*27-x+k%27,v=j*27-y+(k>>>8)%27;
+      rect(c,k&1?vergeDark:vergeLight,u,v,1+k%4,1);
     }
 }
 
@@ -71,9 +78,9 @@ function walkway(c,[x,y,w,h]) {
   for(let i=metre;i<length;i+=metre)
     rect(c,'#cdb996',x+(horizontal?i:1),y+(horizontal?1:i),horizontal?1:w-2,horizontal?h-2:1);
   if(horizontal) {
-    rect(c,'#fff3cf',x+1,y+1,w-2,2);rect(c,'#dbc5a0',x,y+h/2,w,1);
+    rect(c,edgePaint,x+1,y+1,w-2,2);rect(c,'#dbc5a0',x,y+h/2,w,1);
   } else {
-    rect(c,'#fff3cf',x+1,y+1,2,h-2);rect(c,'#dbc5a0',x+w/2,y,1,h);
+    rect(c,edgePaint,x+1,y+1,2,h-2);rect(c,'#dbc5a0',x+w/2,y,1,h);
   }
 }
 
@@ -192,14 +199,14 @@ function roads(c,segments,local) {
       const first=joints.get(s.points[0].join(',')),last=joints.get(s.points[1].join(','));
       const trim=j=>j.axes===3||j.arms.size<2;
       const left=trim(first)?lane+3:0,right=trim(last)?lane+3:0;
-      for(const z of [-lane+4,lane-6])rect(c,'#bcc4ad',left,z,length-left-right,2);
+      for(const z of [-lane+4,lane-6])rect(c,edgePaint,left,z,length-left-right,2);
       // Dash phase belongs to the whole segment. Trimming either endpoint
       // must not shift visible paint near the other end of a clipped tile.
       const offset=walkLine+metre+14,n=Math.round(length/60);
       for(let i=0;i<n;i++) {
         const center=(i+.5)*length/n;
         if((left&&center<offset)||(right&&center>length-offset))continue;
-        rect(c,'#f3ca68',center-14,-1.5,28,3);
+        rect(c,centerPaint,center-14,-1.5,28,3);
       }
     });
     for(const line of s.lanes) {

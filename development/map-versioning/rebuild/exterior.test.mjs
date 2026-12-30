@@ -65,7 +65,7 @@ function trace(data) {
 
 test('draw only surveyed lanes and crossings, keeping the missing arm of a T out of the merged block',()=>{
   const data=section(),{boxes}=trace(data);
-  const asphalt=boxes.filter(b=>b.color==='#536562');
+  const asphalt=boxes.filter(b=>b.color==='#747f77');
   assert.ok(asphalt.length>=data.segments.length);
   const paved=(x,y)=>asphalt.some(b=>contains(b.rect,x,y));
   const x=streetX(i+1),y=streetY(j);
@@ -78,9 +78,19 @@ test('draw only surveyed lanes and crossings, keeping the missing arm of a T out
     assert.equal(stripes.length,12);
   }
   const bare=trace({...data,segments:[]}).boxes;
-  assert.equal(bare.some(b=>b.color==='#536562'||b.color==='#f8efd5'),false);
+  assert.equal(bare.some(b=>b.color==='#747f77'||b.color==='#f8efd5'),false);
   const duplicate=trace({...data,segments:[...data.segments,...data.segments].reverse()});
   assert.deepEqual(duplicate.boxes,boxes);
+});
+
+test('measured urban exterior shares the retained street materials without adding a surface',()=>{
+  const data=section(),{boxes}=trace({...data,flat:true});
+  const full=boxes.find(b=>b.rect.every((v,k)=>v===data.bounds[k]));
+  assert.equal(full.color,'#b2ce75');
+  for(const color of ['#747f77','#d8c7a3','#f9efd0','#f8d584'])
+    assert.ok(boxes.some(b=>b.color===color),color);
+  const empty=trace({...data,segments:[],blocks:[],flat:true}).boxes;
+  assert.equal(empty.some(b=>b.color==='#747f77'),false);
 });
 
 test('both presentation modes keep the four street-facing entrances, retained bays and station footprint',()=>{

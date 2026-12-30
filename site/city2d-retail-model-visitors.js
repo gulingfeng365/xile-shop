@@ -1,0 +1,120 @@
+// Scoped indoor model projection, NOT customers or actual NPC presence.
+import {sameRevision} from './city2d-map-contract.js';
+import {isRetailStore} from './city2d-rebuild-services.js';
+import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=retail-current-model-v1';
+
+const validTime=t=>Number.isSafeInteger(t)&&t>=0,MAX=8,LAG=300000;
+const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?
+ session.scope+'|'+session.pin.manifestDigest+'|'+lot.district+'|'+lot.id:null;
+export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false,now=()=>performance.now()}={}){
+ let key=null,job=null,packet=null,expires=0,next=0,prior=null;
+ function clear(){
+  job?.abort();job=null;packet=null;expires=next=0;key=prior=null;
+ }
+ const authorized=()=>session.scene()==='floor'&&sameRevision(session.map.view().pin,session.pin)&&!session.fault?.();
+ // A failed transport is not an owner denial. Retain only the exact
+ // existing still-authorized packet; never renew the original expiry.
+ function retry(pending,k){
+  next=now()+12000;
+  try{
+   if(job===pending&&key===k&&packet&&mode()==='live-v1'&&authorized()&&
+      keyOf(session,session.lot(),session.floor()?.pose())===k&&
+      packet.viewerScope===session.scope&&packet.venue===session.lot()?.id&&
+      packet.district===session.lot()?.district&&sameRevision(packet.pin,session.pin)&&
+      validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&now()<expires)return;
+  }catch{}
+  packet=null;
+ }
+ async function read(k,lot,pose){
+  const pending=new AbortController();job=pending;next=now()+12000;
+  const timer=setTimeout(()=>pending.abort(),7100);
+  let received=false;
+  try{
+   const q=await session.population('live-v1',pending.signal);received=true;
+   if(job!==pending||key!==k||mode()!=='live-v1'||!authorized()||
+     keyOf(session,session.lot(),session.floor()?.pose())!==k)return;
+   if(q?.ok===false&&q.reason==='projection-timeout'){retry(pending,k);return}
+   const sameScope=q?.ok===true&&q.mode==='live-v1'&&q.surface==='retail-floor'&&q.venue===lot.id&&
+     q.viewerScope===session.scope&&q.district===lot.district&&sameRevision(q.pin,session.pin)&&
+     q.source==='anonymous-current-street-scene-v1'&&q.modelOnly===true&&q.formalPresence===false&&q.formalWrites===0;
+   if(sameScope&&q.available===false&&q.reason==='projection-deadline'){retry(pending,k);return}
+   if(!sameScope||q.available!==true||
+     !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs||q.worldMs-q.sealAsOfWorldMs>LAG||
+     !Array.isArray(q.retailStays)||!Array.isArray(q.plans)||q.plans.length+q.retailStays.length>MAX){
+    packet=null;next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;
+   }
+   packet=q;expires=now()+15000;next=now()+(q.rate===50&&!q.paused?4500:11000);
+  }catch(error){if(job===pending){
+   // A response with malformed authority or a definite 4xx is not a
+   // transient connection loss. Fail closed instead of masking denial.
+   if(!received&&!(error?.status>=400&&error.status<500))retry(pending,k);
+   else{packet=null;next=now()+12000}
+  }}
+  finally{clearTimeout(timer);if(job===pending)job=null}
+ }
+ function sample({active,worldMs,lot,pose}={}){
+  const t=Math.floor(worldMs);
+  if(!enabled||!active||mode()!=='live-v1'||!validTime(t)||!authorized()){
+   if(key||job||packet)clear();return [];
+  }
+  const own=keyOf(session,session.lot(),session.floor()?.pose()),current=keyOf(session,lot,pose);
+  if(!current||own!==current){clear();return []}
+  if(key!==current||prior!==null&&t<prior){clear();key=current}
+  prior=t;
+  if(!job&&now()>=next)void read(key,lot,pose);
+  if(!packet)return [];
+  if(now()>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;return []}
+  if(t<packet.worldMs)return [];
+  const view={...packet.scope,active:true,mode:'live-v1',scene:'floor',viewerScope:session.scope,city:null,
+    district:lot.district,venue:lot.id,pin:session.pin,level:pose.level,worldMs:t,
+    sealSequence:packet.sealSequence,sealAsOfWorldMs:packet.sealAsOfWorldMs},seen=new Set(),out=[];
+  for(const plan of [...packet.retailStays,...packet.plans]){
+   if(seen.has(plan.modelId))continue;
+   const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:{...view,city:plan.city}});
+   if(!q)continue;
+   seen.add(q.id);
+   // Keep the lawful model's identity and exact position when the viewer
+   // approaches. Overlapping sprites are a paint concern, not a presence or
+   // access decision. No room position or visit is invented.
+   const nearViewer=Math.hypot(q.x-pose.x,q.y-pose.y)<20;
+   out.push({...q,nearViewer,...(nearViewer?{labelSide:pose.x>q.x?-1:1}:{})});
+  }
+  return out;
+ }
+ return Object.freeze({sample,clear});
+}
+// Called in the floor's verified coordinate transform, before the user
+// avatar. Distinct translucent figures explicitly labelled as model.
+export function paintRetailModelVisitors(c,models){
+ // The validated sampler already deduplicates IDs. Cluster near-identical
+ // render footprints only, never alter the individual world positions.
+ const groups=[];
+ for(const p of models){
+  const group=groups.find(g=>Math.hypot(g.anchor.x-p.x,g.anchor.y-p.y)<18);
+  if(group)group.members.push(p);else groups.push({anchor:p,members:[p]});
+ }
+ c.save();try{
+  for(const {anchor:p,members} of groups){
+   c.save();c.translate(p.x,p.y);
+   const near=members.find(m=>m.nearViewer),close=!!near,count=members.length;
+   const side=near?.labelSide===-1?-1:1;
+   c.globalAlpha*=close ? .58 : .8;
+   const oval=(color,x,y,rx,ry)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,2*Math.PI);c.fill()};
+   // One standing silhouette and exact footprint markers for any other
+   // already-validated visible models; a count never claims real customers.
+   if(count>1){
+    for(const m of members)oval('#387f73',m.x-p.x,m.y-p.y,5,2);
+   }
+   oval('#384e4d',0,0,8,3);oval('#2b776f',0,-9,7,9);oval('#cba78d',0,-21,5.5,6);oval('#463a34',0,-24,5.3,3.2);
+   c.globalAlpha=1;
+   const label=count>1?'模型×'+count:'模型',lx=close?side*25:0,ly=close?-37:-35;
+   if(close){
+    // The player paints afterward; the small leader leaves its label
+    // outside the player's body while anchoring the same model location.
+    c.beginPath();c.moveTo(0,-24);c.lineTo(lx-side*3,ly+3);c.strokeStyle='#195d52';c.lineWidth=1;c.stroke();
+   }
+   c.textAlign=close?(side>0?'left':'right'):'center';c.font='bold 10px sans-serif';c.lineWidth=2.5;
+   c.strokeStyle='#fff8e5';c.fillStyle='#195d52';c.strokeText(label,lx,ly);c.fillText(label,lx,ly);c.restore();
+  }
+ }finally{c.restore()}
+}

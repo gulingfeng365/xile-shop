@@ -31,7 +31,7 @@ export function districtWindow(x,y) {
   const rect=expanded([column(x)*840,streetTop(streetRow(y)),840,720],840*9);
   return extents.filter(p=>p.boxes.some(b=>overlaps(b,rect))).map(p=>p.id).sort();
 }
-function combine(districts) {
+export function combineRebuildDistricts(districts) {
   const gates=new Map(),links=[],lines=[],access=[],terminals=[];
   const footways={roads:[],bridges:[],transfers:[]};
   const passages=[],regional=[],shops=new Map(),yards=[];
@@ -62,6 +62,7 @@ function combine(districts) {
     terminals.push(...(view.metro?.terminals??[]));
   }
   return Object.freeze({
+    districts:new Set(districts.map(view=>view.district)),
     at(x,y){
       for(const district of districts){const b=district.at(x,y);if(b)return b}
       return null;
@@ -131,7 +132,7 @@ function streets(ground,i,j,bounds){
 // A street door lives in exactly one tile. A wall, wide building or bay
 // intersecting a seam supplies collision information on BOTH sides.
 export function measuredTile(ground,area,i,j) {
-  const {bounds,changed,bridgeSolids=[]}=ground.lookup(i,j);
+  const {bounds,changed,bridgeSolids=[],bridgeWet=null,bridgeRails=[]}=ground.lookup(i,j);
   if(!changed)return null;
   const [x,y]=bounds,key=blockKey(i,j),streetsAt=streets(ground,i,j,bounds);
   const blocks=area.around(expanded(bounds,204));
@@ -140,7 +141,14 @@ export function measuredTile(ground,area,i,j) {
   function solid(rect,kind){
     if(overlaps(bounds,rect,8))boxes.push([rect[0]-x,rect[1]-y,rect[2],rect[3],kind]);
   }
-  for(const rect of bridgeSolids)solid(rect,'bridge-bank');
+  // The signed local channel and its actual bridge rails are distinct
+  // geometry. Keep both solid to walking; a registered wet-car admission
+  // may enter only the channel, never the bridge's physical protection.
+  if(bridgeWet){
+    for(const rect of bridgeWet)solid(rect,'bridge-water');
+    for(const rect of bridgeRails)solid(rect,'bridge-bank');
+  }else for(const rect of bridgeSolids)solid(rect,'bridge-bank');
+  const wetAt=(u,v)=>bridgeWet?.some(r=>contains(r,u,v))??false;
   for(const block of blocks){
     for(const b of block.lots){
       solid(b.rect,'building');
@@ -165,8 +173,14 @@ export function measuredTile(ground,area,i,j) {
       gates.set(e.id,gate);stops[e.id]=[...e.point,e.name,gate.passage?'过人行地道':'进地铁站',[...e.rect]];
     }
   }
+  // The measured sidewalks sit beyond a real parking apron. Their
+  // centres can be outside the old procedural road's 123-unit threshold.
+  const footways=[...streetsAt.segments.flatMap(s=>s.sidewalks),...blocks.flatMap(b=>b.walks??[])];
   const rebuild={...streetsAt,bounds,blocks,bays,gates,
-    onRoad:(u,v)=>streetsAt.onRoad(u,v)||parking.some(r=>contains(r,u,v)),
+    onFootway:(u,v)=>!wetAt(u,v)&&footways.some(r=>contains(r,u,v)),
+    waterRects:(bridgeWet??[]).map(([l,t,w,h])=>[l-x,t-y,w,h]),
+    place:(u,v)=>wetAt(u,v)?null:streetsAt.place(u,v),
+    onRoad:(u,v)=>!wetAt(u,v)&&(streetsAt.onRoad(u,v)||parking.some(r=>contains(r,u,v))),
     paint(c,flat){
       c.save();
       try {
@@ -197,7 +211,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   }
   function reset(){
     for(const tile of tiles.values())remove(tile);
-    area=combine(active);ground=streetGround(area,native);
+    area=combineRebuildDistricts(active);ground=streetGround(area,native);
   }
   function install(next,add) {
     if(world)for(const tile of tiles.values())remove(tile);
@@ -221,7 +235,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     }
     const i=column(x),j=streetRow(y);
     const info=ground.lookup(i,j);
-    if(!info.changed)return info.tile?.airfieldShaft?info.tile:native.at(x,y);
+    if(!info.changed)return info.tile?.airfieldShaft?info.tile:ground.nativeRoadTile(native.at(x,y),i,j);
     tile=measuredTile(ground,area,i,j);
     if(tiles.size>=maxTiles)remove(tiles.values().next().value);
     for(const lot of tile.lots){
@@ -278,7 +292,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const loaded=active.map(r=>affected.has(r.district)?view.cached(r.district):r);
     if(loaded.some(r=>!r)){localKey='';return}
     rev=event.current;active=loaded;
-    area=combine(active);ground=streetGround(area,native);
+    area=combineRebuildDistricts(active);ground=streetGround(area,native);
     for(const tile of tiles.values()){
       const near=p=>overlaps(p.bounds,tile.rebuild.bounds,metre*9);
       if(event.districts.some(d=>near(d)&&d.parts.some(near)))remove(tile);

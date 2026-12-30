@@ -13,7 +13,7 @@ assert.ok(service);
 const walkable=(x,y)=>{
  if(nearCoastFerry(x,y)){
   if(coastFerryWater(x,y))return false;
-  if(coastSea(x,y))return coastDeck(x,y);
+  if(coastSea(x,y))return service.walkable(x,y);
  }
  return !blocker('street',x,y,world,true)
 };
@@ -29,8 +29,11 @@ test('both directions require real street-to-pier and pier-to-street walking on 
   assert.ok(plan);
   assert.equal(plan.id,service.result.id);
   assert.deepEqual([plan.from,plan.to],[from.name,to.name]);
-  assert.equal(walk(home(from),plan.board),245);
-  assert.equal(walk(plan.alight,home(to)),245);
+  // East dock now uses the actually widened/offset safe body corridor;
+  // the measured physical walking proof, unlike the old centre line, bends.
+  const expected=s=>s===a?245:269.8704815926677;
+  assert.ok(Math.abs(walk(home(from),plan.board)-expected(from))<1e-6);
+  assert.ok(Math.abs(walk(plan.alight,home(to))-expected(to))<1e-6);
   assert.equal(walkable(plan.board.x,from.berthY),false);
  }
  for(const invalid of [{service:null},{running:false},{scope:null},{phase:null},{modes:new Set(['公交'])},

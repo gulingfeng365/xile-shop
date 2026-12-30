@@ -2,6 +2,7 @@ import {titleLabel} from './city2d-registered-owner.js';
 import {connections} from './city2d-hubs.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=obliqueCross1340';
+import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
@@ -32,6 +33,97 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+// Current city shop offers use exactly the original firm's public quote,
+// its single inventory and the original array index accepted by shop. Branch
+// names and model-only/advertised inventory are not additional offers.
+export function cityShopOfferGroups(firms,city){
+ if(!Array.isArray(firms)||!Number.isSafeInteger(city)||!towns[city])return [];
+ const groups=new Map();
+ firms.forEach((f,index)=>{
+  if(!f||f.city!==city||!isMarketStock(f.sector)||f.open!==true||f.sealed)return;
+  const stock=Number.isSafeInteger(f.stock)&&f.stock>=0?f.stock:null;
+  const price=Number.isSafeInteger(f.price)&&f.price>0?f.price:null;
+  const available=stock!==null&&stock>0&&price!==null;
+  if(!groups.has(f.sector))groups.set(f.sector,[]);
+  groups.get(f.sector).push({index,name:f.name,price,stock,available});
+ });
+ return [...groups].sort(([a],[b])=>a-b).map(([sector,rows])=>{
+  rows.sort((a,b)=>Number(b.available)-Number(a.available)||
+   (a.available&&b.available?a.price-b.price:0)||a.index-b.index);
+  const lowest=rows[0]?.available?rows[0].price:null;
+  const tied=rows.filter(q=>q.available&&q.price===lowest).length>1;
+  return {sector,product:industries[sector].product,lowest,
+   rows:rows.map(q=>({...q,lowest:q.available&&q.price===lowest,tied:q.available&&q.price===lowest&&tied}))};
+ });
+}
+export function renderCityShopOffers(firms,city,{body,card,action,el}){
+ for(const group of cityShopOfferGroups(firms,city)){
+  el(body,'h4',group.product+(group.lowest===null?' · 暂无已核实有库存报价':
+   ' · 本市已核实有库存最低 '+group.lowest+' 联邦币/份'));
+  for(const q of group.rows){
+   const stock=q.stock===null?'库存待核实':q.stock===0?'已售罄':'余 '+q.stock+' 份';
+   const price=q.price===null?'报价待核实':'报价 '+q.price+' 联邦币/份';
+   const recommend=q.lowest?(q.tied?' · 并列最低价':' · 已核实最低价'):'';
+   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);
+   // Still a manually chosen original owner-side purchase, with its own
+   // up-to-date quote/stock guard; no click or reservation is synthesized.
+   if(q.available)action(box,'购买 · '+q.price+' 元','shop',{firm:q.index,price:q.price});
+   else el(box,'small','当前不可购买，请稍后刷新报价及库存。');
+  }
+ }
+}
+// The original shop command is one manually chosen unit. Do not queue
+// another purchase while its result is unsettled, or reuse a stale modal
+// selection. A missing receipt permits only a fresh read, never auto-retry.
+export function currentCityShopPurchase(snapshot,city,args){
+ if(snapshot?.preview!==false||!snapshot.me||snapshot.paused||!Number.isSafeInteger(args?.firm)||args.firm<0||
+    !Number.isSafeInteger(args.price)||args.price<=0)return false;
+ const f=snapshot.firms?.[args.firm];
+ return !!f&&f.city===city&&isMarketStock(f.sector)&&f.open===true&&!f.sealed&&
+  Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;
+}
+export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{}}){
+ const unconfirmed=new Set();
+ let active=null;
+ const role=t=>typeof t?.scope==='string'&&/^[a-f0-9]{64}$/.test(t.scope)&&typeof t.cid==='string'&&t.cid&&
+  Number.isSafeInteger(t.generation)&&t.generation>0?JSON.stringify([t.scope,t.cid,t.generation]):null;
+ function phase(ticket){
+  const key=role(ticket);
+  return !key?'unavailable':active?'busy':unconfirmed.has(key)?'verify':'ready';
+ }
+ async function purchase(ticket,args){
+  if(!current(ticket))return false;
+  if(phase(ticket)!=='ready'||isBusy()){
+   feedback(ticket,'当前交易或其他操作尚在同步，本次未提交新购买。');return false
+  }
+  if(!currentCityShopPurchase(ticket.snapshot,ticket.city,args)){
+   feedback(ticket,'本址库存、报价或状态未确认，本次未提交。请刷新账目。');return false
+  }
+  const key=role(ticket);
+  active={key};
+  let reply=null;
+  try{reply=await send({type:'shop',firm:args.firm,price:args.price})}catch{}
+  finally{active=null}
+  if(!confirmed(ticket,reply)){
+   unconfirmed.add(key);feedback(ticket,'原购买结果未确认，请先只读刷新核对账目，勿重复提交。');
+  }
+  changed(ticket);
+  return reply;
+ }
+ async function verify(ticket){
+  if(phase(ticket)!=='verify'||isBusy()||!current(ticket))return false;
+  const key=role(ticket);active={key};
+  let reply=null;
+  try{reply=await refresh()}catch{}
+  finally{active=null}
+  if(confirmed(ticket,reply)){
+   unconfirmed.delete(key);feedback(ticket,'已同步当前账目。请先核对实际库存、背包及余额，再决定是否购买。');
+  }else feedback(ticket,'原账目暂未核实，请稍后只读刷新。');
+  changed(ticket);
+  return reply;
+ }
+ return {phase,purchase,verify};
+}
 // Automatic national-map UI refresh is not a settlement instruction.
  // Only an actual in-progress work/assignment/tram requires the historic
  // heartbeat. Passive body meters continue to refresh from authoritative GET.
@@ -432,6 +524,111 @@ export function createWorld63VolunteerPending({current}){
  return Object.freeze({attach,begin,sent,finish});
 }
 
+// The existing player recruitment owner uses the actual firm index and a
+// configured role. A model unit/slot, NPC plan, hiring sign or projected wage
+// budget is not a confirmed appointment. Recommendations never submit apply.
+export function recruitmentHousingCity(snapshot){
+ const me=snapshot?.me;
+ if(!me||snapshot.preview!==false)return null;
+ const read=q=>Number.isSafeInteger(q?.unit)&&q.unit>=0&&wards[q.unit]?.city===q.city&&towns[q.city]?q.city:null;
+ const title=me.homeTitle?read(me.homeTitle):null;
+ if(me.homeTitle&&title===null)return null;
+ if(me.lease){
+  const clock=homeLeaseTiming(snapshot);
+  if(!clock)return null;
+  if(clock.active){
+   const lease=read(me.lease);
+   return lease===null||me.homeTitle&&me.lease.unit!==me.homeTitle.unit?null:lease;
+  }
+ }
+ return title;
+}
+// This is an advisory view of the exact original apply/qualification guards.
+// The original owner must still authorize the actual manually chosen command.
+export function originalAppointmentAvailability(firm,index,role,me){
+ const j=jobAt(firm,role);
+ if(!j||!Number.isSafeInteger(j.requires)||j.requires<=0)return null;
+ if(!me||me.firm===undefined)return {eligible:false,known:false,condition:'当前任职单位待核实'};
+ if(me.firm!==index)return {eligible:false,known:true,condition:'本单位内部任命，须先在本单位任职并积累履历'};
+ if(!me.xp||typeof me.xp!=='object'||Array.isArray(me.xp))return {eligible:false,known:false,condition:'原本单位履历待核实'};
+ const experience=Object.hasOwn(me.xp,index)?me.xp[index]:0,training=me.training&&Object.hasOwn(me.training,index)?me.training[index]:0;
+ if(!Number.isSafeInteger(experience)||experience<0||!Number.isSafeInteger(training)||training<0||
+    !Number.isSafeInteger(experience+training)||!Number.isFinite(firm.reputation))
+  return {eligible:false,known:false,condition:'任命履历或单位信誉待核实'};
+ if(experience+training<j.requires)return {eligible:false,known:true,
+  condition:'本单位履历 '+(experience+training)+' / '+j.requires+' 班，尚未满足任命条件'};
+ if(firm.reputation<50)return {eligible:false,known:true,condition:'单位信誉 '+firm.reputation+'，任命要求至少50'};
+ return {eligible:true,known:true,condition:'当前已同步本单位履历及信誉初筛通过，仍须原任命审查'};
+}
+export function originalExamAvailability(snapshot,index,role){
+ const me=snapshot?.me;
+ if(!me)return {eligible:false,known:false,refresh:true,condition:'当前考核记录待核实'};
+ if(me.exam)return {eligible:false,known:true,refresh:false,condition:'先完成原在途考核'};
+ const retry=me.retry?.[index+'-'+role];
+ if(retry===undefined)return {eligible:true,known:true,refresh:false,condition:''};
+ if(!Number.isSafeInteger(retry)||retry<0||!Number.isSafeInteger(snapshot.now)||snapshot.now<0)
+  return {eligible:false,known:false,refresh:true,condition:'原补考时间待正式世界同步'};
+ if(retry>snapshot.now)return {eligible:false,known:true,refresh:true,
+  condition:'截至同步补考还需 '+Math.ceil((retry-snapshot.now)/60000)+' 游戏分钟，刷新后核对'};
+ return {eligible:true,known:true,refresh:false,condition:''};
+}
+const jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};
+export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){
+ const me=snapshot?.me,firms=snapshot?.firms;
+ if(!me||snapshot.preview!==false||!Array.isArray(firms)||city!==null&&(!Number.isSafeInteger(city)||!towns[city]))return [];
+ const home=recruitmentHousingCity(snapshot),rows=[];
+ const busy=!!(snapshot.paused||me.work||me.assignment||me.incident||me.suspended||me.review?.length);
+ firms.forEach((firm,index)=>{
+  if(!firm||!Number.isSafeInteger(firm.city)||!towns[firm.city]||city!==null&&firm.city!==city||
+     firm.open!==true||firm.hiring!==true||firm.sealed||!Number.isSafeInteger(firm.sector)||!industries[firm.sector])return;
+  const jobs=industries[firm.sector].jobs;
+  const staffKnown=Array.isArray(firm.staff)&&firm.staff.every(role=>Number.isSafeInteger(role)&&role>=0&&role<jobs.length);
+  const relation=home===null?null:home===firm.city?'same-city':'other-city';
+  jobs.forEach((_,role)=>{
+   const job=jobAt(firm,role);if(!job)return;
+   const pay=Number.isSafeInteger(job.pay)&&job.pay>0?job.pay:null;
+   const mine=me.firm===index&&me.role===role;
+   let status='unknown',condition='当前公示条件待核实';
+   if(mine){status='current';condition='当前任职'}
+   else if(!staffKnown){condition='原岗位任职情况待核实'}
+   else if(firm.staff.includes(role)){status='blocked';condition='原岗位已有任职'}
+   else if(busy){status='blocked';condition='先完成本人当前班次、事件或审查'}
+   else if(job.requires>0){
+    const q=originalAppointmentAvailability(firm,index,role,me);
+    if(q){status=q.eligible?'appointment':q.known?'blocked':'unknown';condition=q.condition}
+   }else if(job.requires===0){
+    let rule;try{rule=requirements(firm,role,me)}catch{}
+    if(rule&&Number.isSafeInteger(rule.pass)&&rule.pass>=0){
+     if(rule.pass>0&&!me.certificates?.[index+'-'+role]){
+      const q=originalExamAvailability(snapshot,index,role);
+      if(!q.eligible){status=q.known?'blocked':'unknown';condition=q.condition}
+      else{status='exam';condition='须通过原岗位考核（答对 '+rule.pass+' / '+rule.questions+' 题）'}
+     }else{status='direct';condition='当前公示条件初筛可直接应聘'}
+    }
+   }
+   rows.push({firm:index,role,city:firm.city,sector:firm.sector,name:firm.name,title:job.title,pay,status,condition,
+    housingRelation:relation,commuteMinutes:null});
+  });
+ });
+ const conditions=(a,b)=>jobChoiceOrder[a.status]-jobChoiceOrder[b.status];
+ const wages=(a,b)=>a.pay===null?b.pay===null?0:1:b.pay===null?-1:b.pay-a.pay;
+ const housing=(a,b)=>Number(b.housingRelation==='same-city')-Number(a.housingRelation==='same-city')||
+  Number(a.housingRelation===null)-Number(b.housingRelation===null);
+ return rows.sort((a,b)=>(sort==='pay'?wages(a,b)||conditions(a,b)||housing(a,b):
+  sort==='housing'?housing(a,b)||conditions(a,b)||wages(a,b):conditions(a,b)||wages(a,b)||housing(a,b))||
+  a.firm-b.firm||a.role-b.role);
+}
+export function renderRecruitmentChoiceRows(host,rows,{el,button,openChoice}){
+ for(const q of rows){
+  const row=el(host,'article');
+  el(row,'strong',towns[q.city]+' · '+q.name+' · '+q.title);
+  const pay=q.pay===null?'每班报价待核实':q.pay+' 联邦币/班（公示报价）';
+  const relation=q.housingRelation==='same-city'?'与登记住房同城':q.housingRelation==='other-city'?'与登记住房异城':'登记住房所在城市待核实';
+  el(row,'p',pay+' · '+q.condition+' · '+relation+'；实际通勤耗时待核实。');
+  button(row,'查看原岗位',()=>openChoice(q));
+ }
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -439,6 +636,52 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const workforceCapacityReadState={};
  dialog.addEventListener('close',()=>workforceCapacityReadState.clear?.());
  let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
+ const jobChoiceState={open:false,area:'city',sort:'conditions',page:0};
+ function appendCurrentJobChoices(host){
+  if(!world63OwnerPlay||world63ReadOnly||data?.preview!==false||sessionRejected||!data?.me)return;
+  const snapshot=data,selectedCity=city,ticket=volunteerScope();
+  if(snapshot.visualReturnScope!==ticket.scope||!volunteerCurrent(ticket))return;
+  const group=el(host,'details');group.dataset.currentRecruitmentChoices='1';
+  el(group,'summary','按工资、条件与登记住房比较现有岗位');
+  group.open=jobChoiceState.open;
+  // A read-only list can render from the accepted snapshot during a normal
+  // foreground refresh; choosing a different original view still waits.
+  const current=()=>group.isConnected&&group.open&&tab===1&&city===selectedCity&&data===snapshot&&volunteerCurrent(ticket);
+  const canOpen=()=>current()&&!busy&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+  el(group,'p','只比较已同步的实际单位原岗位入口。每班公示报价不等于承诺发薪；招聘标志不等于全国正式空缺数。住房同城不代表实测通勤，实际路程与耗时未核实。点击只查看原岗位，由你选择是否应聘。');
+  const area=el(group,'select');area.setAttribute('aria-label','岗位推荐范围');
+  for(const [value,text] of [['city','当前城市'],['all','全国已有单位']])el(area,'option',text).value=value;
+  area.value=jobChoiceState.area;
+  const sorting=el(group,'select');sorting.setAttribute('aria-label','岗位比较顺序');
+  for(const [value,text] of [['conditions','公示条件优先，再按工资'],['pay','每班报价从高到低'],['housing','登记住房同城优先（非通勤时长）']])el(sorting,'option',text).value=value;
+  sorting.value=jobChoiceState.sort;
+  const list=el(group,'div'),page=el(group,'p'),paging=el(group,'div');
+  let ranked=null,rankKey=null;
+  function draw(){
+   if(!current())return;
+   list.replaceChildren();paging.replaceChildren();
+   const key=jobChoiceState.area+':'+jobChoiceState.sort;
+   if(!ranked||rankKey!==key){rankKey=key;ranked=formalRecruitmentChoices(snapshot,
+    {city:jobChoiceState.area==='city'?selectedCity:null,sort:jobChoiceState.sort})}
+   const rows=ranked,size=8,last=Math.max(0,Math.ceil(rows.length/size)-1);
+   jobChoiceState.page=Math.min(jobChoiceState.page,last);
+   page.textContent=rows.length?(jobChoiceState.page+1)+' / '+(last+1)+' 页 · '+rows.length+' 个原岗位入口（含暂不可申请）':'当前范围无已同步招聘单位岗位入口。';
+   renderRecruitmentChoiceRows(list,rows.slice(jobChoiceState.page*size,(jobChoiceState.page+1)*size),{el,button,openChoice:q=>{
+    if(!canOpen()){if(current())notice.textContent='招聘状态仍在同步，请稍候在当前推荐页重新选择。';return}
+    const f=snapshot.firms[q.firm],job=jobAt(f,q.role);
+    if(!f||f.city!==q.city||f.sector!==q.sector||job?.title!==q.title||!industries[f.sector])return;
+    at(f);show(1);
+    body.querySelector('[data-recruitment-role="'+q.role+'"]')?.scrollIntoView?.({block:'start'});
+   }});
+   button(paging,'上一页',()=>{if(current()){jobChoiceState.page--;draw()}},jobChoiceState.page===0);
+   button(paging,'下一页',()=>{if(current()){jobChoiceState.page++;draw()}},jobChoiceState.page>=last);
+  }
+  area.onchange=()=>{if(current()){jobChoiceState.area=area.value;jobChoiceState.page=0;draw()}};
+  sorting.onchange=()=>{if(current()){jobChoiceState.sort=sorting.value;jobChoiceState.page=0;draw()}};
+  group.ontoggle=()=>{if(group.isConnected){jobChoiceState.open=group.open;if(group.open)draw()}};
+  if(group.open)draw();
+ }
+
  const popPilotQuery=new URLSearchParams(location.search);
  const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
  let occupationPilotLoader=null;
@@ -594,7 +837,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
- let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。',mapScopeReadState='initial';
+ const observeMapScopeRead=createOverviewScopeGuard();
  const ambientRoadClock=createTrafficClock();
  let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false,enterpriseClockAccepted=false;
  // A background page may miss a speed/pause change. Reuse the ordinary
@@ -635,6 +879,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   Number.isSafeInteger(ticket.generation)&&roleGeneration(data)===ticket.generation&&sceneWakeEpoch===ticket.scene&&
   trafficFocusEpoch===ticket.traffic&&dialog.open&&!document.hidden&&!sessionRejected;
  const volunteerPending=createWorld63VolunteerPending({current:volunteerCurrent});
+ const cityShopRoleCurrent=ticket=>mapScopeReadState==='confirmed'&&volunteerCurrent(ticket)&&data?.visualReturnScope===ticket.scope;
+ const cityShopViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&data===ticket.snapshot&&tab===5&&city===ticket.city&&
+  !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const cityShopCheckout=createCityShopCheckout({current:cityShopViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
  dialog.addEventListener('close',()=>overviewGrace.clear());
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -1797,13 +2051,26 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(box,o.mine?'撤单':'买下',o.mine?'withdrawOffer':'purchase',{sale:o.id,price:o.price})
    }
    el(body,'h3',towns[city]+'商铺');
-   firms.forEach((f,i)=>{
-    if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
-    const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
-    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
-   });
+   el(body,'p','同城同商品按已同步的可购报价排列，最低价仅作推荐；也可自行选择其他店。当前报价及库存以购买时核验为准。');
+   if(world63OwnerPlay&&!world63ReadOnly&&data.preview===false){
+    const ticket={...volunteerScope(),snapshot:data,city},phase=cityShopCheckout.phase(ticket);
+    if(phase==='verify'){
+     const checking=card('购买账目待核对','上一笔原购买结果未确认，先读取实际库存、背包和余额，不会自动重复付款。');
+     button(checking,'只读刷新购买账目',()=>cityShopCheckout.verify(ticket),busy||!cityShopViewCurrent(ticket));
+    }else if(phase==='busy')el(body,'p','本柜台上一笔操作正在核对，暂不提交新购买。');
+    else if(phase==='unavailable'||!cityShopViewCurrent(ticket))el(body,'p','当前角色或市集快照尚待正式同步，暂不可购买。');
+    const guardedAction=(box,label,_type,args)=>{
+     const b=button(box,label,async()=>{
+      b.disabled=true;
+      await cityShopCheckout.purchase(ticket,args);
+      if(b.isConnected)b.disabled=cityShopCheckout.phase(ticket)!=='ready'||data.paused||!cityShopViewCurrent(ticket);
+     },phase!=='ready'||data.paused||!cityShopViewCurrent(ticket));
+    };
+    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el});
+   }else renderCityShopOffers(firms,city,{body,card,action,el});
    return
   }
+  if(tab===1&&towns.length>3)appendCurrentJobChoices(body);
   if(tab===1&&towns.length>3)appendOccupation(body,true,previousOccupationFocus);
   if(tab===1&&towns.length>3)registryPanel(body,city,data,async(key,number)=>{
    const reply=await sync({type:'registry',key,number});
@@ -1880,13 +2147,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const rule=requirements(f,i,me),passed=me.certificates?.[firm+'-'+i];
      const needs=!j.requires&&rule.pass&&!passed;
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
+     if(row.dataset)row.dataset.recruitmentRole=String(i);
+     const appointment=originalAppointmentAvailability(f,firm,i,me);
+     if(appointment&&!mine)el(row,'p',appointment.condition);
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
      if(needs&&!mine&&!occupied){
+      const exam=originalExamAvailability(data,firm,i);
+      const blocked=!exam.eligible||!f.hiring||!f.open||!!f.sealed||data.paused||!!me.incident||!!me.suspended;
+      if(!exam.eligible)el(row,'p',exam.condition);
+      if(exam.refresh)button(row,'刷新考核状态（只读）',()=>{
+       if(row.isConnected&&tab===1&&recruitmentTicket.snapshot===data&&recruitmentTicket.firm===firm&&!busy&&
+          !document.hidden&&!sessionRejected&&(!world63OwnerPlay||volunteerCurrent(recruitmentTicket.role)))void sync();
+      },busy);
       if(world63OwnerPlay){
-       const blocked=!!me.exam||!f.hiring||!f.open||!!f.sealed||data.paused;
        const command={type:'exam',op:'begin',firm:recruitmentTicket.firm,role:i};
        button(row,rule.civil?'公务员招考':'岗位考核',()=>recruitmentGate(row,command,{blocked}),blocked);
-      }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
+      }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},blocked);
       return
      }
      const npc=publicCandidate(f.crew?.[i],firm,i);
@@ -1897,7 +2173,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       else button(row,'联系'+npc.name,()=>show(7));
       if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      }else el(row,'small','候补信息待确认');
-     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0));
+     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended);
+     if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');
+     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||departureBlocked||!!appointment&&!appointment.eligible);
      const command={type:'apply',firm:recruitmentTicket.firm,role:i};
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(world63OwnerPlay)return recruitmentGate(row,command,{blocked,mine});
@@ -2165,7 +2443,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(busy)return;
   if(!command)overviewGrace.clear();
-  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false;
+  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
@@ -2183,10 +2461,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    if(command)volunteerPending.sent(command);
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
-   if(res.status===401){sessionRejected=true;workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
+   if(!command){
+    overviewStatus=res.status;
+    if(res.status===401||res.status===403)mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
+   }
+   if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
-   if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
+   if(!command){
+    boardingIssue=departureIssue(res.status,result);admissionReceived=true;
+    overviewScopeOutcome=overviewScopeReadState(overviewStatus,true,result.visualReturnScope,!!result.me);
+    mapScopeReadState=observeMapScopeRead(overviewStatus,true,result.visualReturnScope,!!result.me);
+   }
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
@@ -2287,6 +2573,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
+    mapScopeReadState=observeMapScopeRead(overviewStatus,overviewScopeOutcome==='unavailable',null,false);
+    // Reuse the existing six-second original GET recovery tick, never a
+    // movement command or an extra busy-loop while the identity is unknown.
+    if(mapScopeReadState==='transient'&&!document.hidden)syncAfterError=true;
     observePersonalScope(null);npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     if(occupationPacket){
@@ -2353,7 +2643,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    sessionRejected=true;mapScopeReadState=observeMapScopeRead(code,false,null,false);workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});
@@ -2423,7 +2713,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  return {open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
-  ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
+  ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,mapScopeReadState:()=>mapScopeReadState,mapScopeReadEpoch:()=>observeMapScopeRead.epoch(),roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||
     !/^[a-f0-9]{64}$/.test(visualReturnScope)||data?.visualReturnScope!==visualReturnScope||
     typeof data?.me?.cid!=='string'||!data.me.cid||!Number.isSafeInteger(roleGeneration(data)))return null;

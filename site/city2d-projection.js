@@ -6,23 +6,30 @@ export const drivingLookTarget=(heading,speed)=>[Math.cos(heading)*speed*.15,Mat
 // Only the cosmetic street camera look-ahead eases. The caller still draws
 // the real stopped vehicle at its real position and speed on the same frame.
 export function createDrivingLook(){
- let x=0,y=0,last=null;
- function reset(){x=y=0;last=null;return [0,0]}
- return {reset,sample(t,{active,heading,speed,scale}){
+ let x=0,y=0,last=null,lastContact=false,contactHold=0,settlingContact=false;
+ function reset(){x=y=0;last=null;lastContact=false;contactHold=0;settlingContact=false;return [0,0]}
+ return {reset,sample(t,{active,heading,speed,scale,contact=false}){
   if(!active||!Number.isFinite(t)||!Number.isFinite(heading)||!Number.isFinite(speed)||!(scale>0)||!Number.isFinite(scale))return reset();
-  if(last===null){last=t;return [x,y]}
+  if(last===null){last=t;lastContact=contact;return [x,y]}
   if(t<=last)return [x,y];
   // A late render/background return cannot consume the whole camera offset.
   // Bound both elapsed smoothing time and CSS-pixel motion of each paint.
   const elapsed=Math.min(34,t-last);last=t;
+  // A stopped civilian car stays visually pinned on the impact frame.
+  // Avoid repeated bounce/recentre when input is still held against a hull.
+  // Only the independent cosmetic lead settles; actual pose is untouched.
+  if(contact&&!lastContact){contactHold=t+120;settlingContact=true}
+  lastContact=contact;
+  if(settlingContact&&t<contactHold)return [x,y];
   const [u,v]=drivingLookTarget(heading,speed),dx=u-x,dy=v-y;
   const distance=Math.hypot(dx,dy)*scale;
-  const budget=Math.min(12,.52*elapsed);
+  const budget=settlingContact?Math.min(3,.18*elapsed):Math.min(12,.52*elapsed);
   if(distance&&distance<=Math.min(.2,budget)){x=u;y=v}
   else if(distance){
-   const blend=Math.min(-Math.expm1(-elapsed/140),budget/distance);
+   const blend=Math.min(-Math.expm1(-elapsed/(settlingContact?260:140)),budget/distance);
    x+=dx*blend;y+=dy*blend;
   }
+  if(settlingContact&&!contact&&Math.hypot(u-x,v-y)*scale<=.2)settlingContact=false;
   return [x,y];
  }};
 }
@@ -32,6 +39,23 @@ export function upright(c){
  if(!c.orbit)return;
  c.rotate(-c.orbit);
  if(!c.flatOrbit)c.scale(1,1/groundPitch)
+}
+// Upright street-model sprites face along the projected (not world-X)
+// tangent of their already verified route. This is a cosmetic attribute
+// only: player, registered actors and other styles retain their old facing.
+export function modelStreetFacing(style,angle,original){
+ const anonymous=style?.source==='anonymous-sealed-model-visual-only'&&
+   style.formalPresence===false&&style.interactable===false&&style.solid===false;
+ const local=style?.activitySource==='rebuild-ambient-model-v1'&&
+   style.formalPresence===false&&style.modelOnly===true;
+ if((!anonymous&&!local)||!Array.isArray(style.visualTravel)||style.visualTravel.length!==2||
+    !style.visualTravel.every(Number.isFinite))return original;
+ const [dx,dy]=style.visualTravel,n=Math.hypot(dx,dy);
+ if(!(n>0))return original;
+ const a=Number.isFinite(angle)?angle:0,u=dx*Math.cos(a)-dy*Math.sin(a);
+ // The existing sprite has a frontal neutral look. When the path is
+ // effectively vertical on screen, avoid arbitrary left/right flicker.
+ return Math.abs(u)<=n*.075?0:Math.sign(u);
 }
 export function screenLift(a,h){
  const z=a?h/groundPitch:h;

@@ -149,6 +149,55 @@ function occupiedHit(pose,occupied,pad=4){
 // An arrival, alighting, departure on foot, return and boarding span two
 // animation cycles. No player position or persistent ownership is stored.
 const parkedBays=new WeakMap();
+// Anonymous legacy-map visuals only; never a vehicle title or persisted owner.
+// World-scoped keys survive recreation of an identical legacy tile at a seam.
+// Changed geometry and the rebuilt side must not inherit a stale legacy pose.
+const legacyCarScopes=new WeakMap(),legacyCarTiles=new WeakMap();
+function legacyCarMemory(tile,scope,id,geometry,ms){
+ let map=null;
+ if(scope&&typeof scope==='object'){
+  map=legacyCarScopes.get(scope);
+  if(!map){map=new Map();legacyCarScopes.set(scope,map)}
+ }
+ const raw=map?map.get(id):legacyCarTiles.get(tile);
+ const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&ms-raw.at<=30000?raw:null;
+ return {prior,save(state){
+  state={...state,at:ms,geometry};
+  if(!map){legacyCarTiles.set(tile,state);return}
+  map.delete(id);map.set(id,state);
+  while(map.size>256)map.delete(map.keys().next().value)
+ },drop(){if(map)map.delete(id);else legacyCarTiles.delete(tile)}}
+}
+function advanceLegacyCar(previous,next,claimed,look,dt){
+ const stopped={...previous,spin:0,yielding:true};
+ // A newly observed car may already be touching the previous hull. A
+ // stopped contact is preferable to hiding or teleporting this visible car.
+ if(next.yielding&&next.selfParked&&!previous.selfParked||
+    occupiedHit(previous,claimed,4)||
+    (next.selfParked?bayTaken(next,claimed,look):occupiedHit(next,claimed,10)))
+  return {car:stopped,held:true};
+ const dx=next.x-previous.x,dy=next.y-previous.y,distance=Math.hypot(dx,dy);
+ // A yield search can propose an earlier spot on its lane. Do not reverse
+ // a visible progressing car to that stale sample simply to avoid traffic.
+ if(!previous.selfParked&&!next.selfParked&&
+    dx*Math.cos(previous.heading)+dy*Math.sin(previous.heading)<-.5)
+  return {car:stopped,held:true};
+ const limit=Math.max(0,dt)*.14;
+ const step=Math.min(distance,limit);
+ if(distance>.001&&step<=0)return {car:stopped,held:true};
+ const count=Math.max(1,Math.ceil(step/4));
+ let safe=previous;
+ for(let i=1;i<=count;i++){
+  const fraction=distance?Math.min(1,step/distance*i/count):1;
+  const pose={...next,x:previous.x+dx*fraction,y:previous.y+dy*fraction,
+   selfParked:fraction===1&&next.selfParked};
+  if(occupiedHit(pose,claimed,4))return {car:{...safe,spin:0,yielding:true},held:true};
+  safe=pose
+ }
+ if(step+1e-6<distance)return {car:{...safe,driverInside:previous.driverInside||next.driverInside,
+  selfParked:false,yielding:true},held:true};
+ return {car:next,held:false}
+}
 function bayTaken(bay,occupied,look){
  const body={...bay,...look};
  return occupied.some(other=>{
@@ -228,7 +277,7 @@ export function scheduledBusRiders(buses,phase){
 
 export function sampleNpcStreetMobility({
  busPhase=null,
- tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
+ tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[],continuityScope=null
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
@@ -237,16 +286,21 @@ export function sampleNpcStreetMobility({
  const stolenIds=stolen instanceof Set?stolen:new Set(stolen||[]);
 
  for(const tile of tiles){
-  if(!tile||tile.lake||tile.avenue)continue;
+  if(!tile||tile.rebuild||tile.lake||tile.avenue)continue;
   const bays=parkingBays(tile);
   const fallback=[{x:598,y:366,length:126,dir:1},{x:730,y:366,length:105,dir:1}];
   const slots=bays.length?bays:fallback;
   const seed=hash(tile.key||tile.x+':'+tile.y);
-  const cycle=carCycle(ms,seed);
   const id='npc-car-'+(tile.key||seed);
+  const geometry=JSON.stringify([tile.x,tile.y,tile.dy,!!tile.fourLane,!!tile.busCourt,layout(tile),slots.map(q=>[q.x,q.y,q.dir,q.length])]);
+  const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms);
+  const previous=memory.prior;
+  const dt=previous?Math.min(500,ms-previous.at):0;
+  const modelMs=previous?previous.modelMs+dt:ms;
+  const cycle=carCycle(modelMs,seed);
   const bayLength=Math.min(...slots.map(slot=>slot.length||126));
   const look=npcStreetCarLook(hash('look:'+id+':'+(tile.key||seed)),bayLength);
-  const journey=Math.floor((ms+seed%NPC_CAR_CYCLE_MS)/NPC_CAR_CYCLE_MS);
+  const journey=Math.floor((modelMs+seed%NPC_CAR_CYCLE_MS)/NPC_CAR_CYCLE_MS);
   const arriving=['park','alight','leave'].includes(cycle.phase);
   const stay=journey+Number(arriving);
   const prev=parkedBays.get(tile);
@@ -255,12 +309,14 @@ export function sampleNpcStreetMobility({
    const preferred=held>=0?held:((seed+n)%slots.length+slots.length)%slots.length;
    return pickFreeBay(tile,slots,preferred,claimed,look);
   };
-  const bay=choose(journey);
+  const bay=previous?.journey===journey?previous.bay:
+   previous?.journey===journey-1?previous.other:choose(journey);
   if(!bay)continue;
-  const other=choose(journey+1)||bay;
+  const other=previous?.journey===journey?previous.other:choose(journey+1)||bay;
   const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);
   const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);
-  const driver=crowd.find(p=>p&&!p.child&&!p.modelOnly&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
+  const driver=previous?.driver&&!used.has(previous.driver.id)?previous.driver:
+   crowd.find(p=>p&&!p.child&&!p.modelOnly&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
    ||{id,name:'街坊司机',job:'司机',color:'#3d6b8a',dir:1,step:0};
   used.add(driver.id);
   const door=doorBeside(bay);
@@ -273,6 +329,7 @@ export function sampleNpcStreetMobility({
   let person={...driver,id:driver.id,npcMobility:'car'};
 
   if(stolenIds.has(id)){
+   memory.drop();
    let pose=bay;
    if(cycle.phase==='drive')pose=yieldDrive(tile,bay,other,cycle.u,claimed).pose;
    else if(arriving)pose=other;
@@ -294,26 +351,20 @@ export function sampleNpcStreetMobility({
    person.dir=door.x>=person.x?1:-1;
    person.step=walkStep(ms);
    person.travel='走向车辆';
-   cars.push(car);
   }else if(cycle.phase==='board'){
    person.x=lerp(door.x,bay.x,cycle.u);
    person.y=lerp(door.y,bay.y,cycle.u);
    person.step=cycle.u<1?walkStep(ms):0;
    person.travel='上车';
-   stats.carBoard++;
    if(cycle.u>.85)hidden.add(person.id);
    car=stamp({...bay,selfParked:true,driverInside:hidden.has(person.id)});
-   cars.push(car);
   }else if(cycle.phase==='drive'){
    hidden.add(person.id);
    const yielded=yieldDrive(tile,bay,other,cycle.u,claimed);
    car=stamp({...car,...yielded.pose,selfParked:!!yielded.holdBay,spin:yielded.holdBay?0:ms/40,yielding:yielded.yielding,driverInside:true});
-   cars.push(car);
-   stats.carDrive++;
   }else if(arriving){
    const slot=other;
    car=parkPose(slot);
-   cars.push(car);
    if(cycle.phase==='park')hidden.add(person.id);
    else if(cycle.phase==='alight'){
     const slotDoor=doorBeside(slot),slotCurb=sidewalkNear(tile,slotDoor.x,slotDoor.y);
@@ -321,7 +372,6 @@ export function sampleNpcStreetMobility({
     person.y=lerp(slot.y,slotDoor.y,cycle.u);
     person.travel='下车';
     person.step=walkStep(ms);
-    stats.carAlight++;
     car.driverInside=cycle.u<.35;
     void slotCurb;
    }else{
@@ -333,15 +383,38 @@ export function sampleNpcStreetMobility({
     car.driverInside=false;
    }
   }
-  if(car&&(car.selfParked?bayTaken(car,claimed,look):occupiedHit(car,claimed,10))){
-   if(cars.length&&cars[cars.length-1]===car)cars.pop();
-   car=null;
+  let held=false;
+  if(previous){
+   const result=advanceLegacyCar(previous.car,car,claimed,look,dt);
+   car=result.car;held=result.held;
+   if(held){
+    // Keep this driver tied to the same visual car while its phase waits.
+    // A partial movement must not materialize a roadside driver.
+    person={...previous.person};
+    hidden.delete(driver.id);
+    if(car.driverInside||previous.inside)hidden.add(person.id)
+   }
+  }else if(car&&(car.selfParked?bayTaken(car,claimed,look):occupiedHit(car,claimed,10))){
+   // A not-yet-visible car may wait for a free bay; never remove a
+   // vehicle that has already been rendered in this continuous scene.
+   hidden.delete(person.id);continue
   }
-  if(car?.selfParked&&(prev?.stay!==stay||prev.x!==car.x||prev.y!==car.y))parkedBays.set(tile,{stay,x:car.x,y:car.y});
-  if(car)claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
+  if(car.selfParked&&(prev?.stay!==stay||prev.x!==car.x||prev.y!==car.y))parkedBays.set(tile,{stay,x:car.x,y:car.y});
+  cars.push(car);claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
   person.greeting=person.greeting||'我开的车停在街边车位，用完会开回来。';
   person.reply=person.reply||'上车前我会先走到车门边。';
-  if(!hidden.has(person.id))people.push(person);
+  const inside=hidden.has(person.id);
+  if(!inside)people.push(person);
+  // The base resident is replaced by this single mobility projection, even
+  // while standing beside the car. The caller removes the base projection.
+  hidden.add(driver.id);
+  const effective=held?previous.phase:cycle.phase;
+  if(effective==='board')stats.carBoard++;
+  if(effective==='drive')stats.carDrive++;
+  if(effective==='alight')stats.carAlight++;
+  memory.save({car:{...car},person:{...person},driver:{...driver},inside,phase:effective,
+   modelMs:held?previous.modelMs:modelMs,journey:held?previous.journey:journey,
+   bay:held?previous.bay:bay,other:held?previous.other:other});
  }
 
  // Moving poses have no curb. Never derive a passenger position from a passing hull.

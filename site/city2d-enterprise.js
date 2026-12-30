@@ -103,6 +103,10 @@ export function deliveryRemainingText(delivery,state,at=performance.now()){
  return '预计剩余 '+Math.ceil(remaining/(1000*clock.rate))+' 秒（现实时间）';
 }
 
+// Only one operation may be in flight in the shared counter dialog, even
+// after close/reopen. Unknown mutation results require a fresh read; no
+// automatic repeat, new charge or interpretation of a missing response.
+const counterFlights=new WeakMap(),counterNeedsRead=new WeakSet();
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
  const foodShop=licence.office==='market';
@@ -112,16 +116,27 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   clearInterval(deliveryTimer);deliveryTimer=null;
   if(!data)return;
   let delivery=null;
-  const shop=data.enterprises?.[id];
-  const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
+  const shop=data.enterprises?.[id],readOnly=counterFlights.has(modal)||counterNeedsRead.has(modal);
+  const text=[notice,readOnly?'本柜台操作尚待账目核验；请先只读刷新，不会自动重试原操作。':'',
+    '个人存款 '+(data.account?.deposit??'—')+' 元'];
   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
   actions.replaceChildren();
   function add(label,op,price){
+   if(op&&readOnly)return;
    const b=button(label,async()=>{
+    if(!modal.open||!actions.contains(b)||counterFlights.has(modal)||
+       op&&counterNeedsRead.has(modal))return;
+    const flight={};counterFlights.set(modal,flight);
     for(const child of actions.children)child.disabled=true;
-    const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
+    let reply;
+    try{reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined)}
+    catch{reply=null}
+    finally{if(counterFlights.get(modal)===flight)counterFlights.delete(modal)}
+    if(op&&!reply?.me)counterNeedsRead.add(modal);
+    if(!op&&reply?.me)counterNeedsRead.delete(modal);
     if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    const uncertain=op&&!reply?.me?'操作结果未确认，请只读刷新核对原账目。':'';
+    show(reply?.me?reply:data,[reply?.error,uncertain||(!reply?'账目同步未确认，请稍后刷新':op?reply.me?.history?.[0]??'账目已同步，请核对结果。':'已刷新')].filter(Boolean).join(' '))
    });
    actions.append(b)
   }
@@ -142,9 +157,11 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     const review=shopStaffingReviewLines(shop.staffingReview);
     if(review.length){
      if(staffingExpanded)text.push(...review);
-     actions.append(button(staffingExpanded?'收起用工建议':'查看用工建议（只读）',()=>{
+     const reviewButton=button(staffingExpanded?'收起用工建议':'查看用工建议（只读）',()=>{
+      if(!modal.open||!actions.contains(reviewButton)||counterFlights.has(modal))return;
       staffingExpanded=!staffingExpanded;show(data,notice)
-     }))
+     });
+     actions.append(reviewButton)
     }
     if(Number.isFinite(shop.complaintIndex))text.push('公众投诉指数 '+shop.complaintIndex+(shop.protest?.triggered?' · 总部外出现'+shop.protest.tierName:''));
     if(shop.pendingPrice)text.push('待审批报价 '+shop.pendingPrice.price+' 元');
@@ -163,9 +180,10 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.pendingPrice){
      add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
      add('撤回调价提案','rejectPrice')
-    }else{
-     if(shop.price>1)add('提案降价至 '+(shop.price-2)+' 元','proposePrice',shop.price-2);
-     if(shop.price<200)add('提案提价至 '+(shop.price+2)+' 元','proposePrice',shop.price+2)
+    }else if(Number.isSafeInteger(shop.price)&&shop.price>=1&&shop.price<=200){
+     const lower=Math.max(1,shop.price-2),higher=Math.min(200,shop.price+2);
+     if(lower<shop.price)add('提案降价至 '+lower+' 元','proposePrice',lower);
+     if(higher>shop.price)add('提案提价至 '+higher+' 元','proposePrice',higher)
     }
     add('发放工资 12 元','payWages');
     add('追加 60 元','deposit');
