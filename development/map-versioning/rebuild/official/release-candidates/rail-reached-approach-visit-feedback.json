@@ -1,0 +1,77 @@
+{
+  "baseline": "6b9c63f94d0e29e70aebe6a5b4e463e867bd6427",
+  "commit": "0b39bc64f83958ec72fc29e397fd7df7dbadc2e8",
+  "candidateStatus": "inactive",
+  "version": "ab33b379-dfc6-41b3-a291-d1c7f70bf456",
+  "deployment": "514042d7-5145-4004-97fe-084840609eac",
+  "label": "Official rail entry consumes the completed approach",
+  "tag": "xl-rail-approach-feedback",
+  "assets": {
+    "session": {
+      "path": "/city2d-rebuild-session.js",
+      "before": "18d88842229b9d174c934c7b953146a17af83ab780fb4adddc3d9e942e62136d",
+      "edits": [
+        [
+          "      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n      if(!response.ok)return response;\n      if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){\n        // A delayed link GET can describe a real but already obsolete\n        // visit if another same-role page commits ground before its reply.\n        // Prove the held original street foot in the authenticated combined\n",
+          "      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n      if(!response.ok)return response;\n      if(mode==='link'&&(request?.id==='wait'||request?.id==='waitRail')&&\n         response.seq===last.seq+1&&typeof guide==='string'&&response.reachedGuide===guide&&\n         response.model?.leg?.siteId===guide)guide=null;\n      if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){\n        // A delayed link GET can describe a real but already obsolete\n        // visit if another same-role page commits ground before its reply.\n        // Prove the held original street foot in the authenticated combined\n"
+        ]
+      ],
+      "after": "e4d1b3f62281afbbc6e04aa4f7583766977d951802ee3f63772f382534641cbc"
+    },
+    "guide": {
+      "path": "/city2d-rebuild-guide.js",
+      "before": "93db182445c3cff03833481d4752e2ec7afdd1a9bef7bc2687d812ecfe290a8e",
+      "edits": [
+        [
+          "export function createDoorGuide(session,ui) {\n  const {world}=session;\n  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0;\n  const pending=()=>computing;\n  function nearDoor(point) {\n    return target&&length(target.point,point)<=1;\n  }\n  async function resume(){\n    const id=session.guide();\n    if(!id)return;\n    const job=++serial;\n",
+          "export function createDoorGuide(session,ui) {\n  const {world}=session;\n  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0;\n  const pending=()=>computing;\n  const goal=()=>target?.id===session.guide()?target:null;\n  async function resume(){\n    const id=session.guide();\n    if(!id)return;\n    const job=++serial;\n"
+        ],
+        [
+          "  }\n  // Wait for an explicit tap to continue after leaving a train. Alighting,\n  // switching entrances and stopping never trigger another paid action.\n  function stage(point) {\n    if(target&&nearDoor(point))return {arrived:true,id:target.id,label:'到达 · '+publicTitle(target)};\n    if(target)return {id:target.id,label:'继续前往 '+publicTitle(target)};\n    const link=connectionFrom(world.area(),point);\n    return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;\n  }\n  function exited(){plannedGate=null;ride=null;journey=[]}\n",
+          "  }\n  // Wait for an explicit tap to continue after leaving a train. Alighting,\n  // switching entrances and stopping never trigger another paid action.\n  function stage(point) {\n    const to=goal();\n    if(to&&length(to.point,point)<=1)return {arrived:true,id:to.id,label:'到达 · '+publicTitle(to)};\n    if(to)return {id:to.id,label:'继续前往 '+publicTitle(to)};\n    const link=connectionFrom(world.area(),point);\n    return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;\n  }\n  function exited(){plannedGate=null;ride=null;journey=[]}\n"
+        ],
+        [
+          "    if(p?.stage!=='platform')return null;\n    return journey.find(q=>q.kind==='transfer'&&q.actionId&&q.from?.lineId===p.lineId&&\n      q.from.stationId===p.stationId)?.actionId??null;\n  }\n  const exitOptions=p=>stationExits(session,p,target);\n  const exitSuggestion=p=>exitOptions(p)?.best?.id??null;\n  return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,suggestedChange,pending,\n    goal:()=>target,preferred:()=>plannedGate});\n}\n",
+          "    if(p?.stage!=='platform')return null;\n    return journey.find(q=>q.kind==='transfer'&&q.actionId&&q.from?.lineId===p.lineId&&\n      q.from.stationId===p.stationId)?.actionId??null;\n  }\n  const exitOptions=p=>stationExits(session,p,goal());\n  const exitSuggestion=p=>exitOptions(p)?.best?.id??null;\n  return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,suggestedChange,pending,\n    goal,preferred:()=>goal()?plannedGate:null});\n}\n"
+        ]
+      ],
+      "after": "bfdf1f23668a8984ac322b168cc7a0c4b56c1324a94298a97beb982c5f817741"
+    },
+    "game": {
+      "path": "/city2d-rebuild-game.js",
+      "before": "a68815a432496d53a3c0427a54d58f6c21d6db01a26d8f27fb1ccb18899ab693",
+      "edits": [
+        [
+          "        return;\n      }\n      if(type==='train')return;\n      if(type==='district'){ui.invalidate();return}\n      if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame\n      if(type==='scene')first?.clearRetailModels?.();\n      if(first&&(!session.floor()||type==='rejected'))closeFirst();\n      if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}\n",
+          "        return;\n      }\n      if(type==='train')return;\n      if(type==='district'){ui.invalidate();return}\n      const savedGuide=type==='scene'&&session.guide();\n      if(savedGuide&&guide.goal()?.id!==savedGuide&&!guide.pending())\n        void guide.resume().then(()=>{gateKey=''});\n      if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame\n      if(type==='scene')first?.clearRetailModels?.();\n      if(first&&(!session.floor()||type==='rejected'))closeFirst();\n      if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}\n"
+        ]
+      ],
+      "after": "6fbed8af198d7be6431aa451c0210334ddb4a5c04c89a5021c77d3cba1ab2e02"
+    },
+    "link-game": {
+      "path": "/city2d-rebuild-link-game.js",
+      "before": "7a891af553ba23ef40e28f52b1b41058272e93eb78e19d8f13f17ccff5a8da09",
+      "edits": [
+        [
+          "      recoverNative(r);\n      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+\n        '/'+!!r.pose.disrupted+'/'+!!r.pose.retired+'/'+(lookup(r,'board')?.offer??'');\n      if(k===stamp&&(!confirmed||!held))return;\n      if(journey?.pose.disrupted&&!r.pose.disrupted&&r.pose.stage==='wait')note('电车已恢复，请重新确认本班。');\n      stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;\n      held=false;page='visit';retryAfter=failures=0;\n      if(r.paused)disarm('世界暂停，已撤销本班上车确认。');\n",
+          "      recoverNative(r);\n      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+\n        '/'+!!r.pose.disrupted+'/'+!!r.pose.retired+'/'+(lookup(r,'board')?.offer??'');\n      if(k===stamp&&(!confirmed||!held))return;\n      // The first accepted visit replaces street feedback. Transit notices use note().\n      if(!journey)context.tell('');\n      if(journey?.pose.disrupted&&!r.pose.disrupted&&r.pose.stage==='wait')note('电车已恢复，请重新确认本班。');\n      stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;\n      held=false;page='visit';retryAfter=failures=0;\n      if(r.paused)disarm('世界暂停，已撤销本班上车确认。');\n"
+        ]
+      ],
+      "after": "c826b00420ede8f6ea506520b9be418115f818d3aa2365f31496463a1dd2ca40"
+    }
+  },
+  "runtime": {
+    "module": "world63-map296-runtime.mjs",
+    "before": "ee16ca25d89354eb4cba9f59519da59d1071dd9401edb946ec28e2b964c81ca2",
+    "anchor": "A===\"air\"?I=R.state:G=R.state,j1(+!!I?.trip+ +!!G?.trip+Number(P)<=1),H=!0}}else if(A===\"pose\")",
+    "patch": "if(A===\"air\")I=R.state;else{G=R.state;const __landedRailApproach=v.model?.leg;if((l.id===\"wait\"||l.id===\"waitRail\")&&(__landedRailApproach?.mode===\"rail\"||__landedRailApproach?.mode===\"hsr\")&&b===__landedRailApproach.siteId){v={...v,reachedGuide:b};b=null}}j1(+!!I?.trip+ +!!G?.trip+Number(P)<=1),H=!0}}else if(A===\"pose\")",
+    "after": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63"
+  },
+  "entrySha256": "7ed1276f2495642771b63e10e4b95904a41331ef0632a293b74fd97494abbf75",
+  "releaseDigest": "037900785a12db1393984e9dfe4f18016d59732de77a62e4d3dfbf79176e2d89",
+  "officialEvidence": {
+    "reproduction": "Confirmed G102 XiLe West to Songze Lake ride and completed exit, sequence 868. The street status still described entering the original waiting hall while riding; a normal fresh official read after settlement kept the original station bookmark and the live button.",
+    "acceptance": "Use a real matching station bookmark and accepted signed rail entry from the corresponding station. Inspect the existing owner pose read and visible status. Show that unrelated saved destinations are retained. The same trip does not require a second navigation write, a new fare, or a movement correction.",
+    "scope": "An entry that has already been accepted uses the existing owner compare-and-set. Existing completed trips have no sufficient bookmark provenance for automatic cleanup."
+  }
+}
