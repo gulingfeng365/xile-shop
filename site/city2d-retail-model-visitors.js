@@ -1,7 +1,7 @@
 // Scoped indoor model projection, NOT customers or actual NPC presence.
 import {sameRevision} from './city2d-map-contract.js';
 import {isRetailStore} from './city2d-rebuild-services.js';
-import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=retail-current-model-v1';
+import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1';
 
 const validTime=t=>Number.isSafeInteger(t)&&t>=0,MAX=8,LAG=300000;
 const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?
@@ -105,7 +105,12 @@ export function paintRetailModelVisitors(c,models){
    if(count>1){
     for(const m of members)oval('#387f73',m.x-p.x,m.y-p.y,5,2);
    }
-   oval('#384e4d',0,0,8,3);oval('#2b776f',0,-9,7,9);oval('#cba78d',0,-21,5.5,6);oval('#463a34',0,-24,5.3,3.2);
+   const step=p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));
+   oval('#384e4d',0,0,8,3);
+   // Alternate the two feet on the original centreline. This is a pose
+   // only: no change to the model's checked position or floor route.
+   oval('#354844',-3.1,4*step,2.1,2.8);oval('#354844',3.1,-4*step||0,2.1,2.8);
+   oval('#2b776f',0,-9,7,9);oval('#cba78d',0,-21,5.5,6);oval('#463a34',0,-24,5.3,3.2);
    c.globalAlpha=1;
    const label=count>1?'模型×'+count:'模型',lx=close?side*25:0,ly=close?-37:-35;
    if(close){
