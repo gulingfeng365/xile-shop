@@ -1104,12 +1104,66 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  readout.setAttribute('aria-hidden','true');
  reverse.after(toggle);world.append(readout);
  let compact=false,expanded=false,running=false,inFlow=false;
+ // A genuinely short portrait has room for the core gauges and one
+ // secondary toolbar, never two stacked control trays. Move the exact
+ // existing buttons, preserving their handlers/hidden states and anchors.
+ const directions=world.closest('main')?.querySelector(':scope > .directions');
+ const frame=world.closest('.frame'),win=doc.defaultView;
+ const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');
+ const anchors=new Map();
+ let cameraTray=null,extraTray=null;
+ const cameraIds=['zoom','orbit','mapPresentationEnter'],extraIds=['headlamp','rampAssist','parkAssist','operate','horn'];
+ const nodes=ids=>ids.map(id=>doc.getElementById(id)).filter(Boolean);
+ function moveShort(element,host){
+  if(element.parentElement===host)return false;
+  if(!anchors.has(element)){const marker=doc.createComment('short driving original control');element.before(marker);anchors.set(element,marker)}
+  host.append(element);return true
+ }
+ function restoreShort(element){
+  const marker=anchors.get(element);
+  if(!marker)return false;
+  marker.after(element);marker.remove();anchors.delete(element);return true
+ }
+ function makeShortTray(id,label){
+  const tray=doc.createElement('div');tray.id=id;tray.hidden=true;tray.setAttribute('role','group');tray.setAttribute('aria-label',label);directions.append(tray);return tray
+ }
+ function syncShortTools(){
+  if(!small||!directions||!frame)return;
+  const active=small.matches&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
+   !world.classList.contains('eye-level')&&!world.classList.contains('onHighway')&&!world.classList.contains('flying')&&
+   !doc.body?.classList.contains('handling')&&!doc.body?.classList.contains('competing')&&!doc.body?.classList.contains('driving-tram');
+  const camera=active&&world.hasAttribute('data-view-tools-open'),extra=active&&expanded;
+  const focus=doc.activeElement;let moved=false;
+  if(camera){
+   cameraTray??=makeShortTray('shortDrivingCameraTools','驾驶视角设置');
+   for(const el of nodes(cameraIds))moved=moveShort(el,cameraTray)||moved
+  }else for(const el of nodes(cameraIds))moved=restoreShort(el)||moved;
+  if(extra){
+   extraTray??=makeShortTray('shortDrivingExtraTools','其他驾驶车控');
+   for(const el of nodes(extraIds))moved=moveShort(el,extraTray)||moved
+  }else for(const el of nodes(extraIds))moved=restoreShort(el)||moved;
+  if(cameraTray)cameraTray.hidden=!camera;
+  if(extraTray)extraTray.hidden=!extra||camera;
+  const mode=camera?'camera':extra?'controls':'';
+  if(mode)directions.dataset.shortDrivingTools=mode;else directions.removeAttribute('data-short-driving-tools');
+  if(moved&&focus?.isConnected&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
+ }
+ if(small&&directions&&frame){
+  small.addEventListener('change',syncShortTools);
+  if(win.MutationObserver){
+   const visibility=new win.MutationObserver(syncShortTools);
+   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class']});
+   visibility.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
+   visibility.observe(doc.body,{attributes:true,attributeFilter:['class']})
+  }
+ }
  function draw(){
   toggle.hidden=!compact;
   toggle.setAttribute('aria-expanded',String(expanded));
   dashboard.toggleAttribute('data-compact-dashboard',compact);
   dashboard.toggleAttribute('data-controls-open',compact&&expanded);
   readout.hidden=!(running&&inFlow);
+  syncShortTools();
  }
  function place(){
   const previous=compact;
@@ -2878,6 +2932,23 @@ function crossingWalkers(walkers,elapsed,placeAt,sameScene=true){
  }
  return visible;
 }
+// Keep actual painted 2D crossing feet beyond the local interaction radius
+// only for the ambient vehicle solver. No IDs, peer history, or sealed
+// model dots are collected; the original player-contact range stays intact.
+function visibleAmbientCrossing(u,v,x,y,cam,w,h,placeAt){
+ if(Math.abs(u-x)<=570&&Math.abs(v-y)<=570)return null;
+ if(![u,v,x,y,cam?.scale,cam?.pitch,cam?.a,cam?.sx,cam?.sy,w,h].every(Number.isFinite)||
+    cam.scale<=0||cam.pitch<=0)return null;
+ const c=Math.cos(cam.a),s=Math.sin(cam.a),dx=u-x,dy=v-y;
+ const sx=cam.sx+(dx*c-dy*s)*cam.scale,sy=cam.sy+(dx*s+dy*c)*cam.scale*cam.pitch;
+ // Use the actual existing seven-unit foot body, not the tall sprite
+ // or a hypothetical person outside the currently painted viewport.
+ const rx=7*(Math.abs(c)+Math.abs(s))*cam.scale,ry=rx*cam.pitch;
+ if(sx+rx<=0||sx-rx>=w||sy+ry<=0||sy-ry>=h)return null;
+ const roadPlace=placeAt(u,v);
+ if(roadPlace!=='road'&&roadPlace!=='zebra')return null;
+ return {x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}
+}
 function sameCrossingScene(a,b,elapsed=0){
  // Opaque local scene affinity, not an identity or position snapshot.
  // A long interrupted frame needs a still-confirmed formal role scope.
@@ -2886,7 +2957,7 @@ function sameCrossingScene(a,b,elapsed=0){
 }
 // Only expand the ambient crossing sample. Keep the player's nearby
 // driving, parking and foot-contact list at its original distance.
-let lastFootFrame=null,lastFootScene=null,outerCrossings=[];
+let lastFootFrame=null,lastFootScene=null,outerCrossings=[],wideTrafficCrossings=[];
 // Only skip the ground raster. Keep the lot, roofs, hit boxes, traffic
 // and actors even when the ground rectangle misses a rotated screen.
 function visibleGround(tile,cam,w,h,x,y){
@@ -2906,12 +2977,12 @@ function draw(t){
    ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null}:null;
   const elapsed=lastFootFrame===null?-1:t-lastFootFrame;
   const crossers=footScene&&lastFootFrame!==null
-   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,elapsed,
+   ?crossingWalkers(outerCrossings.length||wideTrafficCrossings.length?roadWalkers.concat(outerCrossings,wideTrafficCrossings):roadWalkers,elapsed,
     (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),sameCrossingScene(lastFootScene,footScene,elapsed)):[];
   lastFootFrame=footScene?t:null;lastFootScene=footScene;
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
-  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];
+  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];wideTrafficCrossings=[];
   // This stays local to this frame; never add peer/registered parking
   // visuals to the ambient interaction/inspection list.
   const civilEyeExtras=[];
@@ -3686,6 +3757,10 @@ function draw(t){
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
+   if(world63OwnerPlay&&!indoor()&&!perspective&&!isLocalStreetArtworkModel(p)){
+    const foot=visibleAmbientCrossing(u,v,x,y,cam,w,h,(a,b)=>pedestrianRoadPlace(world.at(a,b),a,b));
+    if(foot)wideTrafficCrossings.push(foot)
+   }
    visiblePeople++;if(p.visitor)visibleVisitors++;
    const localArtwork=isLocalStreetArtworkModel(p);
    if(localArtwork)visibleStreetArtwork++;
@@ -3831,6 +3906,10 @@ function draw(t){
     }
     if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
      (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
+    if(world63OwnerPlay&&!indoor()&&!perspective&&!p.vehicle){
+     const foot=visibleAmbientCrossing(u,v,x,y,cam,w,h,(a,b)=>pedestrianRoadPlace(world.at(a,b),a,b));
+     if(foot)wideTrafficCrossings.push(foot)
+    }
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
      tramBody:tram?tramGroundBody(u,v,Math.cos(p.angle||0)):null,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
