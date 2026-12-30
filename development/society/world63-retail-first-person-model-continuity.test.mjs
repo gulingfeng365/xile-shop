@@ -1,0 +1,142 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';import {createHash} from 'node:crypto';import {gzipSync} from 'node:zlib';
+const FIXTURE=process.env.XILE_ANON_STREET_FIXTURE,epochId='national-initial-world.formal.v2',epochAt=1802479753842,target=1805046630409,district='YD-XL-XLC-YX',worldVersion=6644;
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const scope=t=>({district,epochId,epochAt,worldVersion,worldMs:t,topologyRevision:1});
+function fixtures(dir=FIXTURE){
+ const meta=JSON.parse(readFileSync(join(dir,'index.json'),'utf8')),byName={},objects=new Map();for(const [k,v] of Object.entries(meta)){const data=readFileSync(join(dir,k+'.bin'));assert.equal(data.length,v.len);assert.equal(sha(data),v.sha);byName[k]={...v,data};objects.set(v.key,data)}
+ return {meta,byName,objects}
+}
+function storage(f,mutate){
+ const reads=[];return {reads,archive:{async get(key){reads.push(key);const b=mutate?.(key)??f.objects.get(key);return b?{size:b.length,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}:null}}}
+}
+
+import {openDistrict} from '../../site/city2d-rebuild-district.js';
+import {serviceFloor} from '../../site/city2d-rebuild-services.js';
+import {readStreetProjection} from '../map-versioning/rebuild/population/scene.mjs';
+import {projectSealedShopThreshold} from '../../site/city2d-sealed-shop-threshold.js';
+const qms=target+1000,scopeId='local-test';
+function fixture(dir=FIXTURE,lotId='xlb-yd-xl-xlc-main-0001-10zz',clockMs=qms){
+ const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),bytes=readFileSync(process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root));
+ assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ const subject={cid:'isolated-cid',generation:1,epochId,epochAt},actor={verified:true,scope:scopeId,version:1,worldVersion,subject,mobility:{},releaseDigest:'fixture',clock:{worldMs:clockMs,paused:false,rate:50},record:{scope:scopeId,subject,pin,ground:{pose:{pin,scene:'indoor',district,door:lot.id,level:1,point:floor.plan.entry}}}};
+ const view={pin,districtAt:()=>district,district:async()=>dm,locate:async id=>dm.locate(id)},archive=storage(fixtures(dir)),checks=[];
+ let materialized=false;
+ const env={WORLD63_ANONYMOUS_STREET_PROJECTION:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_READ:'owner-approved-read-v1',WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT:'wide-v1',XILE_CURRENT_LIFE_R2:archive.archive,WORLD63_NATIONAL_LIFE_INPUTS:archive.archive,XILE_DB:{prepare(sql){assert.match(sql,/^SELECT ordinal FROM society_pop_members/);return {bind(...args){checks.push(args);return {all:async()=>({success:true,results:materialized?args.slice(2).map(ordinal=>({ordinal})):[]})}}}}}};
+ const call=(o=actor,next=o,b={mode:'live-v1'})=>readStreetProjection({env,context:{ownerScope:scopeId},body:b,owner:o,view,recheck:async()=>next});
+ return {pin,dm,lot,floor,actor,view,call,env,archive,checks,materialize:()=>materialized=true};
+}
+
+import {createFloorVisit} from '../../site/city2d-rebuild-floor.js';
+import {createRetailModelVisitors} from '../../site/city2d-retail-model-visitors.js';
+import {floorClear,clip} from '../../site/city2d-rebuild-physics.js';
+import {metre} from '../../site/city2d-grid.js';
+import * as T from '../../site/three-walk/vendor/three.module.min.js';
+function harness(){
+ const text=[],textures=[];
+ function draw(...args){assert.ok(args.every(v=>typeof v!=='number'||Number.isFinite(v)))}
+ const doc={defaultView:{devicePixelRatio:2},createElement(){
+  const sheet={},c={canvas:sheet,scale:draw,save:draw,restore:draw,translate:draw,rotate:draw,
+    beginPath:draw,rect:draw,roundRect:draw,clip:draw,fillRect:draw,fill:draw,ellipse:draw,
+    fillText:(label,...args)=>{text.push(label);draw(...args)},createLinearGradient:()=>({addColorStop:draw})};
+  sheet.getContext=()=>c;textures.push(sheet);return sheet
+ }};
+ const canvas={ownerDocument:doc,getBoundingClientRect:()=>({width:390,height:760}),addEventListener(){},removeEventListener(){},
+  setPointerCapture(){},hasPointerCapture:()=>false,releasePointerCapture(){}};
+ doc.fullscreenElement=canvas;
+ const renderer={domElement:canvas,render(scene,camera){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);this.scene=scene;this.camera=camera},
+  dispose:()=>assert.fail('host owns renderer')};
+ return {doc,canvas,renderer,text,textures};
+}
+const settle=()=>new Promise(r=>setImmediate(r));
+test('same genuine owner-read retail visitor stays at its verified foyer footpoint in fullscreen, not a new resident',{skip:!FIXTURE,timeout:30000},async()=>{
+ const f=fixture(),packet=await f.call();assert.ok(packet.retailStays.length);
+ const visit=createFloorVisit({lot:f.lot}),pose=visit.pose(),s=harness();let mode='live-v1',room='floor',stamp=0,calls=0,activeVisit=visit;
+ const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=>room,floor:()=>activeVisit,population:async()=>{calls++;return packet}};
+ const client=createRetailModelVisitors(session,{enabled:true,mode:()=>mode,now:()=>stamp}),sample=()=>client.sample({active:true,worldMs:qms,lot:f.lot,pose:activeVisit.pose()});
+ assert.equal(sample().length,0);await settle();
+ const models=sample();assert.equal(models.length,1);const model=models[0];assert.equal(model.formalPresence,false);assert.deepEqual([model.x,model.y],[398,404]);
+ const eye=await visit.first(s.canvas,{renderer:s.renderer});
+ assert.ok(eye.frame(models));let layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer');
+ assert.ok(layer,'fullscreen previously drops all genuine same-floor models despite valid source');
+ assert.equal(eye.retailModelCount(),1);assert.deepEqual(layer.userData.modelIds,[model.id]);assert.deepEqual(layer.userData.footpoints,[[model.x,model.y]]);
+ assert.ok(s.text.includes('非正式模型'),'explicit model label, never real customer');
+ const scene=s.renderer.scene,body=layer.getObjectByName('sealed-retail-model-body'),head=layer.getObjectByName('sealed-retail-model-head'),foot=layer.getObjectByName('sealed-retail-model-foot');
+ assert.ok(body&&head&&foot);assert.equal(body.count,1);assert.equal(foot.count,1);
+ const matrix=new T.Matrix4(),pos=new T.Vector3();body.getMatrixAt(0,matrix);pos.setFromMatrixPosition(matrix);
+ assert.ok(Math.abs(pos.x-model.x/metre)<1e-5&&Math.abs(pos.z-model.y/metre)<1e-5,'only native float32 matrix rounding');assert.ok(body.material.depthTest&&head.material.depthTest&&foot.material.depthTest);
+ for(const sprite of layer.children.filter(v=>v.isSprite))assert.ok(sprite.material.depthTest);
+ const center=new T.Vector3(model.x/metre,pos.y,model.y/metre),camera=s.renderer.camera.position.clone();
+ const ray=new T.Raycaster(camera,center.clone().sub(camera).normalize(),0,camera.distanceTo(center)+.2);ray.camera=s.renderer.camera;const hits=ray.intersectObjects(scene.children,true);
+ assert.ok(hits[0]?.object===body||hits[0]?.object===head,'actual clear foyer must expose the model to the first-person depth scene');
+ for(let i=0;i<50;i++){stamp=i*10;assert.ok(eye.frame(sample()));assert.equal(s.renderer.scene,scene);assert.equal(s.renderer.scene.getObjectByName(layer.name),layer)}
+ assert.equal(calls,1,'no extra request because of fullscreen or frame loop');
+ const uploadVersion=body.instanceMatrix.version;eye.frame(sample());assert.equal(body.instanceMatrix.version,uploadVersion,'static same model does not rewrite instance data each frame');
+ eye.frame([model,model]);assert.equal(layer.getObjectByName(body.name).count,1);assert.deepEqual(layer.userData.modelIds,[model.id]);
+ eye.dispose();assert.equal(scene.children.length,0);assert.equal(sample().length,1);assert.equal(calls,1,'return to overhead need not clear/re-read the same authorized actual packet');
+ const nearVisit=createFloorVisit({lot:f.lot,point:[model.x,model.y]});assert.ok(nearVisit);activeVisit=nearVisit;
+ const nearEye=await nearVisit.first(s.canvas,{renderer:s.renderer});assert.ok(nearEye.frame(sample()));
+ const nearLayer=s.renderer.scene.getObjectByName(layer.name);assert.ok(nearLayer);assert.equal(nearLayer.getObjectByName(body.name).count,0);assert.equal(nearLayer.getObjectByName(foot.name).count,1);
+ assert.deepEqual(nearLayer.userData.footpoints,[[model.x,model.y]]);nearEye.dispose();assert.equal(calls,1);
+ // The existing measured room geometry must remain nearer than a body
+ // whose exact lawful foyer point is behind that wall/fixture.
+ const roomPoint=pose.plan.rooms.map(r=>r.point).find(p=>floorClear(pose.spec,pose.plan,p)&&pose.plan.walls.some(w=>clip(w,p,[model.x,model.y])));
+ assert.ok(roomPoint);const blockedVisit=createFloorVisit({lot:f.lot,point:roomPoint});assert.ok(blockedVisit);
+ activeVisit=blockedVisit;const other=await blockedVisit.first(s.canvas,{renderer:s.renderer}),same=sample();assert.equal(same[0].id,model.id);assert.ok(other.frame(same));
+ const scene2=s.renderer.scene,layer2=scene2.getObjectByName(layer.name),target=layer2.getObjectByName(body.name),cam2=s.renderer.camera.position.clone(),ray2=new T.Raycaster(cam2,center.clone().sub(cam2).normalize(),0,cam2.distanceTo(center)+.2);
+ ray2.camera=s.renderer.camera;const blocked=ray2.intersectObjects(scene2.children,true);
+ assert.ok(blocked.length&&blocked[0].object!==target&&!layer2.children.includes(blocked[0].object),'nearer measured wall occludes the visual-only model');
+ const label=layer2.children.find(v=>v.isSprite&&v.visible),labelRay=new T.Raycaster(cam2,label.position.clone().sub(cam2).normalize(),0,cam2.distanceTo(label.position)+.2);labelRay.camera=s.renderer.camera;
+ const labelHits=labelRay.intersectObjects(scene2.children,true);assert.ok(labelHits.length&&!layer2.children.includes(labelHits[0].object),'native opaque wall also occludes the explicit model label');
+
+ assert.equal(calls,1);
+ // Off/history immediately revoke the visual layer on same floor; no stale
+ // resource, cached person ID, or incorrect public/private room injection.
+ const resources=new Set();
+ for(const child of layer2.children){if(child.isMesh&&child.geometry)resources.add(child.geometry);if(child.isInstancedMesh)resources.add(child);if(child.material){resources.add(child.material);if(child.material.map)resources.add(child.material.map)}}
+ let disposed=0;for(const r of resources)r.addEventListener('dispose',()=>disposed++);
+ mode='off';assert.equal(sample().length,0);other.clearRetailModels();assert.equal(scene2.getObjectByName(layer.name),undefined);assert.equal(other.retailModelCount(),0);assert.equal(disposed,resources.size);
+ assert.ok(other.frame(sample()));assert.equal(disposed,resources.size);
+ assert.ok(other.frame([{...model,venue:'wrong-shop'},{...model,formalPresence:true},{...model,x:model.x+100}]));
+ assert.equal(scene2.getObjectByName(layer.name),undefined);
+ // The same sampler may resume only on ordinary fresh valid read.
+ mode='live-v1';assert.equal(sample().length,0);await settle();assert.equal(sample().length,1);assert.equal(calls,2);
+ room='street';assert.equal(sample().length,0);other.frame(sample());assert.equal(scene2.getObjectByName(layer.name),undefined);
+ other.dispose();eye.dispose();
+ console.log(JSON.stringify({genuineOwnerFloorModel:1,exactFootpoint:[model.x,model.y],threeDepthOccluded:true,sameSamplerReads:2,disposedResources:disposed,formalPresence:false}));
+});
+
+const FULL=process.env.XILE_ANON_STREET_RETURN_FULL_FIXTURE;
+test('same actual seq2 shopper walking back to its door updates exact native model matrices, then leaves room once',{skip:!FULL,timeout:30000},async()=>{
+ const left=1805061073842,t1=left-20000,t2=left-10000,expected='anon-model-19d32cdbcc6afc7778cad994b43faca4fd110f057a23a53281cbb439721a085d';
+ const f=fixture(FULL,'xlb-yd-xl-xlc-main-0001-12bh',t1),packet=await f.call();
+ assert.ok(packet.retailStays.some(p=>p.modelId===expected&&p.retailWindow.leftWorldMs===left));
+ const entry=f.floor.plan.entry,posePoint=[entry[0],entry[1]-96];
+ const visit=createFloorVisit({lot:f.lot,point:posePoint}),s=harness();assert.ok(visit);let worldMs=t1,stamp=0,calls=0;
+ const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=> 'floor',floor:()=>visit,population:async()=>{calls++;return packet}};
+ const client=createRetailModelVisitors(session,{enabled:true,mode:()=> 'live-v1',now:()=>stamp}),
+ sample=()=>client.sample({active:true,worldMs,lot:f.lot,pose:visit.pose()});
+ assert.deepEqual(sample(),[]);await settle();
+ const eye=await visit.first(s.canvas,{renderer:s.renderer}),a=sample(),first=a.find(p=>p.id===expected);
+ assert.ok(first&&first.phase==='leaving');assert.ok(eye.frame(a));
+ const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer');assert.ok(layer);assert.ok(layer.userData.modelIds.includes(expected));
+ worldMs=t2;stamp=200;const b=sample(),later=b.find(p=>p.id===expected);
+ assert.ok(later&&later.phase==='leaving'&&later.y>first.y&&later.x===first.x);assert.ok(eye.frame(b));
+ assert.equal(s.renderer.scene.getObjectByName(layer.name),layer);
+ assert.ok(layer.userData.footpoints.some(p=>p[0]===later.x&&p[1]===later.y));assert.equal(calls,1);
+ worldMs=left;stamp=400;const c=sample();assert.ok(!c.some(p=>p.id===expected));eye.frame(c);
+ assert.ok(!s.renderer.scene.getObjectByName(layer.name)?.userData.modelIds.includes(expected));
+ const oldLayer=s.renderer.scene.getObjectByName(layer.name);
+ s.doc.fullscreenElement=null;assert.equal(eye.frame(c),false);assert.equal(oldLayer?.parent??null,null);
+ eye.dispose();console.log(JSON.stringify({realLeavingSeq2:true,sameAnonModel:true,exactMovement:[first.x,first.y,later.x,later.y],leftGone:true,sameSamplerReads:calls,formalPresence:false}));
+});
+
+test('fullscreen and overhead host share one existing authorized floor sampler invocation per frame',()=>{
+ const src=readFileSync(new URL('../../site/city2d-rebuild-game.js',import.meta.url),'utf8'),
+  body=src.slice(src.indexOf('function renderFloor('),src.indexOf('function nearby(',src.indexOf('function renderFloor('))>0?src.indexOf('function nearby(',src.indexOf('function renderFloor(')):src.indexOf('canvas.dataset.mapDoor=',src.indexOf('function renderFloor(')));
+ assert.equal((body.match(/retailModels\.sample\(/g)||[]).length,1);
+ assert.match(body,/const models=retailModels\.sample\([\s\S]*?if\(first\)\{const shown=first\.frame\(models\);canvas\.dataset\.sealedRetailModelCount=String\(shown\?\(first\.retailModelCount\?\.\(\)\?\?0\):0\)\}/);
+ assert.doesNotMatch(body,/retailModels\.clear\(/);
+ assert.match(src,/if\(document\.hidden\)\{population\.suspend\(\);retailModels\.clear\(\);first\?\.clearRetailModels\?\.\(\);/);
+ assert.match(src,/if\(type==='scene'\)first\?\.clearRetailModels\?\.\(\);/);
+});
