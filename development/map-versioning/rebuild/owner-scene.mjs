@@ -286,7 +286,17 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);
         }
         if(action==='air')air=step.state;
-        else link=step.state;
+        else {
+          link=step.state;
+          // A confirmed railway entry completes its ground approach. A
+          // different saved destination can still be useful after the ride.
+          const leg=result.model?.leg;
+          if((body.id==='wait'||body.id==='waitRail')&&
+             (leg?.mode==='rail'||leg?.mode==='hsr')&&guide===leg.siteId){
+            result={...result,reachedGuide:guide};
+            guide=null;
+          }
+        }
         check(Number(!!air?.trip)+Number(!!link?.trip)+Number(heldMetro)<=1);
         changed=true;
       }

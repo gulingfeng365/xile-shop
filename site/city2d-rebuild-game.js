@@ -295,6 +295,9 @@ export async function prepareRebuildGame(binding) {
       }
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
+      const savedGuide=type==='scene'&&session.guide();
+      if(savedGuide&&guide.goal()?.id!==savedGuide&&!guide.pending())
+        void guide.resume().then(()=>{gateKey=''});
       if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
       if(type==='scene')first?.clearRetailModels?.();
       if(first&&(!session.floor()||type==='rejected'))closeFirst();

@@ -188,9 +188,7 @@ export function createDoorGuide(session,ui) {
   const {world}=session;
   let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0;
   const pending=()=>computing;
-  function nearDoor(point) {
-    return target&&length(target.point,point)<=1;
-  }
+  const goal=()=>target?.id===session.guide()?target:null;
   async function resume(){
     const id=session.guide();
     if(!id)return;
@@ -261,8 +259,9 @@ export function createDoorGuide(session,ui) {
   // Wait for an explicit tap to continue after leaving a train. Alighting,
   // switching entrances and stopping never trigger another paid action.
   function stage(point) {
-    if(target&&nearDoor(point))return {arrived:true,id:target.id,label:'到达 · '+publicTitle(target)};
-    if(target)return {id:target.id,label:'继续前往 '+publicTitle(target)};
+    const to=goal();
+    if(to&&length(to.point,point)<=1)return {arrived:true,id:to.id,label:'到达 · '+publicTitle(to)};
+    if(to)return {id:to.id,label:'继续前往 '+publicTitle(to)};
     const link=connectionFrom(world.area(),point);
     return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;
   }
@@ -277,8 +276,8 @@ export function createDoorGuide(session,ui) {
     return journey.find(q=>q.kind==='transfer'&&q.actionId&&q.from?.lineId===p.lineId&&
       q.from.stationId===p.stationId)?.actionId??null;
   }
-  const exitOptions=p=>stationExits(session,p,target);
+  const exitOptions=p=>stationExits(session,p,goal());
   const exitSuggestion=p=>exitOptions(p)?.best?.id??null;
   return Object.freeze({begin,resume,cancel,stage,exited,exitOptions,exitSuggestion,suggestedStop,suggestedChange,pending,
-    goal:()=>target,preferred:()=>plannedGate});
+    goal,preferred:()=>goal()?plannedGate:null});
 }

@@ -1953,6 +1953,9 @@ export async function openRebuildSession(binding) {
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
           response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
       if(!response.ok)return response;
+      if(mode==='link'&&(request?.id==='wait'||request?.id==='waitRail')&&
+         response.seq===last.seq+1&&typeof guide==='string'&&response.reachedGuide===guide&&
+         response.model?.leg?.siteId===guide)guide=null;
       if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){
         // A delayed link GET can describe a real but already obsolete
         // visit if another same-role page commits ground before its reply.
