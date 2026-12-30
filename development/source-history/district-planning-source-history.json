@@ -1,0 +1,27 @@
+{
+  "baseline": "c2f215101515cdfa19dc2d3b726f01b3c18f0e4a",
+  "baselineTree": "84549ff716d09f21bf8efb62fc577c3ec869db14",
+  "scope": "Every path merged cleanly without a file change at the historical witness, except the listed and individually reviewed overlaps. Keep the successor implementation and all later changes. History only, no runtime deployment or acceptance claim.",
+  "sources": [
+    {
+      "pr": 698,
+      "head": "e3ebcb424408f14cbd7ea71d4e26a9e8f396a4f7",
+      "commonBase": "b3c54b970c898e186abc01cc517df3c6ff86ae09",
+      "witness": "e0f35d080cd4914176d6c343870b5c10072bac36",
+      "paths": [
+        "development/society/world63-district-housing-planning-proof.json",
+        "development/society/world63-district-housing-planning.mjs",
+        "development/society/world63-district-housing-planning.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-district-housing-planning.mjs",
+        "development/society/world63-district-housing-planning.test.mjs"
+      ],
+      "reviewedWitnessConflicts": {
+        "development/society/world63-district-housing-planning.mjs": 2,
+        "development/society/world63-district-housing-planning.test.mjs": 2
+      },
+      "resolution": "Keep the original 233-district fixture and extra checks for a missing plan, venues, empty rooms and empty registration evidence. No housing allocation."
+    }
+  ]
+}
