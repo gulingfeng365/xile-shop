@@ -133,7 +133,7 @@ function ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckP
 export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
-  async function execute(env,context,body,moveRetry=null,landingRetry=null) {
+  async function execute(env,context,body,moveRetry=null,landingRetry=null,initialReadRetry=null) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
@@ -154,6 +154,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     }
     const prior=structuredClone(owner.record);
     const first=prior===null;
+    if(initialReadRetry&&(scope!==initialReadRetry.scope||!sameRecord(actor,initialReadRetry.actor)))
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     // Retrying an uncommitted step must never bind to a newer life or head.
     if(moveRetry&&(scope!==moveRetry.scope||version!==moveRetry.version||
       !sameRecord(actor,moveRetry.actor)||!sameRecord(prior,moveRetry.prior)))
@@ -397,6 +399,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1;
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot,ordinaryBuilding});
     if(accepted===true)return reply(200,result);
+    // A GET's first original presence pin may lose an exact-row CAS to a
+    // more recent accepted heartbeat. Re-read once in the same life only;
+    // never retry an unknown result or any ordinary movement transaction.
+    if(accepted===false&&!initialReadRetry&&first&&!body&&action==='pose'&&owner.initialPresence)
+      return execute(env,context,body,null,null,{scope,actor});
+    if(initialReadRetry)return accepted===false?reply(409,{ok:false,reason:'initial-position-not-committed'}):reply(503);
     if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);
     if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){
       const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};
@@ -426,10 +434,11 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
-      const ordinaryLife=post&&action==='pose'&&body?.action==='move'?
+      const ordinaryLife=post&&action==='pose'&&['move','handoff'].includes(body?.action)?
         request.headers.get('X-Map-Local-Life'):null;
       if(ordinaryLife!==null&&!sha(ordinaryLife))return reply(403);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...!post&&action==='pose'?{initialPositionRead:true}:{},
         ...ordinaryLife!==null?{ordinaryLocalLife:ordinaryLife}:{},
         // Read the private movement witness only for a possible ordinary POST.
         ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
@@ -439,7 +448,14 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
       // can observe the winner's committed record. Never retry a command.
-      return !post&&response.status===409?await execute(env,context,null):response;
+      if(!post&&response.status===409){
+        const denial=await response.clone().json().catch(()=>null);
+        // A bounded initial read cannot escape its original life or start
+        // a third attempt through the older generic concurrent-read retry.
+        if(['actor-life-changed','initial-position-not-committed'].includes(denial?.reason))return response;
+        return execute(env,context,null);
+      }
+      return response;
     }catch{return reply(503)}
   };
 }

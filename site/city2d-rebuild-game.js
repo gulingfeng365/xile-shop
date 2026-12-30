@@ -58,7 +58,7 @@ export async function prepareRebuildGame(binding) {
   let stride=0,face=1;
   let mode='',menu='',bar,metroRendered=null,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
-  let lines,selectedGate=null,away=false,access;
+  let lines,selectedGate=null,away=false,access,nativeArrivalUI=null;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
     open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
@@ -684,6 +684,44 @@ export async function prepareRebuildGame(binding) {
     }
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
+  function closeNativeArrivalUI(){
+    if(!nativeArrivalUI)return;
+    nativeArrivalUI=null;
+    bar.replaceChildren();bar.hidden=readout.hidden=true;
+  }
+  function nativeArrivalFrame(p){
+    if(session.nativeHandoffGuard!==2||typeof session.recoverNativeArrival!=='function')
+      return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。');
+    const remembered=session.nativeArrivalNotice?.();
+    if(!nativeArrivalUI){
+      nativeArrivalUI={point:away?[...p]:remembered?.point??null,busy:false,attempted:false};
+    }
+    const state=nativeArrivalUI;
+    function paint(){
+      if(nativeArrivalUI!==state)return;
+      readout.hidden=bar.hidden=false;
+      set(readout,state.busy?'正在核对原交通到达位置，实际位置暂保留。':
+        '下车位置尚未核实，实际到达点已保留，可重新核对。');
+      bar.replaceChildren(button('native-arrival-retry','重新核对位置',()=>{if(!state.busy)void retry()}));
+      // A user may explicitly continue from the actually confirmed owner
+      // point instead of the private unresolved view. No automatic bounce.
+      if(!state.busy&&!session.nativeArrivalNotice?.()?.ownerMarker)
+        bar.append(button('native-arrival-confirmed','使用已确认位置继续',()=>{
+          if(state.busy||!frameCurrent())return;
+          context.place(session.street());away=false;closeNativeArrivalUI();
+        }));
+    }
+    async function retry(){
+      if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;
+      state.attempted=true;state.busy=true;paint();
+      try{
+        const ok=await session.recoverNativeArrival(state.point,null,()=>nativeArrivalUI===state&&frameCurrent());
+        if(ok&&nativeArrivalUI===state){away=false;closeNativeArrivalUI();return}
+      }catch{}finally{state.busy=false;if(nativeArrivalUI===state)paint()}
+    }
+    if(!state.attempted)void retry();
+    return true;
+  }
   function holdOwnerFrame(message){
     if(typeof context.halt==='function')context.halt(message);
     // The old host has no halt hook. Keep this frame suspended and show
@@ -719,16 +757,10 @@ export async function prepareRebuildGame(binding) {
         // must not submit an entire journey as one pedestrian stride.
         return session.locked()||options.outdoor&&!session.ready(...p);
       }
-      if(away){
+      if(away||session.nativeArrivalNotice?.()?.ownerMarker||nativeArrivalUI){
         if(session.locked()||session.metro().pending())return true;
-        if(distance(p,session.street())>.01){
-          if(session.nativeHandoffGuard!==1){
-            return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。')
-          }
-          away=false;
-          void session.transition('handoff',{});
-          return true;
-        }
+        if(distance(p,session.street())>.01||session.nativeArrivalNotice?.()?.ownerMarker||nativeArrivalUI)
+          return nativeArrivalFrame(p);
         away=false;
       }
       if(!session.ready(...p))return true;

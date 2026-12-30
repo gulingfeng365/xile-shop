@@ -57,7 +57,7 @@ function localDoor(district,point,settlements){
 
 // The initial landing is computed exactly once, before the first conditional
 // insert. Later reads restore the server checkpoint, never browser storage.
-export async function projectEntry({row,view,original,claim,birth,redirects}){
+export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false}){
  const pin=view.pin;
  const pose={version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest};
  const room=typeof row.room==='string'?/^([a-z0-9-]+):([1-9][0-9]{0,2})$/.exec(row.room):null;
@@ -78,12 +78,27 @@ export async function projectEntry({row,view,original,claim,birth,redirects}){
    return {initialDoor:door};
   }
  }
- const p=motion?[row.mx,row.my]:row.room==='street'&&!row.vehicle?[row.x,row.y]:formerStreet(room?.[1]);
+ // Historical ordinary presence has a stable account key but no life
+ // field. Only the first current life is compatible with that old source.
+ // Do not move a later role to an old account's unbound street coordinate.
+ const legacyFirstLifeStreet=row.generation===1&&row.room==='street'&&!row.vehicle;
+ const p=motion?[row.mx,row.my]:legacyFirstLifeStreet?[row.x,row.y]:formerStreet(room?.[1]);
  const area=p&&finite(p)&&view.districtAt(...p);
  if(area){
   const district=await view.district(area,pin),ground=streetGround(district,original);
   const start=redirects.get(area)?.[3];
   const cell=ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));
+  // Original accepted street presence is an existing coordinate, not a
+  // new traversal grant or parking receipt. Only first entry into the signed
+  // map may project it; current geography may disagree with later physics.
+  // The private owner's insert rechecks this exact source row atomically.
+  const originalPresence=allowOriginalPresence&&!motion&&legacyFirstLifeStreet&&!row.occupied&&
+    p.every(Number.isSafeInteger)&&Number.isSafeInteger(row.seen)&&row.seen>=0;
+  if(originalPresence){
+   const door=start??localDoor(district,p,redirects.get(area)?.[5]??[]);
+   if(door)return {initialDoor:door,initialPresence:{point:[...p],seen:row.seen},
+    migration:{ok:true,pose:{...pose,scene:'street',x:p[0],y:p[1]}}};
+  }
   // A retained native tile uses the same authoritative street network as
   // the measured map owner. Keep its verified old foot position; requiring
   // a measured block would move a lawful old walker to an unrelated door.

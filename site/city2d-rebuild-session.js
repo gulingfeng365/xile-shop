@@ -601,7 +601,7 @@ export async function openRebuildSession(binding) {
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
-      if(path==='pose'&&request.action==='move'&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))
+      if(path==='pose'&&['move','handoff'].includes(request.action)&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))
         headers['X-Map-Local-Life']=initial.ordinaryLocalLife;
     }
     const readResponse=async bootSignal=>{
@@ -659,6 +659,32 @@ export async function openRebuildSession(binding) {
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,inFlightMotionPoints=0,linkWriteUnknown=false,confirmedLocalPark=null;
+  // A local native arrival is never an ordinary walking path or a receipt.
+  // Keep a same-life/pin private observation separately across refresh.
+  const nativeArrivalKey=/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')?
+    'xile-world63-native-arrival-v1:'+scope+':'+initial.ordinaryLocalLife+':'+pin.manifestDigest:null;
+  let nativePending=null;
+  function storeNativePending(value){
+    nativePending=value;
+    if(!nativeArrivalKey)return;
+    try{if(value)localStorage.setItem(nativeArrivalKey,JSON.stringify(value));else localStorage.removeItem(nativeArrivalKey)}catch{}
+  }
+  function restoreNativePending(){
+    if(!nativeArrivalKey)return;
+    try{
+      const r=JSON.parse(localStorage.getItem(nativeArrivalKey)??'null');
+      if(r&&r.seq===saved.seq&&same(r.base,saved.point)&&
+         (r.point===null||point(r.point))&&typeof r.sent==='boolean'&&typeof r.ownerMarker==='boolean')
+        nativePending=r;
+      else if(r)storeNativePending(null);
+    }catch{}
+  }
+  function rememberNativePending(expected,marker=false,sent=false){
+    const sameBase=nativePending?.seq===saved.seq&&same(nativePending.base,saved.point);
+    const observed=point(expected)?[...expected]:sameBase?nativePending.point:null;
+    storeNativePending({seq:saved.seq,base:[...saved.point],point:observed,
+      ownerMarker:marker||!!(sameBase&&nativePending.ownerMarker),sent:sent||!!(sameBase&&nativePending.sent)});
+  }
   let pacedDrain=false,paceReading=false,paceNotBefore=0,paceLastMotion=null,paceStalls=0,paceReadFails=0;
   const outbox=ordinaryOutbox(scope,pin,initial.ordinaryLocalLife);
   // A prior pin's same-life local coordinate is deliberately not a new
@@ -768,6 +794,7 @@ export async function openRebuildSession(binding) {
   try{
     await restore(initial);
     await attachMetro(trip);
+    restoreNativePending();
     // A journal reloaded from this tab is only a read-only pending fact.
     // A fresh authenticated owner GET may confirm its exact old endpoint,
     // but local storage cannot certify that an old write never committed.
@@ -821,7 +848,7 @@ export async function openRebuildSession(binding) {
       const bind=r=>{
         if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))
           throw Error('parking owner unavailable');
-        const p=verified(r);
+        const p=verifiedMovementRead(r);
         if(p.scene!=='street'||p.seq<saved.seq)throw Error('parking owner changed');
         return p;
       };
@@ -869,10 +896,66 @@ export async function openRebuildSession(binding) {
       await restore(snapshot);confirmedLocalPark={seq:next.seq,point:[...next.point]};return true;
     }finally{locked=false}
   }
+  // A generic native trip may already have committed the actual ordinary
+  // foot directly, without producing a parking marker. Read the existing
+  // owner; adopting its current same-life street checkpoint is not a park
+  // confirmation, a new trip, or permission to submit a local jump.
+  async function recoverNativeArrival(expected=null,first=null,stillCurrent=()=>true){
+    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street'||
+       sending||steps.length||!stillCurrent()||expected!==null&&!point(expected))return false;
+    const before=saved;
+    rememberNativePending(expected,first?.parkArrivalPending===true);
+    locked=true;
+    function bind(reply){
+      if(!reply?.ok||!reply.journey?.ok||reply.journey.pose||inTransit(reply.air)||inTransit(reply.link))
+        throw Error('native arrival owner unavailable');
+      const p=verifiedMovementRead(reply);
+      if(p.scene!=='street'||p.seq<before.seq||p.seq===before.seq&&!same(p.point,before.point))
+        throw Error('native arrival checkpoint changed');
+      return p;
+    }
+    try{
+      let snapshot=first??await exchange('pose'),p=bind(snapshot);
+      if(!stillCurrent()||saved!==before)return false;
+      if(snapshot.parkArrivalPending===true){
+        // The original handoff POST still belongs to its exact source
+        // marker. A current later unrelated marker may never inherit an
+        // earlier native gesture. An unknown POST is not re-sent here.
+        rememberNativePending(expected,true);
+        if(p.seq!==before.seq||nativePending.sent)return false;
+        rememberNativePending(expected,true,true);
+        locked=false;
+        const confirmed=await confirmRegisteredPark(null,snapshot);
+        locked=true;
+        if(confirmed){storeNativePending(null);if(stillCurrent())onChange('scene');return true}
+        if(fault||!stillCurrent())return false;
+        snapshot=await exchange('pose');p=bind(snapshot);
+      }
+      if(snapshot.parkArrivalPending===true||!stillCurrent()||saved!==before)return false;
+      const observed=point(expected)?expected:nativePending?.point;
+      const exact=point(observed)&&same(p.point,observed);
+      const priorPark=confirmedLocalPark&&p.seq===confirmedLocalPark.seq&&same(p.point,confirmedLocalPark.point);
+      // The later authoritative owner point wins on a read even when it
+      // is not exactly the old local animation endpoint; no fake receipt.
+      if(!(p.seq>before.seq||exact||priorPark)){
+        // This owner has no pending marker. Keep the observation, but do
+        // not block a voluntary return to the actually confirmed point.
+        if(nativePending)storeNativePending({...nativePending,ownerMarker:false});
+        return false;
+      }
+      if(await restore(snapshot,stillCurrent)===false||!stillCurrent())return false;
+      if(!priorPark)confirmedLocalPark=null;
+      storeNativePending(null);onChange('scene');return true;
+    }catch(error){
+      // A network failure/unknown outcome is not proof of a refusal and
+      // must not send the whole map back to its loading screen.
+      return false;
+    }finally{locked=false}
+  }
   if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
-    // Do not restore the stale departure as a usable street if the active
-    // native park has not been reconciled. A subsequent reload can read it.
-    if(!await confirmRegisteredPark(null,initial))throw Error('parking position unavailable');
+    // A failed old-marker handoff remains recoverable inside the map; keep
+    // the authoritative checkpoint and never invent its arrival endpoint.
+    await recoverNativeArrival(null,initial);
   }
 
   async function search(term) {
@@ -1401,16 +1484,10 @@ export async function openRebuildSession(binding) {
     // A late passive read cannot retarget this gesture to another ride.
     const alightIntent=alight?{before:saved,owner:metro,seq:metro.sequence(),ride:metro.pose()}:null;
     if(action==='handoff'){
-      // The legacy native-trip exit knows no authoritative endpoint. Its
-      // local vehicle/body point is not a ground receipt. Reuse the same
-      // original one-shot parking-marker owner as the explicit park path.
-      try{
-        if(fields&&Object.keys(fields).length===0&&await confirmRegisteredPark()){
-          onChange('scene');return true
-        }
-      }catch{}
-      fault=fault||'原交通到达位置尚未核实，已保留确认位置，请重新连接。';
-      return false
+      // The optional observed point only compares with a read-only owner
+      // result; it is never sent as a position or a parking receipt.
+      if(!fields||Object.keys(fields).some(k=>k!=='point'))return false;
+      return recoverNativeArrival(fields.point??null);
     }
     locked=true;
     try{
@@ -1944,7 +2021,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,nativeArrivalNotice:()=>nativePending?{...nativePending,point:nativePending.point&&[...nativePending.point],base:[...nativePending.base]}:null,nativeHandoffGuard:2,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
