@@ -41,6 +41,7 @@ assert(ground.clear(bankPoint,bankNext,8)&&!ground.clear(bankPoint,wetPoint,8));
 const site=await view.locate('district-0-6',pin);
 assert(site,'real original bakery signed public door');
 async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
+ const bankStart=wet==='park'?[7844562,8347863]:bankPoint;
  const {db,d1,set}=database(t);
  const model=create(3600000);
  const inside={room:'district-0-6:1',x:250,y:250,onlineSince:model.now};
@@ -69,7 +70,7 @@ async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
  const commit=()=>{for(const q of writeState(d1Write,model,++version,previous))q.run();
   previous=new Map(db.prepare('SELECT kind,entity_id,body FROM society_entities').all().map(r=>[r.kind+'/'+r.entity_id,r.body]));};
  commit();
- const spawn=privateHome?house.point:indoor?site.point:wet?bankPoint:point;
+ const spawn=privateHome?house.point:indoor?site.point:wet?bankStart:point;
  db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(user,privateHome?lease.door+':'+lease.floor:indoor?'district-0-6:1':'street',...spawn,0,1);
  const redirect=new Map([[privateHome?house.district:indoor?site.district:shop.district,[null,null,null,privateHome?house.id:indoor?site.id:shop.id]]]);
  const person=()=>db.prepare("SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?").get(user);
@@ -95,7 +96,7 @@ async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
   // An existing trusted synthetic old owner bank checkpoint. The actual
   // original pose.recover still validates the real legal signed ground;
   // no candidate bypasses this physical validation.
-  return wet&&!real.record?{...real,migration:{ok:true,pose:{version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:bankPoint[0],y:bankPoint[1]}}}:real;
+  return wet&&!real.record?{...real,migration:{ok:true,pose:{version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:bankStart[0],y:bankStart[1]}}}:real;
  };
  const send=async (body=null)=>{const handle=scene({view,original,openActor:open});
  const r=await handle(new Request(origin+'/pose',{headers:{Origin:origin,'If-Match':'"'+pin.manifestDigest+'"','Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env,{user,action:'pose',pin,bundleDigest,releaseDigest});
@@ -256,4 +257,51 @@ test('a real rented-home right expiring inside final building CAS stays fenced',
   const r=await f.send({pin,seq:p.seq,action:kind,...(kind==='enter'?{door:f.lease.door}:{})});
   assert.equal(f.stats().attempts,1);assert.equal(r.status,409,JSON.stringify(r));assert.deepEqual(f.rows(),before);
  }
+});
+
+
+// This is the original six two-unit manual strides, compressed by the
+// existing browser motion queue. A normal navigation request never opens
+// the lake. The first point is still dry visually but touches its margin.
+test('native park 121: ordinary shore movement survives SQLite cold restore without changing navigation, identity or swimming state',async t=>{
+ const f=await setup(t,{wet:'park'}),dry=[7844562,8347863],lip=[7844560,8347863],wet=[7844550,8347863];
+ const {lakeFooting,blocker}=await import('../../../../site/city2d-geometry.js');
+ const {openRebuildSession}=await import('../../../../site/city2d-rebuild-session.js');
+ const tile=original.at(...wet);assert.equal(tile.key,121);assert.equal(lakeFooting(tile,...wet)?.kind,'shore');
+ assert.equal(blocker('street',...wet,original,true),'water');assert.equal(blocker('street',...wet,original,true,true),undefined);
+ assert(ground.clear(dry,dry,8)&&!ground.clear(dry,wet,8));assert.equal(ground.walk(dry,wet,{limit:64}),null);
+ const previousPerson=f.person().body,posts=[],base='/world63-map/'+pin.revision+'/';
+ t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert(url.startsWith(base));
+   const path=url.slice(base.length);
+   if(path!=='scene/pose')return new Response(read(path));
+   const body=options.body?JSON.parse(options.body):null;if(body)posts.push(body);
+   const q=await f.send(body);return Response.json(q.body,{status:q.status});
+ });
+ const binding={mode:'approved',pin,reviewedManifestDigest:pin.manifestDigest};
+ const session=await openRebuildSession(binding),seq=session.saved().seq;
+ assert.deepEqual(session.saved().point,dry);
+ // Neither stale receipts nor a missing time budget may advance the shore.
+ const direct=(seq,points)=>f.send({pin,seq,action:'move',points});
+ const originalRows=f.rows();const stale=await direct(seq+1,[lip,wet]),fast=await direct(seq,[lip,wet]);
+ assert.equal(stale.body.reason,'stale-pose');assert.equal(fast.body.reason,'too-fast');assert.deepEqual(f.rows(),originalRows);
+ f.step(1000);
+ for(let i=1;i<=6;i++){
+   const p=[dry[0]-2*i,dry[1]];
+   assert.equal(blocker('street',...p,original,true,true),undefined);session.mark(p);
+ }
+ assert(await session.flush());assert.equal(posts.length,1);assert.deepEqual(posts[0].points,[lip,wet]);
+ const cold=(await openRebuildSession(binding)).saved();
+ assert.deepEqual(cold.point,wet);assert.equal(cold.seq,seq+1);
+ const saved=f.rows();
+ f.step(2500);
+ const centre=[tile.x+420,tile.y+343],farShore=[tile.x+420-208,tile.y+343];
+ assert.equal(lakeFooting(tile,...centre).kind,'deep');assert.equal(lakeFooting(tile,...farShore).kind,'shore');
+ const tree=[tile.x+735,tile.y+330];assert.equal(blocker('street',...tree,original,true,true),'wood');
+ for(const p of [centre,farShore,tree]){
+   const r=await direct(cold.seq,[p]);assert.equal(r.status,200);assert.equal(r.body.reason,'blocked-street');
+ }
+ assert.deepEqual(f.rows(),saved);
+ const back=await direct(cold.seq,[lip,dry]);assert(back.body.ok);assert.deepEqual((await f.send()).body.pose.point,dry);
+ assert.equal(f.person().body,previousPerson,'ordinary wading must not mint swimming or rescue status');
 });

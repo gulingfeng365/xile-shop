@@ -5,6 +5,16 @@ const endpoint='/api/world/world63/society/formal-encounter';
 const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'manual',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
 const labels={north:'北 ↑',south:'南 ↓',west:'西 ←',east:'东 →'};
 const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);
+ // A sole already-confirmed nearby resident is visible even before the
+ // user chooses an interaction target. Drawing never selects or acts on it.
+ function visibleConfirmedNeighbor(near,target,p){
+  if(!Array.isArray(near)||!point(p?.position))return null;
+  const current=near.filter(q=>q?.formalPresence===true&&q.source==='formal-motion-owner'&&
+   Number.isSafeInteger(q.ordinal)&&q.ordinal>0&&point(q.position)&&
+   Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1])<=1500);
+  const selected=target==null?null:current.find(q=>q.ordinal===target);
+  return selected??(current.length===1?current[0]:null);
+ }
 export function installFormalEncounterUI({host,scope,canEnter,paint,request=globalThis.fetch.bind(globalThis)}){
  const doc=host.ownerDocument,absoluteEndpoint=new URL(endpoint,doc.location.origin),el=(tag,t)=>{const e=doc.createElement(tag);if(t)e.textContent=t;return e};
  const entry=el('button','正式登记居民互动');entry.type='button';entry.hidden=true;host.append(entry);
@@ -20,9 +30,10 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  for(const b of [place,greet,refresh,retry,retryAccess,close])b.type='button';
  controls.append(select,place,greet,refresh,retry,retryAccess,close);dialog.append(title,note,canvas,status,notice,postEvidence,controls);doc.body.append(dialog);
  let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;
+ let displayScope=null,scopeEpoch=0,actionRun=0;
  const clearHeld=()=>{held=null;if(timer!==null){clearTimeout(timer);timer=null}};
- function render(v=state){state=v;const p=v?.position,near=v?.npcs??[],candidates=v?.candidates??[];if(p&&point(p.position)){
-  const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
+ function render(v=state){if(!S(checked)||checked!==scope()||displayScope!==checked)v=null;state=v;const p=v?.position,near=v?.npcs??[],candidates=v?.candidates??[];if(p&&point(p.position)){
+  const preferred=visibleConfirmedNeighbor(near,target,p);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
   canvas.dataset.x=String(p.position[0]);canvas.dataset.y=String(p.position[1]);status.textContent='服务器脚点已确认 · 步进 '+p.seq+(preferred?' · 与居民距离 '+(Math.hypot(p.position[0]-preferred.position[0],p.position[1]-preferred.position[1])/24).toFixed(1)+' 米':'');
  }else{paint(canvas,null);delete canvas.dataset.x;delete canvas.dataset.y;status.textContent='尚未建立服务器验收位置。'}
  const current=target;select.replaceChildren(el('option','选择附近居民'));select.options[0].value='';
@@ -46,18 +57,31 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
   if(g.phase==='completed'||g.phase==='completed-prior-state'){if(pending?.op==='greet'&&pending.requestId===g.requestId)pending=null;notice.textContent=g.phase==='completed'?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return}
   if(pending&&pending.op!=='greet')return;pending={op:'greet',requestId:g.requestId,ordinal:g.ordinal};retry.textContent='继续恢复已保存的互动';notice.textContent=g.phase==='world-processing-pending'?'真实问候已永久保存；正式世界尚未处理到问候发生时刻。可重新核对或继续同一请求，不会再次问候，也不会强行推进世界时间。':'真实问候已永久保存；正式状态登记待恢复。请继续同一请求，不会重复问候。';}
  function present(result){if(result.value&&completedRequest&&result.value.pendingEncounter?.requestId===completedRequest.requestId&&!['completed','completed-prior-state'].includes(result.value.pendingEncounter.phase))result={...result,value:{...result.value,pendingEncounter:completedRequest}};approved=!!result.value;authorized=result.authorized===true;entry.hidden=!authorized;entry.dataset.formalEncounterProbe=result.status;entry.dataset.formalEncounterReady=approved?'yes':'no';if(!approved){clearHeld();if(authorized)notice.textContent='服务器已确认本账号的专用测试权限，但当前世界、角色或地图状态暂时不可用。请重新核对，尚未执行任何动作。';else if(dialog.open)dialog.close()}if(result.value)restoreStoredGreeting(result.value);render(result.value);}
+ // A pending authorization read must not keep the previous role's
+ // canvas, selection, coordinates or observation alive. Clear BEFORE
+ // starting the new read, including empty scope and A → B → A transitions.
+ function retireForeignScene(value){
+  const next=S(value)?value:null;
+  if(next===displayScope)return;
+  displayScope=next;scopeEpoch++;probe=null;checked=null;
+  clearHeld();
+  state=null;target=null;pending=null;completedRequest=null;approved=authorized=false;
+  notice.textContent='';postEvidence.textContent='';
+  entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';entry.dataset.formalEncounterReady='no';
+  render(null);
+ }
  async function check(){
-  const value=scope();if(!S(value)){checked=null;approved=authorized=false;entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';if(dialog.open)dialog.close();return}
+  const value=scope();retireForeignScene(value);if(!S(value)){checked=null;approved=authorized=false;entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';if(dialog.open)dialog.close();return}
   if(probe===value||value===checked&&(transientRetries>=1||!recheckAt||Date.now()<recheckAt))return;
   if(value!==checked){pending=null;completedRequest=null;notice.textContent='';postEvidence.textContent='';transientRetries=0;recheckAt=0;}
   else {transientRetries++;recheckAt=0;}
-  probe=value;const result=await load();if(scope()===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}probe=null;
+  const ticket=scopeEpoch;probe=value;const result=await load();if(ticket===scopeEpoch&&scope()===value&&displayScope===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}if(ticket===scopeEpoch&&probe===value)probe=null;
  }
- async function refreshState(){const value=scope();if(!S(value)||value!==checked)return false;const result=await load();if(scope()!==value)return false;present(result);return approved;}
+ async function refreshState(){const value=scope(),ticket=scopeEpoch;if(!S(value)||value!==checked)return false;const result=await load();if(ticket!==scopeEpoch||scope()!==value||checked!==value)return false;present(result);return approved;}
  async function post(body,retrying=false,refreshAfter=true){
-  if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;busy=true;postEvidence.textContent='正在等待服务器确认本次动作…';render();
+  if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;const runningScope=checked,actionEpoch=scopeEpoch,myAction=++actionRun;busy=true;postEvidence.textContent='正在等待服务器确认本次动作…';render();
   try{
-   const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;postEvidence.textContent='未确认服务器响应（拒绝重定向）';notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);
+   const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;postEvidence.textContent='未确认服务器响应（拒绝重定向）';notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;
    const safeCode=typeof v?.code==='string'&&['encounter-saved-world-processing-pending','encounter-saved-context-changed','encounter-saved-member-pending','encounter-saved-event-pending','encounter-saved-event-fence','encounter-already-recorded','identity-unverified','historical-identity-unverified','request-conflict','hold-required','atomic-encounter-receipt-unverified','atomic-encounter-receipt-unavailable'].includes(v.code)?v.code:null;
    postEvidence.textContent='服务器响应 HTTP '+r.status+(safeCode?' · '+safeCode:'');
    if(body.op==='greet'&&(r.status===200||r.status===202)){
@@ -70,15 +94,15 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
    if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
    else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';if(r.status===409&&v?.code!=='hold-required')await refreshState();}
    return v;
-  }catch{pending=body;postEvidence.textContent='未确认服务器响应（网络中断）';notice.textContent='网络中断；不能宣称动作已完成。请重试同一动作，不生成新请求。';return null}finally{busy=false;render()}
+  }catch{if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;pending=body;postEvidence.textContent='未确认服务器响应（网络中断）';notice.textContent='网络中断；不能宣称动作已完成。请重试同一动作，不生成新请求。';return null}finally{if(myAction===actionRun){busy=false;render()}}
  }
  const id=()=>crypto.randomUUID();
  async function walk(d){
-  const h=state?.position;if(!h)return;
+  const h=state?.position,ticket=scopeEpoch,walkingScope=checked;if(!h)return;
   let v=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:d},false,false);
-  if(v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'},false,false);}
+  if(ticket===scopeEpoch&&scope()===walkingScope&&checked===walkingScope&&v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;if(k)await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'},false,false);}
  }
- async function cycle(d){if(held!==d||!dialog.open||doc.hidden)return;await walk(d);if(held===d&&timer===null&&dialog.open&&!doc.hidden)timer=setTimeout(()=>{timer=null;void cycle(d)},350)}
+ async function cycle(d){const ticket=scopeEpoch;if(held!==d||!dialog.open||doc.hidden)return;await walk(d);if(ticket===scopeEpoch&&held===d&&timer===null&&dialog.open&&!doc.hidden)timer=setTimeout(()=>{timer=null;void cycle(d)},350)}
  for(const [d,b] of directions){
   b.addEventListener('pointerdown',e=>{e.preventDefault();clearHeld();held=d;b.setPointerCapture?.(e.pointerId);void cycle(d)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,clearHeld);
