@@ -1,0 +1,166 @@
+{
+  "base": "c0b963a3c9f88d53acb4ddac6676ec721790e77c",
+  "release": "R1060",
+  "actual": {
+    "path": "/city2d.js",
+    "pre": "445b805766f2e10ded490ee39471b0cabf99d69a0c6a4d889f281bb274448d29",
+    "post": "d430624a094a93891e6ec534974442a6cf7e0f854fb6f7594cc0105f2624c46c",
+    "count": 1,
+    "inverse": true,
+    "hunk": {
+      "from": "       const store=yawAngle?grounds:cache;\n       let img=tile.key||yawAngle?store.get(tile.key):back.street();\n       // A neighbouring district or revised native street profile can\n       // replace a tile under the same stable key. The old raster belongs\n       // to the previous actual tile object, not just to that address.\n       if(!img||tile.key&&(img.sourceTile!==tile||img.fieldPhase!==fieldAt(tile))){\n        img=blockArt(renderedBlock(tile),!!yawAngle,2,fieldAt(tile));\n        img.sourceTile=tile;\n        store.set(tile.key,img);\n        if(store.size>16)store.delete(store.keys().next().value);\n       }\n",
+      "to": "       const store=yawAngle?grounds:cache;\n       let img=tile.key||yawAngle?store.get(tile.key):back.street();\n       // A neighbouring district or revised native street profile can\n       // replace a tile under the same stable key. The old raster belongs\n       // to the previous actual tile object, not just to that address.\n       if(!img||tile.key&&(img.sourceTile!==tile||img.fieldPhase!==fieldAt(tile))){\n        img=blockArt(renderedBlock(tile),!!yawAngle,2,fieldAt(tile));\n        img.sourceTile=tile;\n        store.delete(tile.key);store.set(tile.key,img);\n        if(store.size>16)store.delete(store.keys().next().value);\n       }else if(tile.key||yawAngle){\n        // Keep currently painted tiles recent; the fixed 16-image budget\n        // should evict the least-recently used raster, not the oldest bake.\n        store.delete(tile.key);store.set(tile.key,img);\n       }\n"
+    }
+  },
+  "git": {
+    "before": "2939d64d74d9b11e8d388f417470ff27cab8f851",
+    "after": "f6bdd1fdf6276057a9255f3dea08a832f8cef389"
+  },
+  "unchangedPublicArtwork": {
+    "art": "4d927c89e9c3e1f84e40f7955658feb2409d53c408dc26124e4362eac9f460df",
+    "orbit": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540"
+  },
+  "signedMap": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "cameraRoadTracks": [
+      [
+        [
+          7831740,
+          8345960
+        ],
+        [
+          7841736,
+          8345960
+        ]
+      ],
+      [
+        [
+          7896420,
+          8324360
+        ],
+        [
+          7906416,
+          8324360
+        ]
+      ],
+      [
+        [
+          7905660,
+          8326520
+        ],
+        [
+          7915656,
+          8326520
+        ]
+      ]
+    ],
+    "notes": "Actual signed/native original onRoad camera samples; read-only isolated visual trace, not official vehicle trajectory receipt."
+  },
+  "traceModel": {
+    "cases": 96,
+    "frames": 34560,
+    "improvedCases": 87,
+    "worseCases": 0,
+    "peakVisibleTiles": 9,
+    "oldBakes": 7614,
+    "newBakes": 6882,
+    "bestExample": [
+      110,
+      97
+    ],
+    "notes": "Original camera viewport/yaw/zoom and same existing 16-key capacity; model counts actual raster cache key/source identity but not drawing latency or formal movement."
+  },
+  "actualRaster": {
+    "viewport": [
+      1000,
+      750
+    ],
+    "yaw": 2.356194490192345,
+    "zoom": 0.68,
+    "frames": [
+      136,
+      155
+    ],
+    "exactOriginalBlockArt": true,
+    "fieldStage": "Fixed isolated sample, no official time adjustment",
+    "results": {
+      "summary": [
+        {
+          "mode": "old",
+          "bakes": 8,
+          "wall": 552.05573,
+          "cpu": 549.523,
+          "p95": 986.8125290000007,
+          "max": 986.8125290000007,
+          "sumWall": 11960.529713999997,
+          "sumCpu": 12454.587,
+          "bakeWall": 4449.201213999999,
+          "peak": 16
+        },
+        {
+          "mode": "new",
+          "bakes": 2,
+          "wall": 500.5465010000007,
+          "cpu": 526.7,
+          "p95": 1546.818905,
+          "max": 1546.818905,
+          "sumWall": 11720.814703000007,
+          "sumCpu": 12505.989999999998,
+          "bakeWall": 1035.811230000003,
+          "peak": 16
+        },
+        {
+          "mode": "new",
+          "bakes": 2,
+          "wall": 620.7146129999965,
+          "cpu": 614.954,
+          "p95": 2514.6744279999984,
+          "max": 2514.6744279999984,
+          "sumWall": 15691.674836000002,
+          "sumCpu": 16793.7,
+          "bakeWall": 1668.6912840000005,
+          "peak": 16
+        },
+        {
+          "mode": "old",
+          "bakes": 8,
+          "wall": 906.3960699999989,
+          "cpu": 1032.014,
+          "p95": 3153.9563720000006,
+          "max": 3153.9563720000006,
+          "sumWall": 23021.554714,
+          "sumCpu": 23680.487000000005,
+          "bakeWall": 5395.268189999999,
+          "peak": 16
+        }
+      ],
+      "hashes": [
+        "9f732b5c6978421ff22a86f0157db2f2a060561aaf2bd0d054dd05c5c5a378ff",
+        "32e67a2ab074cb84fc97abfe132098ce7b784a12adc06b2bf3045cd3708d111b",
+        "faa65f7782923ea940e8047e1a5cff428ea7e800230ac8fd580b36d029353f75",
+        "de3b0f6e0497dc638268784b771e2015c8a4edb1bd3b8e82dc00d0b764a055fa",
+        "e1497784cb9c1fbe6d2a01ed000f9ba48078370c6a8399fd80ba6235f24dad33",
+        "063beeba7236d456a4f6a37ea075b0c2ceedd8d552396e1f244d8bf6ef49a6cd",
+        "cb17d853351d80920c84f7912c55d4e70f37a61dd26378c52acc42357132d68b",
+        "20e7f885114b9fa22da43ebdf1e295828b276509ff2e3f33fe9282a86d27a561",
+        "5a621dabebe085f3caf1f6ec8f9235486fce928dac5a10b0f07512857c7457a8",
+        "f4889b64afec119121daff69a4787d07602395897296349038280aa7697a39a6",
+        "297b680ab637f2a4bed72d0b776916d89fa94726fee4a715ab6831a7ecdc2d28",
+        "a44dcd745a65e18eb9f00bb74dc2c6dfdc38c221b8696285008e3736759f29ca",
+        "b1c9c1de2b9d86950aeb8193307f4ae6e94f56ba50f2b17846ed076ddc54113e",
+        "c9bb5f075b35661442643aad280a9ef734dd6302cd0f1fe71775d9291a032bbb",
+        "96619910a16f6daee7c65afa3c461493e920796157a308715a93f472e105c788",
+        "c36a1011f1f6c91d8c76562b0f53c02e136fc982a6606bbd5fd78f117e35ef11",
+        "69c5f2ac4a88ab9f1498501b6763acb6eb039fc8515a842c20e2970552235225",
+        "1eafe1d2d76b5603a1d79c7519270c0c3d28e9283ec9c467d3e13d540f1fc936",
+        "bd79a37bc2418f094a9bf0454b2fdfeb8615838b42e83f21c71cfdd4b72d3b70",
+        "2649628bc75e0cdbdaa8c65914488c1d9bff2e7a7ee53ec1f7a8b9c5e6d734c1"
+      ],
+      "allEqual": true
+    },
+    "notes": "Real full-size original raster sheets, two old and two new 20-frame ground-level replays, same 80 full RGBA. Cache prewarm reproduces exact earlier trace order but excluded from frame timing. Original process hit exit137 after three complete runs (NAPI Canvas memory under local concurrency); missing final old replay performed once in fresh process. Timing/p95 heavily noisy; first pair p95 worsened. No official FPS/complete game frame claim."
+  },
+  "capacity": 16,
+  "tests": "node --test tools/ground-raster-lru.test.mjs: 3/3 exact isolated fragment, hits and same maximum, sourceTile/fieldPhase replacement, independent rotated and core background cache."
+}

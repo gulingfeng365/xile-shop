@@ -925,6 +925,11 @@ export function createAmbientMotion(){
    // metal vanished. Keep only already committed ordinary street cars;
    // a timetable bus, another scene, or hidden traffic is never invented.
    lastTime=null;
+   // A loaded view can move or resize while the road clock is unavailable.
+   // Carry its last actually displayed bounds into recovery, but do not
+   // turn a first-ever cold view into an already exposed street.
+   if(lastView&&viewport&&[viewport.left,viewport.right,viewport.top,viewport.bottom].every(Number.isFinite)&&viewport.left<viewport.right&&viewport.top<viewport.bottom)
+    lastView={left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};
    const frozen=[];
    for(const [key,{car,body}] of previous){
     if(persistentStreet(car)){
