@@ -36,7 +36,7 @@ const {perspectiveView,civilRoadStyle,civilRoadArtwork}=renderer;
 let createCanvas;try{({createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas'))}catch{}
 const host=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const helper=()=>{
- const anchor='const appendCivilEye=(body,shape,color,brake)=>{',i=host.indexOf(anchor);
+ const anchor='const appendCivilEye=(body,shape,color,brake,npcOwned=false)=>{',i=host.indexOf(anchor);
  assert.ok(i>=0);const end=host.indexOf('\n  };',i);assert.ok(end>i);
  const fn=host.slice(i,end+5),rows=[];
  const add=Function('perspective','civilEyeExtras',fn+';return appendCivilEye;')({civilRoadStyle},rows);
@@ -68,7 +68,7 @@ function count(a,hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&2
 test('existing same-frame host uses only existing plotted peer/own registered parked road bodies, never ambient interaction list',()=>{
  assert.match(host,/if\(p\.vehicle&&!tram\)\{\s*const body=addRoadBody\(\{x:u,y:v,style:p\.style,angle:p\.angle\}\);\s*appendCivilEye\(body,p\.style,colors\[p\.paint\]\|\|'#bc6241',p\.brake\);\s*\}/);
  assert.match(host,/if\(world63OwnerPlay&&registeredParked&&!String\(registeredParked\.key\|\|''\)\.startsWith\('combat:'\)&&spot===registeredParked\.spot&&key===registeredParked\.key&&model===registeredParked\.model&&!drivingRegistered\)\s*appendCivilEye\(body,cars\[model\]\[4\],colors\[paintFor\(garage,model\)\],false\)/);
- assert.match(host,/civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&\(world63OwnerPlay\|\|world63ReadOnly\),civilRoadExtras:civilEyeExtras/);
+ assert.match(host,/civilRoadVehicles:visibleRoadScenes\.concat\(civilEyeAmbient\),civilRoadLowBeam:night&&\(world63OwnerPlay\|\|world63ReadOnly\),civilRoadExtras:civilEyeExtras/);
  assert.equal((host.match(/civilEyeExtras\.push/g)||[]).length,1);
  assert.equal((host.match(/appendCivilEye\(body,/g)||[]).length,2);
 });
