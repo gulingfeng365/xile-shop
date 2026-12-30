@@ -2085,11 +2085,13 @@ function carContactAt(a,b,angle,prior=bodyYaw){
 function stopOnVehicleContact(body){
  const now=performance.now();
  const speed=throttle;
- driveCameraContactUntil=now+550;
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
  const fresh=roadContactEpisodes.enter(body);
+ // Physical stopping still applies to every probe, but a single continuing
+ // contact must not repeatedly pin the independent camera.
  if(fresh===true||fresh===null&&now>=contactUntil){
+  driveCameraContactUntil=now+550;
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
   tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
