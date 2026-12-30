@@ -118,7 +118,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
       if(!raw||!accept(raw))return blocked();
       if(raw===read())source=raw;
       if(!raw.ok&&!raw.pose)context.tell(raw.notice??'本次操作未通过，已保留原位置。');
-      if(raw.settled)context.tell(raw.notice);
+      if(raw.settled||raw.recoveredLanding===true)context.tell(raw.recoveredLanding===true?'已从核实的航站楼正门回到街道。':raw.notice);
       return raw.ok;
     }catch{if(!disposed)return blocked();return false}
     finally{requesting=false;if(!disposed)lockUI(uncertain)}
