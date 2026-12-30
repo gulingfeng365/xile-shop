@@ -1085,7 +1085,9 @@ export async function openRebuildSession(binding) {
 
   async function search(term) {
     if(typeof term!=='string'||!term.trim()||term.length>80)return [];
-    const result=await exchange('search',{term});
+    // Preserve the original shop name as an alias of its measured public door.
+    const query=term.trim()==='喜乐超市'?'shop':term;
+    const result=await exchange('search',{term:query});
     expectRevision(result.pin,map.pin());
     if(!result.ok||!Array.isArray(result.rows)||result.rows.length>12||
        result.rows.some(r=>!r||!point(r.point)||typeof r.name!=='string'||!r.district||
