@@ -4,7 +4,7 @@ import {across,deep,streetRow,streetTop,streetInset,blockKey,metre,pixelsPerKm} 
 import {nearestSeat} from './city2d-nation.js';
 import {districtScenePolygons} from './city2d-district-infill-polygons.js';
 import {lane,contains,overlaps,streetX,streetY} from './city2d-rebuild-block.js';
-import {streetGround} from './city2d-rebuild-ground.js';
+import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-v3';
 import {drawRebuildExterior} from './city2d-rebuild-exterior.js';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';

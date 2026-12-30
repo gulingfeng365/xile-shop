@@ -127,7 +127,7 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,
   driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
@@ -217,14 +217,29 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const p=cornerPoint?.(i,j,x,y)??[streetX(i)+walkLine*x,streetY(j)+walkLine*y];
     return {i,j,x,y,key:accessKey(i,j,x,y),p};
   }
-  function link(a,b,id){
-    if(clear(a.p,b.p))return {node:b,path:[a.p,b.p],id};
+  function checkedLink(path,a,b){
+    return path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
+      path.every((p,k)=>!k||clear(path[k-1],p));
+  }
+  function preferredPart(part,a){
+    const b=part.node;
+    if(!a||!b||!part.id||!hit(part.path[0],a.p)||!hit(part.path.at(-1),b.p))return part;
+    const preferred=preferredWalkEdge?.(a,b);
+    return checkedLink(preferred,a,b)?{node:b,path:preferred,id:part.id}:part;
+  }
+  function link(a,b,id,prefer=false){
+    if(clear(a.p,b.p)){
+      const part={node:b,path:[a.p,b.p],id};
+      return prefer?preferredPart(part,a):part;
+    }
     const path=walkEdge?.(a,b,clear);
-    if(path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
-       path.every((p,k)=>!k||clear(path[k-1],p)))return {node:b,path,id};
+    if(checkedLink(path,a,b)){
+      const part={node:b,path,id};
+      return prefer?preferredPart(part,a):part;
+    }
     return null;
   }
-  function* neighbours(n) {
+  function* neighbours(n,prefer=false) {
     const {i,j,x,y,p}=n;
     const along=[edgeAt(i,j,x>0?0:2),edgeAt(i,j,y>0?1:3)];
     for(let axis=0;axis<2;axis++){
@@ -232,7 +247,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const a=along[axis],across=along[1-axis];
       const other=node(i+dx,j+dy,axis?x:-x,axis?-y:y);
       if(!restriction(a,'walk')){
-        const path=link(n,other,a.id);
+        const path=link(n,other,a.id,prefer);
         if(path)yield path;
       }
       const next=node(i,j,axis?x:-x,axis?-y:y);
@@ -242,7 +257,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
         across.cross.includes((axis?x:y)>0?walkLine:across.length-walkLine);
       const through=!across&&!restriction(a,'walk')&&!restriction(edgeAt(i,j,axis?(y>0?3:1):(x>0?2:0)),'walk');
       if(crossing||through){
-        const path=link(n,next,crossing?across.id:a.id);
+        const path=link(n,next,crossing?across.id:a.id,prefer);
         if(path)yield path;
       }
     }
@@ -300,7 +315,10 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     }
     if(direct)return direct;
     const parts=shortestPath(a,b.map(v=>({...v,path:[...v.path].reverse()})),steps,to,limit);
-    return parts?result('walk',parts):null;
+    // Search the original already admitted graph with its existing cost.
+    // Project only its selected edges onto the true painted footway;
+    // result recomputes the length from the actual projected points.
+    return parts?result('walk',preferredWalkEdge?parts.map((part,i)=>preferredPart(part,parts[i-1]?.node)):parts):null;
   }
   // Directed lane route between junctions. Each turn starts before the
   // junction centre, approaches on the right and ends on the right.
@@ -344,7 +362,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const n=node(i,j,x,y);
     return clear(n.p)&&!neighbours(n).next().done?n.p:null;
   }
-  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours:steps,
+  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours:preferredWalkEdge?n=>neighbours(n,true):steps,
     invalidate(){edges.clear();saved?.clear()}
   });
 }
