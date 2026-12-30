@@ -620,7 +620,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilFerries=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilFerries=[],civilRailBridge=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -674,7 +674,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // Peer and our registered parked car use the actual existing overhead
   // body colors/brake state. Their original motor() path has no ambient
   // night-beam flag; it is not inferred from local sky or the clock.
-  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[];
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[],bridgeArt=!indoor&&Array.isArray(civilRailBridge)?civilRailBridge:[];
   if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
@@ -689,6 +689,59 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
+  }
+  // Optional, same-frame original rail painter output. It is only
+  // street artwork: never a new rail owner, walkable deck or collision.
+  function drawCivilRailBridge(rows){
+   if(indoor||!Array.isArray(rows))return;
+   const seenPiers=new Set();
+   const prism=(u,v,axis,a,b,half,low,high,style,capStart=true,capEnd=true,innerHalf=0)=>{
+    const cs=Math.cos(axis),sn=Math.sin(axis),dx=x-u,dy=y-v;
+    const lx=dx*cs+dy*sn,ly=-dx*sn+dy*cs;
+    const p=(s,t,z)=>[u+s*cs-t*sn,v+s*sn+t*cs,z];
+    const points=[];
+    for(const s of [a,b])for(const t of [-half,half])for(const z of [low,high])points.push(view(...p(s,t,z)));
+    const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+    if(points.every(q=>q[2]<near)||points.every(q=>q[2]>1100)||
+       points.every(q=>q[0]>sideMax*q[2])||points.every(q=>q[0]<-sideMax*q[2])||
+       points.every(q=>q[1]>topMax*q[2])||points.every(q=>q[1]<-bottomMax*q[2]))return;
+    // Use the same conservative complete-height rendered-wall occlusion
+    // as existing ordinary civil traffic; partial silhouettes remain.
+    const middle=p((a+b)/2,0,0),groundCorners=[p(a,-half,0),p(a,half,0),p(b,-half,0),p(b,half,0)];
+    if(civilBodyHidden(middle[0],middle[1],groundCorners,high))return;
+    const top=(t,z)=>[p(a,-t,z),p(b,-t,z),p(b,t,z),p(a,t,z)];
+    if(eye>high){
+     const depth=face(top(half,high),style.top);
+     if(innerHalf>0&&depth!=null)face(top(innerHalf,high),style.inner,null,false,depth);
+    }
+    if(eye<low)face(top(half,low),style.bottom);
+    for(const d of [-1,1])if(ly*d>=half){
+     const side=(lo,hi)=>[p(a,d*half,lo),p(b,d*half,lo),p(b,d*half,hi),p(a,d*half,hi)];
+     const depth=face(side(low,high),style.side);
+     if(style.band&&depth!=null)face(side(high-(high-low)*.73,high),style.band,null,false,depth);
+    }
+    if(capStart&&lx<=a)face([p(a,-half,low),p(a,half,low),p(a,half,high),p(a,-half,high)],style.side);
+    if(capEnd&&lx>=b)face([p(b,-half,low),p(b,half,low),p(b,half,high),p(b,-half,high)],style.side);
+   };
+   const slab={top:'#62584f',inner:'#b5ac99',bottom:'#736654',side:'#736654',band:'#c9baa2'};
+   const concrete={top:'#e5dbc5',bottom:'#8a8176',side:'#8a8176',band:'#e0d5bf'};
+   const base={top:'#786e62',bottom:'#786e62',side:'#786e62'};
+   for(const r of rows){
+    if(!r||!Array.isArray(r.span)||r.span.length!==2||![r.x,r.y,r.axis,...r.span,r.half,r.innerHalf,r.top,r.bottom].every(Number.isFinite)||
+       r.span[1]<=r.span[0]||r.half<=0||r.innerHalf<=0||r.innerHalf>r.half||r.bottom<0||r.top<=r.bottom)continue;
+    prism(r.x,r.y,r.axis,...r.span,r.half,r.bottom,r.top,slab,!!r.capStart,!!r.capEnd,r.innerHalf);
+    for(const p of Array.isArray(r.piers)?r.piers:[]){
+     if(!p||![p.x,p.y].every(Number.isFinite))continue;
+     const key=p.x+':'+p.y;if(seenPiers.has(key))continue;seenPiers.add(key);
+     // Original 2D artwork's actual base footprint (56×20), upright
+     // 40-unit shaft and 114-unit head, only at the original painted pier.
+     // Use that footprint for visible depth; it is not a new measured
+     // structural or collision record.
+     prism(p.x,p.y-3,0,-28,28,10,0,3,base);
+     prism(p.x,p.y-3,0,-20,20,10,3,r.bottom,concrete);
+     prism(p.x,p.y-3,0,-57,57,10,Math.max(3,r.bottom-8),r.bottom,concrete);
+    }
+   }
   }
   function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
@@ -1497,7 +1550,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      if(civilRoadArt.length||tramArt.length||ferryArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
+      if(civilRoadArt.length||tramArt.length||ferryArt.length||bridgeArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
       if(lot.tower&&!lot.measured){
        retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
       }
@@ -1753,6 +1806,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    surface([[-34,0,56],[-32,0,56],[-32,0,77],[-34,0,77]],ink,null,true);
    surface([[-32,0,77],[-57,0,70],[-32,0,64]],'#ed7744',null,true);
   }
+  drawCivilRailBridge(bridgeArt);
   for(const ferry of ferryArt)drawCivilFerry(ferry);
   for(const tram of tramArt)drawCivilTram(tram);
   for(const v of civilRoadArt)drawCivilRoadVehicle(v);
