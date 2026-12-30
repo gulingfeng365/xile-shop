@@ -2,11 +2,11 @@
 // junctions, crosswalks, bridge decks, walls and verge objects. A missing
 // district or a failed terrain sample never authorizes travel.
 import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
-import {streetX,streetY,lane} from './city2d-rebuild-block.js';
+import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
 import {terrainClear} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
-  boulevardSideZebraY,boulevardZebraOffset,throughLane} from './city2d-streets.js';
+  boulevardSideZebraY,boulevardZebraOffset,throughLane,localFootwaySpan,pedestrianWalkingPenalty,parkingBays,layout} from './city2d-streets.js';
 import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
@@ -196,6 +196,59 @@ export function streetGround(view,original=null) {
     const v=streetY(j)+d*y;
     return [tile.x+(tile.fourLane?420:roadCenter(tile,v-tile.y))+d*x,v];
   }
+  // The old street may have a narrower or curved sidewalk than the
+  // measured grid. A free diagonal across a corner lawn is still free
+  // ground, but it is not the painted walk for most of that block's length.
+  // Keep the measured side on its existing standard footway, make only a
+  // short transverse transition at the physical seam, and sample the
+  // retained painted strip to its existing corner. No road is added and
+  // the same graph edge and clearance still decide admission.
+  function preferredWalkEdge(a,b){
+    if(!original||Math.abs(a.i-b.i)+Math.abs(a.j-b.j)!==1)return null;
+    const first=lookup(a.i,a.j),last=lookup(b.i,b.j);
+    if(first.changed===last.changed)return null;
+    const native=first.changed?last:first,tile=native.tile;
+    if(!tile||layout(tile).rural||tile.lake||tile.harbor||tile.avenue||tile.water||
+       tile.network?.tunnel||tile.network?.spine||tile.place?.canal||tile.place?.promenade)return null;
+    const measuredNode=first.changed?a:b,oldNode=first.changed?b:a;
+    const axis=a.i===b.i?1:0,across=1-axis,side=axis?oldNode.x:oldNode.y;
+    const measured=measuredNode.p,old=oldNode.p,step=Math.sign(old[axis]-measured[axis]);
+    const mid=axis?streetTop(Math.max(a.j,b.j)):Math.max(a.i,b.i)*840;
+    if(!step||Math.sign(mid-measured[axis])!==step||Math.sign(old[axis]-mid)!==step)return null;
+    const lineCenter=axis?streetX(a.i):streetY(a.j);
+    if(measured[across]!==lineCenter+side*walkLine)return null;
+    const bays=parkingBays(tile),origin=[tile.x,tile.y];
+    const at=pos=>{
+      const span=localFootwaySpan(tile,axis?'vertical':'horizontal',pos-origin[axis],side,bays);
+      if(!span)return null;
+      const p=[];p[axis]=pos;p[across]=origin[across]+(span[0]+span[1])/2;
+      return pedestrianWalkingPenalty(tile,...p)===0?p:null;
+    };
+    const seam=[...measured];seam[axis]=mid-step;
+    const entry=at(mid+step);
+    if(!entry||(entry[across]-lineCenter)*side<lane+8)return null;
+    // The existing old corner can have its own bounded approach. This
+    // preference never erases that endpoint or a genuine zebra crossing.
+    const lead=old[axis]-entry[axis],count=Math.max(1,Math.ceil(Math.abs(lead)/24));
+    const path=[measured,seam,entry];
+    for(let k=1;k<=count;k++){
+      const p=at(entry[axis]+lead*k/count);
+      if(!p)return null;
+      const prev=path.at(-1),len=Math.hypot(p[0]-prev[0],p[1]-prev[1]),n=Math.max(1,Math.ceil(len/6));
+      // The painted, dry strip itself must cover the interior of each
+      // approximating line, not just the selected sample points.
+      for(let t=1;t<n;t++)if(pedestrianWalkingPenalty(tile,
+        prev[0]+(p[0]-prev[0])*t/n,prev[1]+(p[1]-prev[1])*t/n)!==0)return null;
+      if(p[0]!==prev[0]||p[1]!==prev[1]){
+        const before=path.length>3?path.at(-2):null;
+        if(before&&before[across]===prev[across]&&prev[across]===p[across])path[path.length-1]=p;
+        else path.push(p);
+      }
+    }
+    if(Math.hypot(path.at(-1)[0]-old[0],path.at(-1)[1]-old[1])>40)return null;
+    if(path.at(-1)[0]!==old[0]||path.at(-1)[1]!==old[1])path.push(old);
+    return first.changed?path:path.reverse();
+  }
   function walkEdge(a,b,clear){
     const p=a.p,q=b.p;
     if(!original||a.i===b.i&&a.j===b.j)return null;
@@ -288,7 +341,7 @@ export function streetGround(view,original=null) {
     if(!marker||tile.terminal?.name!==t.name||marker[0]!==p[0]||marker[1]!==p[1])return [];
     return t.anchors;
   }
-  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,driveLanePoint,driveLaneLine,drivePavement,
+  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
     footways});
   function segment(i,j,axis){
     const road=network.segment(i,j,axis);
