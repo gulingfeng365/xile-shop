@@ -96,7 +96,7 @@ test('explicit auth rejection, malformed replies and scene/scope/time changes im
  const f=fixture(),p=await f.call(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];
  for(const error of [{ok:false,reason:'viewer-changed'},Object.assign(Error('Unauthorized'),{status:401}),
   Object.assign(Error('Forbidden'),{status:403}),Object.assign(Error('Bad request'),{status:400}),
-  Object.assign(Error('Conflict'),{status:409}),Object.assign(Error('Rate limited'),{status:429}),
+  Object.assign(Error('Conflict'),{status:409}),Object.assign(Error('Rate limited'),{status:429}),new SyntaxError('malformed authenticated result'),
   {...p,viewerScope:'wrong'}, {...p,pin:null}]){
   const s=setup(f,p);s.at();await settle();assert.deepEqual(s.at().map(q=>q.id),ids);
   s.stamp(4501);s.reply(error);s.at();await settle();assert.equal(s.at().length,0);
@@ -118,4 +118,53 @@ test('pure clustered painting uses exact original positions and explicit model c
  const out=paint([m,n]);assert.deepEqual(out.translations,[[200,200]]);
  assert.equal(out.labels.length,1);assert.equal(out.labels[0].text,'模型×2');
  assert.ok(out.ellipses.some(p=>p.x===6&&p.y===2),'second model footprint remains its exact local coordinate');
+});
+
+test('valid newer same sealed floor packet ahead of local clock cannot blank the original still-valid retail model',{skip:!FIXTURE,timeout:60000},async()=>{
+ const f=fixture(),oldOwner={...f.actor,clock:{...f.actor.clock,rate:1.5}},a=await f.call(oldOwner,oldOwner),clientMs=qms+16500,serverMs=clientMs+500;
+ const owner={...oldOwner,clock:{...oldOwner.clock,worldMs:serverMs}};
+ const b=await f.call(owner,owner);assert.ok(a.available&&b.available&&a.worldMs<b.worldMs);
+ console.log(JSON.stringify({oldWorld:a.worldMs,newWorld:b.worldMs,localWorld:clientMs,oldScope:a.scope,newScope:b.scope,seal:a.sealSequence,oldStays:a.retailStays.map(p=>p.modelId),newStays:b.retailStays.map(p=>p.modelId),staysExact:JSON.stringify(a.retailStays)===JSON.stringify(b.retailStays),plansExact:JSON.stringify(a.plans)===JSON.stringify(b.plans)}));
+ assert.equal(a.sealSequence,b.sealSequence);assert.deepEqual(a.retailStays,b.retailStays);assert.deepEqual(a.plans,b.plans);
+ const s=setup(f,a);s.at();await settle();const original=s.at();assert.ok(original.length);
+ s.stamp(11001);s.reply(b);assert.deepEqual(s.at(clientMs).map(q=>q.id),original.map(q=>q.id));await settle();
+ const after=s.at(clientMs);assert.deepEqual(after.map(q=>[q.id,q.x,q.y]),original.map(q=>[q.id,q.x,q.y]));
+ assert.deepEqual(s.at(serverMs).map(q=>q.id),original.map(q=>q.id));assert.equal(s.calls(),2);
+});
+
+async function actualHandoff(){
+ const f=fixture(),oldOwner={...f.actor,clock:{...f.actor.clock,rate:1.5}},a=await f.call(oldOwner,oldOwner),clientMs=qms+16500,serverMs=clientMs+500;
+ const owner={...oldOwner,clock:{...oldOwner.clock,worldMs:serverMs}},b=await f.call(owner,owner);
+ assert.deepEqual(a.plans,b.plans);assert.deepEqual(a.retailStays,b.retailStays);
+ const begin=async(reply=b)=>{const s=setup(f,a);s.at();await settle();assert.equal(s.at().length,2);s.stamp(11001);s.reply(reply);assert.equal(s.at(clientMs).length,2);await settle();return s};
+ return {f,a,b,owner,clientMs,serverMs,begin};
+}
+test('clock handoff never renews original expiry, promotes only at actual new time, and never increases ordinary reads',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {b,clientMs,serverMs,begin}=await actualHandoff(),s=await begin();
+ for(let stamp=11002;stamp<15000;stamp+=97){s.stamp(stamp);assert.equal(s.at(clientMs).length,2)}
+ assert.equal(s.calls(),2);s.stamp(15000);assert.equal(s.at(clientMs).length,0,'original first packet expires at original wall TTL despite newer handoff');
+ s.stamp(15001);assert.equal(s.at(serverMs).length,2,'new packet only begins at its own genuine elapsed time');assert.equal(s.calls(),2);
+ const expired=await begin();expired.reply(Object.assign(Error('network lost'),{status:503}));expired.stamp(22002);assert.equal(expired.at(clientMs).length,0);await settle();
+ assert.equal(expired.calls(),3);expired.stamp(26001);assert.equal(expired.at(serverMs).length,0,'expired or rejected pending proof cannot promote later');assert.equal(expired.calls(),3);
+ const stale=await begin();assert.equal(stale.at(b.sealAsOfWorldMs+300001).length,0,'original immutable five-game-minute seal age always governs');
+});
+test('new real materialized roster or changed actual arrival plan cannot inherit old anonymous visibility',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {f,owner,clientMs,serverMs,begin}=await actualHandoff();f.materialize();const changed=await f.call(owner,owner);
+ const empty=await begin(changed);assert.equal(empty.at(clientMs).length,0);assert.equal(empty.at(serverMs).length,0);
+ assert.equal(empty.calls(),2);
+ // Another real valid authoritative time in the same seal changes the
+ // original prefetch phase evidence. Even the same stays may NOT bridge.
+ const g=fixture(),p=await g.call(),client50=qms+225000,server50=client50+5000,latest={...g.actor,clock:{...g.actor.clock,worldMs:server50}},q=await g.call(latest,latest);
+ assert.deepEqual(p.retailStays,q.retailStays);assert.notDeepEqual(p.plans,q.plans);
+ const s=setup(g,p);s.at();await settle();s.stamp(4501);s.reply(q);assert.ok(s.at(client50).length);await settle();assert.equal(s.at(client50).length,0);assert.ok(s.at(server50).length);assert.equal(s.calls(),2);
+});
+test('pending same-seal clock handoff fails closed on scope, exact rollback, mode, scene and definite or malformed owner denial',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {f,clientMs,serverMs,begin}=await actualHandoff();
+ for(const leave of [s=>s.room('street'),s=>s.pose(f.floor.plan.entry[0],f.floor.plan.entry[1],2),s=>s.mode('off'),s=>s.mode('historical-v1'),s=>s.scope('another-role'),s=>s.lot({...f.lot,id:'other-venue'})]){
+  const s=await begin();assert.equal(s.at(clientMs).length,2);leave(s);assert.equal(s.at(serverMs).length,0);await settle();assert.equal(s.at(serverMs).length,0);
+ }
+ const rollback=await begin();assert.equal(rollback.at(clientMs).length,2);rollback.reply({ok:false,reason:'viewer-changed'});assert.equal(rollback.at(qms).length,0);await settle();assert.equal(rollback.at(serverMs).length,0);
+ for(const denial of [{ok:false,reason:'viewer-changed'},Object.assign(Error('Forbidden'),{status:403}),new SyntaxError('malformed authenticated result')]){
+  const s=await begin();s.stamp(22002);s.reply(denial);assert.equal(s.at(clientMs).length,0);await settle();assert.equal(s.at(serverMs).length,0);assert.equal(s.calls(),3);
+ }
 });
