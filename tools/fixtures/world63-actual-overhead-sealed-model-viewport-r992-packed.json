@@ -5,18 +5,18 @@
     {
       "path": "/city2d.js",
       "before": "d793436704ba2544707182756b90c8b257587701ab2bb745eb05cbe303f609b0",
-      "after": "bc334c2afb4d55ad08a7f68128f719a7ba7c25e6564c56bc520a85e99f115c70",
+      "after": "0fd5720452f9439f05d1cb71a9709f9df7ba7609089644ad26b89c8162ba2240",
       "reverse": "d793436704ba2544707182756b90c8b257587701ab2bb745eb05cbe303f609b0",
       "exact": true,
       "bytes": [
         809378,
-        809470
+        809479
       ],
       "anchors": 1,
       "patches": [
         {
           "old": "    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);\n    painted.push(q);",
-          "replacement": "    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);\n    if(!contact&&!population.artworkInViewport(ctx,q,sx,w,scale,cam.a,historical))continue;\n    painted.push(q);"
+          "replacement": "    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);\n    if(!contact&&population.artworkInViewport?.(ctx,q,sx,w,scale,cam.a,historical)===false)continue;\n    painted.push(q);"
         }
       ]
     },
