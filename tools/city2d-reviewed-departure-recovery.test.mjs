@@ -37,7 +37,7 @@ test('ordinary successful departure retains original flow without gratuitous rec
 test('held departure blocks ordinary drive and maps the vehicle action to a read-only recovery',()=>{
  assert.match(source,/if\(registeredParkAwaitingCurrent\(\)\|\|registeredDepartureAwaitingCurrent\(\)\|\|car&&registeredParkingPending\)\{throttle=0;return\}/);
  assert.match(source,/if\(!on&&!revoked&&registeredDepartureAwaitingCurrent\(\)\)\{void retryRegisteredDepartureRead\(\);return\}/);
- assert.match(source,/label=registeredDepartureAwaitingCurrent\(\)\?'核对出发'/);
+ assert.match(source,/label=registeredDriveGap\?[^\n]+:registeredDepartureAwaitingCurrent\(\)\?'核对出发'/);
  assert.match(source,/board.textContent=registeredDepartureAwaitingCurrent\(\)\?'核对出发':'下车'/);
  assert.equal((block.match(/op:'depart'/g)||[]).length,1);
 });
@@ -74,7 +74,7 @@ test('actual ordinary movement entry freezes car in pending departure before eit
  function probe(car,registeredParkingPending){
   let throttle=5,streetControlBrake=true,moved=0,bridgeRide=false,world63OwnerPlay=true,pedestrianRoadFramePending=false,
    cycleRide=false,cab=false,passage=false,trainRide=false,streetTramRide=false,roadTrip=false,silverRide=false,coastRide=false;
-  const canvas={dataset:{}},highwayStartHeld=()=>false,reviewedGroundAwaiting=()=>false,reviewedGroundWalk=()=>false,tell=()=>{},
+  const canvas={dataset:{}},highwayStartHeld=()=>false,reviewedRegisteredDriveGap=()=>false,reviewedGroundAwaiting=()=>false,reviewedGroundWalk=()=>false,tell=()=>{},
    registeredParkAwaitingCurrent=()=>false,registeredDepartureAwaitingCurrent=()=>false,motionModalActive=()=>false,
    footRoutePaused=()=>false,indoor=()=>false;
   const run=eval(prefix+'moved++;};update');run(.04);return {moved,throttle};

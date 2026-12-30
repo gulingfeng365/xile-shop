@@ -158,7 +158,7 @@ test('ordinary return gate runs before the queue and the actual POST; external t
  assert.match(society,/next\.resolve\(sync\(next\.command\)\)/);
  const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  assert.match(city,/function setCar[^\n]*\{\n if\(registeredExternalRelease\)return/);
- assert.match(city,/function reviewedVehiclePresenceAllowed\(\)\{\n if\(!rebuilt\)return true;\n if\(registeredExternalRelease\)return false/);
+ assert.match(city,/function reviewedVehiclePresenceAllowed\(\)\{\n if\(!rebuilt\)return true;\n if\(registeredExternalRelease\|\|registeredDriveGap&&registeredDriveGap\.stage!=='anchor'\)return false/);
  assert.match(city,/if\(reviewedRegisteredReleaseFrame\(t\)\)return/);
  assert.match(city,/\},localRegisteredReleaseBlocked\);/);
  assert.match(city,/registered-release-ground-v1'/);
