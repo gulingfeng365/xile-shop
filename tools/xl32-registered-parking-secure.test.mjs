@@ -59,6 +59,14 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  const mapScenario=await openParkScenario({env,actor:a.id,world,door,clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
  const prep=await action(a,as,car,'preparePickup');const permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
  assert.equal((await own(a)).caravan.vehicleParking.pickup.proof.receiptId,start.head.lastRequest);
+ // Ignore the original successful prepare envelope: the original same-life
+ // read alone returns the exact existing once-only permit without a second
+ // command, even while the actual character ground is still at the door.
+ const prepareRows=()=>env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND json_valid(command) AND json_extract(command,'$.type')='vehicleParking' AND json_extract(command,'$.op')='preparePickup'").get(a.id).n;
+ const preparedCount=prepareRows(),doorBefore=await mapScenario.call(),ownerPickup=await call(a);
+ assert.equal(ownerPickup.visualReturnScope,as);assert.equal(ownerPickup.me.caravan.vehicleParking.pickup.id,permit);
+ assert.equal(ownerPickup.me.caravan.vehicleParking.pickup.proof,undefined);
+ assert.equal(prepareRows(),preparedCount);assert.deepEqual((await mapScenario.call()).pose,doorBefore.pose);
  await fresh(a,p);await action(a,as,car,'depart',409);
  const pickupRead=await call(a);
  const preparedClaim=registeredDepartureClaim(pickupRead,as,JSON.stringify([car.city,car.model,car.purchased,car.plate,car.rentedUntil??null]),permit,()=>true);

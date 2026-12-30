@@ -49,13 +49,13 @@ test('a reviewed prepared permit without scoped original claim cannot submit dep
 });
 for(const thrown of [false,true])test('prepare succeeds but scope GET '+(thrown?'throws':'fails')+': original walking position and no mount/depart preserved',async()=>{
  const {sourceCode}= {sourceCode:source.slice(source.indexOf('async function prepareRegisteredPickup('),start)};
- let x=10,y=20,car=false,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false;
+ let x=10,y=20,car=false,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false,registeredPickupAwaiting=null;
  const key='title',scope='verified-role',title={plate:'original',purchased:1},depot={key,model:3};
  let mounts=0,posts=0,reads=0;
  const society={visualReturnScope:()=>scope,tradeSnapshot:()=>({me:{caravan:title}}),canDrive:()=>true,
   compete:async c=>{assert.equal(c.op,'preparePickup');posts++;return {me:{caravan:{vehicleParking:{pickup:{id:'real-permit'}}}}}},
   refreshResidents:async()=>{reads++;if(thrown)throw Error('isolated read outage');return null}};
- const rebuilt={session:{scope,flush:async()=>true}},online={refresh:async()=>true},
+ const rebuilt={session:{scope,flush:async()=>true,saved:()=>({scene:'street',point:[x,y],seq:14})}},online={refresh:async()=>true},
   registeredTitle=()=>({key}),clearInput=()=>{},stop=()=>{},tell=()=>{},
   registeredDepartureClaim=()=>null,setCar=()=>{mounts++};
  const prepare=eval(sourceCode+';prepareRegisteredPickup');
