@@ -575,6 +575,14 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      const u=tile.x,v=tile.y;
      rectangle(u,v,840,560+tile.dy,canvasColor);
      streetGround(tile);
+     // The retained Cloud Port basin is a real, rectangular waterbody:
+     // townGround and driveWater already use this exact water rectangle.
+     // Draw its existing occupied rim and wet surface after the native
+     // road/footway paint, without adding a new drive bridge or collider.
+     if(!tile.rebuild&&tile.portBasin&&tile.boxes?.some(q=>q[0]===525&&q[1]===530&&q[2]===315&&q[3]===158)){
+      rectangle(u+525,v+530,315,158,'#a67d53',.16);
+      rectangle(u+531,v+537,309,146,'#65a9ad',.17);
+     }
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
