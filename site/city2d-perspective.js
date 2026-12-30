@@ -1,6 +1,7 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane,national} from './city2d-grid.js';
+import {preparePerspectiveStreetModels,queuePerspectiveStreetModels,localStreetVisual,perspectiveModelStyle,visiblePerspectiveModel,paintPerspectiveModelLabel} from './city2d-perspective-model-layer.js?v=sealed-street-perspective-v1';
 import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
 import {roadCenter,parkingBays,localFootwaySpan,countryClass} from './city2d-streets.js';
@@ -275,7 +276,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
  let lastActorX,lastActorY,painted=0;
- let lastRequest,lastHeading,lightFrames=0;
+ let lastRequest,lastHeading,lightFrames=0,lastStreetModelSignature='';
  const turn=amount=>{heading+=amount};
  // First-person camera owns only its drag pointer; left-thumb walking
  // and any other contacts keep their independent input lifetimes.
@@ -298,7 +299,14 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
+  // Authoritative model removal or mode change must retire the old visual
+  // even within the ordinary paint interval. Stable and additive sources
+  // retain the existing adaptive cadence, no extra simulation tick.
+  const sourceRemoved=!!lastStreetModelSignature&&lastStreetModelSignature!==streetScope.signature&&
+   (!streetScope.signature||lastStreetModelSignature.split(':')[0]!==streetScope.signature.split(':')[0]||
+    lastStreetModelSignature.split(':')[1].split('|').some(id=>!streetScope.rows.some(p=>p.id===id)));
   // A 24ms minimum makes a 60Hz requestAnimationFrame render every
   // other frame. Earn the faster cadence only on consecutive inexpensive
   // moving street views; a delayed request or costly paint restores the
@@ -309,7 +317,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const moving=heading!==lastHeading||x!==lastActorX||y!==lastActorY;
   if(!ordinaryStreet)lightFrames=0;
   const fast=ordinaryStreet&&moving&&lightFrames>=6&&w*h*ratio*ratio<=800000;
-  if(t-frame<(fast?15.5:24)&&w)return;
+  if(t-frame<(fast?15.5:24)&&w&&!sourceRemoved)return;
   frame=t;
   const started=performance.now();
   const box=canvas.getBoundingClientRect();
@@ -894,6 +902,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
   }
+  let localStreetDrawn=0;
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
    if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
@@ -902,7 +911,13 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
     // Two people can pass closer than a metre at busy doors.
     ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));
-    figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);
+    const local=room==='street'&&localStreetVisual(entity),{dir,style}=local?perspectiveModelStyle(entity,heading):{dir:entity.dir,style:entity};
+    figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,dir,style);
+    if(local&&q[2]>10&&visiblePerspectiveModel(base,scale/rise,w,h)){
+      // Keep the existing local nonformal artwork labelled in this
+      // camera as in overhead. Its body is still the original drawing.
+      ctx.save();ctx.scale(rise/scale,rise/scale);paintPerspectiveModelLabel(ctx,[0,0],scale/rise,'街区模型',false);ctx.restore();localStreetDrawn++;
+    }
     if(entity.policeVisual||entity.weapon||entity.dropWeapon){
      drawPoliceHeldWeapon(ctx,stand,{x:0,y:0},entity.policeVisual||{
       weapon:entity.weapon,dropWeapon:entity.dropWeapon,downed:!!entity.downed,
@@ -912,6 +927,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     ctx.restore()
    }});
   }
+  const sealedStreetDrawn=queuePerspectiveStreetModels(streetScope,{view,project,canSee,figure,ctx,queue,w,h,lens,rise,heading,people,x,y});
   for(const prop of props){
    const q=view(prop.x,prop.y,4);
    if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!canSee(prop.x,prop.y))continue;
@@ -946,6 +962,11 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   lastHeading=heading;
   lightFrames=ordinaryStreet&&paintMs<=2.5?Math.min(6,lightFrames+1):0;
   canvas.dataset.paintMs=paintMs.toFixed(2);
+  lastStreetModelSignature=streetScope.signature;
+  const sealedStreetCount=sealedStreetDrawn();
+  canvas.dataset.sealedStreetModelCount=String(sealedStreetCount);
+  canvas.dataset.streetArtworkModelCount=String(localStreetDrawn);
+  return {sealedStreetCount,streetArtworkModelCount:localStreetDrawn};
  }
  return {frame:frameView,turn,heading:()=>heading,dispose(){
   if(drag!==null)finishDrag(drag,true);
