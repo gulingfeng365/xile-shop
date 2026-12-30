@@ -18,13 +18,14 @@ const societySource=readFileSync(new URL('../site/city2d-society.js',import.meta
 function harness({snapshot,post,read,initial,scope,vehicle}){
  let roadTrip=initial,roadPosting=false,drivingRegistered=vehicle,throttle=10,posts=0,reads=0,leaves=0;
  let currentScope=scope,current=snapshot,body={x:initial.at,y:initial.side};
+ let initialPoint=initial.point?.(initial.at,initial.side),x=initialPoint?.x??initial.at,y=initialPoint?.y??initial.side;
  const cityNames=['起点','终点'],messages=[],tell=v=>messages.push(v),refreshToll=()=>{},online={refresh:async()=>{}};
  function leaveRoad(){leaves++;roadTrip=null}
  const society={tradeSnapshot:()=>current,visualReturnScope:()=>currentScope,sessionRejected:()=>false,
   compete:async c=>{posts++;const r=await post(c);if(r?.me)current=r;return r},
   refreshResidents:async()=>{reads++;const r=await read();if(r?.me)current=r;return r}};
  const api=eval(block+';({sync:syncHighway,read:readHighwayReceipt})');
- return {...api,messages,counts:()=>({posts,reads,leaves}),held:()=>!!initial.commandHold,body:()=>body,throttle:()=>throttle,setScope:v=>currentScope=v}
+ return {...api,messages,counts:()=>({posts,reads,leaves}),held:()=>!!initial.commandHold,body:()=>body,throttle:()=>throttle,setScope:v=>currentScope=v,setBody:(a,b)=>{x=a;y=b}}
 }
 async function fixture(t){
  t.mock.timers.enable({apis:['Date'],now:1700000000000});
@@ -54,7 +55,7 @@ async function fixture(t){
  // authenticated envelope that the ordinary deployed GET adds, never the
  // actual route/paid/last/receipt fields.
  const expose=r=>({...r,visualReturnScope:j.scope,me:{...r.me,cid:person.cid,generation:person.generation}});
- const trip={official:true,journey:j.id,destination:1,at:j.at,side:j.side,speed:10,cruise:true,gates:q.gates.map(g=>({...g}))};
+ const trip={official:true,journey:j.id,destination:1,at:j.at,side:j.side,speed:10,cruise:true,gates:q.gates.map(g=>({...g})),point:q.point.bind(q)};
  const post=c=>processWorld(env,id,{...c,request:'road-command-fixture-'+(++serial)}).then(expose);
  const read=()=>processWorld(env,id).then(expose);
  const count=()=>env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='highwayJourney'").get(id).n;
@@ -62,7 +63,7 @@ async function fixture(t){
 }
 test('actual same-owner abort commits once but dropped acknowledgement never pretends arrival or reposts', {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
  const f=await fixture(t);
- const h=harness({snapshot:f.begin,scope:f.scope,vehicle:f.vehicle,initial:f.trip,post:async c=>{await f.post(c);return {error:'lost'}},read:f.read});
+ const h=harness({snapshot:f.begin,scope:f.scope,vehicle:f.vehicle,initial:f.trip,post:async c=>{await f.post(c);return {error:'lost'}},read:async()=>{const r=await f.read();return {...r,me:{...r.me,verifiedHighwayEnd:undefined}}}});
  await h.sync(f.trip,'abort');assert.equal(f.count(),2);assert.equal(h.held(),true);assert.equal(h.throttle(),0);
  assert.equal((await f.read()).me.highwayJourney,undefined);
  await h.sync(f.trip,'abort');await h.sync(f.trip,'checkpoint');await h.read(f.trip);
@@ -86,9 +87,11 @@ test('an actual acknowledged abort takes normal departure path; no read or repea
  assert.deepEqual(h.counts(),{posts:1,reads:0,leaves:1});assert.equal(f.count(),2)
 });
 test('known original toll refusal preserves explicit ordinary retry; generic uncertainty does not claim refusal',()=>{
- const a=societySource.indexOf('const highwayRejectedReasons='),b=societySource.indexOf('// A malformed/redirected edge response',a);
+ const a=societySource.indexOf('const highwayRejectedReasons='),b=societySource.indexOf('// An original highway begin may carry',a);
+ const c=societySource.indexOf('function societyCommandFailure(',b),d=societySource.indexOf('\n}',c)+2;
+ assert.ok(a>=0&&b>a&&c>b&&d>c);
  const responseFormat=r=>r.format;
- const {classify,failure}=eval(societySource.slice(a,b)+';({classify:highwayCommandDefiniteRejection,failure:societyCommandFailure})');
+ const {classify,failure}=eval(societySource.slice(a,b)+societySource.slice(c,d)+';({classify:highwayCommandDefiniteRejection,failure:societyCommandFailure})');
  const command={type:'highwayJourney',op:'toll'},error='请检查银行开户、冻结状态和存款余额';
  assert.equal(classify(command,{status:409,redirected:false,format:'JSON'},{error}),true);
  for(const r of [{status:503,redirected:false,format:'JSON'},{status:409,redirected:true,format:'JSON'},{status:409,redirected:false,format:'HTML'}])assert.equal(classify(command,r,{error}),false);
@@ -135,4 +138,24 @@ test('definite old terminal refusal remains a reversible route, not an unknown r
  assert.match(source,/if\(trip\.official\)\{if\(!trip\.terminalRefusal\)void syncHighway\(trip,'finish'\);return\}/);
  assert.match(source,/if\(!roadPosting&&!trip\.terminalRefusal\)void syncHighway\(trip\).then\(ok=>ok&&syncHighway\(trip,'abort'\)\)/);
  assert.match(source,/if\(trip\.terminalRefusal&&Math\.abs\(trip\.at-trip\.terminalRefusal\.at\)>1\)delete trip\.terminalRefusal/);
+});
+
+test('real new original terminal receipt releases only the still-held exact active car endpoint with no second POST', {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
+ const f=await fixture(t);let variant='other';
+ const h=harness({snapshot:f.begin,scope:f.scope,vehicle:f.vehicle,initial:f.trip,post:async c=>{await f.post(c);return {error:'lost'}},
+  read:async()=>{const r=await f.read(),q=r.me.verifiedHighwayEnd;
+   assert.ok(q);
+   if(variant==='other')return {...r,me:{...r.me,verifiedHighwayEnd:{...q,cid:'other'}}};
+   if(variant==='wrongPoint')return {...r,me:{...r.me,verifiedHighwayEnd:{...q,point:{...q.point,x:q.point.x+8}}}};
+   if(variant==='wrongRequest')return {...r,me:{...r.me,verifiedHighwayEnd:{...q,receiptId:''}}};
+   return r}});
+ assert.equal(await h.sync(f.trip,'abort'),false);assert.equal(h.held(),true);
+ for(const kind of ['other','wrongPoint','wrongRequest']){variant=kind;assert.equal(await h.read(f.trip),false);assert.equal(h.held(),true)}
+ const point=f.trip.point(f.trip.at,f.trip.side);variant='ready';
+ h.setBody(point.x+10,point.y);
+ assert.equal(await h.read(f.trip),false);assert.equal(h.held(),true);
+ h.setBody(point.x,point.y);
+ assert.equal(await h.read(f.trip),true);assert.equal(h.held(),false);
+ assert.deepEqual(h.counts(),{posts:1,reads:5,leaves:1});assert.equal(f.count(),2);
+ assert.match(h.messages.at(-1),/原入口退出回执已核对/);
 });
