@@ -1929,8 +1929,13 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   let localStreetDrawn=0;
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
-   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
+   if(q[2]<10||q[2]>470)continue;
+   const wideEdge=Math.abs(q[0])>q[2];
+   // Only existing anonymous street artwork uses the wide camera framing.
+   // Other actors retain their original gate and all people retain occlusion.
+   if(wideEdge&&(room!=='street'||!localStreetVisual(entity)))continue;
    const base=project(q),scale=lens/q[2];
+   if((wideEdge&&!visiblePerspectiveModel(base,scale/rise,w,h))||!canSee(entity.x,entity.y))continue;
    queue.push({depth:q[2]-.1,draw(){
     ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
     // Two people can pass closer than a metre at busy doors.
