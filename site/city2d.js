@@ -46,7 +46,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63ow
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1-road-clock-hold-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
@@ -2992,14 +2992,33 @@ function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked)
 // A confirmed forward authority catch-up can exhaust the ordinary
 // anonymous car's 30s *visual* cache despite a short real painted frame.
 // This proof is not an elapsed-world or transport clock adjustment.
-function npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){
- if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||
-    ![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
-    current.at<prior.at||current.at-prior.at>250||current.clock-prior.clock<=30000||
+// A transient missing road phase is not permission to borrow the
+// absolute NPC-art epoch. Only a proven continuously painted anonymous
+// local car may stand still for one bounded recovery window.
+function npcCarClockHold(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){
+ if(!prior||!current||current.clock!==null||!current.scope||!Array.isArray(prior.bodies)||
+    ![prior.at,current.at].every(Number.isFinite)||current.at<prior.at||current.at-prior.at>250||
     !sameCrossingScene(prior,current,current.at-prior.at))return null;
+ const clock=Number.isFinite(prior.clock)?prior.clock:prior.holdClock;
+ const since=Number.isFinite(prior.clock)?prior.at:prior.holdSince;
+ if(![clock,since].every(Number.isFinite)||current.at<since||current.at-since>8000)return null;
  const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
   visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));
- return routes.size?{routes,fromClock:prior.clock,toClock:current.clock,advance:paused?0:current.at-prior.at}:null
+ return routes.size?{routes,clock,since}:null
+}
+function npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){
+ if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||
+    ![current.clock,prior.at,current.at].every(Number.isFinite)||
+    current.at<prior.at||current.at-prior.at>250||
+    !sameCrossingScene(prior,current,current.at-prior.at))return null;
+ const restoring=prior.clock===null&&!!current.scope&&Number.isFinite(prior.holdClock)&&
+  Number.isFinite(prior.holdSince)&&current.at>=prior.holdSince&&current.at-prior.holdSince<=8000;
+ const fromClock=restoring?prior.holdClock:prior.clock;
+ if(!Number.isFinite(fromClock)||current.clock<fromClock||!restoring&&current.clock-fromClock<=30000)return null;
+ const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
+  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));
+ return routes.size?{routes,fromClock,toClock:current.clock,
+  advance:paused?0:Math.min(current.at-prior.at,current.clock-fromClock),restoring}:null
 }
 function sameCrossingScene(a,b,elapsed=0){
  // Opaque local scene affinity, not an identity or position snapshot.
@@ -3133,10 +3152,22 @@ function draw(t){
   // Ambient road flow shares the official clock in authenticated 63-city views.
   // The loopback fixture and legacy world keep their separate existing clocks.
   const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
-  const npcRoadScene=footScene&&!indoor()&&!perspective&&!document.hidden&&Number.isFinite(roadTime)
-   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;
+  const npcRoadContext=footScene&&!indoor()&&!perspective&&!document.hidden
+   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,at:t}:null;
+  const npcRoadScene=npcRoadContext&&Number.isFinite(roadTime)?{...npcRoadContext,clock:roadTime}:null;
+  const npcVisualScene=npcRoadScene??(npcRoadContext&&roadTime===null?{...npcRoadContext,clock:null}:null);
   const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
   const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());
+  const carVisualHold=npcCarClockHold(priorNpcTrafficFrame,npcVisualScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
+  if(carVisualHold){npcVisualScene.holdClock=carVisualHold.clock;npcVisualScene.holdSince=carVisualHold.since}
+  if(npcVisualScene&&roadTime===null){
+   const status=carVisualHold?'held':'unavailable';
+   if(canvas.dataset.npcCarClockStatus!==status)tell(carVisualHold?'道路时钟暂未同步，当前本地街车已暂停。':'道路时钟未恢复，本地街车暂不显示。');
+   canvas.dataset.npcCarClockStatus=status
+  }else if(canvas.dataset.npcCarClockStatus){
+   if(npcRoadScene)tell('道路时钟已同步，本地街车恢复。');
+   delete canvas.dataset.npcCarClockStatus
+  }
   const nextNpcBodies=[],farNpcOccupiedBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
@@ -3492,7 +3523,7 @@ function draw(t){
    }
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:rebuilt?blocks.filter(t=>!t.rebuild):blocks,crowd,ms:roadTime??npcArtTime,
-    buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry
+    buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry,carClock:roadTime,carVisualHold
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);
@@ -4036,7 +4067,7 @@ function draw(t){
   if(!indoor()&&npcStreetMobility)for(const npcCar of npcStreetMobility.cars){
    if(Math.abs(x-npcCar.x)>=1900||Math.abs(y-npcCar.y)>=1500)continue;
    if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;
-   if(npcRoadScene){
+   if(npcVisualScene){
     const body=localRoadBody({x:npcCar.x,y:npcCar.y,style:npcCar.shape||'sedan',
      angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
     if(visibleNpcRoadBody(body,cam,x,y,w,h)){
@@ -4262,7 +4293,7 @@ function draw(t){
 
   if(!scene)armory.field.drawAir(ctx,combat.reduced);
   canvas.dataset.streetCases=scenes.length;
-  if(npcRoadScene)npcTrafficFrame={...npcRoadScene,bodies:nextNpcBodies};
+  if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies};
   canvas.dataset.occluded=String(occluded);
 
   if(!indoor()&&nightMix>0){
