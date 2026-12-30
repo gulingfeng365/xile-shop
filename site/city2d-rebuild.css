@@ -344,3 +344,30 @@ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-
   top:calc(max(12px,env(safe-area-inset-top)) + 48px)
  }
 }
+
+
+/* Nearby transit and an existing guide may keep several legal choices
+   visible while the player moves. In a short phone's ordinary street
+   layout, the signed choices and existing city actions share one
+   horizontal 44px toolbar, never the steering/route/task touch HUD. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> #xlMapChoices:not([hidden])){
+  display:flex;flex-wrap:nowrap;align-items:center;height:44px;min-height:44px;max-height:44px;
+  overflow-x:auto;overflow-y:hidden;box-sizing:border-box;gap:4px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices[hidden]{display:none!important}
+ .directions[data-street-choice-dock] > #xlMapChoices:not([hidden]){
+  display:flex;position:static;inset:auto;transform:none;flex:0 0 auto;align-items:center;justify-content:flex-start;
+  flex-wrap:nowrap;width:max-content;max-width:none;height:44px;gap:4px;box-shadow:none
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices :is(button,select):not([hidden]){
+  flex:none;min-width:44px;min-height:44px;height:44px;max-width:none;width:max-content;white-space:nowrap;padding:4px 10px
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices [hidden]{display:none!important}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> #xlMapChoices:not([hidden])) > :is(#routes,#places):not([hidden]){
+  flex:0 0 auto;min-width:max-content;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> #xlMapChoices:not([hidden])) > #routes:not([hidden]){
+  grid-template-columns:repeat(3,max-content)
+ }
+}
