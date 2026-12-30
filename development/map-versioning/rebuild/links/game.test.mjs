@@ -36,15 +36,15 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,recoveredAck=false}={}){
+function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,recoveredAck=false,deferredAck=false}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
-  let point=at?.point??l.origin.street,walking=false,walkToken=null;
+  let point=at?.point??l.origin.street,walking=false,walkToken=null,heldLanding=null;
   const tramDelayUntil=[];
   const ground={pin,point,seq:52,motionMs:time,district:view.districtAt(...point),scene:'street'};
-  const session={pin,scope,scene:()=>'street',street:()=>landed.at(-1)??point,locked:()=>false,
-    saved:()=>({...ground,point:[...(landed.at(-1)??ground.point)]}),metro:()=>null};
+  const session={pin,scope,scene:()=>'street',street:()=>heldLanding?.before.point??landed.at(-1)??point,locked:()=>!!heldLanding,
+    saved:()=>heldLanding?heldLanding.before:{...ground,point:[...(landed.at(-1)??ground.point)]},metro:()=>null};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
   controls.offsetHeight=95;
   const notices=[],requests=[],grants=[],landed=[],pending=new Set(),walks=[],resumes=[];
@@ -66,7 +66,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,reco
       return {ok:true,amount:price,free:price===0,receipt:{...q,id:'qa/'+q.runId,amount:price}};
     }
   };
-  const context={canvas,point:()=>landed.at(-1)??point,walking:()=>walking,appearance:()=>({shirt:'#1568ad'}),tell:t=>notices.push(t)};
+  const context={canvas,point:()=>session.street(),walking:()=>walking,appearance:()=>({shirt:'#1568ad'}),tell:t=>notices.push(t)};
   if(previous||at){
     session.world=at?.world??{ground:()=>previous.ground,at:()=>{}};
     session.guide=()=>null;
@@ -79,7 +79,9 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,reco
   const gate=new Promise(resolve=>{release=resolve});
   async function dispatch(fields){
     requests.push(fields);
+    if(heldLanding)return null;
     if(stall)await gate;
+    const oldLatest=latest,before={...ground,point:[...ground.point]};
     const clock=clockAt();
     const q=await linkStep({...fixture,clock,nowMs:time,tick:1,subject,scope,ground,record,tickets,
       legacy:legacy?{active:!!person.railJourney,railJourney:person.railJourney,railHistory:person.railHistory?.[0]}:null,
@@ -94,7 +96,9 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,reco
       assert.ok(current.ok);assert.equal(current.reply.settled,undefined);assert.equal(current.reply.pose,null);
       // Browser session's exact same-owner dual-CAS validation is independently
       // exercised in official/link-landing-recovery.test.mjs.
-      return latest={...current.reply,recoveredLanding:true};
+      const confirmed={...current.reply,recoveredLanding:true};
+      if(deferredAck){heldLanding={before,confirmed};latest={...oldLatest,held:true};return null}
+      return latest=confirmed;
     }
     return q.reply;
   }
@@ -150,6 +154,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at,reco
     confirmFoot:(p,proof)=>{if(proof)Object.assign(ground,proof);else{ground.point=[...p];ground.district=view.districtAt(...p);ground.seq++;ground.motionMs=time}},
     time:()=>time,setTime:t=>{time=t},ownerAction:fields=>act(fields),
     newRoute:()=>{walkToken={};walking=false},
+    releaseLanding:()=>{assert.ok(heldLanding);latest=heldLanding.confirmed;heldLanding=null},
     get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
     reload:()=>{game.dispose();game=createLinkGame(setup)}};
 }
@@ -583,5 +588,25 @@ test('original cold boarded bus and tram retain their explicit remaining destina
   assert.deepEqual(c.resumes.map(q=>q.destination),[destination]);assert.deepEqual(c.resumes[0].arrival.point,leg.destination.street);
   assert.equal(c.stored.size,0);c.reload();await c.step();assert.equal(c.resumes.length,1);
   assert.equal(c.grants.length,1);c.game.dispose();
+ }
+});
+
+test('separately recovered committed landing consumes the real existing continuation exactly once',async()=>{
+ for(const leg of [bus,tram]){
+  const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),destination={name:home.name,x:home.point[0],y:home.point[1]};
+  const {c,arrivals}=await originalBoarded(leg,destination,{recoveredAck:true,deferredAck:true});
+  await c.step(c.run.departMs+5);await c.sync();c.reload();assert.ok(c.game.active());
+  await c.step(c.run.alightMs);await c.click('alight');
+  await c.step(c.run.clearMs);await c.click('exit');await c.step(c.reply().pose.stageEndsMs+2);
+  assert.ok(c.game.active());assert.equal(c.resumes.length,0);assert.equal(c.stored.size,1);
+  assert.deepEqual(c.session.street(),leg.origin.street);assert.equal(c.requests.filter(q=>q?.id==='ack').length,1);
+  // The session received the exact owner double-CAS on the user's separate
+  // read-only recovery button, not as a second ACK or a local route.
+  c.releaseLanding();await c.step();
+  assert.deepEqual(c.resumes.map(r=>r.destination),[destination]);
+  assert.deepEqual(c.resumes[0].arrival.point,leg.destination.street);
+  assert.equal(c.game.active(),false);assert.equal(c.grants.length,1);assert.equal(arrivals.length,0);
+  assert.equal(c.requests.filter(q=>q?.id==='ack').length,1);assert.equal(c.stored.size,0);
+  c.reload();await c.step();assert.equal(c.resumes.length,1);c.game.dispose();
  }
 });
