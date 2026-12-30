@@ -504,7 +504,8 @@ export async function prepareRebuildGame(binding) {
     if(service)out.push(service);
     out.push({id:'camera',label:first?'回到俯视':'第一人称'});
     const label=n?.locked?'住户门 · 需授权':n?.label;
-    set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:''));
+    set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:'')+
+      (session.movementBackpressure()?'　正在核对实际位置，原路线已保留。':''));
     const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):service?.id==='counter-open'?service:null;
     set($('action'),main?.label??'靠近出口或楼梯');
     $('action').disabled=!main;
@@ -559,7 +560,7 @@ export async function prepareRebuildGame(binding) {
       const k=budget/Math.max(1,Math.hypot(dx,dy));
       visit.move(dx*k,dy*k);
       const p=visit.pose();session.mark([p.x,p.y]);
-    }else while(budget>0&&floorPath.length){
+    }else while(budget>0&&floorPath.length&&!session.movementBackpressure()){
       const {x,y}=visit.pose(),[u,v]=floorPath[0],d=Math.hypot(u-x,v-y);
       if(d<.001){floorPath.shift();continue}
       const stride=Math.min(budget,d);
@@ -571,7 +572,10 @@ export async function prepareRebuildGame(binding) {
   function renderFloor(visit,dt,options) {
     const {canvas,ctx}=context,{width,height,scale,input,run,paused}=options;
     const start=visit.pose();
-    if(!paused&&!session.locked())move(visit,input,dt,run);
+    // Preserve the actual floor position and route while a slow original
+    // owner is draining the bounded queue; do not create an oversized
+    // path and then rewind it after the server's legal limit rejects.
+    if(!paused&&!session.locked()&&!session.movementBackpressure())move(visit,input,dt,run);
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;

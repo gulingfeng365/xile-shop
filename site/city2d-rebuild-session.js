@@ -18,11 +18,34 @@ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 // 240 units/s in one request. Keep speculative walking below two seconds,
 // with room for the next existing short physics stride. Do not change the
 // owner's speed, collision or clock policy.
-const reviewedStreetQueueLimit=456;
+const reviewedStreetQueueLimit=456,reviewedIndoorQueueLimit=228,reviewedQueuePoints=480,localTailPoints=1024;
+const ordinaryLimit=scene=>scene==='street'?reviewedStreetQueueLimit:reviewedIndoorQueueLimit;
+const ordinarySpeed=scene=>scene==='street'?240:120;
 function distanceAlong(origin,points){
  let total=0,at=origin;
  for(const p of points){total+=Math.hypot(p[0]-at[0],p[1]-at[1]);at=p;}
  return total;
+}
+
+// Never discard an already reached genuine vertex. A rare overlong
+// tail can span several original bounded requests. A partial straight
+// segment is subdivided on that same line; its real endpoint stays queued.
+function ordinaryBatch(saved,steps){
+ let distance=0,consume=0,at=saved.point,points=[];
+ const limit=ordinaryLimit(saved.scene);
+ for(const p of steps){
+  if(points.length>=512)break;
+  const d=Math.hypot(p[0]-at[0],p[1]-at[1]);
+  if(distance+d>limit){
+   if(!points.length&&d>limit){
+    const f=limit/d;
+    points.push([at[0]+(p[0]-at[0])*f,at[1]+(p[1]-at[1])*f]);distance=limit;
+   }
+   break;
+  }
+  points.push(p);distance+=d;consume++;at=p;
+ }
+ return {points,consume,distance,split:consume<steps.length};
 }
 
 function append(steps,a,b){
@@ -106,7 +129,7 @@ export function ordinaryOutbox(scope,pin,life=null){
       before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||
       request?.action!=='move'||request.seq!==before.seq||
       !Array.isArray(request.points)||!request.points.length||request.points.length>512||
-      !request.points.every(bounded)||!Array.isArray(tail)||tail.length>512||!tail.every(bounded)||
+      !request.points.every(bounded)||!Array.isArray(tail)||tail.length>localTailPoints||!tail.every(bounded)||
       value.draft!==undefined&&(value.draft!==true||tail.length!==0)||
       before.scene==='street'&&distanceAlong(before.point,[...request.points,...tail])>768||
       Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
@@ -635,7 +658,8 @@ export async function openRebuildSession(binding) {
   let saved,street,position,lot=null,floor=null,metro=null,lines=null,locationNotice=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
-  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
+  let queuedMotionDistance=0,inFlightMotionDistance=0,inFlightMotionPoints=0,linkWriteUnknown=false,confirmedLocalPark=null;
+  let pacedDrain=false,paceReading=false,paceNotBefore=0,paceLastMotion=null,paceStalls=0,paceReadFails=0;
   const outbox=ordinaryOutbox(scope,pin,initial.ordinaryLocalLife);
   // A prior pin's same-life local coordinate is deliberately not a new
   // placement or route. The current signed, confirmed foot stays primary.
@@ -656,7 +680,8 @@ export async function openRebuildSession(binding) {
   function persistDraft(){
     if(steps.length)persistMovement(newDraft());
   }
-  const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
+  const movementBackpressure=()=>!!saved&&(steps.length+inFlightMotionPoints>=reviewedQueuePoints||
+    queuedMotionDistance+inFlightMotionDistance>=ordinaryLimit(saved.scene)||paceReading);
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
@@ -685,6 +710,7 @@ export async function openRebuildSession(binding) {
     if(!stillCurrent())return false;
     if(!loaded||!world.ready(...foot))throw Error(notice?.text??'actor map window superseded');
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
+    pacedDrain=false;paceNotBefore=0;paceLastMotion=null;paceStalls=paceReadFails=0;
     locationNotice=notice;
     if(notice?.unresolved)fault=notice.text;
   }
@@ -930,12 +956,61 @@ export async function openRebuildSession(binding) {
     if(ordinaryFlight||retainedFlight)persistMovement();
     else persistDraft();
   }
+  // Normal 500ms movement needs no extra network. Only an exceptional
+  // already-reached, multi-batch tail consumes another original read to
+  // prove actual elapsed owner motion time before each bounded POST.
+  async function pacedBatch(keepalive){
+    if(keepalive||paceReading||performance.now()<paceNotBefore)return null;
+    paceReading=true;
+    const before=saved;
+    try{
+      const current=await exchange('pose'),p=verifiedMovementRead(current);
+      expectRevision(current.journey?.pin,pin);
+      const batch=ordinaryBatch(before,steps);
+      const prior={action:'move',seq:before.seq,points:batch.points};
+      if(saved!==before||movementRecovery(before,prior,current)!=='restore'||
+        p.seq!==before.seq||!same(p.point,before.point)||p.motionMs!==before.motionMs){
+        fault='角色位置已变化。本机实际尾迹保留，请重新连接核对。';return null;
+      }
+      const clock=current.journey?.clock;
+      if(clock?.protocol!=='world63-dual-phase-v1'||!Number.isFinite(clock.motionMs)||clock.motionMs<before.motionMs)
+        throw Error('unavailable movement clock');
+      paceReadFails=0;
+      paceStalls=clock.motionMs===paceLastMotion?Math.min(4,paceStalls+1):0;
+      paceLastMotion=clock.motionMs;
+      const remaining=Math.ceil(batch.distance*1000/ordinarySpeed(before.scene))-(clock.motionMs-before.motionMs);
+      if(remaining>0||clock.paused===true){
+        // No burst of owner reads while the real motion clock is paused
+        // or unchanged. The genuine local tail is already durable.
+        const delay=Math.max(500*(2**paceStalls),Math.min(2000,remaining),clock.paused===true?5000:0);
+        paceNotBefore=performance.now()+delay;
+        return null;
+      }
+      paceNotBefore=0;paceStalls=0;return batch;
+    }catch(error){
+      if(error?.code==='owner-life-changed'||[401,403].includes(error?.status))
+        fault='角色或登录状态已变化，旧角色本机位置单独保留。请重新连接。';
+      else{
+        paceReadFails=Math.min(4,paceReadFails+1);
+        paceNotBefore=performance.now()+Math.min(8000,1000*(2**(paceReadFails-1)));
+      }
+      return null;
+    }finally{paceReading=false}
+  }
   async function write(action,fields={},keepalive=false) {
     if(sending)await sending;
     if(fault)return false;
     if(action==='move'&&!steps.length)return true;
-    const points=steps.splice(0,512);
-    inFlightMotionDistance=distanceAlong(saved.point,points);
+    let batch=null;
+    if(action==='move'){
+      batch=ordinaryBatch(saved,steps);
+      if(batch.split)pacedDrain=true;
+      if(pacedDrain){batch=await pacedBatch(keepalive);if(!batch||fault)return false}
+    }
+    const points=batch?batch.points:steps.splice(0,512);
+    if(batch)steps.splice(0,batch.consume);
+    inFlightMotionDistance=batch?batch.distance:distanceAlong(saved.point,points);
+    inFlightMotionPoints=points.length;
     queuedMotionDistance=Math.max(0,queuedMotionDistance-inFlightMotionDistance);
     const request={pin,action,seq:saved.seq,points,...fields};
     // Negotiate with the actual owner: older hosts reject unknown fields.
@@ -948,7 +1023,10 @@ export async function openRebuildSession(binding) {
       // sending its request. If storage cannot replace or remove it, keep
       // the actual local path and do not create an ambiguous old attempt.
       if(draftStored&&!recorded&&!outbox.discardDraft()){
-        steps=[...points,...steps];queuedMotionDistance+=inFlightMotionDistance;inFlightMotionDistance=0;
+        // Unsent partial subdivision is not a new vertex if the original
+        // endpoint is still in steps. Preserve the genuine full path.
+        steps=batch?[...points.slice(0,batch.consume),...steps]:[...points,...steps];
+        queuedMotionDistance=distanceAlong(saved.point,steps);inFlightMotionDistance=0;inFlightMotionPoints=0;
         ordinaryFlight=null;movementFault=newDraft();
         fault='本机位置仍已保留，暂不能安全记录提交状态。请重新核对后续步行。';return false;
       }
@@ -981,11 +1059,15 @@ export async function openRebuildSession(binding) {
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
-            if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason)){
-              // This is a verified original-owner negative response, not
-              // a permission to erase an actual local foot or bypass physics.
-              movementFault={saved,request,definiteRefusal:true,awaitingCommit:false};
-              fault='位置未同步，已保留本机到达位置，请重新核对。';return false
+            if(['blocked-street','unknown-district','ground-unavailable','paused'].includes(reply.reason)){
+              // A genuine paused-world refusal is not an erased previously
+              // reached foot. The exact original owner checkpoint remains
+              // authoritative; recovery still needs the same fresh life.
+              const pausedRefusal=reply.reason==='paused'&&p.motionMs===saved.motionMs;
+              movementFault={saved,request,definiteRefusal:reply.reason!=='paused'||pausedRefusal,
+                awaitingCommit:reply.reason==='paused'&&!pausedRefusal,pausedRefusal};
+              fault=pausedRefusal?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':
+                '位置未同步，已保留本机到达位置，请重新核对。';return false
             }
           }else if(['enter','exit','level'].includes(action)){
             // A stale rejection can contain another page's real indoor
@@ -1098,7 +1180,8 @@ export async function openRebuildSession(binding) {
         }else {retainedFlight=null;outbox.clear()}
         ordinaryFlight=null;
       }
-      sending=null;inFlightMotionDistance=0
+      sending=null;inFlightMotionDistance=0;inFlightMotionPoints=0;
+      if(!steps.length){pacedDrain=false;paceNotBefore=0;paceLastMotion=null;paceStalls=paceReadFails=0}
     }}
   }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
@@ -1109,8 +1192,9 @@ export async function openRebuildSession(binding) {
   }
   async function recoverMovementFault(stillCurrent=()=>true){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
-    locked=true;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    if(candidate.pausedRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    locked=true;
     try{
       const current=await exchange('pose'),p=verifiedMovementRead(current);
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
@@ -1161,6 +1245,15 @@ export async function openRebuildSession(binding) {
         // identical head permits one exact retry. A local journal, old GET
         // or gateway status can never authorize this POST.
         if(candidate.retryUsed)return false;
+        if(candidate.pausedRefusal){
+          const clock=current.journey?.clock;
+          const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
+          if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
+             !Number.isFinite(clock.motionMs)||clock.motionMs-before.motionMs<need||clock.paused!==false){
+            candidate.pauseNextAt=performance.now()+1000;
+            return false;
+          }
+        }
         candidate.retryUsed=true;
         persistMovement(candidate);
         let reply,q;
@@ -1178,6 +1271,14 @@ export async function openRebuildSession(binding) {
           if(steps.length){retainedFlight={saved:before,request};persistMovement(retainedFlight)}
           else {retainedFlight=null;outbox.clear()}
           onChange('rejected','movement-uncertain');return true;
+        }
+        // The owner may pause again between the fresh GET and this original
+        // POST. Only its exact live negative receipt permits another later
+        // explicitly checked attempt; a timeout or cold journal never does.
+        if(candidate.pausedRefusal&&!reply.ok&&reply.reason==='paused'&&
+           sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
+          candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+          return false;
         }
         // A partial or rival reply is not authority for the local suffix.
         if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){
@@ -1764,7 +1865,8 @@ export async function openRebuildSession(binding) {
       if(p.stage==='outside'&&!locked)void transition('landing');
       return;
     }
-    if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160||movementBackpressure())){
+    if(!locked&&!sending&&!paceReading&&(!pacedDrain||performance.now()>=paceNotBefore)&&steps.length&&
+       (now-lastSave>=500||steps.length>=160||movementBackpressure())){
       // One checkpoint per heartbeat. flush() drains on purpose before a
       // transition or page exit; chasing new animation frames here turns a
       // 500ms heartbeat into one write per network round trip.
