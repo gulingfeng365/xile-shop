@@ -261,7 +261,7 @@ import {trafficDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32ra
 import {associationPanel} from './city2d-associations.js?v=w63owner2-r149-pr71';
 import {figure} from './city2d-art.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js?v=w63owner2-r149-pr71';
-import {marketCard} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {marketCard,isMarketFruit} from './city2d-market.js?v=w63owner2-r149-pr71-produce-receipt-v1';
 import {organization,requirements,schoolPanel} from './city2d-schools.js?v=w63owner2-r149-pr71';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-0473fe8c0d78';
 import {habits,lights} from './city2d-habits.js?v=w63owner2-r149-pr71';
@@ -457,6 +457,34 @@ export function currentPeerMarketAction(snapshot,_city,args){
  if(!account||!(account.frozen===0||account.frozen===false)||!Number.isSafeInteger(account.deposit)||account.deposit<args.price)return false;
  return args.bid===undefined?args.price===offer.price:snapshot.bargaining===true&&positive(args.bid)&&
   offer.myBid?.id===args.bid&&offer.myBid.price===args.price&&offer.myBid.accepted===true;
+}
+// Produce pantry use needs no footpoint. NPC stall purchases, mediation and
+// joint orders retain their original authoritative on-site owner checks.
+export const produceMarketNeedsFooting=op=>op!=='eatFruit'&&op!=='cook';
+export function currentProduceMarketAction(snapshot,city,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.incident||snapshot.me.suspended||
+    !args||args.type!=='produce')return false;
+ const me=snapshot.me,basket=me.basket??{},positive=n=>Number.isSafeInteger(n)&&n>0;
+ const has=item=>typeof item==='string'&&positive(basket[item]);
+ if(args.op==='eatFruit')return isMarketFruit(args.item)&&has(args.item)&&Number.isFinite(me.energy)&&me.energy>=0&&me.energy<100;
+ if(args.op==='cook'){
+  const ingredients=args.ingredients,meals=me.bag?.[6]??0;
+  return Array.isArray(ingredients)&&ingredients.length===2&&ingredients.every(has)&&
+   (ingredients[0]!==ingredients[1]||basket[ingredients[0]]>=2)&&Number.isSafeInteger(meals)&&meals>=0&&meals<Number.MAX_SAFE_INTEGER;
+ }
+ if(args.city!==city||!Number.isSafeInteger(city)||!towns[city]||!Number.isSafeInteger(args.index)||args.index<0)return false;
+ const offers=snapshot.bazaars?.[city],offer=Array.isArray(offers)?offers.find(q=>q?.index===args.index):null;
+ if(!offer||offer.city!==city||offer.available!==true||offer.item!==args.item||offer.price!==args.price||!positive(args.price))return false;
+ const deposit=price=>!!snapshot.account&&(snapshot.account.frozen===0||snapshot.account.frozen===false)&&
+  Number.isSafeInteger(snapshot.account.deposit)&&snapshot.account.deposit>=price;
+ if(args.op==='buy')return deposit(args.price);
+ const stall=me.stall;
+ if(!stall||stall.city!==city)return false;
+ if(args.op==='mediate')return stall.event==='conflict'&&stall.vendor===args.index;
+ if(args.op!=='partner')return false;
+ const farm=snapshot.firms?.[city*12+10];
+ return stall.item===10&&stall.event!=='conflict'&&Number.isSafeInteger(snapshot.tick)&&stall.lastDeal!==snapshot.tick&&
+  (me.marketBonds?.[city*4+args.index]??0)>=2&&positive(farm?.stock)&&deposit(12);
 }
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
@@ -1701,6 +1729,34 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
  });
  dialog.addEventListener('close',()=>overviewGrace.clear());
+ const produceMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
+  ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!stallOtherModal()&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ async function prepareProduceMarket(ticket,args){
+  if(!produceMarketViewCurrent(ticket)||busy)return false;
+  // No unnecessary location refresh for the original location-free pantry owner.
+  if(!produceMarketNeedsFooting(args.op))return true;
+  let interrupted=false;
+  const inspect=()=>{if(!produceMarketViewCurrent(ticket))interrupted=true};
+  const interrupt=()=>{interrupted=true};
+  document.addEventListener('visibilitychange',inspect);document.addEventListener('focusin',inspect);
+  dialog.addEventListener('close',interrupt);window.addEventListener('xile-npc-communication-scope',interrupt);
+  try{
+   const refreshed=await online.refresh();
+   return !interrupted&&produceMarketViewCurrent(ticket)&&!busy&&!!refreshed&&online.confirmedFooting()===true;
+  }finally{
+   document.removeEventListener('visibilitychange',inspect);document.removeEventListener('focusin',inspect);
+   dialog.removeEventListener('close',interrupt);window.removeEventListener('xile-npc-communication-scope',interrupt);
+  }
+ }
+ const produceMarketCheckout=createCityShopCheckout({current:produceMarketViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentProduceMarketAction,prepare:prepareProduceMarket,label:'菜市场操作',details:'原摊位、报价、菜篮、食材或账户状态',
+  verifyDetails:'本人菜篮、营养餐、原摊位及银行余额',commandFor:(_ticket,args)=>args,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
  const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();
@@ -2638,7 +2694,6 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(row,'只读刷新街摊账目',()=>streetStallCheckout.verify(streetStallTicket),busy||!streetStallViewCurrent(streetStallTicket));
    }else if(stallPhase==='busy')el(row,'p','上一笔街摊交易正在核对，暂不重复提交。');
    const stallBlocked=world63OwnerPlay&&!world63ReadOnly&&!data.preview&&(stallPhase!=='ready'||!streetStallViewCurrent(streetStallTicket));
-   let marketPending=false;
    const counter=async(op,params,type='stall')=>{
     // The ordinary formal market must not queue a second click or resume a
     // different role's old card after the asynchronous location preflight.
@@ -2646,43 +2701,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(world63ReadOnly||data?.preview!==false)return {error:'当前角色待正式确认，未提交街摊操作。'};
      return streetStallCheckout.purchase(streetStallTicket,{type,op,...params})
     }
-    if(type!=='produce'||!world63OwnerPlay){
-     await online.refresh();
-     return sync({type,op,...params})
+    if(type==='produce'&&world63OwnerPlay){
+     if(world63ReadOnly||data?.preview!==false)return {error:'当前角色待正式确认，未提交菜市场操作。'};
+     return produceMarketCheckout.purchase(produceMarketTicket,{type,op,...params})
     }
-    const otherModal=()=>Array.from(document.querySelectorAll('dialog[open]')).some(sheet=>sheet!==dialog&&sheet.matches(':modal'));
-    const current=()=>row.isConnected&&dialog.open&&tab===5&&city===marketCity&&
-     !document.hidden&&!otherModal()&&!!marketScope&&visualReturnScope===marketScope&&
-     !!data?.me&&data.me.cid===marketActor&&roleGeneration(data)===marketGeneration&&!data.paused;
-    const fail=message=>{
-     if(row.isConnected&&dialog.open)notice.textContent=message;
-     return {error:message}
-    };
-    if(marketPending||busy||!current())return fail('市集状态正在核对或已改变，本次未提交。');
-    marketPending=true;
-    let interrupted=false;
-    const inspect=()=>{if(!current())interrupted=true};
-    const close=()=>{interrupted=true};
-    document.addEventListener('visibilitychange',inspect);
-    document.addEventListener('focusin',inspect);
-    dialog.addEventListener('close',close);
-    try{
-     notice.textContent='正在核对本次市集操作…';
-     const needsFooting=op!=='eatFruit'&&op!=='cook';
-     const refreshed=await online.refresh();
-     if(interrupted||!current()||busy||needsFooting&&(!refreshed||!online.confirmedFooting()))
-      return fail('位置或市集状态已改变，本次未提交。请重新选择。');
-     // No queued or automatic replay: the existing sync owns the one request
-     // ID, quote, bank debit and response for this explicit action.
-     return await sync({type,op,...params})
-    }catch{
-     return fail('未确认本次市集结果，请重新核对。');
-    }finally{
-     document.removeEventListener('visibilitychange',inspect);
-     document.removeEventListener('focusin',inspect);
-     dialog.removeEventListener('close',close);
-     marketPending=false;
-    }
+    await online.refresh();
+    return sync({type,op,...params})
    };
    if(towns.length>3){
     const own=me.stall;
@@ -2708,7 +2732,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
    _farm63panel({city,data,fieldMode,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
-   marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
+   const produceMarketTicket={...volunteerScope(),snapshot:data,city:marketCity,anchor:row};
+   const formalProduceMarket=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+   const producePhase=formalProduceMarket?produceMarketCheckout.phase(produceMarketTicket):'ready';
+   if(formalProduceMarket&&producePhase==='verify'){
+    el(row,'p','上一笔菜市场操作结果未确认，请先只读核对本人菜篮、营养餐和银行余额。');
+    button(row,'只读刷新菜市场账目',()=>produceMarketCheckout.verify(produceMarketTicket),busy||!produceMarketViewCurrent(produceMarketTicket));
+   }else if(formalProduceMarket&&producePhase==='busy')el(row,'p','上一笔菜市场操作正在核对，暂不重复提交。');
+   const produceBlocked=world63ReadOnly||world63OwnerPlay&&(!formalProduceMarket||producePhase!=='ready'||!produceMarketViewCurrent(produceMarketTicket));
+   marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,transactionBlocked:produceBlocked});
    const roomInfo=home=>{
     const unit=unitAt?.(home);
     return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
