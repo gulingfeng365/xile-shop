@@ -6,16 +6,33 @@ import {projectSealedShopThreshold} from './city2d-sealed-shop-threshold.js?v=re
 const validTime=t=>Number.isSafeInteger(t)&&t>=0,MAX=8,LAG=300000;
 const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?
  session.scope+'|'+session.pin.manifestDigest+'|'+lot.district+'|'+lot.id:null;
+// A fresh read of one immutable seal can arrive slightly ahead of the
+// client's elapsed clock. Carry the OLD existing verified packet only
+// when the new read re-verifies the entire same physical/viewer scope and
+// identical original activity proof. A changed roster or plan fails closed.
+function sameRetailHandoff(a,b){
+ if(!a?.scope||!b?.scope||a.scope.worldMs!==a.worldMs||b.scope.worldMs!==b.worldMs||
+    a.viewerScope!==b.viewerScope||a.venue!==b.venue||a.district!==b.district||
+    !sameRevision(a.pin,b.pin)||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||
+    a.rate!==b.rate||a.paused!==b.paused||!Number.isSafeInteger(a.sealSequence)||
+    !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||
+    !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;
+ const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;
+ return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&
+  JSON.stringify(a.plans)===JSON.stringify(b.plans)&&JSON.stringify(a.retailStays)===JSON.stringify(b.retailStays);
+}
 export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false,now=()=>performance.now()}={}){
- let key=null,job=null,packet=null,expires=0,next=0,prior=null;
+ let key=null,job=null,packet=null,expires=0,next=0,prior=null,handoff=null,handoffExpires=0;
+ function discardHandoff(){handoff=null;handoffExpires=0}
+ function discardPackets(){packet=null;expires=0;discardHandoff()}
  function clear(){
-  job?.abort();job=null;packet=null;expires=next=0;key=prior=null;
+  job?.abort();job=null;discardPackets();next=0;key=prior=null;
  }
  const authorized=()=>session.scene()==='floor'&&sameRevision(session.map.view().pin,session.pin)&&!session.fault?.();
  // A failed transport is not an owner denial. Retain only the exact
  // existing still-authorized packet; never renew the original expiry.
  function retry(pending,k){
-  next=now()+12000;
+  next=now()+12000;discardHandoff();
   try{
    if(job===pending&&key===k&&packet&&mode()==='live-v1'&&authorized()&&
       keyOf(session,session.lot(),session.floor()?.pose())===k&&
@@ -23,7 +40,7 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
       packet.district===session.lot()?.district&&sameRevision(packet.pin,session.pin)&&
       validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&now()<expires)return;
   }catch{}
-  packet=null;
+  discardPackets();
  }
  async function read(k,lot,pose){
   const pending=new AbortController();job=pending;next=now()+12000;
@@ -41,29 +58,41 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
    if(!sameScope||q.available!==true||
      !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs||q.worldMs-q.sealAsOfWorldMs>LAG||
      !Array.isArray(q.retailStays)||!Array.isArray(q.plans)||q.plans.length+q.retailStays.length>MAX){
-    packet=null;next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;
+    discardPackets();next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;
    }
-   packet=q;expires=now()+15000;next=now()+(q.rate===50&&!q.paused?4500:11000);
+   const receivedAt=now(),deadline=receivedAt+15000;
+   if(packet&&validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&receivedAt<expires&&
+      q.worldMs>prior&&sameRetailHandoff(packet,q)){
+    // The older packet retains its absolute original deadline. The new
+    // packet cannot be sampled until the real client clock reaches it.
+    handoff=q;handoffExpires=deadline;
+   }else{discardHandoff();packet=q;expires=deadline}
+   next=receivedAt+(q.rate===50&&!q.paused?4500:11000);
   }catch(error){if(job===pending){
    // A response with malformed authority or a definite 4xx is not a
    // transient connection loss. Fail closed instead of masking denial.
-   if(!received&&!(error?.status>=400&&error.status<500))retry(pending,k);
-   else{packet=null;next=now()+12000}
+   if(!received&&!(error?.status>=400&&error.status<500)&&!(error instanceof SyntaxError))retry(pending,k);
+   else{discardPackets();next=now()+12000}
   }}
   finally{clearTimeout(timer);if(job===pending)job=null}
  }
  function sample({active,worldMs,lot,pose}={}){
   const t=Math.floor(worldMs);
   if(!enabled||!active||mode()!=='live-v1'||!validTime(t)||!authorized()){
-   if(key||job||packet)clear();return [];
+   if(key||job||packet||handoff)clear();return [];
   }
   const own=keyOf(session,session.lot(),session.floor()?.pose()),current=keyOf(session,lot,pose);
   if(!current||own!==current){clear();return []}
   if(key!==current||prior!==null&&t<prior){clear();key=current}
   prior=t;
-  if(!job&&now()>=next)void read(key,lot,pose);
+  const stamp=now();
+  if(!job&&stamp>=next)void read(key,lot,pose);
+  if(handoff){
+   if(stamp>=handoffExpires||t-handoff.sealAsOfWorldMs>LAG)discardHandoff();
+   else if(t>=handoff.worldMs){packet=handoff;expires=handoffExpires;discardHandoff()}
+  }
   if(!packet)return [];
-  if(now()>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;return []}
+  if(stamp>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;expires=0;return []}
   if(t<packet.worldMs)return [];
   const view={...packet.scope,active:true,mode:'live-v1',scene:'floor',viewerScope:session.scope,city:null,
     district:lot.district,venue:lot.id,pin:session.pin,level:pose.level,worldMs:t,
