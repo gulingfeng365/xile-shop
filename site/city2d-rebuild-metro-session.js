@@ -14,7 +14,7 @@ const samePoint=(p,q)=>Array.isArray(p)&&p.length===2&&p.every((n,i)=>n===q?.[i]
 const freeze=Object.freeze;
 const minimumReadInterval=1000,refreshMs=20000,holdMs=30000;
 
-export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,
+export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,onGroundOwnerChange,
   now=()=>performance.now(),avatar,shirt}) {
   const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);
   check();
@@ -25,6 +25,8 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   if(tubes.size!==passages.length)throw Error('duplicate passage');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
   let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;
+  const groundGuard=typeof onGroundOwnerChange==='function';
+  let groundConflict=false;
   let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
   function projected() {
@@ -72,6 +74,12 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     if (typeof reply.settled!=='boolean'||!Object.hasOwn(reply,'pose')||!Object.hasOwn(reply,'saved')||
         !pose&&(saved!==null||pose!==null||!reply.settled&&reply.seq!==0))
       throw Error('incomplete metro snapshot');
+    // An independent read can see another tab's completed ground handoff.
+    // It is not permission to expose this tab's old street checkpoint.
+    // Only the outer combined landing path may release a managed mirror.
+    if(!write&&groundGuard&&(mirror||landing)&&!pose){
+      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false
+    }
     let visit=null,outside=null;
     if(saved?.stage==='passage'){
       let replay=true;
@@ -132,6 +140,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     } catch(e) { error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }
   }
   function send(request,refreshDenied=true) {
+    if(groundConflict)return Promise.resolve(false);
     if (inflight) return request?Promise.resolve(false):inflight;
     inflight=exchange(request,refreshDenied).finally(()=>{inflight=null;});
     return inflight;
@@ -139,6 +148,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   const sync=()=>send(null);
   const pose=()=>mirror?.pose()??landing;
   function step() {
+    if(groundConflict)return pose();
     if (!mirror) return landing;
     const p=mirror.step(),at=now();
     const age=at-anchor.receivedAt;
@@ -179,7 +189,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   function actions() {
     return (mirror?.actions()??[]).filter(q=>!q.id.startsWith('transfer:')||linked.has(q.id))
       .map(q=>{
-        const out={...q,disabled:q.disabled||!!inflight||expired};
+        const out={...q,disabled:q.disabled||!!inflight||expired||groundConflict};
         if(metered&&(q.id==='board'||q.id==='wait')){
           const price=currentFare();
           if(q.id==='board'&&(!price?.payable||!price.offer))out.disabled=true;
@@ -194,6 +204,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     sync,step,pose,actions,plan,fare:currentFare,metered:()=>metered,card:()=>card,
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,
+    groundOwnerGuard:()=>groundGuard,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
     // The combined ground/metro owner resolves uncertain new entry. Do
     // not silently install a different visit after explicit rejection.

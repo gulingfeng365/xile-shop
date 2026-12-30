@@ -3,7 +3,7 @@ import {createLinkGame} from './city2d-rebuild-link-game.js?v=link-wait-owner-re
 import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
-import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1';
+import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
@@ -264,7 +264,7 @@ export async function prepareRebuildGame(binding) {
     });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}
-      else if(session.metro().pose())void session.metro().sync();
+      else if(!session.fault()&&session.metro().pose())void session.metro().sync();
     });
     addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});
     session.listen((type,reason)=>{
