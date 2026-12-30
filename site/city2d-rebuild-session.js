@@ -3,7 +3,7 @@
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
 import {createNationalMap} from './city2d-map-reader.js';
-import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3';
+import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';

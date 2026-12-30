@@ -5,7 +5,7 @@ import {nearestSeat} from './city2d-nation.js';
 import {districtScenePolygons} from './city2d-district-infill-polygons.js';
 import {lane,contains,overlaps,streetX,streetY} from './city2d-rebuild-block.js';
 import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-v3';
-import {drawRebuildExterior} from './city2d-rebuild-exterior.js';
+import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=single-arm-bridge-eye-r1057';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
 import {nativeProjection,hallId,hallName} from './city2d-rebuild-native.js';
