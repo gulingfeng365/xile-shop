@@ -835,3 +835,32 @@ test('only declared urban station and exit plots can resolve a new primary or se
   await assert.rejects(streetRevision(view,{})(pose));
  }
 });
+
+test('signed child with changed administrative lookup keeps original ordinary coordinate and source pin through true SQLite cold reads',async t=>{
+ const {savedLocationNotice}=await import('../../../../site/city2d-rebuild-session.js');
+ const gate=passage.ends[0],point=gate.point,oldDistrict=parent.districtAt(...point),lookup=changed.districtAt;
+ for(const classification of [null,'YD-OTHER-DISTRICT']){
+  const revised={...changed,districtAt:(x,y)=>x===point[0]&&y===point[1]?classification:lookup(x,y)};
+  const w=setup(t,gate,revised,parent);
+  const before=await w.old('pose'),old=w.row(parent);
+  assert.deepEqual(before.pose.point,point);
+  const after=await w.next('pose');
+  assert.deepEqual(after.pose.point,point);assert.equal(after.pose.seq,before.pose.seq+1);
+  assert.deepEqual(after.locationPending,{pin:parent.pin,district:oldDistrict,point,currentDistrict:classification});
+  const notice=savedLocationNotice(after,after.pose);
+  assert.equal(notice.unresolved,classification===null);assert(notice.text.includes(parent.pin.revision));
+  assert(notice.text.includes(point.join(', ')));
+  assert.throws(()=>savedLocationNotice({...after,locationPending:{...after.locationPending,point:[1,2]}},after.pose),/invalid historical/);
+  const stored=JSON.parse(w.row(revised).state_json);
+  assert.deepEqual(stored.ground.sourceLocation,{pin:parent.pin,district:oldDistrict,point});
+  assert.deepEqual((await w.next('pose')).locationPending,after.locationPending);
+  assert.deepEqual(w.row(parent),old);assert.deepEqual((await w.old('pose')).pose,before.pose);
+  assert.deepEqual(w.notices,[]);
+  if(classification===null){
+   w.advance(w.tick.motionMs+1000);
+   const refused=await w.next('pose',{pin:revised.pin,action:'move',seq:after.pose.seq,points:[[point[0]+2,point[1]]]});
+   assert.equal(refused.ok,false);assert.equal(refused.reason,'unknown-district');
+   assert.deepEqual((await w.next('pose')).pose,after.pose);
+  }
+ }
+});

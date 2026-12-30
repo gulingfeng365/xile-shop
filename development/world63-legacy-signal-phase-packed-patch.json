@@ -1,14 +1,20 @@
 {
-  "base": "R1100 official legacy worker.js city2d.js; exact independent #2089/#2093/#2096 all host variants; current approved target order after #2093 physical outage persistence.",
-  "gitBase": "66b0d15f44487e02a0862ec98e04485d6310d440",
+  "base": "R1102 official 100% legacy worker.js; source 23e6a21679596b413609cc2a61ef2678fbb8e8dc. Current exact host already includes #2089/#2093/#2096; current actual ambient b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515.",
+  "gitBase": "23e6a21679596b413609cc2a61ef2678fbb8e8dc",
   "scope": "Legacy native nominal ordinary traffic only uses existing authoritative roadTime (same initial lamps and existing physical road rules). Preserve visual interpolation/step, original scheduled vehicles and legal signal guard, original world time, permissions, asset data and current foot/vehicle continuity.",
   "variants": [
     {
       "n": "city2d.js",
       "member": "worker.js",
       "active": false,
-      "before": "f6b48ba1524c7f4ba2065cdc0eab110e5fcd021d102879857e9ad0117dbb2682",
-      "after": "40c689f5c20da6c140b944493e64b3458aafd0d5c36c3c596fa8cfca79d680e0"
+      "name": "firstPaint+visibleHull+pedestrianGap",
+      "patches": [
+        "firstPaint",
+        "visibleHull",
+        "pedestrianGap"
+      ],
+      "before": "e18eceb94b4603fb3197e561c8484eabd44425bf949f12c211a035e8d0987d92",
+      "after": "1d46e6992cd9646746a8197446029e1347091243d504735b14063fd367325609"
     }
   ],
   "alternateHosts": [
@@ -62,16 +68,6 @@
       ],
       "before": "fcb3e9f9a73005e8660a19f4f0eacbbf0c2ef77d48b2ee8a113ebe67d86e1c8b",
       "after": "a667889f348dc58a9a9489f89773af136bdc57c2551b08e9ad2af3df90327e33"
-    },
-    {
-      "name": "firstPaint+visibleHull+pedestrianGap",
-      "patches": [
-        "firstPaint",
-        "visibleHull",
-        "pedestrianGap"
-      ],
-      "before": "e18eceb94b4603fb3197e561c8484eabd44425bf949f12c211a035e8d0987d92",
-      "after": "1d46e6992cd9646746a8197446029e1347091243d504735b14063fd367325609"
     }
   ],
   "otherHostPatches": {
@@ -200,5 +196,14 @@
   "activeSourceHistory": {
     "reference1712Head": "378493d283e217a33f3920d4328a818f36103ae2",
     "unchanged": "New surveyed active path already uses finite authoritative roadTime admission plus its more recent designed nominal time policy; do not change it."
+  },
+  "rootHost": {
+    "n": "city2d.js",
+    "member": "worker.js",
+    "active": false,
+    "before": "f6b48ba1524c7f4ba2065cdc0eab110e5fcd021d102879857e9ad0117dbb2682",
+    "after": "40c689f5c20da6c140b944493e64b3458aafd0d5c36c3c596fa8cfca79d680e0",
+    "name": "before independent predecessors",
+    "patches": []
   }
 }

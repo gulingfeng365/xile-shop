@@ -13,7 +13,7 @@ function patch(s,pairs){let z=s;for(const [a,b]of pairs){assert.equal(z.split(a)
  let inv=z;for(const [a,b]of [...pairs].reverse()){assert.equal(inv.split(b).length,2);inv=inv.replace(b,()=>a);}assert.equal(inv,s);return z;
 }
 const inverse=ps=>ps.map(([a,b])=>[b,a]).reverse();
-const primary={...manifest.variants[0],patches:[]},all=[primary,...manifest.alternateHosts],capturedHost=readFileSync(resolve(root,'city2d.js'),'utf8'),current=all.find(v=>v.before===sig(capturedHost));
+const primary=manifest.rootHost,all=[primary,...manifest.alternateHosts,manifest.variants[0]],capturedHost=readFileSync(resolve(root,'city2d.js'),'utf8'),current=all.find(v=>v.before===sig(capturedHost));
 assert.ok(current,'current actual old host exact supported independent release order');
 let baseHost=capturedHost;
 for(const name of [...current.patches].reverse())baseHost=patch(baseHost,inverse(manifest.otherHostPatches[name]));
