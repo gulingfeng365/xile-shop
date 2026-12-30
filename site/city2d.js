@@ -2882,6 +2882,14 @@ function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];
+  // This stays local to this frame; never add peer/registered parking
+  // visuals to the ambient interaction/inspection list.
+  const civilEyeExtras=[];
+  const appendCivilEye=(body,shape,color,brake)=>{
+   if(!body||body.level!=='surface'||!perspective?.civilRoadStyle?.(shape))return;
+   const {x,y,c,s,halfLength,halfWidth,level}=body;
+   civilEyeExtras.push({x,y,c,s,halfLength,halfWidth,level,shape,color,brake:!!brake})
+  };
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
@@ -2895,6 +2903,7 @@ function draw(t){
      special:!!v.bus||isSpecialStreetShape(v.shape??v.style),npcOwned:!!v.npcOwned,
      atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})
    }
+   return body;
   };
   const room=roomKey(),observed=society?.officialFarm();
   // Client position chooses only where to draw a private server snapshot.
@@ -3781,7 +3790,10 @@ function draw(t){
     const shot=combat.shots.get(p.alias);
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
-    if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
+    if(p.vehicle&&!tram){
+     const body=addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
+     appendCivilEye(body,p.style,colors[p.paint]||'#bc6241',p.brake);
+    }
     if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
      (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
@@ -3879,7 +3891,9 @@ function draw(t){
   }
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
-   addRoadBody({...spot,style:cars[model][4],angle:spot.heading,parked:true,selfParked:!key&&!drivingRegistered,depotKey:key});
+   const body=addRoadBody({...spot,style:cars[model][4],angle:spot.heading,parked:true,selfParked:!key&&!drivingRegistered,depotKey:key});
+   if(world63OwnerPlay&&registeredParked&&!String(registeredParked.key||'').startsWith('combat:')&&spot===registeredParked.spot&&key===registeredParked.key&&model===registeredParked.model&&!drivingRegistered)
+    appendCivilEye(body,cars[model][4],colors[paintFor(garage,model)],false);
    const plate=localRegisteredPlate(key);
    actors.push({x:spot.x,y:spot.y,draw:()=>{
     motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate});
@@ -4157,7 +4171,7 @@ function draw(t){
     if(!node?.signal)return null;
     return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;
    };
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
