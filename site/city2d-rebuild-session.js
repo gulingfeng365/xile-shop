@@ -7,7 +7,7 @@ import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owne
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
@@ -352,12 +352,20 @@ export async function openRebuildSession(binding) {
     let first=remote;
     const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],
       read:()=>{const value=first;first=null;return value??exchange('metro')},
-      act:request=>exchange('metro',request)
+      act:request=>exchange('metro',request),
+      onGroundOwnerChange:()=>{if(metro===session)
+        fault='原地铁行程已在其他页面结束，请重新连接核对当前位置。'}
     });
     if(!await session.sync())throw Error('invalid metro receipt');
     return {metro:session,lines:nextLines};
   }
-  const installMetro=prepared=>{metro=prepared.metro;lines=prepared.lines};
+  const installMetro=prepared=>{
+    metro=prepared.metro;lines=prepared.lines;
+    // A stale cached helper can still display an authenticated visit, but
+    // must not advance or clear it without the combined ground guard.
+    if(metro.pose()&&!metro.groundOwnerGuard?.())
+      fault='地铁位置核对功能需更新，请刷新并重新连接。';
+  };
   async function attachMetro(remote){installMetro(await prepareMetro(remote))}
   await restore(initial);
   await attachMetro(trip);
@@ -687,7 +695,7 @@ export async function openRebuildSession(binding) {
         }
         // A stale cached helper must not submit an entry that independently
         // adopts a different visit after a rejected request.
-        if(typeof metro.enterOwned!=='function'){
+        if(typeof metro.enterOwned!=='function'||!metro.groundOwnerGuard?.()){
           fault='地铁入站核对功能需更新，请刷新并重新连接。';return false
         }
         const before=saved,seq=metro.sequence(),ok=await metro.enterOwned(fields);

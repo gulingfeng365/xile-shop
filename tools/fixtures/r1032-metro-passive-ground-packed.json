@@ -1,0 +1,97 @@
+{
+  "source": "eb9f632db37ed969aacde4b2fb55a5e12c38b8a1",
+  "entry": "62f5cdde1549bd0148377360119330f7b8b0b6eb16cabb12d3c917172109cfb2",
+  "out": {
+    "/city2d.js": {
+      "base": "399d756717c06f45d74372e69d60dd7b305c6fb5a7cd58117d9b236c4273269c",
+      "candidate": "b01823a930a173d7322735602dff9a3f41fa6886a72005e6e257f1c85a7f9af0",
+      "reverse": "399d756717c06f45d74372e69d60dd7b305c6fb5a7cd58117d9b236c4273269c",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "de7018e52d3c70da33909dee08e3a8e460865727bf8f8beed53cdb235f8026dd",
+      "candidate": "6a1b6adee378debc392811678679ef708f37c1edafcc63cd6f1beb059cd5575a",
+      "reverse": "de7018e52d3c70da33909dee08e3a8e460865727bf8f8beed53cdb235f8026dd",
+      "anchors": 2
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "5b2d80d400ef86e1f09e2d49edbee0299c30f4437596658b1ef9c40ec9bfd02b",
+      "candidate": "54f30198738a4f69420852e4058fe50c18d8049a407b388ad7b21183feecb68f",
+      "reverse": "5b2d80d400ef86e1f09e2d49edbee0299c30f4437596658b1ef9c40ec9bfd02b",
+      "anchors": 4
+    },
+    "/city2d-rebuild-metro-session.js": {
+      "base": "cffe2aeea4b32e43419b37f6555e0121c9bceeb05be9293672681c113793099f",
+      "candidate": "46d6f04e6dc45a6d86d8e0f1aa303cccbc2bf7a9696c116ad2e5678617a25f32",
+      "reverse": "cffe2aeea4b32e43419b37f6555e0121c9bceeb05be9293672681c113793099f",
+      "anchors": 7
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1"
+      ],
+      [
+        "else if(session.metro().pose())void session.metro().sync();",
+        "else if(!session.fault()&&session.metro().pose())void session.metro().sync();"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "      act:request=>exchange('metro',request)\n    });",
+        "      act:request=>exchange('metro',request),\n      onGroundOwnerChange:()=>{if(metro===session)\n        fault='原地铁行程已在其他页面结束，请重新连接核对当前位置。'}\n    });"
+      ],
+      [
+        "  const installMetro=prepared=>{metro=prepared.metro;lines=prepared.lines};",
+        "  const installMetro=prepared=>{\n    metro=prepared.metro;lines=prepared.lines;\n    // A stale cached helper can still display an authenticated visit, but\n    // must not advance or clear it without the combined ground guard.\n    if(metro.pose()&&!metro.groundOwnerGuard?.())\n      fault='地铁位置核对功能需更新，请刷新并重新连接。';\n  };"
+      ],
+      [
+        "if(typeof metro.enterOwned!=='function'){",
+        "if(typeof metro.enterOwned!=='function'||!metro.groundOwnerGuard?.()){"
+      ],
+      [
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1",
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1"
+      ]
+    ],
+    "/city2d-rebuild-metro-session.js": [
+      [
+        "lines,passages=[],read,act,clock,\n  now=",
+        "lines,passages=[],read,act,clock,onGroundOwnerChange,\n  now="
+      ],
+      [
+        "  let inflight=null,lastRead=-Infinity",
+        "  const groundGuard=typeof onGroundOwnerChange==='function';\n  let groundConflict=false;\n  let inflight=null,lastRead=-Infinity"
+      ],
+      [
+        "      throw Error('incomplete metro snapshot');\n    let visit=null,outside=null;",
+        "      throw Error('incomplete metro snapshot');\n    // An independent read can see another tab's completed ground handoff.\n    // It is not permission to expose this tab's old street checkpoint.\n    // Only the outer combined landing path may release a managed mirror.\n    if(!write&&groundGuard&&(mirror||landing)&&!pose){\n      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n    }\n    let visit=null,outside=null;"
+      ],
+      [
+        "  function send(request,refreshDenied=true) {\n    if (inflight)",
+        "  function send(request,refreshDenied=true) {\n    if(groundConflict)return Promise.resolve(false);\n    if (inflight)"
+      ],
+      [
+        "  function step() {\n    if (!mirror)",
+        "  function step() {\n    if(groundConflict)return pose();\n    if (!mirror)"
+      ],
+      [
+        "disabled:q.disabled||!!inflight||expired",
+        "disabled:q.disabled||!!inflight||expired||groundConflict"
+      ],
+      [
+        "pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,",
+        "pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,\n    groundOwnerGuard:()=>groundGuard,"
+      ]
+    ]
+  },
+  "note": "Managed passive metro read cannot clear existing active mirror or old ground after another page settled. Own old ACK double CAS unchanged; conflict latch pauses reads/actions. Prior active helper mixed cache requires refresh before mutation. No production receipts, data, fee or owner changes."
+}
