@@ -1390,11 +1390,15 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    if(ordinary){
     const cx=tile.x+ordinary.cx,cy=tile.y+ordinary.cy;
     const region=[[cx-130,cy-130],[cx+130,cy-130],[cx+130,cy+130],[cx-130,cy+130]].map(([x,y])=>view(x,y,.15));
-    if(region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||
-       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2))return;
+    const outside=region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||
+       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2);
+    // The original bus court lies well west of the junction. If the
+    // junction alone is offscreen, still draw that actual independent
+    // surface below in its original overlay order.
+    if(outside&&!tile.busCourt)return;
     // Paint the same four zebra groups, centre gaps and approach-only
     // bars, keeping the original dimensions and one-unit round corners.
-    for(const group of ordinary.groups){
+    if(!outside)for(const group of ordinary.groups){
      if(!ctx.moveTo){for(const q of group)face(q.points,q.color,null,true);continue}
      ctx.fillStyle=group[0].color;ctx.beginPath();let any=false;
      for(const q of group){

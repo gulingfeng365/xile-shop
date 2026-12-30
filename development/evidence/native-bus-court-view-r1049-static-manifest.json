@@ -1,0 +1,215 @@
+{
+  "base": "d8a7a23eb4e85a9dc9dd4dc256fa3506b39904df",
+  "actualVersion": "R1049",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "fbf5e62a9be2f0d27c54c8b08bdc3880972ec92a",
+      "newGitBlob": "edb9b4d16426b4e539f7380f4f98b9fe7354e2e9",
+      "oldActualRawSHA256": "66e7db01a6ac72ede540ff961b9f78bfde57a368430da3bc610ae7b33d1faf28",
+      "newActualRawSHA256": "164fab1e7187ea5210d3053fd2dee29ab0d6d49c42bb23b1c23d21b4860d5834",
+      "hunks": [
+        [
+          "    if(region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||\n       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2))return;\n    // Paint the same four zebra groups, centre gaps and approach-only\n    // bars, keeping the original dimensions and one-unit round corners.\n    for(const group of ordinary.groups){",
+          "    const outside=region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||\n       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2);\n    // The original bus court lies well west of the junction. If the\n    // junction alone is offscreen, still draw that actual independent\n    // surface below in its original overlay order.\n    if(outside&&!tile.busCourt)return;\n    // Paint the same four zebra groups, centre gaps and approach-only\n    // bars, keeping the original dimensions and one-unit round corners.\n    if(!outside)for(const group of ordinary.groups){"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-bus-court-view.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-native-bus-court-view.test.mjs; 2/2 no skips. Canvas390×844 DPR1.5; actual original YX signed native bus court, exact old renderer reconstructed from inverse hunk; actual view A/B.",
+    "cases": [
+      [
+        9403,
+        11569,
+        240990104
+      ],
+      [
+        9415,
+        11569,
+        240990116
+      ],
+      [
+        9427,
+        11569,
+        240990128
+      ],
+      [
+        9439,
+        11569,
+        240990140
+      ],
+      [
+        9463,
+        11581,
+        241240112
+      ]
+    ],
+    "cameraLocal": [
+      200,
+      290
+    ],
+    "heading": 3.141592653589793,
+    "originalWholeJunctionBehind": true,
+    "changedRGBPixelsEach": 337284,
+    "sourcePixelSamples": [
+      {
+        "local": [
+          80,
+          250
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "road": false
+      },
+      {
+        "local": [
+          80,
+          265
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "road": false
+      },
+      {
+        "local": [
+          80,
+          278
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "road": false
+      },
+      {
+        "local": [
+          80,
+          285
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "road": false
+      },
+      {
+        "local": [
+          80,
+          290
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          227,
+          207,
+          172,
+          255
+        ],
+        "road": false
+      },
+      {
+        "local": [
+          80,
+          298
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          243,
+          222,
+          160,
+          255
+        ],
+        "road": true
+      },
+      {
+        "local": [
+          80,
+          312
+        ],
+        "old": [
+          171,
+          200,
+          121,
+          255
+        ],
+        "newAndExisting2D": [
+          85,
+          113,
+          108,
+          255
+        ],
+        "road": true
+      },
+      {
+        "local": [
+          80,
+          350
+        ],
+        "old": [
+          235,
+          217,
+          183,
+          255
+        ],
+        "newAndExisting2D": [
+          85,
+          113,
+          108,
+          255
+        ],
+        "road": true
+      }
+    ],
+    "controls": "Five other front-facing actual existing courts + real ordinary 9337/11592 front/back whole RGBA identical (seven controls). Original offscreen zebra group entirely skipped on both paths; bus court drawn only if actual busCourt true and original ground path reaches it. Original two rounded footprints (322×55, 365×73) and four original boundary strips unchanged, old dispatch and bench art unchanged. #1985 precise measured ground early-out retained; no geometry, collision, pedestrian/car authority, route, ticket, state or map data changes.",
+    "bounds": "Pure local renderer control flow repair, no new official functionality or physical rights; no website gameplay acceptance/deployment by branch."
+  }
+}

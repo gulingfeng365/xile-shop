@@ -1,0 +1,46 @@
+{
+  "source": "c72130a5c4146546ebe6687711786448ef0c8ee7",
+  "release": "R1050",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-legacy-land-owner-v1'",
+        "-legacy-land-owner-v1-ordinary-passive-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-legacy-land-owner-v1'",
+        "-legacy-land-owner-v1-ordinary-passive-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "        if(mode==='link'&&ordinaryLinkVisit(last)&&\n           (!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt)))\n          return changed();",
+        "        if(mode==='link'&&ordinaryLinkVisit(last)){\n          if(!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt))return changed();\n          // A genuine later stage may be delayed until another page has\n          // already acknowledged this same trip and changed the ground.\n          // Only a sequence advance needs the combined owner snapshot;\n          // ordinary time projection at the same seq never adds a read.\n          if(response.seq>last.seq){\n            try{\n              const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;\n              if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||\n                 inTransit(snapshot.air)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||\n                 !link?.ok||link.seq!==response.seq||!Number.isSafeInteger(link.nowMs)||link.nowMs<response.nowMs||\n                 !sameOrdinaryVisit(last,link)||!sameOrdinaryVisit(response,link)||\n                 !sameOrdinaryReceipt(response.receipt,link.receipt)||\n                 last.receipt&&!sameOrdinaryReceipt(last.receipt,link.receipt)||\n                 link.receipt&&link.model.visit.runId!==link.receipt.runId)return changed();\n              expectRevision(link.pin,pin);transfers.link=link;guide=snapshot.guide??null;return link\n            }catch{return changed()}\n          }\n        }"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "1376ce5dc718eb874dd0c1e5553bd59be0bcd007ce75bc746ca00b9b9464ffc1",
+      "new": "9d3fab8e41e9c8af88469c811a5df4b6367a0b8bd6c2d0d133a25481cf257329",
+      "anchors": 1,
+      "reverse": "1376ce5dc718eb874dd0c1e5553bd59be0bcd007ce75bc746ca00b9b9464ffc1"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "fbecc2bbef222696a093221df737c10031962f2ece1abaa84a0a92189580950b",
+      "new": "778a505c099029c4aa7269c52f38fea6b7a59870d5c2480c40e924a603e7dd18",
+      "anchors": 1,
+      "reverse": "fbecc2bbef222696a093221df737c10031962f2ece1abaa84a0a92189580950b"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "3433ce854406392bc85a21ed5a04af941db4261cce5425eaeaddcdcb394bd2ee",
+      "new": "db556d647b3f849421ae62ded4d34677c1cb98ec052e7d314e74ed9ddd586381",
+      "anchors": 1,
+      "reverse": "3433ce854406392bc85a21ed5a04af941db4261cce5425eaeaddcdcb394bd2ee"
+    }
+  },
+  "note": "Independent from #1988 (same scalar ordinary active-link hunk; if combined append both cache suffixes and apply #1988 before this ordinary exact fragment). R1050 QA server and entry untouched. Actual three unique reversible static anchors. Original bus/tram/ferry delayed same-visit responses after real ACK/walk 3 red→8/8. Legal actual bus/HSR/K102 same-visit progression reads current combined ground once on seq advance; same-seq projection zero extra, original normal tram/ferry recovery intact."
+}

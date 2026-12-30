@@ -113,6 +113,16 @@ function capturedLegacyLink(r){
     (v.kind==='metro'?l?.mode==='metro':['rail','hsr'].includes(l?.mode))&&
     ['mode','service','from','to'].every(k=>typeof p[k]==='string'&&p[k]===l[k]))
 }
+function sameCapturedLegacyVisit(a,b){
+  if(!capturedLegacyLink(a)||!capturedLegacyLink(b))return false;
+  const x=a.model,y=b.model,phases=['ride','due','arrived'];
+  return ['mode','service','from','to','siteId'].every(k=>x.leg[k]===y.leg[k])&&
+    ['origin','destination'].every(k=>point(x.leg[k]?.street)&&same(x.leg[k].street,y.leg[k]?.street)&&
+      x.leg[k].siteId===y.leg[k].siteId)&&
+    ['kind','departMs','arriveMs'].every(k=>x.visit.legacy[k]===y.visit.legacy[k])&&
+    phases.indexOf(y.visit.legacy.phase)>=phases.indexOf(x.visit.legacy.phase)&&
+    (x.visit.exitMs==null||x.visit.exitMs===y.visit.exitMs)
+}
 function capturedLegacyExit(r){
   const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit;
   return capturedLegacyLink(r)&&p.stage==='outside'&&p.done===true&&v.legacy.phase==='arrived'&&
@@ -1043,9 +1053,43 @@ export async function openRebuildSession(binding) {
       // instead of mixing its ground with another journey's itinerary.
       if(!request&&response.pose){
         const changed=()=>{fault='原交通行程已在其他页面改变，请重新连接核对当前位置。';return null};
-        if(mode==='link'&&ordinaryLinkVisit(last)&&
-           (!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt)))
-          return changed();
+        if(mode==='link'&&ordinaryLinkVisit(last)){
+          if(!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt))return changed();
+          // A genuine later stage may be delayed until another page has
+          // already acknowledged this same trip and changed the ground.
+          // Only a sequence advance needs the combined owner snapshot;
+          // ordinary time projection at the same seq never adds a read.
+          if(response.seq>last.seq){
+            try{
+              const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;
+              if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
+                 inTransit(snapshot.air)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
+                 !link?.ok||link.seq!==response.seq||!Number.isSafeInteger(link.nowMs)||link.nowMs<response.nowMs||
+                 !sameOrdinaryVisit(last,link)||!sameOrdinaryVisit(response,link)||
+                 !sameOrdinaryReceipt(response.receipt,link.receipt)||
+                 last.receipt&&!sameOrdinaryReceipt(last.receipt,link.receipt)||
+                 link.receipt&&link.model.visit.runId!==link.receipt.runId)return changed();
+              expectRevision(link.pin,pin);transfers.link=link;guide=snapshot.guide??null;return link
+            }catch{return changed()}
+          }
+        }
+        if(mode==='link'&&capturedLegacyLink(last)){
+          // The original bridge does not expose its private boarding ID.
+          // Only its same captured visit may progress; a new sequence also
+          // needs the current combined ground, not a standalone mirror.
+          if(!sameCapturedLegacyVisit(last,response)||response.seq>last.seq+1)return changed();
+          if(response.seq>last.seq){
+            try{
+              const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;
+              if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
+                 inTransit(snapshot.air)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
+                 !link?.ok||link.seq!==response.seq||!Number.isSafeInteger(link.nowMs)||link.nowMs<response.nowMs||
+                 !sameCapturedLegacyVisit(last,link)||!sameCapturedLegacyVisit(response,link)||
+                 link.model.visit.exitMs!==response.model.visit.exitMs)return changed();
+              expectRevision(link.pin,pin);transfers.link=link;guide=snapshot.guide??null;return link
+            }catch{return changed()}
+          }
+        }
         if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){
           const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;
           if(!civilian(response))return changed();
