@@ -22,8 +22,12 @@ export function streetGround(view,original=null) {
   }
   const cache=new Map(),coverage=new Map();
   let profiles=new WeakMap();
+  const inGrid=(i,j)=>Number.isSafeInteger(i)&&Number.isSafeInteger(j)&&i>=0&&j>=0&&i<across&&j<deep;
+  // A row-major block key is unique only inside the grid. An outside
+  // point has no measured road; it must not inherit a cached opposite edge.
+  const outside=Object.freeze({changed:false,tile:null,terrain:null,blocks:Object.freeze([]),bounds:null});
   function cover(i,j){
-    if(i<0||j<0||i>=across||j>=deep)return {changed:false};
+    if(!inGrid(i,j))return outside;
     const key=blockKey(i,j);
     if(coverage.has(key))return coverage.get(key);
     const bounds=[i*840,streetTop(j),840,560+streetInset(j)],blocks=view.around(bounds);
@@ -70,6 +74,7 @@ export function streetGround(view,original=null) {
     return result;
   }
   function lookup(i,j){
+    if(!inGrid(i,j))return outside;
     const key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
     const {bounds,blocks,changed}=cover(i,j),[x,y]=bounds;
@@ -121,6 +126,7 @@ export function streetGround(view,original=null) {
     return true;
   }
   function external(i,j,axis) {
+    if((axis!==0&&axis!==1)||!inGrid(i,j)||!inGrid(i+1-axis,j+axis))return false;
     const id=streetId(i,j,axis);
     if(shared.has(id)||local.roads.has(id))return true;
     const first=blockKey(i,j),last=blockKey(i+1-axis,j+axis);
@@ -130,6 +136,9 @@ export function streetGround(view,original=null) {
     return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
   }
   function groundClear(a,b,r) {
+    const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
+    const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
+    if(!inGrid(fromI,fromJ)||!inGrid(toI,toJ))return false;
     // Retained farmland tiles can contain a procedural crossroads without
     // a bridge. Neither a painted lane nor a dry neighbouring tile licenses
     // a shortcut through the verified national water axes.
@@ -140,8 +149,7 @@ export function streetGround(view,original=null) {
         if(!tile?.avenue?.bridge&&!tile?.network?.bridge)return false;
       }
     }
-    const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
-    const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
+
     // Only existing junctions need the extra test. Generated slabs, their
     // station cages and prescribed crossing locations are tested by the graph.
     if(!original&&!local.water.size)return true;

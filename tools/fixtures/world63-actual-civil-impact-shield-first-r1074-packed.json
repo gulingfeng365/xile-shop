@@ -1,0 +1,45 @@
+{
+  "source": "f0caa51528fbb610615c2e012bffe7cfe39e3e16",
+  "assets": [
+    {
+      "path": "/city2d-vehicle-impact.js",
+      "before": "4eae8ea7eba1b86a5d9eda5a4c7a7e4735aab71e72a94ece0cba120766a8ff8a",
+      "after": "a19dbebe312e08e7ad56926d61a945c58b0af232d8dbafa842c11f7e68757df5",
+      "reverse": "4eae8ea7eba1b86a5d9eda5a4c7a7e4735aab71e72a94ece0cba120766a8ff8a",
+      "exact": true,
+      "bytes": [
+        10696,
+        11084
+      ],
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": " const shieldHit=Math.min(shield,hit.shield);\n let rest=hit.shield-shieldHit;\n const healthHit=Math.min(health-1,hit.health+rest);\n next.vitals.natural=shield-shieldHit;\n next.health=Math.max(1,health-healthHit);\n next.combatInjuredAt=now;\n next.combatRecoverAt=now+IMPACT_RECOVER_MS;\n next.injury=hit.injury;\n if(hit.down||next.health<=1){\n  next.health=1;\n  next.combatKnockdown={at:now,until:now+IMPACT_RECOVER_MS,reason:'vehicle-impact'};\n  next.injury='requires-care';\n }\n return {applied:true,actor:next,hit:{...hit,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};",
+          "replacement": " // The two legacy components are the existing total game contact budget,\n // not independent bars. Local bloodless feedback must never spend HP\n // while natural shield remains. This is not an authoritative damage receipt.\n const amount=hit.shield+hit.health;\n const shieldHit=Math.min(shield,amount);\n const healthHit=Math.min(health-1,amount-shieldHit);\n next.vitals.natural=shield-shieldHit;\n next.health=Math.max(1,health-healthHit);\n next.combatInjuredAt=now;\n next.combatRecoverAt=now+IMPACT_RECOVER_MS;\n next.injury=hit.injury;\n const down=hit.down||next.health<=1;\n if(down){\n  // Keep the development life floor and knockdown, without spending\n  // additional HP beyond this collision's original contact budget.\n  next.combatKnockdown={at:now,until:now+IMPACT_RECOVER_MS,reason:'vehicle-impact'};\n  next.injury='requires-care';\n }\n return {applied:true,actor:next,hit:{...hit,injury:next.injury,down,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};"
+        }
+      ]
+    }
+  ],
+  "isolatedReplay": {
+    "browser": "Chromium 158.0.8127.0, isolated owner test role, not official-account acceptance",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "old": [
+      8,
+      82
+    ],
+    "new": [
+      0,
+      90
+    ],
+    "bloodless": true,
+    "lifeFloor": 1,
+    "localOnly": true,
+    "formalWrites": 0
+  }
+}

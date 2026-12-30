@@ -31,7 +31,9 @@ const sql=`SELECT p.revision actorRevision,json_extract(p.body,'$.caravan') car,
  AND NOT EXISTS (SELECT 1 FROM society_receipts n WHERE n.actor=p.entity_id AND n.version>r.version AND (CASE WHEN json_valid(n.command) THEN
  CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=r.world_ms AND
  ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR
- (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1)
+ (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0) OR
+ (json_extract(n.command,'$.type')='stride' AND json_type(n.command,'$.run')='false' AND n.delta=0
+ AND (SELECT count(*) FROM json_each(n.command))=3)) THEN 0 ELSE 1 END ELSE 1 END)=1)
  LIMIT 1`;
 function parsed(raw){try{return JSON.parse(raw)}catch{return null}}
 // A caller must already open the authenticated original role. Return only
@@ -170,7 +172,9 @@ export const originalParkStillCurrent=` AND EXISTS(SELECT 1 FROM society_receipt
  (SELECT 1 FROM society_receipts n WHERE n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN
  CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND
  ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR
- (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1))`;
+ (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0) OR
+ (json_extract(n.command,'$.type')='stride' AND json_type(n.command,'$.run')='false' AND n.delta=0
+ AND (SELECT count(*) FROM json_each(n.command))=3)) THEN 0 ELSE 1 END ELSE 1 END)=1))`;
 // Called only by an original authenticated map owner, not a route returning
 // its private evidence. The map owner still verifies the geometrical endpoint.
 export async function readParkMapArrival(db,actor,ground,clock){
