@@ -314,7 +314,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
         contact=axis?null:retainedFootwayContact?.(q,sign);
         if(!contact)continue;
       }
-      if(!clear(p,q)||!clear(q,contact))continue;
+      if(!clear(p,q)||!retained&&!clear(q,contact))continue;
       for(const end of [0,1]){
         const forward=end?-1:1;
         const n=node(i+end*(1-axis),j+end*axis,axis?sign:forward,axis?forward:sign);
@@ -322,9 +322,11 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
         if(retained&&preferredWalkEdge){
           const opposite=node(i+1-end,j,-forward,sign);
           const strip=preferredWalkEdge(opposite,n),entry=walkwayPoint(strip,0,contact);
-          if(entry&&distance(entry,contact)<=8&&strip.every((v,k)=>!k||-forward*(v[0]-strip[k-1][0])>=0)){
+          const alreadyOnStrip=entry&&distance(entry,q)<=8;
+          if(entry&&(alreadyOnStrip||distance(entry,contact)<=8)&&
+             strip.every((v,k)=>!k||-forward*(v[0]-strip[k-1][0])>=0)){
             const tail=strip.filter(v=>-forward*(v[0]-entry[0])>0);
-            if(tail.length)path=[p,q,contact,entry,...tail];
+            if(tail.length)path=alreadyOnStrip?[p,q,entry,...tail]:[p,q,contact,entry,...tail];
           }
         }
         if(path.every((v,k)=>!k||clear(path[k-1],v)))out.push({node:n,path,id:e.id,contact,sign,retained});

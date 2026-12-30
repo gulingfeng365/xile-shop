@@ -208,7 +208,7 @@ export function streetGround(view,original=null) {
     if(a.j!==b.j||a.y!==b.y)return null;
     const forward=a.i<b.i;
     const [left,right]=forward?[first.tile,last.tile]:[last.tile,first.tile];
-    if([left,right].some(tile=>!tile||!tile.key||tile.fourLane||tile.avenue||tile.lake||
+    if([left,right].some(tile=>!tile||!tile.key||tile.avenue||tile.lake||
       tile.harbor||tile.water||tile.busCourt||tile.roadWorks||tile.network?.tunnel||tile.network?.spine||
       tile.place?.canal||tile.place?.promenade||layout(tile).rural))return null;
     const leftBays=parkingBays(left),rightBays=parkingBays(right),side=a.y;
@@ -223,13 +223,21 @@ export function streetGround(view,original=null) {
     const exit=span(seam-1),entry=span(seam);
     if(!exit||!entry)return null;
     const low=Math.max(exit[1],entry[1]),high=Math.min(exit[2],entry[2]);
-    if(low>high)return null;
-    const join=(low+high)/2;
+    // An original two-lane bay apron and the adjoining wider footway can
+    // end a few units apart. Use only their shared dry kerb at this seam.
+    const gap=Math.max(0,low-high);
+    if(gap&&(gap>8||!!left.fourLane===!!right.fourLane))return null;
+    // Keep the foot on the outside of the parking apron until it is on
+    // the adjoining tile. The middle of this gap can still be driveable.
+    const join=gap?(side>0?high+8:low-8):(low+high)/2;
+    const seamHold=gap?seam+4:seam;
+    const seamEnd=gap?seam+8:seam;
     const onStrip=(x,y)=>{
       const bounds=span(x);
       if(!bounds)return false;
       const [tile,lo,hi]=bounds;
-      return y>=lo&&y<=hi&&!onRoad(tile,x,y)&&pedestrianRoadPlace(tile,x,y)==null&&
+      const atSeam=gap>0&&x>=seam-8&&x<=seamEnd&&y>=lo-8&&y<=hi+8;
+      return (y>=lo&&y<=hi||atSeam)&&!onRoad(tile,x,y)&&pedestrianRoadPlace(tile,x,y)==null&&
         (!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,x,y)===0);
     };
     // Reuse the graph's two existing corners and the sidewalk painted on
@@ -241,13 +249,16 @@ export function streetGround(view,original=null) {
       if(prior&&prior[1]===current[1]&&current[1]===p[1])points[points.length-1]=p;
       else points.push(p);
     };
-    const corners=[start[0],seam-1,seam,end[0]];
+    const corners=gap?[start[0],seam-1,seam,seamHold,seamEnd,end[0]]:[start[0],seam-1,seam,end[0]];
     for(let k=1;k<corners.length;k++){
       const x=corners[k-1],width=corners[k]-x,count=Math.max(1,Math.ceil(width/8));
       for(let n=k===1?0:1;n<=count;n++){
         const u=x+width*n/count,bounds=span(u);
         if(!bounds)return null;
-        add([u,u===seam-1||u===seam?join:(bounds[1]+bounds[2])/2]);
+        let y=(bounds[1]+bounds[2])/2;
+        if(u>=seam-1&&u<=seamHold)y=join;
+        else if(gap&&u===seamEnd)y=Math.min(bounds[2],Math.max(bounds[1],join));
+        add([u,y]);
       }
     }
     for(let k=1;k<points.length;k++){
@@ -429,7 +440,7 @@ export function streetGround(view,original=null) {
   }
   function retainedFootwayContact(p,side){
     const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));
-    if(changed||!tile?.key||tile.avenue||tile.fourLane||tile.lake||tile.water||tile.harbor||tile.busCourt||
+    if(changed||!tile?.key||tile.avenue||tile.lake||tile.water||tile.harbor||tile.busCourt||
        tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
        pedestrianRoadPlace(tile,x,y)!==null)return null;
     const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;
