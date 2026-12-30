@@ -2739,6 +2739,9 @@ function beneathTracks(actors,profiles){
   const {at,cross,x,y,axis}=r.project(actor.x,actor.y);
   const range=actor.range||190;
   if(Math.abs(cross)>range+135||!surface.some(([a,b])=>at+range>=a&&at-range<b))continue;
+  // The overhead deck has a different projected grade mask. Do not
+  // admit this currently masked ordinary tram to an unverified eye layer.
+  if(actor.civilTramVisual)actor.civilTramVisual.gradeMasked=true;
   const draw=actor.draw;
   const [liftX,liftY]=screenLift(cam.a,projectedHeight(cam.a,deckHeight*r.grade(at).rise));
   actor.draw=()=>{
@@ -4205,7 +4208,10 @@ function draw(t){
     if(!node?.signal)return null;
     return (rules.get(tile)??streetInstruction(node,streetEventsNow,roadTime)).lights;
    };
-   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const civilTrams=world63OwnerPlay&&!indoor()&&!drawingLandscape?actors.flatMap(actor=>{
+    const v=actor.civilTramVisual;return v?.painted&&!v.gradeMasked&&actor.tramBody===v.body?[v]:[]
+   }):[];
+   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
     rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
     canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
