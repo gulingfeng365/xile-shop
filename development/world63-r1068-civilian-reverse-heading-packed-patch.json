@@ -1,6 +1,6 @@
 {
   "basis": "R1068 source 695c50009f10882e0737a849b50741761950a431",
-  "status": "draft, isolated pure host source tests only, pending signed-map and browser acceptance",
+  "status": "draft, actual signed map/ordinary vehicle isolation verified 7/7; official browser acceptance remains pending",
   "asset": {
     "path": "/city2d.js",
     "old": "cf7129916ceadb5c927d0a7302968a82b71a95b9b1ef7b79aac03c6252c94830",
@@ -120,6 +120,39 @@
       }
     ],
     "otherSourceChecks": "6 actual direction simulations and 3 unchanged excluded/legacy/highway checks; 17 candidate pure logical cases green",
-    "remaining": "Ordinary civilian manually/automatically shift on an actual signed curve or lane taper with real nonzero accepted lane yaw, zero-input body continuity, same legal retreat and collision guard, and formal user test browser; user exact scene not yet confirmed. No claim deployed or official tested."
+    "remaining": "Independent actual packed reproduction and designated test-account official browser acceptance; user specific location/behavior still unconfirmed. No production data mutation or release by this line.",
+    "signedRoute": {
+      "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "district": "YD-XL-XLC-YX",
+      "districtSHA": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "tile": [
+        9375,
+        11578
+      ],
+      "originalStoppedLaneYawDeg": [
+        -24.5915052800786,
+        24.5915052800786
+      ],
+      "oldZeroMovementSnapDeg": 24.5915052800786,
+      "newZeroMovementSnapDeg": 0,
+      "manualReverseM": 4.33957871395008,
+      "automaticReverseM": 6.939578713887992,
+      "obstacleBox": [
+        7874211,
+        8335724,
+        6,
+        8
+      ],
+      "hardStop": 1,
+      "safeRetreatM": 2.1815787138184533,
+      "reverseSteeringDeg": [
+        76.42021909451172,
+        -76.42021909451172
+      ],
+      "cameraMaxPxPerFrame": 1.0661619610639548,
+      "cameraRealRetreatM": 6.549578714378488,
+      "tests": "7/7 actual signed geometry/ordinary sedan, exact original host gear and yaw block, original control/lane/collision/independent camera; original official checkpoint not touched."
+    }
   }
 }
