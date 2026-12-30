@@ -4,6 +4,8 @@
 import * as T from './three-walk/vendor/three.module.min.js';
 import {metre} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
+import {isRetailStore} from './city2d-rebuild-services.js';
+import {floorClear} from './city2d-rebuild-physics.js';
 import {interiorFont,interiorLayout,interiorScope,paintInteriorFloor} from './city2d-rebuild-interior.js';
 
 const eyeHeight=1.64;
@@ -316,6 +318,92 @@ function build(doc,frame) {
   }
 }
 
+// A first-person view consumes the exact same already-authorized floor
+// projection as the overhead renderer. Reject every other identity, room,
+// floor and pose. This is a cosmetic layer at the measured foyer only;
+// no interaction, actor collision, business transaction or network read.
+function retailVisualRows({spec,plan,level,retailVenue,retailModels}){
+  if(level!==1||!isRetailStore(spec)||typeof retailVenue!=='string'||!retailVenue||
+     !Array.isArray(retailModels)||retailModels.length>8||!Array.isArray(plan?.entry))return [];
+  const [u,v]=plan.entry,seen=new Set(),out=[];
+  for(const p of retailModels){
+    if(p?.source!=='sealed-model-retail-threshold-v1'||p.venue!==retailVenue||p.level!==1||p.room!=='public-retail-foyer'||
+       p.modelOnly!==true||p.formalPresence!==false||p.confirmedVisit!==false||p.formalPurchase!==false||
+       p.solid!==false||p.interactable!==false||!/^anon-model-[a-f0-9]{64}$/.test(p.id)||seen.has(p.id)||
+       !['entering','in-foyer','leaving'].includes(p.phase)||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
+       p.x!==u||p.y>v||p.y<v-2*metre-1e-7||!floorClear(spec,plan,[u,v],[p.x,p.y]))continue;
+    seen.add(p.id);out.push(p);
+  }
+  return out;
+}
+function createRetailVisualLayer(doc,scene){
+  const max=8,group=new T.Group(),mat=new T.Matrix4(),labelMaterials=new Map(),sprites=[];
+  group.name='sealed-retail-model-layer';scene.add(group);
+  let previous=null;
+  const mesh=(name,geometry,color,opacity)=>{
+    const material=new T.MeshLambertMaterial({color,transparent:true,opacity,depthTest:true,depthWrite:false});
+    const out=new T.InstancedMesh(geometry,material,max);out.name=name;out.count=0;group.add(out);return out;
+  };
+  const body=mesh('sealed-retail-model-body',new T.BoxGeometry(.31,1.02,.21),'#2b776f',.72),
+    head=mesh('sealed-retail-model-head',new T.SphereGeometry(.135,8,6),'#cba78d',.78),
+    foot=mesh('sealed-retail-model-foot',new T.RingGeometry(.14,.22,20),'#387f73',.72);
+  const materials=count=>{
+    if(!labelMaterials.has(count)){
+      const map=texture(doc,160,40,c=>{
+        c.textAlign='center';c.textBaseline='middle';c.font='bold 24px '+interiorFont;
+        c.fillStyle='#195d52';c.fillRect(0,0,160,40);
+        c.fillStyle=cream;c.fillText(count>1?'非正式×'+count:'非正式模型',80,20,148);
+      });
+      labelMaterials.set(count,new T.SpriteMaterial({map,transparent:true,opacity:.9,depthTest:true,depthWrite:false}));
+    }
+    return labelMaterials.get(count);
+  };
+  function update(rows,viewer){
+    // Reuse the same instance data while neither a source footpoint nor
+    // camera-near treatment changes. No per-frame GPU rewrite for a stay.
+    const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
+    if(signature===previous)return;previous=signature;
+    // Distinct models at almost identical points share a small figure and
+    // label, while every unique measured footpoint remains anchored in the
+    // room. Native Three depth hides every part, including label, behind
+    // opaque measured walls/fixtures. Never paint a through-wall overlay.
+    const clusters=[],points=new Set(),positions=[];
+    for(const p of rows){
+      const key=p.x+'|'+p.y;if(!points.has(key)){points.add(key);positions.push(p)}
+      const hit=clusters.find(g=>Math.hypot(g.anchor.x-p.x,g.anchor.y-p.y)<18);
+      if(hit)hit.members.push(p);else clusters.push({anchor:p,members:[p]});
+    }
+    let figures=0;
+    for(const [i,{anchor,members}] of clusters.entries()){
+      const x=anchor.x/metre,z=anchor.y/metre;
+      // At near-coincident camera position avoid enclosing the viewer in
+      // a non-solid model. Its same ground marker remains, no displacement.
+      if(Math.hypot(anchor.x-viewer.x,anchor.y-viewer.y)>=12){
+        body.setMatrixAt(figures,mat.identity().setPosition(x,.75,z));
+        head.setMatrixAt(figures,mat.identity().setPosition(x,1.43,z));figures++;
+      }
+      let sprite=sprites[i];
+      if(!sprite){sprite=new T.Sprite(materials(members.length));sprite.name='sealed-retail-model-label';sprites.push(sprite);group.add(sprite)}
+      sprite.material=materials(members.length);sprite.visible=true;
+      sprite.position.set(x,1.78,z);sprite.scale.set(members.length>1?.8:.72,.18,1);
+    }
+    for(let i=clusters.length;i<sprites.length;i++)sprites[i].visible=false;
+    for(const [i,p] of positions.entries())foot.setMatrixAt(i,mat.makeRotationX(-Math.PI/2).setPosition(p.x/metre,.018,p.y/metre));
+    for(const [item,count] of [[body,figures],[head,figures],[foot,positions.length]]){
+      item.count=count;item.visible=count>0;item.instanceMatrix.needsUpdate=true;if(count)item.computeBoundingSphere();
+    }
+    // Only live anonymous packets supplied by the same view are represented.
+    group.userData={modelIds:rows.map(p=>p.id),footpoints:rows.map(p=>[p.x,p.y])};
+  }
+  function dispose(){
+    scene.remove(group);
+    for(const item of [body,head,foot]){item.geometry.dispose();item.material.dispose();item.dispose()}
+    for(const m of labelMaterials.values()){m.map?.dispose();m.dispose()}
+    sprites.length=0;labelMaterials.clear();previous=null;group.userData={};group.clear();
+  }
+  return {update,dispose,count:()=>group.userData.modelIds?.length??0};
+}
+
 function fullscreen(canvas) {
   const root=canvas.ownerDocument?.fullscreenElement;
   return root===canvas||root?.contains(canvas)===true;
@@ -329,7 +417,7 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
   const doc=canvas.ownerDocument;
   const renderer=shared??new T.WebGLRenderer({canvas,antialias:canvas.clientWidth>=680,powerPreference:'default'});
   const camera=new T.PerspectiveCamera(71,1,.045,150);
-  let heading=initial,pitch=-.1,scene=null,cached=null,disposed=false;
+  let heading=initial,pitch=-.1,scene=null,cached=null,retailLayer=null,disposed=false;
   let width,height,ratio,drag=null;
   function turn(rad,tilt=0) {
     if(disposed||!Number.isFinite(rad)||!Number.isFinite(tilt))return;
@@ -353,11 +441,13 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
   }
   const listeners=pointer?{pointerdown:start,pointermove:move,pointerup:stop,pointercancel:stop,lostpointercapture:stop}:{};
   for(const [name,fn] of Object.entries(listeners))canvas.addEventListener(name,fn);
+  function clearRetailLayer(){retailLayer?.dispose();retailLayer=null}
   function dispose() {
     if(disposed)return;
     disposed=true;
     if(drag)stop({pointerId:drag.id});
     for(const [name,fn] of Object.entries(listeners))canvas.removeEventListener(name,fn);
+    clearRetailLayer();
     if(scene)disposeScene(scene);
     if(!shared)renderer.dispose();
     scene=null;cached=null;
@@ -366,9 +456,9 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
     if(disposed)return false;
     if(!fullscreen(canvas)){dispose();return false}
     const {spec,plan,level,x,y}=input;
-    if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+    if(!Number.isFinite(x)||!Number.isFinite(y)){clearRetailLayer();return false}
     const bounds=canvas.getBoundingClientRect();
-    if(bounds.width<1||bounds.height<1)return false;
+    if(bounds.width<1||bounds.height<1){clearRetailLayer();return false}
     const dpr=Math.min(1.5,doc.defaultView?.devicePixelRatio||1);
     if(width!==bounds.width||height!==bounds.height||ratio!==dpr) {
       width=bounds.width;height=bounds.height;ratio=dpr;
@@ -383,13 +473,19 @@ export function createRebuildInterior3D(canvas,{initial=-Math.PI/2,renderer:shar
     const key=interiorScope(input);
     if(!cached||cached.plan!==plan||cached.spec!==spec||cached.level!==level||cached.key!==key) {
       const next=build(doc,input);
+      clearRetailLayer();
       if(scene)disposeScene(scene);
       scene=next;cached={plan,spec,level,key};
     }
+    const rows=retailVisualRows(input);
+    if(rows.length){
+      retailLayer??=createRetailVisualLayer(doc,scene);
+      retailLayer.update(rows,{x,y});
+    }else clearRetailLayer();
     camera.position.set(x/metre,eyeHeight,y/metre);
     camera.rotation.set(pitch,-Math.PI/2-heading,0,'YXZ');
     renderer.render(scene,camera);
     return true;
   }
-  return Object.freeze({frame,turn,heading:()=>heading,dispose});
+  return Object.freeze({frame,turn,heading:()=>heading,clearRetailModels:clearRetailLayer,retailModelCount:()=>retailLayer?.count()??0,dispose});
 }
