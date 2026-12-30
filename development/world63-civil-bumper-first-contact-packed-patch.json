@@ -39,6 +39,27 @@
     "old": "4 signed route cases failed at both outer bumper edges; controls 8 passed. The player-sized probe is isolated, not a live person.",
     "candidate": "Signed 12/12; all five targeted files 48/48 plus one separately targeted recovery test passed. No actual gameplay/user-browser acceptance or production state writes.",
     "negativeControls": "tangent, pass outside, receding tail, already overlapped, same-velocity, walking into the flank, zebra, sidewalk, stale time, model-only",
-    "production": "No shared map or host edits; only public client collision feedback. No change to location saving, vehicle kinematics, shield/health accounting, cooldown, real clock, data, routes, permissions or storage."
+    "production": "Only public civilian collision-feedback asset and one exact cache-busting host import replace. No signed-map or other shared-host behavior changes. No change to location saving, vehicle kinematics, shield/health accounting, cooldown, real clock, data, routes, permissions or storage."
+  },
+  "cacheBust": {
+    "path": "/city2d.js",
+    "source": "34697895826ef885aff582d14f7233338c9b8e92",
+    "replacement": [
+      "city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1",
+      "city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1-civil-bumper-v2"
+    ],
+    "count": 1,
+    "git": {
+      "old": "7ca78a8ca1e8db8944048a0b3d84968b68833f33f057deb206fcb1b0ccee04ba",
+      "next": "a0ffd68889adcc456b98bb05eb2bdd20d85329d4f28561f48c849f244ad4c5d0",
+      "exactInverse": true,
+      "nodeSyntaxCheck": true
+    },
+    "actual": {
+      "old": "5ef703716745fb5b6e07a474fc1dd5780231ae61b4028f6d0699a210c4a1e0cf",
+      "next": "268429afc8a3ed9fe045fe745a05b93a21c93bb248f2ad6c6f8ff6591e7a73bc",
+      "exactInverse": true
+    },
+    "note": "Do not replace the legacy packed fallback or overwrite concurrent shell edits. Recheck current release hash before applying; one unique import query only."
   }
 }

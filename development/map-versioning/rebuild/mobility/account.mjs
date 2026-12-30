@@ -110,5 +110,6 @@ export async function openCommerce({db,key,user,subject,clock,record,action,vers
   return true;
  }
  const statement=(city,service)=>viewAccount({db,key,epoch,clock,firmAt,cardSnapshot,enabled},city,service);
- return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim};
+ // Private observation only; a retry can never restage a pending charge.
+ return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim,hasPendingPosting:()=>pending!==null};
 }
