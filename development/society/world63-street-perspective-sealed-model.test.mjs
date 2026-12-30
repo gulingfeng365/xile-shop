@@ -175,3 +175,33 @@ test('host uses one already-authorized projection sample and separate perspectiv
  assert.match(src,/streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical/);
  assert.match(src,/Number\.isSafeInteger\(modelPaint\?\.sealedStreetCount\)[\s\S]*?rebuilt\.population\.rendered\(modelPaint\.sealedStreetCount\)/);
 });
+
+import { createRequire } from 'node:module';
+import {preparePerspectiveStreetModels,queuePerspectiveStreetModels} from '../../site/city2d-perspective-model-layer.js';
+import {heightFactor,groundPitch} from '../../site/city2d-projection.js';
+import {metre} from '../../site/city2d-grid.js';
+const require=createRequire(import.meta.url);
+let native;try{native=require('@napi-rs/canvas')}catch{}
+
+test('actual first-person panorama never counts completely clipped authenticated anonymous models as visible', {skip:!FIXTURE||!native,timeout:60000},async()=>{
+ const f=await scene(),{p,viewer,t}=f.chosen,scope=preparePerspectiveStreetModels([p],'street'),w=390,h=844,lens=Math.min(w*.91,h*1.28),rise=heightFactor(groundPitch),eye=1.56*metre;
+ assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));assert.equal(f.calls(),1);assert.ok(f.sight(...viewer,p.x,p.y));
+ function frame(heading){
+  const canvas=native.createCanvas(w,h),ctx=canvas.getContext('2d'),queue=[],c=Math.cos(heading),s=Math.sin(heading),[x,y]=viewer;
+  const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)],project=([side,up,depth])=>[w*.5+side*lens/depth,h*.45-up*lens/depth];
+  const drawn=queuePerspectiveStreetModels(scope,{view,project,canSee:(u,v)=>f.sight(x,y,u,v),figure:actualFigure,ctx,queue,w,h,lens,rise,heading,people:[],x,y});
+  for(const q of queue)q.draw();
+  const data=ctx.getImageData(0,0,w,h).data;let pixels=0;for(let i=3;i<data.length;i+=4)if(data[i])pixels++;
+  return {base:project(view(p.x,p.y,0)),scale:lens/view(p.x,p.y,0)[2]/rise,pixels,drawn:drawn()};
+ }
+ const facing=Math.atan2(p.y-viewer[1],p.x-viewer[0]);let blank=null,partial=null;const examples=[];
+ for(const offset of [0,.45,.50,.55,.6,.65,.70,.75,.78,-.45,-.50,-.55,-.6,-.65,-.70,-.75,-.78]){
+  const r=frame(facing+offset);examples.push([offset,r]);if(r.pixels===0&&r.drawn>0)blank={offset,...r};if(r.pixels>0&&r.drawn===1&&(r.base[0]<0||r.base[0]>w))partial={offset,...r};
+ }
+ console.log(JSON.stringify({id:p.id,view:viewer,foot:[p.x,p.y],blank,partial,examples}));
+ assert.ok(partial,'real same model must still render when partially visible at an edge');
+ for(const offset of [-.55,.55]){const r=examples.find(([a])=>a===offset)[1];assert.ok(r.pixels>0&&r.drawn===1,'both genuine partial silhouette edges are preserved');}
+ for(const offset of [-.6,.6]){const r=examples.find(([a])=>a===offset)[1];assert.equal(r.pixels,0);f.pop.rendered(r.drawn);assert.ok(f.pop.ambient(),'clipping every pixel cannot suppress legitimate local visual fallback');}
+ f.pop.rendered(examples[0][1].drawn);assert.equal(f.pop.ambient(),false,'visible authorised sealed model still suppresses new local departures');
+ assert.equal(blank,null,'no pixels painted must not suppress nearby local walking visual fallback');
+});
