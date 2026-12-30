@@ -112,7 +112,7 @@ test('real checked-in Xile City supermarket geometry and archived phase10 share 
  const {openDistrict,readBlock}=await import('../../site/city2d-rebuild-district.js');
  const {streetGeometry}=await import('../map-versioning/rebuild/population/geometry.mjs');
  const {serviceFloor}=await import('../../site/city2d-rebuild-services.js');
- const {projectSealedShopThreshold}=await import('../../site/city2d-sealed-shop-threshold.js');
+ const {projectSealedShopThreshold,verifiedRetailPublicModel}=await import('../../site/city2d-sealed-shop-threshold.js');
  const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),file=process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root);
  const bytes=readFileSync(file);assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
  const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root)));assert.equal(pin.manifestDigest,'83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee');
@@ -126,6 +126,6 @@ test('real checked-in Xile City supermarket geometry and archived phase10 share 
  assert.equal(lot.name,'喜乐城超市 47951号');assert.deepEqual(p.sidewalk,lot.sidewalk);assert.deepEqual(p.door,lot.point);
  assert.equal(p.retailWindow.leftWorldMs-p.retailWindow.enteredWorldMs,75*60000);
  const packet={...result,ok:true,pin,worldMs:s.worldMs,viewerScope:'isolated'},view={...s,active:true,mode:'live-v1',scene:'floor',viewerScope:'isolated',city:0,venue:lot.id,pin,level:1,sealSequence:result.sealSequence,sealAsOfWorldMs:result.sealAsOfWorldMs};
- const inside=projectSealedShopThreshold({packet,plan:p,lot,floor,view});assert.ok(inside);assert.equal(inside.phase,'in-foyer');assert.equal(inside.id,p.modelId);assert.equal(inside.formalPresence,false);assert.deepEqual([inside.x,inside.y],[398,404]);
+ const inside=projectSealedShopThreshold({packet,plan:p,lot,floor,view});assert.ok(inside);assert.equal(inside.id,p.modelId);assert.equal(inside.formalPresence,false);assert.equal(inside.formalPurchase,false);assert.ok(verifiedRetailPublicModel(floor.spec,floor.plan,lot.id,inside),'R1103: the same already-sealed source may follow measured public retail aisles rather than stop in its foyer');
  assert.equal(projectSealedShopThreshold({packet,plan:p,lot,floor,view:{...view,venue:'wrong-shop'}}),null);
 });
