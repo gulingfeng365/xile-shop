@@ -17,13 +17,19 @@ const rail=connections.filter(l=>['高铁','普通铁路'].includes(l.mode));
 const knownRail=h=>rail.find(l=>l.name===h?.line&&l.path.includes(h.from)&&l.path.includes(h.to)&&h.from!==h.to);
 const byId=(db,user,id,version)=>first(db,'SELECT request_id,command,delta,version,world_ms FROM society_receipts WHERE actor=? AND request_id=? AND version<=?',user,id,version);
 const command=(r,id)=>{const a=parse(r?.command);return r?.delta===0&&r.request_id===id&&a?.request===id&&N(r.version)&&N(r.world_ms)?a:null};
-const latest=(db,user)=>first(db,'SELECT request_id,version FROM society_receipts WHERE actor=? ORDER BY version DESC LIMIT 1',user);
+const latest=(db,user,arrivalWorldMs)=>first(db,`SELECT request_id,version FROM society_receipts n WHERE n.actor=? AND (CASE WHEN json_valid(n.command) THEN
+ CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=? AND
+ ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR
+ (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1 ORDER BY version DESC LIMIT 1`,user,arrivalWorldMs);
 
 // Used only for the *initial* recovered-trip CAS. An explicit new metro
 // or rail history record cannot be substituted while that CAS is in flight.
 export const latestOriginalArrivalGuard=` AND EXISTS(SELECT 1 FROM society_receipts z
  WHERE z.actor=p.entity_id AND z.delta=0 AND json_valid(z.command)
- AND NOT EXISTS(SELECT 1 FROM society_receipts n WHERE n.actor=z.actor AND n.version>z.version)
+ AND NOT EXISTS(SELECT 1 FROM society_receipts n WHERE n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN
+ CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND
+ ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR
+ (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1)
  AND ((json_extract(z.command,'$.type')='railLife' AND json_extract(z.command,'$.op')='arrive'
   AND json_extract(z.command,'$.journey')=json_extract(p.body,'$.railHistory[0].id')
   AND z.world_ms=json_extract(p.body,'$.railHistory[0].arrivedAt'))
@@ -85,13 +91,15 @@ export async function readUnclaimedLegacyArrival({db,user,subject,scope,clock,wo
   possible.sort((a,b)=>b.arrival.version-a.arrival.version);
   const q=possible[0];
   if(g.motionMs>=q.confirmedMotion)return null;
-  // The original receipt must be the newest own command when first
-  // recovered. A held recovery may finish after unrelated subsequent reads.
+  // The original arrival must be the newest own position-relevant receipt.
+  // Only proven same-actor request-bound original shop/food commands may be
+  // newer; unknown, malformed and real mobility receipts still fence it.
+  // A held recovery may finish under its existing independent map proof.
   // For old bound high-speed rows without departMotion, the most recent
   // actual map transaction clock must predate the actual original boarding,
   // and its clock generation must agree. Never use the displayed date.
   if(!recovering){
-   const z=await latest(db,user);if(z?.request_id!==q.arrival.request_id||z.version!==q.arrival.version)return null;
+   const z=await latest(db,user,q.arrival.world_ms);if(z?.request_id!==q.arrival.request_id||z.version!==q.arrival.version)return null;
    const at=record.transit?.clock;
    if(q.boardMotion!=null?g.motionMs>q.boardMotion:
      !(at?.protocol===railMotionProtocol&&at.revision===clock.revision&&N(at.motionMs)&&
