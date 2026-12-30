@@ -28,7 +28,7 @@ async function setup(t,kind,mode){
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[district,[null,null,null,anchor.id,null,[]]]])});
  const openActor=async(e,c)=>{const a=await open(e,c);return a.record?a:{...a,initialDoor:anchor.id,migration:{ok:true,
   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:start[0],y:start[1]}}}};
- const host=createOwnerScene({view,original,openActor});let scope,acks=0,reads=0,lost=false,beforeSnapshot=null;
+ const host=createOwnerScene({view,original,openActor});let scope,acks=0,reads=0,lost=false,beforeSnapshot=null,allPoseReads=0,raceArmed=false;
  function advance(ms){assert.ok(ms>=clock.motionMs);clock.worldMs+=(ms-clock.motionMs)*50;clock.motionMs=ms}
  async function call(action='pose',body=null,extra={}){
   const h=new Headers({'If-Match':'"'+pin.manifestDigest+'"','Content-Type':'application/json',Origin:origin,...(scope?{'X-Map-Actor':scope}:{})});
@@ -40,7 +40,16 @@ async function setup(t,kind,mode){
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null;
+  if(action==='pose'&&!body)allPoseReads++;
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(mode==='legacy-active-race'&&raceArmed&&action==='link'&&!body){
+   raceArmed=false;const stale=await r.clone().json();assert.equal(stale.pose.stage,'outside');
+   const ack=await call('link',{id:'ack',seq:stale.seq});assert.ok((await ack.json()).settled);acks++;
+   const landed=(await actual()).pose,g=await linkGround(fixture)(landed.point);
+   const next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>landed.point.map((x,i)=>x+d[i])).find(p=>g.clear(landed.point,p));assert.ok(next);
+   advance(clock.motionMs+1000);const moved=await call('pose',{action:'move',pin,seq:landed.seq,points:[next]});
+   assert.ok((await moved.clone().json()).ok);return r
+  }
   if(action==='link'&&body?.id==='ack'){
    acks++;assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);
    if(mode.startsWith('lost')){lost=true;return new Response(null,{status:503})}
@@ -95,11 +104,12 @@ async function setup(t,kind,mode){
  const [delta]=kind==='metro'?metro2Action(state,person,arrive,null,check,clock):railAction(state,person,arrive,check,null,clock);
  persist(arrive,delta);
  const platform=await session.travel('link');assert.equal(platform?.pose?.stage,'platform',JSON.stringify(platform));
+ const earlier=['same-legacy-stage','legacy-active-race'].includes(mode)?await openRebuildSession(binding):null;
  const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok,JSON.stringify(exit));advance(exit.pose.stageEndsMs);
  session=await openRebuildSession(binding);const before=await actual();beforeSnapshot=before;
  assert.equal(before.link.pose.stage,'outside');assert.deepEqual(before.link.pose.point,destination);assert.deepEqual(before.pose.point,start);
  assert.ok(before.link.model.visit.legacy);assert.equal(before.link.receipt,undefined);
- return {session,before,actual,advance,clock,counts:()=>({acks,reads}),db,destination};
+ return {session,before,actual,advance,clock,counts:()=>({acks,reads}),db,destination,earlier,person,state,persist,scope,allPoseReads:()=>allPoseReads,armRace:()=>{raceArmed=true}};
 }
 for(const kind of ['train','metro'])for(const mode of ['lost','competing','normal'])test('actual original '+kind+' legacy ground ACK '+mode,async t=>{
  const {session,before,actual,advance,clock,counts,db,destination}=await setup(t,kind,mode);
@@ -134,5 +144,42 @@ for(const mode of ['lost-double','lost-stale-first','lost-auth','lost-later-move
  if(mode==='lost-double'||mode==='lost-stale-first'){
   assert.equal(final.pose.seq,before.pose.seq+1);assert.deepEqual(final.pose.point,destination);assert.deepEqual(session.saved(),final.pose);assert.deepEqual(events,[['scene']]);assert.equal(session.fault(),null);
  }else{assert.equal(final.pose.seq,before.pose.seq+(mode==='lost-later-move'?2:1));assert.deepEqual(session.saved(),before.pose);assert.ok(session.fault());assert.deepEqual(events,[])}
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,total)
+});
+
+test('actual old native railway visit cannot passively adopt a later legitimate captured return train',async t=>{
+ const {session,before,actual,clock,person,state,persist,scope,counts,db}=await setup(t,'train','new-visit');
+ const old=session.journey('link'),events=[];session.listen((...a)=>events.push(a));
+ const other=await openRebuildSession(binding);assert.ok((await other.travel('link',{id:'ack'}))?.settled);
+ const arrived=await actual();assert.equal(arrived.pose.seq,before.pose.seq+1);
+ const from=old.model.leg.to,to=old.model.leg.from,station=terminals.find(q=>q.name===from);
+ const command={type:'railLife',op:'board',request:'original-native-return-board',line:old.model.leg.service,from,to};
+ state.now=clock.worldMs;const [delta]=railAction(state,person,command,check,{room:'metro-'+blockKey(station.i,station.j)+':1',...metro2Gate},clock);
+ Object.assign(person.railJourney,railwayRoleBinding(person,scope));persist(command,delta);
+ const fresh=await openRebuildSession(binding);assert.equal(fresh.journey('link').actions[0].id,'resume');
+ const resumed=await fresh.travel('link',{id:'resume'});assert.ok(resumed?.ok);assert.equal(resumed.model.leg.from,from);
+ const current=await actual();assert.equal(current.link.model.leg.to,to);assert.notEqual(current.link.model.leg.to,old.model.leg.to);
+ assert.deepEqual(current.pose,arrived.pose);const count=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
+ assert.equal(await session.travel('link'),null);assert.ok(session.fault());assert.equal(session.scene(),'link');assert.deepEqual(session.journey('link'),old);assert.deepEqual(session.saved(),before.pose);assert.deepEqual(events,[]);
+ assert.equal(await session.travel('link',{id:'ack'}),null);assert.equal(counts().acks,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,count);
+ assert.deepEqual(await actual(),current)
+});
+
+test('actual captured native Metro2 same real visit may advance a lawful exit before settling',async t=>{
+ const {earlier,before,actual,allPoseReads}=await setup(t,'metro','same-legacy-stage');
+ const old=earlier.journey('link'),events=[];earlier.listen((...e)=>events.push(e));assert.equal(old.pose.stage,'platform');assert.equal(old.model.visit.legacy.phase,'arrived');
+ const reads=allPoseReads(),observed=await earlier.travel('link');assert.ok(observed?.ok);
+ assert.equal(observed.pose.stage,'outside');assert.equal(observed.seq,old.seq+1);assert.equal(allPoseReads(),reads+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.fault(),null);assert.deepEqual(events,[]);assert.deepEqual(await actual(),before)
+});
+
+test('actual captured Metro2 delayed same-visit outside response cannot release an exit that another page already finished and walked',async t=>{
+ const {earlier,before,actual,armRace,counts,allPoseReads,db}=await setup(t,'metro','legacy-active-race');
+ const old=earlier.journey('link'),events=[],reads=allPoseReads(),total=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
+ earlier.listen((...e)=>events.push(e));armRace();assert.equal(await earlier.travel('link'),null);
+ const after=await actual();assert.equal(after.pose.seq,before.pose.seq+2);assert.equal(after.link.pose,null);assert.equal(after.link.seq,before.link.seq+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual(earlier.journey('link'),old);assert.equal(earlier.scene(),'link');assert.ok(earlier.fault());
+ assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads+1);assert.equal(await earlier.travel('link',{id:'ack'}),null);assert.equal(counts().acks,1);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,total)
 });
