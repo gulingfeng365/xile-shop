@@ -1,5 +1,8 @@
 import {survey} from './city2d-crosstown-survey.js';
 import {streetTop,streetInset,metre,blockKey} from './city2d-grid.js';
+import {roadVehicleFootprint} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';
+import {onRoad} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {clearDriveHull} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-fixtureCue-aa6c9b3d0391';
 
 // One clock for traffic lights, departures, interpolation and seat recovery.
 // At 210 px/s the centre crosses each junction at phase 1020 of its 4000 ms cycle.
@@ -89,10 +92,10 @@ export function crosstown(old,stations){
  // longitudinal envelope is <=166 including the -36 centre offset.
  // Reject any unknown tile, closure, construction or solid intrusion.
  let proofWorld=null,proofRevision=null,proofCache=new Map();
- function checkedRouteGround(w,r,revision){
+ function checkedRouteGround(w,r,revision,visualCache=null){
   if(!w||typeof w.at!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;
-  if(w!==proofWorld||revision!==proofRevision){proofWorld=w;proofRevision=revision;proofCache=new Map()}
-  const cached=proofCache.get(r.key);
+  if(!visualCache&&(w!==proofWorld||revision!==proofRevision)){proofWorld=w;proofRevision=revision;proofCache=new Map()}
+  const cache=visualCache??proofCache,cached=cache.get(r.key);
   if(cached&&(cached.value!==null||performance.now()-cached.at<1500))return cached.value;
   const {p,q}=r,from=point(p),to=point(q),y=localY(p.j);
   const left=Math.min(from.x,to.x)-166,right=Math.max(from.x,to.x)+166;
@@ -101,15 +104,17 @@ export function crosstown(old,stations){
   const intersects=(box,tx,ty,l,t,h,b)=>Array.isArray(box)&&box.length>=4&&
    [box[0],box[1],box[2],box[3]].every(Number.isFinite)&&
    tx+box[0]<h&&tx+box[0]+box[2]>l&&ty+box[1]<b&&ty+box[1]+box[3]>t;
-  const fail=()=>{proofCache.set(r.key,{value:null,at:performance.now()});return null};
+  const save=record=>visualCache?remember(cache,r.key,record):cache.set(r.key,record);
+  const fail=(known=true)=>{save({value:null,at:performance.now(),known});return null};
   try{
    if(p.j!==q.j||p.d!==q.d||p.d*(q.i-p.i)<=0)return fail();
    for(let i=Math.floor(left/840);i<=Math.floor(right/840);i++){
     const tile=w.at(i*840+420,y);
-    if(!tile||tile.key!==blockKey(i,p.j)||tile.x!==i*840||tile.y+tile.dy+280!==y||
+    if(!tile)return fail(false);
+    if(tile.key!==blockKey(i,p.j)||tile.x!==i*840||tile.y+tile.dy+280!==y||
        tile.fourLane!==true||tile.roadWorks||tile.network?.closed||tile.water||tile.lake||
-       tile.harbor||tile.place?.promenade||typeof tile.streetSection!=='function'||
-       !Array.isArray(tile.boxes)||!Array.isArray(tile.streetLights))return fail();
+       tile.harbor||tile.place?.promenade)return fail();
+    if(typeof tile.streetSection!=='function'||!Array.isArray(tile.boxes)||!Array.isArray(tile.streetLights))return fail(false);
     // Full 144-unit half-width through both transitions, not just a
     // painted centerline; exact original survey required for old rides.
     const lo=Math.max(0,left-tile.x),hi=Math.min(840,right-tile.x);
@@ -121,15 +126,89 @@ export function crosstown(old,stations){
    }
    for(const stop of [p,q]){
     const foot=point(stop),tile=w.at(foot.x,foot.y);
-    if(!tile||tile.key!==blockKey(stop.i,stop.j)||
+    if(!tile)return fail(false);
+    if(tile.key!==blockKey(stop.i,stop.j)||
        tile.boxes.some(b=>{
         const base=b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b;
         return intersects(base,tile.x,tile.y,foot.x-8,foot.y-8,foot.x+8,foot.y+8)
        })||tile.streetLights.some(light=>intersects(light.base,tile.x,tile.y,foot.x-8,foot.y-8,foot.x+8,foot.y+8)))return fail();
    }
    const value=JSON.stringify(['ct-ground-v1',r.key,p.name,q.name,from.x,from.y,to.x,to.y,p.d,keys]);
-   proofCache.set(r.key,{value,at:performance.now()});return value
-  }catch{return fail()}
+   save({value,at:performance.now(),known:true});return value
+  }catch{return fail(false)}
+ }
+ // Cold visibility is deliberately separate from the original passenger
+ // receipt owner. Only verified, resident signed geometry can establish that
+ // an old surveyed run (or its current cold hull) is actually blocked.
+ // Keep a small run/vehicle-cycle cache for continuity across viewport changes;
+ // no formal vehicle, route, timetable, passenger or alighting state is written.
+ let visualWorld=null,visualPin=null,visualRevision=null,visualArea=null,visualAt=null;
+ let visualProofs=new Map(),visualCoverage=new Map(),knownRuns=new Map(),admitted=new Map();
+ function remember(map,key,value,limit=256){
+  map.delete(key);map.set(key,value);
+  while(map.size>limit)map.delete(map.keys().next().value);
+  return value
+ }
+ function visualContext(w,t){
+  // Old source + new world and new source + old world both remain compatible.
+  if(typeof w?.crosstownGroundScope!=='function')return null;
+  try{
+   const scope=w.crosstownGroundScope(),pin=scope?.pin,revision=w.busGroundRevision?.()??0;
+   if(!pin||typeof pin.revision!=='string'||typeof pin.manifestDigest!=='string'||
+     typeof scope.covers!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;
+   const identity=pin.revision+'|'+pin.manifestDigest;
+   if(w!==visualWorld||identity!==visualPin||revision!==visualRevision){
+    visualWorld=w;visualPin=identity;visualRevision=revision;visualArea=null;
+    visualProofs=new Map();visualCoverage=new Map();knownRuns=new Map();admitted=new Map();visualAt=null
+   }
+   if(visualArea!==scope.area){visualArea=scope.area;visualProofs=new Map();visualCoverage=new Map()}
+   if(Number.isFinite(visualAt)&&t<visualAt)admitted=new Map();
+   visualAt=t;
+   return {scope,revision}
+  }catch{return null}
+ }
+ function fullRunVerdict(w,r,ctx){
+  const {scope,revision}=ctx;
+  if(!visualCoverage.has(r.key)){
+   const a=point(r.p),b=point(r.q),y=localY(r.p.j),d=r.p.d;
+   remember(visualCoverage,r.key,scope.covers(Math.min(a.x,b.x)-166,y+Math.min(-26*d,140*d),
+    Math.max(a.x,b.x)+166,y+Math.max(-26*d,140*d)));
+  }
+  if(visualCoverage.get(r.key)===true){
+   const value=checkedRouteGround(w,r,revision,visualProofs),record=visualProofs.get(r.key);
+   if(record?.known)remember(knownRuns,r.key,!!value);
+  }
+  return knownRuns.has(r.key)?knownRuns.get(r.key):null
+ }
+ function localHullVerdict(w,b,scope){
+  try{
+   const shape=roadVehicleFootprint(b);
+   if(!shape)return null;
+   const wx=Math.abs(shape.c)*shape.halfLength+Math.abs(shape.s)*shape.halfWidth;
+   const wy=Math.abs(shape.s)*shape.halfLength+Math.abs(shape.c)*shape.halfWidth;
+   if(!scope.covers(shape.x-wx,shape.y-wy,shape.x+wx,shape.y+wy))return null;
+   const tile=w.at(b.x,b.y);
+   if(!tile)return null;
+   if(!onRoad(tile,b.x,b.y))return false;
+   let unknown=false;
+   const read=Object.assign(Object.create(w),{at(x,y){const tile=w.at(x,y);if(!tile)unknown=true;return tile}});
+   const clear=clearDriveHull(read,[shape.halfLength,shape.halfWidth],b.x,b.y,b.angle);
+   return unknown?null:clear;
+  }catch{return null}
+ }
+ function admitVisual(w,r,b,ctx){
+  if(!ctx)return true;
+  const key=b.vehicleId+'|'+r.key,seen=admitted.get(key);
+  // A bus with a verified admission doesn't pop out when a neighbouring
+  // district unloads. A rejected cold run cannot pop back in mid-leg.
+  if(seen!==undefined)return seen;
+  let full;
+  try{full=fullRunVerdict(w,r,ctx)}catch{return true} // incomplete owner scope, not a proof
+  if(full===false)return remember(admitted,key,false);
+  if(full===true)return remember(admitted,key,true);
+  const local=localHullVerdict(w,b,ctx.scope);
+  if(local===null)return true; // no proof: original unverified model strategy
+  return remember(admitted,key,local);
  }
  // Recover the actual scheduled vehicle, not the current occupant of a
  // route segment. The persisted arrival is a precise stamp on its timetable.
@@ -213,12 +292,12 @@ export function crosstown(old,stations){
     Math.abs(b.arrivalPhase-proof.arrivalPhase)<.005?b:null
   },
   nearby(w,t,x,y){
-   const out=[];
+   const out=[],ctx=visualContext(w,t);
    for(const e of close(x,y,3))for(const l of e.legs){
     const run=runs.get(l.key);
     if(Math.abs(run.p.i*840-x)>run.span+3000)continue;
     const b=pose(w,run,t);
-    if(b&&Math.abs(b.x-x)<=1700&&Math.abs(b.y-y)<=1700)out.push(b)
+    if(b&&Math.abs(b.x-x)<=1700&&Math.abs(b.y-y)<=1700&&admitVisual(w,run,b,ctx))out.push(b)
    }
    return out
   },

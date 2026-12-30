@@ -198,7 +198,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
-  let newest=null;
+  let newest=null,crosstownScopeArea=null,crosstownScopeToken=null;
   function remove(tile) {
     if(newest===tile)newest=null;
     register(tile,false);
@@ -220,6 +220,26 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     register=add;
     reset();
     world.at=at;
+    // This synchronous scope describes only the currently loaded signed
+    // district references, never native fallback or a remote map request.
+    // The old transit adapter can ask whether its exact swept rectangle is
+    // fully covered without generating or registering distant tiles.
+    world.crosstownGroundScope=()=>{
+      const pin=map.pin(),ownerArea=area;
+      const resident=!!(ownerArea&&localKey&&sameRevision(rev,pin));
+      if(crosstownScopeArea!==ownerArea){crosstownScopeArea=ownerArea;crosstownScopeToken=Object.freeze({})}
+      return {pin,area:resident?crosstownScopeToken:null,covers(left,top,right,bottom){
+        if(!resident||ownerArea!==area||!sameRevision(pin,map.pin())||
+          ![left,top,right,bottom].every(Number.isFinite)||left>=right||top>=bottom||
+          left<0||top<world.top||right>world.w||bottom>world.h)return false;
+        const box=[left-1,top-1,right-left+2,bottom-top+2];let found=false;
+        for(const district of extents){
+          if(!district.boxes.some(bounds=>overlaps(bounds,box)))continue;
+          found=true;if(!ownerArea.districts.has(district.id))return false;
+        }
+        return found;
+      }};
+    };
     return world;
   }
   function at(x,y) {

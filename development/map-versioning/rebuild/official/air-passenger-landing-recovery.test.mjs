@@ -33,17 +33,23 @@ async function setup(t,error,kind='passenger'){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,lost=false,before=null;
+ let acks=0,reads=0,lost=false,before=null,override=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='air'&&body?.id==='ack';
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
-    if(error==='uncommitted'){lost=true;return new Response(null,{status:503})}
+    if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}
     if(error==='other-tab'){const actual=await call(action,body,Object.fromEntries(new Headers(options.headers)));assert.ok((await actual.json()).settled);lost=true;return call(action,body,Object.fromEntries(new Headers(options.headers)))}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
-  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503')return new Response(null,{status:503})}
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
+    if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
+    if(override)return override(r);
+    if(error==='dual-read-auth')return new Response(null,{status:403});
+    if(error==='dual-read-wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
+    if(error==='dual-read-wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
+    if(error==='dual-read-partial-seq'){const q=await r.json();return Response.json({...q,air:{...q.air,seq:q.air.seq-1}})}
     if(error==='first-read-503'&&reads===1)return new Response(null,{status:503});
     if(error==='stale-first'&&reads===1)return Response.json(before);
     if(error==='wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
@@ -77,7 +83,7 @@ async function setup(t,error,kind='passenger'){
  assert.equal(session.journey('air').pose.stage,'outside');assert.deepEqual(before.air.pose.point,destination.point);
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n,balance=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit;
- return {session,before,db,actual,receipts,balance,destination,counts:()=>({acks,reads})};
+ return {session,before,db,actual,receipts,balance,destination,setOverride:value=>override=value,counts:()=>({acks,reads})};
 }
 for(const [kind,error] of [['terminal','lost'],['terminal-near','lost'],['passenger','normal'],['passenger','lost'],['passenger','stale-first'],['passenger','first-read-503'],['passenger','other-tab']])
 test('original civilian '+kind+' airport exit '+error+' restores the authoritative door once',async t=>{
@@ -98,4 +104,33 @@ test('actual passenger owner refuses '+error+' without releasing the unverified 
  assert.deepEqual(session.saved().point,before.pose.point);assert.equal(await session.travel('air',{id:'ack'}),null);
  assert.equal(counts().acks,1);assert.equal(counts().reads,error==='auth'?0:error==='uncommitted'?2:1);
  const end=await actual();assert.equal(end.air.pose===null,!['auth','uncommitted'].includes(error));
+});
+
+
+for(const [kind,error] of [['passenger','dual-read-503'],['terminal-near','dual-read-503'],['passenger','dual-read-ack-received']])
+test('actual civilian '+kind+' '+error+' retains original dual-CAS landing for explicit verification',async t=>{
+ const {session,before,db,actual,receipts,balance,destination,counts}=await setup(t,error,kind),events=[];
+ session.listen(type=>events.push(type));assert.equal(await session.travel('air',{id:'ack'}),null);
+ const landed=await actual();assert.deepEqual(landed.pose.point,destination.point);assert.equal(landed.pose.seq,before.pose.seq+1);assert.equal(landed.air.seq,before.air.seq+1);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'air');assert(session.locked());assert.equal(session.canRecoverAirLanding(),true);
+ assert.deepEqual(counts(),{acks:1,reads:2});session.advance(performance.now()+10000);assert.deepEqual(counts(),{acks:1,reads:2});
+ assert(await session.recoverAirLandingFault());assert.deepEqual(session.street(),destination.point);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.equal(session.locked(),false);
+ assert.deepEqual(events,['scene']);assert.deepEqual(counts(),{acks:1,reads:3});
+ assert.equal((await actual()).pose.seq,landed.pose.seq);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_transit_tickets_v1').get().n,kind==='passenger'?1:0);
+});
+for(const error of ['dual-read-auth','dual-read-wrong-scope','dual-read-wrong-foot','dual-read-partial-seq','dual-read-uncommitted'])
+test('actual air held landing refuses '+error+' without replay or wrong local foot',async t=>{
+ const {session,before,counts}=await setup(t,error);assert.equal(await session.travel('air',{id:'ack'}),null);assert(session.canRecoverAirLanding());
+ assert.equal(await session.recoverAirLandingFault(),false);assert.equal(session.canRecoverAirLanding(),false);assert(session.locked());
+ assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'air');
+ assert.deepEqual(counts(),{acks:1,reads:error==='dual-read-uncommitted'?4:3});
+});
+test('actual passenger repeat temporary read and background read retain the same owner and no automatic position change',async t=>{
+ const {session,before,counts,actual,destination,setOverride}=await setup(t,'dual-read-repeat');assert.equal(await session.travel('air',{id:'ack'}),null);assert(session.canRecoverAirLanding());
+ setOverride(()=>new Response(null,{status:503}));assert.equal(await session.recoverAirLandingFault(),false);assert(session.canRecoverAirLanding());assert.deepEqual(counts(),{acks:1,reads:4});
+ let foreground=true;setOverride(r=>{foreground=false;return r});assert.equal(await session.recoverAirLandingFault(()=>foreground),false);
+ assert.deepEqual(session.saved().point,before.pose.point);assert(session.canRecoverAirLanding());assert.equal(session.scene(),'air');
+ foreground=true;setOverride(null);assert(await session.recoverAirLandingFault(()=>foreground));assert.deepEqual(session.street(),destination.point);assert.deepEqual(counts(),{acks:1,reads:6});
+ assert.deepEqual((await actual()).pose.point,destination.point);
 });

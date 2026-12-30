@@ -18,10 +18,11 @@ function harness(kind='walking'){
  if(kind==='named'){nav='door';street.door=[110,120,target.name];waypoint=null}
  if(kind==='walking'){/* original destination */}
  if(kind==='manual'){waypoint=null;path=[]}
- const session={scope,saved:()=>({scene:'street'}),fault:()=>fault,canRecoverMovement:()=>recoverable&&kind!=='metro'&&kind!=='link',
+ const session={scope,saved:()=>({scene:'street'}),fault:()=>fault,canRecoverMovement:()=>recoverable&&kind!=='metro'&&kind!=='link'&&kind!=='air',
   street:()=>[x,y],async recoverMovementFault(){reads++;if(!accept)return false;fault=null;recoverable=false;x=10;y=20;return true}};
  if(kind==='metro'){session.canRecoverMetroLanding=()=>recoverable;session.recoverMetroLandingFault=session.recoverMovementFault}
  if(kind==='link'){session.canRecoverLinkLanding=()=>recoverable;session.recoverLinkLandingFault=session.recoverMovementFault}
+ if(kind==='air'){session.canRecoverAirLanding=()=>recoverable;session.recoverAirLandingFault=session.recoverMovementFault}
  const rebuilt={session,world:{door:k=>k==='door',gate:()=>false}};
  const reviewedMapIdentityReady=()=>allow&&current===scope;
  const clearInput=()=>{},canPlanAtFeet=()=>true,button=(text,onclick)=>({text,onclick,remove(){this.removed=true}}),
@@ -58,10 +59,10 @@ test('background navigation explicitly gates a held formal ground fault',()=>{
  assert.match(source,/const ready=!!route&&mapEntryPainted&&!!world&&(?:!reviewedFrontageHold&&)?(?:!reviewedGroundAwaiting\(\)&&)?!rebuilt\?\.session\.fault\(\)/);
 });
 
-for(const kind of ['metro','link'])test('explicit '+kind+' owner check releases arrival without restarting an old route',async()=>{
- const h=harness(kind);h.frame();const record=h.record();assert.equal(record.control.text,'重新核对下车位置');
+for(const kind of ['metro','link','air'])test('explicit '+kind+' owner check releases arrival without restarting an old route',async()=>{
+ const h=harness(kind);h.frame();const record=h.record();assert.equal(record.control.text,kind==='air'?'重新核对航空出站位置':'重新核对下车位置');
  h.document.hidden=true;await record.control.onclick();assert.equal(h.reads(),0);
  h.document.hidden=false;h.fail();await record.control.onclick();assert.equal(h.reads(),1);assert.equal(h.record(),record);
  h.permit();await record.control.onclick();assert.equal(h.reads(),2);assert.equal(h.record(),null);
- assert.deepEqual(h.output,['已核实原下车位置，可以从此处继续。']);
+ assert.deepEqual(h.output,[kind==='air'?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。']);
 });
