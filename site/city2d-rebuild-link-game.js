@@ -103,7 +103,7 @@ export function createLinkGame(options){
     }else if(journey?.model.visit.legacy?.phase==='resume'&&r.seq===journey.seq&&r.nowMs>=journey.nowMs){
       journey=pose=null;held=false;stamp='';closeView();
       context.tell('原行程已由其他页面处理，街面位置保持不变。');
-    }else if(r.settled||journey&&r.seq>journey.seq){
+    }else if(r.settled||r.recoveredLanding===true||journey&&r.seq>journey.seq){
       const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival,receipt=journey?.receipt;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
       resumeStore.clear();
@@ -112,7 +112,7 @@ export function createLinkGame(options){
       context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+onward);
       // Same in-tab intent only. Never reconstruct a continuation from an old
       // local bus record. The session has already verified the committed foot.
-      if(r.settled&&!back&&sameIdentity(arrival)&&leg?.siteId===arrival.siteId&&leg.mode===arrival.intent.mode&&
+      if((r.settled||r.recoveredLanding===true)&&!back&&sameIdentity(arrival)&&leg?.siteId===arrival.siteId&&leg.mode===arrival.intent.mode&&
          leg.from===arrival.intent.from&&leg.to===arrival.intent.to&&leg.service===arrival.service&&
          typeof arrival.receiptId==='string'&&arrival.receiptId===receipt?.id&&
          samePoint(session.saved?.()?.point,leg.destination?.street)&&samePoint(session.street(),leg.destination?.street)){
