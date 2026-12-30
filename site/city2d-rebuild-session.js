@@ -618,6 +618,12 @@ export async function openRebuildSession(binding) {
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
+      // pagehide cannot upgrade an in-flight fetch. Let the original small
+      // walking checkpoint finish across reload, without starting another
+      // write or changing foreground receipt handling. Leave room for other
+      // requests in the browser's shared 64 KiB keepalive body budget.
+      if(reviewed&&path==='pose'&&request.action==='move'&&!signal&&!keepalive&&
+         new TextEncoder().encode(options.body).byteLength<=32*1024)options.keepalive=true;
       if(path==='pose'&&['move','handoff'].includes(request.action)&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))
         headers['X-Map-Local-Life']=initial.ordinaryLocalLife;
     }
@@ -941,6 +947,20 @@ export async function openRebuildSession(binding) {
             fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';
           }
         }
+      }else if(outcome==='restore'&&!nativePending&&!pending.draft&&
+               pending.request.acceptPrefix===true&&saved.scene==='street'&&
+               saved.seq===pending.saved.seq+1&&saved.motionMs>=pending.saved.motionMs){
+        // Reload can race a partial acceptance. Only a unique prefix point
+        // on this exact request identifies the remaining path. Never append
+        // an already accepted step or count a loop twice.
+        const points=pending.request.points;
+        const i=points.findIndex(q=>same(q,saved.point));
+        if(i>=0&&i<points.length-1&&!points.slice(i+1).some(q=>same(q,saved.point))){
+          steps=[...points.slice(i+1),...pending.tail].map(q=>[...q]);
+          position=[...steps.at(-1)];street=[...position];
+          queuedMotionDistance=distanceAlong(saved.point,steps);
+          persistDraft();
+        }
       }else if(outcome==='committed'){
         // A real current GET confirms the original endpoint. Any retained
         // local tail was not part of that exact POST; it is a new ordinary
@@ -1231,6 +1251,10 @@ export async function openRebuildSession(binding) {
     if(sending)await sending;
     if(fault)return false;
     if(action==='move'&&!steps.length)return true;
+    // mark() already persisted this unattempted draft. Do not turn it into
+    // an indeterminate POST while the browser knows the network is offline.
+    // advance() will drain the same real footsteps when connectivity returns.
+    if(action==='move'&&reviewed&&globalThis.navigator?.onLine===false)return false;
     let batch=null;
     if(action==='move'){
       batch=ordinaryBatch(saved,steps);
@@ -1473,7 +1497,10 @@ export async function openRebuildSession(binding) {
           movementFault=null;fault=null;draftStored=false;if(steps.length)persistDraft();else outbox.clear();
           onChange('movement-time-synced');return true;
         }
-        if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){
+        // A visibility change while reading is not a refusal. Keep the same
+        // unattempted draft for the next foreground verification.
+        if(!stillCurrent())return false;
+        if(!unchanged||p.motionMs!==before.motionMs){
           retireMovementFault(true);return false;
         }
         saved=p;movementFault=null;fault=null;persistDraft();

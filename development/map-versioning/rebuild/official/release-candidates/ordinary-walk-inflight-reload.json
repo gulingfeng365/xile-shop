@@ -1,0 +1,25 @@
+{
+  "baseline": "ef6453e6f10510a07b7138af1faed9f51b9dc7b7",
+  "status": "candidate",
+  "scope": "步行小包原请求跨刷新保活、断网保留草稿、唯一部分回执恢复后缀",
+  "version": "ddb9d39b-c2fc-45f8-9c18-a1c2082dd05c",
+  "deployment": "87865e52-8c12-4dbf-b147-c2551610fe24",
+  "baseTree": "11023d8dad875c08c3c85b1348c435e8639857c1b18c70efde8175260eac0085",
+  "oldEntry": "cfe4a3ef58685a8c5eecb65fbf1b0ecd10c7468a7f6833d7e89990e5a9e4e2ea",
+  "entrySha256": "ed20346e95353dfc682963af90cde0e4d16ed51c1cce6c0ba33458d540121400",
+  "releaseDigest": "60a233d32541331e29529ba2b4b61bb9763a59f421f4ae8e59b0d6de13d78b5a",
+  "modules": 71,
+  "tree": "57266b6c0b34fa552fde884d11117a7e1df3b475d8fa6ff3c5c69aae39f5c73b",
+  "retained": "2465a9d178a04853211ffa827ab788d30312ca4645a37f78e03ceb9964de1964",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "rollback": "ddb9d39b-c2fc-45f8-9c18-a1c2082dd05c",
+  "updated": {
+    "/city2d-rebuild-session.js": {
+      "before": "8b7043db2357268e35c5c0a7a0039daab04dbc2386f8ef353dc0c999132c5f5a",
+      "after": "62fd06925ee6daebac43cebc353cc388425939a1264a38bb62286558a58bc310"
+    }
+  },
+  "review": "只改变原 move 请求保活及已有草稿恢复。无新写入入口，结果未知时不重发，不修改身份、时钟、碰撞、服务端及数据绑定。"
+}
