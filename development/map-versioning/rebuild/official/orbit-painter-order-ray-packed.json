@@ -1,0 +1,76 @@
+{
+  "sourceBase": "b691030d04b45adcef1bc998065f170006e3fb14",
+  "scope": "Ordinary exterior painter-order only: reuse identical per-frame camera sin/cos and already computed deltas within the existing graph comparisons; no order, raster, position, state, import or public export change. Single independent projection asset in each entrance.",
+  "path": "/city2d-projection.js",
+  "edits": [
+    [
+      "export function relativeDepth(a,b,angle){\n const dx=a.u-b.u,dy=a.v-b.v;\n const sx=Math.sin(angle),sy=Math.cos(angle);\n const gapX=",
+      "function relativeDepthRay(a,b,dx,dy,sx,sy){\n const gapX="
+    ],
+    [
+      " return a.depth-b.depth\n}\n// A person near a corner",
+      " return a.depth-b.depth\n}\nexport function relativeDepth(a,b,angle){\n const dx=a.u-b.u,dy=a.v-b.v,sx=Math.sin(angle),sy=Math.cos(angle);\n return relativeDepthRay(a,b,dx,dy,sx,sy)\n}\n// A person near a corner"
+    ],
+    [
+      "function orderBlock(group,angle){\n const walls=group.filter(o=>o.facade);\n if(!walls.length)return group;\n const sin=Math.sin(angle),cos=Math.cos(angle);",
+      "function orderBlock(group,angle,sx,sy){\n const walls=group.filter(o=>o.facade);\n if(!walls.length)return group;\n const sin=sx??Math.sin(angle),cos=sy??Math.cos(angle),absSin=Math.abs(sin),absCos=Math.abs(cos);"
+    ],
+    [
+      "const span=(wall.rx+other.rx)*Math.abs(cos)+(wall.ry+other.ry)*Math.abs(sin);\n   if(Math.abs(dx*cos-dy*sin)>span)continue;\n   const delta=relativeDepth(wall,other,angle);",
+      "const span=(wall.rx+other.rx)*absCos+(wall.ry+other.ry)*absSin;\n   if(Math.abs(dx*cos-dy*sin)>span)continue;\n   const delta=relativeDepthRay(wall,other,dx,dy,sin,cos);"
+    ],
+    [
+      " wide.sort((a,b)=>relativeDepth(a,b,angle));",
+      " const sin=Math.sin(angle),cos=Math.cos(angle);\n const depth=(a,b)=>relativeDepthRay(a,b,a.u-b.u,a.v-b.v,sin,cos);\n wide.sort(depth);"
+    ],
+    [
+      "   if(relativeDepth(item,rail,angle)<0)break;",
+      "   if(depth(item,rail)<0)break;"
+    ],
+    [
+      "return strips.flatMap((group,i)=>orderBlock(group,angle).concat(wide[i]||[]))",
+      "return strips.flatMap((group,i)=>orderBlock(group,angle,sin,cos).concat(wide[i]||[]))"
+    ]
+  ],
+  "variants": {
+    "active": {
+      "before": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "after": "6e87a040d84eed51f2cd00f49e0b08147ffd1b12cd7ae1ca59b221ec8dbab824",
+      "reverse": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "member": "world63-map296-entry.mjs",
+      "untouchedInputs": {
+        "city2d-orbit.js": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+        "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+        "city2d-towers.js": "48cc1d7d35be07324990ab0e70213e2ca6fe7f83effdb297db21c3ce995275fd",
+        "city2d-cull.js": "6e3d76e779b5674f30914b877fceff8dbb7f157c60a9ae369a9e4b1000e00834",
+        "city2d-development.js": "7a631a4b312906f08a03d7b6966006dd13be357f38702c9724c4f65ffb275b99",
+        "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+        "city2d-twilight-visual.js": "50abb47b752a48acc5346482568ba1c4ae3ec6ac964871bb5bcb734da9b9d26e",
+        "city2d-rebuild-district.js": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+        "city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+        "city2d-rebuild-services.js": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9"
+      }
+    },
+    "legacy": {
+      "before": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "after": "ad763b7b30922b3c00c1fe04dd53b923db9d7f86efb18cec3d750000c4a0b351",
+      "reverse": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "member": "worker.js",
+      "untouchedInputs": {
+        "city2d-orbit.js": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+        "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+        "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+        "city2d-traffic.js": "0eef2fbbf5d8567669650359e13f0110714fbddd89e8f3b1baedd35c78abc718",
+        "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e"
+      }
+    }
+  },
+  "signedMap": {
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districts": {
+      "YD-XL-XLC-YX": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "YD-XL-XLC-SQ": "9f9034942ee1ff2d4f05dd6c455bd21a1702303bdbfa68a38cc35686489f5247"
+    }
+  },
+  "measured": "Actual source assets/captured exact R1106 signed YX/SQ and legacy native blocks, actual original painter inputs. Six real frames each mode exact pixels and hit faces/order. Seven alternating isolated trace samples; no entire-game FPS claim."
+}
