@@ -7,7 +7,7 @@ import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owne
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
@@ -354,7 +354,7 @@ export async function openRebuildSession(binding) {
       read:()=>{const value=first;first=null;return value??exchange('metro')},
       act:request=>exchange('metro',request),
       onGroundOwnerChange:()=>{if(metro===session)
-        fault='原地铁行程已在其他页面结束，请重新连接核对当前位置。'}
+        fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。'}
     });
     if(!await session.sync())throw Error('invalid metro receipt');
     return {metro:session,lines:nextLines};
@@ -365,6 +365,12 @@ export async function openRebuildSession(binding) {
     // must not advance or clear it without the combined ground guard.
     if(metro.pose()&&!metro.groundOwnerGuard?.())
       fault='地铁位置核对功能需更新，请刷新并重新连接。';
+    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==2){
+      // Old cached timetable helpers can still silently install an active
+      // visit. Keep ordinary walking available without their unsafe read,
+      // planning or entry operation until the compatible asset is loaded.
+      metro=Object.freeze({...metro,sync:()=>Promise.resolve(false),plan:()=>null,enter:()=>Promise.resolve(false),enterOwned:null})
+    }
   };
   async function attachMetro(remote){installMetro(await prepareMetro(remote))}
   await restore(initial);
@@ -462,9 +468,14 @@ export async function openRebuildSession(binding) {
       // pedestrian underpass. Honour that walk even if trains run nearby.
       if(hint?.destination===to.id&&hint.lineId===null)
         route=planFootway({pin,from,to,ground});
-      if(transit&&!route){
-        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));
-        else if(!await metro.sync())return null;
+      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===2){
+        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id))){
+          const original=await exchange('metro');
+          if(!original?.ok||original.pose||original.seq!==metro.sequence()){
+            fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。';return null
+          }
+          await attachMetro(original)
+        }else if(!await metro.sync())return null;
         const pair=world.area().metro.terminals.find(q=>
           (to.station===q.id&&same(world.door('hall/'+q.id)?.point,start))||
           (to.id===q.id&&same(q.point,start)));

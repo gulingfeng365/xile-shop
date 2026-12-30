@@ -74,10 +74,12 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     if (typeof reply.settled!=='boolean'||!Object.hasOwn(reply,'pose')||!Object.hasOwn(reply,'saved')||
         !pose&&(saved!==null||pose!==null||!reply.settled&&reply.seq!==0))
       throw Error('incomplete metro snapshot');
-    // An independent read can see another tab's completed ground handoff.
-    // It is not permission to expose this tab's old street checkpoint.
-    // Only the outer combined landing path may release a managed mirror.
-    if(!write&&groundGuard&&(mirror||landing)&&!pose){
+    // A timetable read can see another tab's completed or newly begun
+    // visit. Only a real locally accepted action or the initial combined
+    // owner snapshot may switch a managed browser between street and metro.
+    // An empty mirror with a newer sequence may also hide a full other-page
+    // trip; do not plan movement on an old, unconfirmed ground checkpoint.
+    if(!write&&groundGuard&&anchor&&((mirror||landing)?!pose:!!pose||reply.seq!==seq)){
       groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false
     }
     let visit=null,outside=null;
@@ -205,6 +207,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,
     groundOwnerGuard:()=>groundGuard,
+    groundOwnerGuardVersion:()=>groundGuard?2:0,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
     // The combined ground/metro owner resolves uncertain new entry. Do
     // not silently install a different visit after explicit rejection.

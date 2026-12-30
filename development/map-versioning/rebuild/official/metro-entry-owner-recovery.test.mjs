@@ -121,3 +121,55 @@ test('new host with actual old metro helper stays readable, refuses unsafe entry
  assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
  assert.ok(session.fault().includes('刷新'));assert.equal(session.locked(),true);assert.deepEqual(counts(),{posts:0,poseReads:0,metroReads:0});
 });
+
+
+for(const kind of ['metro','passage'])test('actual second page '+kind+' entry cannot interrupt ordinary street planning on a previously empty mirror',async t=>{
+ const {session,before,fields,actual,counts}=await setup(t,'normal',kind),events=[];
+ const other=await openRebuildSession(binding);assert.ok(await other.transition('metro',fields));
+ const current=await actual();assert.ok(current.journey.pose);assert.equal(current.journey.seq,before.journey.seq+1);assert.deepEqual(current.pose,before.pose);
+ session.listen((...e)=>events.push(e));assert.equal(session.scene(),'street');
+ // Ordinary route planning performs an independent journey GET for its
+ // timetable. It is not an entry operation by this browser.
+ if(kind==='metro')await session.directions(line.stations[1].plotId);
+ else await session.metro().sync();
+ assert.equal(session.scene(),'street');assert.deepEqual(session.saved(),before.pose);assert.equal(session.metro().pose(),null);
+ assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);assert.deepEqual(counts(),{posts:1,poseReads:0,metroReads:1});
+ assert.equal(await session.transition('metro',fields),false);
+});
+
+test('actual other-page roundtrip settlement while old street mirror is empty cannot authorize walking from an old ground CAS',async t=>{
+ const {session,before,fields,actual,clock,counts}=await setup(t,'normal','passage');
+ const other=await openRebuildSession(binding);assert.ok(await other.transition('metro',fields));
+ const visit=await actual('metro'),endMs=visit.saved.proof.readyMs;clock.worldMs+=Math.ceil((endMs-clock.motionMs)*1.5);clock.motionMs=endMs;
+ assert.ok(await other.metro().sync());assert.equal(other.metro().pose().stage,'outside');assert.ok(await other.transition('landing'));
+ const landed=await actual();assert.equal(landed.pose.seq,before.pose.seq+1);assert.notDeepEqual(landed.pose.point,before.pose.point);assert.equal(landed.journey.pose,null);
+ assert.equal(await session.metro().sync(),false);assert.equal(session.scene(),'street');assert.deepEqual(session.saved(),before.pose);
+ assert.ok(session.fault());assert.ok(session.locked());assert.equal(session.metro().pose(),null);
+});
+
+
+test('actual signed timetable on the original unchanged street permits an ordinary route plan and read without entering',async t=>{
+ const {session,before,actual,counts}=await setup(t,'normal'),events=[];session.listen((...e)=>events.push(e));
+ assert.ok(await session.metro().sync());const route=await session.directions(line.stations[1].plotId);assert.ok(route&&route.to);assert.equal(session.scene(),'street');
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.deepEqual(events,[]);assert.equal(counts().posts,0);
+});
+test('actual signed changed-area line roster cannot bypass the original empty mirror with a fresh independent active journey',async t=>{
+ const {session,before,fields,actual,counts}=await setup(t,'normal');const other=await openRebuildSession(binding);assert.ok(await other.transition('metro',fields));
+ const neighbour=await view.district('YD-XL-XLC-NW',pin),remote=neighbour.metro.lines[0].stations[0];
+ assert.ok(await session.world.ensure(...remote.point));assert.ok(session.world.districtIds().includes(neighbour.district));
+ assert.equal(await session.directions(remote.plotId),null);assert.equal(session.scene(),'street');assert.equal(session.metro().pose(),null);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(counts(),{posts:1,poseReads:0,metroReads:1});
+});
+const previousGroundGuard=process.env.XILE_PREVIOUS_EMPTY_METRO_HELPER;
+test('new host with the real previous empty-mirror helper keeps ordinary street readable and avoids a stale planner GET', {skip:!previousGroundGuard},async t=>{
+ const folder=new URL('../../../../site/',import.meta.url);
+ const absolute=(source,old)=>source.replace(/from '(\.\/[^']+)'/g,(_,id)=>'from '+JSON.stringify(old&&id.startsWith('./city2d-rebuild-metro-session.js')?old:new URL(id,folder).href));
+ const data=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+ const cached=data(absolute(readFileSync(previousGroundGuard,'utf8')));
+ const {openRebuildSession:openBrowser}=await import(data(absolute(readFileSync(new URL('city2d-rebuild-session.js',folder),'utf8'),cached)));
+ const {session,before,fields,actual,counts}=await setup(t,'normal','metro',openBrowser);const other=await openRebuildSession(binding);
+ assert.ok(await other.transition('metro',fields));assert.equal(await session.metro().sync(),false);assert.equal(await session.metro().enter(fields),false);
+ await session.directions(line.stations[1].plotId);assert.equal(session.scene(),'street');assert.equal(session.metro().pose(),null);assert.equal(session.fault(),null);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(counts(),{posts:1,poseReads:0,metroReads:0});
+ assert.equal(await session.transition('metro',fields),false);assert.ok(session.fault().includes('刷新'));assert.equal(counts().posts,1);
+});

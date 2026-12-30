@@ -1,0 +1,73 @@
+{
+  "source": "d4db478c0aa4a3eba4a5ed3ec158a8c71ba6ea7d",
+  "entry": "3889962fd89abc5dbfa6cd269d98eb9036dd737666f3a11be97758065a5da185",
+  "out": {
+    "/city2d.js": {
+      "base": "739c325a610971d2dd2fc6bd2894af88a090b13fc044b00ca75df1d4d8f6c27a",
+      "candidate": "64cb83f4c0d6164c619d1cbe0ffbac5b80adb1675ddf80da36fc5362bf5abbb1",
+      "reverse": "739c325a610971d2dd2fc6bd2894af88a090b13fc044b00ca75df1d4d8f6c27a",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "6eea46deb0556eaddd5255da8f1b2bddea681783b0c2f00c9ad8ff883e84727f",
+      "candidate": "2619e752ea28ba1c4d7b3c08e02fc0989e898d34e497136ee6cd05528cdb1dae",
+      "reverse": "6eea46deb0556eaddd5255da8f1b2bddea681783b0c2f00c9ad8ff883e84727f",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "cffbd2fffb598a60411cf3e204fac1ea2ab0b83b4c61af6196928728bd4bbcda",
+      "candidate": "467bae889b828fea23dc5949d4621f1913708ef516f77be9f14fc18ff4006d07",
+      "reverse": "cffbd2fffb598a60411cf3e204fac1ea2ab0b83b4c61af6196928728bd4bbcda",
+      "anchors": 4
+    },
+    "/city2d-rebuild-metro-session.js": {
+      "base": "46d6f04e6dc45a6d86d8e0f1aa303cccbc2bf7a9696c116ad2e5678617a25f32",
+      "candidate": "e381c57f12939051f30cb29ee3dca1b5b4e3b9763f0f4095462e0a5f43451a79",
+      "reverse": "46d6f04e6dc45a6d86d8e0f1aa303cccbc2bf7a9696c116ad2e5678617a25f32",
+      "anchors": 2
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "        fault='原地铁行程已在其他页面结束，请重新连接核对当前位置。'}",
+        "        fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。'}"
+      ],
+      [
+        "    if(metro.pose()&&!metro.groundOwnerGuard?.())\n      fault='地铁位置核对功能需更新，请刷新并重新连接。';\n  };",
+        "    if(metro.pose()&&!metro.groundOwnerGuard?.())\n      fault='地铁位置核对功能需更新，请刷新并重新连接。';\n    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==2){\n      // Old cached timetable helpers can still silently install an active\n      // visit. Keep ordinary walking available without their unsafe read,\n      // planning or entry operation until the compatible asset is loaded.\n      metro=Object.freeze({...metro,sync:()=>Promise.resolve(false),plan:()=>null,enter:()=>Promise.resolve(false),enterOwned:null})\n    }\n  };"
+      ],
+      [
+        "      if(transit&&!route){\n        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id)))await attachMetro(await exchange('metro'));\n        else if(!await metro.sync())return null;",
+        "      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===2){\n        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id))){\n          const original=await exchange('metro');\n          if(!original?.ok||original.pose||original.seq!==metro.sequence()){\n            fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。';return null\n          }\n          await attachMetro(original)\n        }else if(!await metro.sync())return null;"
+      ],
+      [
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1",
+        "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-metro-session.js": [
+      [
+        "    // An independent read can see another tab's completed ground handoff.\n    // It is not permission to expose this tab's old street checkpoint.\n    // Only the outer combined landing path may release a managed mirror.\n    if(!write&&groundGuard&&(mirror||landing)&&!pose){\n      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n    }",
+        "    // A timetable read can see another tab's completed or newly begun\n    // visit. Only a real locally accepted action or the initial combined\n    // owner snapshot may switch a managed browser between street and metro.\n    // An empty mirror with a newer sequence may also hide a full other-page\n    // trip; do not plan movement on an old, unconfirmed ground checkpoint.\n    if(!write&&groundGuard&&anchor&&((mirror||landing)?!pose:!!pose||reply.seq!==seq)){\n      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n    }"
+      ],
+      [
+        "groundOwnerGuard:()=>groundGuard,",
+        "groundOwnerGuard:()=>groundGuard,\n    groundOwnerGuardVersion:()=>groundGuard?2:0,"
+      ]
+    ]
+  },
+  "note": "Known initialized empty managed metro mirror cannot adopt another page's new visit or sequence. Fresh roster read must still be the same empty journey. Old cached helper limited to ordinary walking; actual cold combined owner and direct legal own transport remain. No new owner, data, fees or rights."
+}
