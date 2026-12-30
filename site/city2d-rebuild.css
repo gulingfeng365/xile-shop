@@ -45,6 +45,13 @@ main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scen
   #xlMapLines,#xlMapStops{min-height:36px;font-size:13px;padding:6px 8px}
   #xlMapInformation{font-size:12px;max-width:calc(100% - 12px)}
 }
+/* Keep the ordinary portrait camera tray reachable while it is open. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+  .frame:not([data-map-presentation]):not(:fullscreen) .world[data-map-scene=street][data-view-tools-open]:not(:fullscreen) > #xlMapChoices{
+    visibility:hidden;
+    pointer-events:none;
+  }
+}
 @media (orientation:landscape) and (max-height:500px){
   .world[data-map-scene=street] #xlMapChoices:not([hidden]){
     left:auto;right:74px;top:8px;max-width:calc(100% - 280px);justify-content:flex-end
