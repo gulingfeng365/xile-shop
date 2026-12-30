@@ -96,7 +96,7 @@ function runReplay(){
 }
 test('real host reuses existing local contact stop duration and separately preserves formal service and manual collision contracts',()=>{
  assert.ok(/const forcedStop=trafficContact&&t<trafficContact\.until\?trafficContact\.route:null/.test(host));
- assert.ok(/keepRoadClear\(scheduled,closureFrame\.solid,ambientTime,localRoadBody,forcedStop,world,berths\)/.test(host));
+ assert.ok(/keepRoadClear\(scheduled,closureFrame\.solid,ambientTime,localRoadBody,forcedStop,world,berths,portalTrafficSolid\)/.test(host));
  assert.ok(/closurePermit:closureFrame\.permit,contactStop:forcedStop/.test(host));
  assert.ok(/moving\.push\(\.\.\.localBuses\)/.test(host));
  assert.ok(/contactUntil=now\+1050/.test(host));
