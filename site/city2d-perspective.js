@@ -583,6 +583,17 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       rectangle(u+525,v+530,315,158,'#a67d53',.16);
       rectangle(u+531,v+537,309,146,'#65a9ad',.17);
      }
+     // The original named harbour's authored water bands and central
+     // bridge already classify driving water. Use the same conservative
+     // maximum surf boundary; the existing road-deck paint remains in
+     // its original central gap instead of visually allowing a wide
+     // carriageway across either wet flank.
+     if(!tile.rebuild&&tile.harbor&&!tile.place&&
+        tile.boxes?.some(q=>q[0]===0&&q[1]===0&&q[2]===337&&q[3]===154)&&
+        tile.boxes?.some(q=>q[0]===496&&q[1]===0&&q[2]===344&&q[3]===154)){
+      rectangle(u,v,365,174,'#559eaa',.17);
+      rectangle(u+475,v,365,174,'#559eaa',.17);
+     }
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
