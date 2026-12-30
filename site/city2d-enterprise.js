@@ -34,10 +34,30 @@ export function similarShopDestinations(source,firms,{x,y,locate}){
   seen.add(entry.id);
   const destination=locate(entry);
   const shop=shopDoorNotice(destination?.lot,entry.id,firms);
-  if(!shop?.open||!(shop.stock>0)||!destination?.point?.slice(0,2).every(Number.isFinite))return [];
+  if(!shop?.open||destination?.lot?.closed===true||!(shop.stock>0)||!destination?.point?.slice(0,2).every(Number.isFinite))return [];
   const [u,v]=destination.point,distance=Math.hypot(x-u,y-v);
   return [{...shop,x:u,y:v,distance}];
  }).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+}
+
+// Keep the original three nearest actual doors, plus one verified cheapest
+// if it falls outside those three. Unknown quotes are never lowest. This
+// remains the existing nearby, same-product, current-stock physical scope;
+// no route is calculated until the player explicitly chooses a door.
+export function nearbyShopChoices(source,firms,{x,y,locate,walkable}){
+ if(!source||!Number.isSafeInteger(source.city)||!towns[source.city]||!isMarketStock(source.sector)||
+    typeof walkable!=='function')return [];
+ const eligible=similarShopDestinations(source,firms,{x,y,locate})
+  .filter(q=>q.distance<=4800&&walkable(q.x,q.y));
+ const quoted=eligible.filter(q=>Number.isSafeInteger(q.price)&&q.price>0);
+ const lowest=quoted.reduce((best,q)=>best===null||q.price<best?q.price:best,null);
+ const best=lowest===null?null:quoted.find(q=>q.price===lowest);
+ const chosen=eligible.slice(0,3);
+ if(best&&!chosen.some(q=>q.id===best.id))chosen.push(best);
+ const doorCounts=new Map();
+ for(const q of eligible)doorCounts.set(q.index,(doorCounts.get(q.index)??0)+1);
+ return chosen.map(q=>({...q,lowestKnown:lowest!==null&&q.price===lowest,
+  sharedInventory:doorCounts.get(q.index)>1}));
 }
 
 // National service licences. Sector indexes point into the existing suppliers.
