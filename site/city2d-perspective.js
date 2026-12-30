@@ -10,7 +10,7 @@ import * as coastVisualSource from './city2d-coast-ferry.js?v=w63owner2-r149-pr7
 import {section} from './city2d-corridors.js';
 import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {spineHalf,parkEntrances} from './city2d-network.js';
-import {furniture,shelves,trees} from './city2d-geometry.js';
+import * as streetFixtureSource from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
@@ -22,6 +22,8 @@ import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 // the same ground artwork export is available, keep the prior eye
 // presentation, with no new tram or floating tracks.
 const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';
+const {furniture,shelves,trees}=streetFixtureSource;
+const nativeStreetBench=typeof streetFixtureSource.streetBench==='function'?streetFixtureSource.streetBench:()=>null;
 const {coastFerryStops,coastSea,paintCoastFerry}=coastVisualSource;
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -1606,6 +1608,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
        boxShape(u,v,w,h,height,'#236454');
        if(eye>height)face([[u,v,height],[u+w,v,height],[u+w,v+h,height],[u,v+h,height]],'#153f42');
       }
+     }
+     // Use the identical existing bench helper as overhead art and the
+     // sit action. Its exact box stays the physical fixture; the two
+     // elevations below come from the original painted 9/19-unit form.
+     // Do not invent a bench where the source helper has none.
+     const bench=!tile.rebuild&&nativeStreetBench(tile);
+     if(bench){
+      const [a,b,w,h]=bench.box,u=tile.x+a,v=tile.y+b;
+      const wood='#ea9f50',back='#ae6339';
+      for(const q of [5,51])boxShape(u+q,v+2,5,h-4,9,'#213c38');
+      boxShape(u,v,w,h,2,wood,null,7);
+      if(eye>9)face([[u,v,9],[u+w,v,9],[u+w,v+h,9],[u,v+h,9]],wood);
+      boxShape(u,v,w,2,10,back,null,9);
+      if(eye>19)face([[u,v,19],[u+w,v,19],[u+w,v+2,19],[u,v+2,19]],back);
      }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
