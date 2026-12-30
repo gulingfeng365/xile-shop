@@ -7,24 +7,20 @@
       "asset": "city2d.js",
       "member": "worker.js",
       "before": "e92f95387cc02569d8025045f831881eb7079e93d2c8c35f842e6b73ca384340",
-      "after": "a285c493bf20d5e1ab41b4bfca5ae11a1c5f8999513602d78763a925722b84a2",
+      "after": "6d9ecbd9ee5748b209895f499e4364748a8254faa46a665b016c60a68c259e63",
       "reverse": "e92f95387cc02569d8025045f831881eb7079e93d2c8c35f842e6b73ca384340",
       "edits": [
         [
-          "easingDriveHull,approachDriveFixture,driveSurface,",
-          "easingDriveHull,approachDriveFixture,createDriveFixtureCue,driveSurface,"
-        ],
-        [
-          "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1'",
-          "./city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1-legacy-fixed-camera-r1120-v1'"
+          "import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1';",
+          "import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1-legacy-fixed-camera-r1120-v1';\nimport * as fixedGroundExtras from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-drive-query-reuse-r1102-v1-legacy-fixed-camera-r1120-v1';"
         ],
         [
           "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();",
-          "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes(),fixedFixtureCue=createDriveFixtureCue();"
+          "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes(),fixedFixtureCue=fixedGroundExtras.createDriveFixtureCue?.()??null;"
         ],
         [
           "  if(car){\n    const [,normalTop,accel,turn]=cars[garage.selected];",
-          "  if(car){\n    if(world63OwnerPlay&&civilController)fixedFixtureCue.observe(drivenStreetModel(),x,y,bodyYaw);\n    const [,normalTop,accel,turn]=cars[garage.selected];"
+          "  if(car){\n    if(world63OwnerPlay&&civilController)fixedFixtureCue?.observe(drivenStreetModel(),x,y,bodyYaw);\n    const [,normalTop,accel,turn]=cars[garage.selected];"
         ],
         [
           "       let movingContact=null;\n       const settled=world63OwnerPlay&&approachDriveFixture",
@@ -36,11 +32,11 @@
         ],
         [
           "         if(now>=staticContactUntil){\n          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;\n          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }",
-          "         if(now>=staticContactUntil){\n          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;\n          if(!civilController)tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }\n         if(civilController&&fixedFixtureCue.enter(fixedFixtures)){\n          driveCameraContactUntil=now+550;\n          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }"
+          "         if(now>=staticContactUntil){\n          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;\n          if(!civilController||!fixedFixtureCue)tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }\n         if(civilController&&fixedFixtureCue?.enter(fixedFixtures)){\n          driveCameraContactUntil=now+550;\n          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')\n         }"
         ],
         [
           "  drivingLook.reset();driveCameraContactUntil=0;if(car!==on)roadContactEpisodes.reset();car=on;",
-          "  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;"
+          "  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue?.reset()}car=on;"
         ]
       ]
     },
@@ -88,5 +84,6 @@
     "projection": "f043aca781d601b6d711519dec2ea14d97fe486ab575be7487529b10fd812861",
     "ambient": "180783612a27a775f4049a023c175ee05b9b2195b1f844e88b69c135d139d150",
     "steering": "11d42198f3b2920ed54f399828ecd5f96a4c2ab1b3abb7481c406e50f3d85fe4"
-  }
+  },
+  "mixedEdgeCompatibility": "Old host/new ground and new host/old ground retain original physical behavior; new host uses a namespace lookup of the optional createDriveFixtureCue helper on the same exact URL and keeps the previous static notification rule if the helper does not yet exist."
 }
