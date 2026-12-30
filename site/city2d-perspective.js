@@ -401,8 +401,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       }
       patch(plot.approach,'#ece2c5',.10);
      }
-     for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
-      boxShape(...e.rect,72,'#227e74','#f7d270');
+
     }
     // The signed wet rectangles already exclude all bridge decks. Paint
     // them after the road/apron/pavement so the first-person surface
