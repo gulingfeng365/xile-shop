@@ -1,0 +1,29 @@
+{
+  "actualOfficialAggregate": {
+    "aggregateOnly": {
+      "allFormalNpcHeads": 1,
+      "currentTopology": 0,
+      "activeMaterialized": 1,
+      "currentMaterialized": 0,
+      "currentFreshMaterializedReceipts": 0
+    },
+    "rawIdentityReturned": false,
+    "productionWrites": 0
+  },
+  "nativeOriginalSchema": true,
+  "nativeOriginalSignedMap": true,
+  "syntheticMaterializedReceiptCandidates": 16,
+  "oneReceiptBatchRead": true,
+  "missingCarrierUnknown": true,
+  "incompleteCarrierUnknown": true,
+  "atomicCarrierFenceRaceUnknown": true,
+  "oldTopologyNoPositive": true,
+  "wrongMapCellDenied": true,
+  "wrongPrivateAuthorityDenied": true,
+  "nativePass": 1,
+  "actualGeneratedTransitCarrierOwnerAvailable": false,
+  "actualFamilyGeneratedCarrierOwnerAvailable": false,
+  "actualNpcDisplayClaim": false,
+  "sourceOnly": true,
+  "productionWrites": 0
+}
