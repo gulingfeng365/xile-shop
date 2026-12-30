@@ -1,0 +1,136 @@
+/** Actual signed street travel-choice UI; native ordinary movement and original control callbacks only. */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright'),read=n=>readFileSync(new URL('../site/'+n,import.meta.url),'utf8');
+const html=read('open-world.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,''),css=process.env.SHORT_CSS?readFileSync(process.env.SHORT_CSS,'utf8'):read('city2d.css'),rebuild=process.env.CHOICE_CSS?readFileSync(process.env.CHOICE_CSS,'utf8'):read('city2d-rebuild.css'),hud=read('city2d-map-hud.js').replace(/\bexport\s+/g,'');
+function actualFromRepo(){const h=read('city2d.js'),p=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return h.slice(i,j)};return{view:p('function phoneWorldPresentation(','\nlet eyeTicket='),board:p('function syncStreetActions(){','function installStreetActions(){'),install:p('function installStreetActions(){','  if(hijackedCar?.parked')+' };\n}\n',guide:p("$('guide').onclick=()=>{","\nconst benchPosture="),ordinary:p('function release(){','function clearInput(){')+p('function joystick(e){','// Follow the resident'),clear:p('function clearInput(){','function joystick(e){')}}
+const exact=process.env.COMPACT_ACTUAL_FIXTURE?JSON.parse(readFileSync(process.env.COMPACT_ACTUAL_FIXTURE,'utf8')):actualFromRepo();
+function currentChoices(){const g=read('city2d-rebuild-game.js'),a=g.indexOf("    shortcut=button('station'"),b=g.indexOf('    const navigate=',a),c=g.indexOf('  function nearby('),d=g.indexOf('\n  function frame(',c);assert(a>=0&&b>a&&c>=0&&d>c);return{construct:g.slice(a,b),nearby:g.slice(c,d)}}
+const choices=process.env.CHOICE_ACTUAL?JSON.parse(readFileSync(process.env.CHOICE_ACTUAL,'utf8')):currentChoices();
+const district=JSON.parse(readFileSync(process.env.CHOICE_DISTRICT||new URL('../development/map-versioning/rebuild/rail-map/districts/YD-XL-XLC-YX.json',import.meta.url),'utf8'));
+const hub='xlu-yd-xl-xlc-main-0001-s1',gates=district.metro.lines.flatMap(line=>line.stations.filter(station=>station.hub===hub&&station.plotId==='xlb-yd-xl-xlc-main-0001-187z'&&station.point[0]===7823148&&station.point[1]===8267119.5).map(station=>({exitId:station.id,line:{name:line.name,id:line.id},station:{hub:station.hub},entry:{id:station.id,name:station.name,plotId:station.plotId,point:station.point}})));
+assert.equal(gates.length,2);assert.deepEqual(gates.map(g=>g.exitId),['xlu-yd-xl-xlc-main-0001-l1-s2','xlu-yd-xl-xlc-main-0001-l5-s2']);
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});let passed=0,total=0;const failures=[];
+async function check(name,fn){total++;try{await fn();passed++;console.log('PASS',name)}catch(e){failures.push(name+': '+String(e));console.log('FAIL',name,String(e))}}
+async function setup(w,h,{fallback=true,style=css,rebuildStyle=rebuild}={}){
+ const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:2});await p.route('**/*',r=>r.request().url()==='https://isolated.test/map'?r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.request().url()==='https://isolated.test/prior'?r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><p>prior</p>'}):r.abort());
+ await p.goto('https://isolated.test/prior');await p.goto('https://isolated.test/map');await p.addStyleTag({content:style});await p.addStyleTag({content:rebuildStyle});
+ await p.evaluate(({hud,exact,fallback,choices,gates})=>new Function('fallback','realGates',hud+'\n'+`
+ const $=id=>document.getElementById(id),worldViewport=document.querySelector('.world'),frame=worldViewport.closest('.frame'),canvas=$('game'),world63OwnerPlay=true,rebuilt={};
+ let inside=false,car=false,streetTramRide=null,silverRide=null,busWait=null,hijackedCar=null,autoTrip=null,privateDoor=false,x=24,y=62,chosenBus=null,chosenTram=null;
+ const indoor=()=>inside,nearbyBoardableBus=()=>chosenBus,nearbyBoardableTram=()=>chosenTram,readyOfficialVehicleDoor=()=>privateDoor,nearbyCarjackTarget=()=>null,visibleRoadScenes=[];
+ const world={area:()=>({metro:{gates:new Map(realGates.map(g=>[g.exitId,g]))}}),gate:id=>realGates.find(g=>g.exitId===id),at:()=>({key:'isolated-station',avenue:{station:{index:0,name:'大学路东'},stops:[{name:'大学路东'},{name:'东园东'}]}})},railClock=t=>({cycle:t});
+ let brakePointer=null,streetControlBrake=false,cab=null,gear=null,stickPointer=null,stick=[0,0],leverChoice='',path=[],waypoint=null,stopCount=0,autoCancelCount=0;
+ const stickEl=$('stick'),down=new Set(),mapEntryPainted=true,leverInput=()=>false,rememberStreetView=()=>{},cancelAutoTrip=()=>false,transitGuide={cancel(){}},stop=()=>{stopCount++;path=[];$('guide').hidden=true},near=()=>null,target=()=>null,interact=id=>calls.push({kind:'original-interact',id}),plan=()=>{};
+ const enterSilverBus=()=>{throw Error('unexpected legacy boarding')},registeredDepartureAwaitingCurrent=()=>false,tell=s=>$('status').textContent=s;
+ window.taps={};for(const id of ['task','bearing','run','jump','civic','publicWorks','grow','streetBoard'])$(id).addEventListener('click',()=>taps[id]=(taps[id]||0)+1);window.calls=[];const startReviewedSurfaceTransport=async intent=>{calls.push(intent);return true};
+ installCompactMapSpace({main:worldViewport.closest('main'),directions:document.querySelector('.directions'),play:$('play'),keys:$('keys'),world:worldViewport,doc:document});
+ document.body.removeAttribute('data-world63-map-loading');$('world63Loading').hidden=true;worldViewport.dataset.mapScene='street';worldViewport.setAttribute('aria-busy','false');$('mapToolsToggle').hidden=true;$('pocket').hidden=false;$('equipmentShortcut').hidden=false;$('wallet').textContent='联邦币 360';
+ if(fallback)Object.defineProperty(document,'fullscreenEnabled',{configurable:true,get:()=>false});
+ `+exact.view+exact.ordinary+exact.clear+exact.guide+`
+ const stickViewport=installStickViewportSync({world:worldViewport,stick:stickEl,frame,doc:document,win:window,compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)'),afterSync:releaseDisplacedStick});
+ window.startDirect=()=>{path=[[24,62]];waypoint=null;$('guide').hidden=false;$('guide').disabled=false;$('guide').textContent='停止步行';$('action').disabled=true};
+ window.routeState=()=>({path:path.length,stopCount,id:stickPointer,vector:[...stick],capture:stickPointer!==null&&stickEl.hasPointerCapture(stickPointer),layout:stickLayoutNow(),presentation:frame.dataset.mapPresentation??null,fullscreen:document.fullscreenElement===frame,menu:worldViewport.hasAttribute('data-view-tools-open'),url:location.pathname});
+ window.headerClicks=[];for(const id of ['world63PhoneLink','world63HomeLink'])$(id).addEventListener('click',e=>{e.preventDefault();headerClicks.push({id,href:$(id).getAttribute('href')})});
+ `+exact.board+exact.install+`
+ installStreetActions();
+ let shortcut,lines,connection,shop,stopGuide,gateKey='',nearestGate=null,selectedGate=null,bar=document.createElement('div'),readout=document.createElement('output'),choices,walking=true,station=false,goal={id:'isolated-original-guide'},stage={id:'original-door',label:'仍在前往目的地',arrived:false};
+ const viewport=worldViewport,context={walking:()=>walking},ui={point:()=>[x,y],tell,go:id=>calls.push(id),follow:route=>calls.push(route)},guide={goal:()=>goal,preferred:()=>null,stage:()=>stage,cancel:async()=>{calls.push('guide-cancel');goal=null;stage=null},pending:()=>false,begin:async id=>{calls.push({kind:'original-connect',id});return true}},
+ session={guide:()=>goal?.id||''},gatePreview={observe:()=>({moving:walking,revision:1}),nearest:()=>station?{gate:realGates[0],arrived:true,distanceM:0}:null},interchange=(world,gate)=>{if(!gate)return [];const hub=gate.station.hub;if(!hub)return [gate];return [...world.area().metro.gates.values()].filter(g=>g.station.hub===hub&&g.entry.plotId===gate.entry.plotId&&g.entry.point.every((v,i)=>v===gate.entry.point[i]))},shoppingFrom=()=>null,walkLabel=m=>m+' 米',distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),active=()=>false,set=(e,v)=>{if(e.textContent!==v)e.textContent=v},button=(id,label,fn)=>{const b=document.createElement('button');b.type='button';b.dataset.mapAction=id;b.textContent=label;b.onclick=fn;return b},selector=(id,label,fn)=>{const e=document.createElement('select');e.id=id;e.setAttribute('aria-label',label);e.onchange=()=>fn(e.value);return e};
+ `+choices.construct+choices.nearby+`
+ window.choiceMode=mode=>{walking=mode==='walking';station=mode==='station';goal=mode==='none'||station?null:{id:'isolated-original-guide'};stage=mode==='none'||station?null:{id:'original-door',label:'原接驳 · 步行前往地铁入口',arrived:false};if(station)[x,y]=realGates[0].entry.point;gateKey='';nearby([x,y]);};
+ window.tickChoice=()=>{gateKey='';nearby([x,y])};window.changeGuide=id=>{goal={id};gateKey='';nearby([x,y])};window.choiceNodes=[lines,shortcut,connection,shop,stopGuide];
+ window.choiceState=()=>({goal:goal?.id??null,calls:[...calls],visible:!choices.hidden,parent:choices.parentElement?.className,docked:choices.parentElement?.hasAttribute('data-street-choice-dock'),originalNodes:choiceNodes.every(e=>e.isConnected&&choices.contains(e)),line:lines.value});
+
+ const bus={route:'2',vehicleId:'fixture-2',cycle:1,atStop:'大学路东',nextStop:'东园东',groundRevision:7,arrivalPhase:40,doorX:24,doorY:62};
+ const tram={dir:1,departure:3,x:24,y:62};
+ window.setMode=(mode,cycle=1)=>{inside=mode==='indoor';car=mode==='driver';streetTramRide=mode==='tram-rider'?{}:null;silverRide=mode==='bus-rider'?{}:null;busWait=mode==='waiting'?{}:null;privateDoor=mode==='private';chosenBus=mode==='bus'?{...bus,cycle}:null;chosenTram=mode==='tram'?{...tram,departure:cycle}:null;syncStreetActions()};
+ window.activeHud=()=>{$('world63Condition').hidden=false;for(const l of $('world63Condition').querySelectorAll('label')){l.hidden=false;l.querySelector('[data-vital-value]').textContent='100/100'}$('breath').hidden=false;$('breath').querySelector('span').textContent='耐力 68%';$('task').hidden=false;$('task').textContent='进行中 · 到工作地点';$('bearing').hidden=false;$('bearing').setAttribute('data-walking','');$('bearingCopy').textContent='步行到站台 · 12m'};
+ window.read=()=>({hidden:$('streetActions').hidden,public:$('streetActions').hasAttribute('data-public-transit-boarding'),label:$('streetBoard').textContent,calls:[...calls],hint:$('status').textContent});
+ `)(fallback,gates),{hud,exact,fallback,choices,gates});await p.waitForTimeout(50);return p
+}
+async function geo(p,id){return p.locator('#'+id).evaluate(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{x:r.x,y:r.y,w:r.width,h:r.height,hit:e.contains(h),hitId:h?.closest('[id]')?.id??null}})}
+async function state(p){return p.evaluate(()=>routeState())}
+async function set(p,mode,cycle=1){await p.evaluate(([mode,cycle])=>setMode(mode,cycle),[mode,cycle]);await p.waitForTimeout(50)}
+async function tap(p,id){const q=await geo(p,id);assert(q.hit&&q.w>=44-.1&&q.h>=44-.1,id+' unreachable '+JSON.stringify(q));await p.touchscreen.tap(q.x+q.w/2,q.y+q.h/2);return q}
+async function hold(p,x,y,move=0){const c=await p.context().newCDPSession(p);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:Math.round(x),y:Math.round(y),id:1}]});if(move)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:Math.round(x),y:Math.round(y+move),id:1}]});await p.waitForTimeout(65);return c}
+async function release(c,p){await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();await p.waitForTimeout(80)}
+function overlap(a,b){return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h}
+const condition=(process.env.SHORT_ACTUAL_CONDITION?readFileSync(process.env.SHORT_ACTUAL_CONDITION,'utf8'):read('city2d-scene-condition.js').split('// The backpack reads')[0]).replace(/\bexport\s+/g,'');
+const ids=['xlMapChoices','xlMapConnection','xlMapStation','stick','run','jump','everyday','quick','bearing','task','walkingWith','world63Condition','breath','mapPresentationEnter','pocket','equipmentShortcut','wallet','streetBoard','pin','viewToolsToggle','zoomOut','zoomReset','zoomIn','turnLeft','north','turnRight','facadeFade'];
+async function snapshot(p,{walking=true,following=false,board=false}={}){
+ await p.evaluate(({condition,walking,following,board})=>{activeHud();const $=id=>document.getElementById(id);$('bearing').toggleAttribute('data-walking',walking);$('walkingWith').hidden=!following;$('walkLabel').textContent='跟随街坊前往喜乐市中心公共服务站';$('walkingAction').hidden=true;$('pin').textContent='棠湖街附近 · 西沙街公共服务大厦';
+ new Function(condition+';return bindSceneCondition')()($('world63Condition'))({health:{value:28,max:100},shield:{value:10,max:140},protection:{value:90,max:400},injury:'requires-care'});$('breath').querySelector('span').textContent='恢复 · 耐力 73.2%';setMode(board?'bus':'none')},{condition,walking,following,board});await p.waitForTimeout(60)
+}
+async function boxes(p){const o=Object.fromEntries(await Promise.all(ids.map(async id=>[id,await geo(p,id)])));o.cancel=await p.locator('[data-map-action=cancel-guide]').evaluate(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{x:r.x,y:r.y,w:r.width,h:r.height,hit:!!h&&e.contains(h),hitId:h?.closest('[id]')?.id??null}});return o}
+
+async function tapCancel(p){const q=(await boxes(p)).cancel;assert(q.hit&&q.w>=43.9&&q.h>=43.9,'cancel inaccessible '+JSON.stringify(q));await p.touchscreen.tap(q.x+q.w/2,q.y+q.h/2);await p.waitForTimeout(80)}
+const cs=p=>p.evaluate(()=>choiceState());
+async function snapshotMode(p,walking,mode){await snapshot(p,{walking,board:true});await p.evaluate(mode=>choiceMode(mode),mode);await p.waitForTimeout(60)}
+async function choiceShape(p,mode,menu){
+ const x=await boxes(p), ring=x.stick;
+ for(const id of ['bearing','task','run','jump','everyday','quick','pocket','equipmentShortcut','viewToolsToggle','streetBoard',...(menu?['mapPresentationEnter']:[]),...(mode==='stationary'?['xlMapConnection','cancel']:mode==='walking'?['cancel']:mode==='station'?['xlMapStation']:[])]){const q=x[id];assert(q.hit&&q.w>=43.9&&q.h>=43.9,id+' inaccessible '+JSON.stringify(q))}
+ assert(ring.w>=96&&ring.h>=96&&ring.hit);
+ for(const id of ['bearing','task','stick','run','jump','pocket','equipmentShortcut','streetBoard','mapPresentationEnter','wallet','world63Condition','breath','pin'])if(x[id].w)assert(!overlap(x.xlMapChoices,x[id]),id+' overlaps actual guide choices');
+ const raw=await cs(p);assert(raw.docked&&raw.originalNodes,JSON.stringify(raw));return x
+}
+async function panDirections(p,dir=-1){
+ const r=await p.locator('.directions').evaluate(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}),c=await p.context().newCDPSession(p),x=Math.round(r.x+(dir<0?r.w-14:14)),y=Math.round(r.y+r.h/2);
+ await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});for(let i=1;i<=7;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dir*Math.min(r.w-28,i*35),y,id:1}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();await p.waitForTimeout(500);return p.locator('.directions').evaluate(e=>e.scrollLeft)
+}
+function sameRing(a,b){assert.deepEqual(a.stick,b.stick);assert.deepEqual(a.streetBoard,b.streetBoard)}
+for(const [w,h] of [[320,480],[350,500],[360,568]])await check(w+'x'+h+' real retained guide while moving/stationary, original task, boarding, cancel and city actions',async()=>{
+ const p=await setup(w,h);try{
+ await snapshotMode(p,true,'walking');const moving=await choiceShape(p,'walking',false);
+ await tap(p,'viewToolsToggle');const open=await choiceShape(p,'walking',true);sameRing(moving,open);
+ const before=await cs(p);await tap(p,'task');assert.equal(await p.evaluate(()=>taps.task),1);assert.deepEqual(await cs(p),before,'task changed the original guide');
+ await tap(p,'viewToolsToggle');await tap(p,'streetBoard');assert.equal((await p.evaluate(()=>read())).calls.length,1);assert.equal((await cs(p)).goal,before.goal);
+ const s=await state(p),c=await hold(p,s.layout.x,s.layout.y,-25),held=await state(p);
+ await p.evaluate(()=>choiceMode('stationary'));await p.waitForTimeout(100);let after=await state(p);assert.equal(after.id,held.id);assert(after.capture&&after.vector[1]<-.2);assert.deepEqual(after.layout,held.layout);
+ await p.evaluate(()=>choiceMode('walking'));await p.waitForTimeout(100);after=await state(p);assert.equal(after.id,held.id);assert(after.capture&&after.vector[1]<-.2);await release(c,p);
+ await snapshotMode(p,false,'stationary');const paused=await choiceShape(p,'stationary',false);assert.deepEqual(paused.stick,moving.stick);
+ await tap(p,'xlMapConnection');assert((await cs(p)).calls.some(q=>q.kind==='original-connect'&&q.id==='original-door'));
+ const oldCalls=(await cs(p)).calls.length;assert(await panDirections(p)>0);await tap(p,'grow');assert.equal(await p.evaluate(()=>taps.grow),1);assert.equal((await cs(p)).calls.length,oldCalls,'city touch triggered route command');
+ await panDirections(p,1);await tapCancel(p);await p.evaluate(()=>tickChoice());await p.waitForTimeout(60);assert.equal((await cs(p)).goal,null);assert.equal((await cs(p)).visible,false);assert.equal((await cs(p)).calls.filter(q=>q==='guide-cancel').length,1);
+ const closed=await boxes(p);assert.deepEqual(closed.stick,moving.stick);await tap(p,'civic');assert.equal(await p.evaluate(()=>taps.civic),1)
+ }finally{await p.close()}
+});
+await check('signed 喜乐北01站 actual two-line hub selection and original station button',async()=>{
+ const p=await setup(320,480);try{
+ await snapshotMode(p,false,'station');const x=await choiceShape(p,'station',false);const r=await geo(p,'xlMapLines');assert(r.hit&&r.w>=44&&r.h>=44);const opts=await p.locator('#xlMapLines option').allTextContents();assert.deepEqual(opts,['喜乐城通勤1号线','喜乐城通勤5号线']);
+ // A real browser keyboard selection after a native touch uses the same
+ // original onchange; no live journey or ticket is created.
+ await p.touchscreen.tap(r.x+r.w/2,r.y+r.h/2);await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await p.waitForTimeout(100);assert.equal((await cs(p)).line,'xlu-yd-xl-xlc-main-0001-l5-s2');
+ await tap(p,'xlMapStation');assert((await cs(p)).calls.some(q=>q.kind==='original-interact'&&q.id==='xlu-yd-xl-xlc-main-0001-l5-s2'))
+ }finally{await p.close()}
+});
+await check('320 original fullscreen and Back restore same actual choices without canceling retained guide',async()=>{
+ const p=await setup(320,480);try{await snapshotMode(p,true,'walking');const b=await cs(p);await tap(p,'viewToolsToggle');await tap(p,'mapPresentationEnter');await p.waitForFunction(()=>routeState().presentation==='immersive');await p.waitForTimeout(80);
+  assert(!(await cs(p)).docked);assert((await cs(p)).originalNodes);assert.equal((await cs(p)).goal,b.goal);await p.goBack();await p.waitForFunction(()=>routeState().presentation===null);await p.waitForTimeout(80);await choiceShape(p,'walking',false);assert.equal((await cs(p)).goal,b.goal);assert.deepEqual((await cs(p)).calls,b.calls)
+ }finally{await p.close()}
+});
+await check('native civic press before guide suggestion appears cannot execute wrong link/cancel',async()=>{
+ const p=await setup(320,480);try{await snapshotMode(p,false,'none');const q=await geo(p,'civic'),c=await p.context().newCDPSession(p),px=Math.round(q.x+q.w/2),py=Math.round(q.y+q.h/2);
+ await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:px,y:py,id:1}]});await p.evaluate(()=>choiceMode('stationary'));await p.waitForTimeout(70);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();await p.waitForTimeout(100);assert.deepEqual((await cs(p)).calls,[],'old civic touch incorrectly started or canceled a newly visible guide');assert.equal((await cs(p)).goal,'isolated-original-guide');
+ }finally{await p.close()}
+});
+
+await check('native cancel press cannot cancel a different guide that arrived before release',async()=>{
+ const p=await setup(320,480);try{await snapshotMode(p,true,'walking');const q=(await boxes(p)).cancel,c=await p.context().newCDPSession(p),px=Math.round(q.x+q.w/2),py=Math.round(q.y+q.h/2);
+ await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:px,y:py,id:1}]});await p.evaluate(()=>changeGuide('replacement-guide'));await p.waitForTimeout(70);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();await p.waitForTimeout(90);assert.deepEqual((await cs(p)).calls,[]);assert.equal((await cs(p)).goal,'replacement-guide');
+ await tapCancel(p);assert.equal((await cs(p)).goal,null);assert.deepEqual((await cs(p)).calls,['guide-cancel']);await p.evaluate(()=>choiceMode('walking'));await p.locator('[data-map-action=cancel-guide]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(60);assert.deepEqual((await cs(p)).calls,['guide-cancel','guide-cancel']);assert.equal((await cs(p)).goal,null)
+ }finally{await p.close()}
+});
+
+await check('native fullscreen and actual vehicle/passenger scene restore exact original travel choices',async()=>{
+ const p=await setup(320,480,{fallback:false});try{
+ await snapshotMode(p,true,'walking');const original=await cs(p);await tap(p,'viewToolsToggle');await tap(p,'mapPresentationEnter');await p.waitForFunction(()=>routeState().presentation==='native');await p.waitForTimeout(80);assert(!(await cs(p)).docked);assert((await cs(p)).originalNodes);await tap(p,'mapPresentationExit');await p.waitForFunction(()=>routeState().presentation===null);await p.waitForTimeout(80);assert((await cs(p)).docked);
+ for(const [attr,value] of [['data-car','true'],['data-passenger','公交']]){await p.evaluate(([a,v])=>document.getElementById('game').setAttribute(a,v),[attr,value]);await p.waitForTimeout(70);assert(!(await cs(p)).docked);await p.evaluate(a=>document.getElementById('game').removeAttribute(a),attr);await p.waitForTimeout(70);assert((await cs(p)).docked)}
+ assert.equal((await cs(p)).goal,original.goal);assert.deepEqual((await cs(p)).calls,original.calls);assert((await cs(p)).originalNodes)
+ }finally{await p.close()}
+});
+if(process.env.CHOICE_COMPARE_CSS&&process.env.CHOICE_COMPARE_JS){
+ const prior=readFileSync(process.env.CHOICE_COMPARE_CSS,'utf8'),older=JSON.parse(readFileSync(process.env.CHOICE_COMPARE_JS,'utf8')),current=structuredClone(choices);
+ await check('390 tall phone unchanged original choice overlay geometry',async()=>{Object.assign(choices,older);const a=await setup(390,844,{style:css,rebuildStyle:prior});Object.assign(choices,current);const c=await setup(390,844);try{for(const p of [a,c])await snapshotMode(p,false,'stationary');assert.deepEqual(await boxes(a),await boxes(c));assert.equal((await cs(c)).docked,false)}finally{await a.close();await c.close()}});
+}
+console.log('Chromium',b.version(),passed+'/'+total);await b.close();assert.equal(failures.length,0,failures.join('\n'));
