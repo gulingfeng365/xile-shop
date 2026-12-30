@@ -32,6 +32,45 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+// Current city shop offers use exactly the original firm's public quote,
+// its single inventory and the original array index accepted by shop. Branch
+// names and model-only/advertised inventory are not additional offers.
+export function cityShopOfferGroups(firms,city){
+ if(!Array.isArray(firms)||!Number.isSafeInteger(city)||!towns[city])return [];
+ const groups=new Map();
+ firms.forEach((f,index)=>{
+  if(!f||f.city!==city||!isMarketStock(f.sector)||f.open!==true||f.sealed)return;
+  const stock=Number.isSafeInteger(f.stock)&&f.stock>=0?f.stock:null;
+  const price=Number.isSafeInteger(f.price)&&f.price>0?f.price:null;
+  const available=stock!==null&&stock>0&&price!==null;
+  if(!groups.has(f.sector))groups.set(f.sector,[]);
+  groups.get(f.sector).push({index,name:f.name,price,stock,available});
+ });
+ return [...groups].sort(([a],[b])=>a-b).map(([sector,rows])=>{
+  rows.sort((a,b)=>Number(b.available)-Number(a.available)||
+   (a.available&&b.available?a.price-b.price:0)||a.index-b.index);
+  const lowest=rows[0]?.available?rows[0].price:null;
+  const tied=rows.filter(q=>q.available&&q.price===lowest).length>1;
+  return {sector,product:industries[sector].product,lowest,
+   rows:rows.map(q=>({...q,lowest:q.available&&q.price===lowest,tied:q.available&&q.price===lowest&&tied}))};
+ });
+}
+export function renderCityShopOffers(firms,city,{body,card,action,el}){
+ for(const group of cityShopOfferGroups(firms,city)){
+  el(body,'h4',group.product+(group.lowest===null?' · 暂无已核实有库存报价':
+   ' · 本市已核实有库存最低 '+group.lowest+' 联邦币/份'));
+  for(const q of group.rows){
+   const stock=q.stock===null?'库存待核实':q.stock===0?'已售罄':'余 '+q.stock+' 份';
+   const price=q.price===null?'报价待核实':'报价 '+q.price+' 联邦币/份';
+   const recommend=q.lowest?(q.tied?' · 并列最低价':' · 已核实最低价'):'';
+   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);
+   // Still a manually chosen original owner-side purchase, with its own
+   // up-to-date quote/stock guard; no click or reservation is synthesized.
+   if(q.available)action(box,'购买 · '+q.price+' 元','shop',{firm:q.index,price:q.price});
+   else el(box,'small','当前不可购买，请稍后刷新报价及库存。');
+  }
+ }
+}
 // Automatic national-map UI refresh is not a settlement instruction.
  // Only an actual in-progress work/assignment/tram requires the historic
  // heartbeat. Passive body meters continue to refresh from authoritative GET.
@@ -1797,11 +1836,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(box,o.mine?'撤单':'买下',o.mine?'withdrawOffer':'purchase',{sale:o.id,price:o.price})
    }
    el(body,'h3',towns[city]+'商铺');
-   firms.forEach((f,i)=>{
-    if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
-    const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
-    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
-   });
+   el(body,'p','同城同商品按已同步的可购报价排列，最低价仅作推荐；也可自行选择其他店。当前报价及库存以购买时核验为准。');
+   renderCityShopOffers(firms,city,{body,card,action,el});
    return
   }
   if(tab===1&&towns.length>3)appendOccupation(body,true,previousOccupationFocus);
