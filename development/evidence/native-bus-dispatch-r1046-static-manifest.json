@@ -1,0 +1,119 @@
+{
+  "base": "0bf412fd291dfc25adfb59bf6c59ac52e91a8017",
+  "actualVersion": "R1046",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "2c0fc4eb00f510502dca935551c0258e59dcf09f",
+      "newGitBlob": "8444cbe9ee3a513e486126a9fdb88cbcfddf0c17",
+      "oldActualRawSHA256": "562ace427dafe76aaddccc811ebd0f2aac4db640ee1e22d6660c61b61570bc39",
+      "newActualRawSHA256": "561c2aa63352104f96fdffec07e31a48a3e7d6cde660cc4a437309ab2acb5031",
+      "hunks": [
+        [
+          "     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);",
+          "     // The native bus dispatch room already has a solid, authored\n     // 80×26 collision footprint. Make that exact obstruction visible;\n     // the original top-down face rises 26 units above its footprint.\n     // This is exterior art only, not a new door, room or collision.\n     if(tile.busCourt&&!tile.rebuild){\n      const dispatch=tile.boxes?.find(q=>q[4]==='dispatch'&&q[0]===228&&q[1]===245&&q[2]===80&&q[3]===26);\n      if(dispatch){\n       const [a,b,w,h]=dispatch,u=tile.x+a,v=tile.y+b,height=26;\n       boxShape(u,v,w,h,height,'#236454');\n       if(eye>height)face([[u,v,height],[u+w,v,height],[u+w,v+h,height],[u,v+h,height]],'#153f42');\n      }\n     }\n     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-bus-dispatch.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-native-bus-dispatch.test.mjs; 3/3, no skip. Canvas390×844 DPR1.5; actual original YX signed native bus court tiles. Original overhead nonflat blockArt, current original first-person and candidate directly compared.",
+    "cases": [
+      [
+        9403,
+        11569,
+        240990104
+      ],
+      [
+        9415,
+        11569,
+        240990116
+      ],
+      [
+        9463,
+        11581,
+        241240112
+      ]
+    ],
+    "actualFootprint": [
+      228,
+      245,
+      80,
+      26,
+      "dispatch"
+    ],
+    "oldAndNewBlocker": "metal",
+    "originalStop": "existing same dispatch+key point local268,283; no duplicate native lot",
+    "oldFirstPersonAtMidHeight": [
+      [
+        235,
+        217,
+        183,
+        255
+      ],
+      [
+        85,
+        113,
+        108,
+        255
+      ],
+      [
+        227,
+        207,
+        172,
+        255
+      ]
+    ],
+    "newWallAndOriginalOverhead": [
+      35,
+      100,
+      84,
+      255
+    ],
+    "newRoofAndOriginalOverhead": [
+      21,
+      63,
+      66,
+      255
+    ],
+    "changedRGBPixelsPerView": [
+      46903,
+      86116,
+      50826,
+      46903,
+      86116,
+      50826,
+      46903,
+      86116,
+      50827
+    ],
+    "occlusion": {
+      "actualNeighbor": "road-963877100",
+      "solid": {
+        "x": 7898534,
+        "y": 8328974,
+        "width": 220,
+        "depth": 224,
+        "height": 285.49513548336574,
+        "levels": 3
+      },
+      "lawfulCamera": [
+        7898607.336869344,
+        8328869.076476954
+      ],
+      "heading": 1.4033645483241826,
+      "originalFrontPixel": [
+        118,
+        164,
+        164,
+        255
+      ],
+      "identicalFullRGBA": true
+    },
+    "ordinaryControl": "real 9337/11592 16 actual original visible crosswalk samples, whole RGBA unchanged; no original dispatch box on tile",
+    "bounds": "Existing original authored 80×26 collision only. 26 visual height derived from original 2D face top at local219 and obstacle at245; it is not a surveyed height. Existing original wall/roof colors; no invented door, access, new room, building/stop, vehicle, authority, collision, data or permission. Standard eye painter handles occlusion. No production gameplay acceptance or deploy by branch."
+  }
+}
