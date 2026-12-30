@@ -1,0 +1,46 @@
+{
+  "asset": "/city2d.js",
+  "old": "3f340866927061822302ca8e3a81c0f22fad0b1e52be18b5f0cb1b360faaf27b",
+  "new": "6d29d61493a1cfead42a99d1e6ef03b3335ddaa1f93683dd0e6f2f7bfde1783b",
+  "reverse": "3f340866927061822302ca8e3a81c0f22fad0b1e52be18b5f0cb1b360faaf27b",
+  "counts": [
+    1,
+    1,
+    1
+  ],
+  "edits": [
+    [
+      "  const nextNpcBodies=[],farNpcOccupiedBodies=[],nextNpcFringeBodies=[];",
+      "  const nextNpcBodies=[],farNpcOccupiedBodies=[],nextNpcFringeBodies=[];\n  let npcPlayerFoot=null;"
+    ],
+    [
+      "    ?{x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;\n   const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);",
+      "    ?{x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;\n   // The original physical own-foot body is also an obstacle for the\n   // local anonymous NPC's bay exit; no other role or collision rule.\n   npcPlayerFoot=feet;\n   const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);"
+    ],
+    [
+      "   const occupiedCars=[\n    ...visibleRoadScenes,...farNpcOccupiedBodies,",
+      "   const occupiedCars=[\n    ...visibleRoadScenes,...farNpcOccupiedBodies,...(npcPlayerFoot?[npcPlayerFoot]:[]),"
+    ]
+  ],
+  "seen": [
+    "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c",
+    "3f340866927061822302ca8e3a81c0f22fad0b1e52be18b5f0cb1b360faaf27b"
+  ],
+  "sourceParent": "12c939e91175e8d016757dba18a24ef48ef724ef",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "oldContacts": [
+    40,
+    40,
+    21
+  ],
+  "newContacts": [
+    0,
+    0,
+    0
+  ],
+  "actualMovementsAfterClear": [
+    67,
+    67,
+    95
+  ]
+}
