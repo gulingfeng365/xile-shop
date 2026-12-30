@@ -82,7 +82,34 @@ export function currentCityShopPurchase(snapshot,city,args){
  return !!f&&f.city===city&&isMarketStock(f.sector)&&f.open===true&&!f.sealed&&
   Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;
 }
-export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{}}){
+export function homeMarketViewSignature(snapshot,city){
+ const me=snapshot?.me;
+ if(!me||!snapshot.homeMarket||typeof snapshot.visualReturnScope!=='string'||!me.cid||
+    !Number.isSafeInteger(me.generation??snapshot.life?.generation))return null;
+ return JSON.stringify([snapshot.visualReturnScope,me.cid,me.generation??snapshot.life?.generation,city,
+  snapshot.homeMarket,snapshot.account,me.lease,me.homeTitle,
+  me.homeTitle?[snapshot.tick,me.energy,me.rested,!!me.work]:null,
+  snapshot.paused,me.suspended,!!me.incident]);
+}
+export function currentHomeMarketTransaction(snapshot,city,args){
+ const me=snapshot?.me,market=snapshot?.homeMarket,account=snapshot?.account;
+ if(snapshot?.preview!==false||!me||snapshot.paused!==false||me.suspended||me.incident||account?.frozen||
+    !Number.isSafeInteger(account?.deposit)||account.deposit<0||!market||!Number.isSafeInteger(market.revision)||
+    market.revision<0||!args||args.revision!==market.revision||!Number.isSafeInteger(args.unit)||args.unit<0||
+    !wards[args.unit]||!Number.isSafeInteger(args.price)||args.price<0)return false;
+ if(args.op==='sell'){
+  return market.sale?.unit===args.unit&&market.sale.price===args.price&&market.sale.serial===args.serial&&
+   me.homeTitle?.unit===args.unit&&me.homeTitle.serial===args.serial&&
+   (!me.homeTitle.sharedUntil||me.homeTitle.sharedUntil<=snapshot.tick)&&
+   Number.isSafeInteger(account.deposit+args.price);
+ }
+ if(!['rent','buy'].includes(args.op)||me.homeTitle||me.lease?.until>snapshot.tick||account.deposit<args.price)return false;
+ return Array.isArray(market.quotes)&&market.quotes.some(q=>q?.[0]===args.unit&&q[args.op==='rent'?1:2]===args.price);
+}
+export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},
+ validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
+ label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
+
  const unconfirmed=new Set();
  let active=null;
  const role=t=>typeof t?.scope==='string'&&/^[a-f0-9]{64}$/.test(t.scope)&&typeof t.cid==='string'&&t.cid&&
@@ -94,18 +121,18 @@ export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,ch
  async function purchase(ticket,args){
   if(!current(ticket))return false;
   if(phase(ticket)!=='ready'||isBusy()){
-   feedback(ticket,'当前交易或其他操作尚在同步，本次未提交新购买。');return false
+   feedback(ticket,'当前交易或其他操作尚在同步，本次未提交新'+label+'。');return false
   }
-  if(!currentCityShopPurchase(ticket.snapshot,ticket.city,args)){
-   feedback(ticket,'本址库存、报价或状态未确认，本次未提交。请刷新账目。');return false
+  if(!validate(ticket.snapshot,ticket.city,args)){
+   feedback(ticket,details+'未确认，本次未提交。请刷新账目。');return false
   }
   const key=role(ticket);
   active={key};
   let reply=null;
-  try{reply=await send({type:'shop',firm:args.firm,price:args.price})}catch{}
+  try{reply=await send(commandFor(ticket,args))}catch{}
   finally{active=null}
   if(!confirmed(ticket,reply)){
-   unconfirmed.add(key);feedback(ticket,'原购买结果未确认，请先只读刷新核对账目，勿重复提交。');
+   unconfirmed.add(key);feedback(ticket,'原'+label+'结果未确认，请先只读刷新核对账目，勿重复提交。');
   }
   changed(ticket);
   return reply;
@@ -117,7 +144,7 @@ export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,ch
   try{reply=await refresh()}catch{}
   finally{active=null}
   if(confirmed(ticket,reply)){
-   unconfirmed.delete(key);feedback(ticket,'已同步当前账目。请先核对实际库存、背包及余额，再决定是否购买。');
+   unconfirmed.delete(key);feedback(ticket,'已同步当前账目。请先核对'+verifyDetails+'，再决定是否'+label+'。');
   }else feedback(ticket,'原账目暂未核实，请稍后只读刷新。');
   changed(ticket);
   return reply;
@@ -883,6 +910,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const cityShopViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&data===ticket.snapshot&&tab===5&&city===ticket.city&&
   !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  const cityShopCheckout=createCityShopCheckout({current:cityShopViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
+ const homeMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&
+  city===ticket.city&&ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&ticket.signature!==null&&
+  homeMarketViewSignature(data,city)===ticket.signature&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const homeMarketCheckout=createCityShopCheckout({current:homeMarketViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:currentHomeMarketTransaction,label:'住房交易',details:'住房权属、报价或账户状态',
+  verifyDetails:'原租约、产权及银行余额',commandFor:(ticket,args)=>({type:'homeMarket',op:args.op,unit:args.unit,
+   price:args.price,revision:args.revision,scope:ticket.scope,...(args.op==='sell'?{serial:args.serial}:{})}),
   send:command=>sync(command),refresh:()=>sync(),
   confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
    reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
@@ -1861,19 +1901,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     (data.homeMarket.sale===null||!!data.homeMarket.sale&&validMarketUnit(data.homeMarket.sale.unit)&&Number.isSafeInteger(data.homeMarket.sale.serial)&&data.homeMarket.sale.serial>=0&&validMarketPrice(data.homeMarket.sale.price));
    // Reuse only the unchanged selection and explicit quote. No auto-submit.
    // Drop it on a balance, inventory, role or housing revision change.
-   const signature=formalMarket&&
-    !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
-     data.paused,me.suspended,!!me.incident]):null;
+   const viewSignature=formalMarket?homeMarketViewSignature(data,city):null;
+   const signature=viewSignature&&!(me.lease?.until>data.tick)?viewSignature:null;
    if(world63OwnerPlay&&!data.preview&&!signature)currentListing=null;
-   if(signature&&currentListing?.signature===signature){
+   if(signature&&currentListing?.signature===signature&&homeMarketCheckout.phase({...volunteerScope()})==='ready'){
     body.append(currentListing.node)
    }else if(data.preview&&data.homeMarket||formalMarket){
     const {sale,quotes,revision}=data.homeMarket;
     const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
-    if(!data.preview)currentListing=signature?{signature,node:market}:null;
-    const marketScope=data.preview?null:visualReturnScope;
+    const marketPreview=data.preview===true;
+    const marketScope=marketPreview?null:visualReturnScope;
+    const marketIdentity=marketPreview?null:{...volunteerScope(),signature:viewSignature,city,anchor:market};
+    const marketTicket=()=>({...marketIdentity,snapshot:data});
+    const marketPhase=()=>marketPreview?'ready':homeMarketCheckout.phase(marketTicket());
+    if(!marketPreview)currentListing=signature&&marketPhase()==='ready'?{signature,node:market}:null;
     const prompt=el(market,'div');
+    if(!data.preview&&marketPhase()==='verify'){
+     el(market,'p','上一笔住房交易结果未确认，请先核对原住房权属及银行流水。');
+     button(market,'只读刷新住房账目',()=>homeMarketCheckout.verify(marketTicket()));
+    }
     const confirmOffer=(op,unit,price,serial)=>{
+     if(!marketPreview&&!homeMarketViewCurrent(marketTicket()))return;
+     if(marketPreview&&data.preview!==true)return;
      prompt.replaceChildren();
      const label={rent:'租住七天',buy:'购入',sell:'售回'}[op],home=apartment(unit);
      el(prompt,'p',cityNames[home.city]+' · '+home.name+' · '+label+'，'+(op==='sell'?'收入 ':'支付 ')+price+' 元');
@@ -1891,11 +1940,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      }
      if(!Number.isSafeInteger(available)||!Number.isSafeInteger(after)||data.account?.frozen)el(prompt,'small','请先检查账户状态');
      else if(op!=='sell'&&data.account.deposit<price)el(prompt,'small','存款不足，还差 '+(price-data.account.deposit)+' 元');
+     const args={op,unit,price,revision,...(op==='sell'?{serial}:{})};
      const confirm=button(prompt,'确认'+label,()=>{
+      if(confirm.disabled||!confirm.isConnected)return;
       confirm.disabled=true;
-      if(!data.preview&&(document.hidden||!confirm.isConnected||!marketScope||visualReturnScope!==marketScope))return;
-      void sync({type:'homeMarket',op,unit,price,revision,...(marketScope?{scope:marketScope}:{}),...(op==='sell'?{serial}:{})}).finally(()=>{confirm.disabled=false})
-     },!usable);
+      if(marketPreview){if(data.preview===true)void sync({type:'homeMarket',...args}).finally(()=>{confirm.disabled=false});return}
+      // A connected cached prompt alone does not establish an authorized
+      // transaction. Re-check the original opening role, view, and live quote.
+      const ticket=marketTicket();
+      if(!homeMarketViewCurrent(ticket)){notice.textContent='当前住房身份、报价或场景未确认，请重新打开。';return}
+      void homeMarketCheckout.purchase(ticket,args).finally(()=>{if(confirm.isConnected&&homeMarketViewCurrent(ticket))
+       confirm.disabled=homeMarketCheckout.phase(ticket)!=='ready'});
+     },!usable||marketPhase()!=='ready');
      button(prompt,'取消',()=>prompt.replaceChildren());
      if(!data.preview)prompt.scrollIntoView({block:'nearest'})
     };
