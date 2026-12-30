@@ -9,14 +9,14 @@ const asModule=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64
 const standIns=asModule(`
 export const requirePin=p=>p, expectRevision=(a,b)=>{if(a.manifestDigest!==b.manifestDigest)throw Error('wrong revision')};
 export const createNationalMap=async({pin})=>({pin:()=>pin});
-export const createRebuildWorld=()=>({ensure:async()=>{},area:()=>({metro:{lines:[]}})});
+export const createRebuildWorld=()=>({ensure:async()=>true,ready:()=>true,busy:()=>false,area:()=>({metro:{lines:[]}})});
 export const createMetroSession=()=>({sync:async()=>true,pose:()=>null,step:()=>null,pending:()=>false});
 export const createFloorVisit=()=>{},planFootway=()=>{},shoppingFrom=()=>{},guideDestination=()=>{},stationDoor=()=>{};
 // These ordinary walking-only cases contain no airport owner or route.
 export const airAirport=()=>null,airOperatorSite=()=>null;
 `);
 const url=new URL('../../../../site/city2d-rebuild-session.js',import.meta.url);
-const source=(await readFile(url,'utf8')).replace(/from '(\.\/[^']+\.js)'/g,()=>`from '${standIns}'`);
+const source=(await readFile(url,'utf8')).replace(/from '(\.\/[^']+\.js)(?:\?v=[^']+)?'/g,()=>`from '${standIns}'`);
 const {openRebuildSession,readMovementReceipt}=await import(asModule(source));
 const pin={manifestDigest:'test-seal',revision:'walk-test'},scope='1'.repeat(64);
 const saved={seq:5,scene:'street',point:[100,100],pin};

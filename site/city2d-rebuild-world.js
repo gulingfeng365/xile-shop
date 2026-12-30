@@ -277,7 +277,15 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;
   }
   async function ensure(x,y) {
-    if(ready(x,y))return true;
+    if(ready(x,y)){
+      // Returning to the already resident signed window is a real scene
+      // choice. A delayed request for another window must not overwrite
+      // it, although its verified immutable district payload may cache.
+      if(requested&&(requested.name!==localKey||!sameRevision(requested.pin,map.pin()))){
+        generation++;requested=null
+      }
+      return true
+    }
     const target=desired(x,y);
     if(requested?.name===target.name&&sameRevision(requested.pin,map.pin()))return requested.job;
     const ticket=++generation,pin=map.pin();
@@ -291,8 +299,10 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       active=loaded;rev=pin;localKey=target.name;
       reset();lastError=null;
       return true;
-    }).catch(err=>{if(generation===ticket)lastError=err;throw err})
-      .finally(()=>{if(generation===ticket)requested=null});
+    }).catch(err=>{
+      if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
+      lastError=err;throw err
+    }).finally(()=>{if(generation===ticket)requested=null});
     requested={name:target.name,job,pin};
     return job;
   }

@@ -1,0 +1,73 @@
+{
+  "source": "09c1fb2a3ceecdaa2dbdffe86f3798b9dcbb55ac",
+  "entry": "54cfc3ffbcff511c099ffc03a4b07e7213486e9e2dafc0552e61d73ce236d005",
+  "out": {
+    "/city2d-rebuild-world.js": {
+      "base": "1ba667b80265d2d08ccc37fee9a5d289a80ea36891c256e5edecd519a08d363e",
+      "candidate": "db43560e19c7aa7c2053f21bc0af5d98b83c2825240695db6dc01d360b7ce8e4",
+      "reverse": "1ba667b80265d2d08ccc37fee9a5d289a80ea36891c256e5edecd519a08d363e",
+      "anchors": 2
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "2d3175963fd1ad2df3185eaee026d75d3a3aae6e55953267ede0bc7755f82618",
+      "candidate": "6178b0ecffcf082af7c1d1e841d1a40bdfb0c9e49b8595c991e0e33c92270724",
+      "reverse": "2d3175963fd1ad2df3185eaee026d75d3a3aae6e55953267ede0bc7755f82618",
+      "anchors": 4
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "2a745342143b7574cfe9bf68ccf30159e4a87ad8a3586469c8037078ecfad218",
+      "candidate": "a41947552f3933a2b7f306f70d8dfd5da8e6d480e2486a84af068b0523a789ba",
+      "reverse": "2a745342143b7574cfe9bf68ccf30159e4a87ad8a3586469c8037078ecfad218",
+      "anchors": 1
+    },
+    "/city2d.js": {
+      "base": "e3b26f15820884fb8a4215ab030bb65be6163971003dff1a62eaf74e5d89ca57",
+      "candidate": "f1d606a1de37e0e34deb5097dff240380cfa786408af1a9e2824854e48ac05b4",
+      "reverse": "e3b26f15820884fb8a4215ab030bb65be6163971003dff1a62eaf74e5d89ca57",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d-rebuild-world.js": [
+      [
+        "  async function ensure(x,y) {\n    if(ready(x,y))return true;\n    const target=desired(x,y);\n",
+        "  async function ensure(x,y) {\n    if(ready(x,y)){\n      // Returning to the already resident signed window is a real scene\n      // choice. A delayed request for another window must not overwrite\n      // it, although its verified immutable district payload may cache.\n      if(requested&&(requested.name!==localKey||!sameRevision(requested.pin,map.pin()))){\n        generation++;requested=null\n      }\n      return true\n    }\n    const target=desired(x,y);\n"
+      ],
+      [
+        "    }).catch(err=>{if(generation===ticket)lastError=err;throw err})\n      .finally",
+        "    }).catch(err=>{\n      if(generation!==ticket||!sameRevision(pin,map.pin()))return false;\n      lastError=err;throw err\n    }).finally"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "import {createRebuildWorld} from './city2d-rebuild-world.js?v=w63owner3-nation296';",
+        "import {createRebuildWorld} from './city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1';"
+      ],
+      [
+        "    await world.ensure(...foot);\n    if(!stillCurrent())return false;\n    lot=home;",
+        "    const loaded=await world.ensure(...foot);\n    if(!stillCurrent())return false;\n    if(!loaded||!world.ready(...foot))throw Error('actor map window superseded');\n    lot=home;"
+      ],
+      [
+        "        landing=true;\n        await world.ensure(...end.point);\n        const accepted=await metro.acknowledge();",
+        "        landing=true;\n        if(!await world.ensure(...end.point)||!world.ready(...end.point)){\n          landing=false;return false\n        }\n        const accepted=await metro.acknowledge();"
+      ],
+      [
+        "  function ready(x,y) {\n    if(!world.ready(x,y)){\n      if(!world.busy()&&!fault)void world.ensure(x,y).then(()=>onChange('district'))\n        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});\n      return false;\n    }\n    return true;\n  }\n",
+        "  function ready(x,y) {\n    if(!world.ready(x,y)){\n      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})\n        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});\n      return false;\n    }\n    // A genuine return to the current resident scene supersedes an\n    // obsolete walking-window request, but never an in-flight owner\n    // placement or locked transition loading its own confirmed target.\n    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)\n      .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});\n    return true;\n  }\n"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1"
+      ]
+    ],
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1"
+      ]
+    ]
+  },
+  "note": "Signed resident current window only; obsolete generation can finish cache but cannot place or report ready. No owner/geometry/time/permissions/data change."
+}
