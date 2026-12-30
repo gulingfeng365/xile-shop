@@ -37,7 +37,7 @@ import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuel
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
-import {ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive} from './city2d-rebuild-vehicle-resume.js';
+import {ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
@@ -2218,7 +2218,7 @@ function streetInstruction(node,events,motion){
 function update(dt){
   // A new frame without lawful street control is not a held brake input.
   streetControlBrake=false;
-  if(registeredParkAwaitingCurrent()){throttle=0;return}
+  if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
   if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -7134,6 +7134,7 @@ function syncVehiclePlate(){
  if(output.textContent!==(plate??''))output.textContent=plate??''
 }
 let registeredParkingPending=false,registeredParkingReady=null,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false;
+let registeredDepartureAwaiting=null;
 let registeredFootMode=false,registeredFootPending=false,registeredFootLast=0;
 let registeredParkAwaiting=null;
 function registeredParkAwaitingCurrent(){
@@ -7194,7 +7195,20 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
    const result=await society.compete({type:'vehicleParking',op:'preparePickup',plate:title.plate,purchased:title.purchased,scope});
    const pickup=result?.me?.caravan?.vehicleParking?.pickup;
    if(pickup?.id&&scope===society.visualReturnScope()&&registeredTitle(depot.model)?.key===key&&!car&&Math.hypot(x-point.x,y-point.y)<=2){
-    registeredPickupPermit={id:pickup.id,key,scope};permitted=true
+    let claim=null;
+    if(rebuilt?.session.scope===scope){
+     // The existing command projection deliberately has no scope/proof
+     // fields. Get the original own read for this exact live permit instead
+     // of treating the old public command response as an identity grant.
+     try{
+      const fresh=await society.refreshResidents();
+      claim=registeredDepartureClaim(fresh,scope,key,pickup.id,i=>society.canDrive(i));
+     }catch{/* No scope claim means no formal mount, even on a thrown read. */}
+     if(!claim){tell('原提车许可尚未通过本人正式位置读取核实，已保留步行位置；请稍后重新确认上车。');return}
+    }
+    if(scope===society.visualReturnScope()&&registeredTitle(depot.model)?.key===key&&!car&&Math.hypot(x-point.x,y-point.y)<=2){
+     registeredPickupPermit={id:pickup.id,key,scope,claim};permitted=true
+    }
    }
   }
  }catch{}finally{
@@ -7205,16 +7219,59 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
  try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}
  finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}
 }
+function registeredDepartureAwaitingCurrent(){return !!(car&&registeredDepartureAwaiting&&registeredDepartureAwaiting.key===drivingRegistered)}
+async function readRegisteredDeparture(hold){
+ const {scope,key,claim}=hold;
+ const current=()=>registeredDepartureAwaiting===hold&&scope===society?.visualReturnScope()&&key===drivingRegistered&&car&&
+  !society.sessionRejected()&&reviewedMapIdentityReady();
+ const localPose=()=>({x,y,angle:bodyYaw}),mayDrive=i=>society.canDrive(i);
+ if(!claim||!current())return false;
+ try{
+  const fresh=await society.refreshResidents();
+  const q=current()&&verifiedRegisteredDeparture(fresh,claim,localPose(),mayDrive);
+  if(q&&await online.refresh()&&current()&&
+     sameOrdinaryDrive(q,verifiedOrdinaryDrive(society.tradeSnapshot(),scope,mayDrive))&&atOrdinaryDrive(q,localPose())){
+   registeredParkingReady=key;registeredDepartureAwaiting=null;
+   tell('已重新核对原正式车辆出发位置，可以正常驾驶并保存停车。');return true;
+  }
+ }catch{}
+ return false;
+}
+async function retryRegisteredDepartureRead(){
+ if(!registeredDepartureAwaitingCurrent()||registeredParkingPending)return;
+ registeredParkingPending=true;throttle=0;clearInput();
+ try{
+  if(!await readRegisteredDeparture(registeredDepartureAwaiting)&&registeredDepartureAwaitingCurrent())
+   tell('原车辆出发尚未确认，已保留车辆和原步行位置。请重新核对或重新连接，不重复提交出发。');
+ }finally{registeredParkingPending=false}
+}
 async function beginRegisteredParkingMotion(){
  const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,permit=registeredPickupPermit;
  if(!title||!scope||registeredParkingPending||!permit||permit.key!==key||permit.scope!==scope)return;registeredPickupPermit=null;registeredParkingPending=true;registeredParkingReady=null;
+ let uncertain=false;
  try{
+  if(rebuilt?.session.scope===scope&&!permit.claim){
+   registeredDepartureAwaiting={scope,key,claim:null};
+   tell('原正式提车位置尚未核实，未提交出发。请重新连接核对原步行位置。');return;
+  }
   if(!await online.refresh()||scope!==society?.visualReturnScope()||!car||key!==drivingRegistered)throw Error('position');
+  uncertain=true;
   const result=await society.compete({type:'vehicleParking',op:'depart',plate:title.plate,purchased:title.purchased,scope,pickupId:permit.id});
-  if(!result?.me?.caravan?.vehicleParking||result.me.caravan.vehicleParking.status!=='driving'||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'position');
+  const accepted=result?.me?.caravan?.vehicleParking?.status==='driving';
+  uncertain=accepted||!result||typeof result.error==='string'&&result.error.includes('操作结果未确认');
+  if(!accepted||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'position');
   if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('position');
   registeredParkingReady=key;
- }catch(e){if(car&&key===drivingRegistered){if(/该车位.*其他.*车辆/.test(e.message)){setCar(false,0,false,true);tell(e.message)}else tell('车辆可继续本次行驶；正式停车出发位置尚未核验，临时离车不能保证跨刷新。')}}
+ }catch(e){
+  if(uncertain&&rebuilt?.session.scope===scope&&car&&key===drivingRegistered&&!society.sessionRejected()){
+   // Recover an existing actual drive, never repeat the original depart.
+   registeredDepartureAwaiting={scope,key,claim:permit.claim};
+   if(!await readRegisteredDeparture(registeredDepartureAwaiting)&&registeredDepartureAwaitingCurrent())
+    tell('原车辆出发尚未核实，已暂停驾驶。点击「核对出发」只读核对，不会重新提交。');
+   return;
+  }
+  if(car&&key===drivingRegistered){if(/该车位.*其他.*车辆/.test(e.message)){setCar(false,0,false,true);tell(e.message)}else tell('车辆可继续本次行驶；正式停车出发位置尚未核验，临时离车不能保证跨刷新。')}
+ }
  finally{registeredParkingPending=false}
 }
 async function saveRegisteredParking(){
@@ -7314,6 +7371,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
+ if(!on&&!revoked&&registeredDepartureAwaitingCurrent()){void retryRegisteredDepartureRead();return}
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
  const wet=currentWetVehicle();
  const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;
@@ -7466,7 +7524,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
-  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;void online?.refresh?.()}
+  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}
   else if(parkingTitle())void beginRegisteredParkingMotion();
 }
 function jumpHeight(t){
@@ -7524,7 +7582,7 @@ function readyOfficialVehicleDoor(){
    !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
 }
 function syncOfficialVehicleAction(){
- const control=$('vehicle'),label=car?'下车':'上车';
+ const control=$('vehicle'),label=registeredDepartureAwaitingCurrent()?'核对出发':car?'下车':'上车';
  control.hidden=!car&&!readyOfficialVehicleDoor();
  if(control.textContent!==label)control.textContent=label;
 }
@@ -12634,7 +12692,7 @@ function syncStreetActions(){
   return;
  }
  if(car||streetTramRide||silverRide){
-  host.hidden=false;board.hidden=false;board.textContent='下车';
+  host.hidden=false;board.hidden=false;board.textContent=registeredDepartureAwaitingCurrent()?'核对出发':'下车';
   return;
  }
  // A selected bus already owns the boarding control in silverBusHud.

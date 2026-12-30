@@ -46,3 +46,26 @@ export async function recoverOrdinaryDrive(expected,{current,geometry,mount,anch
  const observed=await read();
  return live()&&sameOrdinaryDrive(expected,observed)&&sameOrdinaryDrive(expected,current());
 }
+
+// The public owner view intentionally redacts the private pickup proof.
+// Do not reconstruct it. A lost departure response may instead recover
+// only the actually existing next-revision registered drive, at the same
+// verified anchor, with the original visible own title and consumed permit.
+export function registeredDepartureClaim(snapshot,scope,key,pickupId,mayDrive){
+ const me=snapshot?.me,park=me?.caravan?.vehicleParking,title=activeDepotTitle(snapshot,mayDrive);
+ if(snapshot?.visualReturnScope!==scope||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+    !title?.plate||title.key!==key||typeof me.cid!=='string'||!me.cid||
+    !Number.isSafeInteger(me.generation)||me.generation<1||
+    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||
+    typeof pickupId!=='string'||!pickupId||park?.pickup?.id!==pickupId||
+    !Number.isSafeInteger(park.revision)||park.revision<1||!validPose(park.pose))return null;
+ return {scope,cid:me.cid,generation:me.generation,key,pickupId,
+  revision:park.revision,pose:{...park.pose}};
+}
+export function verifiedRegisteredDeparture(snapshot,claim,localPose,mayDrive){
+ if(!claim)return null;
+ const q=verifiedOrdinaryDrive(snapshot,claim.scope,mayDrive),park=snapshot?.me?.caravan?.vehicleParking;
+ return q&&q.cid===claim.cid&&q.generation===claim.generation&&q.title.key===claim.key&&
+  q.revision===claim.revision+1&&!park?.pickup&&atOrdinaryDrive(claim,park.pose)&&
+  atOrdinaryDrive(claim,q.pose)&&atOrdinaryDrive(claim,localPose)?q:null;
+}
