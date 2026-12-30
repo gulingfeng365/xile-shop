@@ -6,7 +6,7 @@
   "asset": "/city2d.js",
   "scope": "Legacy native ordinary registered parking UI: consume same existing owner's exact parked footHead, hold ambiguous until read-only same receipt, preserve vehicle pose and immediately remember real street foot. No new server operation, permissions, roadside policy, protected modes, or formal writes.",
   "before": "4f1d5e4e4600699749b7db15400c95cb4bf8a2fdb2062b7f11b055320090317e",
-  "after": "685e959bc1cf151be0becc37ddef8345ad206040ccfd5c72b25940c5fc972e53",
+  "after": "82639b94fe8f1511fd550f7ec4e027d9578c903bac7e7e964c21cc2ad08c6541",
   "reverse": "4f1d5e4e4600699749b7db15400c95cb4bf8a2fdb2062b7f11b055320090317e",
   "edits": [
     [
@@ -27,7 +27,7 @@
     ],
     [
       " if(registeredParkingPending){throttle=0;return}",
-      " if(registeredParkingPending||car&&registeredParkReceipt?.key===drivingRegistered&&registeredParkReceipt.scope===society?.visualReturnScope()){throttle=0;return}"
+      " if(registeredParkingPending||car&&registeredParkReceipt&&registeredParkReceipt.key===drivingRegistered&&registeredParkReceipt.scope===society?.visualReturnScope()){throttle=0;return}"
     ]
   ],
   "ownerBlobs": {
@@ -69,6 +69,6 @@
       8350241
     ],
     "walletUnchanged": 432,
-    "tests": "11 real isolated Chromium cases including old red, valid owner park then two local native-ground steps and cold reopen, eight malformed/uncertain owner-response cases recover one original read without repeating POST, explicit normal rejection."
+    "tests": "11 real isolated Chromium cases including old red, valid owner park then two local native-ground steps and cold reopen, eight malformed/uncertain owner-response cases recover one original read without repeating POST, explicit normal rejection. Null-safe ordinary nonregistered car control remains unblocked."
   }
 }
