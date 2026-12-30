@@ -89,7 +89,7 @@ test('actual shared host transports only this same painted grade-unmasked native
  assert.match(bou,/tramSet\(c,x,y,d,color,clock\.waiting\?0:t,doors\);c\.restore\(\);\s*if\(civilTramVisual\)civilTramVisual\.painted=true/);
  assert.match(city,/if\(actor\.civilTramVisual\)actor\.civilTramVisual\.gradeMasked=true;\s*const draw=actor\.draw;/);
  assert.match(city,/const civilTrams=world63OwnerPlay&&!indoor\(\)&&!drawingLandscape\?actors\.flatMap\(actor=>\{\s*const v=actor\.civilTramVisual;return v\?\.painted&&!v\.gradeMasked&&actor\.tramBody===v\.body\?\[v\]:\[\]/);
- assert.match(city,/signalAt,civilTrams,civilRoadVehicles:visibleRoadScenes/);
+ assert.match(city,/signalAt,civilTrams,(?:civilFerries,)?civilRoadVehicles:visibleRoadScenes/);
 });
 test('original 3×132, 46 width, 138 spacing, 61 height and actual physical clip are used; no duplicate actor or unseen grade',()=>{
  assert.deepEqual(transitSize['有轨电车'],[132,46,61]);assert.equal(tramSpacing,138);assert.equal(tramLength,408);
