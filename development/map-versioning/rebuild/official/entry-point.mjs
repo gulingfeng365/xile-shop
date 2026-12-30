@@ -84,7 +84,12 @@ export async function projectEntry({row,view,original,claim,birth,redirects}){
   const district=await view.district(area,pin),ground=streetGround(district,original);
   const start=redirects.get(area)?.[3];
   const cell=ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));
-  if((motion||!room)&&start&&cell.changed&&blockClear(district.at(...p),p)&&ground.clear(p,p,8)){
+  // A retained native tile uses the same authoritative street network as
+  // the measured map owner. Keep its verified old foot position; requiring
+  // a measured block would move a lawful old walker to an unrelated door.
+  const supported=cell.changed?blockClear(district.at(...p),p):
+    !row.vehicle&&!row.occupied&&!!cell.tile;
+  if((motion||!room)&&start&&supported&&ground.clear(p,p,8)){
    return {initialDoor:start,migration:{ok:true,pose:{...pose,scene:'street',x:p[0],y:p[1]}}};
   }
   const door=localDoor(district,p,redirects.get(area)?.[5]??[])??start;
