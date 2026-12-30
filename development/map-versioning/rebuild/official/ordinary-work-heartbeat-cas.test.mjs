@@ -41,7 +41,7 @@ assert(ground.clear(bankPoint,bankNext,8)&&!ground.clear(bankPoint,wetPoint,8));
 const site=await view.locate('district-0-6',pin);
 assert(site,'real original bakery signed public door');
 async function setup(t,{indoor=false,wet=false,privateHome=false}={}){
- const bankStart=wet==='park'?[7844562,8347863]:bankPoint;
+ const bankStart=wet==='park'?[7844562,8347863]:wet==='mixed'?[7895988,8316476]:wet==='cross'?[7963584,8677626]:bankPoint;
  const {db,d1,set}=database(t);
  const model=create(3600000);
  const inside={room:'district-0-6:1',x:250,y:250,onlineSince:model.now};
@@ -262,8 +262,8 @@ test('a real rented-home right expiring inside final building CAS stays fenced',
 
 // This is the original six two-unit manual strides, compressed by the
 // existing browser motion queue. A normal navigation request never opens
-// the lake. The first point is still dry visually but touches its margin.
-test('native park 121: ordinary shore movement survives SQLite cold restore without changing navigation, identity or swimming state',async t=>{
+// the lake, but the original manual avatar may swim and keep that exact foot.
+test('native park 121: actual manual shallow and deep movement survives SQLite cold restore while automatic walking stays dry',async t=>{
  const f=await setup(t,{wet:'park'}),dry=[7844562,8347863],lip=[7844560,8347863],wet=[7844550,8347863];
  const {lakeFooting,blocker}=await import('../../../../site/city2d-geometry.js');
  const {openRebuildSession}=await import('../../../../site/city2d-rebuild-session.js');
@@ -291,17 +291,87 @@ test('native park 121: ordinary shore movement survives SQLite cold restore with
    assert.equal(blocker('street',...p,original,true,true),undefined);session.mark(p);
  }
  assert(await session.flush());assert.equal(posts.length,1);assert.deepEqual(posts[0].points,[lip,wet]);
- const cold=(await openRebuildSession(binding)).saved();
+ const coldSession=await openRebuildSession(binding),cold=coldSession.saved();
  assert.deepEqual(cold.point,wet);assert.equal(cold.seq,seq+1);
- const saved=f.rows();
- f.step(2500);
- const centre=[tile.x+420,tile.y+343],farShore=[tile.x+420-208,tile.y+343];
- assert.equal(lakeFooting(tile,...centre).kind,'deep');assert.equal(lakeFooting(tile,...farShore).kind,'shore');
- const tree=[tile.x+735,tile.y+330];assert.equal(blocker('street',...tree,original,true,true),'wood');
- for(const p of [centre,farShore,tree]){
-   const r=await direct(cold.seq,[p]);assert.equal(r.status,200);assert.equal(r.body.reason,'blocked-street');
+ // The original manual avatar's forty two-unit strides reach deep water.
+ // Only the real physical foot is recorded; the dry graph is not opened.
+ f.step(1000);
+ const deep=[7844482,8347863];
+ for(let i=1;i<=34;i++){
+  const p=[wet[0]-2*i,wet[1]];
+  assert.equal(blocker('street',...p,original,true,true),undefined);coldSession.mark(p);
  }
+ assert.equal(lakeFooting(tile,...deep).kind,'deep');
+ assert.equal(ground.walk(dry,deep,{limit:64}),null);
+ assert(await coldSession.flush());const deepPose=(await openRebuildSession(binding)).saved();
+ assert.deepEqual(deepPose.point,deep);assert.equal(deepPose.seq,cold.seq+1);
+ assert.equal(posts.length,2);assert.deepEqual(posts[1].points.at(-1),deep);
+ const saved=f.rows();f.step(2500);
+ const tree=[tile.x+735,tile.y+330];assert.equal(blocker('street',...tree,original,true,true),'wood');
+ const hit=await direct(deepPose.seq,[tree]);assert.equal(hit.status,200);assert.equal(hit.body.reason,'blocked-street');
  assert.deepEqual(f.rows(),saved);
- const back=await direct(cold.seq,[lip,dry]);assert(back.body.ok);assert.deepEqual((await f.send()).body.pose.point,dry);
+ const back=await direct(deepPose.seq,[wet,lip,dry]);assert(back.body.ok);assert.deepEqual((await f.send()).body.pose.point,dry);
  assert.equal(f.person().body,previousPerson,'ordinary wading must not mint swimming or rescue status');
+});
+
+
+// Simulate an already authenticated stored coordinate from before a
+// scenery regrade, which is now inside a solid. Reading a historical
+// checkpoint is not a new movement, authorization, or spawn request.
+test('trusted street checkpoint restores its exact recorded position even when current physical map obstructs future movement',async()=>{
+ const {createPoseHost}=await import('../pose-host.mjs');
+ const {blocker}=await import('../../../../site/city2d-geometry.js');
+ const park=original.at(7844562,8347863),p=[park.x+735,park.y+330],id=view.districtAt(...p),scope='d'.repeat(64);
+ assert.equal(blocker('street',...p,original,true,true),'wood');assert(id);
+ const district=await view.district(id,pin);assert(!streetGround(district,original).clear(p,p,8));
+ const host=createPoseHost({pin,view,resumeOnly:true,original,clock:()=>({motionMs:3000,revision:1,paused:false})});
+ const pose={pin,seq:7,motionMs:2000,scene:'street',district:id,point:p};
+ await host.restore(scope,{pose,credit:0,revision:1});
+ assert.deepEqual(host.read(scope),pose);assert.deepEqual(host.checkpoint(scope).pose,pose);
+ const stale=await host.move(scope,{pin,seq:6,action:'move',points:[[p[0]+2,p[1]]]});
+ assert.equal(stale.reason,'stale-pose');assert.deepEqual(host.read(scope),pose);
+});
+
+test('actual hand-walk reaches a measured/native carriageway seam and a real district boundary without a map-rule rollback',async t=>{
+  const {blocker}=await import('../../../../site/city2d-geometry.js');
+  const {openRebuildSession}=await import('../../../../site/city2d-rebuild-session.js');
+  const {combineRebuildDistricts,measuredTile}=await import('../../../../site/city2d-rebuild-world.js');
+  const {streetRow}=await import('../../../../site/city2d-grid.js');
+  const cases=[
+    {kind:'mixed',a:[7895988,8316476],b:[7896012,8316476],step:[2,0],districts:['YD-XL-XLC-YX']},
+    {kind:'cross',a:[7963584,8677626],b:[7963584,8677650],step:[0,2],districts:['YD-XL-XLC-YX','YD-XL-XLC-D06']}
+  ];
+  for(const {kind,a,b,step,districts} of cases){
+    const shards=await Promise.all(districts.map(id=>view.district(id,pin))),area=combineRebuildDistricts(shards);
+    const g=streetGround(area,original),cached=new Map(),world={w:original.w,h:original.h,top:original.top,at(x,y){
+      const i=Math.floor(x/840),j=streetRow(y),key=i+'/'+j;
+      if(!cached.has(key)){const q=g.lookup(i,j);cached.set(key,q.changed?measuredTile(g,area,i,j):q.tile)}
+      return cached.get(key);
+    }};
+    if(kind==='mixed'){assert(world.at(...a).rebuild);assert(!world.at(...b).rebuild)}
+    else{assert.equal(view.districtAt(...a),districts[0]);assert.equal(view.districtAt(...b),districts[1])}
+    assert.equal(g.clear(a,b,8),false,'the prior dry graph forbids this actual hand movement');
+    const f=await setup(t,{wet:kind}),before=f.start.body.pose;
+    assert.deepEqual(before.point,a);const initialPerson=f.person().body,posts=[],base='/world63-map/'+pin.revision+'/';
+    const fetcher=t.mock.method(globalThis,'fetch',async(url,options={})=>{
+      assert(url.startsWith(base));const path=url.slice(base.length);
+      if(path!=='scene/pose')return new Response(read(path));
+      const body=options.body?JSON.parse(options.body):null;if(body)posts.push(body);
+      const q=await f.send(body);return Response.json(q.body,{status:q.status});
+    });
+    try{
+      const binding={mode:'approved',pin,reviewedManifestDigest:pin.manifestDigest},session=await openRebuildSession(binding);
+      f.step(1000);
+      for(let n=1;n<=12;n++){
+        const p=[a[0]+step[0]*n,a[1]+step[1]*n];
+        assert.equal(blocker('street',...p,world,true,true),undefined);
+        session.mark(p);
+      }
+      assert(await session.flush());assert.equal(posts.length,1);
+      assert.deepEqual(posts[0].points.at(-1),b);
+      const exact=(await openRebuildSession(binding)).saved();
+      assert.deepEqual(exact.point,b);assert.equal(exact.district,view.districtAt(...b));
+      assert.equal(exact.seq,before.seq+1);assert.equal(f.person().body,initialPerson);
+    }finally{fetcher.mock.restore()}
+  }
 });
