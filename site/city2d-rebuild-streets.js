@@ -127,7 +127,7 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,
   driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
@@ -218,11 +218,15 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     return {i,j,x,y,key:accessKey(i,j,x,y),p};
   }
   function link(a,b,id){
-    if(clear(a.p,b.p))return {node:b,path:[a.p,b.p],id};
-    const path=walkEdge?.(a,b,clear);
-    if(path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
-       path.every((p,k)=>!k||clear(path[k-1],p)))return {node:b,path,id};
-    return null;
+    const checked=path=>path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
+      path.every((p,k)=>!k||clear(path[k-1],p));
+    const direct=clear(a.p,b.p);
+    const path=direct?[a.p,b.p]:walkEdge?.(a,b,clear);
+    if(!direct&&!checked(path))return null;
+    // Prefer a painted footway only on an edge that the unchanged
+    // graph and its original geometric admission already accepted.
+    const preferred=preferredWalkEdge?.(a,b);
+    return {node:b,path:checked(preferred)?preferred:path,id};
   }
   function* neighbours(n) {
     const {i,j,x,y,p}=n;
