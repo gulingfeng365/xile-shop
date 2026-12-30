@@ -87,6 +87,43 @@ export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()
   throw Error('unconfirmed landing');
 }
 
+// A link acknowledgement settles the original ground and link CAS together.
+// A GET after a lost response omits the transient settled flag. Reconstruct
+// only that confirmed fact, never a receipt, a new journey or a guessed foot.
+export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg;
+  if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(last?.seq)||
+     end?.stage!=='outside'||!point(end.point)||!visit||visit.legacy||!leg||
+     !same(saved.point,visit.start)||
+     (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))
+    throw Error('unverified link exit');
+  expectRevision(last.pin,saved.pin);
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&(e instanceof TypeError||[502,503,504].includes(e?.status))){await pause();continue}
+      throw e;
+    }
+    const p=verify(snapshot),link=snapshot.link;
+    if(!snapshot.ok||p.scene!=='street'||!snapshot.journey?.ok||snapshot.journey.pose||
+       snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+       !link?.ok||!Number.isSafeInteger(link.seq))throw Error('unconfirmed link arrival');
+    expectRevision(link.pin,saved.pin);
+    if(link.pose===null&&!link.held&&link.seq===last.seq+1&&p.seq===saved.seq+1&&same(p.point,end.point))
+      return snapshot;
+    const outside=link.pose,prior=link.model?.visit;
+    if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&
+       link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&
+       ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&
+       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k])){
+      await pause();continue
+    }
+    throw Error('unconfirmed link arrival');
+  }
+  throw Error('unconfirmed link arrival');
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -399,6 +436,29 @@ export async function openRebuildSession(binding) {
     try{
       if(!await flush())return null;
       const request=fields?{...fields,seq:last.seq}:null;
+      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){
+        // One original write. Both the normal reply and a lost reply must
+        // bind the same completed street foot before releasing journey UI.
+        let response=null;
+        try{response=await exchange(mode,request)}catch(e){
+          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;
+        }
+        if(response){
+          expectRevision(response.pin,pin);
+          if(!response.ok&&response.reason!=='stale-visit')return response;
+          if(response.ok&&(!response.settled||response.seq!==last.seq+1))
+            throw Error('unconfirmed link acknowledgement');
+        }
+        const snapshot=await readLinkLandingReceipt(saved,last,()=>exchange('pose'),verified);
+        await restore(snapshot);
+        transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
+        // Derived local flag: both actual server CAS went forward precisely
+        // once at the old visit's verified endpoint. The original owner did
+        // not return a second seat or a new payment receipt.
+        const confirmed=response?.ok?response:{...snapshot.link,recoveredLanding:true,...(last.nextRail?{nextRail:last.nextRail}:{})};
+        transfers.link=confirmed;onChange('scene');
+        return confirmed;
+      }
       const response=await exchange(mode,request);
       expectRevision(response.pin,pin);
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
@@ -421,6 +481,8 @@ export async function openRebuildSession(binding) {
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
       if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
+      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy)
+        fault='尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }
