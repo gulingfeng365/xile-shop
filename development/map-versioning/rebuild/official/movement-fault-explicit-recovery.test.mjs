@@ -15,6 +15,8 @@ const next=lot.sidewalk;assert.notDeepEqual(lot.point,next);
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-walk.invalid',user='isolated-walk-reconnect';
 async function setup(t,error,{keepalive=false}={}){
+ const throttled=/^(408|429)-(committed|uncommitted)(?:-(read429|read403))?$/.exec(error);
+ const throttleStatus=throttled?Number(throttled[1]):null;
  const prefixStart=[8105810,8508371],prefixCurb=[8105810,8508375],prefixRoad=[8105811,8508379];
  const start=error==='legal-prefix'?prefixStart:lot.point;
  const {db,d1,set}=database(t);set(user);
@@ -48,7 +50,7 @@ async function setup(t,error,{keepalive=false}={}){
       assert.equal((await reject.clone().json()).ok,false);return reject
     }
     if(error==='initial-auth')return new Response(null,{status:403});
-    if(error==='uncommitted'){lost=true;return new Response(null,{status:503})}}
+    if(error==='uncommitted'||throttled?.[2]==='uncommitted'){lost=true;return new Response(null,{status:throttleStatus??503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
   if(move){assert.equal(r.status,200);const a=await r.clone().json();assert.ok(a.ok);
     if(error==='legal-prefix')assert.equal(a.acceptedPoints,1);
@@ -58,11 +60,12 @@ async function setup(t,error,{keepalive=false}={}){
       const back=await call(action,{...body,seq:a.pose.seq,points:[lot.point]});
       const done=await back.json();assert.ok(done.ok,done.reason);assert.deepEqual(done.pose.point,lot.point);
     }
-    lost=true;return new Response(null,{status:503})
+    lost=true;return new Response(null,{status:throttleStatus??503})
   }
   if(lost&&action==='pose'&&!body){reads++;
+    if(reads===1&&throttled?.[3])return new Response(null,{status:throttled[3]==='read429'?429:403});
     if(error==='read-auth')return new Response(null,{status:403});
-    if(!['auto-competing','legal-prefix'].includes(error)&&!keepalive&&reads<=2)return new Response(null,{status:503});
+    if(!throttled&&!['auto-competing','legal-prefix'].includes(error)&&!keepalive&&reads<=2)return new Response(null,{status:503});
     if(error==='still-unavailable'&&reads===(keepalive?1:3))return new Response(null,{status:503});
     if(error==='wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
     if(error==='wrong-point'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:[q.pose.point[0]+100,q.pose.point[1]]}})}
@@ -147,4 +150,23 @@ test('actual original negotiated signed curb partial move survives lost ACK and 
  const current=await actual();assert.equal(current.pose.seq,before.pose.seq+1);assert.deepEqual(current.pose.point,prefixCurb);
  assert.deepEqual(session.saved().point,prefixCurb);assert.deepEqual(session.street(),prefixCurb);assert.equal(session.fault(),null);
  assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual(events,[['rejected','movement-uncertain']]);
+});
+
+for(const status of [408,429])for(const committed of [true,false])test('actual ordinary foreground move '+status+' '+(committed?'committed':'uncommitted')+' can make one explicit original owner read without replay',async t=>{
+ const {session,before,actual,events,counts}=await setup(t,status+'-'+(committed?'committed':'uncommitted'));
+ assert.deepEqual(counts(),{posts:1,reads:0});assert.ok(session.canRecoverMovement());assert.deepEqual(events,[]);
+ assert.ok(await session.recoverMovementFault());const after=await actual(),p=committed?next:before.pose.point;
+ assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.deepEqual(session.street(),p);assert.deepEqual(session.saved().point,p);
+ assert.equal(after.pose.seq,before.pose.seq+(committed?1:0));assert.deepEqual(after.pose.point,p);
+ assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual(events,[['rejected','movement-uncertain']]);
+});
+
+for(const status of [429,403])test('actual foreground rate limit explicit owner read '+status+' does not replay the movement',async t=>{
+ const {session,before,actual,events,counts}=await setup(t,'429-committed-read'+status);
+ assert.ok(session.canRecoverMovement());assert.deepEqual(counts(),{posts:1,reads:0});
+ assert.equal(await session.recoverMovementFault(),false);assert.ok(session.fault());assert.deepEqual(session.saved(),before.pose);assert.deepEqual(events,[]);
+ assert.equal(session.canRecoverMovement(),status===429);assert.deepEqual(counts(),{posts:1,reads:1});
+ if(status===429){assert.ok(await session.recoverMovementFault());assert.deepEqual(session.saved().point,next);assert.deepEqual(counts(),{posts:1,reads:2})}
+ else{assert.equal(await session.recoverMovementFault(),false);assert.deepEqual(counts(),{posts:1,reads:1})}
+ const after=await actual();assert.equal(after.pose.seq,before.pose.seq+1);assert.deepEqual(after.pose.point,next);
 });

@@ -1,0 +1,46 @@
+{
+  "source": "eb1e484b9abf526a51d715b099f71b8ec7a8cadb",
+  "release": "R1054",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d-rebuild-session.js": [
+      [
+        "        // A closing/hidden tab's keepalive must never initiate follow-up\n        // reads. If that same document later resumes, a real ambiguous\n        // ordinary move can use the same explicit verification control.\n        if(action==='move'&&keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status)))\n          movementFault={saved,request};",
+        "        // A closing/hidden tab's keepalive must never initiate follow-up\n        // reads. A foreground timeout/rate limit also must not immediately\n        // add more requests. Preserve this exact ordinary move for the\n        // existing explicit, read-only verification control instead.\n        if(action==='move'&&(keepalive&&(error instanceof TypeError||[408,429,502,503,504].includes(status))||\n           !keepalive&&[408,429].includes(status)))\n          movementFault={saved,request};"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-same-walk-cas-v1-",
+        "-same-walk-cas-v1-explicit-move-limit-v1-"
+      ]
+    ],
+    "site/city2d.js": [
+      [
+        "-same-walk-cas-v1-",
+        "-same-walk-cas-v1-explicit-move-limit-v1-"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d-rebuild-session.js": {
+      "old": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "new": "14e5f955402cefc5f36995733e5f875ea15d28b00cc0f7f9bb6cbd8c87c0d0f9",
+      "anchors": 1,
+      "reverse": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "729e21dffde36265041e77a58840beb927c2309bbb1ff8aef6a5a7debe147211",
+      "new": "32365fc01439d5940c06ab613838ac6555f833b795d688f23a9e0cfead1da7fb",
+      "anchors": 1,
+      "reverse": "729e21dffde36265041e77a58840beb927c2309bbb1ff8aef6a5a7debe147211"
+    },
+    "site/city2d.js": {
+      "old": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428",
+      "new": "b75e82087c52983a0977eb8a71a589a82b6a80f9c72e55653deb8d7b0a23148d",
+      "anchors": 1,
+      "reverse": "db0e4bbe4ef5c48ea4182ba3085b4ca7f5a72b146152b7b47c38bd46a23bd428"
+    }
+  },
+  "note": "Three exact unique reversible anchors. Explicit prior same-request recovery for 408/429 response; no automatic GET. Cache suffix beside same-walk-cas-v1; separate from #1999 air, #2000 startup, #2003 street-window anchors. No formal data change."
+}
