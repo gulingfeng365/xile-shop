@@ -34,6 +34,21 @@ function append(steps,a,b){
   steps.push([...b]);
 }
 
+// This is display metadata supplied only by the original authenticated
+// owner. Nothing here can create a local movement, doorway or new route.
+export function savedLocationNotice(reply,pose){
+ const old=reply?.locationPending;
+ if(old===undefined)return null;
+ const pin=requirePin(old?.pin);
+ if(pose?.scene!=='street'||!point(old.point)||!same(old.point,pose.point)||
+    old.district!==pose.district||typeof old.district!=='string'||
+    !(old.currentDistrict===null||typeof old.currentDistrict==='string')||
+    old.currentDistrict===pose.district)throw Error('invalid historical location');
+ const text='已保留旧图 '+pin.revision+' 的位置 ['+old.point.join(', ')+']；'+
+   (old.currentDistrict===null?'当前地图待定位，暂不提交新移动。':'行政区已调整，原坐标不变。');
+ return Object.freeze({text,unresolved:old.currentDistrict===null});
+}
+
 // Called only after checking the owner's scope, pin and pose. Never let a
 // competing tab change rooms or overlay a journey during recovery.
 export function movementRecovery(saved,request,current){
@@ -515,7 +530,7 @@ export async function openRebuildSession(binding) {
   const transfers={air:initial.air,link:initial.link};
   const inTransit=r=>!!(r?.pose||r?.held);
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
-  let saved,street,position,lot=null,floor=null,metro=null,lines=null;
+  let saved,street,position,lot=null,floor=null,metro=null,lines=null,locationNotice=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
@@ -535,11 +550,14 @@ export async function openRebuildSession(binding) {
       if(home)visit=createFloorVisit({lot:home,level:p.level,point:p.point,visibleUnits:reply.units??[]});
       if(!visit)throw Error('unavailable floor');
     }
-    const foot=home?home.point:p.point;
-    const loaded=await world.ensure(...foot);
+    const foot=home?home.point:p.point,notice=savedLocationNotice(reply,p);
+    let loaded;
+    try{loaded=await world.ensure(...foot)}catch(e){if(notice)throw Error(notice.text);throw e}
     if(!stillCurrent())return false;
-    if(!loaded||!world.ready(...foot))throw Error('actor map window superseded');
+    if(!loaded||!world.ready(...foot))throw Error(notice?.text??'actor map window superseded');
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
+    locationNotice=notice;
+    if(notice?.unresolved)fault=notice.text;
   }
   async function prepareMetro(remote){
     const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
@@ -1525,7 +1543,7 @@ export async function openRebuildSession(binding) {
       expectRevision(q.pin,pin);return q.detail;
     },
     listen(fn){onChange=fn},
-    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
+    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],locationNotice:()=>locationNotice?.text??null,
     floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'
   });
 }

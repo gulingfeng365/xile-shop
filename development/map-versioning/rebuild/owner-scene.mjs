@@ -282,6 +282,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
       result={...move,scope,guide,units:lot?access(lot):[],walkPrefix:1};
+      // Read-only private metadata. It cannot be supplied by a client to
+      // change the authoritative coordinate or claim a door, route or asset.
+      const locationPending=pose.locationPending(scope);
+      if(locationPending)result.locationPending=locationPending;
       if(lot&&ground.level===1&&lot.spec.kind==='service'){
         const place=describePlace(lot,pin);
         if(place?.kind)result.place=place;
