@@ -63,6 +63,9 @@ test('one-way measured segments still suppress the opposing nominal stream',()=>
 });
 test('legacy tile and scheduled transit are not changed by the rebuilt-road gate',()=>{
  const old={x,y,dy:0};assert.equal(createAmbientMotion()([car(cx,cy+lane+50)],0,opts(old)).length,1);
- const tile=tileFor();const bus={...car(cx,cy+lane+50),bus:true};
+ const tile=tileFor(),background={...car(cx,cy+lane+50),bus:true};
+ // An anonymous road-flow bus is ordinary traffic, not a scheduled service.
+ assert.deepEqual(createAmbientMotion()([background],0,opts(tile)),[]);
+ const bus={...background,vehicleId:'isolated-scheduled-bus',line:'isolated-line'};
  assert.equal(createAmbientMotion()([bus],0,opts(tile)).length,1);
 });
