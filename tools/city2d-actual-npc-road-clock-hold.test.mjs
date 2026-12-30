@@ -132,5 +132,5 @@ test('original public rider/transit sample axis is untouched and the user sees b
  assert.ok(/const status=carVisualHold\?'held':'unavailable'/.test(host));
  assert.ok(/canvas.dataset.npcCarClockStatus!==status\)tell/.test(host));
  assert.ok(/道路时钟暂未同步，当前本地街车已暂停/.test(host));assert.ok(/本地街车暂不显示/.test(host));
- assert.ok(/if\(npcVisualScene\)npcTrafficFrame=\{\.\.\.npcVisualScene,bodies:nextNpcBodies\}/.test(host));
+ assert.ok(/if\(npcVisualScene\)npcTrafficFrame=\{\.\.\.npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies\}/.test(host));
 });
