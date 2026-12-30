@@ -1132,6 +1132,9 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  const directions=world.closest('main')?.querySelector(':scope > .directions');
  const frame=world.closest('.frame'),win=doc.defaultView;
  const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px)');
+ const wideShort=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (width > 430px) and (max-width:480px) and (min-height:480px) and (max-height:640px)');
+ const wideGame=world.querySelector(':scope > #game');
+ const wideOrdinary=()=>wideShort?.matches&&world.dataset.mapScene==='street'&&wideGame?.dataset.car==='true'&&!wideGame.hasAttribute('data-passenger')&&doc.body?.hasAttribute('data-world63-owner-play')&&!doc.body.hasAttribute('data-world63-auth-readonly')&&!world.classList.contains('riding')&&!world.classList.contains('combat-armed');
  const anchors=new Map();
  let cameraTray=null,extraTray=null;
  const cameraIds=['zoom','orbit','mapPresentationEnter'],extraIds=['headlamp','rampAssist','parkAssist','operate','horn'];
@@ -1151,7 +1154,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  }
  function syncShortTools(){
   if(!small||!directions||!frame)return;
-  const active=small.matches&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
+  const active=(small.matches||wideOrdinary())&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
    !world.classList.contains('eye-level')&&!world.classList.contains('onHighway')&&!world.classList.contains('flying')&&
    !doc.body?.classList.contains('handling')&&!doc.body?.classList.contains('competing')&&!doc.body?.classList.contains('driving-tram');
   const camera=active&&world.hasAttribute('data-view-tools-open'),extra=active&&expanded;
@@ -1171,12 +1174,13 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
   if(moved&&focus?.isConnected&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
  }
  if(small&&directions&&frame){
-  small.addEventListener('change',syncShortTools);
+  small.addEventListener('change',syncShortTools);wideShort?.addEventListener('change',syncShortTools);
   if(win.MutationObserver){
    const visibility=new win.MutationObserver(syncShortTools);
-   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class']});
+   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class','data-map-scene']});
    visibility.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
-   visibility.observe(doc.body,{attributes:true,attributeFilter:['class']})
+   visibility.observe(doc.body,{attributes:true,attributeFilter:['class','data-world63-owner-play','data-world63-auth-readonly']});
+   if(wideGame)visibility.observe(wideGame,{attributes:true,attributeFilter:['data-car','data-passenger']})
   }
  }
  function draw(){
