@@ -152,10 +152,10 @@ export function nativeFootways(tile,bays=parkingBays(tile)){
 // complete segment endpoints and junction trim as the top-down renderer
 // determine phase before clipping to a visible tile.
 const signedMarkCache=new WeakMap();
-function signedRoadMarks(tile){
+function signedRoadPaint(tile){
  const {segments,bounds}=tile.rebuild;
  const saved=signedMarkCache.get(tile);
- if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]))return saved.marks;
+ if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]))return saved.paint;
  const [left,top,w,h]=bounds,right=left+w,bottom=top+h;
  const seen=new Set(),edges=[],joints=new Map(),walkLine=localLane+3.5*metre,pad=walkLine+2*metre;
  for(const s of segments){
@@ -168,14 +168,27 @@ function signedRoadMarks(tile){
   for(const p of [a,b]){
    const key=p.join(','),q=p===a?b:a;
    let j=joints.get(key);
-   if(!j)joints.set(key,j={axes:0,arms:new Set()});
+   if(!j)joints.set(key,j={p,axes:0,arms:new Set()});
    j.axes|=vertical?2:1;
    j.arms.add(vertical?(q[1]<p[1]?'N':'S'):(q[0]<p[0]?'W':'E'));
   }
   edges.push({s,vertical,length,x,y});
  }
- const marks=[];
+ const marks=[],aprons=[],parkingDepth=2.5*metre,setback=walkLine-metre;
+ const crop=([x,y,w,h])=>{
+  if(w<=0||h<=0)return null;
+  const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+w,right),v=Math.min(y+h,bottom);
+  return a<u&&b<v?[a,b,u-a,v-b]:null;
+ };
+ const apron=rect=>{const p=crop(rect);if(p)aprons.push(p)};
  for(const {s,vertical,length,x,y} of edges){
+  // Exactly the existing original 2D street verge between carriageway
+  // and sidewalk. This coloured apron grants no additional parking.
+  for(const z of [-setback,localLane]){
+   const l=length-2*setback;
+   apron(vertical?[x-z-parkingDepth,y+setback,parkingDepth,l]:
+     [x+setback,y+z,l,parkingDepth]);
+  }
   const rect=(a,z,l,d,color)=>{
    if(l<=0||d<=0)return;
    const [u,v,du,dv]=vertical?[x-z-d,y+a,d,l]:[x+a,y+z,l,d];
@@ -193,8 +206,17 @@ function signedRoadMarks(tile){
    rect(center-14,-1.5,28,3,'#f8d584');
   }
  }
- signedMarkCache.set(tile,{bounds,segments:segments.slice(),marks});
- return marks;
+ // Where both actual collinear arms exist, the original 2D verge
+ // continues through the missing side arm. Never invent that missing road.
+ for(const {p:[x,y],arms} of joints.values()){
+  if(arms.has('W')&&arms.has('E'))for(const side of ['N','S'])if(!arms.has(side))
+   apron([x-setback,side==='N'?y-setback:y+localLane,2*setback,parkingDepth]);
+  if(arms.has('N')&&arms.has('S'))for(const side of ['W','E'])if(!arms.has(side))
+   apron([side==='W'?x-setback:x+localLane,y-setback,parkingDepth,2*setback]);
+ }
+ const paint={marks,aprons};
+ signedMarkCache.set(tile,{bounds,segments:segments.slice(),paint});
+ return paint;
 }
 function clip(points){
  const result=[];
@@ -535,6 +557,10 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // Preserve the existing road/water overlay order: a physical deck
     // or marked carriageway wins wherever actual surfaces meet.
     for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
+    const roadPaint=signedRoadPaint(tile);
+    // The real apron underlies the existing road, sidewalk, slots and
+    // crossing/wet overlays; individual bay geometry and rights remain.
+    for(const r of roadPaint.aprons)rectangle(...r,'#78897e',.089);
     for(const s of segments){
      const [[x,y],[u,v]]=s.points,r=localLane;
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
@@ -561,7 +587,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // Draw the original road centre and edge paint on open segments.
     // Batch projected cells to avoid hundreds of separate Canvas fills.
     // Re-check current restrictions each frame; no cached permission.
-    const marks=signedRoadMarks(tile);
+    const {marks}=roadPaint;
     for(const color of ['#f9efd0','#f8d584']){
      if(!ctx.moveTo){
       for(const q of marks)if(q.color===color&&Array.isArray(q.s.restrictions)&&!q.s.restrictions.length)rectangle(...q.rect,color,.121);
