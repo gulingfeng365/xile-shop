@@ -54,7 +54,7 @@ function paint(models){
  paintRetailModelVisitors(ctx,models);
  return {translations,labels,ellipses,lines};
 }
-test('same genuine measured retail model remains visible when viewer reaches its lawful foyer point',{skip:!FIXTURE,timeout:60000},async()=>{
+test('same genuine measured retail model remains visible when viewer reaches its lawful public route point',{skip:!FIXTURE,timeout:60000},async()=>{
  const f=fixture(),p=await f.call();assert.equal(p.available,true);assert.ok(p.retailStays.length);
  const s=setup(f,p);assert.equal(s.at().length,0);await settle();
  const initial=s.at(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(initial.map(q=>q.id),ids);const m=initial[0];assert.ok(initial.every(q=>q.formalPresence===false));
@@ -63,10 +63,10 @@ test('same genuine measured retail model remains visible when viewer reaches its
   // Same exact authorized floor and same model point. No new person/route.
   s.pose(m.x+dx,m.y);const shown=s.at();
   assert.deepEqual(shown.map(q=>q.id),ids,'approaching either original model cannot reduce the verified visual number');
-  assert.ok(shown.every(q=>q.x===m.x&&q.y===m.y&&q.nearViewer===true));
+  assert.deepEqual(shown.map(q=>[q.x,q.y]),initial.map(q=>[q.x,q.y]));assert.equal(shown[0].nearViewer,true);
   const out=paint(shown);
-  assert.deepEqual(out.translations,[[m.x,m.y]]);assert.equal(out.labels.length,1);
-  assert.equal(out.labels[0].text,'模型×2');assert.ok(Math.abs(out.labels[0].x)>=25);
+  assert.deepEqual(out.translations,initial.map(q=>[q.x,q.y]));assert.equal(out.labels.length,2);
+  assert.equal(out.labels[0].text,'模型');assert.ok(Math.abs(out.labels[0].x)>=25);
   assert.equal(Math.sign(out.labels[0].x),dx>0?-1:1);
   assert.ok(Math.abs(out.labels[0].x-dx)>20,'label stays beside the main avatar, not over its body');
   assert.ok(out.lines.length>=2);assert.ok(out.ellipses.every(v=>v.alpha<1));
@@ -84,7 +84,7 @@ test('transient read failure preserves only original valid same-floor model unti
   const s=setup(f,p);s.at();await settle();const first=s.at();assert.deepEqual(first.map(q=>q.id),ids);
   s.stamp(4501);s.reply(error);s.at(qms+2500);await settle();
   const kept=s.at(qms+3000);assert.deepEqual(kept.map(q=>q.id),ids,'still-valid same authorized packet must survive transient transport failure');
-  assert.deepEqual(kept.map(q=>[q.id,q.x,q.y]),first.map(q=>[q.id,q.x,q.y]));
+  const unchanged=setup(f,p);unchanged.at();await settle();assert.deepEqual(kept.map(q=>[q.id,q.x,q.y]),unchanged.at(qms+3000).map(q=>[q.id,q.x,q.y]),'same packet follows same actual route at same elapsed time');
   for(let t=4600;t<14995;t+=90){s.stamp(t);assert.deepEqual(s.at(qms+5000).map(q=>q.id),ids)}
   assert.equal(s.calls(),2);
   s.stamp(15000);assert.equal(s.at(qms+5000).length,0,'original 15-second TTL cannot be renewed');
@@ -130,8 +130,8 @@ test('valid newer same sealed floor packet ahead of local clock cannot blank the
  console.log(JSON.stringify({oldWorld:a.worldMs,newWorld:b.worldMs,localWorld:clientMs,oldScope:a.scope,newScope:b.scope,seal:a.sealSequence,oldStays:a.retailStays.map(p=>p.modelId),newStays:b.retailStays.map(p=>p.modelId),staysExact:JSON.stringify(a.retailStays)===JSON.stringify(b.retailStays),plansExact:JSON.stringify(a.plans)===JSON.stringify(b.plans)}));
  assert.equal(a.sealSequence,b.sealSequence);assert.deepEqual(a.retailStays,b.retailStays);assert.deepEqual(a.plans,b.plans);
  const s=setup(f,a);s.at();await settle();const original=s.at();assert.ok(original.length);
- s.stamp(11001);s.reply(b);assert.deepEqual(s.at(clientMs).map(q=>q.id),original.map(q=>q.id));await settle();
- const after=s.at(clientMs);assert.deepEqual(after.map(q=>[q.id,q.x,q.y]),original.map(q=>[q.id,q.x,q.y]));
+ s.stamp(11001);s.reply(b);const prior=s.at(clientMs);assert.deepEqual(prior.map(q=>q.id),original.map(q=>q.id));await settle();
+ const after=s.at(clientMs);assert.deepEqual(after.map(q=>[q.id,q.x,q.y]),prior.map(q=>[q.id,q.x,q.y]));
  assert.deepEqual(s.at(serverMs).map(q=>q.id),original.map(q=>q.id));assert.equal(s.calls(),2);
 });
 
@@ -187,9 +187,9 @@ test('same real retail proof remains visible across actual separately timed owne
  assert.ok(a.available&&b.available);assert.equal(a.scope.worldMs,oldStart);assert.equal(a.worldMs,oldEnd);assert.equal(b.scope.worldMs,newStart);assert.equal(b.worldMs,newEnd);
  assert.deepEqual(a.plans,b.plans);assert.deepEqual(a.retailStays,b.retailStays);assert.equal(a.sealSequence,b.sealSequence);assert.deepEqual(a.viewport,b.viewport);
  const s=setup(f,a);s.at(oldEnd);await settle();const first=s.at(oldEnd);assert.equal(first.length,2);
- s.stamp(11001);s.reply(b);assert.deepEqual(s.at(local).map(q=>q.id),first.map(q=>q.id));await settle();
+ s.stamp(11001);s.reply(b);const prior=s.at(local);assert.deepEqual(prior.map(q=>q.id),first.map(q=>q.id));await settle();
  const got=s.at(local);console.log(JSON.stringify({old:[a.scope.worldMs,a.worldMs],next:[b.scope.worldMs,b.worldMs],local,original:2,retained:got.length,sameSeal:a.sealSequence,exactPlans:true,reads:s.calls()}));
- assert.deepEqual(got.map(q=>[q.id,q.x,q.y]),first.map(q=>[q.id,q.x,q.y]));
+ assert.deepEqual(got.map(q=>[q.id,q.x,q.y]),prior.map(q=>[q.id,q.x,q.y]));
  s.stamp(15000);assert.equal(s.at(local).length,0,'original absolute deadline does not renew during real dual-owner handoff');
  s.stamp(15001);assert.deepEqual(s.at(newEnd).map(q=>q.id),first.map(q=>q.id));assert.equal(s.calls(),2);
 });
