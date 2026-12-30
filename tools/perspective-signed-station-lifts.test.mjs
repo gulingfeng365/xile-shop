@@ -56,7 +56,7 @@ function draw(world,f){
  perspectiveView(canvas,{initial:f.heading,figure(){},canSee:()=>true}).frame({x:f.point[0],y:f.point[1],room:'street',world,people:[],props:[],night:false,t:100});
  return polygons;
 }
-function wallPanel(f){
+function wallPanel(f,height=2.5*metre){
  const [u,v,w,d]=f.rect;
  const corners=[[u,v],[u+w,v],[u+w,v+d],[u,v+d]],i={N:2,E:3,S:0,W:1}[f.facing];
  const a=corners[i],b=corners[(i+1)%4],c=Math.cos(f.heading),s=Math.sin(f.heading);
@@ -65,9 +65,10 @@ function wallPanel(f){
   assert.ok(depth>5);
   return [W*.5+(-s*dx+c*dy)*lens/depth,horizon-(z-1.56*metre)*lens/depth];
  };
- return [pr(a,0),pr(b,0),pr(b,2.5*metre),pr(a,2.5*metre)];
+ return [pr(a,0),pr(b,0),pr(b,height),pr(a,height)];
 }
 const panels=(rows,f)=>rows.filter(r=>r.color===f.tint&&samePoints(r.points,wallPanel(f))).length;
+const oldPanels=(rows,f)=>rows.filter(r=>r.color==='#227e74'&&samePoints(r.points,wallPanel(f,72))).length;
 for(const f of fixtures)test('signed street lift geometry remains visible '+f.id,()=>{
  const near=area.around([f.rect[0]-20,f.rect[1]-20,f.rect[2]+40,f.rect[3]+40]);
  const lift=near.flatMap(b=>b.stations??[]).find(s=>s.id===f.id);
@@ -81,7 +82,9 @@ for(const f of fixtures)test('signed street lift geometry remains visible '+f.id
  assert.ok(ground.clear(f.point));assert.ok(ground.anchors(f.point).length);
  assert.ok(world.at(...f.point).rebuild.onFootway(...f.point));
  assert.equal(blocker('street',...f.point,world,true),undefined);
- assert.equal(panels(draw(world,f),f),1,'same actual exterior face must appear once');
+ const rows=draw(world,f);
+ assert.equal(oldPanels(rows,f),0,'generic old station box must not be painted behind the real lift');
+ assert.equal(panels(rows,f),1,'same actual exterior face must appear once');
  // Native frame and unloaded/other district state must not paint retained
  // station geometry from the preceding loaded district.
  assert.equal(panels(draw(original,f),f),0);
@@ -102,4 +105,19 @@ test('multiple loaded block references cannot duplicate the single measured lift
   return {...t,rebuild:{...t.rebuild,blocks:t.rebuild.blocks.filter(q=>q!==b).concat(t.key===tile.key?[]:[b])}};
  }});
  assert.equal(panels(draw(offTile,f),f),0,'a neighbouring contextual block alone cannot create geometry after its occupying tile is unavailable');
+});
+
+test('actual cross-tile measured station remains a visible solid when its gate-owner tile is absent',()=>{
+ const f=fixtures[2],a=world.at(...f.point),[x,y,w,h]=f.rect;
+ const other=world.at(x+w/2,y+h-.1);
+ assert.notEqual(a.key,other.key);
+ assert.ok(a.rebuild.gates.has(f.id));
+ assert.equal(other.rebuild.gates.has(f.id),false);
+ assert.ok(other.boxes.some(b=>same(b.slice(0,4),[x-other.x,y-other.y,w,h])&&b[4]==='lift'));
+ const withoutOwner=Object.assign(Object.create(world),{at(x,y){
+  const t=world.at(x,y);return t.key===a.key?null:t;
+ }});
+ const rows=draw(withoutOwner,f);
+ assert.equal(oldPanels(rows,f),0);
+ assert.equal(panels(rows,f),1,'signed occupying neighbour preserves real shaft, even with no gate-owner tile');
 });
