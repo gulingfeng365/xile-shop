@@ -176,16 +176,40 @@ export function createRebuildWalkers({ground,person,pin}={}) {
   // not actor coordinates or player data. Half-open tiles share the same
   // key even when the ground's block object has been re-created.
   const admitted=new Map(),pendingProofs=new Map(),maxLocalTrips=2048;
-  let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
-  let artAnchor=0,motionAnchor=0,suspended=false;
+  let previous=null,previousMs=-1,previousScale=null,previousMotion=null,admitFrom=-Infinity,firstExpiry=Infinity;
+  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null;
+  // At a seamless same-pin district load, only a just-departed route whose
+  // exact public origin was already in the preceding sampled street layer
+  // may start. Retain bounded route proofs, never previous actor positions.
+  let frameViews=[];
+  function clearFrameRoutes(){frameViews=[];}
+  // Record a bounded set of actual tile views once per frame. Route proofs
+  // are collected from their already-computed old plans only on the rare
+  // same-revision ground replacement, not once per walking actor per frame.
+  function departProofs(){
+    const proofs=new Map();let chars=0;
+    for(const view of frameViews){
+      const [x,y,w,h]=view.bounds,inView=p=>p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h;
+      for(const block of view.blocks)for(const trip of paths.get(block)??[]){
+        if(!trip.proof)continue;
+        const sides=(inView(trip.a.point)?1:0)|(inView(trip.b.point)?2:0);
+        if(!sides)continue;
+        const prior=proofs.get(trip.proof);
+        if(prior){proofs.set(trip.proof,prior|sides);continue}
+        if(proofs.size>=128||chars+trip.proof.length>96*1024)continue;
+        proofs.set(trip.proof,sides);chars+=trip.proof.length;
+      }
+    }
+    return proofs;
+  }
   function reset(){
-    admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
-    artAnchor=motionAnchor=0;suspended=false;
+    admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=previousMotion=null;admitFrom=-Infinity;firstExpiry=Infinity;
+    artAnchor=motionAnchor=0;suspended=false;rebindDeparture=frameDeparture=null;clearFrameRoutes();
   }
   // A hidden scene is not an explicit model-mode shutdown. Keep only
   // existing local artwork admissions and public route proofs, never sealed positions.
   // Returning after real elapsed time admits no unseen mid-route departure.
-  function suspend(){if(previous!==null)suspended=true;}
+  function suspend(){rebindDeparture=frameDeparture=null;clearFrameRoutes();if(previous!==null)suspended=true;}
   // Loading/releasing a neighbouring district can replace the ground
   // while this exact signed map revision and the observed model's public
   // route remain unchanged. Discard every geometry cache. Only already
@@ -197,6 +221,7 @@ export function createRebuildWalkers({ground,person,pin}={}) {
       clearPlans();reset();return false;
     }
     if(next===ground)return true;
+    const oldProofs=!suspended&&previous==='start'&&Number.isFinite(previousMotion)?departProofs():null;
     clearPlans();pendingProofs.clear();ground=next;
     for(const row of admitted.values())if(!row.invalid){
       // Oversized local route proofs remain valid within their old ground
@@ -204,7 +229,13 @@ export function createRebuildWalkers({ground,person,pin}={}) {
       if(!row.proof){row.invalid=true;continue}
       const rows=pendingProofs.get(row.block)??[];rows.push(row);pendingProofs.set(row.block,rows);
     }
-    suspend();return true;
+    // A live, continuously sampled view is distinct from an explicit
+    // hidden/paused scene. Only a natural door departure within one short
+    // frame of this exact route may survive this same-pin handoff.
+    rebindDeparture=oldProofs?.size?{from:previousMotion,scale:previousScale,proofs:oldProofs}:null;
+    clearFrameRoutes();frameDeparture=null;
+    if(previous!==null)suspended=true;
+    return true;
   }
   function sample(tile,ms,hour,scale=1,admission='start') {
     if(admission==='suspend'){suspend();return []}
@@ -229,11 +260,21 @@ export function createRebuildWalkers({ground,person,pin}={}) {
       admitFrom=motionAnchor;
     }
     const motion=motionAnchor+(t-artAnchor)/scale;
-    if(suspended){admitFrom=motion;suspended=false;}
+    if(frameDeparture&&(frameDeparture.ms!==ms||frameDeparture.scale!==scale||admission!=='start'))frameDeparture=null;
+    if(ms!==previousMs||scale!==previousScale||admission!==previous)clearFrameRoutes();
+    if(suspended){
+      const r=rebindDeparture,from=r?.from;
+      // Only a bounded 125ms of actual visual-motion time may be bridged.
+      // After sleep, rollback, clock-rate change, drain or a new pin no
+      // unseen trip may materialize halfway to its destination.
+      frameDeparture=r&&previous==='start'&&admission==='start'&&scale===r.scale&&motion>=from&&motion-from<=.125?
+        {...r,ms}:null;
+      admitFrom=motion;rebindDeparture=null;suspended=false;
+    }
     // On a return to fallback don't materialize unseen people halfway along
     // their route. New trips start at their own measured door, on their clock.
     if(previous==='drain'&&admission==='start')admitFrom=motion;
-    previous=admission;previousMs=ms;previousScale=scale;
+    previous=admission;previousMs=ms;previousScale=scale;previousMotion=motion;
     if(motion>firstExpiry){
       firstExpiry=Infinity;
       for(const [key,row] of admitted){
@@ -242,6 +283,8 @@ export function createRebuildWalkers({ground,person,pin}={}) {
     }
     if(admission==='drain'&&!admitted.size)return [];
     const [x,y,w,h]=view.bounds,people=[];
+    if(admission==='start'&&frameViews.length<64&&view.blocks.length<=64)
+      frameViews.push({bounds:[x,y,w,h],blocks:view.blocks.slice()});
     for(const block of view.blocks) {
       for(const trip of restorePlan(block)) {
         const q=active(trip,t,scale,motion);
@@ -251,7 +294,9 @@ export function createRebuildWalkers({ground,person,pin}={}) {
         const old=admitted.get(id);
         if(old){if(old.invalid||old.proof!==trip.proof){old.invalid=true;continue}}
         else{
-          if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;
+          const witnessedDoor=frameDeparture&&q.departAt>=frameDeparture.from&&q.departAt<=motion&&
+            !!(frameDeparture.proofs.get(trip.proof)&(q.reverse?2:1));
+          if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom&&!witnessedDoor||admitted.size>=maxLocalTrips)continue;
           admitted.set(id,{end:q.arriveAt,proof:trip.proof,block:trip.key,invalid:false});firstExpiry=Math.min(firstExpiry,q.arriveAt);
         }
         people.push(walker(person,trip,q));
