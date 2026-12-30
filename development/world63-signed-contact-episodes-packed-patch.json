@@ -28,7 +28,21 @@
     "oldRef": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1",
     "count": 2,
     "newSuffix": "-contact-episode-r1072-v1",
-    "owner": "shared shell publisher; do not edit from this branch"
+    "owner": "Root requested and coordinated two exact identical query replacements on current host. No other shared host lines or imports changed.",
+    "verifiedGit": {
+      "source": "a8cc8c0d565ec8356e683c883ba3b832f14f2a08",
+      "before": "a0ffd68889adcc456b98bb05eb2bdd20d85329d4f28561f48c849f244ad4c5d0",
+      "after": "7bed7b2f5c0734a06df44dad4ef0448140dfd7feaa85586afd9a58484eae90d6",
+      "count": 2,
+      "exactInverse": true,
+      "blob": "87626e0a7028b1867c96765e9839fe47ffb1c2bc"
+    },
+    "verifiedActual": {
+      "before": "268429afc8a3ed9fe045fe745a05b93a21c93bb248f2ad6c6f8ff6591e7a73bc",
+      "after": "2e007267b95ad805d7902a824f45c39085b0caeaf46397a8faa5431bce123180",
+      "count": 2,
+      "exactInverse": true
+    }
   },
   "evidence": {
     "map": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
@@ -44,5 +58,5 @@
     "activeRoadVehicleContactSha": "cced7f6811324ad546c479d936317c7b84ca9259a9179187e60563d824c7dcfd",
     "activeRoadVehicleFootprintSha": "cf97ab932262ac8c10e6a44833c63ceda46d9e35fcb6c052efb57e8720469556"
   },
-  "gate": "Source candidate only. Do not modify old packed signed-66 legacy copy or re-sign signed geometry, grant rights or deploy. Unified publisher verifies current active map wrapper/signature and cache refs before release; if formal signing change is needed retain explicit approval. No change to collision hulls, stopping, damage amounts, persistent data, map geometry, timing, assets or permissions."
+  "gate": "Source candidate only. Preserve the legacy worker's signed-66 static copy and all signed map geometry. The only runtime asset delta is the existing active wrapper's civilian feedback function and two precise import version strings, exact inverse verified. Unified publisher verifies current active wrapper and cache refs before release; no production changes or official QA from this branch."
 }

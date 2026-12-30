@@ -230,9 +230,10 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
     check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);
-    const ordinaryMove=action==='pose'&&body?.action==='move'&&!first&&!away&&!heldMetro&&
+    const ordinaryPosition=action==='pose'&&!first&&!away&&!heldMetro&&
       !services?.occupied&&!services?.rights?.vehicle&&!commerce&&!owner.canCheckPark&&
       !services?.legacy?.active&&!services?.legacy?.unclaimedArrival;
+    const ordinaryMove=ordinaryPosition&&body?.action==='move';
     if(moveRetry){
       if(!ordinaryMove||!sameRecord(services?.rights??null,moveRetry.rights)||
         ground.seq!==body.seq||!sameRecord(ground,prior.ground.pose))
@@ -370,7 +371,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     expectRevision(view.pin,pin);
     const ordinaryFoot=ordinaryMove&&arrival===null&&result?.ok===true&&Number.isSafeInteger(body.seq)&&
       body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene;
-    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot});
+    // pose.move has already walked the signed geometry, checked this door,
+    // stairs and private floor access. No building command is ever retried.
+    const ordinaryBuilding=ordinaryPosition&&!!context.buildingStep&&arrival===null&&
+      result?.ok===true&&Number.isSafeInteger(body.seq)&&
+      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1;
+    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot,ordinaryBuilding});
     if(accepted===true)return reply(200,result);
     if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);
     if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){
@@ -404,6 +410,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
         // Read the private movement witness only for a possible ordinary POST.
         ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
+        ...(post&&action==='pose'&&['enter','exit','level'].includes(body?.action)?
+          {buildingStep:freeze({kind:body.action,door:body.door,level:body.level})}:{}),
         ...['link','air','crowd'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
