@@ -944,6 +944,34 @@ export async function openRebuildSession(binding) {
         transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;
         return link
       }
+      // An independently read *active* visit can also be new, if another
+      // page ended the old one and started again. Keep the original visit
+      // instead of mixing its ground with another journey's itinerary.
+      if(!request&&response.pose){
+        const changed=()=>{fault='原交通行程已在其他页面改变，请重新连接核对当前位置。';return null};
+        if(mode==='link'&&ordinaryLinkVisit(last)&&
+           (!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt)))
+          return changed();
+        if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){
+          const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;
+          if(!civilian(response))return changed();
+          // Ordinary time-projected updates retain the same sequence and
+          // cost no second request. An independently advanced sequence
+          // may be a different visit even at the exact same airport.
+          if(response.seq>last.seq){
+            try{
+              const snapshot=await exchange('pose'),p=verified(snapshot),air=snapshot.air;
+              if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
+                 inTransit(snapshot.link)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
+                 !air?.ok||air.held&&!air.pose||!civilian(air)||air.seq!==response.seq||
+                 !Number.isSafeInteger(air.nowMs)||air.nowMs<last.nowMs||
+                 !['kind','from','stage','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===response.itinerary[k]))
+                return changed();
+              expectRevision(air.pin,pin);transfers.air=air;guide=snapshot.guide??null;return air
+            }catch{return changed()}
+          }
+        }
+      }
       // A normal independent journey read cannot acknowledge another
       // page's completed civilian trip or install its later ground. This
       // tab's own ACK and the combined ground receipt are handled above.

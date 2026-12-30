@@ -131,13 +131,17 @@ export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
   }
   function around([x,y,w,h]) {
     if(![x,y,w,h].every(Number.isFinite)||w<0||h<0||w>840*100||h>720*100)throw Error('invalid local query');
-    const result=[],fromI=Math.floor(x/840),fromJ=streetRow(y);
+    // One raw block may occur in several spatial buckets. Deduplicate by
+    // that exact signed record before opening it, not by decoded object
+    // identity, which can change if the bounded LRU evicts it mid-query.
+    const result=[],seen=new Set(),fromI=Math.floor(x/840),fromJ=streetRow(y);
     for(let j=fromJ;j<=streetRow(y+h);j+=8-j%8)for(let i=fromI;i<=Math.floor((x+w)/840);i+=8-i%8){
       for(const entry of buckets.get(cell(i,j))??[]){
         const r=entry.r;
+        if(seen.has(r))continue;
+        seen.add(r);
         if(!overlaps(streetRect(r[0],r[1],r[2],r[3]),[x,y,w,h],.0001))continue;
-        const block=open(entry);
-        if(!result.includes(block))result.push(block);
+        result.push(open(entry));
       }
     }
     return result;
