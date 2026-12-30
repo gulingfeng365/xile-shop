@@ -12,6 +12,10 @@ let map,registeredDepotChooser=chooseRegisteredDepotBay;
 // Packed production binds the same currently published authoritative depot chooser.
 export function bindRegisteredDepotChooser(chooser){if(typeof chooser!=='function')throw TypeError('registered depot chooser');registeredDepotChooser=chooser}
 const realMap=()=>map??=expand(region(simulate(0)),0,()=>{});
+// Read-only original vehicle geometry for native position observations.
+export function nativePositionGeometry(world=realMap()){
+ return {fleet,specialPermit,models,vehicleDoor,clearDriveHull,sweptDriveGround,world};
+}
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const finite=n=>Number.isFinite(n),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b)=>Math.abs(angle(a-b));
 const pose=q=>q&&Number.isSafeInteger(q.x)&&Number.isSafeInteger(q.y)&&finite(q.angle)?{x:q.x,y:q.y,angle:angle(q.angle)}:null;

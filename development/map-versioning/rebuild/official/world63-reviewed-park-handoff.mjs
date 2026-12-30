@@ -72,6 +72,108 @@ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
 const mapPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 export function installRegisteredParkMap(db,provider){if(db&&typeof provider==='function')owners.set(db,provider)}
 const validClock=c=>c?.protocol==='world63-dual-phase-v1'&&c.paused===false&&ok(c.motionMs)&&ok(c.revision);
+// Original native ordinary drivers can retain their actual physical
+// location without obtaining a parking title, a new entitlement or a
+// formal-motion receipt. Every observation comes through the existing
+// authenticated presence owner. The private outfit field is not exported.
+const nativePositionWindow=5000,nativeArrivalWindow=30000;
+const nativePoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
+const nativeParse=s=>{try{return JSON.parse(s??'null')}catch{return null}};
+function nativeTitle(car,now,geo){
+ return car&&typeof car.plate==='string'&&ok(car.purchased)&&car.purchased<=now&&
+   Number.isSafeInteger(car.model)&&geo.fleet[car.model]&&!geo.specialPermit(car.model)&&
+   ok(car.condition)&&car.condition>0&&!['wading','stalled','rescue-requested'].includes(car.waterIncident?.stage)&&!car.waterIncident?.recoveryDeparturePending&&
+   (car.rentedUntil!==undefined?ok(car.rentedUntil)&&car.rentedUntil>now:ok(car.insuredUntil)&&car.insuredUntil>now)&&
+   car.vehicleParking?.status!=='driving'&&!car.vehicleParking?.lastPickupProof?.mapDeparture?
+   JSON.stringify([car.vehicleInstanceId??null,car.plate,car.purchased,car.model,car.city,car.rentedUntil??null]):null;
+}
+function nativeLife(w,own,title){return w&&w.v===1&&w.cid===own.cid&&w.generation===own.generation&&w.title===title&&
+  typeof w.cid==='string'&&w.cid.length>0&&Number.isSafeInteger(w.generation)&&w.generation>0&&ok(w.seen)&&
+  ok(w.epochAt)&&typeof w.epochId==='string'&&digest(w.pin)&&digest(w.key)&&ok(w.version)&&ok(w.seq)&&nativePoint(w.origin)}
+function nativeCarPrevious(w,own,stamp){
+ return nativePoint(w.pose)&&w.seen===own.seen&&own.oldRoom==='street'&&own.oldVehicle===1&&
+  w.pose[0]===own.oldX&&w.pose[1]===own.oldY&&stamp>=w.seen&&stamp-w.seen<=nativePositionWindow&&Number.isFinite(w.angle);
+}
+const nearNative=(a,b,t)=>nativePoint(a)&&nativePoint(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=t;
+function nativeSide(p,heading,foot,geo,style){
+ const dim=geo.models[style];
+ if(!dim||!nativePoint(p)||!nativePoint(foot)||!Number.isFinite(heading))return false;
+ // Verify the actual side-door geometry, not traffic-zoning or bay rights.
+ // The preceding server-accepted vehicle observations prove the position;
+ // the current point may be on a roadway and must not be rejected for it.
+ return !!geo.vehicleDoor({x:p[0],y:p[1],heading},...foot,{halfWidth:dim[1],walkable:()=>true,clear:()=>true});
+}
+function nativePositionSweep(previous,current,heading,geo,style){
+ const dist=Math.hypot(current[0]-previous.pose[0],current[1]-previous.pose[1]);
+ const turn=Math.atan2(Math.sin(heading-previous.angle),Math.cos(heading-previous.angle));
+ // The original drive solver deliberately bounds a microstep at 40
+ // units. A real accepted 240ms heartbeat can contain many microsteps.
+ // Validate the whole observed sweep using that same solver, never just
+ // its endpoints, without dropping ordinary faster valid driving.
+ const count=Math.max(1,Math.ceil(dist/32),Math.ceil(Math.abs(turn)/.8));
+ let at={x:previous.pose[0],y:previous.pose[1],heading:previous.angle};
+ for(let i=1;i<=count;i++){
+  const q=i/count,next={x:previous.pose[0]+(current[0]-previous.pose[0])*q,y:previous.pose[1]+(current[1]-previous.pose[1])*q,heading:previous.angle+turn*q};
+  if(!geo.sweptDriveGround(at,next,(x,y,h)=>geo.clearDriveHull(geo.world,geo.models[style],x,y,h)))return false;
+  at=next;
+ }
+ return true;
+}
+export async function nativePositionObservation(env,user,own,a,detail,stamp,worldMs,geo){
+ if(!env||!own||!ok(stamp)||!ok(worldMs)||!geo||!owners.has(env.XILE_DB))return null;
+ const rawDrive=nativeParse(own.nativePositionDrive),rawArrival=nativeParse(own.nativePositionArrival);
+ const car=nativeParse(own.caravan),title=nativeTitle(car,worldMs,geo),style=geo.fleet[car?.model]?.[4];
+ const current=[a.x,a.y];
+ if(!nativePoint(current)||a.room!=='street'||!title)return rawDrive||rawArrival?{}:null;
+ const nativeVehicle=a.vehicle===true&&a.parkingDriving===true&&detail.style===style&&geo.world;
+ if(nativeVehicle){
+  if(!Number.isFinite(detail.angle)||!geo.models[style]||!geo.clearDriveHull(geo.world,geo.models[style],...current,detail.angle))return rawDrive||rawArrival?{}:null;
+  if(nativeLife(rawDrive,own,title)&&nativeCarPrevious(rawDrive,own,stamp)){
+   const d=Math.hypot(current[0]-rawDrive.pose[0],current[1]-rawDrive.pose[1]),elapsed=stamp-rawDrive.seen;
+   if(d>Math.min(2400,(geo.fleet[car.model][1]*1.15+20)*elapsed/1000+12)||
+     !nativePositionSweep(rawDrive,current,detail.angle,geo,style))return {};
+   return {nativePositionDrive:{...rawDrive,pose:current,angle:detail.angle,seen:stamp}};
+  }
+  // Start only from the actual authenticated signed foot beside this same
+  // original ordinary car. A historically observed remote cabin cannot
+  // create a driving origin simply by reconnecting its browser.
+  if(own.oldRoom!=='street'||own.oldVehicle!==0||!ok(own.seen)||stamp-own.seen<0||stamp-own.seen>nativePositionWindow)return rawDrive||rawArrival?{}:null;
+  const ctx=await owners.get(env.XILE_DB)(env,user),g=ctx?.record?.ground?.pose;
+  if(!ctx||g?.scene!=='street'||!nativePoint(g.point)||ctx.subject.cid!==own.cid||ctx.subject.generation!==own.generation||
+    !digest(ctx.key)||!digest(ctx.pin.manifestDigest)||!ok(ctx.version)||!ok(g.seq)||
+    !nearNative(g.point,[own.oldX,own.oldY],2)||!nativeSide(current,detail.angle,g.point,geo,style))return rawDrive||rawArrival?{}:null;
+  return {nativePositionDrive:{v:1,cid:ctx.subject.cid,generation:ctx.subject.generation,epochId:ctx.subject.epochId,
+    epochAt:ctx.subject.epochAt,pin:ctx.pin.manifestDigest,key:ctx.key,version:ctx.version,seq:g.seq,
+    origin:[...g.point],title,pose:current,angle:detail.angle,seen:stamp}};
+ }
+ if(a.vehicle===true)return rawDrive||rawArrival?{}:null;
+ if(nativeLife(rawDrive,own,title)&&nativeCarPrevious(rawDrive,own,stamp)){
+  const observed=nativePoint(a.nativeArrivalFoot)?a.nativeArrivalFoot:current;
+  if(!nativeSide(rawDrive.pose,rawDrive.angle,observed,geo,style)||
+     !nearNative(current,observed,Math.min(160,12+240*(stamp-rawDrive.seen)/1000)))return {};
+  return {nativePositionArrival:{...rawDrive,point:[...observed],at:stamp,expires:stamp+nativeArrivalWindow}};
+ }
+ if(nativeLife(rawArrival,own,title)&&nativePoint(rawArrival.point)&&ok(rawArrival.expires)&&rawArrival.expires>stamp&&own.oldVehicle===0)
+   return {nativePositionArrival:rawArrival};
+ return rawDrive||rawArrival?{}:null;
+}
+export async function commitNativePositionObservation(env,user,proof){
+ try{
+  if(!env||!proof||!nativePoint(proof.point)||!ok(proof.expires)||proof.expires<Date.now())return false;
+  const ctx=await owners.get(env.XILE_DB)?.(env,user);
+  if(!ctx||ctx.key!==proof.key||ctx.subject.cid!==proof.cid||ctx.subject.generation!==proof.generation||
+    ctx.subject.epochId!==proof.epochId||ctx.subject.epochAt!==proof.epochAt||ctx.pin.manifestDigest!==proof.pin)return false;
+  // The actual ordinary map owner alone can prove and advance its exact
+  // original ground. Do not overwrite a newer owner point from another tab.
+  const staged=await ctx.stageNativePositionFoot?.(proof);
+  if(!staged)return false;
+  const result=await staged.statement.first();
+  if(result?.seq!==staged.version)return false;
+  await env.XILE_DB.prepare("UPDATE society_outfits SET detail=json_remove(detail,'$.nativePositionArrival') WHERE actor=? AND json_extract(detail,'$.nativePositionArrival')=?")
+    .bind(user,JSON.stringify(proof)).run();
+  return true;
+ }catch{return false}
+}
 export const reviewedMapFootSource='server-owned-reviewed-map-foot';
 function checkpointFence(ctx,g,expiresAt=null){
  return {sql:`EXISTS(SELECT 1 FROM world63_map_journeys_v1 j WHERE j.scope=? AND j.revision=? AND j.seq=?

@@ -461,6 +461,20 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     });
   }
 
+  // A private original authenticated native-position witness places the
+  // already reached observed foot. Do not interpret the current terrain
+  // classification as a refusal to persist an actual coordinate.
+  function observedNativePosition(scope,seq,position) {
+    const end=point(position)?copy(position):null;
+    return transact(scope,async record=>{
+      check(record.pose.seq===seq&&!record.lot,'stale-pose');
+      check(end,'invalid-arrival');
+      const district=view.districtAt(...end);check(district,'unknown-district');
+      await view.district(district,bound);checkMap();
+      return {credit:0,position:end,district};
+    });
+  }
+
   // Trusted owner checkpoint, never returned to a player. Carry the
   // unspent time allowance across process boundaries to prevent accumulating
   // a fresh movement budget on every request. No location is read from HTTP.
@@ -726,5 +740,5 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return Object.freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return Object.freeze({read,move,land,canTransfer,exportPose,recover,stageMapChange,checkpoint,restore,handoff,locationPending});
+  return Object.freeze({read,move,land,canTransfer,exportPose,recover,stageMapChange,checkpoint,restore,handoff,observedNativePosition,locationPending});
 }

@@ -382,7 +382,7 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
-if(rebuilt)[x,y]=rebuilt.session.street();
+if(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();
 let reviewedFrontageHold=null;
 let ownerAk47Pulse=null;
 const down=new Set();
@@ -5882,8 +5882,9 @@ function reviewedScopeFrame(t){
  }
  if(state==='wait'){
   if(!reviewedScopeWait){
-   const owns=!document.body.hasAttribute('data-world63-map-loading');
-   reviewedScopeWait={owns,aria:canvas.parentElement.getAttribute('aria-busy')};
+   const nativeFoot=!!(!car&&!indoor()&&rebuilt.nativeArrivalViewActive?.());
+   const owns=!nativeFoot&&!document.body.hasAttribute('data-world63-map-loading');
+   reviewedScopeWait={owns,nativeFoot,aria:canvas.parentElement.getAttribute('aria-busy')};
    if(owns){
     document.body.setAttribute('data-world63-map-loading','');
     canvas.parentElement.setAttribute('aria-busy','true');
@@ -5893,6 +5894,9 @@ function reviewedScopeFrame(t){
    }
   }
   clearInput();throttle=0;yawRate=0;
+  if(reviewedScopeWait.nativeFoot&&!car&&!document.hidden&&rebuilt.session.world.ready(x,y)){
+   draw(t);lastPaint='native-arrival-scope';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
+  }
   lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
  }
  // A read outage may both begin and end while no paint occurs. Never
@@ -6035,6 +6039,20 @@ function frame(t){
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
    outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
+  if(scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
+   // Native alight never screens over the actual map. Permit the original
+   // physical manual walking tick only on the ready local ground; its
+   // session journal holds the tail without granting any new map receipt.
+   paintReviewedLawHud();
+   if(!document.hidden){
+    if(scene==='native-arrival-view'&&!paused()&&!car&&!indoor()&&streetMovementInput(stick,down).some(Boolean)){
+     const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
+     if(elapsed>0)for(let i=0;i<slices;i++)update(elapsed/slices);
+    }
+    if(scene!=='native-arrival-hold'){draw(t);revealStreetView();lastPaint='native-arrival';lastTick=Math.floor(t/(perspective?50:1000/32))}
+   }
+   last=t;pad();queueMainFrame();return;
+  }
   if(scene){
    paintReviewedLawHud();
    if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
@@ -8317,6 +8335,10 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
      legacyFallback=typeof result?.error==='string'&&result.error.includes('仍可沿用原普通驾驶')&&
       !result.error.includes('操作结果未确认')&&!society.sessionRejected();
      if(!legacyFallback){holdPickup();return}
+      // The ordinary fallback still begins beside the original signed
+      // foot. Refresh the existing owner presence only if preparing the
+      // car took long enough to age its prior door observation.
+      if(current()&&!online.confirmedFooting?.())await online.refresh();
     }
   }
  }catch{
@@ -8327,7 +8349,7 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
  }
  if(!mountAllowed||!localCurrent()||!permitted&&!legacyFallback)return;
  registeredPickupFallback=!permitted;
- try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}
+ try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('已进入本人普通车辆。实际下车脚点单独同步；不新增正式停车权或车位。')}
  finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}
 }
 function registeredDepartureAwaitingCurrent(){return !!(car&&registeredDepartureAwaiting&&registeredDepartureAwaiting.key===drivingRegistered)}
@@ -8553,18 +8575,35 @@ async function recoverSeatedDriverExit(){
  finally{if(seatedRecoveryProbe===claim)seatedRecoveryProbe=null}
  if(resume&&still())await saveRegisteredParking();
 }
-function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
+function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){
  if(registeredExternalRelease)return;
  if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}
  if(!on&&!revoked&&highwayStartHeld()){void readHighwayStart();return}
  if(!on&&!revoked&&registeredDepartureAwaitingCurrent()){void retryRegisteredDepartureRead();return}
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
  const wet=currentWetVehicle();
+ const nativeMount=on&&!car&&registeredPickupFallback&&!!rebuilt?.beginNativeAlight;
+ const ownNativeAlight=!on&&car&&!revoked&&!!parkingTitle()&&!!rebuilt?.beginNativeAlight;
  const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;
  if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}
  if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){
   if(registeredParkingPending)return;
   if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}
+ }
+ if(ownNativeAlight&&legacyParkingUnverified&&!nativeSampled){
+  // Capture the actual final native car pose using its original receipt
+  // channel. The current car canvas stays visible; a slow network never
+  // opens an entry page or invents a formal parking receipt.
+  const scope=society.visualReturnScope(),key=drivingRegistered,role=society.tradeSnapshot()?.me;
+  registeredParkingPending=true;throttle=0;clearInput();
+  void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{
+   registeredParkingPending=false;
+   const current=society.tradeSnapshot()?.me;
+   if(car&&drivingRegistered===key&&society.visualReturnScope()===scope&&
+      current?.cid===role?.cid&&current?.generation===role?.generation&&!society.sessionRejected())
+     setCar(false,direction,revoked,confirmed,verifiedExit,true);
+  });
+  return;
  }
  const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
   (verifiedExit??pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard())):null;
@@ -8711,9 +8750,20 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  if(ownNativeAlight&&!car){
+   rebuilt.beginNativeAlight([x,y]);
+   if(unsignedCabinBound&&rebuilt.session.nativeArrivalStored?.()){
+    unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null;
+   }
+  }
   if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}
-  else if(parkingTitle())void beginRegisteredParkingMotion();
+  else if(nativeMount&&parkingTitle()){
+   // The initial car observation must sample the actual existing door
+   // location before the user's first driving input. No new permit.
+   registeredParkingPending=true;throttle=0;clearInput();
+   void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{registeredParkingPending=false});
+  }else if(parkingTitle())void beginRegisteredParkingMotion();
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -13790,7 +13840,9 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),
+ ...!car&&!cab&&!indoor()&&rebuilt?.session.nativeArrivalNotice?.()?.point?
+ {nativeArrivalFoot:rebuilt.session.nativeArrivalNotice().point.map(Math.round)}:{},...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
