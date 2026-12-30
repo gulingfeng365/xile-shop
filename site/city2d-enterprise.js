@@ -60,6 +60,25 @@ export function nearbyShopChoices(source,firms,{x,y,locate,walkable}){
   sharedInventory:doorCounts.get(q.index)>1}));
 }
 
+// Existing original developer order only: no rental, land title or licence.
+// The authoritative original owner still checks the board, construction
+// phase, available contractors, inventory and bank receipt.
+export function currentOriginalDevelopmentOrder(snapshot,site,args,plans){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.suspended||snapshot.me.incident||
+    !site||!args||args.type!=='develop'||args.id!==site.id||!Array.isArray(plans)||
+    (snapshot.development!==undefined&&(!snapshot.development||typeof snapshot.development!=='object'||Array.isArray(snapshot.development)))||
+    snapshot.account?.frozen||!Number.isSafeInteger(snapshot.account?.deposit)||snapshot.account.deposit<0)return false;
+ // The original initial world omits the optional development collection.
+ // Its exact registered byDoor site still has the original initial phase;
+ // malformed present records remain unavailable. The guarded current
+ // original board and server CAS must also agree before any submission.
+ const phase=snapshot.development?.[site.id]?.phase??site.phase;
+ if(phase!==args.phase)return false;
+ if(args.kind===-1)return phase==='derelict'&&snapshot.account.deposit>=60;
+ const plan=Number.isSafeInteger(args.kind)&&plans[args.kind];
+ return phase==='vacant'&&!!plan&&Number.isSafeInteger(plan.cost)&&plan.cost>0&&snapshot.account.deposit>=plan.cost;
+}
+
 // National service licences. Sector indexes point into the existing suppliers.
 export const licences=[
  {office:'housing',desk:'住房登记',service:'短租一晚',item:'住宿',input:9,price:32,benefit:'恢复 24 体力'},

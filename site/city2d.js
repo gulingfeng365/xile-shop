@@ -72,8 +72,8 @@ import {silverRightStationAt} from './city2d-physical-bus.js?v=w63owner2-r328-xl
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb';
 import {availableTopics,streetInvite} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {directoryPanel,landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
-import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,nearbyShopChoices,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2-nearby-price-v1';
-import {byDoor,districtSites,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
+import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,nearbyShopChoices,currentOriginalDevelopmentOrder,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2-nearby-price-v1-development-order-v1';
+import {byDoor,districtSites,builds,developmentEntrance} from './city2d-development.js?v=w63owner2-r149-pr71';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js?v=w63owner2-r149-pr71';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js?v=w63owner2-r149-pr71';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js?v=w63owner2-r149-pr71';
@@ -131,7 +131,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340';
+import {connect,createCityShopCheckout} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -1462,6 +1462,115 @@ function showClosedShopNotice(id){
  }
  modal.showModal();return true;
 }
+let officialDevelopmentCheckout,developmentOrderCleanup;
+function developmentReceiptMatches(ticket,snapshot){
+ return !!snapshot?.me&&society?.mapScopeReadState?.()==='confirmed'&&!society.sessionRejected()&&
+  society.visualReturnScope()===ticket.scope&&snapshot.visualReturnScope===ticket.scope&&
+  snapshot.me.cid===ticket.cid&&(snapshot.me.generation??snapshot.life?.generation)===ticket.generation;
+}
+function developmentCheckout(){
+ if(!officialDevelopmentCheckout)officialDevelopmentCheckout=createCityShopCheckout({
+  current:t=>t.current(),isBusy:()=>society?.developmentOrderReady?.()!==true,
+  validate:(snapshot,_city,args)=>currentOriginalDevelopmentOrder(snapshot,byDoor.get(args.id),args,builds),
+  prepare:(t,args)=>t.prepare(args),label:'建设订单',details:'原建设地块、阶段或银行余额',
+  verifyDetails:'原施工状态及银行流水',
+  commandFor:(t,args)=>({command:{type:'develop',id:args.id,kind:args.kind},ticket:t}),
+  send:({command,ticket})=>society.tryDevelopmentOrder(command,ticket),refresh:()=>society.compete(),
+  confirmed:(t,reply)=>reply===society.tradeSnapshot()&&developmentReceiptMatches(t,reply),
+  changed:t=>t.paint(),feedback:(t,text)=>t.feedback(text)
+ });
+ return officialDevelopmentCheckout;
+}
+function openOfficialDevelopmentNotice(k,lot){
+ const q=byDoor.get(k),board=developmentEntrance(k);
+ if(!q||!board||!lot||modal.open)return false;
+ const atBoard=()=>!document.hidden&&canPlanAtFeet()&&near()===k&&world.venues.get(k)?.plotId===k&&
+  Math.hypot(x-board.x,y-board.y)<86;
+ const guard=createLicensedShopViewGuard({at:atBoard,read:()=>({scope:society.visualReturnScope(),
+  state:society.mapScopeReadState?.()??'unavailable',rejected:society.sessionRejected(),hidden:document.hidden,
+  snapshot:society.tradeSnapshot()})});
+ const opening=guard.snapshot();
+ if(!opening){tell('请先同步当前正式角色，并徒步到原建设地块告示牌前。');return false}
+ developmentOrderCleanup?.();
+ const openingRole={scope:opening.visualReturnScope,cid:opening.me.cid,generation:opening.me.generation??opening.life?.generation};
+ const title=$('title'),body=$('body'),actions=$('rides'),link=$('visit'),gate=developmentCheckout();
+ let active=true,feedback='';
+ function cleanup(){
+  if(!active)return;active=false;
+  window.removeEventListener('xile-npc-communication-scope',invalidate);
+  document.removeEventListener('visibilitychange',visibility);
+  modal.removeEventListener('close',closed);
+  if(developmentOrderCleanup===cleanup)developmentOrderCleanup=null;
+ }
+ function invalidate(){
+  if(!active)return;
+  cleanup();
+  if(!modal.open)return;
+  title.textContent='建设地块';body.textContent='原建设角色或位置已变化，旧订单已隐藏，请在原告示牌重新查看。';
+  actions.replaceChildren();link.hidden=true;link.removeAttribute('href');
+ }
+ function visibility(){if(document.hidden||!atBoard())invalidate()}
+ function closed(){if(!modal.open)cleanup()}
+ const alive=()=>active&&modal.open&&guard.status()==='ready'&&atBoard();
+ function ticket(){
+  const snapshot=guard.snapshot();
+  const t={...openingRole,snapshot,city:q.city,paint,feedback:text=>{if(alive())feedback=text}};
+  t.current=()=>alive()&&snapshot===society.tradeSnapshot()&&developmentReceiptMatches(t,snapshot);
+  t.prepare=async args=>{
+   const exact=()=>t.current()&&world.venues.get(k)?.site===args.phase;
+   if(!exact())return false;
+   // Reuse the real acknowledged walking presence at the original board.
+   // A role change or loss of the modal remains fatal across this await.
+   const refreshed=await online.refresh();
+   return refreshed===true&&online.confirmedFooting()===true&&exact();
+  };
+  return t;
+ }
+ function paint(){
+  if(!active||!modal.open)return;
+  if(!alive()){invalidate();return}
+  const t=ticket(),snapshot=t.snapshot,entry=snapshot.development?.[k],phase=entry?.phase??q.phase;
+  const phaseGate=gate.phase(t);
+  title.textContent=cityNames[q.city]+' · 建设地块';
+  body.textContent=[feedback,'个人出资、营造社承包；建设不等于租铺、土地/房屋产权或营业执照。新建完工后按原规则公开进入，经营需另办原执照。'].filter(Boolean).join('\n');
+  link.hidden=true;link.removeAttribute('href');actions.replaceChildren();
+  if(phaseGate==='verify'){
+   body.append('\n上一笔建设订单结果未核实。');
+   actions.append(button('只读刷新施工与银行记录',()=>gate.verify(ticket())));return
+  }
+  if(phaseGate==='busy'){body.append('\n上一笔建设订单正在办理，不重复提交。');return}
+  if(phase==='building'||phase==='clearing'){
+   const worldMs=society.sceneTime(),remaining=Number.isFinite(entry?.until)&&Number.isFinite(worldMs)?Math.max(0,Math.ceil((entry.until-worldMs)/60000)):null;
+   body.append('\n原工程正在施工'+(remaining===null?'（时间待核实）':' · 预计剩 '+remaining+' 游戏分钟')+'。');return
+  }
+  if(phase!=='vacant'&&phase!=='derelict'){body.append('\n本址无可办理的新建设订单。');return}
+  if(world.venues.get(k)?.site!==phase){body.append('\n本址原图和正式施工阶段尚待同步，请重新查看。');return}
+  function order(label,kind){
+   const args={type:'develop',id:k,kind,phase},control=button(label,async()=>{
+    if(control.disabled||!actions.contains(control)||!alive())return;
+    control.disabled=true;
+    const approved=ticket();
+    const reply=await gate.purchase(approved,args);
+    if(!active||!modal.open)return;
+    if(reply?.me&&developmentReceiptMatches(approved,reply)&&reply===society.tradeSnapshot()){
+     cleanup();modal.close();tell(reply.me.history?.[0]??'原建设订单已同步，请核对施工状态。');return
+    }
+    paint();
+   });
+   control.disabled=!currentOriginalDevelopmentOrder(snapshot,q,args,builds);
+   actions.append(control);
+  }
+  if(phase==='derelict')order('委托拆除 · 60 联邦币',-1);
+  else builds.forEach((plan,i)=>order('建'+plan.name+' · '+plan.cost+' 联邦币',i));
+ }
+ developmentOrderCleanup=cleanup;
+ window.addEventListener('xile-npc-communication-scope',invalidate);
+ document.addEventListener('visibilitychange',visibility);
+ modal.addEventListener('close',closed);
+ modal.showModal();paint();
+ return true;
+}
+
 import {titleLabel,rescueMotionPlan} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
 function showFreightPickupCounter(id){
  const scope=society?.visualReturnScope();
@@ -1682,6 +1791,7 @@ function interact(preferStall=false){
   clearInput();
   const lot=world.venues.get(k);
   if(lot?.site&&byDoor.has(k)){
+    if(world63OwnerPlay){openOfficialDevelopmentNotice(k,lot);return}
     const record=development[k],q=byDoor.get(k);
     const remaining=record?.until?Math.max(0,Math.ceil((record.until-society.sceneTime())/50000)):0;
     if(remaining){tell(record.builder+' · 预计还有 '+remaining+' 秒。');return}

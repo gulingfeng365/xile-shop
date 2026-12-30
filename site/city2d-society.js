@@ -3594,7 +3594,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!journalCurrent(ticket))return false;
   void loadOwnJournal(ticket);return true
  }
- return {open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ // Only the existing paid develop action needs this non-queueing adapter.
+ // Unlike generic compete(), it cannot be scheduled for a later role.
+ const developmentOrderReady=()=>world63OwnerPlay&&!world63ReadOnly&&!busy&&!commandQueue.length&&
+  !sessionRejected&&!document.hidden&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed';
+ const tryDevelopmentOrder=(command,ticket)=>{
+  if(!developmentOrderReady()||!ticket||ticket.snapshot!==data||ticket.scope!==visualReturnScope||
+     !/^[a-f0-9]{64}$/.test(ticket.scope??'')||data?.visualReturnScope!==ticket.scope||
+     typeof ticket.cid!=='string'||!ticket.cid||ticket.cid!==data?.me?.cid||!Number.isSafeInteger(ticket.generation)||
+     roleGeneration(data)!==ticket.generation||command?.type!=='develop'||!/^road-\d+$/.test(command.id??'')||
+     !Number.isSafeInteger(command.kind)||command.kind< -1||command.kind>3)
+   return {error:'当前正式建设订单未提交，请核对当前角色与地块。'};
+  return sync(command);
+ };
+ return {developmentOrderReady,tryDevelopmentOrder,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,mapScopeReadState:()=>mapScopeReadState,mapScopeReadEpoch:()=>observeMapScopeRead.epoch(),roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||
