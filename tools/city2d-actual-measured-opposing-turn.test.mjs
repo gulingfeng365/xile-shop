@@ -24,7 +24,7 @@ export function replay(i=9404,j=11559,limit=80000){
    if(v.parkTurn?.measured&&v.parkTurn.x===fx&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)upTurnIds.add(v.route);
    if(v.axis===1&&v.d===-1&&Math.abs(v.x-fx-36)<4&&v.y<fy-120&&v.y>fy-250)northIds.add(v.route);
    if(v.axis===1&&v.d===-1&&Math.abs(v.x-fx-36)<4&&v.y<fy-840&&v.y>fy-970)upNorthIds.add(v.route);
-   if(['h11560/9402/1','v9405/11563/-1','h11559/9403/1'].includes(v.route)){const z=seen.get(v.route)??{first:t,frames:0};z.frames++;z.last=t;z.lastPos=[v.x-fx,v.y-fy,v.angle];if(v.parkTurn?.measured&&v.axis===1&&v.d===1&&v.y>fy+150)z.turnDone??=t;if(v.d===-1&&v.y<fy-120)z.northDone??=t;if(v.parkTurn?.measured&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)z.upTurnDone??=t;seen.set(v.route,z)}
+   if(['h11560/9402/1','v9405/11563/-1','h11559/9403/1','h11559/9397/1','v9405/11567/-1','h11551/9402/-1','h11551/9404/-1','v9399/11553/-1','v9399/11555/-1'].includes(v.route)){const z=seen.get(v.route)??{first:t,frames:0};z.frames++;z.last=t;z.lastPos=[v.x-fx,v.y-fy,v.angle];if(v.parkTurn?.measured&&v.axis===1&&v.d===1&&v.y>fy+150)z.turnDone??=t;if(v.d===-1&&v.y<fy-120)z.northDone??=t;if(v.parkTurn?.measured&&v.parkTurn.y===fy-720&&v.axis===1&&v.d===1&&v.y>fy-570)z.upTurnDone??=t;if(v.axis===1&&v.d===-1&&v.y<fy-840)z.upNorthDone??=t;if(v.axis===1&&v.d===-1&&v.y<streetY(11551)-300&&Math.abs(v.x-streetX(9399)-36)<4)z.westNorthDone??=t;seen.set(v.route,z)}
    prior.set(v.route,{v,t});
   }
  }
@@ -54,11 +54,34 @@ test('actual 80s measured T opposing long-turn blockade clears in both direction
  assert.ok(a.turnDone<=20000&&b.northDone<=25000&&c.upTurnDone<=12000&&c.turnDone<=25000);
  assert.equal(r.stats.contacts,0);assert.equal(r.stats.jumps,0);assert.equal(r.stats.reverse,0);assert.equal(r.stats.vanishInside,0);
  assert.ok(r.stats.longStop<20);assert.ok(r.stats.compare>20000);
- t.diagnostic(JSON.stringify({original:{turns:2,north:1,upTurns:4,upNorth:2,longStop:33},candidate:r}));
+ // R1045 replays the same signed upper T: the full coach body cannot clear
+ // when its shorter predecessor still occupies the receiving lane. The
+ // coach and the intervening opposite car must both finish as themselves.
+ const coach=r.seen['h11559/9397/1'],opposite=r.seen['v9405/11567/-1'];
+ assert.ok(coach.upTurnDone<=60000&&coach.turnDone<=80000&&opposite.upNorthDone<=45000);
+ assert.ok(r.stats.longStop<=2&&r.upTurnIds.length>=8&&r.upNorthIds.length>=9);
+ t.diagnostic(JSON.stringify({original:{turns:2,north:1,upTurns:4,upNorth:2,longStop:33},r1045:{turns:14,north:7,upTurns:6,upNorth:4,longStop:16},candidate:r}));
 });
-for(const [i,j,compare] of [[9411,11564,8157],[9419,11564,8335],[9399,11550,7463]])test('adjacent actual signed ordinary route keeps prior movement/no collision '+i+'/'+j,{skip:!bytes},t=>{
+for(const [i,j,compare] of [[9411,11564,8157],[9419,11564,8335],[9399,11550,7343]])test('adjacent actual signed ordinary route keeps prior movement/no collision '+i+'/'+j,{skip:!bytes},t=>{
  const r=replay(i,j,40000);
  assert.equal(r.stats.compare,compare);assert.equal(r.stats.contacts,0);assert.equal(r.stats.jumps,0);assert.equal(r.stats.reverse,0);assert.equal(r.stats.vanishInside,0);assert.equal(r.stats.longStop,0);
  if(i===9419)assert.equal(r.trace,'fa4c6c56ddf83c2639aa4816b3f363634e9253bed090e02af111b5d48b31b275','unaffected signed route retains every original field at every frame');
  t.diagnostic(JSON.stringify({i,j,compare,trace:r.trace}));
+});
+
+// Third previous adjacent control actually has the same receiving-lane
+// conflict, at a different signed T and in the opposite turning direction.
+// Keep the zero-contact, zero-vanish 40s checks above and prove both long
+// bodies clear in the full 80s replay rather than enforcing stale timing.
+test('actual signed west-to-north T clears its own blocked receiving lane before a subsequent long coach enters',{skip:!bytes},t=>{
+ const r=replay(9399,11550,80000),x=streetX(9399),y=streetY(11551),tile=world.at(x,y);
+ assert.equal(s.lookup(9399,11551).changed,true);
+ const arms=tile.rebuild.segments.filter(row=>row.points.some(p=>p[0]===x&&p[1]===y));
+ assert.equal(arms.length,3);assert.ok(arms.every(row=>row.restrictions.length===0));
+ assert.equal(r.seen['h11551/9402/-1'].westNorthDone,18000);
+ assert.equal(r.seen['v9399/11553/-1'].westNorthDone,13500);
+ assert.equal(r.seen['v9399/11555/-1'].westNorthDone,36800);
+ assert.ok(r.seen['h11551/9404/-1'].westNorthDone<=60000);
+ assert.equal(r.stats.contacts,0);assert.equal(r.stats.jumps,0);assert.equal(r.stats.reverse,0);assert.equal(r.stats.vanishInside,0);assert.ok(r.stats.longStop<=5);
+ t.diagnostic(JSON.stringify({r1045:{compare:20194,longStop:15,coachDone:null},candidate:r}));
 });

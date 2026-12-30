@@ -8,7 +8,7 @@ import {linkGround} from '../links/net.mjs';
 import {silverGroup} from '../links/bus.mjs';
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
-import {railLeg,railSites} from '../../../../site/city2d-rebuild-link-rail.js';
+import {railLeg,railSites,railOptions} from '../../../../site/city2d-rebuild-link-rail.js';
 import {railConnection} from '../links/rail-plan.mjs';
 import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
 import {coastFerryStops} from '../../../../site/city2d-coast-ferry.js';
@@ -27,7 +27,9 @@ const [coast]=coastFerryStops,ferryPoint=[coast.x,coast.landY];
 const ferry=await ferryCatalog({...fixture,ground:{scene:'street',pin,point:ferryPoint,seq:1,district:view.districtAt(...ferryPoint)},coastPilot:true},groundAt).resolve({siteId:'coast-ferry:0',service:'north-bay-ferry:coast-pilot-v1',to:coastFerryStops[1].name});
 const railTarget='澄岭北站',railOrigin=railSites.find(s=>s.name==='喜乐西站');
 const firstRail=railConnection({original,siteId:railOrigin.siteId,to:railTarget,nowMs:1000}).legs[0];
-const rail=railLeg(original,firstRail),legs={tram,bus,ferry,rail};assert.ok(Object.values(legs).every(Boolean));
+const rail=railLeg(original,firstRail),ordinaryRail=railLeg(original,railSites.flatMap(s=>railOptions(s.siteId)).find(o=>o.service==='K102'));
+assert.equal(rail.mode,'hsr');assert.equal(ordinaryRail.mode,'rail');
+const legs={tram,bus,ferry,rail,ordinaryRail};assert.ok(Object.values(legs).every(Boolean));
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-link.invalid',user='isolated-link-rider';
 
@@ -35,7 +37,7 @@ async function setup(t,kind,error){
  const leg=legs[kind],start=leg.origin.street,district=view.districtAt(...start);
  const anchor=(await view.district(district)).blocks().next().value.lots[0];
  const {db,d1,set}=database(t);set(user);
- const commerce=['bus','rail'].includes(kind),dbAdapter=commerce?fakeLedger(db):d1;
+ const commerce=['bus','rail','ordinaryRail'].includes(kind),dbAdapter=commerce?fakeLedger(db):d1;
  if(commerce)db.prepare('INSERT INTO bank_accounts VALUES(?,300,0)').run(user);
  const env={XILE_DB:dbAdapter,...(kind==='ferry'?{WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:user}:{})};
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
@@ -371,7 +373,7 @@ test('actual free-pilot ferry boarding repeat outage holds the original and a va
 });
 
 
-for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' settlement and lawful subsequent walk cannot replace the old active ride via passive GET',async t=>{
+for(const kind of ['bus','tram','ferry','rail','ordinaryRail'])test('actual other-page '+kind+' settlement and lawful subsequent walk cannot replace the old active ride via passive GET',async t=>{
  const {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts}=await setup(t,kind,'competing-passive');
  const old=earlier.journey('link'),events=[];earlier.listen((...e)=>events.push(e));assert.equal(old.pose.stage,'ride');
  assert.ok((await session.travel('link',{id:'ack'}))?.settled);const arrival=(await actual()).pose;
@@ -409,8 +411,8 @@ for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' next l
 });
 
 
-test('actual another page advances a legitimate same original bus visit, preserving the same receipt and ground without extra lookup',async t=>{
- const {earlier,before,actual,counts,allPoseReads}=await setup(t,'bus','competing-same-link');
+for(const kind of ['bus','rail','ordinaryRail'])test('actual another page advances a legitimate same original '+kind+' visit, preserving the same receipt and ground without extra lookup',async t=>{
+ const {earlier,before,actual,counts,allPoseReads}=await setup(t,kind,'competing-same-link');
  const old=earlier.journey('link');assert.equal(old.pose.stage,'ride');const count=allPoseReads(),out=await earlier.travel('link');assert.ok(out?.ok);assert.equal(allPoseReads(),count);
  assert.equal(out.pose.stage,'outside');assert.equal(out.receipt.id,old.receipt.id);
  assert.equal(out.model.visit.enteredMs,old.model.visit.enteredMs);assert.deepEqual(out.model.visit.start,old.model.visit.start);
@@ -419,9 +421,9 @@ test('actual another page advances a legitimate same original bus visit, preserv
 });
 
 
-for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' new wait cannot enter a street browser whose original mirror was idle',async t=>{
+for(const kind of ['bus','tram','ferry','rail','ordinaryRail'])test('actual other-page '+kind+' new wait cannot enter a street browser whose original mirror was idle',async t=>{
  const {session,db,args,actual,counts,allPoseReads}=await setup(t,kind,'idle-other-page'),before=await actual(),events=[];
- const other=await openRebuildSession(binding),wait=await other.travel('link',{id:'wait',...args});assert.ok(wait?.ok);assert.ok(wait.pose);
+ const other=await openRebuildSession(binding),wait=await other.travel('link',kind==='rail'?{id:'waitRail',...args,destination:railTarget}:{id:'wait',...args});assert.ok(wait?.ok);assert.ok(wait.pose);
  const current=await actual();assert.ok(current.link.pose);assert.equal(current.link.seq,before.link.seq+1);assert.deepEqual(current.pose,before.pose);
  const old=session.journey('link'),reads=allPoseReads();session.listen((...e)=>events.push(e));const result=await session.travel('link');
  assert.equal(session.scene(),'street');assert.equal(result,null);assert.deepEqual(session.journey('link'),old);
