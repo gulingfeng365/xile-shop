@@ -1,0 +1,53 @@
+{
+  "asset": "/city2d.js",
+  "old": "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9",
+  "new": "0a77b0ef8033896c11b20e47b28b03fb28893ce6d3e9245d5ca57d50da7fbe7f",
+  "reverse": "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9",
+  "counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "edits": [
+    [
+      "function sameCrossingScene(a,b,elapsed=0){",
+      "// Only the actual two-dimensional painted civilian vehicle hull may\n// be retained for the next ambient step, never a private owner or trip.\nfunction visibleNpcRoadBody(b,cam,x,y,w,h){\n if(!b||![b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth,cam?.scale,cam?.pitch,cam?.a,cam?.sx,cam?.sy,x,y,w,h].every(Number.isFinite)||\n    cam.scale<=0||cam.pitch<=0)return false;\n const c=Math.cos(cam.a),s=Math.sin(cam.a),dx=b.x-x,dy=b.y-y;\n const sx=cam.sx+(dx*c-dy*s)*cam.scale,sy=cam.sy+(dx*s+dy*c)*cam.scale*cam.pitch;\n const alongX=b.c*c-b.s*s,alongY=b.c*s+b.s*c;\n const rx=(Math.abs(alongX)*b.halfLength+Math.abs(alongY)*b.halfWidth)*cam.scale;\n const ry=(Math.abs(alongY)*b.halfLength+Math.abs(alongX)*b.halfWidth)*cam.scale*cam.pitch;\n return sx+rx>0&&sx-rx<w&&sy+ry>0&&sy-ry<h\n}\nfunction previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){\n if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||\n    !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.clock<prior.clock||current.clock-prior.clock>30000)return [];\n return prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)\n}\nfunction sameCrossingScene(a,b,elapsed=0){"
+    ],
+    [
+      "let walkingClockScale=1;\nfunction draw(t){",
+      "let walkingClockScale=1,npcTrafficFrame=null;\nfunction draw(t){\n const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;"
+    ],
+    [
+      "  const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;\n",
+      "  const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;\n  const npcRoadScene=footScene&&!indoor()&&!perspective&&!document.hidden&&Number.isFinite(roadTime)\n   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;\n  const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);\n  const nextNpcBodies=[];\n"
+    ],
+    [
+      "const solid=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];",
+      "const solid=[...obstacles,...crossers,...priorNpcBodies,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];"
+    ],
+    [
+      "   if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;\n   addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});\n",
+      "   if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;\n   if(npcRoadScene){\n    const body=localRoadBody({x:npcCar.x,y:npcCar.y,style:npcCar.shape||'sedan',\n     angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});\n    if(visibleNpcRoadBody(body,cam,x,y,w,h)){\n     const tile=world.at(body.x,body.y);\n     if(tile&&!tile.rebuild)nextNpcBodies.push({body,tile})\n    }\n   }\n   addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});\n"
+    ],
+    [
+      "  canvas.dataset.occluded=String(occluded);",
+      "  if(npcRoadScene)npcTrafficFrame={...npcRoadScene,bodies:nextNpcBodies};\n  canvas.dataset.occluded=String(occluded);"
+    ]
+  ],
+  "seen": [
+    "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9"
+  ],
+  "sourceParent": "030a32092b2f673c986de9011aaeabe16643e733",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "nearAndFarOldContacts": [
+    44,
+    44
+  ],
+  "newContacts": [
+    0,
+    0
+  ]
+}
