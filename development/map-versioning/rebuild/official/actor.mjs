@@ -15,6 +15,7 @@ import {sameRecord} from '../json-equal.mjs';
 import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
 import {originalParkStillCurrent,readParkMapArrival} from './registered-park-handoff.mjs';
 import {journeyRevision} from './journey-revision.mjs';
+import {createPoseHost} from '../pose-host.mjs';
 
 const epoch=`SELECT request_id,world_ms FROM society_receipts
  WHERE actor='' AND command='initial-national-world' AND delta=0
@@ -159,13 +160,33 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
+  // Only an internal original parking issuer receives this function. Prepare a
+  // statement, never execute it here. Original map subject/parent/head/clock
+  // and geometry remain the owners of the foot pose.
+  async function stageParkFoot(endpoint,nativeClock,roadside=false){
+   if(!branch||branch.migrate||!record||record.ground?.pose?.scene!=='street'||
+    !Array.isArray(endpoint)||endpoint.length!==2||!endpoint.every(Number.isSafeInteger)||
+    nativeClock?.protocol!==clock.protocol||nativeClock.revision!==clock.revision||nativeClock.rate!==clock.rate||
+    nativeClock.paused!==false||clock.paused||!nat(nativeClock.motionMs)||!nat(nativeClock.worldMs)||
+    nativeClock.motionMs>clock.motionMs||nativeClock.worldMs>clock.worldMs||nativeClock.worldMs<epochAt||activeRelease()!==releaseDigest||
+    row.occupied||legacy.active||legacy.unclaimedArrival||record.transit?.saved||record.air?.trip||record.link?.trip)return null;
+   const pose=createPoseHost({pin,view,original,clock:()=>nativeClock,resumeOnly:true,validScope:s=>s===scope});
+   const from=await pose.restore(scope,record.ground);
+   if(!sameRecord(from,record.ground.pose))return null;
+   const move=await pose.handoff(scope,from.seq,endpoint,roadside),ground=pose.checkpoint(scope);
+   if(move?.ok!==true||ground?.pose?.seq!==from.seq+1||ground.pose.scene!=='street'||!sameRecord(ground.pose.point,endpoint))return null;
+   if(activeRelease()!==releaseDigest)return null;
+   let statement=null;
+   const staged=await branch.finish(ownerArgs,{...branch.data,ground},q=>{statement=q;return true});
+   return staged===true&&statement?{statement,ground,version:version+1}:null;
+  }
   let currentPark=null;
   const canCheckPark=!!(row.mapParkReceipt&&record?.ground?.pose?.scene==='street'&&
    row.mapParkSeq===record.ground.pose.seq&&!row.occupied&&!legacy.active&&!legacy.unclaimedArrival&&
    !record?.transit?.saved&&!record?.air?.trip&&!record?.link?.trip);
   return {canCheckPark,
    // Only server-side code called by the existing registered-car owner can see this.
-   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active||legacy.unclaimedArrival?null:{key:branch?.key??key,scope,subject,version,pin,record}},
+   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active||legacy.unclaimedArrival?null:{key:branch?.key??key,scope,subject,version,pin,record,stageParkFoot}},
    async readArrival(ground){
     if(!canCheckPark||!sameRecord(ground,record.ground.pose))return null;
     currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);
