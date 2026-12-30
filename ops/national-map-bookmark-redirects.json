@@ -1,5 +1,5 @@
 {
-  "description": "将失效的地图入口接到现役全国地图",
+  "description": "统一已确认的喜乐.shop 官网新版地图入口",
   "rules": [
     {
       "ref": "world63_national_entry_aliases",
@@ -10,6 +10,38 @@
         "from_value": {
           "target_url": {
             "value": "https://xn--fjqs1p.shop/open-world"
+          },
+          "status_code": 302,
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "world63_www_game_aliases",
+      "description": "喜乐.shop 副域名全国地图入口",
+      "expression": "(http.host eq \"www.xn--fjqs1p.shop\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/map\" \"/map/\" \"/map.html\" \"/open-world\" \"/open-world/\" \"/open-world.html\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "target_url": {
+            "value": "https://xn--fjqs1p.shop/open-world"
+          },
+          "status_code": 302,
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "world63_www_home",
+      "description": "喜乐.shop 副域名官网首页",
+      "expression": "(http.host eq \"www.xn--fjqs1p.shop\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path eq \"/\" and http.request.uri.query eq \"\")",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "target_url": {
+            "value": "https://xn--fjqs1p.shop/"
           },
           "status_code": 302,
           "preserve_query_string": true
