@@ -167,6 +167,8 @@ export function world63OwnerEntry(files){
      // Forward only the existing server-owned approval. The internal resolver still checks the exact actor and scope.
      WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,
      WORLD63_FORMAL_ENCOUNTER_SCOPE:env.WORLD63_FORMAL_ENCOUNTER_SCOPE,
+     WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE:env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE,
+     WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE,
      WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true
     })
    }catch{return unavailable()}

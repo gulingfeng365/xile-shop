@@ -145,14 +145,14 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     return list.values();
   }
   const steps=saved?cached:neighbours;
-  function clear(a,b=a,radius=8) {
+  function clear(a,b=a,radius=8,actualRoad=false) {
     if(!point(a)||!point(b)||!Number.isFinite(radius)||radius<0||distance(a,b)>840*90)return false;
     const box=[Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,
       Math.abs(a[0]-b[0])+2*radius,Math.abs(a[1]-b[1])+2*radius];
     for(const block of around(box)){
       if(block.lots.some(l=>clip(l.rect,a,b,radius))||block.stations?.some(s=>clip(s.rect,a,b,radius)))return false;
     }
-    return groundClear(a,b,radius)===true;
+    return groundClear(a,b,radius,actualRoad)===true;
   }
   function describe(i,j,axis) {
     if(!inside(i,j)||!inside(i+1-axis,j+axis))return null;

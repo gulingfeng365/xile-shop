@@ -1,0 +1,46 @@
+{
+  "basis": "3404162f9374a3799034970f12625b1cb75274f2",
+  "files": [
+    {
+      "name": "worker.js",
+      "previous": "ed1c7f640703059810c02cd4eef1b76ac281fb29cebc6bf52cee0681d7b7bef0",
+      "anchors": [
+        [
+          "B,parkingFence,registeredParkingRegion=null",
+          "B,parkingFence,_xile2053StagedFoot,registeredParkingRegion=null"
+        ],
+        [
+          "__xlParkBefore&&G===0&&(parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,await __xlMapPark.stagedParkingMapWitness(e,t,h.people[t],__xlParkBefore,n,d)))",
+          "__xlParkBefore&&G===0&&(_xile2053StagedFoot=await __xlMapPark.stagedParkingMapWitness(e,t,h.people[t],__xlParkBefore,n,d),parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,_xile2053StagedFoot),_xile2053StagedFoot=_xile2053StagedFoot?.staged)"
+        ],
+        [
+          "try{await A.batch([S&&__g10QaReceiptFence1147?l(\"INSERT INTO society_receipts VALUES",
+          "try{if(_xile2053StagedFoot&&(!S||__g10QaReceiptFence1147!==parkingFence))throw new d0(\"停车位置或业务归属发生变化，本次停车未提交\");await A.batch([...(S&&parkingFence&&_xile2053StagedFoot?[_xile2053StagedFoot]:[]),S&&__g10QaReceiptFence1147?l(\"INSERT INTO society_receipts VALUES"
+        ],
+        [
+          "WORLD63_VEHICLE_INSTANCE:o.WORLD63_VEHICLE_INSTANCE===",
+          "WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE:o.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE,WORLD63_VEHICLE_INSTANCE:o.WORLD63_VEHICLE_INSTANCE==="
+        ]
+      ],
+      "expected": "478bd8e6cb39441a431edd91fea6294fb8c5e32568dc5813c9635f8bf62e501f"
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "previous": "0133f68089736456fbb5e7570bf9730187badf038c8a17ea6829f6391339d971",
+      "anchors": [
+        [
+          "key:E?.key??j,scope:v,subject:C,version:L,pin:m,record:F}}",
+          "key:E?.key??j,scope:v,subject:C,version:L,pin:m,record:F,stageParkFoot:(()=>{const branch=E,record=F,clock=k,epochAt=M,activeRelease=o,releaseDigest=y,row=D,legacy=H,createPoseHost=mk,pin=m,view=t,original=e,scope=v,sameRecord=m0,nat=c6,ownerArgs=Q,version=L;return async function stageParkFoot(endpoint,nativeClock){\n   if(!branch||branch.migrate||!record||record.ground?.pose?.scene!=='street'||\n    !Array.isArray(endpoint)||endpoint.length!==2||!endpoint.every(Number.isSafeInteger)||\n    nativeClock?.protocol!==clock.protocol||nativeClock.revision!==clock.revision||nativeClock.rate!==clock.rate||\n    nativeClock.paused!==false||clock.paused||!nat(nativeClock.motionMs)||!nat(nativeClock.worldMs)||\n    nativeClock.motionMs>clock.motionMs||nativeClock.worldMs>clock.worldMs||nativeClock.worldMs<epochAt||activeRelease()!==releaseDigest||\n    row.occupied||legacy.active||legacy.unclaimedArrival||record.transit?.saved||record.air?.trip||record.link?.trip)return null;\n   const pose=createPoseHost({pin,view,original,clock:()=>nativeClock,resumeOnly:true,validScope:s=>s===scope});\n   const from=await pose.restore(scope,record.ground);\n   if(!sameRecord(from,record.ground.pose))return null;\n   const move=await pose.handoff(scope,from.seq,endpoint),ground=pose.checkpoint(scope);\n   if(move?.ok!==true||ground?.pose?.seq!==from.seq+1||ground.pose.scene!=='street'||!sameRecord(ground.pose.point,endpoint))return null;\n   if(activeRelease()!==releaseDigest)return null;\n   let statement=null;\n   const staged=await branch.finish(ownerArgs,{...branch.data,ground},q=>{statement=q;return true});\n   return staged===true&&statement?{statement,ground,version:version+1}:null;\n  }})()}}"
+        ]
+      ],
+      "expected": "3bc3ad35c08e16d2711dcfeb8425fa490ab33ec1ad72059ab2f226a0b9a23ee7"
+    },
+    {
+      "name": "world63-reviewed-park-handoff.mjs",
+      "previous": "37758f23bf707ce528e5895c035f8cfd1bf34a261ac331cb23a6b59ff6f031fc",
+      "source": "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs",
+      "expected": "6e4390a8c213fd2142050ef8c4ed22d4a0d19f571b7bbd5988b6af87e0561a19"
+    }
+  ],
+  "unchangedEntry": "0e6454615a9e5c5c55b4fe489eadc47e727b6ab6e6abe41b602b4cec6d439829"
+}

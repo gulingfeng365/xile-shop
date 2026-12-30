@@ -165,6 +165,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
  const player=state.people[user];
+ if(ownerVisualReturn&&env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE&&projected.me&&(await import('../map-versioning/rebuild/official/registered-park-handoff.mjs')).ordinarySeatRecoveryAvailable(env,user,player))projected.me.ordinarySeatRecovery=true;
  if(ownerVisualReturn&&player.caravan?.vehicleParking?.status==='driving'){
   // Read only the authenticated actor's existing driving receipt; do not expose it.
   // A just-committed departure can resume from its true persisted anchor even

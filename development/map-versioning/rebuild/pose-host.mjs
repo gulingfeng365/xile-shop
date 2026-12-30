@@ -172,7 +172,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       }
       // Check the complete segment even if submitted as one long movement.
       for(const network of traversed){
-        if(network.clear(a,b,8)||ordinaryFoot&&nativeShore(network,a,b))continue;
+        if(network.clear(a,b,8)||ordinaryFoot===true&&nativeShore(network,a,b)||ordinaryFoot&&network.reachedRoad(a,b))continue;
         // Never skip the obstruction or authorize an unvalidated suffix.
         // A prefix requires actual displacement, not a new seq at the origin.
         if(acceptPrefix&&n>1&&!same(path[0],a))return {district:previousDistrict,count:n-1};
@@ -374,12 +374,12 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   // An original transport or parking owner has confirmed a completed
   // trip. This method is never dispatched by move(); no browser coordinate
   // or saved ticket can be substituted for the owner's verified endpoint.
-  function handoff(scope,seq,position) {
+  function handoff(scope,seq,position,verifiedRoadside=false) {
     const end=point(position)?copy(position):null;
     return transact(scope,async record=>{
       check(record.pose.seq===seq&&!record.lot,'stale-pose');
       check(end,'invalid-arrival');
-      return {credit:0,position:end,district:await street([end])};
+      return {credit:0,position:end,district:await street([end],false,verifiedRoadside?'park-side-door':false)};
     });
   }
 
@@ -503,7 +503,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       function validGround(snapshot,district,p,network,ordinaryFoot=false) {
         check(point(p)&&snapshot.districtAt(...p)===district.district,'wrong-district');
         const cell=network.lookup(Math.floor(p[0]/840),streetRow(p[1]));
-        check((cell.changed||cell.tile)&&(network.clear(p,p,8)||ordinaryFoot&&nativeShore(network,p,p)),'blocked-street');
+        check((cell.changed||cell.tile)&&(network.clear(p,p,8)||ordinaryFoot&&(nativeShore(network,p,p)||network.reachedRoad(p,p))),'blocked-street');
       }
       function remapDoor(from,to,id,network,updated) {
         const a=from.locate(id),b=to.locate(id);
