@@ -1,0 +1,46 @@
+{
+  "source": "d3163518652ff28c57e09c6dcb58961e0341dead",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "before": "d793436704ba2544707182756b90c8b257587701ab2bb745eb05cbe303f609b0",
+      "after": "bc334c2afb4d55ad08a7f68128f719a7ba7c25e6564c56bc520a85e99f115c70",
+      "reverse": "d793436704ba2544707182756b90c8b257587701ab2bb745eb05cbe303f609b0",
+      "exact": true,
+      "bytes": [
+        809378,
+        809470
+      ],
+      "anchors": 1,
+      "patches": [
+        {
+          "old": "    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);\n    painted.push(q);",
+          "replacement": "    const contact=population.visualContact(q,{x,y},[crowd,players,registeredScene,painted],cam.a);\n    if(!contact&&!population.artworkInViewport(ctx,q,sx,w,scale,cam.a,historical))continue;\n    painted.push(q);"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-population.js",
+      "before": "61230f60f0de6bdac5e339eac0171ca7276d1d18464963b55413739906ecf5eb",
+      "after": "8e665f78c1acbe8e0643d59950292f263dde7585d859686b82e950b7e1825f25",
+      "reverse": "61230f60f0de6bdac5e339eac0171ca7276d1d18464963b55413739906ecf5eb",
+      "exact": true,
+      "bytes": [
+        13625,
+        15484
+      ],
+      "anchors": 2,
+      "patches": [
+        {
+          "old": "  visualContact:anonymousStreetVisualContact,groupContact:groupAnonymousStreetContact,paintContact:paintAnonymousStreetContact,",
+          "replacement": "  artworkInViewport:anonymousStreetArtworkInViewport,\n  visualContact:anonymousStreetVisualContact,groupContact:groupAnonymousStreetContact,paintContact:paintAnonymousStreetContact,"
+        },
+        {
+          "old": "// A previously authorized anonymous model is not the same identity as a",
+          "replacement": "// The broad original viewport remains the first admission check (including\n// contact markers and unrecognised artwork). Precisely retire an ordinary\n// sealed standing figure only when its native sprite and rendered label\n// are both horizontally outside. Upright art cancels the camera yaw but\n// the original figure rounds its model footpoint before drawing.\nexport function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false){\n if(sx>=0&&sx<=w)return true;\n if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||\n    p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;\n const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;\n const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;\n // The shadow and hair of the original .76-size standing sprite supply\n // its widest horizontal bounds. Keep an antialias pixel at both ends.\n if(body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;\n ctx.save();try{\n  ctx.font='bold 10px sans-serif';ctx.textAlign='center';\n  const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;\n  // An unavailable fallback font can report a width but no drawable glyph.\n  if(m.actualBoundingBoxAscent===0&&m.actualBoundingBoxDescent===0)return false;\n  const L=Number.isFinite(left)?left:m.width*.5,R=Number.isFinite(right)?right:m.width*.5;\n  if(!Number.isFinite(L)||!Number.isFinite(R))return true;\n  // The original centred text is stroked 3 world pixels wide; preserve\n  // genuine label-only edge visibility, including browser CJK fallback.\n  return sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;\n }finally{ctx.restore()}\n}\n// A previously authorized anonymous model is not the same identity as a"
+        }
+      ]
+    }
+  ]
+}
