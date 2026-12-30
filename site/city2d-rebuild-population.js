@@ -154,6 +154,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  }
  function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
  return {sample,watch,setMode,rendered,snapshot,ambient,suspend,inViewport:anonymousStreetFigureInViewport,
+  artworkInViewport:anonymousStreetArtworkInViewport,
   visualContact:anonymousStreetVisualContact,groupContact:groupAnonymousStreetContact,paintContact:paintAnonymousStreetContact,
   historical:()=>mode==='historical-v1',close:()=>clear('idle')};
 }
@@ -163,6 +164,32 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
 export function anonymousStreetFigureInViewport(sx,sy,w,h,scale){
  return [sx,sy,w,h,scale].every(Number.isFinite)&&w>0&&h>0&&scale>0&&
    sx>=-70*scale&&sx<=w+70*scale&&sy>=-10*scale&&sy<=h+80*scale;
+}
+// The broad original viewport remains the first admission check (including
+// contact markers and unrecognised artwork). Precisely retire an ordinary
+// sealed standing figure only when its native sprite and rendered label
+// are both horizontally outside. Upright art cancels the camera yaw but
+// the original figure rounds its model footpoint before drawing.
+export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false){
+ if(sx>=0&&sx<=w)return true;
+ if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||
+    p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;
+ const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;
+ const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;
+ // The shadow and hair of the original .76-size standing sprite supply
+ // its widest horizontal bounds. Keep an antialias pixel at both ends.
+ if(body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;
+ ctx.save();try{
+  ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+  const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;
+  // An unavailable fallback font can report a width but no drawable glyph.
+  if(m.actualBoundingBoxAscent===0&&m.actualBoundingBoxDescent===0)return false;
+  const L=Number.isFinite(left)?left:m.width*.5,R=Number.isFinite(right)?right:m.width*.5;
+  if(!Number.isFinite(L)||!Number.isFinite(R))return true;
+  // The original centred text is stroked 3 world pixels wide; preserve
+  // genuine label-only edge visibility, including browser CJK fallback.
+  return sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;
+ }finally{ctx.restore()}
 }
 // A previously authorized anonymous model is not the same identity as a
 // nearby player, registered resident or ordinary visual actor. At close
