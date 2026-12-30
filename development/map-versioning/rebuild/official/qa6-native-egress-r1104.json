@@ -1,0 +1,199 @@
+{
+  "base": "R1104",
+  "git": "1f59ee1d58e06398d4f24ac7381d78d8afc491a4",
+  "version": "Current confirmed by release owner; see official release registry",
+  "count": 71,
+  "modules": [
+    {
+      "n": "worker.js",
+      "before": "3f57dbdb39de8b73636fa72e4baadc8cd37532103bb9719e81ea42f4c5f9e95a",
+      "after": "8deaea15a5d3d7040f53a84c7938b47b0677dc52982a5b28db2cf233378803ff",
+      "counts": [
+        1,
+        1
+      ]
+    },
+    {
+      "n": "world63-map296-runtime.mjs",
+      "before": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+      "after": "5469a91767079c72be4d75e4fdff420afbcdb1ee75e9514ac0ace093742a9232",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "narrowModule": {
+    "name": "world63-qa6-native-egress.mjs",
+    "sha": "00e2697f5f040ef9d87832269387464ca30eb912385d9dad45686965a11bfdda"
+  },
+  "entry": "4917327c3ca40cdd6c0c50fd8618fba2d7ad050b0a2338a3e7453e6bceb6824a",
+  "plan": {
+    "main": {
+      "import": "import {qa6DriveWriteAllowed as __xileQa6DriveAllowed,qa6BindCurrentDatabase as __xileQa6BindDb,isQa6GuardedDatabase as __xileQa6Guarded} from './world63-qa6-native-egress.mjs';\n",
+      "anchors": [
+        [
+          "if(qaGate.handled&&!qaGate.allowed&&!__xlrtFormalQA.allowed){",
+          "const __xileQa6Write=qaGate.handled&&!qaGate.allowed&&!__xlrtFormalQA.allowed&&await __xileQa6DriveAllowed(r,o,A2);if(__xileQa6Write){let guarded=await __xileQa6BindDb(r,o);if(!guarded)return qaGate.response;o=guarded}if(qaGate.handled&&!qaGate.allowed&&!__xlrtFormalQA.allowed&&!__xileQa6Write){"
+        ],
+        [
+          "else if(__waterFence){try{h=await __xlWriteWaterFencedPresence(e,t,c,",
+          "else if(__waterFence||__xileQa6Guarded(e)){try{h=await __xlWriteWaterFencedPresence(e,t,c,"
+        ]
+      ]
+    },
+    "runtime": {
+      "import": "import {QA6_DRIVE_ORIGIN as __xileQa6DriveOrigin,qa6DriveMapAuthorize as __xileQa6DriveMapAuthorize,qa6DriveWriteAllowed as __xileQa6DriveAllowed,qa6BindCurrentDatabase as __xileQa6BindDb} from './world63-qa6-native-egress.mjs';\n",
+      "anchors": [
+        [
+          "const __qaAuthorize=__xileQa5MapAuthorize(i,__qaUntil);",
+          "const __qaAuthorize=__xileQa5MapAuthorize(i,__qaUntil),__qa6Authorize=__xileQa6DriveMapAuthorize(i);"
+        ],
+        [
+          "authorize:__host===__xileQa5Origin?__qaAuthorize:i,",
+          "authorize:__host===__xileQa5Origin?__qaAuthorize:__host===__xileQa6DriveOrigin?__qa6Authorize:i,"
+        ],
+        [
+          "const __qa=v.origin===__xileQa5Origin;if(v.origin!==Pd&&!__qa)",
+          "const __qa5=v.origin===__xileQa5Origin,__qa6=v.origin===__xileQa6DriveOrigin,__qa=__qa5||__qa6;if(v.origin!==Pd&&!__qa)"
+        ],
+        [
+          "if(__qa&&!(v.pathname===\"/open-world\"&&Y.method===\"GET\")&&!v.pathname.startsWith(\"/world63-map/\")&&!v.pathname.startsWith(f.prefix))return t.fetch(Y,C,j);let H=C?.XL_MAP_296_ASSETS;if(!__qa&&Y.method===\"POST\"&&H&&p())",
+          "const __qa6Business=__qa6&&await __xileQa6DriveAllowed(Y,C,i);if(__qa&&!(v.pathname===\"/open-world\"&&Y.method===\"GET\")&&!v.pathname.startsWith(\"/world63-map/\")&&!v.pathname.startsWith(f.prefix)&&!__qa6Business)return t.fetch(Y,C,j);const __qa6Scene=__qa6&&v.pathname.startsWith(d+\"scene/\");if(__qa6Business||__qa6Scene){if(!p()||!C?.XL_MAP_296_ASSETS)return l6();if(__qa6Scene&&!await __qa6Authorize(Y,C))return l6(401);C=await __xileQa6BindDb(Y,C,A);if(!C)return l6(403)}let H=C?.XL_MAP_296_ASSETS;if((!__qa||__qa6Business)&&Y.method===\"POST\"&&H&&p())"
+        ],
+        [
+          "),Na(H,E),Na(C.XILE_DB,E),C.XILE_DB&&",
+          "),(!__qa&&(Na(H,E),Na(C.XILE_DB,E))),C.XILE_DB&&"
+        ],
+        [
+          "if(S){if(__qa&&!await __qaAuthorize(Y,C))",
+          "if(S){if(__qa&&!await (__qa6?__qa6Authorize:__qaAuthorize)(Y,C))"
+        ],
+        [
+          "let L=await(__qa?__qaAuthorize:i)(Y,C);",
+          "let L=await(__qa6?__qa6Authorize:__qa5?__qaAuthorize:i)(Y,C);"
+        ]
+      ]
+    }
+  },
+  "newCount": 72,
+  "unchangedCount": 69,
+  "unchangedBindings": 91,
+  "patchedAssets": 177,
+  "productionWrite": false,
+  "defaultClosed": true,
+  "activation": {
+    "qa6Flag": "qa6-native-egress-v1",
+    "scope": "existing short-lived exact v1 grant only; configured by authorized publisher after validating real QA6 role. No wildcard or v2 on QA6.",
+    "route": "https://qa6.xn--fjqs1p.shop/world63-map/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/*",
+    "routeTarget": "xile-world63-official",
+    "default": "No new binding or route activated by this candidate."
+  },
+  "authority": {
+    "body": "Reauthenticate original host-only session and re-read same role/title after parsing. Immutable per-request grant/title and server pin kept in WeakMap, not request fields.",
+    "writer": "Only permitted QA6 request gets binding facade. Each original mutation batch/standalone mutation receives actual SQLite transaction-first predicate with original role, title, current nonadmin/active identity, session validity and millisecond grant expiry. Existing native map and parking/receipt CAS retained. For unfenced ordinary QA6 foot/vehicle presence reuse existing atomic presence/outfit pair; existing registered parking CAS unchanged. Read SQL/ordinary users do not receive extra write guard. Deny the transaction on predicate mismatch.",
+    "rollback": "Disable new QA6 admission; keep forward-compatible official location reader, never roll old parking data back with an incompatible binary."
+  },
+  "tests": {
+    "sourceAndDelay25": "25/25, actual SQLite owner after readClock changes generation does not publish old point; earlier 14 body delay tests, 10 QA6/QA5 entry and gate regressions.",
+    "actualCommit6": "Actual Workerd D1 injected immediately before real mutation batch, after prior gates: CID foot, CID leave, title instance parking prepare, current session revocation, true expiry, CID signed map move. All rejected without presence/outfits/receipts/map/balance partial updates.",
+    "normal": "Same final Workerd test still passes valid original native title, actual driving, road center stop, cold side-door, next foot, peer and unlawful operations denied; no formal new motion identities."
+  },
+  "files": [
+    {
+      "path": "development/society/world63-qa6-native-egress.mjs",
+      "sha": "93b3b7c11eaf2cbb067a80d777a93036eeee2f8b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/society/world63-qa6-native-egress.test.mjs",
+      "sha": "abcca2860bfaec542a8e63d016fa91ec9a71a688",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/society/world63-qa6-native-egress-race.test.mjs",
+      "sha": "ac14ac06e31f7d2ba17c63ec27d7413e546ad177",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/society/world63-qa6-native-egress-postgate.test.mjs",
+      "sha": "0af115731be326464bcc7ee838fb702862bfae14",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "sha": "d34f5c435d95bac87e97cabc6baa46458367c79c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/qa6-native-egress-entry.test.mjs",
+      "sha": "3833f6068ad677e7d7d074b3e80d3146e893660c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/society/world63-owner-entry.mjs",
+      "sha": "6e086ec0f3697ce17fa88e480067e6cef8e25488",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "development/society/presence.mjs",
+      "sha": "c231b9ef513f58407121d61743987fa5ec9332df",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tools/fixtures/qa6-native-egress-worker.mjs",
+      "sha": "7abdae38cfc13a12e2ea500806b1e4f41ebb2963",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tools/verify-qa6-native-egress.workerd.mjs",
+      "sha": "1ebaf71a4232f488d77d1e044b244cb1110a4e2c",
+      "mode": "100644",
+      "type": "blob"
+    }
+  ],
+  "previous": {
+    "base": "R1103",
+    "git": "02b19304a829b486a26dcb74d7f494e29c55115c",
+    "modules": [
+      {
+        "n": "worker.js",
+        "before": "2162b4429e1935b37873e90709a8241f896ab6be691d3b13fdfeb0d3dc08ee29",
+        "after": "4cf77451a2deaa5c73f7d663165ad8d4cbb112a9ed4d24e523e1ad29e1f814a0",
+        "counts": [
+          1,
+          1
+        ]
+      },
+      {
+        "n": "world63-map296-runtime.mjs",
+        "before": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+        "after": "5469a91767079c72be4d75e4fdff420afbcdb1ee75e9514ac0ace093742a9232",
+        "counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "entry": "cec5afbd08591dd7d5ed909272be45bb018d090b4c979ca9174c8df8d294d3ef"
+  }
+}

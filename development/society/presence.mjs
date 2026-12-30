@@ -7,6 +7,7 @@ import {waterSweepClear} from '../../site/city2d-drive-ground.js';
 import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
 import {hasVehicleWaterMap,prepareVehicleWaterPresenceWorld} from './world63-vehicle-water-map.mjs';
 import {writeWaterFencedPresence} from './world63-vehicle-water-presence-fence.mjs';
+import {isQa6GuardedDatabase} from './world63-qa6-native-egress.mjs';
 import {registeredParkingMotion} from './world63-vehicle-parking.mjs';
 let motorWaterMap;
 import {playerProfile} from '../../site/city2d-avatar.js';
@@ -118,7 +119,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   own.onlineSince??worldMs:worldMs;
  if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
  let row;
- if(waterFence){
+ if(waterFence||isQa6GuardedDatabase(db)){
   try{row=await writeWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail})}
   catch{throw new RuleError('车辆或人物状态已变化，请刷新后重试')}
  }else{
