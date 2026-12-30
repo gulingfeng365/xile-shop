@@ -550,17 +550,27 @@ export function verticalLaneInterpolator(world,from,to){
 export function junctionTraffic(){
  const queues=new Map(),diverted=new Map(),priorRules=new Map();
  let scope;
- return function apply(cars,rules,time,world,track=()=>false){
+ return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){
   if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
-  for(const {node,lights,mode} of rules.values()){
-   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
+  for(const [tile,{node,lights,mode}] of rules){
+   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})
   }
   for(const [key,lanes] of queues)if(!visible.has(key)){
    const prior=priorRules.get(key);
-   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);
-   else{queues.delete(key);priorRules.delete(key)}
+   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){
+    // A retained visible body must use the day's actual signal, not
+    // a cached red/green from when its junction was last painted.
+    const fresh=typeof resolveRule==='function'?resolveRule(prior.node,prior.tile):null;
+    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?
+     fresh:{mode:'等待同步',lights:[0,0]};
+    const tile=fresh?.tile??prior.tile;
+    visible.set(key,{tile,node:prior.node,lights:rule.lights});
+    // The same current bar/lights must reach the original physical
+    // entry guard, including a still-visible body near a paint seam.
+    if(tile&&!fresh?.invalidGeometry)rules.set(tile,{mode:rule.mode,lights:rule.lights,node:prior.node});
+   }else{queues.delete(key);priorRules.delete(key)}
   }
   if(!visible.size&&!diverted.size)return cars;
   const queuedRoutes=new Set();
@@ -607,8 +617,8 @@ export function junctionTraffic(){
    if(!queued)result.push(car)
   }
   for(const [key,lanes] of queues){
-   const {node,lights}=visible.get(key);
-   priorRules.set(key,{node,lights});
+   const {tile,node,lights}=visible.get(key);
+   priorRules.set(key,{tile,node,lights});
    for(const lane of lanes){
     let lead;
     for(const entry of lane){
