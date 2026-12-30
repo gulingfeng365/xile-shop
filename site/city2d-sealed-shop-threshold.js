@@ -4,7 +4,7 @@
 import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-street-overlay.js?v=retail-current-model-v1-shopReturn-v1';
 import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {floorClear} from './city2d-rebuild-physics.js';
-import {isRetailStore} from './city2d-rebuild-services.js';
+import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';
 import {metre} from './city2d-grid.js';
 const time=Number.isSafeInteger, point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const same=(a,b)=>point(a)&&point(b)&&a[0]===b[0]&&a[1]===b[1];
