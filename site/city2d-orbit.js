@@ -2,7 +2,7 @@ import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
 import {drawWallDamage} from './city2d-rebuild-impact-art.js';
 import {drawAirRoof} from './city2d-rebuild-air-roof.js';
 import {southFronts,streetBench} from './city2d-geometry.js';
-import {upright as stand,groundPitch,orderScene,coversPerson,rotate} from './city2d-projection.js';
+import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
 import {byDoor,builds} from './city2d-development.js';
@@ -12,7 +12,10 @@ export const steps=16;
 export const wrap=n=>((n%steps)+steps)%steps;
 export const radians=n=>wrap(n)*Math.PI/8;
 export const streetBearing=n=>radians(n)||2*Math.PI;
-export {rotate};
+export function rotate(x,y,a){
+ const c=Math.cos(a),s=Math.sin(a);
+ return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
+}
 export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0,flat=false){
  const pitch=a&&!flat?groundPitch:1;
  const centre=a&&!frameNorth;
