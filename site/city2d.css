@@ -1999,3 +1999,36 @@ body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63Pho
   font-size:11px;line-height:14px;white-space:normal;overflow-wrap:anywhere
  }
 }
+
+/* The reviewed own-case reading is passive; reserve it a visible portrait
+   slot rather than painting across the movement and boarding controls.
+   Do not reflow the existing action group, ride modes or follow controls. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud:has(> #orderStatus:not([hidden]):not(:empty)){
+  top:0;bottom:112px;justify-content:flex-end
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  position:absolute;top:52px;right:0;left:auto;max-width:min(200px,calc(50% + 4px));
+  box-sizing:border-box;font-size:11px;line-height:1.15;padding:3px 6px;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){top:60px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-view-tools-open]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]),
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > :is(#bearing,#task):not([hidden]){
+  max-width:min(64%,calc(50% - 8px))!important
+ }
+ /* With the short street view tray open, keep its original physical
+    camera/board controls and two 44px left actions. The passive legal
+    reading uses their former upper row instead. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]){
+  top:104px!important;left:8px!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #task:not([hidden]){
+  top:104px!important;left:calc(12px + max(44px,(100% - 216px)/2))!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  top:56px;left:0;right:auto;max-width:max(44px,calc(100% - 196px));padding:2px 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #wantedHud:not([hidden]){
+  top:58px;right:8px;font-size:8.5px;letter-spacing:0;padding:3px 2px;border-radius:5px
+ }
+}
