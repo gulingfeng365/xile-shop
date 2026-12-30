@@ -6,6 +6,7 @@ import {blockKey,metre} from './city2d-grid.js';
 import {DAY_SECONDS,clampWalkSpeed} from './city2d-npc-activity.js';
 import {contains} from './city2d-rebuild-block.js';
 import {clip} from './city2d-rebuild-physics.js';
+import {requirePin} from './city2d-map-contract.js';
 
 const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
 const hash=n=>Math.imul((n^(n>>>16))+17,2654435761)>>>0;
@@ -103,13 +104,61 @@ function walker(person,trip,{wave,x,y,dir,step,reverse,progress,visualTravel}) {
     modelOnly:true,formalPresence:false,actualDuty:false,activitySource:'rebuild-ambient-model-v1'};
 }
 
-export function createRebuildWalkers({ground,person}={}) {
+// The signed reader deep-freezes each reconstructed block. Reusing a
+// different object is justified only by its complete exact contents, not
+// block coordinates, a lossy hash, a claimed key, or mutable geometry.
+function frozenBlockKey(block,pinKey){
+  if(!pinKey||!Object.isFrozen(block))return null;
+  const seen=new WeakSet();
+  const frozen=x=>{
+    if(x===null||typeof x==='string'||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x))return true;
+    if(typeof x!=='object'||!Object.isFrozen(x)||!Array.isArray(x)&&Object.getPrototypeOf(x)!==Object.prototype&&Object.getPrototypeOf(x)!==null)return false;
+    if(seen.has(x))return true;
+    seen.add(x);return Object.values(x).every(frozen);
+  };
+  if(!frozen(block))return null;
+  try{const key=pinKey+'|'+JSON.stringify(block);return key.length<=65536?key:null}catch{return null}
+}
+
+export function createRebuildWalkers({ground,person,pin}={}) {
   if(typeof ground?.walk!=='function'||typeof ground.clear!=='function'||
      person!=null&&typeof person!=='function')throw Error('invalid street sampler');
   let paths=new WeakMap();
+  // Scope to this exact ground instance and verified current map revision.
+  // The host replaces the sampler on either change. Legacy/isolated
+  // mutable blocks retain their previous object-local behavior only.
+  let pinKey=null;
+  try{const p=requirePin(pin);pinKey=JSON.stringify([p.revision,p.manifestDigest,p.minor])}catch{}
+  const stable=new Map(),maxStableBlocks=256,maxStableChars=2*1024*1024;
+  let stableChars=0;
+  function restorePlan(block){
+    if(paths.has(block))return paths.get(block);
+    const key=frozenBlockKey(block,pinKey);
+    let trip=null;
+    if(key&&stable.has(key)){
+      const old=stable.get(key);stable.delete(key);stableChars-=key.length;
+      // A recreated block is only a cache hit if the entire original
+      // route still passes current ground clearance. No geometry shortcut
+      // even if the native ground changed without recreating the block.
+      if(old.length&&old.every(t=>t.p.every((p,i)=>i===0||ground.clear(t.p[i-1],p))))trip=old;
+    }
+    if(!trip)trip=plan(ground,block);
+    // Negative route results are not saved across object recreation:
+    // a previously blocked door might have become available.
+    if(key&&trip.length&&trip.length<=32&&trip.every(t=>t.p.length<=64)){
+      while(stable.size>=maxStableBlocks||stableChars+key.length>maxStableChars){
+        const oldest=stable.keys().next().value;
+        if(oldest===undefined)break;
+        stable.delete(oldest);stableChars-=oldest.length;
+      }
+      stable.set(key,trip);stableChars+=key.length;
+    }
+    paths.set(block,trip);return trip;
+  }
+  function clearPlans(){paths=new WeakMap();stable.clear();stableChars=0;}
   // Admission is independent of the nationwide seal: only the existing local
   // door-to-door artwork may drain. No historic position is ever replayed.
-  // Cache IDs and deadlines, not coordinates or player data. Half-open tiles
+  // Admission caches only IDs and deadlines, not actor coordinates or player data. Half-open tiles
   // share a key even when the ground's block object has been re-created.
   const admitted=new Map(),maxLocalTrips=2048;
   let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
@@ -124,7 +173,7 @@ export function createRebuildWalkers({ground,person}={}) {
   function suspend(){if(previous!==null)suspended=true;}
   function sample(tile,ms,hour,scale=1,admission='start') {
     if(admission==='suspend'){suspend();return []}
-    if(admission!=='start'&&admission!=='drain'){reset();return []}
+    if(admission!=='start'&&admission!=='drain'){if(previous!==null||stable.size)clearPlans();reset();return []}
     const view=tile?.rebuild;
     if(!Number.isFinite(ms)||ms<0||ms>Number.MAX_SAFE_INTEGER/50||
        (scale!==1&&scale!==1.5/50)||!Array.isArray(view?.blocks)||
@@ -159,8 +208,7 @@ export function createRebuildWalkers({ground,person}={}) {
     if(admission==='drain'&&!admitted.size)return [];
     const [x,y,w,h]=view.bounds,people=[];
     for(const block of view.blocks) {
-      if(!paths.has(block))paths.set(block,plan(ground,block));
-      for(const trip of paths.get(block)) {
+      for(const trip of restorePlan(block)) {
         const q=active(trip,t,scale,motion);
         if(!q||q.x<x||q.x>=x+w||q.y<y||q.y>=y+h)continue;
         if(!ground.clear(trip.p[q.k-1],trip.p[q.k]))continue;
@@ -174,5 +222,5 @@ export function createRebuildWalkers({ground,person}={}) {
     }
     return people;
   }
-  return Object.freeze({sample,suspend,invalidate(){paths=new WeakMap();reset()}});
+  return Object.freeze({sample,suspend,invalidate(){clearPlans();reset()}});
 }
