@@ -3111,7 +3111,18 @@ function draw(t){
     const v=paintVehicles[i],visualOnly=i>=moving.length;
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
-    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
+    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale){
+     // The physical body may be wider on screen than the old scalar
+     // sprite guard (a civil coach can have a 132-unit half length).
+     // Only rejected edge candidates need this projection; the existing
+     // inner viewport and roof/near/occlusion margins stay untouched.
+     const roadBody=roadVehicleFootprint(v);
+     if(!roadBody)continue;
+     const bx=roadBody.c*cos-roadBody.s*sin,by=roadBody.c*sin+roadBody.s*cos;
+     const rx=Math.max(r,Math.abs(bx)*roadBody.halfLength+Math.abs(by)*roadBody.halfWidth);
+     const ry=Math.max(r,Math.abs(cam.pitch)*(Math.abs(by)*roadBody.halfLength+Math.abs(bx)*roadBody.halfWidth));
+     if(sx< -rx*scale||sx>w+rx*scale||sy< -ry*scale||sy>h+(ry+55)*scale)continue;
+    }
     if(!visualOnly){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
