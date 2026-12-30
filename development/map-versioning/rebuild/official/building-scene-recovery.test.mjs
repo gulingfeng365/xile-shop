@@ -27,16 +27,23 @@ async function setup(t,operation,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async()=>{const r=await call();assert.equal(r.status,200);return r.json()};
- let posts=0,reads=0,lost=false,before=null,inject=false;
+ let posts=0,reads=0,lost=false,before=null,inject=false,override=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,match=inject&&action==='pose'&&body?.action===operation;
   if(match){posts++;if(error==='auth')return new Response(null,{status:403});
-    if(error==='uncommitted'){lost=true;return new Response(null,{status:503})}}
+    if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
-  if(match){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);lost=true;if(error!=='normal')return new Response(null,{status:503})}
+  if(match){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);lost=true;if(!['normal','dual-read-ack-received'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
+    if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
+    if(override)return override(r);
+    if(error==='dual-read-auth')return new Response(null,{status:403});
+    if(error==='dual-read-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
+    if(error==='dual-read-wrong-door'){const q=await r.json();return Response.json({...q,pose:{...q.pose,door:'plot-ginkgo-008'}})}
+    if(error==='dual-read-wrong-level'){const q=await r.json();return Response.json({...q,pose:{...q.pose,level:q.pose.level+1}})}
+    if(error==='dual-read-partial-seq'){const q=await r.json();return Response.json({...q,pose:{...q.pose,seq:q.pose.seq-1}})}
     if(error==='first-read-503'&&reads===1)return new Response(null,{status:503});
     if(error==='stale-first'&&reads===1)return Response.json(before);
     if(error==='wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:[q.pose.point[0]+100,q.pose.point[1]]}})}
@@ -69,7 +76,7 @@ async function setup(t,operation,error){
  before=await actual();inject=true;
  advance(clock.motionMs+100);
  const fields=operation==='enter'?{door:hospital.id}:operation==='level'?{level:2}:{};
- return {session,before,db,actual,fields,counts:()=>({posts,reads})};
+ return {session,before,db,actual,fields,setOverride:value=>override=value,counts:()=>({posts,reads})};
 }
 for(const [action,error] of [['enter','normal'],['enter','lost'],['enter','stale-first'],['exit','lost'],['level','lost'],['level','first-read-503']])
 test('actual original public hospital '+action+' recovered after '+error+' without resetting the confirmed scene',async t=>{
@@ -91,4 +98,44 @@ test('original building entry refuses '+error+' with no unverified floor or repe
  assert.equal(await session.transition('enter',fields),false);assert.equal(counts().posts,1);
  assert.equal(counts().reads,error==='auth'?0:error==='uncommitted'?2:1);
  assert.equal((await actual()).pose.scene==='indoor',!['auth','uncommitted'].includes(error));
+});
+
+for(const action of ['enter','exit','level'])test('actual public hospital '+action+' committed once but both reads unavailable; explicit retains original scene until verified',async t=>{
+ const {session,before,db,actual,fields,counts}=await setup(t,action,'dual-read-503'),events=[];
+ session.listen(x=>events.push(x));assert.equal(await session.transition(action,fields),false);
+ const after=await actual();assert.equal(after.pose.seq,before.pose.seq+1);assert.deepEqual(session.saved(),before.pose);
+ assert.ok(session.locked());assert.equal(session.canRecoverBuilding(),true);assert.deepEqual(counts(),{posts:1,reads:2});
+ assert.equal(await session.transition(action,fields),false);assert.deepEqual(counts(),{posts:1,reads:2});
+ assert(await session.recoverBuildingFault());assert.deepEqual(session.saved(),after.pose);assert.equal(session.fault(),null);assert.equal(session.locked(),false);
+ assert.equal(session.scene(),action==='exit'?'street':'floor');assert.equal(session.canRecoverBuilding(),false);assert.deepEqual(events,['scene']);
+ assert.deepEqual(counts(),{posts:1,reads:3});assert.equal((await actual()).pose.seq,after.pose.seq);
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+});
+for(const [action,error] of [['enter','dual-read-auth'],['enter','dual-read-scope'],['enter','dual-read-wrong-door'],['level','dual-read-wrong-level'],['exit','dual-read-partial-seq'],['enter','dual-read-uncommitted']])
+test('actual original '+action+' held scene refuses '+error+' without relocating or replay',async t=>{
+ const {session,before,fields,counts}=await setup(t,action,error);
+ assert.equal(await session.transition(action,fields),false);assert(session.canRecoverBuilding());
+ assert.equal(await session.recoverBuildingFault(),false);assert.equal(session.canRecoverBuilding(),false);
+ assert.deepEqual(session.saved(),before.pose);assert.ok(session.locked());
+ assert.deepEqual(counts(),{posts:1,reads:error==='dual-read-uncommitted'?4:3});
+});
+test('actual original floor switch repeated temporary read and hidden response never replace old verified floor',async t=>{
+ const {session,before,fields,counts,actual,setOverride}=await setup(t,'level','dual-read-repeat');
+ assert.equal(await session.transition('level',fields),false);assert(session.canRecoverBuilding());
+ setOverride(()=>new Response(null,{status:503}));assert.equal(await session.recoverBuildingFault(),false);assert(session.canRecoverBuilding());
+ assert.deepEqual(counts(),{posts:1,reads:4});assert.equal(session.saved().level,before.pose.level);
+ let visible=true;setOverride(r=>{visible=false;return r});assert.equal(await session.recoverBuildingFault(()=>visible),false);
+ assert(session.canRecoverBuilding());assert.equal(session.saved().level,before.pose.level);
+ visible=true;setOverride(null);assert(await session.recoverBuildingFault(()=>visible));assert.equal(session.saved().level,2);
+ assert.deepEqual(session.saved(),(await actual()).pose);assert.deepEqual(counts(),{posts:1,reads:6});
+});
+
+test('actual building read interrupted by a background transition performs no second read until explicit foreground retry',async t=>{
+ const {session,before,fields,counts,actual,setOverride}=await setup(t,'enter','dual-read-repeat');
+ assert.equal(await session.transition('enter',fields),false);assert(session.canRecoverBuilding());
+ let visible=true;setOverride(()=>{visible=false;return new Response(null,{status:503})});
+ assert.equal(await session.recoverBuildingFault(()=>visible),false);
+ assert.deepEqual(counts(),{posts:1,reads:3});assert(session.canRecoverBuilding());assert.deepEqual(session.saved(),before.pose);
+ visible=true;setOverride(null);assert(await session.recoverBuildingFault(()=>visible));assert.deepEqual(session.saved(),(await actual()).pose);
+ assert.deepEqual(counts(),{posts:1,reads:4});
 });
