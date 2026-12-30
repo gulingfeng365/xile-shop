@@ -8,8 +8,10 @@ const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?
  session.scope+'|'+session.pin.manifestDigest+'|'+lot.district+'|'+lot.id:null;
 // A fresh read of one immutable seal can arrive slightly ahead of the
 // client's elapsed clock. Carry the OLD existing verified packet only
-// when the new read re-verifies the entire same physical/viewer scope and
-// identical original activity proof. A changed roster or plan fails closed.
+// when the new read re-verifies the same physical/viewer scope and each
+// retained individual's identical original activity proof. A changed,
+// removed or duplicated identity fails closed without erasing other
+// independently re-attested residents in the same sealed floor scene.
 // The authenticated reader measures scope at the first owner read and
 // worldMs at the final owner recheck. They can advance ordinarily while
 // reading the seal. Both timestamps must be in the original sealed window.
@@ -17,16 +19,45 @@ function verifiedRetailClockPair(p){
  return validTime(p?.scope?.worldMs)&&validTime(p?.worldMs)&&validTime(p?.sealAsOfWorldMs)&&
   p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=LAG;
 }
-function sameRetailHandoff(a,b){
+function sameRetailHandoffScope(a,b){
  if(!verifiedRetailClockPair(a)||!verifiedRetailClockPair(b)||b.scope.worldMs<a.worldMs||
     a.viewerScope!==b.viewerScope||a.venue!==b.venue||a.district!==b.district||
     !sameRevision(a.pin,b.pin)||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||
-    a.rate!==b.rate||a.paused!==b.paused||!Number.isSafeInteger(a.sealSequence)||
+    a.rate!==b.rate||a.paused!==b.paused||a.samplingPolicy!==b.samplingPolicy||
+    !Number.isSafeInteger(a.sealSequence)||
     !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||
     !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;
  const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;
- return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&
-  JSON.stringify(a.plans)===JSON.stringify(b.plans)&&JSON.stringify(a.retailStays)===JSON.stringify(b.retailStays);
+ return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport);
+}
+// Preserve only a proof explicitly returned by both authenticated reads.
+// The same ID appearing more than once, a changed/removed proof, or a
+// proof not independently renderable at the new owner's real time never
+// borrows the old packet's authority. No new position/identity is built.
+function uniqueRetailProofs(p){
+ const rows=new Map(),duplicate=new Set();
+ for(const kind of ['retailStays','plans'])for(const plan of p[kind]){
+  const id=plan?.modelId;
+  if(typeof id!=='string'||!id||duplicate.has(id))continue;
+  if(rows.has(id)){rows.delete(id);duplicate.add(id);continue}
+  rows.set(id,{kind,plan});
+ }
+ return rows;
+}
+function floorView(packet,session,lot,pose,t,plan){
+ return {...packet.scope,active:true,mode:'live-v1',scene:'floor',viewerScope:session.scope,
+  city:plan.city,district:lot.district,venue:lot.id,pin:session.pin,level:pose.level,worldMs:t,
+  sealSequence:packet.sealSequence,sealAsOfWorldMs:packet.sealAsOfWorldMs};
+}
+function commonRetailHandoff(a,b,session,lot,pose){
+ const old=uniqueRetailProofs(a),fresh=uniqueRetailProofs(b),plans=[],retailStays=[];
+ for(const [id,{kind,plan}] of old){
+  const q=fresh.get(id);
+  if(q?.kind!==kind||JSON.stringify(q.plan)!==JSON.stringify(plan)||
+     !projectSealedShopThreshold({packet:b,plan:q.plan,lot,floor:pose,view:floorView(b,session,lot,pose,b.worldMs,q.plan)}))continue;
+  (kind==='plans'?plans:retailStays).push(plan);
+ }
+ return plans.length+retailStays.length?{...a,plans,retailStays}:null;
 }
 export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false,now=()=>performance.now()}={}){
  let key=null,job=null,packet=null,expires=0,next=0,prior=null,handoff=null,handoffExpires=0;
@@ -69,11 +100,14 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
     discardPackets();next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;
    }
    const receivedAt=now(),deadline=receivedAt+15000;
-   if(packet&&validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&receivedAt<expires&&
-      q.worldMs>prior&&sameRetailHandoff(packet,q)){
-    // The older packet retains its absolute original deadline. The new
-    // packet cannot be sampled until the real client clock reaches it.
-    handoff=q;handoffExpires=deadline;
+   const retained=packet&&validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&receivedAt<expires&&
+      q.worldMs>prior&&sameRetailHandoffScope(packet,q)?
+      commonRetailHandoff(packet,q,session,session.lot(),session.floor()?.pose()):null;
+   if(retained){
+    // Old metadata and its absolute deadline remain unchanged. Only the
+    // exact individually re-verified intersection is sampled until the
+    // new packet's own world time. Never keep a vanished/changed identity.
+    packet=retained;handoff=q;handoffExpires=deadline;
    }else{discardHandoff();packet=q;expires=deadline}
    next=receivedAt+(q.rate===50&&!q.paused?4500:11000);
   }catch(error){if(job===pending){
@@ -102,12 +136,10 @@ export function createRetailModelVisitors(session,{mode=()=> 'off',enabled=false
   if(!packet)return [];
   if(stamp>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;expires=0;return []}
   if(t<packet.worldMs)return [];
-  const view={...packet.scope,active:true,mode:'live-v1',scene:'floor',viewerScope:session.scope,city:null,
-    district:lot.district,venue:lot.id,pin:session.pin,level:pose.level,worldMs:t,
-    sealSequence:packet.sealSequence,sealAsOfWorldMs:packet.sealAsOfWorldMs},seen=new Set(),out=[];
+  const seen=new Set(),out=[];
   for(const plan of [...packet.retailStays,...packet.plans]){
    if(seen.has(plan.modelId))continue;
-   const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:{...view,city:plan.city}});
+   const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:floorView(packet,session,lot,pose,t,plan)});
    if(!q)continue;
    seen.add(q.id);
    // Keep the lawful model's identity and exact position when the viewer
