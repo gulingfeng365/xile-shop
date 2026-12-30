@@ -1,0 +1,129 @@
+{
+  "pagesProject": "xile-shop",
+  "originalPagesDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
+  "sourceBase": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+  "sourceBaseIsCurrentProductionTrigger": true,
+  "sourceBaseNotCurrentMain": true,
+  "scope": "exact current original Pages initial account and quote GET-only lifecycle, same observed session identity before/after and view epoch; no atomic server identity guarantee; original POST transport/body/loan fees/rights/account rules unchanged; only two static assets; no Partner or national Worker changes",
+  "publicPrimaryHtmlBeforeSha256": "c102f4528309ec7829d7325ddd312fb3ad4efdaf8a9df38b4f941c9210c5e764",
+  "publicPrimaryHtmlExpectedIfOnlyLoanQueryChangesSha256": "aaef76c2b32981f421531cb338cd264919336ec9f39b76c3fd23d2262e1a135a",
+  "files": [
+    {
+      "path": "site/loan.js",
+      "beforeSha256": "beb3625d9bdfe00bd998522cb4bb7e770cb971f2fc6a4e522c757f90acbcc6d0",
+      "afterSha256": "72aecb80b7b03b5f23895a1fc17856a91d723319c664f193f20f86970fca3cd1",
+      "anchors": [
+        {
+          "old": "  let model = null, quote = null, pending = null, returnFocus = null;\n  let reading = false, quoting = false, sending = false, verified = false, generation = 0;\n\n  const coin = value => currency.format(value) + ' 联邦币';\n",
+          "new": "  let model = null, quote = null, pending = null, returnFocus = null;\n  let reading = false, quoting = false, sending = false, verified = false, generation = 0;\n  let activeRead = null, readEpoch = 0, ownerKey = null, lastOwner = null, asleep = false, wakeNeeded = false, authRejected = false;\n  const parked = new Map();\n  const readTimeoutMs = 120000, sessionEndpoint = '/api/session';\n\n  const coin = value => currency.format(value) + ' 联邦币';\n"
+        },
+        {
+          "old": "    el.quote.hidden = true;\n  }\n  function signedOut() {\n    model = null;\n    pending = null;\n    verified = false;\n    invalidateQuote();\n    hideDialog(false);\n    el.guest.hidden = false;\n    el.dashboard.hidden = true;\n    el.reload.hidden = true;\n    message('登录后可查看站内额度、分期与记录。');\n    controls();\n",
+          "new": "    el.quote.hidden = true;\n  }\n  // An unresolved operation stays private to its previously observed owner.\n  // It is never resent automatically, and an unsent confirmation is discarded.\n  function detachPending() {\n    if (pending?.owner && (pending.uncertain || sending)) {\n      pending.uncertain = true;\n      parked.set(pending.owner,pending);\n    }\n    pending = null;\n    hideDialog(false);\n  }\n  function settlePending(current) {\n    if (pending === current) pending = null;\n    if (parked.get(current.owner) === current) parked.delete(current.owner);\n  }\n  function clearPrivateView(clearInputs = false) {\n    detachPending();model = null;ownerKey = null;verified = false;invalidateQuote();\n    el.dashboard.hidden = true;el.reload.hidden = false;\n    // Do not leave a previous account's private values in hidden markup.\n    for(const k of ['wallet','deposit','limit']) el[k].textContent = '—';\n    for(const k of ['active-data','quote-data','history']) el[k].replaceChildren();\n    for(const k of ['active-state','due-help','payment-help','confirm-title','confirm-body']) el[k].textContent = '';\n    el['history-empty'].hidden = false;el.amount.placeholder = '输入正整数';\n    inline('quote-error','');inline('payment-error','');inline('dialog-status','');\n    if (clearInputs) {el.principal.value = '';el.amount.value = '';}\n  }\n  function acceptOwner(owner) {\n    if (lastOwner && lastOwner !== owner) {el.principal.value = '';el.amount.value = '';}\n    ownerKey = lastOwner = owner;\n    pending = parked.get(owner) || null;parked.delete(owner);\n  }\n  function signedOut() {\n    authRejected = true;\n    clearPrivateView(true);\n    el.guest.hidden = false;\n    message('登录后可查看站内额度、分期与记录。');\n    controls();\n"
+        },
+        {
+          "old": "    el.reload.disabled = working;\n    el.refresh.disabled = working;\n    el.confirm.disabled = sending;\n    el.cancel.disabled = sending;\n    el.resume.hidden = !pending?.uncertain || el.dialog.open;\n    el.resume.disabled = working;\n  }\n\n",
+          "new": "    el.reload.disabled = working;\n    el.refresh.disabled = working;\n    el.confirm.disabled = sending || !verified || !pending || pending.owner !== ownerKey || asleep || document.hidden;\n    el.cancel.disabled = sending;\n    el.resume.hidden = !verified || !pending?.uncertain || pending.owner !== ownerKey || el.dialog.open;\n    el.resume.disabled = working || !verified;\n  }\n\n"
+        },
+        {
+          "old": "    return {response,data};\n  }\n  function errorText(data, fallback) {\n    return typeof data?.error === 'string' && data.error.trim() ? data.error.slice(0,500) : fallback;\n  }\n  async function load(statusAfter) {\n    if (reading || quoting || sending) return;\n    reading = true;\n    invalidateQuote();\n    inline('quote-error','');\n    inline('payment-error','');\n    message('正在读取借款账户…');\n    controls();\n    try {\n      const {response,data} = await request();\n      if (response.status === 401) { signedOut(); return; }\n      if (!response.ok || !snapshot(data)) throw new Error(errorText(data,'暂时无法读取借款账户，请重试。'));\n      render(data);\n      if (pending?.uncertain) message('上次操作的结果尚未确认。可以查看记录，再用同一编号重试。','error');\n      else if (statusAfter) message(statusAfter,'error');\n      else message('已同步账户与分期记录。');\n    } catch (err) {\n      if (!model) el.dashboard.hidden = true;\n      verified = false;\n      el.reload.hidden = false;\n      message(err instanceof TypeError ? '网络暂时不可用，请重试。' : err.message,'error');\n    } finally {\n      reading = false;\n      controls();\n    }\n  }\n",
+          "new": "    return {response,data};\n  }\n  // A hard budget covers headers, body and both existing session checks.\n  // No caller may use this for a write or for automatic loan repayment.\n  function readError(name,message) { return Object.assign(new Error(message),{name}); }\n  function beginRead() {\n    const controller = new AbortController();\n    let timer,terminal = null,finished = false,rejectDeadline;\n    const expired = new Promise((_,reject) => {rejectDeadline = reject;});expired.catch(()=>{});\n    function stop(name,message) {\n      if (finished || terminal) return;\n      terminal = readError(name,message);clearTimeout(timer);controller.abort();rejectDeadline(terminal);\n    }\n    timer = setTimeout(()=>stop('LoanReadTimeout','读取超时，请重新读取账户。'),readTimeoutMs);\n    return {epoch:++readEpoch,signal:controller.signal,\n      wait(task){if(terminal)return Promise.reject(terminal);return Promise.race([Promise.resolve().then(()=>{if(terminal)throw terminal;return task();}),expired]);},\n      cancel:()=>stop('LoanReadSuperseded','旧读取已失效。'),finish(){finished = true;clearTimeout(timer);}};\n  }\n  function requireCurrentRead(read) {\n    if (activeRead !== read || read.epoch !== readEpoch || asleep || document.hidden)\n      throw readError('LoanReadSuperseded','旧读取已失效。');\n  }\n  async function readGet(read,url) {\n    const response = await read.wait(()=>fetch(url,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'accept':'application/json'},signal:read.signal}));\n    requireCurrentRead(read);\n    if (response.status === 401 || response.status === 403) {\n      read.cancel();throw readError('LoanReadAuth','账户授权已失效，请重新登录后读取。');\n    }\n    let data;\n    try {data = await read.wait(()=>response.json());}\n    catch(err) {if(err.name?.startsWith('LoanRead')||err.name==='AbortError')throw err;throw readError('LoanReadResponse','暂时无法读取有效记录，请重新读取账户。');}\n    requireCurrentRead(read);return {response,data};\n  }\n  async function sessionOwner(read) {\n    const {response,data} = await readGet(read,sessionEndpoint);\n    if (response.ok && data?.user === null) throw readError('LoanReadAuth','请先登录游戏账户。');\n    if (!response.ok) throw readError('LoanReadIdentity','当前账户暂未核实，请重试。');\n    const id = data?.user?.id;\n    if (typeof id === 'string' && id) return 's:'+id;\n    if (Number.isSafeInteger(id) && id > 0) return 'n:'+id;\n    throw readError('LoanReadIdentity','当前账户暂未核实，请重试。');\n  }\n  async function checkedRead(read,query='',expectedOwner=null) {\n    // Existing same-origin session reads discard an observed account\n    // change, not a new or atomic server-side authorization contract.\n    const before = await sessionOwner(read);\n    if (expectedOwner && before !== expectedOwner) throw readError('LoanReadChanged','账户已变化，旧记录未显示，请重新读取。');\n    const result = await readGet(read,endpoint+query);\n    const after = await sessionOwner(read);requireCurrentRead(read);\n    if (before !== after) throw readError('LoanReadChanged','账户已变化，旧记录未显示，请重新读取。');\n    return {...result,owner:before};\n  }\n  function resumeRead() {\n    if (wakeNeeded && !activeRead && !reading && !quoting && !sending && !asleep && !document.hidden && !authRejected) {\n      wakeNeeded = false;void load();\n    }\n  }\n  function handleReadFailure(err,read,quoteRead=false) {\n    if (activeRead !== read || read.epoch !== readEpoch) return;\n    if (err.name === 'LoanReadAuth') {signedOut();return;}\n    clearPrivateView(err.name === 'LoanReadChanged');\n    const text = err instanceof TypeError ? '网络暂时不可用，请重新读取账户。' : err.message;\n    if (quoteRead) inline('quote-error',text);\n    message(text || '暂时无法读取借款账户，请重试。','error');\n  }\n  function suspendReadView() {\n    asleep = true;readEpoch += 1;activeRead?.cancel();wakeNeeded = true;\n    clearPrivateView();message('等待重新核实当前账户…');controls();\n  }\n  function wakeReadView() {\n    asleep = false;\n    if (document.hidden || authRejected || activeRead) {controls();return;}\n    wakeNeeded = true;resumeRead();\n  }\n  function errorText(data, fallback) {\n    return typeof data?.error === 'string' && data.error.trim() ? data.error.slice(0,500) : fallback;\n  }\n  async function load(statusAfter) {\n    if (asleep || document.hidden) {wakeNeeded = true;return;}\n    if (reading || quoting || sending || activeRead) return;\n    wakeNeeded = false;authRejected = false;reading = true;\n    clearPrivateView();\n    const read = beginRead();activeRead = read;\n    inline('quote-error','');inline('payment-error','');\n    message('正在读取借款账户…');controls();\n    try {\n      const {response,data,owner} = await checkedRead(read);\n      if (!response.ok || !snapshot(data)) throw new Error(errorText(data,'暂时无法读取借款账户，请重试。'));\n      requireCurrentRead(read);acceptOwner(owner);render(data);\n      if (pending?.uncertain) message('上次操作的结果尚未确认。可以查看记录，再用同一编号重试。','error');\n      else if (statusAfter) message(statusAfter,'error');\n      else message('已同步账户与分期记录。');\n    } catch (err) {\n      handleReadFailure(err,read);\n    } finally {\n      read.finish();if(activeRead===read)activeRead=null;\n      reading = false;controls();resumeRead();\n    }\n  }\n"
+        },
+        {
+          "old": "  async function preview(event) {\n    event.preventDefault();\n    if (reading || quoting || sending || pending || !verified || model.active || model.maxPrincipal < minPrincipal) return;\n    invalidateQuote();\n    const nonce = generation;\n",
+          "new": "  async function preview(event) {\n    event.preventDefault();\n    if (reading || quoting || sending || activeRead || pending || !verified || !ownerKey || asleep || document.hidden || model.active || model.maxPrincipal < minPrincipal) return;\n    invalidateQuote();\n    const nonce = generation;\n"
+        },
+        {
+          "old": "    inline('quote-error','');\n    quoting = true;\n    message('正在试算，不会放款。');\n    controls();\n    try {\n      const params = new URLSearchParams({principal:String(principal),weeks:String(weeks)});\n      const {response,data} = await request('?' + params.toString());\n      if (response.status === 401) { signedOut(); return; }\n      if (nonce !== generation) return;\n      if (!response.ok || !snapshot(data) || data.active || !validQuote(data.quote,principal,weeks)) {\n        if (response.ok && snapshot(data)) render(data);\n        throw new Error(errorText(data,'暂时无法出具试算。请刷新账户后重试。'));\n      }\n      render(data);\n",
+          "new": "    inline('quote-error','');\n    quoting = true;\n    const openingOwner = ownerKey,read = beginRead();activeRead = read;\n    message('正在试算，不会放款。');\n    controls();\n    try {\n      const params = new URLSearchParams({principal:String(principal),weeks:String(weeks)});\n      const {response,data} = await checkedRead(read,'?' + params.toString(),openingOwner);\n      if (nonce !== generation) return;\n      if (!response.ok || !snapshot(data) || data.active || !validQuote(data.quote,principal,weeks)) {\n        // A completed, same-owner explicit validation reply is not a lost\n        // read. Preserve the original form correction/retry behavior.\n        if (response.ok && snapshot(data)) render(data);\n        inline('quote-error',errorText(data,'暂时无法出具试算。请刷新账户后重试。'));\n        message('没有生成有效试算。','error');return;\n      }\n      render(data);\n"
+        },
+        {
+          "old": "      message('试算完成，未发放任何联邦币。');\n    } catch (err) {\n      inline('quote-error',err instanceof TypeError ? '没有收到试算结果，请重试。' : err.message);\n      message('没有生成有效试算。','error');\n    } finally {\n      quoting = false;\n      controls();\n    }\n  }\n",
+          "new": "      message('试算完成，未发放任何联邦币。');\n    } catch (err) {\n      handleReadFailure(err,read,true);\n    } finally {\n      read.finish();if(activeRead===read)activeRead=null;\n      quoting = false;controls();resumeRead();\n    }\n  }\n"
+        },
+        {
+          "old": "  }\n  function presentDialog() {\n    if (!pending || el.dialog.open) return;\n    el['confirm-title'].textContent = pending.title;\n    el['confirm-body'].textContent = pending.summary;\n",
+          "new": "  }\n  function presentDialog() {\n    if (!pending || el.dialog.open || !verified || pending.owner !== ownerKey || asleep || document.hidden) return;\n    el['confirm-title'].textContent = pending.title;\n    el['confirm-body'].textContent = pending.summary;\n"
+        },
+        {
+          "old": "  }\n  function stage(body,title,summary,label,trigger) {\n    if (reading || quoting || sending || pending || !verified) return;\n    let requestId;\n    try { requestId = dedupeId(); } catch (_) { message('此环境无法创建安全操作编号，请改用正常的 HTTPS 页面。','error'); return; }\n    pending = {body:{...body,requestId},title,summary,label,uncertain:false};\n    returnFocus = trigger;\n    presentDialog();\n",
+          "new": "  }\n  function stage(body,title,summary,label,trigger) {\n    if (reading || quoting || sending || pending || !verified || !ownerKey || asleep || document.hidden) return;\n    let requestId;\n    try { requestId = dedupeId(); } catch (_) { message('此环境无法创建安全操作编号，请改用正常的 HTTPS 页面。','error'); return; }\n    pending = {body:{...body,requestId},title,summary,label,uncertain:false,owner:ownerKey};\n    returnFocus = trigger;\n    presentDialog();\n"
+        },
+        {
+          "old": "  }\n  async function submit() {\n    if (!pending || !el.dialog.open || reading || quoting || sending) return;\n    const current = pending;\n    sending = true;\n    inline('dialog-status','');\n",
+          "new": "  }\n  async function submit() {\n    if (!pending || !el.dialog.open || reading || quoting || sending || !verified ||\n        pending.owner !== ownerKey || asleep || document.hidden) return;\n    const current = pending,issuedEpoch = readEpoch;\n    const stillCurrent = ()=>verified && current.owner === ownerKey && readEpoch === issuedEpoch && !asleep && !document.hidden;\n    sending = true;\n    inline('dialog-status','');\n"
+        },
+        {
+          "old": "    try {\n      const {response,data} = await request('',current.body);\n      if (response.status === 401) { signedOut(); return; }\n      if (response.status >= 500) throw new Error('服务器暂时没有确认结果。');\n      if (!response.ok) {\n        const msg = errorText(data,'未能完成操作。请核对余额或分期状态。');\n         sending = false;\n        pending = null;\n        hideDialog(false);\n        verified = false;\n        await load(msg);\n        return;\n      }\n      if (data?.ok !== true || !snapshot(data)) throw new Error('没有收到可核验的余额和分期记录。');\n      pending = null;\n      el.amount.value = '';\n      if (current.body.action === 'borrow') el.principal.value = '';\n",
+          "new": "    try {\n      const {response,data} = await request('',current.body);\n      if (response.status === 401) { settlePending(current);if(stillCurrent())signedOut();return; }\n      if (response.status >= 500) throw new Error('服务器暂时没有确认结果。');\n      if (!response.ok) {\n        const msg = errorText(data,'未能完成操作。请核对余额或分期状态。');\n        const visible = stillCurrent();\n        settlePending(current);\n        if(visible){sending = false;hideDialog(false);verified = false;await load(msg);}\n        return;\n      }\n      if (data?.ok !== true || !snapshot(data)) throw new Error('没有收到可核验的余额和分期记录。');\n      const visible = stillCurrent();\n      settlePending(current);\n      if(!visible)return;\n      el.amount.value = '';\n      if (current.body.action === 'borrow') el.principal.value = '';\n"
+        },
+        {
+          "old": "    } catch (err) {\n      current.uncertain = true;\n      message('上次操作的结果尚未确认。','error');\n      inline('dialog-status',(err instanceof TypeError ? '网络中断。' : err.message + ' ') +\n",
+          "new": "    } catch (err) {\n      current.uncertain = true;\n      if(!stillCurrent()){parked.set(current.owner,current);return;}\n      message('上次操作的结果尚未确认。','error');\n      inline('dialog-status',(err instanceof TypeError ? '网络中断。' : err.message + ' ') +\n"
+        },
+        {
+          "old": "    } finally {\n      sending = false;\n      controls();\n    }\n  }\n",
+          "new": "    } finally {\n      sending = false;\n      controls();resumeRead();\n    }\n  }\n"
+        },
+        {
+          "old": "  el.refresh.addEventListener('click',() => load());\n  el.reload.addEventListener('click',() => load());\n  load();\n})();\n",
+          "new": "  el.refresh.addEventListener('click',() => load());\n  el.reload.addEventListener('click',() => load());\n  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendReadView();else wakeReadView();});\n  window.addEventListener('pagehide',suspendReadView);\n  window.addEventListener('pageshow',event=>{if(event.persisted)wakeReadView();});\n  load();\n})();\n"
+        }
+      ]
+    },
+    {
+      "path": "site/loan.html",
+      "beforeSha256": "2149cbaca98d19a42e76bcc2556fc545e26f7dc1edee92dc9c51f5bde1a926fc",
+      "afterSha256": "3b70da83a3734987b52316715f3bc9dda27edd0d26ed916ebcf2195ee2f70e67",
+      "anchors": [
+        {
+          "old": "  <title>分期借款｜原耽银行</title>\n  <link rel=\"stylesheet\" href=\"/loan.css?v=1\">\n  <script src=\"/loan.js?v=1\" defer></script>\n<link rel=\"stylesheet\" href=\"/site-nav.css?v=7\"><script defer src=\"/assembly-notice.js?v=1\"></script><script defer src=\"/cart-badge.js?v=1\"></script><script defer src=\"/street-return.js?v=m40\"></script></head>\n<body class=\"loan-page\">\n",
+          "new": "  <title>分期借款｜原耽银行</title>\n  <link rel=\"stylesheet\" href=\"/loan.css?v=1\">\n  <script src=\"/loan.js?v=2\" defer></script>\n<link rel=\"stylesheet\" href=\"/site-nav.css?v=7\"><script defer src=\"/assembly-notice.js?v=1\"></script><script defer src=\"/cart-badge.js?v=1\"></script><script defer src=\"/street-return.js?v=m40\"></script></head>\n<body class=\"loan-page\">\n"
+        }
+      ]
+    }
+  ],
+  "originalPagesAssets": {
+    "manifestCount": 247,
+    "oldLoanJsHash": "ee13a3e24c2a4b5d889d58847c649b58",
+    "oldLoanHtmlHash": "722d15557a385240ba8f1507817e4d84",
+    "assetManifestAvailableViaAuthorizedDeploymentGET": true,
+    "managedWorkerContentNotReadable": true,
+    "workerSourceGitBlob": "bd81ce9b5dcea3ff937cd528f3ea66a9cc1b6002",
+    "hashAlgorithm": "blake3(base64(bytes)+extensionWithoutDot).hex().slice(0,32), verified against both exact public old assets",
+    "hashReference": "https://github.com/cloudflare/workers-sdk/blob/main/packages/deploy-helpers/src/deploy/helpers/hash.ts",
+    "candidateLoanJsHash": "01c7c30d8e41065703e7dd39f40d418a",
+    "candidateLoanHtmlHash": "4cb4d2511a81deaada54793a7b8c449d",
+    "oldManifestSortedPathHashSha256": "dfea5ec97e8bb8843d32d2e9a444fc7becff15abe1904acf5803b6e69dfcb1d6",
+    "candidateManifestSortedPathHashSha256": "2f2679052709a53052c4a0d6b764a7cb8fb9ccf1698bb55c74ad1df6f171bc67",
+    "unchangedManifestEntries": 245,
+    "changedManifestPaths": [
+      "/loan.html",
+      "/loan.js"
+    ],
+    "sourceWorkerBundleExistsButActualManagedWorkerContentDenied": true,
+    "createDeploymentMultipartWorkerFieldsExistNoVerifiedReuseByOmission": true
+  },
+  "originalRuntime": {
+    "compatibilityDate": "2026-12-12",
+    "compatibilityFlags": [
+      "fetch_redirect_error"
+    ],
+    "usageModel": "standard",
+    "d1BindingNames": [
+      "XILE_DB",
+      "XILE_ELECTION_DB",
+      "XILE_WORLD_DB"
+    ],
+    "existingServiceBindingsCount": 9,
+    "directUploadTrigger": "ad_hoc",
+    "buildCommand": null,
+    "destinationDir": null,
+    "rootDir": null,
+    "productionUsesFunctions": true,
+    "githubProjectSource": null,
+    "directUploadAdHoc": true
+  },
+  "releaseBlockedUntil": "verified unchanged deployed Pages Functions bundle or documented exact reusable artifact + full manifest/current deployment/rollback/build ownership, not current main",
+  "checkpointBranch": "checkpoint/pages-xile-shop-6a330b5b"
+}

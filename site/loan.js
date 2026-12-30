@@ -20,6 +20,9 @@
   const kindLabels = Object.freeze({borrow:'借款入账',repay:'分期还款',payoff:'提前结清'});
   let model = null, quote = null, pending = null, returnFocus = null;
   let reading = false, quoting = false, sending = false, verified = false, generation = 0;
+  let activeRead = null, readEpoch = 0, ownerKey = null, lastOwner = null, asleep = false, wakeNeeded = false, authRejected = false;
+  const parked = new Map();
+  const readTimeoutMs = 120000, sessionEndpoint = '/api/session';
 
   const coin = value => currency.format(value) + ' 联邦币';
   const isCoin = value => Number.isSafeInteger(value) && value >= 0;
@@ -85,15 +88,40 @@
     quote = null;
     el.quote.hidden = true;
   }
-  function signedOut() {
-    model = null;
+  // An unresolved operation stays private to its previously observed owner.
+  // It is never resent automatically, and an unsent confirmation is discarded.
+  function detachPending() {
+    if (pending?.owner && (pending.uncertain || sending)) {
+      pending.uncertain = true;
+      parked.set(pending.owner,pending);
+    }
     pending = null;
-    verified = false;
-    invalidateQuote();
     hideDialog(false);
+  }
+  function settlePending(current) {
+    if (pending === current) pending = null;
+    if (parked.get(current.owner) === current) parked.delete(current.owner);
+  }
+  function clearPrivateView(clearInputs = false) {
+    detachPending();model = null;ownerKey = null;verified = false;invalidateQuote();
+    el.dashboard.hidden = true;el.reload.hidden = false;
+    // Do not leave a previous account's private values in hidden markup.
+    for(const k of ['wallet','deposit','limit']) el[k].textContent = '—';
+    for(const k of ['active-data','quote-data','history']) el[k].replaceChildren();
+    for(const k of ['active-state','due-help','payment-help','confirm-title','confirm-body']) el[k].textContent = '';
+    el['history-empty'].hidden = false;el.amount.placeholder = '输入正整数';
+    inline('quote-error','');inline('payment-error','');inline('dialog-status','');
+    if (clearInputs) {el.principal.value = '';el.amount.value = '';}
+  }
+  function acceptOwner(owner) {
+    if (lastOwner && lastOwner !== owner) {el.principal.value = '';el.amount.value = '';}
+    ownerKey = lastOwner = owner;
+    pending = parked.get(owner) || null;parked.delete(owner);
+  }
+  function signedOut() {
+    authRejected = true;
+    clearPrivateView(true);
     el.guest.hidden = false;
-    el.dashboard.hidden = true;
-    el.reload.hidden = true;
     message('登录后可查看站内额度、分期与记录。');
     controls();
   }
@@ -108,10 +136,10 @@
     el.payoff.disabled = lock || !model?.active || model.active.outstanding > model.wallet;
     el.reload.disabled = working;
     el.refresh.disabled = working;
-    el.confirm.disabled = sending;
+    el.confirm.disabled = sending || !verified || !pending || pending.owner !== ownerKey || asleep || document.hidden;
     el.cancel.disabled = sending;
-    el.resume.hidden = !pending?.uncertain || el.dialog.open;
-    el.resume.disabled = working;
+    el.resume.hidden = !verified || !pending?.uncertain || pending.owner !== ownerKey || el.dialog.open;
+    el.resume.disabled = working || !verified;
   }
 
   function renderHistory(rows) {
@@ -180,39 +208,107 @@
     try { data = await response.json(); } catch (_) { data = null; }
     return {response,data};
   }
+  // A hard budget covers headers, body and both existing session checks.
+  // No caller may use this for a write or for automatic loan repayment.
+  function readError(name,message) { return Object.assign(new Error(message),{name}); }
+  function beginRead() {
+    const controller = new AbortController();
+    let timer,terminal = null,finished = false,rejectDeadline;
+    const expired = new Promise((_,reject) => {rejectDeadline = reject;});expired.catch(()=>{});
+    function stop(name,message) {
+      if (finished || terminal) return;
+      terminal = readError(name,message);clearTimeout(timer);controller.abort();rejectDeadline(terminal);
+    }
+    timer = setTimeout(()=>stop('LoanReadTimeout','读取超时，请重新读取账户。'),readTimeoutMs);
+    return {epoch:++readEpoch,signal:controller.signal,
+      wait(task){if(terminal)return Promise.reject(terminal);return Promise.race([Promise.resolve().then(()=>{if(terminal)throw terminal;return task();}),expired]);},
+      cancel:()=>stop('LoanReadSuperseded','旧读取已失效。'),finish(){finished = true;clearTimeout(timer);}};
+  }
+  function requireCurrentRead(read) {
+    if (activeRead !== read || read.epoch !== readEpoch || asleep || document.hidden)
+      throw readError('LoanReadSuperseded','旧读取已失效。');
+  }
+  async function readGet(read,url) {
+    const response = await read.wait(()=>fetch(url,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'accept':'application/json'},signal:read.signal}));
+    requireCurrentRead(read);
+    if (response.status === 401 || response.status === 403) {
+      read.cancel();throw readError('LoanReadAuth','账户授权已失效，请重新登录后读取。');
+    }
+    let data;
+    try {data = await read.wait(()=>response.json());}
+    catch(err) {if(err.name?.startsWith('LoanRead')||err.name==='AbortError')throw err;throw readError('LoanReadResponse','暂时无法读取有效记录，请重新读取账户。');}
+    requireCurrentRead(read);return {response,data};
+  }
+  async function sessionOwner(read) {
+    const {response,data} = await readGet(read,sessionEndpoint);
+    if (response.ok && data?.user === null) throw readError('LoanReadAuth','请先登录游戏账户。');
+    if (!response.ok) throw readError('LoanReadIdentity','当前账户暂未核实，请重试。');
+    const id = data?.user?.id;
+    if (typeof id === 'string' && id) return 's:'+id;
+    if (Number.isSafeInteger(id) && id > 0) return 'n:'+id;
+    throw readError('LoanReadIdentity','当前账户暂未核实，请重试。');
+  }
+  async function checkedRead(read,query='',expectedOwner=null) {
+    // Existing same-origin session reads discard an observed account
+    // change, not a new or atomic server-side authorization contract.
+    const before = await sessionOwner(read);
+    if (expectedOwner && before !== expectedOwner) throw readError('LoanReadChanged','账户已变化，旧记录未显示，请重新读取。');
+    const result = await readGet(read,endpoint+query);
+    const after = await sessionOwner(read);requireCurrentRead(read);
+    if (before !== after) throw readError('LoanReadChanged','账户已变化，旧记录未显示，请重新读取。');
+    return {...result,owner:before};
+  }
+  function resumeRead() {
+    if (wakeNeeded && !activeRead && !reading && !quoting && !sending && !asleep && !document.hidden && !authRejected) {
+      wakeNeeded = false;void load();
+    }
+  }
+  function handleReadFailure(err,read,quoteRead=false) {
+    if (activeRead !== read || read.epoch !== readEpoch) return;
+    if (err.name === 'LoanReadAuth') {signedOut();return;}
+    clearPrivateView(err.name === 'LoanReadChanged');
+    const text = err instanceof TypeError ? '网络暂时不可用，请重新读取账户。' : err.message;
+    if (quoteRead) inline('quote-error',text);
+    message(text || '暂时无法读取借款账户，请重试。','error');
+  }
+  function suspendReadView() {
+    asleep = true;readEpoch += 1;activeRead?.cancel();wakeNeeded = true;
+    clearPrivateView();message('等待重新核实当前账户…');controls();
+  }
+  function wakeReadView() {
+    asleep = false;
+    if (document.hidden || authRejected || activeRead) {controls();return;}
+    wakeNeeded = true;resumeRead();
+  }
   function errorText(data, fallback) {
     return typeof data?.error === 'string' && data.error.trim() ? data.error.slice(0,500) : fallback;
   }
   async function load(statusAfter) {
-    if (reading || quoting || sending) return;
-    reading = true;
-    invalidateQuote();
-    inline('quote-error','');
-    inline('payment-error','');
-    message('正在读取借款账户…');
-    controls();
+    if (asleep || document.hidden) {wakeNeeded = true;return;}
+    if (reading || quoting || sending || activeRead) return;
+    wakeNeeded = false;authRejected = false;reading = true;
+    clearPrivateView();
+    const read = beginRead();activeRead = read;
+    inline('quote-error','');inline('payment-error','');
+    message('正在读取借款账户…');controls();
     try {
-      const {response,data} = await request();
-      if (response.status === 401) { signedOut(); return; }
+      const {response,data,owner} = await checkedRead(read);
       if (!response.ok || !snapshot(data)) throw new Error(errorText(data,'暂时无法读取借款账户，请重试。'));
-      render(data);
+      requireCurrentRead(read);acceptOwner(owner);render(data);
       if (pending?.uncertain) message('上次操作的结果尚未确认。可以查看记录，再用同一编号重试。','error');
       else if (statusAfter) message(statusAfter,'error');
       else message('已同步账户与分期记录。');
     } catch (err) {
-      if (!model) el.dashboard.hidden = true;
-      verified = false;
-      el.reload.hidden = false;
-      message(err instanceof TypeError ? '网络暂时不可用，请重试。' : err.message,'error');
+      handleReadFailure(err,read);
     } finally {
-      reading = false;
-      controls();
+      read.finish();if(activeRead===read)activeRead=null;
+      reading = false;controls();resumeRead();
     }
   }
 
   async function preview(event) {
     event.preventDefault();
-    if (reading || quoting || sending || pending || !verified || model.active || model.maxPrincipal < minPrincipal) return;
+    if (reading || quoting || sending || activeRead || pending || !verified || !ownerKey || asleep || document.hidden || model.active || model.maxPrincipal < minPrincipal) return;
     invalidateQuote();
     const nonce = generation;
     const principal = parseCoin(el.principal.value);
@@ -224,16 +320,19 @@
     }
     inline('quote-error','');
     quoting = true;
+    const openingOwner = ownerKey,read = beginRead();activeRead = read;
     message('正在试算，不会放款。');
     controls();
     try {
       const params = new URLSearchParams({principal:String(principal),weeks:String(weeks)});
-      const {response,data} = await request('?' + params.toString());
-      if (response.status === 401) { signedOut(); return; }
+      const {response,data} = await checkedRead(read,'?' + params.toString(),openingOwner);
       if (nonce !== generation) return;
       if (!response.ok || !snapshot(data) || data.active || !validQuote(data.quote,principal,weeks)) {
+        // A completed, same-owner explicit validation reply is not a lost
+        // read. Preserve the original form correction/retry behavior.
         if (response.ok && snapshot(data)) render(data);
-        throw new Error(errorText(data,'暂时无法出具试算。请刷新账户后重试。'));
+        inline('quote-error',errorText(data,'暂时无法出具试算。请刷新账户后重试。'));
+        message('没有生成有效试算。','error');return;
       }
       render(data);
       quote = data.quote;
@@ -249,11 +348,10 @@
       el['quote-title'].focus();
       message('试算完成，未发放任何联邦币。');
     } catch (err) {
-      inline('quote-error',err instanceof TypeError ? '没有收到试算结果，请重试。' : err.message);
-      message('没有生成有效试算。','error');
+      handleReadFailure(err,read,true);
     } finally {
-      quoting = false;
-      controls();
+      read.finish();if(activeRead===read)activeRead=null;
+      quoting = false;controls();resumeRead();
     }
   }
 
@@ -268,7 +366,7 @@
     }
   }
   function presentDialog() {
-    if (!pending || el.dialog.open) return;
+    if (!pending || el.dialog.open || !verified || pending.owner !== ownerKey || asleep || document.hidden) return;
     el['confirm-title'].textContent = pending.title;
     el['confirm-body'].textContent = pending.summary;
     el.confirm.textContent = pending.uncertain ? '用原编号重试' : pending.label;
@@ -280,10 +378,10 @@
     controls();
   }
   function stage(body,title,summary,label,trigger) {
-    if (reading || quoting || sending || pending || !verified) return;
+    if (reading || quoting || sending || pending || !verified || !ownerKey || asleep || document.hidden) return;
     let requestId;
     try { requestId = dedupeId(); } catch (_) { message('此环境无法创建安全操作编号，请改用正常的 HTTPS 页面。','error'); return; }
-    pending = {body:{...body,requestId},title,summary,label,uncertain:false};
+    pending = {body:{...body,requestId},title,summary,label,uncertain:false,owner:ownerKey};
     returnFocus = trigger;
     presentDialog();
   }
@@ -323,26 +421,28 @@
     } else if (returnFocus && !returnFocus.disabled) returnFocus.focus();
   }
   async function submit() {
-    if (!pending || !el.dialog.open || reading || quoting || sending) return;
-    const current = pending;
+    if (!pending || !el.dialog.open || reading || quoting || sending || !verified ||
+        pending.owner !== ownerKey || asleep || document.hidden) return;
+    const current = pending,issuedEpoch = readEpoch;
+    const stillCurrent = ()=>verified && current.owner === ownerKey && readEpoch === issuedEpoch && !asleep && !document.hidden;
     sending = true;
     inline('dialog-status','');
     controls();
     try {
       const {response,data} = await request('',current.body);
-      if (response.status === 401) { signedOut(); return; }
+      if (response.status === 401) { settlePending(current);if(stillCurrent())signedOut();return; }
       if (response.status >= 500) throw new Error('服务器暂时没有确认结果。');
       if (!response.ok) {
         const msg = errorText(data,'未能完成操作。请核对余额或分期状态。');
-         sending = false;
-        pending = null;
-        hideDialog(false);
-        verified = false;
-        await load(msg);
+        const visible = stillCurrent();
+        settlePending(current);
+        if(visible){sending = false;hideDialog(false);verified = false;await load(msg);}
         return;
       }
       if (data?.ok !== true || !snapshot(data)) throw new Error('没有收到可核验的余额和分期记录。');
-      pending = null;
+      const visible = stillCurrent();
+      settlePending(current);
+      if(!visible)return;
       el.amount.value = '';
       if (current.body.action === 'borrow') el.principal.value = '';
       invalidateQuote();
@@ -352,6 +452,7 @@
       el.refresh.focus();
     } catch (err) {
       current.uncertain = true;
+      if(!stillCurrent()){parked.set(current.owner,current);return;}
       message('上次操作的结果尚未确认。','error');
       inline('dialog-status',(err instanceof TypeError ? '网络中断。' : err.message + ' ') +
         '你可以用当前操作编号重试，或暂时返回刷新记录。');
@@ -359,7 +460,7 @@
       el.cancel.textContent = '暂不重试';
     } finally {
       sending = false;
-      controls();
+      controls();resumeRead();
     }
   }
 
@@ -376,5 +477,8 @@
   el.resume.addEventListener('click',presentDialog);
   el.refresh.addEventListener('click',() => load());
   el.reload.addEventListener('click',() => load());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendReadView();else wakeReadView();});
+  window.addEventListener('pagehide',suspendReadView);
+  window.addEventListener('pageshow',event=>{if(event.persisted)wakeReadView();});
   load();
 })();
