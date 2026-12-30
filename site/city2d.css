@@ -1700,3 +1700,21 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
   left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)
  }
 }
+
+/* The official in-map phone can contain five private prior dispatch
+   receipts. Keep its original close and submission/readback status in view
+   while the caller scrolls to ordinary request buttons; no legacy iframe change. */
+@media (pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ #streetPhoneDialog:has(> #world63PolicePanel){scroll-padding-top:132px}
+ #streetPhoneDialog:has(> #world63PolicePanel) > form{
+  position:sticky;top:0;z-index:6;min-height:52px;box-sizing:border-box;background:#163e36;
+ }
+ #streetPhoneDialog:has(> #world63PolicePanel) > form > button{
+  width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;margin:0;font-size:22px;
+ }
+ #world63PolicePanel > #world63PoliceStatus{
+  position:sticky;top:52px;z-index:5;align-self:start;background:#fff9eb;
+  border:1px solid #d8c29e;border-radius:8px;padding:5px 7px;
+  max-height:30dvh;overflow:auto;overscroll-behavior:contain;
+ }
+}
