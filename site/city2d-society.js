@@ -401,7 +401,22 @@ export function currentCompanyManagement(snapshot,city,sector,firmIndex,args){
    Number.isSafeInteger(sector)&&sector>=3&&sector<12&&!snapshot.firms.some(q=>q.name===name)&&
    !snapshot.account?.frozen&&Number.isSafeInteger(snapshot.account?.deposit)&&snapshot.account.deposit>=500;
  }
- if(!Number.isSafeInteger(args.firm)||args.firm!==firmIndex||f.mine!==true||!f.open)return false;
+ if(!Number.isSafeInteger(args.firm)||args.firm!==firmIndex)return false;
+ // These are the original closed-enterprise and domestic freight contracts,
+ // not a new commercial lease or a new right. The server remains authoritative.
+ if(args.type==='takeover'||args.type==='rescue'){
+  const plan=f.succession,collective=args.type==='rescue',price=collective?plan?.relief:plan?.price;
+  if(f.open!==false||f.sealed||!plan||plan.waiting!==false||!Number.isSafeInteger(plan.round)||plan.round<0||args.round!==plan.round||
+     !Number.isSafeInteger(price)||price<0||args.price!==price||collective&&plan.eligible!==true)return false;
+  return price===0||!!snapshot.account&&(snapshot.account.frozen===0||snapshot.account.frozen===false)&&Number.isSafeInteger(snapshot.account.deposit)&&snapshot.account.deposit>=price;
+ }
+ if(args.type==='reroute'){
+  const employee=snapshot.firms[snapshot.me.firm],work=snapshot.me.work,carrier=snapshot.firms[city*12+8];
+  return valid(f)&&!!f.freight&&(f.mine===true||employee?.sector===8&&work?.done===true&&!work.rerouted)&&
+   Number.isSafeInteger(f.cash)&&f.cash>=5&&valid(carrier)&&Number.isSafeInteger(snapshot.tick)&&
+   !(carrier.worksUntil>snapshot.tick)&&snapshot.weather?.[city]?.pass===true;
+ }
+ if(f.mine!==true||!f.open)return false;
  if(args.type==='invest')return !snapshot.account?.frozen&&Number.isSafeInteger(snapshot.account?.deposit)&&snapshot.account.deposit>=100;
  if(!valid(f))return false;
  if(args.type==='draw')return !snapshot.account?.frozen&&!f.debt&&Number.isSafeInteger(f.cash)&&f.cash>=250;
@@ -3156,10 +3171,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(f.succession){
      const {round,price,relief,waiting,votes,eligible}=f.succession;
      const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 联邦币周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
-     action(box,'接手经营 '+price,'takeover',{firm,price,round},waiting);
-     action(box,'资助合作社 '+relief,'rescue',{firm,price:relief,round},!eligible)
+     companyAction(box,'接手经营 '+price+' 联邦币','takeover',{firm,price,round},waiting);
+     companyAction(box,'资助合作社 '+relief+' 联邦币','rescue',{firm,price:relief,round},!eligible)
     }
-    if(f.freight&&(f.mine||employer?.sector===8&&work?.done))action(r,'改道 · 公司支付 5','reroute',{firm});
+    if(f.freight&&(f.mine||employer?.sector===8&&work?.done))companyAction(r,'改道 · 公司支付 5 联邦币','reroute',{firm});
     if(f.mine&&f.open){
      companyAction(r,'注资 100','invest',{firm});companyAction(r,'分红 50','draw',{firm});
      companyAction(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
