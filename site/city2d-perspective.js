@@ -183,7 +183,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -207,7 +207,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
      for(let j=0;j<columns;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
-      if(!level&&i===front&&l<.5+21/length&&r>.5-21/length)continue;
+      if(!level&&i===front&&l<.5+(opening/2+2)/length&&r>.5-(opening/2+2)/length)continue;
       panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
       panel(l,r,lo-3,lo,'#ffedca');
       if(distance<420){
@@ -218,7 +218,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
     }
     if(i===front){
-     const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);
+     const half=Math.min(.36,opening/(2*length)),door=Math.min(tall*.89,2.25*metre);
      panel(.5-half,.5+half,0,door,'#4e443b');
      panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');
      for(const j of [-1,1]){
@@ -445,7 +445,11 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))
+      // The surveyed plans' actual ground entrance is 32 units for
+      // housingFloor and two metres for serviceFloor. Legacy artwork
+      // keeps its original 38-unit door; no passage or right is changed.
+      const spec=lot.measured?.spec,opening=spec?.kind==='housing'?32:spec?.kind==='service'?2*metre:38;
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening)
      }
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
