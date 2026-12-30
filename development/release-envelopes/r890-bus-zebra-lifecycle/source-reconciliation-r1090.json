@@ -1,0 +1,35 @@
+{
+  "purpose": "Source reconciliation only; both actual public runtime entries already include the exact verified original callback. No deployment required.",
+  "originalPr": 1594,
+  "originalHead": "7cc4f4654c901065d7639de6b9b6f287ff692eb6",
+  "archivePr": 1604,
+  "archiveCommit": "2ec9093980f31afd3deac81277a5b91272df0051",
+  "archiveProof": "development/release-envelopes/r890-bus-zebra-lifecycle/proof.json",
+  "currentSource": "e8294223159b2e841839c771df8c595bd4795f90",
+  "source": {
+    "path": "site/city2d.js",
+    "old": "d326159bc6dfdd9a75ebf2b534852372a6353392dc88449c368bb8216f50c39c",
+    "next": "a34a4d028509c7b5bcbfd4eaa4a983f19982fc5609737a09982c84bc53d822b2",
+    "undo": "d326159bc6dfdd9a75ebf2b534852372a6353392dc88449c368bb8216f50c39c",
+    "exact": true
+  },
+  "anchor": {
+    "before": "function refreshBoardedBusClock(){\n  const ride=silverRide;\n  if(!ride||ride.scopeChanged||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;\n  const epoch=ride.resumeEpoch;\n  ride.refreshing=true;\n  society?.refreshResidents().then(sample=>{\n   if(ride!==silverRide||document.hidden||epoch!==ride.resumeEpoch)return;\n   const identity=busSeatScope(ride.scope,sample?.visualReturnScope,society?.sessionRejected());\n   if(identity==='changed')ride.scopeChanged=true;\n   if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope())return;\n   const phase=confirmedBusResumePhase({before:ride.lastPhase,wallBefore:ride.wallAt,\n    sample:sample?.trafficClock,wallAfter:Date.now()});\n   if(sample?.me&&sample.paused===false&&sample.trafficClock?.paused===false&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){\n    ride.waitingClock=false;\n    // A valid time sample alone does not verify a road or a vehicle.\n    // Chromium can drop a queued RAF during a Page freeze. Complete the\n    // same existing ride from this verified sample before scheduling paint.\n    updateSilverBus(phase);\n    if(silverRide===ride&&!ride.waitingClock&&!ride.groundBlocked)\n     tell('已恢复 '+busNumber(ride.line)+'，前往 '+(ride.line.throughTo??ride.to)+'。');\n    resumeMainFrame()\n   }\n  }).finally(()=>{\n   ride.refreshing=false;ride.nextClockRead=performance.now()+1500;\n   // Android can lose the paint callback while networking recovers.\n   // Retry independently of rendering; no new proof means no seat motion.\n   armBusClockRetry(ride,{current:()=>silverRide,hidden:()=>document.hidden,retry:refreshBoardedBusClock,\n    schedule:setTimeout,cancel:clearTimeout});\n  })\n }\n document.addEventListener('visibilitychange',()=>{\n  if(!silverRide)return;\n  persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);\n  clearTimeout(silverRide.clockRetry);\n  // Invalidate any in-flight read from the previous foreground lifetime.\n  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;\n  silverRide.waitingClock=true;\n  if(document.hidden)return;\n  silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus();\n });\n addEventListener('pageshow',e=>{\n  if(e.persisted&&silverRide){\n   silverRide.waitingClock=true;\n   silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus()\n  }\n });\n addEventListener('pagehide',()=>{if(silverRide)persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip)});\n",
+    "after": "function refreshBoardedBusClock(){\n  const ride=silverRide;\n  if(!ride||ride.scopeChanged||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;\n  const epoch=ride.resumeEpoch;\n  ride.refreshing=true;\n  society?.refreshResidents().then(sample=>{\n   if(ride!==silverRide||document.hidden||epoch!==ride.resumeEpoch)return;\n   const identity=busSeatScope(ride.scope,sample?.visualReturnScope,society?.sessionRejected());\n   if(identity==='changed')ride.scopeChanged=true;\n   if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope())return;\n   const phase=confirmedBusResumePhase({before:ride.lastPhase,wallBefore:ride.wallAt,\n    sample:sample?.trafficClock,wallAfter:Date.now()});\n   if(sample?.me&&sample.paused===false&&sample.trafficClock?.paused===false&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){\n    ride.waitingClock=false;\n    // A valid time sample alone does not verify a road or a vehicle.\n    // Chromium can drop a queued RAF during a Page freeze. Complete the\n    // same existing ride from this verified sample before scheduling paint.\n    updateSilverBus(phase);\n    if(silverRide===ride&&!ride.waitingClock&&!ride.groundBlocked)\n     tell('已恢复 '+busNumber(ride.line)+'，前往 '+(ride.line.throughTo??ride.to)+'。');\n    resumeMainFrame()\n   }\n  }).finally(()=>{\n   ride.refreshing=false;ride.nextClockRead=performance.now()+1500;\n   // Android can lose the paint callback while networking recovers.\n   // Retry independently of rendering; no new proof means no seat motion.\n   armBusClockRetry(ride,{current:()=>silverRide,hidden:()=>document.hidden,retry:refreshBoardedBusClock,\n    schedule:setTimeout,cancel:clearTimeout});\n  })\n }\n // A restored document may have missed visibilitychange entirely. Every\n // browser suspension boundary invalidates only the pending clock read,\n // not the accepted seat, itinerary or original arrival checkpoint.\n function invalidateBoardedBusRead(){\n  if(!silverRide)return false;\n  clearTimeout(silverRide.clockRetry);silverRide.clockRetry=null;\n  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;\n  silverRide.waitingClock=true;\n  return true\n }\n document.addEventListener('visibilitychange',()=>{\n  if(!silverRide)return;\n  persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);\n  invalidateBoardedBusRead();\n  if(document.hidden)return;\n  silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus();\n });\n document.addEventListener('freeze',invalidateBoardedBusRead);\n addEventListener('pageshow',e=>{\n  if(e.persisted&&invalidateBoardedBusRead()){\n   silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus()\n  }\n });\n addEventListener('pagehide',()=>{\n  if(!silverRide)return;\n  persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);\n  invalidateBoardedBusRead()\n });\n",
+    "oldSha": "1b18c27a48b921371063ddbe5ce9b3f3f1b4d1de38a70c112b8f6dea9f1b718e",
+    "newSha": "0b1fda9dec4d376aa62d9a342fe43ced2dece11580e2ec32884221c6d30c5669",
+    "length": 2887,
+    "count": 1
+  },
+  "actualPublic": {
+    "oldPrAnchor": "0b1fda9dec4d376aa62d9a342fe43ced2dece11580e2ec32884221c6d30c5669",
+    "active": {
+      "sha": "b684f86c17069cb715a5e863456290c889445978bf29e5c34ab6c5199e8ddf08",
+      "count": 1
+    },
+    "legacy": {
+      "sha": "0748c688afcfb26d35e31b394f0233dc96da8ffc9a3c20ea05da62d75462d884",
+      "count": 1
+    }
+  }
+}

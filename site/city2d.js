@@ -9807,23 +9807,34 @@ function enterSilverBus(){
     schedule:setTimeout,cancel:clearTimeout});
   })
  }
+ // A restored document may have missed visibilitychange entirely. Every
+ // browser suspension boundary invalidates only the pending clock read,
+ // not the accepted seat, itinerary or original arrival checkpoint.
+ function invalidateBoardedBusRead(){
+  if(!silverRide)return false;
+  clearTimeout(silverRide.clockRetry);silverRide.clockRetry=null;
+  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;
+  silverRide.waitingClock=true;
+  return true
+ }
  document.addEventListener('visibilitychange',()=>{
   if(!silverRide)return;
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
-  clearTimeout(silverRide.clockRetry);
-  // Invalidate any in-flight read from the previous foreground lifetime.
-  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;
-  silverRide.waitingClock=true;
+  invalidateBoardedBusRead();
   if(document.hidden)return;
   silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus();
  });
+ document.addEventListener('freeze',invalidateBoardedBusRead);
  addEventListener('pageshow',e=>{
-  if(e.persisted&&silverRide){
-   silverRide.waitingClock=true;
+  if(e.persisted&&invalidateBoardedBusRead()){
    silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus()
   }
  });
- addEventListener('pagehide',()=>{if(silverRide)persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip)});
+ addEventListener('pagehide',()=>{
+  if(!silverRide)return;
+  persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
+  invalidateBoardedBusRead()
+ });
 function updateSilverBus(confirmedPhase=null){
  if(world63OwnerPlay)updateStationPrompt();
  if(!silverRide&&!busWait)return;
