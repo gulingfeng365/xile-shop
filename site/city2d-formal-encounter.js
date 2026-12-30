@@ -5,6 +5,16 @@ const endpoint='/api/world/world63/society/formal-encounter';
 const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'manual',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
 const labels={north:'北 ↑',south:'南 ↓',west:'西 ←',east:'东 →'};
 const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);
+ // A sole already-confirmed nearby resident is visible even before the
+ // user chooses an interaction target. Drawing never selects or acts on it.
+ function visibleConfirmedNeighbor(near,target,p){
+  if(!Array.isArray(near)||!point(p?.position))return null;
+  const current=near.filter(q=>q?.formalPresence===true&&q.source==='formal-motion-owner'&&
+   Number.isSafeInteger(q.ordinal)&&q.ordinal>0&&point(q.position)&&
+   Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1])<=1500);
+  const selected=target==null?null:current.find(q=>q.ordinal===target);
+  return selected??(current.length===1?current[0]:null);
+ }
 export function installFormalEncounterUI({host,scope,canEnter,paint,request=globalThis.fetch.bind(globalThis)}){
  const doc=host.ownerDocument,absoluteEndpoint=new URL(endpoint,doc.location.origin),el=(tag,t)=>{const e=doc.createElement(tag);if(t)e.textContent=t;return e};
  const entry=el('button','正式登记居民互动');entry.type='button';entry.hidden=true;host.append(entry);
@@ -22,7 +32,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;
  const clearHeld=()=>{held=null;if(timer!==null){clearTimeout(timer);timer=null}};
  function render(v=state){state=v;const p=v?.position,near=v?.npcs??[],candidates=v?.candidates??[];if(p&&point(p.position)){
-  const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
+  const preferred=visibleConfirmedNeighbor(near,target,p);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
   canvas.dataset.x=String(p.position[0]);canvas.dataset.y=String(p.position[1]);status.textContent='服务器脚点已确认 · 步进 '+p.seq+(preferred?' · 与居民距离 '+(Math.hypot(p.position[0]-preferred.position[0],p.position[1]-preferred.position[1])/24).toFixed(1)+' 米':'');
  }else{paint(canvas,null);delete canvas.dataset.x;delete canvas.dataset.y;status.textContent='尚未建立服务器验收位置。'}
  const current=target;select.replaceChildren(el('option','选择附近居民'));select.options[0].value='';

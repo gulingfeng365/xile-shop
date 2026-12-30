@@ -1,0 +1,62 @@
+{
+  "source": "d46186d0bea463c9c0e9b1bad587645fef81b84f",
+  "packedOwner": "worker.js nested public gzip asset /city2d-formal-encounter.js, not prior map-entry patched table. Preserve actual newer 37KB client including observed readback; don't overwrite from repository source.",
+  "asset": {
+    "path": "/city2d-formal-encounter.js",
+    "before": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+    "after": "ec12871613ca2929cd329778c12d329f221070fabe962f9a74261e98d2e16063",
+    "reverse": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+    "bytes": [
+      37277,
+      37885
+    ],
+    "exact": true,
+    "checks": [
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      }
+    ],
+    "patches": [
+      {
+        "old": "const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);",
+        "replacement": "const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);\n // A sole already-confirmed nearby resident is visible even before the\n // user chooses an interaction target. Drawing never selects or acts on it.\n function visibleConfirmedNeighbor(near,target,p){\n  if(!Array.isArray(near)||!point(p?.position))return null;\n  const current=near.filter(q=>q?.formalPresence===true&&q.source==='formal-motion-owner'&&\n   Number.isSafeInteger(q.ordinal)&&q.ordinal>0&&point(q.position)&&\n   Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1])<=1500);\n  const selected=target==null?null:current.find(q=>q.ordinal===target);\n  return selected??(current.length===1?current[0]:null);\n }"
+      },
+      {
+        "old": "const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,",
+        "replacement": "const preferred=visibleConfirmedNeighbor(near,target,p);paint(canvas,"
+      },
+      {
+        "old": "const preferred=target==null?null:(state?.npcs??[]).find(x=>x.ordinal===target);paint(canvas,",
+        "replacement": "const preferred=visibleConfirmedNeighbor(state?.npcs??[],target,p);paint(canvas,"
+      }
+    ]
+  },
+  "isolatedBrowser": {
+    "browser": "Chromium 158.0.8127.0",
+    "desktop1280x800": [
+      0,
+      90
+    ],
+    "mobile390x844": [
+      0,
+      90
+    ],
+    "sameGetCount": [
+      7,
+      7
+    ],
+    "posts": 0,
+    "explicitSelectionPreserved": true,
+    "anonymousAmbiguousOutsideDeniedNotAutoDrawn": true,
+    "source": "synthetic existing approved endpoint response semantics, not official account acceptance or actual NPC count"
+  }
+}
