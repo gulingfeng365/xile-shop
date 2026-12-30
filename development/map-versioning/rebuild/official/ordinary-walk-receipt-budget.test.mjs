@@ -239,3 +239,20 @@ test('a real different official same-life point from another tab defeats a stale
  assert.equal(cold.canRecoverMovement(),false);assert.equal(await cold.flush(),true);assert.equal(posts(),0);
  assert.deepEqual((await actual()).pose.point,other);
 });
+
+test('same actual endpoint from another owner page after draft cold open is authoritative position, not a duplicate request',async t=>{
+ const values=new Map(),ds=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of ds){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const {session,tick,actual,posts,call}=await setup(t),initial=await actual(),last=path[1];
+ session.mark(path[0]);session.mark(last);assert.equal(posts(),0);
+ const cold=await openRebuildSession(binding);assert.deepEqual(cold.street(),last);assert.equal(cold.canRecoverMovement(),true);
+ tick(2000);
+ const another=await call('pose',{pin,action:'move',seq:initial.pose.seq,points:path.slice(0,2)});
+ const receipt=await another.json();assert.ok(receipt.ok);assert.deepEqual(receipt.pose.point,last);assert.equal(posts(),0);
+ assert.ok(await cold.recoverMovementFault(),'same legitimate current formal foot must not remain frozen');
+ assert.equal(cold.fault(),null);assert.deepEqual(cold.saved().point,last);assert.equal(posts(),0);
+ tick(2000);cold.mark(path[2]);assert.ok(await cold.flush());assert.equal(posts(),1);
+ assert.deepEqual((await actual()).pose.point,path[2]);
+});

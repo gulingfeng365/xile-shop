@@ -1132,6 +1132,17 @@ export async function openRebuildSession(binding) {
         // a NEW ordinary bounded path, not a replay of an attempted POST.
         // No direct POST here; normal advance/flush records the attempted
         // marker atomically first and uses every existing owner check.
+        if(result==='committed'){
+          // Another same-life page may independently complete exactly
+          // this local, never-attempted endpoint while our draft is open.
+          // Adopt the real current position, not a fabricated receipt for
+          // this tab, and never submit our old draft.
+          const display=lot?lot.point:street;
+          if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;
+          saved=p;steps=[];queuedMotionDistance=0;
+          movementFault=null;fault=null;draftStored=false;outbox.clear();
+          onChange('rejected','movement-draft');return true;
+        }
         if(!unchanged||p.motionMs!==before.motionMs||!stillCurrent()){
           retireMovementFault(true);return false;
         }
