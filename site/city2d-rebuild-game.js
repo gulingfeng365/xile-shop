@@ -278,7 +278,7 @@ export async function prepareRebuildGame(binding) {
       if(type==='movement-time-synced'){
         // The recovered owner confirmed the same actual local path, not
         // a scene transition. Do not call place() or clear the old route.
-        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=true;
+        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=!['metro','floor'].includes(mode);
         return;
       }
       if(type==='train')return;

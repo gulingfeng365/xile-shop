@@ -74,6 +74,15 @@ test('actual public indoor floor original delayed request and current same-route
  assert.ok(firstSettlement.includes("if(type==='movement-time-synced')"));
  assert.ok(firstSettlement.includes('return;'));
  assert.ok(!firstSettlement.includes('ui.place('));assert.ok(!firstSettlement.includes('floorPath=[]'));
+ const cb=firstSettlement.slice(firstSettlement.indexOf("if(type==='movement-time-synced')"));
+ for(const [mode,hidden] of [['floor',false],['street',true],['metro',false]]){
+  const output={textContent:'正在核对实际位置，原路线已保留。',hidden:false};
+  new Function('readout','mode','type',cb)(output,mode,'movement-time-synced');
+  assert.equal(output.hidden,hidden,'normal controls visibility after timing recovery '+mode);
+ }
+ const unrelated={textContent:'正常楼层出口',hidden:false};
+ new Function('readout','mode','type',cb)(unrelated,'floor','movement-time-synced');
+ assert.equal(unrelated.hidden,false);assert.equal(unrelated.textContent,'正常楼层出口');
  const fs=game.indexOf('session.advance(time,frameCurrent);'),fe=game.indexOf('sync();',fs);
  const held=game.slice(fs,fe);
  assert.ok(held.indexOf('if(session.timingAutomaticPending?.())')<held.indexOf('return holdOwnerFrame(session.fault())'));
