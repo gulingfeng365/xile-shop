@@ -6,6 +6,7 @@ import {metre} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
 import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';
 import {floorClear} from './city2d-rebuild-physics.js?v=w63owner3-nation296';
+import {verifiedRetailPublicModel} from './city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1';
 import {interiorFont,interiorLayout,interiorScope,paintInteriorFloor} from './city2d-rebuild-interior.js';
 
 const eyeHeight=1.64;
@@ -320,24 +321,27 @@ function build(doc,frame) {
 
 // A first-person view consumes the exact same already-authorized floor
 // projection as the overhead renderer. Reject every other identity, room,
-// floor and pose. This is a cosmetic layer at the measured foyer only;
+// floor and pose. The cosmetic public route is independently re-derived
+// on the current measured floor; the original exact foyer fallback remains.
 // no interaction, actor collision, business transaction or network read.
 function retailVisualRows({spec,plan,level,retailVenue,retailModels}){
   if(level!==1||!isRetailStore(spec)||typeof retailVenue!=='string'||!retailVenue||
      !Array.isArray(retailModels)||retailModels.length>8||!Array.isArray(plan?.entry))return [];
   const [u,v]=plan.entry,seen=new Set(),out=[];
   for(const p of retailModels){
-    if(p?.source!=='sealed-model-retail-threshold-v1'||p.venue!==retailVenue||p.level!==1||p.room!=='public-retail-foyer'||
+    if(p?.source!=='sealed-model-retail-threshold-v1'||p.venue!==retailVenue||p.level!==1||
        p.modelOnly!==true||p.formalPresence!==false||p.confirmedVisit!==false||p.formalPurchase!==false||
        p.solid!==false||p.interactable!==false||!/^anon-model-[a-f0-9]{64}$/.test(p.id)||seen.has(p.id)||
-       !['entering','in-foyer','leaving'].includes(p.phase)||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
-       p.x!==u||p.y>v||p.y<v-2*metre-1e-7||!floorClear(spec,plan,[u,v],[p.x,p.y]))continue;
+       !Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    const foyer=p.room==='public-retail-foyer'&&p.positionAuthority===undefined&&
+      ['entering','in-foyer','leaving'].includes(p.phase)&&p.x===u&&p.y<=v&&p.y>=v-2*metre-1e-7&&floorClear(spec,plan,[u,v],[p.x,p.y]);
+    if(!foyer&&!verifiedRetailPublicModel(spec,plan,retailVenue,p))continue;
     seen.add(p.id);out.push(p);
   }
   return out;
 }
 function createRetailVisualLayer(doc,scene){
-  const max=8,group=new T.Group(),mat=new T.Matrix4(),labelMaterials=new Map(),sprites=[];
+  const max=8,group=new T.Group(),mat=new T.Matrix4(),strideMat=new T.Matrix4(),labelMaterials=new Map(),sprites=[];
   group.name='sealed-retail-model-layer';scene.add(group);
   let previous=null,activeLabels=[];
   const mesh=(name,geometry,color,opacity,capacity=max)=>{
@@ -359,7 +363,8 @@ function createRetailVisualLayer(doc,scene){
     }
     return labelMaterials.get(count);
   };
-  const gait=p=>p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));
+  const gait=p=>p.phase==='in-foyer'||p.phase==='in-public-area'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));
+  const facing=p=>p.positionAuthority==='sealed-model-retail-public-route-v1'&&Number.isFinite(p.heading)?p.heading:0;
   // The observer may come within centimetres of a non-solid foyer model.
   // Keep its label at the SAME checked horizontal footpoint and native
   // depth, but make the existing text marker legible instead of a giant
@@ -378,7 +383,7 @@ function createRetailVisualLayer(doc,scene){
   function update(rows,viewer){
     // Reuse the same instance data while neither a source footpoint nor
     // camera-near treatment changes. No per-frame GPU rewrite for a stay.
-    const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,gait(p),Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
+    const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,gait(p),facing(p),Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
     if(signature===previous){
       // Camera approach alone updates only anchored label transforms; it
       // never rewrites stable body/leg/foot instance buffers.
@@ -402,14 +407,17 @@ function createRetailVisualLayer(doc,scene){
       // At near-coincident camera position avoid enclosing the viewer in
       // a non-solid model. Its same ground marker remains, no displacement.
       if(Math.hypot(anchor.x-viewer.x,anchor.y-viewer.y)>=12){
-        body.setMatrixAt(figures,mat.identity().setPosition(x,.95,z));
+        const yaw=facing(anchor),co=Math.cos(yaw),si=Math.sin(yaw);
+        body.setMatrixAt(figures,mat.makeRotationY(yaw).setPosition(x,.95,z));
         head.setMatrixAt(figures,mat.identity().setPosition(x,1.43,z));
         // Opposing leg swings pivot from the same hips. The native
         // floor-level footpoint, depth test and near-viewer suppression
         // remain unchanged; one bounded instanced batch serves all legs.
         for(const [side,index] of [[-1,0],[1,1]]){
           const theta=side*.43*gait(anchor)||0;
-          legs.setMatrixAt(figures*2+index,mat.makeRotationX(theta).setPosition(x+side*.08,.6-.30*Math.cos(theta),z-.30*Math.sin(theta)));
+          const lateral=side*.08,fore=-.30*Math.sin(theta);
+          legs.setMatrixAt(figures*2+index,mat.makeRotationY(yaw).multiply(strideMat.makeRotationX(theta))
+            .setPosition(x+lateral*co+fore*si,.6-.30*Math.cos(theta),z-lateral*si+fore*co));
         }
         figures++;
       }

@@ -17,8 +17,11 @@ import {projectSealedShopThreshold} from '../../site/city2d-sealed-shop-threshol
 const qms=target+1000,scopeId='local-test';
 function fixture(dir=FIXTURE,lotId='xlb-yd-xl-xlc-main-0001-10zz',clockMs=qms){
  const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),bytes=readFileSync(process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root));
- assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
- const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),knownDistrict={
+  '83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee':'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4',
+  '306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27':'6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7'};
+ assert.equal(sha(bytes),knownDistrict[pin.manifestDigest],'exact known signed district only');
+ const dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
  const subject={cid:'isolated-cid',generation:1,epochId,epochAt},actor={verified:true,scope:scopeId,version:1,worldVersion,subject,mobility:{},releaseDigest:'fixture',clock:{worldMs:clockMs,paused:false,rate:50},record:{scope:scopeId,subject,pin,ground:{pose:{pin,scene:'indoor',district,door:lot.id,level:1,point:floor.plan.entry}}}};
  const view={pin,districtAt:()=>district,district:async()=>dm,locate:async id=>dm.locate(id)},archive=storage(fixtures(dir)),checks=[];
  let materialized=false;
@@ -49,20 +52,21 @@ function harness(){
  return {doc,canvas,renderer,text,textures};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('same genuine owner-read retail visitor stays at its verified foyer footpoint in fullscreen, not a new resident',{skip:!FIXTURE,timeout:30000},async()=>{
+test('same genuine owner-read retail visitor stays at its verified public route footpoint in fullscreen, not a new resident',{skip:!FIXTURE,timeout:30000},async()=>{
  const f=fixture(),packet=await f.call();assert.ok(packet.retailStays.length);
  const visit=createFloorVisit({lot:f.lot}),pose=visit.pose(),s=harness();let mode='live-v1',room='floor',stamp=0,calls=0,activeVisit=visit;
  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=>room,floor:()=>activeVisit,population:async()=>{calls++;return packet}};
  const client=createRetailModelVisitors(session,{enabled:true,mode:()=>mode,now:()=>stamp}),sample=()=>client.sample({active:true,worldMs:qms,lot:f.lot,pose:activeVisit.pose()});
  assert.equal(sample().length,0);await settle();
- const models=sample(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(models.map(q=>q.id),ids);const model=models[0];assert.ok(models.every(q=>q.formalPresence===false&&q.x===398&&q.y===404));
- const eye=await visit.first(s.canvas,{renderer:s.renderer});
+ const models=sample(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(models.map(q=>q.id),ids);const model=models[0];assert.ok(models.every(q=>q.formalPresence===false));
+ activeVisit=createFloorVisit({lot:f.lot,point:[model.x-60,model.y]});assert.ok(activeVisit&&floorClear(pose.spec,pose.plan,[model.x-60,model.y],[model.x,model.y]));
+ const eye=await activeVisit.first(s.canvas,{renderer:s.renderer,initial:0});
  assert.ok(eye.frame(models));let layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer');
  assert.ok(layer,'fullscreen previously drops all genuine same-floor models despite valid source');
- assert.equal(eye.retailModelCount(),2);assert.deepEqual(layer.userData.modelIds,ids);assert.deepEqual(layer.userData.footpoints,[[model.x,model.y],[model.x,model.y]]);
- assert.ok(s.text.includes('非正式×2'),'explicit model label, never real customer');
+ assert.equal(eye.retailModelCount(),2);assert.deepEqual(layer.userData.modelIds,ids);assert.deepEqual(layer.userData.footpoints,models.map(q=>[q.x,q.y]));
+ assert.ok(s.text.includes('非正式模型'),'explicit model label, never real customer');
  const scene=s.renderer.scene,body=layer.getObjectByName('sealed-retail-model-body'),head=layer.getObjectByName('sealed-retail-model-head'),foot=layer.getObjectByName('sealed-retail-model-foot');
- assert.ok(body&&head&&foot);assert.equal(body.count,1);assert.equal(foot.count,1);
+ assert.ok(body&&head&&foot);assert.equal(body.count,2);assert.equal(foot.count,2);
  const matrix=new T.Matrix4(),pos=new T.Vector3();body.getMatrixAt(0,matrix);pos.setFromMatrixPosition(matrix);
  assert.ok(Math.abs(pos.x-model.x/metre)<1e-5&&Math.abs(pos.z-model.y/metre)<1e-5,'only native float32 matrix rounding');assert.ok(body.material.depthTest&&head.material.depthTest&&foot.material.depthTest);
  for(const sprite of layer.children.filter(v=>v.isSprite))assert.ok(sprite.material.depthTest);
@@ -76,8 +80,8 @@ test('same genuine owner-read retail visitor stays at its verified foyer footpoi
  eye.dispose();assert.equal(scene.children.length,0);assert.deepEqual(sample().map(q=>q.id),ids);assert.equal(calls,1,'return to overhead need not clear/re-read the same authorized actual packet');
  const nearVisit=createFloorVisit({lot:f.lot,point:[model.x,model.y]});assert.ok(nearVisit);activeVisit=nearVisit;
  const nearEye=await nearVisit.first(s.canvas,{renderer:s.renderer});assert.ok(nearEye.frame(sample()));
- const nearLayer=s.renderer.scene.getObjectByName(layer.name);assert.ok(nearLayer);assert.equal(nearLayer.getObjectByName(body.name).count,0);assert.equal(nearLayer.getObjectByName(foot.name).count,1);
- assert.deepEqual(nearLayer.userData.footpoints,[[model.x,model.y],[model.x,model.y]]);nearEye.dispose();assert.equal(calls,1);
+ const nearLayer=s.renderer.scene.getObjectByName(layer.name);assert.ok(nearLayer);assert.equal(nearLayer.getObjectByName(body.name).count,1);assert.equal(nearLayer.getObjectByName(foot.name).count,2);
+ assert.deepEqual(nearLayer.userData.footpoints,models.map(q=>[q.x,q.y]));nearEye.dispose();assert.equal(calls,1);
  // The existing measured room geometry must remain nearer than a body
  // whose exact lawful foyer point is behind that wall/fixture.
  const roomPoint=pose.plan.rooms.map(r=>r.point).find(p=>floorClear(pose.spec,pose.plan,p)&&pose.plan.walls.some(w=>clip(w,p,[model.x,model.y])));
@@ -186,8 +190,9 @@ test('actual model entering and leaving measured retail foyer has deterministic 
   const original=poses.at(-1),repeat=sample().find(q=>q.id===example.id);assert.deepEqual(repeat,original.p);assert.deepEqual(feet2d(repeat),original.feet);
   worldMs=d;stamp+=100;const after=sample(),stay=after.find(q=>q.id===example.id);eye.frame(after);
   if(example.phase==='entering'){
-   assert.ok(stay&&stay.phase==='in-foyer');assert.equal(stay.y,entry[1]-2*metre);assert.deepEqual(feet2d(stay),[[-3.1,0],[3.1,0]]);
-   const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),legs=layer.getObjectByName('sealed-retail-model-legs'),matrix=new T.Matrix4();legs.getMatrixAt(0,matrix);assert.equal(matrix.elements[6],0);
+   assert.ok(stay);assert.ok(floorClear(f.floor.spec,f.floor.plan,[stay.x,stay.y]));
+   if(stay.phase==='in-foyer'){assert.equal(stay.y,entry[1]-2*metre);assert.deepEqual(feet2d(stay),[[-3.1,0],[3.1,0]]);}
+   const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),legs=layer.getObjectByName('sealed-retail-model-legs'),matrix=new T.Matrix4();legs.getMatrixAt(0,matrix);if(stay.phase==='in-foyer')assert.equal(matrix.elements[6],0);
    const version=legs.instanceMatrix.version;eye.frame(sample());assert.equal(legs.instanceMatrix.version,version,'frozen in-foyer model has no wall-clock animation or upload');
   }else assert.ok(!stay,'exclusive original leaving boundary retires only the actual identified model');
   assert.equal(calls,1,'no additional source reads due to gait');
@@ -195,20 +200,21 @@ test('actual model entering and leaving measured retail foyer has deterministic 
  }
 });
 
-test('same real retail model cluster remains a legible anchored label when viewer approaches within body suppression range',{skip:!FIXTURE,timeout:30000},async()=>{
+test('same real retail model remains a legible anchored label when viewer approaches within body suppression range',{skip:!FIXTURE,timeout:30000},async()=>{
  const f=fixture(),packet=await f.call();assert.ok(packet.retailStays.length);let visit=createFloorVisit({lot:f.lot}),stamp=0,calls=0;
  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=> 'floor',floor:()=>visit,population:async()=>{calls++;return packet}};
  const client=createRetailModelVisitors(session,{enabled:true,mode:()=> 'live-v1',now:()=>stamp}),sample=()=>client.sample({active:true,worldMs:qms,lot:f.lot,pose:visit.pose()});
- assert.deepEqual(sample(),[]);await settle();const rows=sample(),p=rows[0];assert.ok(rows.length===2&&rows.every(q=>q.x===p.x&&q.y===p.y&&!q.formalPresence));
- const distances=[11,8,6,4,3,2],s=harness(),eye=await visit.first(s.canvas,{renderer:s.renderer}),frames=[];
+ assert.deepEqual(sample(),[]);await settle();const all=sample(),p=all[0],rows=[p];assert.equal(all.length,2);assert.ok(all.every(q=>!q.formalPresence));
+ visit=createFloorVisit({lot:f.lot,point:[p.x-60,p.y]});assert.ok(visit);
+ const distances=[11,8,6,4,3,2],s=harness(),eye=await visit.first(s.canvas,{renderer:s.renderer,initial:0}),frames=[];
  assert.ok(eye.frame(rows));const farLayer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),farLabel=farLayer.children.find(v=>v.isSprite&&v.visible);
- assert.equal(farLabel.position.y,1.78);assert.equal(farLabel.scale.x,.8);assert.equal(farLabel.scale.y,.18);assert.ok(farLayer.getObjectByName('sealed-retail-model-body').count>0);
- const point=visit.pose();assert.equal(point.x,p.x);assert.ok(visit.move(0,p.y+distances[0]-point.y));
+ assert.equal(farLabel.position.y,1.78);assert.equal(farLabel.scale.x,.72);assert.equal(farLabel.scale.y,.18);assert.ok(farLayer.getObjectByName('sealed-retail-model-body').count>0);
+ const point=visit.pose();assert.equal(point.y,p.y);assert.ok(visit.move(p.x-distances[0]-point.x,0));
  let prior=distances[0],lastFootVersion=null,sameLabel=null;
  for(const dist of distances){
-  if(dist!==prior)assert.ok(visit.move(0,dist-prior));prior=dist;stamp+=30;
+  if(dist!==prior)assert.ok(visit.move(prior-dist,0));prior=dist;stamp+=30;
   const pose=visit.pose();assert.ok(Math.abs(Math.hypot(pose.x-p.x,pose.y-p.y)-dist)<1e-7);assert.ok(floorClear(pose.spec,pose.plan,[pose.x,pose.y],[p.x,p.y]));
-  const same=sample();assert.deepEqual(same.map(q=>q.id),rows.map(q=>q.id));assert.ok(eye.frame(same));
+  const same=sample();assert.deepEqual(same.map(q=>q.id),all.map(q=>q.id));assert.ok(eye.frame(same.filter(q=>q.id===p.id)));
   const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),label=layer.children.find(v=>v.isSprite&&v.visible),body=layer.getObjectByName('sealed-retail-model-body');assert.ok(label);assert.equal(body.count,0,'preserve original near-body suppression');
   assert.equal(label.position.x,p.x/metre);assert.equal(label.position.z,p.y/metre);assert.ok(label.material.depthTest);
   const cam=s.renderer.camera,center=label.position.clone().project(cam),right=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(label.scale.x/2),a=label.position.clone().sub(right).project(cam),b=label.position.clone().add(right).project(cam);
@@ -222,10 +228,10 @@ test('same real retail model cluster remains a legible anchored label when viewe
  // At precisely the same xz there is no forward direction. The original
  // ground marker remains and the original anchored label reappears once
  // the viewer steps back; the camera cannot turn it into a moved body.
- assert.ok(visit.move(0,-2));assert.ok(eye.frame(sample()));assert.equal(sameLabel.visible,false);assert.equal(farLayer.getObjectByName('sealed-retail-model-foot').count,1);
- assert.ok(visit.move(0,2));assert.ok(eye.frame(sample()));assert.equal(sameLabel.visible,true);assert.equal(sameLabel.position.x,p.x/metre);assert.equal(sameLabel.position.z,p.y/metre);
- eye.turn(Math.PI);assert.ok(eye.frame(sample()));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z>0,'the same depth-tested label is behind camera, not a HUD');
- eye.turn(-Math.PI);assert.ok(eye.frame(sample()));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z<0);
+ assert.ok(visit.move(2,0));assert.ok(eye.frame(sample().filter(q=>q.id===p.id)));assert.equal(sameLabel.visible,false);assert.equal(farLayer.getObjectByName('sealed-retail-model-foot').count,1);
+ assert.ok(visit.move(-2,0));assert.ok(eye.frame(sample().filter(q=>q.id===p.id)));assert.equal(sameLabel.visible,true);assert.equal(sameLabel.position.x,p.x/metre);assert.equal(sameLabel.position.z,p.y/metre);
+ eye.turn(Math.PI);assert.ok(eye.frame(sample().filter(q=>q.id===p.id)));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z>0,'the same depth-tested label is behind camera, not a HUD');
+ eye.turn(-Math.PI);assert.ok(eye.frame(sample().filter(q=>q.id===p.id)));assert.ok(s.renderer.camera.worldToLocal(sameLabel.position.clone()).z<0);
  assert.equal(calls,1);eye.dispose();console.log(JSON.stringify({actualModel:p.id,foot:[p.x,p.y],frames,reads:calls}));
  assert.ok(frames.every(r=>Math.abs(r.center[0])<.9&&Math.abs(r.center[1])<.9&&r.center[2]>-1&&r.center[2]<1&&r.ndcWidth>.14&&r.ndcWidth<1.25),'original nonformal label must remain in view, not be giant clipped art or disappear at close distance');
 });
