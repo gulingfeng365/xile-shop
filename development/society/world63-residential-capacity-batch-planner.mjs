@@ -29,17 +29,36 @@ export async function proposePublicFamilyFurnishing({floorKey,householdSize,curr
  return {floorKey,householdSize,baselineLayoutSha:await sha(baseline),proposalLayoutSha:await sha(plan),proposal:plan,proposedIndependentBeds:independentlyAccessibleBeds(plan),actualIndependentBeds:baseBeds,additionalBeds:householdSize-1,publicFurnishingCost:null,currentOccupancyApproved:false,actualLayoutPersisted:false,canAssignCurrentLayout:baseBeds>=householdSize,scope:'physical-layout-proposal-only'};
 }
 const K=['main','satellite','town','village','hamlet','dispersed'],N=x=>Number.isSafeInteger(x)&&x>=0,H=/^[a-f0-9]{64}$/;
-const allowed=x=>x&&typeof x==='object'&&typeof x.householdId==='string'&&H.test(x.sourceDigest)&&sizeOK(x.memberCount)&&x.sourceClosed===true&&x.noCurrentHousingConflict===true&&x.currentLifecycleVerified===true&&typeof x.district==='string'&&['first','append'].includes(x.cohort)&&K.includes(x.settlementClass);
-const homeOK=x=>x&&typeof x.homeId==='string'&&typeof x.floorKey==='string'&&H.test(x.geometrySha)&&K.includes(x.settlementClass)&&typeof x.district==='string'&&x.liveGeometryVerified===true&&x.noExistingRightsVerified===true&&x.publicUseEligibleVerified===true&&sizeOK(x.actualIndependentBeds)&&x.currentLayoutPersisted===true;
+const key=x=>typeof x==='string'&&x.length>0&&x.trim()===x;
+const allowed=x=>x&&typeof x==='object'&&key(x.householdId)&&typeof x.sourceDigest==='string'&&H.test(x.sourceDigest)&&sizeOK(x.memberCount)&&x.sourceClosed===true&&x.noCurrentHousingConflict===true&&x.currentLifecycleVerified===true&&key(x.district)&&['first','append'].includes(x.cohort)&&K.includes(x.settlementClass);
+// The original evidence format has no catalogue fields. If newer evidence
+// is supplied, an unknown, occupied or proposal-only unit is not inventory.
+const consistent=(x,k,expected)=>!(k in x)||x[k]===expected;
+const homeOK=x=>x&&typeof x==='object'&&key(x.homeId)&&key(x.floorKey)&&typeof x.geometrySha==='string'&&H.test(x.geometrySha)&&K.includes(x.settlementClass)&&key(x.district)&&
+ x.liveGeometryVerified===true&&x.noExistingRightsVerified===true&&x.publicUseEligibleVerified===true&&sizeOK(x.actualIndependentBeds)&&x.currentLayoutPersisted===true&&
+ x.scope!=='physical-layout-proposal-only'&&consistent(x,'geometryOnly',false)&&consistent(x,'registeredPhysicalUnit',true)&&
+ consistent(x,'actualLayoutPersisted',true)&&consistent(x,'currentOccupancyApproved',true)&&consistent(x,'mayAllocate',true)&&
+ consistent(x,'currentlyVacantVerified',true)&&consistent(x,'actualVacancy',true)&&consistent(x,'actualOccupants',0)&&
+ consistent(x,'actualOwnership',false)&&consistent(x,'actualTenancy',false)&&consistent(x,'exclusiveGroup',x.floorKey)&&
+ consistent(x,'verifiedIndependentBeds',x.actualIndependentBeds);
+// Quota reads and digest calculation yield control. Rank only the scalar
+// inputs captured at the start and discard a changed batch before returning.
+function snapshot(list,check,fields){
+ const rows=Array.from(list,x=>({verified:!!check(x),...Object.fromEntries(fields.map(k=>[k,x?.[k]]))}));
+ const current=()=>list.length===rows.length&&rows.every((r,i)=>r.verified===!!check(list[i])&&fields.every(k=>Object.is(list[i]?.[k],r[k])));
+ return {rows,current}
+}
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 export async function planVerifiedInitialHouseholdBatch({households,homes,quotaFor,limit=1000}={}){
  if(!Array.isArray(households)||!Array.isArray(homes)||typeof quotaFor!=='function'||!N(limit)||limit<1||limit>1000||households.length>10000||homes.length>10000)return null;
  if(new Set(households.map(v=>v?.householdId)).size!==households.length||new Set(homes.map(v=>v?.homeId)).size!==homes.length||new Set(homes.map(v=>v?.floorKey)).size!==homes.length)return null;
- const candidates=homes.filter(homeOK).sort((a,b)=>a.homeId.localeCompare(b.homeId)),selected=[],blocked=[],used=new Set(),charges=new Map();
- const sorted=households.slice().sort((a,b)=>(b?.memberCount??0)-(a?.memberCount??0)||String(a?.householdId).localeCompare(String(b?.householdId)));
+ const groups=snapshot(households,allowed,['householdId','sourceDigest','memberCount','district','settlementClass','cohort','modelIncomeGroup']);
+ const stock=snapshot(homes,homeOK,['homeId','floorKey','geometrySha','district','settlementClass','actualIndependentBeds','verifiedAreaM2']);
+ const candidates=stock.rows.filter(x=>x.verified).sort((a,b)=>a.homeId.localeCompare(b.homeId)),selected=[],blocked=[],used=new Set(),charges=new Map();
+ const sorted=groups.rows.slice().sort((a,b)=>(b?.memberCount??0)-(a?.memberCount??0)||String(a?.householdId).localeCompare(String(b?.householdId)));
  // Larger households get their viable capacity first; within equal household
  // size the poorest verified income groups may rank cheaper actual quotes.
- for(const h of sorted){if(!allowed(h)){blocked.push({householdId:h?.householdId??null,reason:'actual-source-or-current-lifecycle-unverified'});continue}
+ for(const h of sorted){if(!h.verified){blocked.push({householdId:h?.householdId??null,reason:'actual-source-or-current-lifecycle-unverified'});continue}
   if(selected.length>=limit){blocked.push({householdId:h.householdId,reason:'batch-limit'});continue}
   const scopeKey=[h.district,h.settlementClass,h.cohort,h.memberCount].join('|'),q=await quotaFor(h.district,h.settlementClass,h.cohort,h.memberCount);
   if(!q||!N(q.limit)||!N(q.used)||q.used+(charges.get(scopeKey)||0)>=q.limit){blocked.push({householdId:h.householdId,reason:'district-class-quota'});continue}
@@ -54,6 +73,7 @@ export async function planVerifiedInitialHouseholdBatch({households,homes,quotaF
   const v=viable[0];used.add(v.homeId);charges.set(scopeKey,(charges.get(scopeKey)||0)+1);
   selected.push({homeId:v.homeId,geometrySha:v.geometrySha,householdId:h.householdId,sourceDigest:h.sourceDigest,district:h.district,settlementClass:h.settlementClass,cohort:h.cohort,memberCount:h.memberCount,verifiedIndependentBeds:v.actualIndependentBeds,verifiedAreaM2:positive(v.verifiedAreaM2)?v.verifiedAreaM2:null,modelIncomeGroup:group,actualIncomeUsedForCharge:false,publicInitialCharge:0,legalTitle:null});
  }
- const people=selected.reduce((a,x)=>a+x.memberCount,0);
- return {definition:'world63-new-initial-housing-batch-plan-not-authority-v1',selected,blocked,households:selected.length,people,singlePersonHouseholds:selected.filter(x=>x.memberCount===1).length,multiPersonHouseholds:selected.filter(x=>x.memberCount>1).length,scopeDigest:await sha(selected),formalAssignments:0,authorizesWrite:false};
+ const people=selected.reduce((a,x)=>a+x.memberCount,0),scopeDigest=await sha(selected);
+ if(!groups.current()||!stock.current())return null;
+ return {definition:'world63-new-initial-housing-batch-plan-not-authority-v1',selected,blocked,households:selected.length,people,singlePersonHouseholds:selected.filter(x=>x.memberCount===1).length,multiPersonHouseholds:selected.filter(x=>x.memberCount>1).length,scopeDigest,formalAssignments:0,authorizesWrite:false};
 }
