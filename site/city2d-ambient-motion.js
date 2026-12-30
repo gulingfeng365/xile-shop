@@ -318,6 +318,23 @@ function bodyInView(r,b,x=b?.x,y=b?.y){
   Math.abs(-dx*b.s+dy*b.c)<b.halfWidth+a*Math.abs(b.s)+e*Math.abs(b.c)
 }
 const ordinaryStreet=car=>!!car&&!car.bus&&!car.parked&&!car.selfParked&&!car.depotKey&&streetRoute.test(car.route);
+// Legacy analytic background coaches are road bodies, NOT shared public
+// service vehicles. Apply the physical visibility contract to these old
+// h-row slots without allocating trips, vehicle IDs, tickets or schedules.
+const backgroundBus=car=>!!car&&car.bus===true&&!car.vehicleId&&!car.line&&!car.parked&&!car.selfParked&&!car.depotKey&&/^h[0-9]+\/-?[0-9]+\/-?1$/.test(car.route);
+const persistentStreet=car=>ordinaryStreet(car)||backgroundBus(car);
+function backgroundBusGround(world,from,to){
+ if(!world?.at)return false;
+ const touches=b=>{
+  const wx=Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth,wy=Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+  for(const x of [b.x-wx,b.x,b.x+wx])for(const y of [b.y-wy,b.y,b.y+wy])if(world.at(x,y)?.rebuild)return true;
+  return false
+ };
+ if(!touches(to)&&(!from||!touches(from)))return true;
+ const pass=(x,y,a)=>clearDriveHull(world,[to.halfLength,to.halfWidth],x,y,a);
+ const end={x:to.x,y:to.y,heading:Math.atan2(to.s,to.c)};
+ return from?sweptDriveGround({x:from.x,y:from.y,heading:Math.atan2(from.s,from.c)},end,pass):pass(end.x,end.y,end.heading)
+}
 function alreadyExposed(oldView,view,body,reach){
  const {x,y,c,s}=body;
  return bodyInView(view,body)&&bodyInView(oldView,body)&&bodyInView(oldView,body,x-c*reach,y-s*reach);
@@ -367,7 +384,7 @@ function rebuildJunctionReservations(){
   lastNow=now;
   const active=new Map(),byRoute=new Map();
   for(const [key,wanted] of pending){
-   if(wanted.bus||!streetRoute.test(key))continue;
+   if(wanted.bus&&!backgroundBus(wanted)||!streetRoute.test(key))continue;
    const prior=previous.get(key),car=prior?.car??wanted,body=prior?.body??bodyAt(car);
    if(!body)continue;
    for(const node of nodesFor(world?.at?.(body.x,body.y)?.rebuild)){
@@ -617,7 +634,7 @@ export function createAmbientMotion(){
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
   if(typeof footprint!=='function')return [];
-  const visible=(car,body)=>isVisible(car)||ordinaryStreet(car)&&bodyInView(viewport,body);
+  const visible=(car,body)=>isVisible(car)||persistentStreet(car)&&bodyInView(viewport,body);
   if(!Number.isFinite(now)){
    // No clock means no motion or new nominal actors, not that the visible
    // metal vanished. Keep only already committed ordinary street cars;
@@ -625,7 +642,7 @@ export function createAmbientMotion(){
    lastTime=null;
    const frozen=[];
    for(const [key,{car,body}] of previous){
-    if(ordinaryStreet(car)){
+    if(persistentStreet(car)){
      if(visible(car,body))frozen.push({...car,stopped:true,brake:true});
      else previous.delete(key);
     }
@@ -775,7 +792,7 @@ export function createAmbientMotion(){
   const avenueGrant=reserveAvenue(world,pending,previous,bodyAt),expressGrant=reserveExpress(world,pending,previous,bodyAt),expressOpposingGrant=reserveExpressOpposing(world,pending,previous,bodyAt);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
-   if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&visible(entry.car,entry.body)))continue;
+   if(!pending.has(key)&&!((entry.held||persistentStreet(entry.car))&&visible(entry.car,entry.body)))continue;
    unmoved.set(key,entry.body)
   }
   const sample=[...pending].sort(([a,va],[b,vb])=>{
@@ -788,7 +805,7 @@ export function createAmbientMotion(){
    const entry=previous.get(key),current=entry?.car;
    const wantedBody=bodyAt(wanted);
    // A transient incomplete nominal pose cannot remove an already drawn car.
-   if(!wantedBody){if(!(ordinaryStreet(current)&&visible(current,entry.body)))unmoved.delete(key);continue}
+   if(!wantedBody){if(!(persistentStreet(current)&&visible(current,entry.body)))unmoved.delete(key);continue}
    unmoved.delete(key);
    const rule=approach(current??wanted);
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
@@ -806,7 +823,7 @@ export function createAmbientMotion(){
    if(!entry){
     // The visibility callback in the renderer follows the live camera.
     // Compare the previous snapshot rather than consulting that closure twice.
-    if(ordinaryStreet(wanted)&&world?.at?.(wanted.x,wanted.y)&&alreadyExposed(oldView,lastView,wantedBody,
+    if(persistentStreet(wanted)&&world?.at?.(wanted.x,wanted.y)&&alreadyExposed(oldView,lastView,wantedBody,
        dt*ambientLimit(wanted,world)))continue;
     // A missed timetable slot must wait outside the crossing.
     // No signal guard exists for the two decks of an overpass.
@@ -854,7 +871,8 @@ export function createAmbientMotion(){
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
-       !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
+       !ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),wantedBody,wantedBody)||
+       backgroundBus(wanted)&&!backgroundBusGround(world,null,wantedBody)||
        !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||!expressOpposingGrant(key,null,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -906,7 +924,8 @@ export function createAmbientMotion(){
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
     if((current.underpassSlot||wanted.underpassSlot)&&!underpassGround(world,entry.body,b))return false;
-    if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
+    if(!ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),entry.body,b)||
+       backgroundBus(wanted)&&!backgroundBusGround(world,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
     return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
@@ -952,9 +971,9 @@ export function createAmbientMotion(){
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if((e.held||ordinaryStreet(e.car))&&visible(e.car,body)){
+   if((e.held||persistentStreet(e.car))&&visible(e.car,body)){
     const car={...e.car,brake:true,stopped:true};
-    output.push(car);nextFrame.set(key,ordinaryStreet(e.car)?{...e,car,body,held:true,heldSince:e.heldSince??now,speed:0}:{...e,car,body})
+    output.push(car);nextFrame.set(key,persistentStreet(e.car)?{...e,car,body,held:true,heldSince:e.heldSince??now,speed:0}:{...e,car,body})
    }
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);

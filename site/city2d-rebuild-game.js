@@ -6,7 +6,7 @@ import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
-import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-block-path-cache-v1';
+import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
 import {contains} from './city2d-rebuild-block.js';
 import {sameRevision} from './city2d-map-contract.js';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
@@ -90,8 +90,12 @@ export async function prepareRebuildGame(binding) {
     const currentGround=world.ground(),pin=binding.mode==='approved'?world.pin():null;
     const samePin=samplerPin===pin||samplerPin&&pin&&sameRevision(samplerPin,pin);
     if(ground!==currentGround||!samePin){
-      sampler?.invalidate();ground=currentGround;samplerPin=pin;
-      sampler=createRebuildWalkers({ground,person,pin});
+      // A neighbouring district changes the ground object, not the signed
+      // map revision. Rebuild every route guard while retaining only the
+      // already-admitted visual identity/clock when exact proof survives.
+      const retained=!!(sampler&&samePin&&pin&&sampler.rebindGround(currentGround,pin));
+      ground=currentGround;samplerPin=pin;
+      if(!retained){sampler?.invalidate();sampler=createRebuildWalkers({ground,person,pin});}
     }
     return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
   }
