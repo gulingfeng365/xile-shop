@@ -11,6 +11,8 @@ function slice(source,a,b){
  return source.slice(start,end);
 }
 assert.match(city,/const paused=.*\$\('autoTripApproval'\)\?\.open/);
+const compassLine=city.match(/^\s*compass:\(name,\[x,y\]\)=>\{[^\n]+\},$/m)?.[0];assert.ok(compassLine);
+const actualCompass='const measuredCompass='+compassLine.trim().slice('compass:'.length,-1)+';';
 const script=[
  slice(guide,'const walkingOverlayIds=','// Long travel never').replaceAll('export ',''),
  slice(city,'const tripApproval=document.createElement','// Verify a full static pedestrian'),
@@ -20,6 +22,7 @@ const script=[
  slice(city,'function plan(k,tx,ty){','const buttons=new Map();'),
  slice(city,'function stop(){','function dialogAt('),
  slice(city,'const directNamedFootRoute=','const autoNavKeepsMoving='),
+ actualCompass,
 ].join('\n');
 // Actual production route-selection, approval, dialog controls and journey
 // controller; only the world/path/transport service dependencies are isolated.
@@ -30,9 +33,10 @@ const worldFrame=$('frame'),canvas=$('canvas'),world63OwnerPlay=true;
 let x=0,y=0,path=[],nav='',waypoint=null,status=null,oldPath,oldMarker,stops=0,started=[],planKind='walk',mayWalk=true,ownerBlocked=false,autoTrip=null,ownerCancel=0,refreshCount=0,invalidPoint=false;
 let cue='',refreshTripPlanning=null,uiPathBudget=null;
 let ruralTerrain=null,ruralPendingRoute=0,watching=false,autoWalk=false,streetTramRide=false;
+const deferRuralRoute=()=>false;
 const registeredParkAwaitingCurrent=()=>false,indoor=()=>false,paused=()=>footRoutePaused(),refresh=()=>{refreshCount++};
 const street={oldDoor:[100,0,'原建筑']},pois=()=>street;
-const rebuilt={world:{door:k=>k==='oldDoor',gate:()=>false,walk:()=>({points:[[100,0]],distanceM:100})},crossing:{follow:points=>points.slice()}};
+const rebuilt={world:{door:k=>k==='oldDoor',gate:()=>false,walk:()=>invalidPoint?null:{points:[[100,0]],distanceM:100}},crossing:{follow:points=>points.slice()}};
 const world={busGroundRevision:()=>1},society={visualReturnScope:()=> 'fixture',sessionRejected:()=>false,live:()=>true,boardingIssue:()=>null};
 const regionalBus={planningPending:()=>false,planningServices:()=>[]},campusFederalValidation=regionalBus;
 const silverRightSurvey={relevant:()=>false},xuelinValidation={state:()=> 'ready'},civicValidation={compiled:()=>null,settled:()=>true};
@@ -67,16 +71,20 @@ const startAutoWalk=point=>guideWalkingDestination(point.name,point.x,point.y);
 function seed(){guideWalkingDestination('原目的地',100,0);oldPath=path;oldMarker=waypoint}
 function seedDirect(){plan('oldDoor');oldPath=path;oldMarker=waypoint}
 function seedCar(){car=true;oldPath=path;oldMarker=waypoint}
+function seedIdle(){oldPath=path;oldMarker=waypoint}
+function otherMarker(kind){setWaypoint({name:'现有'+kind,x:200,y:0,...(kind==='pickup'?{pickup:true,depotKey:'fixture'}:kind==='entry'?{entry:{id:'fixture'}}:{})})}
 function frame(){transitGuide.tick({manual:false});if(path.length&&!footRoutePaused())x++}
-function state(){return {status,stops,started:[...started],x,nav,pathLength:path.length,refreshCount,car,oldPath:path===oldPath,oldMarker:waypoint===oldMarker,name:waypoint?.name,preview:tripApproval.open,cue,owner:!!autoTrip,ownerCancel}}
+function state(){return {status,stops,started:[...started],x,nav,pathLength:path.length,directActive:!!directNamedFootRoute(),directionOnly:waypoint?.directionOnly===true,refreshCount,car,oldPath:path===oldPath,oldMarker:waypoint===oldMarker,name:waypoint?.name,preview:tripApproval.open,cue,owner:!!autoTrip,ownerCancel}}
 `;
 // Dialog controls carry native modal semantics. The two chosen pages and
 // ordinary path are synthetic; no full official map or login is claimed.
-const markup=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>button{min-height:44px;min-width:44px}dialog{max-width:85vw}body{font:16px sans-serif}canvas{width:100%;height:55vh}</style><main id="frame"><canvas id="canvas"></canvas><button id="finder">找地点</button><dialog id="travel"><p id="tripIntro"></p><fieldset id="destinationModes"><label><input type="radio" name="destinationMode" id="autoPublicTrip" checked>公共交通优先</label><label><input type="radio" name="destinationMode" id="walkTrip">只步行</label><label><input type="radio" name="destinationMode" id="navigate">自驾指路</label><label><input type="radio" name="destinationMode" id="motorwayMode">城际自驾</label></fieldset><div id="publicModeFilters"><input value="公交" type="checkbox" checked></div><button id="target">新目的地</button><form method="dialog"><button>关闭查找</button></form></dialog></main><script>`;
+const markup=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>button{min-height:44px;min-width:44px}dialog{max-width:85vw}body{font:16px sans-serif}canvas{width:100%;height:55vh}</style><main id="frame"><canvas id="canvas"></canvas><button id="finder">找地点</button><button id="newDoor">测绘建筑</button><button id="measuredCompass">测绘方向</button><dialog id="travel"><p id="tripIntro"></p><fieldset id="destinationModes"><label><input type="radio" name="destinationMode" id="autoPublicTrip" checked>公共交通优先</label><label><input type="radio" name="destinationMode" id="walkTrip">只步行</label><label><input type="radio" name="destinationMode" id="navigate">自驾指路</label><label><input type="radio" name="destinationMode" id="motorwayMode">城际自驾</label></fieldset><div id="publicModeFilters"><input value="公交" type="checkbox" checked></div><button id="target">新目的地</button><form method="dialog"><button>关闭查找</button></form></dialog></main><script>`;
 const tail=`
 $('finder').onclick=()=>$('travel').showModal();
 $('target').onclick=()=>selectFormalDestination('新目的地',[180,0]);
-window.test={seed,seedDirect,seedCar,frame,state,kind:v=>planKind=v,invalid:()=>invalidPoint=true,protectedOwner:()=>{autoTrip={state:'metro-boarding'};ownerBlocked=true;},blockedRide:()=>silverRide=true};
+$('newDoor').onclick=()=>plan('oldDoor');
+$('measuredCompass').onclick=()=>measuredCompass('测绘方向',[190,0]);
+window.test={seed,seedDirect,seedCar,seedIdle,otherMarker,frame,state,kind:v=>planKind=v,invalid:()=>invalidPoint=true,protectedOwner:()=>{autoTrip={state:'metro-boarding'};ownerBlocked=true;},blockedRide:()=>silverRide=true};
 </script>`;
 const html=markup+fixture+script+tail;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -107,6 +115,10 @@ for(const viewport of [{width:360,height:780},{width:390,height:844}]){
    assert.equal(current.oldPath,true);assert.equal(current.oldMarker,true);assert.equal(current.status,'walking');assert.equal(current.stops,0);
  }
  const cases=[
+  ['confirmed building walk removes its previous ordinary direction arrow',async()=>{await begin('seedIdle');await page.locator('#navigate').tap();await page.locator('#target').tap();assert.equal((await state()).name,'新目的地');await page.locator('#newDoor').tap();await frame();const p=await state();assert.equal(p.nav,'oldDoor');assert.equal(p.pathLength,1);assert.equal(p.name,undefined);assert.equal(p.directActive,true);assert.equal(p.x,1);}],
+  ['confirmed building walk removes its previous measured compass-only arrow',async()=>{error.length=0;await page.goto('https://isolated.test/map');await page.locator('#measuredCompass').tap();assert.equal((await state()).name,'测绘方向');await page.locator('#newDoor').tap();const p=await state();assert.equal(p.name,undefined);assert.equal(p.directActive,true);assert.equal(p.nav,'oldDoor');}],
+  ['invalid building does not remove the existing ordinary direction arrow',async()=>{await begin('seedIdle');await page.locator('#navigate').tap();await page.locator('#target').tap();await page.evaluate(()=>test.invalid());await page.locator('#newDoor').tap();const p=await state();assert.equal(p.name,'新目的地');assert.equal(p.pathLength,0);}],
+  ['other pickup, highway entry and ordinary rescue markers are not direction-only',async()=>{for(const kind of ['pickup','entry','rescue']){error.length=0;await page.goto('https://isolated.test/map');await page.evaluate(kind=>test.otherMarker(kind),kind);await page.locator('#newDoor').tap();const p=await state();assert.equal(p.name,'现有'+kind);assert.equal(p.pathLength,1);assert.equal(p.directionOnly,false);}}],
   ['cancel Finder retains the live direct measured-building path',async()=>{await begin('seedDirect');const p=await state();assert.equal(p.nav,'oldDoor');assert.equal(p.pathLength,1);await page.locator('#navigate').tap();await page.getByRole('button',{name:'关闭查找'}).tap();await frame();const q=await state();assert.equal(q.oldPath,true);assert.equal(q.x,1);assert.equal(q.name,undefined);}],
   ['explicit self-driving direction replaces the direct named path, but never moves the avatar',async()=>{await begin('seedDirect');await page.locator('#navigate').tap();await page.locator('#target').tap();await frame();const q=await state();assert.equal(q.nav,'');assert.equal(q.pathLength,0);assert.equal(q.name,'新目的地');assert.equal(q.x,0);assert.equal(q.refreshCount,2);}],
   ['same-city motorway direction does not continue old measured walk',async()=>{await begin('seedDirect');await page.locator('#motorwayMode').tap();await page.locator('#target').tap();await frame();const q=await state();assert.equal(q.pathLength,0);assert.equal(q.nav,'');assert.equal(q.name,'新目的地');assert.equal(q.x,0);}],
