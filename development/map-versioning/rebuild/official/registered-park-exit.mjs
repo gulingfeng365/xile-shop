@@ -11,12 +11,15 @@ const sql=`SELECT p.revision actorRevision,json_extract(p.body,'$.caravan') car,
  r.request_id=json_extract(p.body,'$.caravan.vehicleParking.footHead.receiptId')
  WHERE p.kind='people' AND p.entity_id=?1 AND json_extract(p.body,'$.cid')=?2
  AND coalesce(json_extract(p.body,'$.generation'),1)=?3 AND p.revision=?4
- AND NOT EXISTS (SELECT 1 FROM society_receipts n WHERE n.actor=p.entity_id AND n.version>r.version)
+ AND NOT EXISTS (SELECT 1 FROM society_receipts n WHERE n.actor=p.entity_id AND n.version>r.version AND (CASE WHEN json_valid(n.command) THEN
+ CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=r.world_ms AND
+ ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR
+ (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1)
  LIMIT 1`;
 function parsed(raw){try{return JSON.parse(raw)}catch{return null}}
 // A caller must already open the authenticated original role. Return only
 // that role's last committed *park* egress, and never either the browser's
-// position, the vehicle centre, an old egress after a new action, a
+// position, the vehicle centre, an old egress after an unproved/nonneutral action, a
 // rail-origin parking-foot head, a nearby parking bay or an in-motion feed.
 export async function readRegisteredParkExit(db,actor){
  if(!db?.prepare||!text(actor?.user)||!digest(actor.scope)||!text(actor.cid)||!positive(actor.generation)||
