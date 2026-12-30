@@ -13,11 +13,18 @@ export function nearestSeat(x,y){
  }
  return city
 }
-const distances=seats.map((_,a)=>seats.map((_,b)=>a===b?0:Infinity));
-if(national){
- for(const [a,b,d] of roads)distances[a][b]=distances[b][a]=Math.min(d,distances[a][b]);
- for(const [k,via] of distances.entries())for(const row of distances)for(let i=0;i<row.length;i++)
-  row[i]=Math.min(row[i],row[k]+via[i])
+// Only actual intercity travel needs this immutable surveyed-distance table.
+// Public coordinate/road queries (including Worker startup) need no matrix.
+let distances;
+function travelDistances(){
+ if(distances)return distances;
+ const rows=seats.map((_,a)=>seats.map((_,b)=>a===b?0:Infinity));
+ if(national){
+  for(const [a,b,d] of roads)rows[a][b]=rows[b][a]=Math.min(d,rows[a][b]);
+  for(const [k,via] of rows.entries())for(const row of rows)for(let i=0;i<row.length;i++)
+   row[i]=Math.min(row[i],row[k]+via[i])
+ }
+ return distances=rows;
 }
 export function travelKm(x,y,target){
  const u=target.x??target.i*840+300,v=target.y??streetTop(target.j)+360;
@@ -26,7 +33,7 @@ export function travelKm(x,y,target){
  const a=nearestSeat(x,y),b=nearestSeat(u,v);
  if(a===b)return direct;
  const access=(n,X,Y)=>Math.hypot(X/pixelsPerKm-seats[n].center[0],Y/pixelsPerKm-seats[n].center[1]);
- return distances[a][b]+access(a,x,y)+access(b,u,v)
+ return travelDistances()[a][b]+access(a,x,y)+access(b,u,v)
 }
 export function inland(x,y){
  return land.some(polygon=>polygon.reduce((inside,ring)=>{
