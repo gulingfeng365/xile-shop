@@ -14,7 +14,7 @@ const samePoint=(p,q)=>Array.isArray(p)&&p.length===2&&p.every((n,i)=>n===q?.[i]
 const freeze=Object.freeze;
 const minimumReadInterval=1000,refreshMs=20000,holdMs=30000;
 
-export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,onGroundOwnerChange,
+export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,onGroundOwnerChange,verifyActiveGround,
   now=()=>performance.now(),avatar,shirt}) {
   const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);
   check();
@@ -25,7 +25,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   if(tubes.size!==passages.length)throw Error('duplicate passage');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
   let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;
-  const groundGuard=typeof onGroundOwnerChange==='function';
+  const groundGuard=typeof onGroundOwnerChange==='function',activeGroundGuard=groundGuard&&typeof verifyActiveGround==='function';
   let groundConflict=false;
   let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
@@ -81,6 +81,16 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     // trip; do not plan movement on an old, unconfirmed ground checkpoint.
     if(!write&&groundGuard&&anchor&&((mirror||landing)?!pose:!!pose||reply.seq!==seq)){
       groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false
+    }
+    // A still-active independent mirror may be a different trip, or an
+    // outside snapshot already superseded by another page's real ACK.
+    // A genuine new sequence or first exit boundary needs one combined
+    // same-ground check; steady projected time remains a single read.
+    if(!write&&activeGroundGuard&&anchor&&(mirror||landing)&&pose&&
+       (reply.seq>seq||mirror&&pose.stage==='outside')){
+      if(!await verifyActiveGround(reply)){
+        groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false
+      }
     }
     let visit=null,outside=null;
     if(saved?.stage==='passage'){
@@ -207,7 +217,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,
     groundOwnerGuard:()=>groundGuard,
-    groundOwnerGuardVersion:()=>groundGuard?2:0,
+    groundOwnerGuardVersion:()=>activeGroundGuard?3:groundGuard?2:0,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
     // The combined ground/metro owner resolves uncertain new entry. Do
     // not silently install a different visit after explicit rejection.
