@@ -231,21 +231,21 @@ function tabStorage(t){
 }
 test('actual unknown keepalive cold reload keeps same tab reached foot separate from authoritative head; no replay',async t=>{
  const journal=tabStorage(t),{before,actual,counts}=await setup(t,'uncommitted',{keepalive:true});
- assert.equal(journal.size,1);
+ assert.equal([...journal.keys()].filter(k=>k.startsWith('xl-ordinary-movement-v2:')).length,1);
  const cold=await openRebuildSession(binding);assert(cold.fault());assert(cold.canRecoverMovement());
  assert.deepEqual(cold.saved(),before.pose);assert.deepEqual(cold.street(),next);
  assert.equal(await cold.recoverMovementFault(),false);
  assert.deepEqual((await actual()).pose,before.pose);assert.equal(counts().posts,1);
  // Another life or a malformed location in the local storage cannot
  // inherit the old pending view or create a new original-owner POST.
- const [key,raw]=[...journal][0],bad=JSON.parse(raw);
+ const [key,raw]=[...journal].find(([k])=>k.startsWith('xl-ordinary-movement-v2:')),bad=JSON.parse(raw);
  bad.scope='f'.repeat(64);journal.set(key,JSON.stringify(bad));
  const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);
  assert.deepEqual(fresh.street(),before.pose.point);assert.equal(counts().posts,1);
 });
 test('actual lost committed reply cold reload reconciles current exact endpoint without replay',async t=>{
  const journal=tabStorage(t),{before,actual,counts}=await setup(t,'committed',{keepalive:true});
- assert.equal(journal.size,1);
+ assert.equal([...journal.keys()].filter(k=>k.startsWith('xl-ordinary-movement-v2:')).length,1);
  const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);
  assert.deepEqual(fresh.street(),next);assert.deepEqual(fresh.saved().point,next);
  assert.equal(fresh.saved().seq,before.pose.seq+1);assert.equal(journal.size,0);

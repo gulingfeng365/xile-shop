@@ -291,6 +291,8 @@ export async function prepareRebuildGame(binding) {
       sync();
     });
     sync();
+    const historical=session.historicPendingNotice?.();
+    if(historical)ui.tell(historical);
   }
   function sync() {
     const {viewport,canvas}=context;

@@ -115,9 +115,9 @@ test('a completed original receipt plus unsent actual tail survive a same-tab co
  session.mark(path[2]);session.mark(last);release();
  // Wait only for the known held response to finish; no extra original POST
  // or periodic server read is involved.
- for(let n=0;n<100&&!Array.from(values.values()).some(v=>JSON.parse(v).tail.length);n++)await new Promise(r=>setTimeout(r,10));
+ for(let n=0;n<100&&!Array.from(values.values()).some(v=>JSON.parse(v).tail?.length);n++)await new Promise(r=>setTimeout(r,10));
  assert.deepEqual(session.saved().point,first);assert.deepEqual(session.street(),last);
- const stored=Array.from(values.values()).map(JSON.parse)[0];
+ const stored=Array.from(values.values()).map(JSON.parse).find(v=>Array.isArray(v.tail));
  assert.deepEqual(stored.request.points.at(-1),first);assert.deepEqual(stored.tail.at(-1),last);
  const cold=await openRebuildSession(binding);
  assert.deepEqual(cold.saved().point,first);assert.deepEqual(cold.street(),last);assert.equal(cold.fault(),null);

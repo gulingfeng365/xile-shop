@@ -61,6 +61,14 @@ function subject(owner,context) {
   return freeze({epochId,epochAt,cid,generation});
 }
 
+// A scoped browser-only reconciliation tag, not a database key or a
+// receipt. The exact original actor context is already authenticated. The
+// distinct domain prevents reuse for any other service or account lookup.
+async function ordinaryLocalLife(user,{cid,generation,epochId,epochAt}){
+  const input=JSON.stringify(['xile-ordinary-local-position-life:v1',user,cid,generation,epochId,epochAt]);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function publicDoors(index,view,pin,term,position) {
   expectRevision(index.pin,pin);
   const shortlist=await index.search(term,{point:[...position],limit:12});
@@ -287,6 +295,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         if(place?.kind)result.place=place;
       }
       if(!body){
+        result.ordinaryLocalLife=await ordinaryLocalLife(context.user,actor);
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;

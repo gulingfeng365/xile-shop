@@ -69,12 +69,20 @@ export function moveNotCommittedReply(body,request,scope){
 // A tab may close or lose connectivity before the original owner replies.
 // Keep a bounded same-life, same-pin outbox; it is never an authority.
 // Storage is optional, contains no credential, and cannot prove a refusal.
-function ordinaryOutbox(scope,pin){
- const key='xl-ordinary-movement-v1:'+scope+':'+pin.manifestDigest;
- const storage=()=>typeof window==='undefined'?null:globalThis.sessionStorage;
- const match=(value,before,request,tail)=>{
+// Only the original authenticated owner supplies the optional exact
+// UID/CID/generation/epoch tag. It can link this tab's pending local views
+// across map pins, but cannot authenticate a movement or grant a new scene.
+export function ordinaryOutbox(scope,pin,life=null){
+ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const stable=hex(life)?life:null;
+ const keyFor=digest=>'xl-ordinary-movement-v2:'+scope+':'+stable+':'+digest;
+ const key=keyFor(pin.manifestDigest),indexKey=stable?'xl-ordinary-movement-life-v1:'+stable:null;
+ const storage=()=>!stable||typeof window==='undefined'?null:globalThis.sessionStorage;
+ const match=(value,before,request,tail,expectedPin=pin)=>{
   try{
-   if(!/^[a-f0-9]{64}$/.test(scope)||value.scope!==scope||
+   // Never upgrade an old local record without the exact life tag.
+   // Old unbound bytes remain untouched and cannot follow a new CID.
+   if(!stable||!hex(scope)||value.scope!==scope||value.life!==stable||
       !before||!point(before.point)||!Number.isSafeInteger(before.seq)||before.seq<0||
       !['street','indoor'].includes(before.scene)||
       before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||
@@ -83,14 +91,28 @@ function ordinaryOutbox(scope,pin){
       !request.points.every(point)||!Array.isArray(tail)||tail.length>512||!tail.every(point)||
       Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
       Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;
-   expectRevision(value.pin,pin);expectRevision(before.pin,pin);expectRevision(request.pin,pin);return true;
+   expectRevision(value.pin,expectedPin);expectRevision(before.pin,expectedPin);expectRevision(request.pin,expectedPin);return true;
   }catch{return false}
  };
+ function index(){
+  try{
+   const q=JSON.parse(storage()?.getItem(indexKey)??'null');
+   if(!indexKey||q?.life!==stable||q.scope!==scope||!Array.isArray(q.pins)||q.pins.length>8)return [];
+   return q.pins.flatMap(p=>{try{return [requirePin(p)]}catch{return []}});
+  }catch{return []}
+ }
+ function writeIndex(pins){
+  if(!indexKey)return;
+  if(!pins.length)storage()?.removeItem(indexKey);
+  else storage()?.setItem(indexKey,JSON.stringify({life:stable,scope,pins:pins.slice(0,8)}));
+ }
  return {
   write(before,request,tail){
    try{
-    const value={scope,pin,saved:before,request,tail};
-    if(match(value,before,request,tail))storage()?.setItem(key,JSON.stringify(value));
+    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{}};
+    if(!match(value,before,request,tail))return;
+    storage()?.setItem(key,JSON.stringify(value));
+    if(indexKey)writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);
    }catch{}
   },
   read(){
@@ -99,7 +121,29 @@ function ordinaryOutbox(scope,pin){
     return q&&match(q,q.saved,q.request,q.tail)?q:null;
    }catch{return null}
   },
-  clear(){try{storage()?.removeItem(key)}catch{}}
+  // This lookup is informational only. It does not populate "steps",
+  // change the local or official point, recreate a floor, or make a POST.
+  historical(){
+   if(!indexKey)return null;
+   try{
+    for(const old of index()){
+     if(old.manifestDigest===pin.manifestDigest)continue;
+     const q=JSON.parse(storage()?.getItem(keyFor(old.manifestDigest))??'null');
+     if(q&&match(q,q.saved,q.request,q.tail,old))
+      return Object.freeze({pin:requirePin(old),scene:q.saved.scene,point:[...(q.tail.at(-1)??q.request.points.at(-1))]});
+    }
+   }catch{}
+   return null
+  },
+  clear(){
+   try{
+    const current=JSON.parse(storage()?.getItem(key)??'null');
+    // Do not delete an older record of a different life, even at the same
+    // public scope and map digest.
+    if(!current||!stable||current.life===stable)storage()?.removeItem(key);
+    if(indexKey)writeIndex(index().filter(p=>p.manifestDigest!==pin.manifestDigest));
+   }catch{}
+  }
  };
 }
 
@@ -556,7 +600,12 @@ export async function openRebuildSession(binding) {
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
-  const outbox=ordinaryOutbox(scope,pin);
+  const outbox=ordinaryOutbox(scope,pin,initial.ordinaryLocalLife);
+  // A prior pin's same-life local coordinate is deliberately not a new
+  // placement or route. The current signed, confirmed foot stays primary.
+  const historicPending=outbox.historical();
+  const historicNotice=historicPending?'旧图 '+historicPending.pin.revision+' 本机未确认位置 ['+
+    historicPending.point.join(', ')+']；原请求不重发，当前正式位置以当前地图核实结果为准。':null;
   let ordinaryFlight=null;
   function persistMovement(candidate=ordinaryFlight??movementFault){
     if(candidate)outbox.write(candidate.saved,candidate.request,steps);
@@ -1659,7 +1708,7 @@ export async function openRebuildSession(binding) {
       expectRevision(q.pin,pin);return q.detail;
     },
     listen(fn){onChange=fn},
-    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
+    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],historicPendingNotice:()=>historicNotice,
     floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'
   });
 }
