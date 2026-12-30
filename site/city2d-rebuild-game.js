@@ -56,7 +56,7 @@ export async function prepareRebuildGame(binding) {
   document.head.append(css);
   let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0;
   let stride=0,face=1;
-  let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
+  let mode='',menu='',bar,metroRendered=null,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
   let lines,selectedGate=null,away=false,access;
   const counter=createRebuildCounter({session,
@@ -109,6 +109,7 @@ export async function prepareRebuildGame(binding) {
     // static-map shortcut has no active handler and its frame is removed.
     if($('world63PhoneLink')&&$('streetPhone'))$('streetPhone').hidden=true;
     bar=document.createElement('div');bar.id='xlMapControls';bar.hidden=true;
+    installMetroTouchGuard(bar);
     bar.setAttribute('role','group');bar.setAttribute('aria-label','建筑和地铁操作');
     readout=document.createElement('output');readout.id='xlMapInformation';readout.hidden=true;
     shortcut=button('station','附近地铁',()=>{
@@ -289,7 +290,7 @@ export async function prepareRebuildGame(binding) {
     const {viewport,canvas}=context;
     const next=current();
     if(next===mode)return;
-    mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
+    mode=next;menu='';metroRendered=null;gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
     if(mode!=='street'){population.suspend();access?.refresh(null,false);}
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
@@ -335,17 +336,62 @@ export async function prepareRebuildGame(binding) {
       }
     }
   }
+  function metroControlKey(owner,p){
+    return p?JSON.stringify([session.scope,owner.sequence?.(),p.stage,p.lineId,p.stationId,p.toId,p.status,p.blocked,
+      p.runId,p.atStop,p.exitId,p.openMs,p.departMs,p.arriveMs,p.proof]):null;
+  }
+  const metroControlCurrent=view=>!!view&&session.metro()===view.owner&&!session.locked()&&!view.owner.pending()&&
+    metroControlKey(view.owner,view.owner.pose())===view.key;
+  function installMetroTouchGuard(bar){
+    // Only the existing metro control row. A live owner read may replace a
+    // button or its run while a finger is down; never replay that gesture.
+    const presses=new Map();let lastPress=null;
+    const target=e=>e.target?.closest?.('button,select');
+    const forget=p=>{if(!p)return;if(presses.get(p.id)===p)presses.delete(p.id);if(lastPress===p)lastPress=null};
+    const offerOf=(view,el)=>el?.dataset.mapAction==='board'?view.owner.fare()?.offer??null:null;
+    const renderedOffer=(view,el)=>el?.dataset.mapAction==='board'?view.boardOffer:null;
+    bar.addEventListener('pointerdown',e=>{
+      const id=e.pointerId??'primary';forget(presses.get(id));lastPress=null;
+      const el=target(e),view=metroRendered;
+      if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view)||offerOf(view,el)!==renderedOffer(view,el))return;
+      const press={id,el,owner:view.owner,key:view.key,offer:renderedOffer(view,el),at:Date.now()};
+      presses.set(id,press);lastPress=press;setTimeout(()=>forget(press),30000)
+    },true);
+    bar.addEventListener('pointercancel',e=>forget(presses.get(e.pointerId??'primary')),true);
+    bar.addEventListener('pointerup',e=>{const p=presses.get(e.pointerId??'primary');if(p)setTimeout(()=>forget(p),700)},true);
+    bar.addEventListener('click',e=>{
+      if(e.detail===0)return; // original keyboard/assistive activation
+      const el=target(e),view=metroRendered;
+      const press=presses.get(e.pointerId??'primary')??(lastPress&&Date.now()-lastPress.at<30000?lastPress:null);
+      if(!view&&!press)return; // ordinary floor controls retain original behavior
+      forget(press);
+      if(!press||!view||!el||press.el!==el||el.disabled||!el.isConnected||
+        view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){
+        e.preventDefault();e.stopImmediatePropagation()
+      }
+    },true);
+  }
   function offer(actions,p=null){
+    const owner=p?session.metro():null,key=owner?metroControlKey(owner,p):null;
+    const priorOwner=metroRendered?.owner??null;
+    const view=owner?{owner,key,boardOffer:owner.fare()?.offer??null}:null;
+    metroRendered=view;
+    const run=id=>{
+      if(!view)return act(id);
+      if(!metroControlCurrent(view)||metroRendered?.owner!==owner||metroRendered.key!==key)return;
+      if(id==='board'&&metroRendered.boardOffer!==(owner.fare()?.offer??null))return;
+      return act(id)
+    };
     const recommended=p&&guide.suggestedStop(p);
-    const signature=JSON.stringify([p?.stage,p?.stationId,p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
-    if(signature===menu)return;
+    const signature=JSON.stringify([key,p?.stage,p?.stationId,p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
+    if(signature===menu&&priorOwner===owner)return;
     menu=signature;
     const options=actions.filter(a=>a.id.startsWith('choose:'));
     const nodes=actions.filter(a=>!a.id.startsWith('choose:')).map(({id,label,disabled})=>{
-      const b=button(id,label,()=>act(id));b.disabled=!!disabled;return b;
+      const b=button(id,label,()=>run(id));b.disabled=!!disabled;return b;
     });
     if(options.length){
-      const stops=selector('xlMapStops','选择下车站',id=>void act(id));
+      const stops=selector('xlMapStops','选择下车站',id=>{if(stops.isConnected)void run(id)});
       for(const a of options){
         const label=a.label+(a.id==='choose:'+recommended?' · 推荐':'');
         const o=new Option(label,a.id,false,a.id==='choose:'+p.toId);
@@ -355,7 +401,7 @@ export async function prepareRebuildGame(binding) {
       stops.disabled=options.every(a=>a.disabled);
       if(recommended&&recommended!==p.toId&&options.some(a=>a.id==='choose:'+recommended)){
         const a=options.find(q=>q.id==='choose:'+recommended);
-        const follow=button('recommended','按导航'+a.label,()=>void act(a.id));
+        const follow=button('recommended','按导航'+a.label,()=>void run(a.id));
         follow.disabled=a.disabled;
         nodes.unshift(follow);
       }
@@ -364,7 +410,7 @@ export async function prepareRebuildGame(binding) {
     if(p?.stage==='platform'){
       const route=button('line-panel','线路与场站',()=>{
         const current=session.metro().pose();
-        if(current?.stage==='platform'&&!session.metro().pending()){
+        if(metroControlCurrent(view)&&current?.stage==='platform'&&!session.metro().pending()){
           openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),async id=>{
             if(!await selectPanelStop(session,current,id))context.tell('站台状态已更新，请重新选站。');
           });
