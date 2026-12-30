@@ -54,8 +54,12 @@ export function projectSealedShopThreshold({packet,plan,lot,floor,view}={}){
   const interval=Math.min(100000,(w.leftWorldMs-w.enteredWorldMs)/2);
   const from=view.worldMs-w.enteredWorldMs,to=w.leftWorldMs-view.worldMs;
   const f=Math.min(1,from/interval,to/interval);
+  const phase=from<interval?'entering':to<=interval?'leaving':'in-foyer';
+  // Cosmetic stride derives only from this original bounded two-metre
+  // walk, not wall time or a new route. Gracefully rest at both ends.
+  const walkStep=phase==='in-foyer'?0:Math.sin(f*5*Math.PI)*Math.min(1,f*8,(1-f)*8)*(phase==='entering'?1:-1);
   return {id:plan.modelId,venue:lot.id,level:1,room:'public-retail-foyer',x:a[0],y:a[1]+(b[1]-a[1])*f,
-   phase:from<interval?'entering':to<=interval?'leaving':'in-foyer',source:'sealed-model-retail-threshold-v1',
+   phase,walkStep,source:'sealed-model-retail-threshold-v1',
    modelOnly:true,formalPresence:false,confirmedVisit:false,formalPurchase:false,solid:false,interactable:false};
  }catch{return null}
 }

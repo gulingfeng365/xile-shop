@@ -5,7 +5,7 @@ import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
-import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-current-model-v1';
+import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-block-path-cache-v1';
 import {contains} from './city2d-rebuild-block.js';
 import {sameRevision} from './city2d-map-contract.js';

@@ -544,8 +544,75 @@ function nativeExpressMergeReservations(){
   return (key,from,to)=>{const g=wait.get(key);if(!g)return true;const front=(to.x-g.seam)*g.d+extent(to),old=from?(from.x-g.seam)*g.d+extent(from):-Infinity;return front<=g.bar||front<=old+1e-6}
  }
 }
+// The adjoining native four-lane stub also tapers. A civil outer-lane
+// arrival can meet a long expressway body at the seam even after the
+// same-direction narrowing is serialized. Reserve only where these two
+// existing physical routes have a measured common swept envelope.
+function nativeExpressOpposingReservations(){
+ const cache=new WeakMap();
+ const extent=b=>Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+ const sample=(world,car,body,x,edgePose)=>{
+  const p=curvedQueuePose(world,car,x)??{x,y:edgePose.y,angle:car.d<0?Math.PI:0};
+  return {...body,x:p.x,y:p.y,c:Math.cos(p.angle),s:Math.sin(p.angle),halfLength:body.halfLength+4,halfWidth:body.halfWidth+2}
+ };
+ const zone=(world,tile,next,a,b,seam,d)=>{
+  let peers=cache.get(tile);if(!peers){peers=new WeakMap();cache.set(tile,peers)}
+  let old=peers.get(next);if(!old){old=new Map();peers.set(next,old)}
+  const key=[a.car.offset??36,a.body.halfLength,a.body.halfWidth,b.body.halfLength,b.body.halfWidth].join('/');
+  if(old.has(key))return old.get(key);
+  const ea=curvedQueuePose(world,a.car,seam-d),eb=curvedQueuePose(world,b.car,seam+d);
+  if(!ea||!eb){old.set(key,null);return null}
+  const ap=[],bp=[];
+  // Sample exactly the canonical avenue/outer ordinary lane plus its
+  // already implemented straight continuation across the native seam.
+  for(let n=-400;n<=200;n+=8){ap.push({n,body:sample(world,a.car,a.body,seam+d*n,ea)});bp.push({n,body:sample(world,b.car,b.body,seam-d*n,eb)})}
+  let ae=Infinity,ax=-Infinity,be=Infinity,bx=-Infinity;
+  for(const u of ap)for(const v of bp){
+   if(Math.abs(u.body.x-v.body.x)>u.body.halfLength+u.body.halfWidth+v.body.halfLength+v.body.halfWidth||!stationaryRoadOverlap(u.body,v.body))continue;
+   ae=Math.min(ae,u.n);ax=Math.max(ax,u.n);be=Math.min(be,v.n);bx=Math.max(bx,v.n)
+  }
+  const z=ae<=ax?{ae:ae-12,ax:ax+12,be:be-12,bx:bx+12}:null;old.set(key,z);return z
+ };
+ return (world,pending,previous,bodyAt)=>{
+  if(!world?.at)return ()=>true;
+  const rows=[],incoming=new Map(),limits=new Map();
+  for(const [key,wanted] of pending){
+   if(!ordinaryStreet(wanted)||wanted.axis!==0||wanted.parkTurn)continue;
+   const prior=previous.get(key),car=prior?.car??wanted,body=prior?.body??bodyAt(car);
+   if(!body||body.level!=='surface'||Math.abs(car.d)!==1)continue;
+   const row={key,car,body,prior:!!prior};
+   if(/^a[0-9]/.test(key))rows.push(row);
+   else if(car.outer&&/^h[0-9]/.test(key)){
+    const tag=key.slice(1).split('/')[0]+'/'+car.d,list=incoming.get(tag)??[];list.push(row);incoming.set(tag,list)
+   }
+  }
+  const hold=(row,seam,d,entry)=>{const list=limits.get(row.key)??[];list.push({seam,d,entry});limits.set(row.key,list)};
+  for(const a of rows){
+   const d=a.car.d;let tile=world.at(a.body.x,a.body.y);if(!tile?.avenue)tile=world.at(a.body.x-d*(extent(a.body)+96),a.body.y);
+   if(!tile?.avenue||tile.avenue.tram||tile.avenue.edge!==d||tile.rebuild||tile.lake)continue;
+   const seam=tile.x+(d>0?840:0),mid=tile.y+tile.dy+280,next=world.at(seam+d,mid);
+   if(!next?.fourLane||next.rebuild||next.avenue||next.lake||next.network?.tunnel||Math.abs(mid-next.y-next.dy-280)>1)continue;
+   const [r]=a.key.slice(1).split('/');
+   for(const b of incoming.get(r+'/'+(-d))??[]){
+    if(Math.abs(b.body.x-seam)>650||Math.abs(b.body.y-mid)>150)continue;
+    const ap=(a.body.x-seam)*d,bp=(b.body.x-seam)*(-d);
+    if(ap< -520||ap>220||bp< -520||bp>220)continue;
+    const z=zone(world,tile,next,a,b,seam,d);
+    if(!z||ap>z.ax||bp>z.bx||ap<z.ae-120||bp<z.be-120)continue;
+    const aInside=a.prior&&ap>z.ae+.01,bInside=b.prior&&bp>z.be+.01;
+    if(aInside&&bInside)continue; // maintain actual existing bodies, never pull a car back
+    if(bInside||!aInside&&bp-z.be>ap-z.ae+8)hold(a,seam,d,z.ae);
+    else hold(b,seam,-d,z.be)
+   }
+  }
+  return (key,from,to)=>{
+   for(const q of limits.get(key)??[]){const u=(to.x-q.seam)*q.d,v=from?(from.x-q.seam)*q.d:-Infinity;if(u>q.entry&&u>v+1e-6)return false}
+   return true
+  }
+ }
+}
 export function createAmbientMotion(){
- const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations();
+ const previous=new Map(),reserveRebuiltJunctions=rebuildJunctionReservations(),reserveAvenue=avenueOpposingReservations(),reserveExpress=nativeExpressMergeReservations(),reserveExpressOpposing=nativeExpressOpposingReservations();
  let lastTime=null,scope=null,lastView=null;
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}
@@ -705,7 +772,7 @@ export function createAmbientMotion(){
    return giveWay.get(t)
   }
   const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
-  const avenueGrant=reserveAvenue(world,pending,previous,bodyAt),expressGrant=reserveExpress(world,pending,previous,bodyAt);
+  const avenueGrant=reserveAvenue(world,pending,previous,bodyAt),expressGrant=reserveExpress(world,pending,previous,bodyAt),expressOpposingGrant=reserveExpressOpposing(world,pending,previous,bodyAt);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
    if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&visible(entry.car,entry.body)))continue;
@@ -788,7 +855,7 @@ export function createAmbientMotion(){
     if(blocked||
        wanted.underpassSlot&&!underpassGround(world,null,wantedBody)||
        !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
-       !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||
+       !avenueGrant(key,null,wantedBody)||!expressGrant(key,null,wantedBody)||!expressOpposingGrant(key,null,wantedBody)||
        !rebuiltGrant(key,wanted,null,wantedBody,obstaclesAtEntry,committed)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
@@ -842,7 +909,7 @@ export function createAmbientMotion(){
     if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
-    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
+    return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));

@@ -140,3 +140,57 @@ test('fullscreen and overhead host share one existing authorized floor sampler i
  assert.match(src,/if\(document\.hidden\)\{population\.suspend\(\);retailModels\.clear\(\);first\?\.clearRetailModels\?\.\(\);/);
  assert.match(src,/if\(type==='scene'\)first\?\.clearRetailModels\?\.\(\);/);
 });
+
+// Actual original phase-1 arrival and phase-10 exit from two separately
+// verified seals. Native render tests capture the leg poses, not merely a
+// moving body/footpoint or mock animation timer.
+import {paintRetailModelVisitors} from '../../site/city2d-retail-model-visitors.js';
+function feet2d(p){
+ const rows=[],ctx=new Proxy({globalAlpha:1,ellipse(x,y,rx,ry){if(rx===2.1&&ry===2.8)rows.push([x,y])}},
+  {get:(o,k)=>k in o?o[k]:()=>{}});
+ paintRetailModelVisitors(ctx,[p]);return rows;
+}
+test('actual model entering and leaving measured retail foyer has deterministic walking legs in both views, without changing any original identity/footpoint',{skip:!(FIXTURE&&FULL),timeout:60000},async()=>{
+ const entered=target+103433,left=1805061073842;
+ const examples=[
+  {fixture:FIXTURE,lot:'xlb-yd-xl-xlc-main-0001-1197',id:'anon-model-a1efd7aed5c5da86604a0fcfa0f6793a02b15e86300a2196b678a1ca11b650f1',times:[entered+1000,entered+25000,entered+45000,entered+150000],phase:'entering'},
+  {fixture:FULL,lot:'xlb-yd-xl-xlc-main-0001-12bh',id:'anon-model-19d32cdbcc6afc7778cad994b43faca4fd110f057a23a53281cbb439721a085d',times:[left-40000,left-25000,left-10000,left],phase:'leaving'}
+ ];
+ for(const example of examples){
+  const [a,b,c,d]=example.times,f=fixture(example.fixture,example.lot,a),packet=await f.call();
+  const actual=[...packet.plans,...packet.retailStays].find(p=>p.modelId===example.id);assert.ok(actual,'actual immutable phase from verified owner');
+  const entry=f.floor.plan.entry,visit=createFloorVisit({lot:f.lot,point:[entry[0],entry[1]-96]}),s=harness();assert.ok(visit);
+  let stamp=0,worldMs=a,calls=0;
+  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=> 'floor',floor:()=>visit,population:async()=>{calls++;return packet}};
+  const client=createRetailModelVisitors(session,{enabled:true,mode:()=> 'live-v1',now:()=>stamp}),
+   sample=()=>client.sample({active:true,worldMs,lot:f.lot,pose:visit.pose()});
+  sample();await settle();const eye=await visit.first(s.canvas,{renderer:s.renderer}),poses=[];
+  for(const t of [a,b,c]){
+   worldMs=t;stamp+=100;const rows=sample(),p=rows.find(q=>q.id===example.id);assert.ok(p&&p.phase===example.phase);
+   assert.equal(p.x,entry[0]);assert.ok(p.formalPresence===false&&p.modelOnly===true&&p.confirmedVisit===false&&p.formalPurchase===false);
+   const feet=feet2d(p);assert.equal(feet.length,2,'two actual overhead rendered feet, not a static sliding silhouette');
+   assert.ok(eye.frame(rows));const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),legs=layer?.getObjectByName('sealed-retail-model-legs');
+   assert.ok(legs&&legs.count>=2,'native first-person walking legs exist on already authorized model');
+   assert.ok(layer.userData.footpoints.some(q=>q[0]===p.x&&q[1]===p.y));
+   const l=new T.Matrix4(),r=new T.Matrix4();let anchor=false;
+   for(let i=0;i<legs.count;i+=2){
+    legs.getMatrixAt(i,l);legs.getMatrixAt(i+1,r);
+    if(Math.abs((l.elements[12]+r.elements[12])/2-p.x/metre)<1e-5&&Math.abs((l.elements[14]+r.elements[14])/2-p.y/metre)<1e-5){anchor=true;break}
+   }
+   assert.ok(anchor,'the pair belongs to this exact model footpoint, not an unrelated stationary cluster');
+   assert.ok(legs.material.depthTest);assert.ok(Math.abs(l.elements[6]+r.elements[6])<1e-6,'opposite gait rotation');
+   poses.push({p,feet,rot:l.elements[6]});
+  }
+  assert.ok(poses[0].p.y!==poses[1].p.y&&poses[1].p.y!==poses[2].p.y);
+  assert.ok(poses.some(q=>Math.abs(q.rot)>.02));assert.notDeepEqual(poses[0].feet,poses[1].feet);assert.notEqual(poses[0].rot,poses[1].rot);
+  const original=poses.at(-1),repeat=sample().find(q=>q.id===example.id);assert.deepEqual(repeat,original.p);assert.deepEqual(feet2d(repeat),original.feet);
+  worldMs=d;stamp+=100;const after=sample(),stay=after.find(q=>q.id===example.id);eye.frame(after);
+  if(example.phase==='entering'){
+   assert.ok(stay&&stay.phase==='in-foyer');assert.equal(stay.y,entry[1]-2*metre);assert.deepEqual(feet2d(stay),[[-3.1,0],[3.1,0]]);
+   const layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer'),legs=layer.getObjectByName('sealed-retail-model-legs'),matrix=new T.Matrix4();legs.getMatrixAt(0,matrix);assert.equal(matrix.elements[6],0);
+   const version=legs.instanceMatrix.version;eye.frame(sample());assert.equal(legs.instanceMatrix.version,version,'frozen in-foyer model has no wall-clock animation or upload');
+  }else assert.ok(!stay,'exclusive original leaving boundary retires only the actual identified model');
+  assert.equal(calls,1,'no additional source reads due to gait');
+  eye.dispose();console.log(JSON.stringify({shop:f.lot.name,actualPhase:example.phase,sameModel:poses.every(q=>q.p.id===example.id),originalFootpoints:poses.map(q=>[q.p.x,q.p.y]),nativeLegRotations:poses.map(q=>q.rot),overheadFeet:poses.map(q=>q.feet),formalWrites:0,reads:calls}));
+ }
+});

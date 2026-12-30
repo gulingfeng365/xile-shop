@@ -340,12 +340,13 @@ function createRetailVisualLayer(doc,scene){
   const max=8,group=new T.Group(),mat=new T.Matrix4(),labelMaterials=new Map(),sprites=[];
   group.name='sealed-retail-model-layer';scene.add(group);
   let previous=null;
-  const mesh=(name,geometry,color,opacity)=>{
+  const mesh=(name,geometry,color,opacity,capacity=max)=>{
     const material=new T.MeshLambertMaterial({color,transparent:true,opacity,depthTest:true,depthWrite:false});
-    const out=new T.InstancedMesh(geometry,material,max);out.name=name;out.count=0;group.add(out);return out;
+    const out=new T.InstancedMesh(geometry,material,capacity);out.name=name;out.count=0;group.add(out);return out;
   };
-  const body=mesh('sealed-retail-model-body',new T.BoxGeometry(.31,1.02,.21),'#2b776f',.72),
+  const body=mesh('sealed-retail-model-body',new T.BoxGeometry(.31,.70,.21),'#2b776f',.72),
     head=mesh('sealed-retail-model-head',new T.SphereGeometry(.135,8,6),'#cba78d',.78),
+    legs=mesh('sealed-retail-model-legs',new T.BoxGeometry(.13,.60,.15),'#354844',.72,2*max),
     foot=mesh('sealed-retail-model-foot',new T.RingGeometry(.14,.22,20),'#387f73',.72);
   const materials=count=>{
     if(!labelMaterials.has(count)){
@@ -358,10 +359,11 @@ function createRetailVisualLayer(doc,scene){
     }
     return labelMaterials.get(count);
   };
+  const gait=p=>p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));
   function update(rows,viewer){
     // Reuse the same instance data while neither a source footpoint nor
     // camera-near treatment changes. No per-frame GPU rewrite for a stay.
-    const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
+    const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,gait(p),Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
     if(signature===previous)return;previous=signature;
     // Distinct models at almost identical points share a small figure and
     // label, while every unique measured footpoint remains anchored in the
@@ -379,8 +381,16 @@ function createRetailVisualLayer(doc,scene){
       // At near-coincident camera position avoid enclosing the viewer in
       // a non-solid model. Its same ground marker remains, no displacement.
       if(Math.hypot(anchor.x-viewer.x,anchor.y-viewer.y)>=12){
-        body.setMatrixAt(figures,mat.identity().setPosition(x,.75,z));
-        head.setMatrixAt(figures,mat.identity().setPosition(x,1.43,z));figures++;
+        body.setMatrixAt(figures,mat.identity().setPosition(x,.95,z));
+        head.setMatrixAt(figures,mat.identity().setPosition(x,1.43,z));
+        // Opposing leg swings pivot from the same hips. The native
+        // floor-level footpoint, depth test and near-viewer suppression
+        // remain unchanged; one bounded instanced batch serves all legs.
+        for(const [side,index] of [[-1,0],[1,1]]){
+          const theta=side*.43*gait(anchor)||0;
+          legs.setMatrixAt(figures*2+index,mat.makeRotationX(theta).setPosition(x+side*.08,.6-.30*Math.cos(theta),z-.30*Math.sin(theta)));
+        }
+        figures++;
       }
       let sprite=sprites[i];
       if(!sprite){sprite=new T.Sprite(materials(members.length));sprite.name='sealed-retail-model-label';sprites.push(sprite);group.add(sprite)}
@@ -389,7 +399,7 @@ function createRetailVisualLayer(doc,scene){
     }
     for(let i=clusters.length;i<sprites.length;i++)sprites[i].visible=false;
     for(const [i,p] of positions.entries())foot.setMatrixAt(i,mat.makeRotationX(-Math.PI/2).setPosition(p.x/metre,.018,p.y/metre));
-    for(const [item,count] of [[body,figures],[head,figures],[foot,positions.length]]){
+    for(const [item,count] of [[body,figures],[head,figures],[legs,figures*2],[foot,positions.length]]){
       item.count=count;item.visible=count>0;item.instanceMatrix.needsUpdate=true;if(count)item.computeBoundingSphere();
     }
     // Only live anonymous packets supplied by the same view are represented.
@@ -397,7 +407,7 @@ function createRetailVisualLayer(doc,scene){
   }
   function dispose(){
     scene.remove(group);
-    for(const item of [body,head,foot]){item.geometry.dispose();item.material.dispose();item.dispose()}
+    for(const item of [body,head,legs,foot]){item.geometry.dispose();item.material.dispose();item.dispose()}
     for(const m of labelMaterials.values()){m.map?.dispose();m.dispose()}
     sprites.length=0;labelMaterials.clear();previous=null;group.userData={};group.clear();
   }
