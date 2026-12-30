@@ -306,7 +306,7 @@ export async function prepareRebuildGame(binding) {
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
-      ui.place(session.street());
+      ui.place(session.street(),type==='scene'&&reason==='verified-recovery');
       if(type==='rejected')link?.cancelApproach();
       if(type==='rejected')ui.tell(reason==='movement-uncertain'?'已重新核对位置。请从这里继续步行。':
         reason==='access-denied'?'这户住宅需要住户授权。':
@@ -489,6 +489,9 @@ export async function prepareRebuildGame(binding) {
       if(id==='camera')return toggleFirst();
       if(id==='go-exit')return planFloor(pose.plan.entry);
       if(id==='go-stairs')return planFloor(pose.plan.core);
+      if((id==='exit'||id.startsWith('level-'))&&globalThis.navigator?.onLine===false){
+        context.tell('网络已断开，仍可在本层走动。联网后可出门或换层。');return;
+      }
       if(id==='exit'){
         if(visit.near()?.kind!=='exit')return;
         closeFirst();
@@ -561,6 +564,9 @@ export async function prepareRebuildGame(binding) {
     if(distance(p,door)>(b?29:16)||!world.ground().clear(p,door)){
       context.go(id);return true;
     }
+    if(globalThis.navigator?.onLine===false){
+      context.tell('网络已断开，仍可在街上行走。联网后可进入。');return true;
+    }
     session.mark(p);
     context.hold();
     if(g){
@@ -569,7 +575,7 @@ export async function prepareRebuildGame(binding) {
         if(!ok)context.tell(g.passage?'请走到地道口的电梯标记。':'请走到站口地面标记，等待位置核验。');
       });
     }else void session.transition('enter',{door:b.id}).then(ok=>{
-      if(!ok&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
+      if(!ok&&!session.fault()&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
     });
     return true;
   }

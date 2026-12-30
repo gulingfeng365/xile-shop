@@ -246,10 +246,11 @@ export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()
     if(j.settled===true&&j.pose===null&&j.saved===null&&j.seq===seq+1&&
        p.seq===saved.seq+1&&same(p.point,end.point))return current;
     const outside=j.pose;
-    if(attempt===0&&j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+    if(j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
        outside?.stage==='outside'&&same(outside.point,end.point)&&
        ['lineId','stationId','exitId','fromId','startMs','durationMs'].every(k=>outside[k]===end[k])){
-      await pause();continue;
+      if(attempt===0){await pause();continue}
+      throw new OrdinaryLandingPending('original metro exit still pending');
     }
     throw Error('unconfirmed landing');
   }
@@ -644,6 +645,16 @@ export async function openRebuildSession(binding) {
       }
       return res.json();
     };
+    // Stop awaiting a stalled scene acknowledgement without cancelling or
+    // replaying it. Only the original receipt readers can resolve the result.
+    if(reviewed&&!keepalive&&!signal&&request&&(
+      path==='pose'&&['enter','exit','level'].includes(request.action)||
+      ['metro','link','air'].includes(path)&&request.id==='ack')){
+      let timer;
+      try{return await Promise.race([readResponse(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(Error('scene acknowledgement pending'),{status:504})),12000);
+      })])}finally{clearTimeout(timer)}
+    }
     // Only the initial owner's GETs share the startup deadline. A runtime
     // request, explicit abort signal, or any POST keeps its original owner.
     return request||signal?readResponse():startupRead(readResponse);
@@ -1286,7 +1297,7 @@ export async function openRebuildSession(binding) {
     // mark() already persisted this unattempted draft. Do not turn it into
     // an indeterminate POST while the browser knows the network is offline.
     // advance() will drain the same real footsteps when connectivity returns.
-    if(action==='move'&&reviewed&&globalThis.navigator?.onLine===false)return false;
+    if(reviewed&&globalThis.navigator?.onLine===false&&['move','enter','exit','level'].includes(action))return false;
     let batch=null;
     if(action==='move'){
       batch=ordinaryBatch(saved,steps);
@@ -1463,7 +1474,7 @@ export async function openRebuildSession(binding) {
           }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。本机到达位置及正式回执均已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
+        fault='角色位置未同步'+code+(buildingFault?'。正在自动核对建筑位置，原位置已保留。':movementFault?'。本机到达位置及正式回执均已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
@@ -1635,7 +1646,7 @@ export async function openRebuildSession(binding) {
   async function recoverBuildingFault(stillCurrent=()=>true){
     if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead();
+    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||saved.scene!==before.scene||saved.door!==before.door||saved.level!==before.level||
          !same(saved.point,before.point)||oldFloor!==floor||oldLot!==lot||riding()||metro.pose()){
@@ -1646,7 +1657,7 @@ export async function openRebuildSession(binding) {
         return owner.read()
       },verified);
       if(!stillCurrent()||buildingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
-      buildingFault=null;fault=null;onChange('scene');return true
+      buildingFault=null;fault=null;onChange('scene','verified-recovery');return true
     }catch(e){
       if(stillCurrent()&&!owner.transient(e)&&e?.code!=='building-owner-pending')retireBuildingFault();
       return false
@@ -1754,7 +1765,7 @@ export async function openRebuildSession(binding) {
         catch(e){
           // ACK has already been sent, so later recovery is read-only.
           // An explicit business refusal is not an unknown transport ACK.
-          if(owner.transient(e)&&(accepted||metro.lastError()==='unavailable'))
+          if((owner.transient(e)||e instanceof OrdinaryLandingPending)&&(accepted||metro.lastError()==='unavailable'))
             metroLandingFault={before,seq,end,mirror:metro};
           throw e;
         }
@@ -1763,7 +1774,7 @@ export async function openRebuildSession(binding) {
       }
       return await write(action,fields);
     }catch{
-      fault=metroLandingFault?'地铁出站位置暂未读到。原行程已保留，可以重新核对。':'尚未确认行程。请重新连接以核对当前位置。';
+      fault=metroLandingFault?'正在核对地铁出站位置，原行程已保留。':'尚未确认行程。请重新连接以核对当前位置。';
       return false
     }finally{locked=false}
   }
@@ -1774,7 +1785,8 @@ export async function openRebuildSession(binding) {
     if(!stillCurrent()||await restore(result,stillCurrent)===false)return false;
     installMetro(prepared);guide=result.guide??null;
     transfers.air=result.air;transfers.link=result.link;
-    landing=false;metroLandingFault=null;fault=null;onChange('scene');
+    const recovery=!!metroLandingFault;
+    landing=false;metroLandingFault=null;fault=null;onChange('scene',recovery?'verified-recovery':undefined);
     return true
   }
   async function installMetroAlight(snapshot,before,owner,stillCurrent=()=>true){
@@ -1807,7 +1819,7 @@ export async function openRebuildSession(binding) {
         '本次下车未获准：原服务器车门窗口或下车条件已变化。仍在原列车，请在目的站车门开启时再操作。';
       try{
         const snapshot=await metroAlightExchange('pose');
-        if(metroAlightReceiptState(before,seq,ride,snapshot,verified)!=='waiting')
+        if(metroAlightReceiptState(before,seq,ride,snapshot,reviewed?verifiedMovementRead:verified)!=='waiting')
           throw Error('metro alight owner changed');
         const prepared=await prepareMetro(snapshot.journey);
         if(saved===before&&metro===owner){installMetro(prepared);guide=snapshot.guide??null}
@@ -1818,11 +1830,11 @@ export async function openRebuildSession(binding) {
       fault=metroRideNotice='原下车状态未获合法确认，请重新连接核对行程。';return false
     }
     try{
-      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),verified);
+      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),reviewed?verifiedMovementRead:verified);
       if(state==='arrived')return await installMetroAlight(snapshot,before,owner);
       metroAlightFault={before,seq,ride,owner}
     }catch(e){if(metroAlightTransient(e))metroAlightFault={before,seq,ride,owner}}
-    fault=metroRideNotice=metroAlightFault?'原下车回执仍待核实，已保留原列车。请核对下车回执，不会重复提交。':
+    fault=metroRideNotice=metroAlightFault?'正在核对下车回执，原列车记录已保留。':
       '原下车状态未获合法确认，请重新连接核对行程。';
     return false
   }
@@ -1837,7 +1849,7 @@ export async function openRebuildSession(binding) {
       const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>{
         if(!current())throw Error('alight verification no longer current');
         return metroAlightExchange('pose')
-      },verified);
+      },reviewed?verifiedMovementRead:verified);
       if(!current()||state==='waiting')return false;
       return await installMetroAlight(snapshot,before,owner,current)
     }catch(e){
@@ -1855,7 +1867,7 @@ export async function openRebuildSession(binding) {
   async function recoverMetroLandingFault(stillCurrent=()=>true){
     if(!canRecoverMetroLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead();
+    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          !landing||metro!==mirror||riding()||floor){
@@ -1866,18 +1878,23 @@ export async function openRebuildSession(binding) {
       const snapshot=await readMetroLandingReceipt(before,seq,end,owner.read,verified);
       return await acceptMetroLanding(snapshot,()=>stillCurrent()&&metroLandingFault===candidate);
     }catch(e){
-      if(!owner.transient(e))retireMetroLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireMetroLandingFault();
       return false
     }finally{locked=false}
   }
-  function linkLandingRead(){
+  function linkLandingRead(stillCurrent=()=>true){
     let failure=null;
     return {
       read:async()=>{
-        try{const result=await exchange('pose');failure=null;return result}
+        if(!stillCurrent())throw Error('arrival verification no longer foreground');
+        let result;
+        try{result=await automaticPositionRead()}
         catch(e){failure=e;throw e}
+        failure=null;
+        if(reviewed)verifiedMovementRead(result);
+        return result;
       },
-      transient:e=>e===failure&&(e instanceof TypeError||[408,429,502,503,504].includes(e?.status))
+      transient:e=>e===failure&&(e instanceof TypeError||e instanceof SyntaxError||[408,429,500,502,503,504].includes(e?.status))
     };
   }
   const canRecoverLinkLanding=()=>!!fault&&!!linkLandingFault;
@@ -1885,18 +1902,18 @@ export async function openRebuildSession(binding) {
     linkLandingFault=null;
     fault='尚未确认交通出站位置。请重新连接核对，原行程已保留。';
   }
-  function acceptLinkLanding(snapshot,last,response){
+  function acceptLinkLanding(snapshot,last,response,recovery=false){
     transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
     // Derived local flag: the same original double CAS, never a new
     // ticket, seat or payment. A normal acknowledgement retains its own
     // original response; a lost one can only use the verified owner read.
     const confirmed=response?.ok?response:{...snapshot.link,recoveredLanding:true,...(last.nextRail?{nextRail:last.nextRail}:{})};
-    transfers.link=confirmed;linkWriteUnknown=false;onChange('scene');return confirmed;
+    transfers.link=confirmed;linkWriteUnknown=false;onChange('scene',recovery?'verified-recovery':undefined);return confirmed;
   }
   async function recoverLinkLandingFault(stillCurrent=()=>true){
     if(!canRecoverLinkLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=linkLandingFault,{before,last,response}=candidate,owner=linkLandingRead();
+    const candidate=linkLandingFault,{before,last,response}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          transfers.link?.seq!==last.seq||riding()!=='link'||floor||metro.pose()){
@@ -1905,10 +1922,10 @@ export async function openRebuildSession(binding) {
       const snapshot=await readLinkLandingReceipt(before,last,owner.read,verified);
       if(!stillCurrent()||linkLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       linkLandingFault=null;fault=null;
-      acceptLinkLanding(snapshot,last,response);
+      acceptLinkLanding(snapshot,last,response,true);
       return true;
     }catch(e){
-      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();
       return false;
     }finally{locked=false}
   }
@@ -1920,12 +1937,13 @@ export async function openRebuildSession(binding) {
   function acceptAirLanding(snapshot,response){
     transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
     const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
-    transfers.air=confirmed;airLandingFault=null;fault=null;onChange('scene');return confirmed;
+    const recovery=!!airLandingFault;
+    transfers.air=confirmed;airLandingFault=null;fault=null;onChange('scene',recovery?'verified-recovery':undefined);return confirmed;
   }
   async function recoverAirLandingFault(stillCurrent=()=>true){
     if(!canRecoverAirLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=airLandingFault,{before,last,response}=candidate,owner=linkLandingRead();
+    const candidate=airLandingFault,{before,last,response}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          transfers.air?.seq!==last.seq||riding()!=='air'||floor||metro.pose()||!civilianAirExit(last)){
@@ -1935,7 +1953,7 @@ export async function openRebuildSession(binding) {
       if(!stillCurrent()||airLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       acceptAirLanding(snapshot,response);return true;
     }catch(e){
-      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();
       return false;
     }finally{locked=false}
   }
@@ -2181,8 +2199,8 @@ export async function openRebuildSession(binding) {
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||
          mode==='air'&&civilianAirExit(last)))
         fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?
-          '服务端确认本次出站尚未提交。原行程已保留，可重新核对，不会重复提交。':
-          airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
+          '本次出站尚未提交，正在核对原行程。':
+          airLandingFault?'正在核对航站楼出口位置，原行程已保留。':linkLandingFault?'正在核对下车位置，原行程已保留。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }
