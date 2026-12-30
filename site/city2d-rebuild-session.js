@@ -584,6 +584,21 @@ export async function openRebuildSession(binding) {
   let starting=true,startupFailure=null;
   const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};
   const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();
+  // Only initial GETs. Each delay and download shares the original deadline.
+  // A malformed response, digest failure or changed role is never retried.
+  async function retryStartupGet(get){
+    for(const pause of [350,1050]){
+      try{return await get()}
+      catch(error){
+        // A body stream may break after HTTP 200. fetch, arrayBuffer and
+        // json reject with TypeError, malformed JSON with SyntaxError.
+        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);
+        if(!reviewed||!starting||!transient)throw error;
+        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));
+      }
+    }
+    return get();
+  }
   async function read(path){
     const download=async signal=>{
       const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};
@@ -594,7 +609,8 @@ export async function openRebuildSession(binding) {
       if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
       return res.arrayBuffer();
     };
-    return starting||startupFailure?startupRead(download):runtimeMapRead(download);
+    if(!starting)return startupFailure?Promise.reject(startupFailure):runtimeMapRead(download);
+    return retryStartupGet(()=>startupRead(download));
   }
   async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
@@ -641,15 +657,8 @@ export async function openRebuildSession(binding) {
     try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}
     finally{clearTimeout(timer)}
   }
-  async function readInitialPose(){
-    for(const pause of [350,1050]){
-      try{return await exchange('pose')}
-      catch(error){
-        if(!reviewed||![502,503,504].includes(error?.status))throw error;
-        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));
-      }
-    }
-    return exchange('pose');
+  function readInitialPose(){
+    return retryStartupGet(()=>exchange('pose'));
   }
   // Restore the ground foot and any journey from the same committed
   // snapshot. Two independent first reads could race to initialize a save.
