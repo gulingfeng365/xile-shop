@@ -550,6 +550,14 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       face([at(154,j,.13),at(178,j,.13),at(178,j+6,.13),at(154,j+6,.13)],'#f9efd0',null,true);
      line(at,190,-d*6,190,-d*(width(190)-6),'#f9efd0',4);
     }
+    // districtStreet paints this precise outbound merge arrow only when
+    // a retained four-lane arm tapers to its existing narrower neighbour.
+    // Project the same seven points in the same rotated arm coordinates.
+    if(taper&&end>=360){
+     const z=end-161,q=d*(width(z)-34),a=d>0?-.42:Math.PI-.42,c=Math.cos(a),s=Math.sin(a);
+     face([[-12,-2],[3,-2],[1,-6],[14,0],[1,6],[3,2],[-12,2]]
+       .map(([u,v])=>at(z+d*(c*u-s*v),q+s*u+c*v,.125)),'#f9f1d7cc',null,true);
+    }
    }
   }
   // Clip the original signed arrow polygon to each tile; the usual
