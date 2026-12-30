@@ -403,7 +403,7 @@ function fieldAt(tile){
 }
 function renderedBlock(tile){return localStreetMarker(tile)?{...tile,streetMarker:true}:tile}
 const near=()=>{
- if(indoor()&&ruralInterior?.room===room&&ruralInterior.visit)return ruralInterior.view.near(x,y);
+ if(indoor()&&ruralInterior?.visit&&ruralInterior.room===room)return ruralInterior.view.near(x,y);
  if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
  const points=pois(),keys=Object.keys(local());
  if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
@@ -5697,7 +5697,7 @@ function resumeStreetView(){
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function currentPose(){
- if(indoor()&&ruralInterior?.room===room){
+ if(indoor()&&ruralInterior&&ruralInterior.room===room){
   if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
   return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
  }
@@ -5946,8 +5946,9 @@ function reviewedScopeFrame(t){
  if(state==='wait'){
   if(!reviewedScopeWait){
    const localFoot=reviewedGroundWalk()&&rebuilt.session.localMovementAllowed?.()===true;
-   const owns=!localFoot&&!document.body.hasAttribute('data-world63-map-loading');
-   reviewedScopeWait={owns,localFoot,aria:canvas.parentElement.getAttribute('aria-busy')};
+   const scenePending=!!reviewedSceneReader(rebuilt.session);
+   const owns=!localFoot&&!scenePending&&!document.body.hasAttribute('data-world63-map-loading');
+   reviewedScopeWait={owns,localFoot,scenePending,aria:canvas.parentElement.getAttribute('aria-busy')};
    if(owns){
     document.body.setAttribute('data-world63-map-loading','');
     canvas.parentElement.setAttribute('aria-busy','true');
@@ -5957,18 +5958,19 @@ function reviewedScopeFrame(t){
    }
   }
   if(reviewedScopeWait.localFoot&&pendingLocalFootFrame(t))return true;
-  clearInput();throttle=0;yawRate=0;
+  if(!reviewedScopeWait.scenePending)clearInput();
+  throttle=0;yawRate=0;
   lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
  }
  // A successful read after a temporary gap never clears a still-held
  // ordinary walking direction. Do not consume the elapsed outage budget.
- if(interrupted){if(!reviewedGroundWalk())clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
+ if(interrupted){if(!reviewedGroundWalk()&&!reviewedSceneReader(rebuilt.session))clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
  if(reviewedScopeWait){
   const past=reviewedScopeWait;reviewedScopeWait=null;
-  if(!past.localFoot)clearInput();last=t;
+  if(!past.localFoot&&!past.scenePending)clearInput();last=t;
   const note=$('world63LoadingText');
   if(past.owns&&note?.dataset.waiting==='scope-temporary'&&
-     (!rebuilt.session.fault()||pendingWalkVisible(rebuilt.session))){
+     (!rebuilt.session.fault()||pendingWalkVisible(rebuilt.session)||reviewedSceneReader(rebuilt.session))){
    delete note.dataset.waiting;
    $('world63Loading')?.setAttribute('hidden','');
    if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');
@@ -13308,62 +13310,65 @@ if(worksDialog){
 }
 let reviewedMoveRecovery=null;
 function clearReviewedMoveRecovery(){
- reviewedMoveRecovery?.control.remove();reviewedMoveRecovery=null;
+ const record=reviewedMoveRecovery;
+ if(record?.output&&record.output.textContent===record.message){
+  record.output.textContent='';
+  record.output.hidden=record.session.scene()!=='floor';
+ }
+ reviewedMoveRecovery=null;
+}
+function reviewedSceneReader(session){
+ // Arrival writes are never replayed. Each reader knows the original
+ // sequence, scene, journey and endpoint required to leave the old view.
+ return session?.canRecoverBuilding?.()?session.recoverBuildingFault:
+  session?.canRecoverMetroAlight?.()?session.recoverMetroAlightFault:
+  session?.canRecoverMetroLanding?.()?session.recoverMetroLandingFault:
+  session?.canRecoverLinkLanding?.()?session.recoverLinkLandingFault:
+  session?.canRecoverAirLanding?.()?session.recoverAirLandingFault:null;
 }
 function holdRebuildFrame(message){
  const session=rebuilt?.session,note=$('world63LoadingText');
- const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),metroAlight=!!session?.canRecoverMetroAlight?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
- const transitLanding=linkLanding||metroLanding||airLanding;
- const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():false;
- const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();
- if(!recoverable)clearReviewedMoveRecovery();
- if(recoverable&&!reviewedMoveRecovery&&note){
-  // Preserve a UI intent, not uncommitted coordinates or a stored path.
-  // A new route preview after the owner read still requires confirmation.
-  let target=null;
-  if(!transitLanding&&!metroAlight&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
-   if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))
-    target=autoTrip.destination;
-   else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;
-   else if(!autoTrip&&nav&&path.length&&(rebuilt.world.door(nav)||rebuilt.world.gate(nav))){
-    const [u,v,name]=street[nav]??[];
-    target={name,x:u,y:v};
-   }
+ const recover=reviewedSceneReader(session);
+ if(recover&&session.fault()===message&&reviewedMapIdentityReady()){
+  if(reviewedMoveRecovery?.session!==session||reviewedMoveRecovery.recover!==recover){
+   clearReviewedMoveRecovery();
+   reviewedMoveRecovery={session,recover,message,output:$('xlMapInformation'),busy:false,delay:400,next:0};
   }
-  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
-   {name:target.name,x:target.x,y:target.y}:null;
-  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'核对原行程回执',async()=>{
-   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
-      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;
-   record.control.disabled=true;
-   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope&&(!metroAlight||rebuilt?.session===session);
-   const recovered=metroAlight?await session.recoverMetroAlightFault(current):linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);
-   if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;
-   if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}
-   clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();
-   // The owner listener has now placed the confirmed ground point. Never
-   // replay the old path or automatically board/reorder a vehicle.
-   if(note.dataset.waiting==='movement-recovery'){
-    delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');
-    document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');
+  const record=reviewedMoveRecovery;
+  // These panels can repaint an obsolete sync button after a delayed
+  // response. Their normal scene transition restores the controls.
+  const mode=session.canRecoverLinkLanding?.()?'link':session.canRecoverAirLanding?.()?'air':null;
+  if(mode)for(const part of ['controls','info']){
+   const panel=$('xl-'+mode+'-'+part);
+   if(panel&&!panel.hidden)panel.hidden=true;
+  }
+  const current=()=>reviewedMoveRecovery===record&&rebuilt?.session===session&&
+   !document.hidden&&reviewedMapIdentityReady()&&session.scope===society?.visualReturnScope();
+  if(record.output&&record.output.textContent!==message)record.output.textContent=message;
+  if(record.output?.hidden)record.output.hidden=false;
+  if(!current()||globalThis.navigator?.onLine===false||record.busy||performance.now()<record.next)return;
+  record.busy=true;
+  return (async()=>{
+   try{
+    const ok=await recover(current);
+    if(!ok||reviewedMoveRecovery!==record)return;
+    clearReviewedMoveRecovery();
+    lastAutoNavAdvance=null;last=performance.now();
+   }finally{
+    record.busy=false;record.next=performance.now()+record.delay;
+    record.delay=Math.min(8000,record.delay*2);
    }
-   if(metroAlight){tell('已核实原下车回执，已到原目的站站台，可以继续。');return}
-   if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}
-   if(buildingRecovery){tell('已核实建筑位置，可以继续正常操作。');return}
-   if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&
-      !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&
-      (!autoTrip||cancelAutoTrip())){
-    transitGuide?.cancel();setWaypoint(null);bridgeApproach=null;stop();
-    offerAutomaticTrip(record.intent.name,record.intent.x,record.intent.y);
-   }else tell('已核实角色位置，可以继续正常操作。');
-  })};
-  reviewedMoveRecovery=record;record.control.id='reviewedMoveRecovery';note.after(record.control);
+  })();
+  return;
  }
+ // A real change of identity or invalid scene still requires the original
+ // admission checks. Do not convert these failures into a new position.
+ clearReviewedMoveRecovery();
  clearInput();path=[];nav='';lastAutoNavAdvance=null;
  document.body.setAttribute('data-world63-map-loading','');
  canvas.parentElement.setAttribute('aria-busy','true');
  $('world63Loading')?.removeAttribute('hidden');
- if(note){note.dataset.waiting=recoverable?'movement-recovery':'position-fault';note.textContent=message}
+ if(note){note.dataset.waiting='position-fault';note.textContent=message}
 }
 if(rebuilt)rebuilt.bind({
  halt:holdRebuildFrame,
@@ -13437,8 +13442,10 @@ if(rebuilt)rebuilt.bind({
   try{figure(c,p.x,p.y,shirt,stride,false,direction,{avatar})}
   finally{c.flatOrbit=flat}
  },
- place:point=>{
-  [x,y]=point;clearInput();path=[];nav='';lastPaint='';groundView='';
+ place:(point,keepInput=false)=>{
+  [x,y]=point;
+  if(!keepInput)clearInput();
+  path=[];nav='';lastPaint='';groundView='';
   world.at(x,y);pedestrianRoadFramePending=true;
   retireMapPickOutsideStreet();
   if(!rebuilt.inside()){destinations();refresh()}
