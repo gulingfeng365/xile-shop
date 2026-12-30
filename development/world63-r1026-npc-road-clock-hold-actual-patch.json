@@ -1,0 +1,122 @@
+{
+  "version": "R1026",
+  "assets": [
+    {
+      "asset": "/city2d.js",
+      "old": "24fc0fb83f7bfd01ba93e4e7515bb638e8e0d7a405cf2002084204ffa55e12bf",
+      "edits": [
+        [
+          "function npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){\n if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||\n    ![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.at-prior.at>250||current.clock-prior.clock<=30000||\n    !sameCrossingScene(prior,current,current.at-prior.at))return null;\n const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));\n return routes.size?{routes,fromClock:prior.clock,toClock:current.clock,advance:paused?0:current.at-prior.at}:null\n}\n",
+          "// A transient missing road phase is not permission to borrow the\n// absolute NPC-art epoch. Only a proven continuously painted anonymous\n// local car may stand still for one bounded recovery window.\nfunction npcCarClockHold(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){\n if(!prior||!current||current.clock!==null||!current.scope||!Array.isArray(prior.bodies)||\n    ![prior.at,current.at].every(Number.isFinite)||current.at<prior.at||current.at-prior.at>250||\n    !sameCrossingScene(prior,current,current.at-prior.at))return null;\n const clock=Number.isFinite(prior.clock)?prior.clock:prior.holdClock;\n const since=Number.isFinite(prior.clock)?prior.at:prior.holdSince;\n if(![clock,since].every(Number.isFinite)||current.at<since||current.at-since>8000)return null;\n const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));\n return routes.size?{routes,clock,since}:null\n}\nfunction npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){\n if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||\n    ![current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.at-prior.at>250||\n    !sameCrossingScene(prior,current,current.at-prior.at))return null;\n const restoring=prior.clock===null&&!!current.scope&&Number.isFinite(prior.holdClock)&&\n  Number.isFinite(prior.holdSince)&&current.at>=prior.holdSince&&current.at-prior.holdSince<=8000;\n const fromClock=restoring?prior.holdClock:prior.clock;\n if(!Number.isFinite(fromClock)||current.clock<fromClock||!restoring&&current.clock-fromClock<=30000)return null;\n const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));\n return routes.size?{routes,fromClock,toClock:current.clock,\n  advance:paused?0:Math.min(current.at-prior.at,current.clock-fromClock),restoring}:null\n}\n"
+        ],
+        [
+          "  const npcRoadScene=footScene&&!indoor()&&!perspective&&!document.hidden&&Number.isFinite(roadTime)\n   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;\n  const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);\n  const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());\n  const nextNpcBodies=[],farNpcOccupiedBodies=[];\n",
+          "  const npcRoadContext=footScene&&!indoor()&&!perspective&&!document.hidden\n   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,at:t}:null;\n  const npcRoadScene=npcRoadContext&&Number.isFinite(roadTime)?{...npcRoadContext,clock:roadTime}:null;\n  const npcVisualScene=npcRoadScene??(npcRoadContext&&roadTime===null?{...npcRoadContext,clock:null}:null);\n  const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);\n  const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());\n  const carVisualHold=npcCarClockHold(priorNpcTrafficFrame,npcVisualScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);\n  if(carVisualHold){npcVisualScene.holdClock=carVisualHold.clock;npcVisualScene.holdSince=carVisualHold.since}\n  if(npcVisualScene&&roadTime===null){\n   const status=carVisualHold?'held':'unavailable';\n   if(canvas.dataset.npcCarClockStatus!==status)tell(carVisualHold?'道路时钟暂未同步，当前本地街车已暂停。':'道路时钟未恢复，本地街车暂不显示。');\n   canvas.dataset.npcCarClockStatus=status\n  }else if(canvas.dataset.npcCarClockStatus){\n   if(npcRoadScene)tell('道路时钟已同步，本地街车恢复。');\n   delete canvas.dataset.npcCarClockStatus\n  }\n  const nextNpcBodies=[],farNpcOccupiedBodies=[];\n"
+        ],
+        [
+          "occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry",
+          "occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry,carClock:roadTime,carVisualHold"
+        ],
+        [
+          "   if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;\n   if(npcRoadScene){",
+          "   if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;\n   if(npcVisualScene){"
+        ],
+        [
+          "if(npcRoadScene)npcTrafficFrame={...npcRoadScene,bodies:nextNpcBodies};",
+          "if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies};"
+        ],
+        [
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1",
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1-road-clock-hold-v1"
+        ]
+      ],
+      "new": "27e2e637440fa0bdcf5ae5a01311008a50f17b2fa88f8830742593fab77277a9",
+      "reverse": "24fc0fb83f7bfd01ba93e4e7515bb638e8e0d7a405cf2002084204ffa55e12bf",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "b598cb7b24565e84342064be9d373db847041c9f762df211d523c62b02e44f3a",
+      "edits": [
+        [
+          "ms===carry.toClock&&ms-raw.at>30000);",
+          "ms===carry.toClock&&ms>=raw.at&&(ms-raw.at>30000||carry.restoring===true));"
+        ],
+        [
+          "stolen=[],continuityScope=null,carVisualCarry=null",
+          "stolen=[],continuityScope=null,carVisualCarry=null,carClock=undefined,carVisualHold=null"
+        ],
+        [
+          " const stolenIds=stolen instanceof Set?stolen:new Set(stolen||[]);\n",
+          " const stolenIds=stolen instanceof Set?stolen:new Set(stolen||[]);\n const roadCarTime=carClock===undefined?ms:carClock;\n const carClockMissing=carClock!==undefined&&!Number.isFinite(roadCarTime);\n"
+        ],
+        [
+          "  const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms,carVisualCarry);\n  const previous=memory.prior;",
+          "  // In the official host the road clock can transiently disappear while\n  // NPC-art scheduling continues on another axis. Never seed or advance\n  // a local car from that fallback. A confirmed visible prior body may\n  // be frozen without manufacturing a driver, trip, or new parking pose.\n  if(carClockMissing&&(!national||!(carVisualHold?.routes instanceof Set)||\n     !carVisualHold.routes.has(id)||!Number.isFinite(carVisualHold.clock)||stolenIds.has(id)))continue;\n  const localCarTime=carClockMissing?carVisualHold.clock:roadCarTime;\n  const memory=legacyCarMemory(tile,continuityScope,id,geometry,localCarTime,carVisualCarry);\n  const previous=memory.prior;\n  if(carClockMissing){\n   if(!previous||previous.at!==localCarTime)continue;\n   const car={...previous.car,spin:0,yielding:!previous.car.selfParked};\n   cars.push(car);claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});\n   if(previous.inside&&previous.driver?.id){used.add(previous.driver.id);hidden.add(previous.driver.id)}\n   memory.save({...previous});continue\n  }"
+        ],
+        [
+          "const dt=previous?memory.carriedMs??Math.min(500,ms-previous.at):0;\n  const modelMs=previous?previous.modelMs+dt:ms;",
+          "const dt=previous?memory.carriedMs??Math.min(500,localCarTime-previous.at):0;\n  const modelMs=previous?previous.modelMs+dt:localCarTime;"
+        ]
+      ],
+      "new": "dc12f170b18c146522760c20c0784b26582aae82eb8c7a0b8a88a9665ede33d2",
+      "reverse": "b598cb7b24565e84342064be9d373db847041c9f762df211d523c62b02e44f3a",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "seen": [
+    {
+      "asset": "/city2d.js",
+      "old": "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c"
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "48a0a5c0fcba87e0cb2c3418903f501844655520cdeda18c01ad81da712812b6"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "24fc0fb83f7bfd01ba93e4e7515bb638e8e0d7a405cf2002084204ffa55e12bf"
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "b598cb7b24565e84342064be9d373db847041c9f762df211d523c62b02e44f3a"
+    }
+  ],
+  "sourceParent": "c6b7ed5b0114e41096c132f0015ca02f2dcc0b4c",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "realTransientOldJumps": [
+    [
+      50.045789759254625,
+      129.4091475510463
+    ],
+    [
+      0,
+      124.92018337873316
+    ]
+  ],
+  "newJumps": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "freezeWindowMs": 8000,
+  "actualFreezeFrames": 60
+}
