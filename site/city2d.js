@@ -131,7 +131,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-registered-release-ground-v1';
+import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-registered-release-ground-v1';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -13002,6 +13002,20 @@ society=connect((target,navigate,source)=>{
   if(source==='vehicle-rescue'){if(indoor()||!Number.isSafeInteger(target.x)||!Number.isSafeInteger(target.y)){tell('请在街道上标记实际救援干岸。');return}setWaypoint({name,x:target.x,y:target.y});return}
   if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
   if(inDetention()){tell('当前在羁押区。');return}
+  if(source==='official-residence'){
+   const current=world63OwnerPlay&&societyModule.currentHomeReturnIntent?.(society?.tradeSnapshot(),target?.unit);
+   const home=formalHomeDestinationRecord();
+   if(!current||!home||current.scope!==visualScope||current.cid!==target.cid||
+      current.generation!==target.generation||current.stamp!==target.stamp||home.stamp!==current.stamp){
+    tell('原住房权利或角色已变化，请重新核对住房。');return
+   }
+   if(!rebuilt){openCivicRoute({...home.address,kind:'rented-apartment'},navigate);return}
+   const residence=officialResidenceLandmark(home);
+   if(!residence?.current()){tell('暂未核对到正式住所的现役门牌，请稍后重试。');return}
+   // Use exactly the existing authorized personal destination search;
+   // selecting its measured result revalidates the right and map pin.
+   openDestinationFinder(null,'我的住所');return
+  }
   if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){

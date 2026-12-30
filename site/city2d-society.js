@@ -257,6 +257,7 @@ import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63
 import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js?v=w63owner2-r149-pr71-g10court-3f9ab18fabb5-g10fc-f0d3e72f346a';
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';
+import {activeHousing,matchesHomeAddress} from './city2d-housing-return.js?v=home532-1d65680711';
 import {trafficDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10ticket-3f51eb02a93d-g10fc-937781edd5ec';
 import {associationPanel} from './city2d-associations.js?v=w63owner2-r149-pr71';
 import {figure} from './city2d-art.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -363,6 +364,21 @@ export function currentCityShopPurchase(snapshot,city,args){
  const f=snapshot.firms?.[args.firm];
  return !!f&&f.city===city&&isMarketStock(f.sector)&&f.open===true&&!f.sealed&&
   Number.isSafeInteger(f.stock)&&f.stock>0&&f.price===args.price;
+}
+// The same existing home right and address check used by the formal Finder.
+// No coordinates, new rights, entry or room are invented by the market card.
+export function currentHomeReturnIntent(snapshot,unit){
+ const me=snapshot?.me,scope=snapshot?.visualReturnScope,generation=me?.generation??snapshot?.life?.generation;
+ if(snapshot?.preview!==false||!me||me.deceased||me.lifeStatus==='deceased'||
+    typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||typeof me.cid!=='string'||!me.cid||
+    !Number.isSafeInteger(generation)||generation<1||!Number.isSafeInteger(snapshot.tick)||
+    !Number.isSafeInteger(unit)||unit<0||!wards[unit])return null;
+ const right=activeHousing(snapshot);
+ if(right?.unit!==unit||!me.homeTitle&&homeLeaseTiming(snapshot)?.active!==true)return null;
+ const address=apartment(unit),level=right.floor??1,room=right.room??null;
+ if(!matchesHomeAddress(address,right,level))return null;
+ const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);
+ return {unit,scope,cid:me.cid,generation,door:address.id,stamp};
 }
 export function homeMarketViewSignature(snapshot,city){
  const me=snapshot?.me;
@@ -2929,6 +2945,24 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const unit=unitAt?.(home);
     return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
    };
+   const homeReturnButton=(host,home,unit,legacyTarget=home)=>{
+    const formal=world63OwnerPlay&&data.preview===false;
+    if(!formal)return button(host,'回公寓',()=>{dialog.close();travel(legacyTarget)});
+    const role=volunteerScope(),intent=currentHomeReturnIntent(data,unit);
+    const current=()=>{
+     const latest=currentHomeReturnIntent(data,unit);
+     return !!intent&&!!latest&&cityShopRoleCurrent(role)&&tab===5&&host.isConnected&&body.contains(host)&&
+      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&latest.stamp===intent.stamp&&latest.cid===intent.cid&&latest.generation===intent.generation;
+    };
+    const control=button(host,'回公寓',()=>{
+     if(control.disabled||!control.isConnected||!current())return;
+     // The original market card may be reused on an unchanged read. Check
+     // the same ongoing right, not stale coordinates or the object identity.
+     dialog.close();travel(intent,false,'official-residence');
+    },!current());
+    if(control.disabled)el(host,'small','正式住房权利或角色暂未核实，请刷新后再回公寓。');
+    return control;
+   };
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
    const formalMarketScope=world63OwnerPlay&&!data.preview&&!!visualReturnScope&&data.visualReturnScope===visualReturnScope&&!document.hidden;
    const validMarketUnit=unit=>Number.isSafeInteger(unit)&&unit>=0&&!!wards[unit];
@@ -2996,7 +3030,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const home=apartment(sale.unit);
      el(market,'p','自有住房 · '+cityNames[home.city]+' · '+home.name);
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
-     button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
+     homeReturnButton(market,home,sale.unit,home);
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
@@ -3007,7 +3041,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const home=apartment(me.lease.unit);
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
-     button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
+     homeReturnButton(market,home,me.lease.unit,home);
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
     }else{
      const region=el(market,'select'),order=el(market,'select'),list=el(market,'select'),detail=el(market,'div');
@@ -3040,7 +3074,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
     el(lease,'p',world63OwnerPlay&&!data.preview&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
-    button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
+    homeReturnButton(lease,home,me.lease.unit,world63OwnerPlay?{...home,kind:'rented-apartment'}:home);
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else if(world63OwnerPlay&&!data.preview){
     // No quote does not prove vacancy. Never resurrect the preview lease command.
@@ -3049,7 +3083,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(formalMarketScope&&validMarketUnit(me.homeTitle?.unit)){
      const home=apartment(me.homeTitle.unit),owned=card('自有住房 · '+cityNames[home.city]+' · '+home.name,'本人现有住房登记；售回报价暂未核实。');
      el(owned,'p',roomInfo(home));
-     button(owned,'回公寓',()=>{dialog.close();travel({...home,kind:'rented-apartment'})});
+     homeReturnButton(owned,home,me.homeTitle.unit,{...home,kind:'rented-apartment'});
      action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
     }
    }else{

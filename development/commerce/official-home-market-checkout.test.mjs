@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCityShopCheckout,currentHomeMarketTransaction,homeMarketViewSignature} from '../../site/city2d-society.js';
+import {createCityShopCheckout,currentHomeMarketTransaction,homeMarketViewSignature,currentHomeReturnIntent} from '../../site/city2d-society.js';
 import {createOverviewScopeGuard} from '../../site/city2d-rebuild-scope-read.js';
 import {sandbox,guest} from '../society/preview.mjs';
 import {processWorld} from '../society/worker.mjs';
+import {world63OwnerEntry} from '../society/world63-owner-entry.mjs';
+import {create} from '../society/model.mjs';
+import {newBlankPlayer} from '../society/player-shape.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 import {cityNames} from '../../site/city2d-cities.js';
+import {shiftMs} from '../../site/city2d-jobs.js';
 import {homeLeaseTiming,homeLeaseTimingText} from '../../site/city2d-world-calendar.js';
 
 const scope='a'.repeat(64),otherScope='b'.repeat(64),cid='isolated-residential-role';
@@ -93,7 +97,7 @@ test('read-only signature includes physical original role/lease and quote, but u
 // Execute the actual original residential UI block, including cached quote,
 // callback and button wiring. Synthetic DOM only; genuine original market/SQL.
 const ui=readFileSync(process.env.XILE_HOME_CHECKOUT_UI||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
-const a=ui.indexOf('   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;');
+const a=ui.indexOf(ui.includes('   const homeReturnButton=')?'   const homeReturnButton=':'   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;');
 const b=ui.indexOf('   const careStatus=',a);
 assert.ok(a>0&&b>a);
 const quoteBlock=ui.slice(a,b);
@@ -111,17 +115,18 @@ function dom(parent,tag,text=''){
 let bodyRoot;
 function actualPanel(initial,{send,read=()=>initial}){
  bodyRoot=dom(null,'body');
- const env={body:bodyRoot,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
-  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,send,read};
+ const env={body:bodyRoot,initial,scope:initial.visualReturnScope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,send,read};
  const script=Function('env',`
  const {body,initial,scope,cityNames,wards,apartment,homeLeaseTiming,homeLeaseTimingText,
-  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,send,read}=env;
+  homeMarketViewSignature,createCityShopCheckout,currentHomeMarketTransaction,currentHomeReturnIntent,send,read}=env;
  const world63OwnerPlay=true,document={hidden:false},dialog={open:true,close(){this.open=false}},notice={};
  let visualReturnScope=scope,data=initial,city=0,tab=5,busy=false,currentListing=null,mapScopeReadState='confirmed',scene=1,traffic=1;
+ const routes=[];
  const commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
  const el=(p,tag,text='')=>env.dom(p,tag,text),card=(title,detail)=>{const n=el(body,'article',title);el(n,'p',detail);return n},
  button=(p,label,fn,disabled=false)=>{const n=el(p,'button',label);n.onclick=fn;n.disabled=disabled;return n},
- action=(p,label)=>button(p,label,()=>{}),roomInfo=()=>'',travel=()=>{};
+ action=(p,label)=>button(p,label,()=>{}),roomInfo=()=>'',travel=(...args)=>routes.push(args);
  const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene,traffic});
  const roleGeneration=q=>q?.me?.generation;
  const cityShopRoleCurrent=t=>mapScopeReadState==='confirmed'&&t.scope===visualReturnScope&&data.visualReturnScope===t.scope&&
@@ -130,7 +135,7 @@ function actualPanel(initial,{send,read=()=>initial}){
  `+gateBlock+`
  function render(){body.replaceChildren();const me=data.me,work=me.work,row=card('market','');`+quoteBlock+`}
  return {render,update:q=>data=q,busy:b=>busy=b,readState:s=>mapScopeReadState=s,tab:n=>tab=n,
-  scope:s=>visualReturnScope=s,notice,body};
+  scope:s=>visualReturnScope=s,notice,body,routes};
  `);
  return script({...env,dom});
 }
@@ -169,4 +174,41 @@ test('actual rented-housing confirmation and lost-reply UI provides one explicit
  verify.onclick();for(let i=0;i<30&&button(p,'只读刷新住房账目');i++)await new Promise(r=>setTimeout(r,10));
  assert.equal(button(p,'只读刷新住房账目'),null);assert.equal(reads,1);assert.equal(sends,1);
  const saved=await f.read();assert.equal(saved.homeMarket.revision,1);assert.equal(saved.me.lease.unit,initial.homeMarket.quotes[0][0]);assert.equal(f.receipts().length,1);
+});
+
+// The original official endpoint supplies the genuine clock, role and read
+// scope. The authorized fixture uses an isolated DB and fixed clock only.
+async function officialResidenceFixture(t,key){
+ const env=sandbox();t.after(()=>env.db.close());const user=await guest(env.db,10000),now=0;
+ const clock={worldMs:now,motionMs:0,rate:1.5,paused:false,revision:3,protocol:'world63-dual-phase-v1'};
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ const state=create(now);state.people[user.id]={...newBlankPlayer(),cid:'fixture-residence-'+key,generation:1};
+ env.db.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").run(now);
+ env.db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));
+ const app=world63OwnerEntry({}),host='https://isolated-residence.invalid',path='/api/world/world63/society';
+ async function request(command){
+  const response=await app.fetch(new Request(host+path,{method:command?'POST':'GET',headers:{Cookie:'__Host-xile_session='+user.token,Origin:host,'X-Xile-Map-Mode':'national-63','Content-Type':'application/json'},...(command?{body:JSON.stringify(command)}:{})}),env);
+  const q=await response.json();assert.equal(response.status,200,q.error);return q;
+ }
+ return {read:()=>request(),send:(command,requestId)=>request({...command,request:requestId}),receipts:()=>env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='homeMarket' ORDER BY rowid").all(user.id).map(x=>x.delta)};
+}
+test('original rented home current menu returns the same authorized room intent after a harmless refresh, without moving or another payment',async t=>{
+ const f=await officialResidenceFixture(t,'A'),before=await f.read(),args=offer(before,'rent',0);await f.send({type:'homeMarket',...args,scope:before.visualReturnScope},'isolated-menu-return-rent-A');const rented=await f.read();
+ assert.equal(rented.me.lease.unit,0);const expected=currentHomeReturnIntent(rented,0);assert.ok(expected);assert.equal(expected.door,apartment(0).id);
+ let commands=0;const p=actualPanel(rented,{send:()=>{commands++;throw Error('navigation must not write')}});
+ p.render();const go=button(p,'回公寓');assert.ok(go&&!go.disabled);p.update(await f.read());go.onclick();
+ assert.deepEqual(p.routes,[[expected,false,'official-residence']]);assert.equal(commands,0);assert.deepEqual(f.receipts(),[-args.price]);
+});
+test('old connected A housing control cannot navigate as B or after expiry/change; valid independently purchased owner has same authorized menu fallback',async t=>{
+ const f=await officialResidenceFixture(t,'A'),initial=await f.read(),first=offer(initial,'rent',0);await f.send({type:'homeMarket',...first,scope:initial.visualReturnScope},'isolated-rent-A');const rented=await f.read();
+ const p=actualPanel(rented,{send:()=>{throw Error('no write')}});p.render();const old=button(p,'回公寓');assert.ok(old&&!old.disabled);
+ // Account B is an independently isolated original owner, not copied A right.
+ const b=await officialResidenceFixture(t,'B'),q=await b.read(),buy=offer(q,'buy',1);await b.send({type:'homeMarket',...buy,scope:q.visualReturnScope},'isolated-buy-B');const owned=await b.read();
+ p.update(owned);p.scope(owned.visualReturnScope);old.onclick();assert.deepEqual(p.routes,[]);
+ assert.equal(currentHomeReturnIntent(owned,0),null);assert.ok(currentHomeReturnIntent(owned,1));
+ p.update({...owned,homeMarket:null});p.render();const go=button(p,'回公寓');assert.ok(go&&!go.disabled);go.onclick();assert.deepEqual(p.routes,[[currentHomeReturnIntent(owned,1),false,'official-residence']]);
+ assert.equal(currentHomeReturnIntent({...owned,me:{...owned.me,homeRevision:owned.me.homeRevision+1}},1),null);
+ const expired={...rented,trafficClock:{...rented.trafficClock,worldMs:rented.me.lease.until*shiftMs}};
+ assert.equal(homeLeaseTiming(expired)?.active,false);assert.equal(currentHomeReturnIntent(expired,0),null);
+ const expiredPanel=actualPanel(expired,{send:()=>{throw Error('no write')}});expiredPanel.render();assert.equal(button(expiredPanel,'回公寓'),null);assert.deepEqual(expiredPanel.routes,[]);
 });
