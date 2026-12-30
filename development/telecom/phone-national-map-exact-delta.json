@@ -1,0 +1,82 @@
+{
+  "schema": "xile-phone-national-map-exact-delta-v1",
+  "status": "candidate",
+  "worker": "xile-phone-power-style",
+  "module": "index.mjs",
+  "routePatterns": [
+    "xn--fjqs1p.shop/phone*",
+    "xn--fjqs1p.shop/phone.css*"
+  ],
+  "exactDocumentPaths": [
+    "/phone",
+    "/phone/"
+  ],
+  "exactScriptPath": "/phone.js",
+  "baseline": {
+    "version": "c0487bd6-3dab-4be9-95ba-8ab5763bea1b",
+    "deployment": "d88b8b5b-27fb-4240-bd12-b4fd3b0081dc",
+    "trafficPercentage": 100,
+    "moduleCount": 1,
+    "bindingCount": 0,
+    "workerAssets": false,
+    "moduleSha256": "fd90b8fa779350efa5a79798448e0a35a329097a832567148464f159a103a6fb",
+    "moduleBytes": 18302
+  },
+  "candidate": {
+    "moduleSha256": "87701234a9e8b56cab682a89ec5ab5f20460e81616bab91fa6a45740f4371f23",
+    "moduleBytes": 19834,
+    "moduleCount": 1,
+    "bindingCount": 0,
+    "workerAssets": false
+  },
+  "upstream": {
+    "page": {
+      "url": "https://xile-shop.pages.dev/phone",
+      "sha256": "18010d7665d20128931a69307095587f1a844f820793ceb96b82be9ef9664c14"
+    },
+    "script": {
+      "url": "https://xn--fjqs1p.shop/phone.js?v=47",
+      "sha256": "dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51",
+      "candidateSha256": "25162af82773c3caf1b203eccb87efdb564a5493dd45a637f70a747666cd9e16",
+      "cacheVersion": "47-national-map-v1"
+    },
+    "stylesheet": {
+      "url": "https://xn--fjqs1p.shop/phone.css?v=power-rail-v2",
+      "sha256": "853041296632f1e31c2f725d9a5e90144fb4559e1743f3ed0420e73ac2a9a62c"
+    }
+  },
+  "edits": [
+    {
+      "before": " if(!doc||!r.ok||!r.headers.get('content-type')?.includes('text/html'))return r;",
+      "after": " if(!doc||!r.ok||!r.headers.get('content-type')?.includes('text/html')){\n  if(head||u.pathname!=='/phone.js'||!r.ok||!r.headers.get('content-type')?.includes('javascript'))return r;\n  const source=await r.clone().text();\n  const oldRoute=\"map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'}\";\n  const index=source.indexOf(oldRoute);\n  if(index<0||source.indexOf(oldRoute,index+oldRoute.length)!==-1)return r;\n  const updated=source.slice(0,index)+\"map:{title:'全国地图',href:'/open-world',copy:'前往开放世界逛街、问候街坊和安排跨区出行。'}\"+source.slice(index+oldRoute.length);\n  const result=new Response(updated,{status:r.status,headers:r.headers});\n  for(const header of ['content-length','content-encoding','etag','last-modified'])result.headers.delete(header);\n  result.headers.set('cache-control','no-store');\n  result.headers.set('x-xile-phone-navigation','national-v1');\n  return result;\n }"
+    },
+    {
+      "before": " return new HTMLRewriter().on('link[href^=\"/phone.css\"]',{element(e){e.setAttribute('href','/phone.css?v=power-rail-v2');}}).transform(result);",
+      "after": " const mapLink={element(e){e.setAttribute('href','/open-world');}};\n return new HTMLRewriter()\n  .on('link[href^=\"/phone.css\"]',{element(e){e.setAttribute('href','/phone.css?v=power-rail-v2');}})\n  .on('script[src=\"/phone.js?v=47\"]',{element(e){e.setAttribute('src','/phone.js?v=47-national-map-v1');}})\n  .on('header.xile-nav nav > a[href=\"/\"]',mapLink)\n  .on('.xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n  .on('.phone-device a[data-app=\"map\"][href=\"/\"]',mapLink)\n  .on('#phone-route-open[href=\"/\"]',mapLink)\n  .on('a.phone-exit[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('收起手机，回到开放世界 ↗');}})\n  .transform(result);"
+    }
+  ],
+  "verification": {
+    "scope": "全国地图图标与导航，包含脚本启动后地图确认按钮。浏览器以现役公开的 Pages HTML、手机脚本和样式为夹具。",
+    "chromium": [
+      {
+        "width": 390,
+        "height": 844,
+        "mapNavigation": "/open-world",
+        "shopNavigation": "/shop#shop"
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "mapNavigation": "/open-world",
+        "shopNavigation": "/shop#shop"
+      }
+    ],
+    "exactReverseModuleSha256": "fd90b8fa779350efa5a79798448e0a35a329097a832567148464f159a103a6fb",
+    "workerCssExact": true,
+    "actualProductionAccountPlay": false
+  },
+  "rollback": {
+    "version": "c0487bd6-3dab-4be9-95ba-8ab5763bea1b",
+    "trafficPercentage": 100
+  }
+}
