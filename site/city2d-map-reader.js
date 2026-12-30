@@ -90,6 +90,12 @@ async function readSnapshot({pin:given,read,limit=6,cacheBlocks=128,acceptCandid
     recent.delete(id);recent.set(id,data);
     return data;
   }
+  // Scene reuse is a real read of this exact already-verified object.
+  // Never reinsert an evicted district or accept a caller-supplied object.
+  function touch(id,held) {
+    if(!held||recent.get(id)!==held)return false;
+    return cached(id)===held;
+  }
   function store(id,data) {
     recent.set(id,data);
     while(recent.size>limit)recent.delete(recent.keys().next().value);
@@ -138,7 +144,7 @@ async function readSnapshot({pin:given,read,limit=6,cacheBlocks=128,acceptCandid
       return id?(await district(id,expected)).at(x,y):null;
     },
     // Synchronous game frames use only previously verified districts.
-    cached,loaded:()=>[...recent.keys()],ref:id=>districts.get(id)??null
+    cached,touch,loaded:()=>[...recent.keys()],ref:id=>districts.get(id)??null
   });
 }
 

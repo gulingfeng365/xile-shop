@@ -294,7 +294,15 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     // Reuse only within exactly the same pin; across revisions every
     // district must be obtained through the verified replacement reader.
     const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;
-    const job=Promise.all(target.ids.map(id=>retained?.get(id)??map.district(id,pin))).then(loaded=>{
+    const reader=map.view();
+    const job=Promise.all(target.ids.map(id=>{
+      const held=retained?.get(id);
+      if(!held)return map.district(id,pin);
+      // Count an exact existing retained-object hit as current use. Older
+      // readers may omit this optional touch; never refetch or reinsert.
+      if(reader?.pin&&sameRevision(reader.pin,pin))reader.touch?.(id,held);
+      return held;
+    })).then(loaded=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
       active=loaded;rev=pin;localKey=target.name;
       reset();lastError=null;
