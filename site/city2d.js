@@ -2205,7 +2205,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2224,10 +2224,17 @@ function update(dt){
   const [inputX,inputY]=streetMovementInput(stick,down);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
-   const braking=brakePointer!==null||down.has('Space')||inputY>.26||performance.now()<brakeUntil;
+   const explicitBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
    const trip=roadTrip;
-   if(roadPosting)return;
-   const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
+   if(roadPosting){streetTransmission.reset();return}
+   let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};
+   if(world63OwnerPlay){
+    const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));
+    control=highwayTransmissionFrame(streetTransmission,{mode:transmissionMode,trip,inputY,reverse,dt,brake:explicitBrake,opposed});
+    setHighwayTransmissionReason(control.reason);
+    if(control.shiftTo!==null&&control.shiftTo!==reverse)toggleReverse();
+   }
+   const step=driveRoad(trip,dt,control.gas,clamp(inputX,-1,1),control.brake,reverse,top,accel);
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
@@ -6256,19 +6263,22 @@ var streetControlBrake=false;
 let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
 const transmissionStorage=(()=>{try{return window.localStorage}catch{return null}})();
 const streetTransmission=createStreetTransmission();
-let transmissionMode=transmissionPreference(transmissionStorage);
+let transmissionMode=transmissionPreference(transmissionStorage),roadTransmissionReason='';
 const transmissionButton=$('transmissionMode');
-function syncTransmissionMode(){
+function syncTransmissionMode(reason=roadTransmissionReason){
  if(!transmissionButton)return;
- const automatic=transmissionMode==='auto';
- transmissionButton.hidden=!world63OwnerPlay;
- transmissionButton.textContent=automatic?'自动挡':'手动挡';
- transmissionButton.setAttribute('aria-pressed',String(automatic));
- transmissionButton.setAttribute('aria-label',automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');
- transmissionButton.title=automatic?'街道：W前进，S停车后倒车；空格只刹车。高速/收费口仍用现有挡位控制。':'W加速，S/空格刹车，R或挡位按钮换向。';
+ roadTransmissionReason=reason;
+ const automatic=transmissionMode==='auto',restricted=!!reason&&world63OwnerPlay;
+ transmissionButton.hidden=!world63OwnerPlay;transmissionButton.disabled=restricted;
+ transmissionButton.textContent=restricted?reason+'手动':automatic?'自动挡':'手动挡';
+ transmissionButton.setAttribute('aria-pressed',String(automatic&&!restricted));
+ const preference=automatic?'自动挡':'手动挡';
+ transmissionButton.setAttribute('aria-label',restricted?reason+'暂用手动挡，驶离后恢复'+preference:automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');
+ transmissionButton.title=restricted?reason+'保持原有挡位，向上加速、向下制动；驶离后恢复'+preference:automatic?'街道和正常城际道路：向前行驶，向后停车再倒车；空格只刹车。':'W加速，S/空格刹车，R或挡位按钮换向。';
 }
+function setHighwayTransmissionReason(reason){if(reason!==roadTransmissionReason)syncTransmissionMode(reason)}
 if(transmissionButton)transmissionButton.onclick=()=>{
- if(!car||!world63OwnerPlay)return;
+ if(!car||!world63OwnerPlay||roadTransmissionReason)return;
  transmissionMode=transmissionMode==='auto'?'manual':'auto';
  saveTransmissionPreference(transmissionStorage,transmissionMode);
  streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();
@@ -6287,8 +6297,15 @@ $('operate').onclick=()=>operate(!operating);
 function toggleReverse(){
  if(!car)return;
  if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}
- if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
+ if(roadTrip){
+  roadTrip.speed=0;roadTrip.cruise=false;
+  // The existing explicit toll-exit button uses up/forward traction in R.
+  // Keep that manual contract until the player deliberately selects D.
+  if(reverse)delete roadTrip.manualGateEscape;
+  else if(roadTrip.waitingGate||roadTrip.failedGate||roadTrip.etcPending)roadTrip.manualGateEscape=true;
+ }
  streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;
+ if(roadTrip&&world63OwnerPlay)setHighwayTransmissionReason(highwayManualReason(roadTrip));
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
@@ -6822,6 +6839,7 @@ async function syncHighway(trip,op='checkpoint',extra={}){
 function activateHighway(route,finish=null){
  const destination=route.destination;
  setWaypoint(null);roadTrip=route;route.finish=finish;
+ streetTransmission.reset();if(world63OwnerPlay)setHighwayTransmissionReason(highwayManualReason(route));
  worldViewport.classList.add('onHighway');
  canvas.dataset.highway=cityNames[destination];
  $('run').textContent='巡航';$('rampAssist').textContent='就近驶出';$('parkAssist').textContent='巡航';
@@ -6846,6 +6864,7 @@ function restoreHighwayJourney(){
 function leaveRoad(){
  const finish=roadTrip?.finish;
  refreshToll(null);stopAdvice();roadTrip=null;
+ streetTransmission.reset();if(world63OwnerPlay)setHighwayTransmissionReason('');
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
  $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
