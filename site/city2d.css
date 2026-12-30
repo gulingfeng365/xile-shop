@@ -39,7 +39,6 @@ button{-webkit-tap-highlight-color:transparent}
 
 /* A live conversation is opt-in; inventory is still scoped to this tab. */
 #npcOpen{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#145241;background:#e1ecd7;border-color:#bed4af;padding:7px 14px;white-space:nowrap}
-body[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}
 #npcOpen+a{margin-left:0}#npcOpen svg{width:19px;height:19px}
 #npcTalk{max-width:min(424px,calc(100vw - 28px));width:100%;max-height:calc(100dvh - 28px);padding:22px;overscroll-behavior:contain;overflow:auto}
 dialog [hidden]{display:none}
@@ -1360,6 +1359,12 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
  }
 }
 
+body[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}
+
+body:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}
+body[data-world63-fixture-play] #npcOpen{display:none!important}
+
+body[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}
 
 /* G10 direct equipment access and compact status: retain all actual data and
    role gates, separate normal left stick from the paired/fullscreen pad. */
@@ -1522,5 +1527,42 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
  body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > #play > #dashboard[data-compact-dashboard] #transmissionMode{grid-column:6}
  body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > #play > #dashboard[data-compact-dashboard] button:not([hidden]){
   min-height:44px;height:44px;padding:2px;white-space:normal;line-height:14px
+ }
+}
+
+
+/* Ordinary portrait following: the action row owns the top left slot,
+   instead of covering the route/vitals or receiving camera button taps.
+   The full resident label remains horizontally readable without wrapping
+   and changing the action hit geometry on every activity update. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:680px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])){
+  --left-bearing-top:90px;--left-task-top:90px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):has(> #bearing:not([hidden])){
+  --left-task-top:138px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):has(> #bearing[data-walking]:not([hidden])){
+  --left-bearing-top:58px;--left-task-top:106px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])) > .pin{
+  top:58px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])) > .pin{
+  max-width:max(44px,calc(100% - 212px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #walkingWith:not([hidden]){
+  top:4px;left:8px;right:64px;transform:none;width:auto;max-width:none;
+  height:52px;box-sizing:border-box;padding:3px 4px;gap:3px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) #walkLabel{
+  flex:1 1 0;min-width:0;max-height:44px;overflow-x:auto;overflow-y:hidden;
+  white-space:nowrap;overflow-wrap:normal;touch-action:pan-x;overscroll-behavior-x:contain
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) #walkingWith :is(#resumeWalk,#walkingAction,#stopWatching){
+  flex:none;min-width:44px;min-height:44px;padding:4px 6px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) #walkingWith #walkingAction{
+  width:68px;max-width:68px;white-space:normal;line-height:14px
  }
 }
