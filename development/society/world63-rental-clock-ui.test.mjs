@@ -104,7 +104,7 @@ test('official lease display, editor and service share the exact resumed-clock b
  assert.deepEqual(marketView({...near,preview:true,trafficClock:undefined}).buttons,['回公寓','休息']);
  assert.deepEqual(marketView({...expired,preview:true}).buttons,['回公寓','休息']);
  assert.deepEqual(marketView({...near,homeMarket:{...near.homeMarket,sale:{unit:0,price:90,serial:1}}}).buttons,
-  ['回公寓','休息','售回 90 元']);
+  ['回公寓','休息','售回 90 联邦币']);
  t.diagnostic(JSON.stringify({near:quote(near),expired:quote(expired),hiddenStaleControls:true,readTablesUnchanged:4}));
  assert.equal(bindingAt({data:expired,id}),null);
  assert.equal(homeLeaseTiming({...expired,trafficClock:undefined}),null);
