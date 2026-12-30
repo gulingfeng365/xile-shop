@@ -43,7 +43,7 @@ async function setup(t,error,kind='passenger'){
     if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}
     if(error==='other-tab'){const actual=await call(action,body,Object.fromEntries(new Headers(options.headers)));assert.ok((await actual.json()).settled);lost=true;return call(action,body,Object.fromEntries(new Headers(options.headers)))}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
-  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received','competing-passive','competing-restart'].includes(error))return new Response(null,{status:503})}
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received','competing-passive','competing-restart','idle-roundtrip'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
     if(override)return override(r);
@@ -61,6 +61,8 @@ async function setup(t,error,kind='passenger'){
  });
  let session=await openRebuildSession(binding),earlier=null;scope=session.scope;
  assert.deepEqual(session.street(),start);
+ if(error==='idle-other-page')return {session,db,actual,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ if(error==='idle-roundtrip'){earlier=session;session=await openRebuildSession(binding)}
  let state=await session.travel('air');
  const choose=async(id,match=()=>true)=>{const q=state.actions.find(v=>v.id===id&&!v.disabled&&match(v.fields));
    assert.ok(q,id+' '+JSON.stringify(state.actions));state=await session.travel('air',{id,...q.fields});
@@ -179,4 +181,33 @@ test('actual passive same airport visit may advance its legitimate original stag
  assert.ok(out?.ok);assert.equal(allPoseReads(),count+1);assert.equal(out.pose.stage,'outside');assert.equal(earlier.scene(),'air');assert.equal(earlier.fault(),null);
  assert.ok((await earlier.travel('air'))?.ok);assert.equal(allPoseReads(),count+1);
  assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(counts(),{acks:0,reads:0});
+});
+
+
+test('actual new airport visit in a different page cannot interrupt an idle street browser just opening the air menu',async t=>{
+ const {session,actual,allPoseReads,counts}=await setup(t,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding),menu=await other.travel('air');
+ const enter=menu.actions.find(a=>a.id==='enter-airport'&&!a.disabled);assert.ok(enter);
+ const ok=await other.travel('air',{id:'enter-airport',...enter.fields});assert.ok(ok?.ok);assert.ok(ok.pose);
+ const current=await actual();assert.ok(current.air.pose);assert.equal(current.air.seq,before.air.seq+1);assert.deepEqual(current.pose,before.pose);
+ const old=session.journey('air'),reads=allPoseReads();session.listen((...e)=>events.push(e));const result=await session.travel('air');
+ assert.equal(session.scene(),'street');assert.equal(result,null);assert.deepEqual(session.journey('air'),old);
+ assert.deepEqual(session.saved(),before.pose);assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads);
+ assert.equal(await session.travel('air',{id:'enter-airport',...enter.fields}),null);assert.deepEqual(counts(),{acks:0,reads:0});
+});
+test('actual same airport terminal roundtrip in another page changes ground CAS even for old idle air mirror',async t=>{
+ const {session,earlier,before,actual,counts,allPoseReads}=await setup(t,'idle-roundtrip','terminal');
+ assert.ok((await session.travel('air',{id:'ack'}))?.settled);const after=await actual();assert.equal(after.air.pose,null);
+ assert.deepEqual(after.pose.point,before.pose.point);assert.equal(after.pose.seq,before.pose.seq+1);
+ const old=earlier.journey('air'),reads=allPoseReads();assert.equal(await earlier.travel('air'),null);
+ assert.deepEqual(earlier.journey('air'),old);assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.scene(),'street');assert.ok(earlier.fault());assert.ok(earlier.locked());
+ assert.equal(allPoseReads(),reads+1);assert.deepEqual(counts(),{acks:1,reads:2});
+});
+
+
+test('unchanged original idle air menu remains an ordinary one-read lookup without a ground GET',async t=>{
+ const {session,actual,allPoseReads,counts}=await setup(t,'idle-other-page'),before=await actual(),reads=allPoseReads();
+ assert.ok((await session.travel('air'))?.ok);assert.ok((await session.travel('air'))?.ok);
+ assert.equal(allPoseReads(),reads);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(counts(),{acks:0,reads:0});
 });

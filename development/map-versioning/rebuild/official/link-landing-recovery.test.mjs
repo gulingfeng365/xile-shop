@@ -8,6 +8,8 @@ import {linkGround} from '../links/net.mjs';
 import {silverGroup} from '../links/bus.mjs';
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
+import {railLeg,railSites} from '../../../../site/city2d-rebuild-link-rail.js';
+import {railConnection} from '../links/rail-plan.mjs';
 import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
 import {coastFerryStops} from '../../../../site/city2d-coast-ferry.js';
 import {ferryCatalog} from '../links/ferry-owner.mjs';
@@ -23,7 +25,9 @@ const groundAt=linkGround(fixture),tram=await tramLeg(original,tramOptions(tramS
 const silver=await silverGroup(original,groundAt),bus=busLeg(silver,busOptions(silver,silver.stations[0].siteId)[0]);
 const [coast]=coastFerryStops,ferryPoint=[coast.x,coast.landY];
 const ferry=await ferryCatalog({...fixture,ground:{scene:'street',pin,point:ferryPoint,seq:1,district:view.districtAt(...ferryPoint)},coastPilot:true},groundAt).resolve({siteId:'coast-ferry:0',service:'north-bay-ferry:coast-pilot-v1',to:coastFerryStops[1].name});
-const legs={tram,bus,ferry};assert.ok(Object.values(legs).every(Boolean));
+const railTarget='澄岭北站',railOrigin=railSites.find(s=>s.name==='喜乐西站');
+const firstRail=railConnection({original,siteId:railOrigin.siteId,to:railTarget,nowMs:1000}).legs[0];
+const rail=railLeg(original,firstRail),legs={tram,bus,ferry,rail};assert.ok(Object.values(legs).every(Boolean));
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-link.invalid',user='isolated-link-rider';
 
@@ -31,7 +35,7 @@ async function setup(t,kind,error){
  const leg=legs[kind],start=leg.origin.street,district=view.districtAt(...start);
  const anchor=(await view.district(district)).blocks().next().value.lots[0];
  const {db,d1,set}=database(t);set(user);
- const commerce=kind==='bus',dbAdapter=commerce?fakeLedger(db):d1;
+ const commerce=['bus','rail'].includes(kind),dbAdapter=commerce?fakeLedger(db):d1;
  if(commerce)db.prepare('INSERT INTO bank_accounts VALUES(?,300,0)').run(user);
  const env={XILE_DB:dbAdapter,...(kind==='ferry'?{WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:user}:{})};
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
@@ -82,7 +86,7 @@ async function setup(t,kind,error){
    return r
   }
   if(wait&&waitPosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);waitLost=true;return new Response(null,{status:503})}
-  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503'&&error!=='competing-passive'&&error!=='competing-restart')return new Response(null,{status:503})}
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503'&&error!=='competing-passive'&&error!=='competing-restart'&&error!=='idle-roundtrip'&&error!=='idle-dismiss')return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error==='first-read-503'&&reads===1||(error.startsWith('double-read')||error.endsWith('-double-read'))&&reads<=(error==='double-read-more'?4:2))return new Response(null,{status:503});
     if(error==='double-read-auth'&&reads>2)return new Response(null,{status:403});
@@ -98,9 +102,11 @@ async function setup(t,kind,error){
  let session=await openRebuildSession(binding),earlier=null;scope=session.scope;
  assert.deepEqual(session.street(),start);
  const args={siteId:leg.siteId,service:leg.service,to:leg.to};
- const plan=await session.travel('link',{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
+ const plan=await session.travel('link',kind==='rail'?{id:'railPlan',siteId:leg.siteId,to:railTarget}:{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
  if(error.startsWith('wait-loss'))return {session,db,leg,args,actual,advance,clock,waitCounts:()=>({waitPosts,waitReads})};
- const begin=await session.travel('link',{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
+ if(error==='idle-other-page')return {session,db,leg,args,actual,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ if(error==='idle-roundtrip'){earlier=session;session=await openRebuildSession(binding)}
+ const begin=await session.travel('link',kind==='rail'?{id:'waitRail',...args,destination:railTarget}:{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
  if(error==='cancel'||error==='cancel-double-read'){
   const cancel=await session.travel('link',{id:'cancel'});assert.ok(cancel?.ok);advance(cancel.pose.stageEndsMs);
   session=await openRebuildSession(binding);before=await actual();
@@ -409,4 +415,37 @@ test('actual another page advances a legitimate same original bus visit, preserv
  assert.equal(out.model.visit.enteredMs,old.model.visit.enteredMs);assert.deepEqual(out.model.visit.start,old.model.visit.start);
  assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
  assert.equal(earlier.scene(),'link');assert.equal(earlier.fault(),null);assert.deepEqual(counts(),{acks:0,reads:0});
+});
+
+
+for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' new wait cannot enter a street browser whose original mirror was idle',async t=>{
+ const {session,db,args,actual,counts,allPoseReads}=await setup(t,kind,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding),wait=await other.travel('link',{id:'wait',...args});assert.ok(wait?.ok);assert.ok(wait.pose);
+ const current=await actual();assert.ok(current.link.pose);assert.equal(current.link.seq,before.link.seq+1);assert.deepEqual(current.pose,before.pose);
+ const old=session.journey('link'),reads=allPoseReads();session.listen((...e)=>events.push(e));const result=await session.travel('link');
+ assert.equal(session.scene(),'street');assert.equal(result,null);assert.deepEqual(session.journey('link'),old);
+ assert.deepEqual(session.saved(),before.pose);assert.ok(session.fault());assert.ok(session.locked());
+ assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads);assert.deepEqual(counts(),{acks:0,reads:0});
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+});
+test('actual other-page ferry roundtrip settlement cannot leave an old idle link mirror authorized to walk from old ground',async t=>{
+ const {session,earlier,before,actual,leg,counts,allPoseReads}=await setup(t,'ferry','idle-roundtrip');
+ assert.ok((await session.travel('link',{id:'ack'}))?.settled);const after=await actual();assert.equal(after.link.pose,null);
+ assert.deepEqual(after.pose.point,leg.destination.street);assert.equal(after.pose.seq,before.pose.seq+1);
+ const old=earlier.journey('link'),reads=allPoseReads();assert.equal(await earlier.travel('link'),null);
+ assert.deepEqual(earlier.journey('link'),old);assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.scene(),'street');assert.ok(earlier.fault());assert.ok(earlier.locked());
+ assert.equal(allPoseReads(),reads+1);assert.deepEqual(counts(),{acks:1,reads:2});
+});
+
+
+test('actual legacy rail connection dismissal in another page is a legal empty sequence advance with unchanged original ground',async t=>{
+ const {session,db,actual,counts,balance,allPoseReads}=await setup(t,'rail','idle-dismiss');
+ const finished=await session.travel('link',{id:'ack'});assert.ok(finished?.settled);assert.equal(finished.nextRail.to,railTarget);
+ const before=await actual(),other=await openRebuildSession(binding);
+ const dismissed=await other.travel('link',{id:'dismissRail'});assert.ok(dismissed?.dismissed);
+ const current=await actual();assert.equal(current.link.seq,before.link.seq+1);assert.deepEqual(current.pose,before.pose);
+ const reads=allPoseReads(),observed=await session.travel('link');assert.ok(observed?.ok);assert.equal(observed.seq,current.link.seq);
+ assert.equal(allPoseReads(),reads+1);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(session.saved(),before.pose);
+ assert.ok((await session.travel('link'))?.ok);assert.equal(allPoseReads(),reads+1);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);assert.equal(counts().acks,1);
 });

@@ -955,6 +955,28 @@ export async function openRebuildSession(binding) {
         transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;
         return link
       }
+      // A street-side idle lookup is not a transit entry. A different
+      // page may have begun a real ordinary visit, or already completed one
+      // and returned to an empty mirror with a newer ground sequence.
+      if(!request&&!inTransit(last)){
+        const changed=()=>{fault='原交通行程或位置已在其他页面改变，请重新连接核对当前位置。';return null};
+        if(mode==='link'&&ordinaryLinkVisit(response)||mode==='air'&&
+           response.pose?.kind==='air'&&response.itinerary?.kind==='air'&&!response.itinerary.role)
+          return changed();
+        // Unchanged idle polls need no second lookup. A new empty sequence
+        // can also be a benign nonmovement change and must not be guessed.
+        if(!inTransit(response)&&response.seq>last.seq){
+          try{
+            const snapshot=await exchange('pose'),p=verified(snapshot),current=snapshot[mode];
+            if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
+               inTransit(snapshot.air)||inTransit(snapshot.link)||p.scene!=='street'||p.seq!==saved.seq||
+               !same(p.point,saved.point)||!current?.ok||current.seq!==response.seq||
+               !Number.isSafeInteger(current.nowMs)||current.nowMs<last.nowMs)
+              return changed();
+            expectRevision(current.pin,pin);transfers[mode]=current;guide=snapshot.guide??null;return current
+          }catch{return changed()}
+        }
+      }
       // An independently read *active* visit can also be new, if another
       // page ended the old one and started again. Keep the original visit
       // instead of mixing its ground with another journey's itinerary.
