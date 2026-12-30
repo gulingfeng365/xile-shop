@@ -467,15 +467,32 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   function checkpoint(scope) {
     const pose=read(scope);
     if(!pose||busy.has(scope))return null;
-    const {credit,revision}=records.get(scope);
-    return Object.freeze({pose,credit,revision});
+    const {credit,revision,sourceLocation}=records.get(scope);
+    return Object.freeze({pose,credit,revision,...sourceLocation?{sourceLocation}:{}});
+  }
+  // Only the original trusted checkpoint can supply a historical location.
+  // A later map classification is information, never an instruction to
+  // overwrite an authenticated coordinate or invent a new movement receipt.
+  function retainedLocation(p,source={pin:p.pin,district:p.district,point:p.point}) {
+    check(p.scene==='street'&&typeof source?.district==='string'&&source.district.length>0&&
+      point(source.point)&&same(source.point,p.point),'invalid-source-location');
+    return Object.freeze({pin:Object.freeze({...requirePin(source.pin)}),district:source.district,point:copy(source.point)});
+  }
+  function locationPending(scope) {
+    const p=read(scope);
+    if(p?.scene!=='street')return null;
+    const currentDistrict=view.districtAt(...p.point)??null;
+    if(currentDistrict===p.district)return null;
+    const sourceLocation=retainedLocation(p,records.get(scope).sourceLocation);
+    return Object.freeze({...sourceLocation,currentDistrict});
+
   }
   async function restore(scope,entry) {
     check(resumeOnly&&!transition&&valid(scope)&&!records.has(scope)&&!busy.has(scope),'unexpected-recovery');
     checkMap();
     busy.add(scope);
     try{
-      const {pose:p,credit,revision}=structuredClone(entry),now=time();
+      const {pose:p,credit,revision,sourceLocation}=structuredClone(entry),now=time();
       expectRevision(p.pin,bound);
       check(Number.isSafeInteger(p.seq)&&p.seq>=0&&point(p.point)&&
         Number.isFinite(p.motionMs)&&p.motionMs>=0&&p.motionMs<=now.ms&&
@@ -485,10 +502,11 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       if(p.scene==='indoor'){
         lot=await view.locate(p.door,bound);
         check(lot?.id===p.door&&lot.district===p.district,'unavailable-lot');
-      }else check(p.scene==='street'&&p.district&&view.districtAt(...p.point)===p.district,'unavailable-street');
+      }else check(p.scene==='street'&&typeof p.district==='string'&&p.district.length>0,'unavailable-street');
       const row=prepare(bound,{pose:{seq:p.seq-1}},{ms:p.motionMs,revision},credit,p.point,p.district,lot,p.level);
       check(equal(p,row.pose)&&!transition&&valid(scope)&&!records.has(scope),'invalid-checkpoint');
       checkMap();
+      if(sourceLocation!==undefined)row.sourceLocation=retainedLocation(p,sourceLocation);
       records.set(scope,row);
       // read() also reapplies today's access and, if revoked, returns
       // only the same public doorstep with an incremented sequence.
@@ -632,7 +650,16 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       // entire country. A staged record holds only its lot or street point.
       const groups=new Map(area?[[area,[]]]:[]);
       for(const entry of records){
-        const id=entry[1].pose.district;
+        const [scope,old]=entry,{pose}=old,id=pose.district;
+        // An authenticated outdoor position may no longer have an entry
+        // in the current administrative index. No district shard is needed
+        // merely to preserve the historical point. Indoor and station
+        // rights continue through their existing owner validation.
+        if(!old.lot&&(previous.districtAt(...pose.point)!==id||current.districtAt(...pose.point)!==id)){
+          expectRevision(pose.pin,bound);
+          targets.set(scope,{old,position:pose.point,sourceLocation:retainedLocation(pose,old.sourceLocation)});
+          continue;
+        }
         if(!groups.has(id))groups.set(id,[]);
         groups.get(id).push(entry);
       }
@@ -677,12 +704,16 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       // No await between the final permission checks and the returned token.
       const t=time();
       check(t.revision===begun.revision&&t.ms>=begun.ms,'clock-changed');
-      for(const [scope,{old,lot,position}] of targets){
+      for(const [scope,{old,lot,position,sourceLocation}] of targets){
         check(valid(scope)&&t.ms>=old.pose.motionMs&&t.revision>=old.revision,'stale-pose');
         const indoor=lot&&reenter(scope,old,lot);
         if(rail&&lot)check(indoor&&same(indoor,old.pose.point),'changed-rail-interior');
-        rows.set(scope,prepare(next,old,t,0,indoor??lot?.point??position,old.pose.district,
-          indoor?lot:null,indoor?old.pose.level:null));
+        const row=prepare(next,old,t,0,indoor??lot?.point??position,old.pose.district,
+          indoor?lot:null,indoor?old.pose.level:null);
+        const historical=sourceLocation??old.sourceLocation;
+        if(historical&&row.pose.scene==='street'&&same(historical.point,row.pose.point))
+          row.sourceLocation=retainedLocation(row.pose,historical);
+        rows.set(scope,row);
       }
       checkMap();
       expectRevision(current.pin,next);
@@ -695,5 +726,5 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return Object.freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return Object.freeze({read,move,land,canTransfer,exportPose,recover,stageMapChange,checkpoint,restore,handoff});
+  return Object.freeze({read,move,land,canTransfer,exportPose,recover,stageMapChange,checkpoint,restore,handoff,locationPending});
 }
