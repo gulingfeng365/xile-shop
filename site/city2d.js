@@ -8850,7 +8850,7 @@ function backgroundAutoNavSample(){
  const direct=directNamedFootRoute();
  const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide??direct;
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
- const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
+ const ready=!!route&&mapEntryPainted&&!!world&&!rebuilt?.session.fault()&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
   society?.visualReturnPending()===false&&!visualReturn?.locked()&&reviewedMapIdentityReady())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
@@ -11682,12 +11682,58 @@ if(worksDialog){
  };
  $('reloadWorks').onclick=worksReport
 }
+let reviewedMoveRecovery=null;
+function clearReviewedMoveRecovery(){
+ reviewedMoveRecovery?.control.remove();reviewedMoveRecovery=null;
+}
 function holdRebuildFrame(message){
- clearInput();path=[];nav='';
+ const session=rebuilt?.session,note=$('world63LoadingText');
+ const recoverable=!!session?.canRecoverMovement?.()&&session.fault()===message&&reviewedMapIdentityReady();
+ if(!recoverable)clearReviewedMoveRecovery();
+ if(recoverable&&!reviewedMoveRecovery&&note){
+  // Preserve a UI intent, not uncommitted coordinates or a stored path.
+  // A new route preview after the owner read still requires confirmation.
+  let target=null;
+  if(session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
+   if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))
+    target=autoTrip.destination;
+   else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;
+   else if(!autoTrip&&nav&&path.length&&(rebuilt.world.door(nav)||rebuilt.world.gate(nav))){
+    const [u,v,name]=street[nav]??[];
+    target={name,x:u,y:v};
+   }
+  }
+  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
+   {name:target.name,x:target.x,y:target.y}:null;
+  const record={scope:session.scope,intent,control:button('重新核对位置',async()=>{
+   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
+      !session.canRecoverMovement()||record.control.disabled)return;
+   record.control.disabled=true;
+   const recovered=await session.recoverMovementFault(()=>reviewedMoveRecovery===record&&!document.hidden&&
+    reviewedMapIdentityReady()&&session.scope===record.scope);
+   if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;
+   if(!recovered){record.control.disabled=false;if(!session.canRecoverMovement())clearReviewedMoveRecovery();return}
+   clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();
+   // The owner listener has now placed the confirmed ground point. Never
+   // replay the old path or automatically board/reorder a vehicle.
+   if(note.dataset.waiting==='movement-recovery'){
+    delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');
+    document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');
+   }
+   if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&
+      !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&
+      (!autoTrip||cancelAutoTrip())){
+    transitGuide?.cancel();setWaypoint(null);bridgeApproach=null;stop();
+    offerAutomaticTrip(record.intent.name,record.intent.x,record.intent.y);
+   }else tell('已核实角色位置，可以继续正常操作。');
+  })};
+  reviewedMoveRecovery=record;record.control.id='reviewedMoveRecovery';note.after(record.control);
+ }
+ clearInput();path=[];nav='';lastAutoNavAdvance=null;
  document.body.setAttribute('data-world63-map-loading','');
  canvas.parentElement.setAttribute('aria-busy','true');
  $('world63Loading')?.removeAttribute('hidden');
- $('world63LoadingText').textContent=message;
+ if(note){note.dataset.waiting=recoverable?'movement-recovery':'position-fault';note.textContent=message}
 }
 if(rebuilt)rebuilt.bind({
  halt:holdRebuildFrame,
