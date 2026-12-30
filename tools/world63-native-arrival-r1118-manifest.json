@@ -1,0 +1,140 @@
+{
+  "schema": "world63-native-arrival-recovery-r1118-v1",
+  "baseline": {
+    "source": "4e93edfe1d87b454e21bf0c45d897a88a27acc1f",
+    "cloudflareVersion": "1e9d0875-bc96-4ea8-b068-ba3fd49a3da7",
+    "main": "b694fcf14360936406cbdd031d6e18b77356faee473a7923d6936b6d8ddb9147",
+    "signedManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "runtime": {
+    "module": "world63-map296-runtime.mjs",
+    "beforeSHA256": "1028f0f6f7a515a8055c6f57bbb50207efe8fd1a733db462fa1f0b4839cd820b",
+    "afterSHA256": "8ad7a63200ec56c7cbf293668475c224f16c47425d7570391f1bfc3c250faffb",
+    "edits": [
+      {
+        "before": "async function Ld({row:t,view:e,original:n,claim:o,birth:i,redirects:r}){",
+        "after": "async function Ld({row:t,view:e,original:n,claim:o,birth:i,redirects:r,allowOriginalPresence:__nativeFirstPresence=false}){"
+      },
+      {
+        "before": "let d=l?[t.mx,t.my]:t.room===\"street\"&&!t.vehicle?[t.x,t.y]:Bd(c?.[1]),f=d&&ZY(d)&&e.districtAt(...d);",
+        "after": "let __legacyFirstLifeStreet=t.generation===1&&t.room===\"street\"&&!t.vehicle,d=l?[t.mx,t.my]:__legacyFirstLifeStreet?[t.x,t.y]:Bd(c?.[1]),f=d&&ZY(d)&&e.districtAt(...d);"
+      },
+      {
+        "before": "m=p.lookup(Math.floor(d[0]/840),G0(d[1]));if((l||!c)&&h",
+        "after": "m=p.lookup(Math.floor(d[0]/840),G0(d[1]));if(__nativeFirstPresence&&!l&&t.generation===1&&t.room==='street'&&!t.vehicle&&!t.occupied&&d.every(Number.isSafeInteger)&&Number.isSafeInteger(t.seen)&&t.seen>=0){let __door=h??ST(u,d,r.get(f)?.[5]??[]);if(__door)return{initialDoor:__door,initialPresence:{point:[...d],seen:t.seen},migration:{ok:true,pose:{...a,scene:'street',x:d[0],y:d[1]}}}}if((l||!c)&&h"
+      },
+      {
+        "before": "ordinaryFootGuard=Td.replace(\"p.revision=?2\",\"p.revision>=json_extract(?2,'$.revision') AND \"+ordinaryBodySQL+\"=json_extract(?2,'$.body')\");let s=re(t,A5,r,e)",
+        "after": "ordinaryFootGuard=Td.replace(\"p.revision=?2\",\"p.revision>=json_extract(?2,'$.revision') AND \"+ordinaryBodySQL+\"=json_extract(?2,'$.body')\"),initialPresenceGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0 AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]') AND a.seen=json_extract(?2,'$.seen'))`);let s=re(t,A5,r,e)"
+      },
+      {
+        "before": "ordinary=s&&re(t,ordinaryFootGuard,r,e);return async function(u,p)",
+        "after": "ordinary=s&&re(t,ordinaryFootGuard,r,e),initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e);return async function(u,p)"
+      },
+      {
+        "before": "R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i}),Q=",
+        "after": "R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i,allowOriginalPresence:p.initialPositionRead===true&&Y===1&&!H.active&&!H.unclaimedArrival&&!D.occupied&&!D.vehicle}),Q="
+      },
+      {
+        "before": "stableArgs=stableStep?[h,JSON.stringify({revision:D.revision,body:D.ordinaryBodyFence}),...Q.slice(2)]:Q;if(E){if(stableStep)",
+        "after": "stableArgs=stableStep?[h,JSON.stringify({revision:D.revision,body:D.ordinaryBodyFence}),...Q.slice(2)]:Q;let firstPresence=L===0&&!F&&!E?.migrate&&p.initialPositionRead===true&&p.action==='pose'&&R.initialPresence&&to?.scene==='street'&&m0(to.point,R.initialPresence.point)&&!O&&!_&&!e0&&!D.occupied&&!D.vehicle&&!H.active&&!H.unclaimedArrival;if(R.initialPresence&&!firstPresence)return false;let presenceArgs=firstPresence?[h,JSON.stringify({revision:D.revision,...R.initialPresence}),...Q.slice(2)]:Q;if(E){if(firstPresence){let exact=await initialPresenceOwner({db:x,key:j,subject:C,vehicle:D.vehicle});if(exact.migrate||exact.version!==L||!m0(exact.data,E.data))return false;return exact.finish(presenceArgs,W,U)}if(stableStep)"
+      },
+      {
+        "before": "let A0=T0=>x.prepare(stableStep?T0.replace(A5,ordinaryFootGuard):",
+        "after": "let A0=T0=>x.prepare(firstPresence?T0.replace(A5,initialPresenceGuard):stableStep?T0.replace(A5,ordinaryFootGuard):"
+      },
+      {
+        "before": "commitArgs=stableStep?[...stableArgs,j,m.revision]:J,x0=",
+        "after": "commitArgs=firstPresence?[...presenceArgs,j,m.revision]:stableStep?[...stableArgs,j,m.revision]:J,x0="
+      },
+      {
+        "before": "async function s(a,c,l,moveRetry=null,landingRetry=null){let{action:A}",
+        "after": "async function s(a,c,l,moveRetry=null,landingRetry=null,initialReadRetry=null){let{action:A}"
+      },
+      {
+        "before": "let g=structuredClone(d.record),y=g===null;if(moveRetry",
+        "after": "let g=structuredClone(d.record),y=g===null;if(initialReadRetry&&(u!==initialReadRetry.scope||!m0(f,initialReadRetry.actor)))return z1(409,{ok:false,reason:'actor-life-changed'});if(moveRetry"
+      },
+      {
+        "before": "if(_xileLandingAcceptedR1068===!0)return z1(200,v);if(landingRetry)",
+        "after": "if(_xileLandingAcceptedR1068===!0)return z1(200,v);if(_xileLandingAcceptedR1068===false&&!initialReadRetry&&y&&!l&&A==='pose'&&d.initialPresence)return s(a,c,l,null,null,{scope:u,actor:f});if(initialReadRetry)return _xileLandingAcceptedR1068===false?z1(409,{ok:false,reason:'initial-position-not-committed'}):z1(503);if(landingRetry)"
+      },
+      {
+        "before": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...__ordinaryLife",
+        "after": "let g=tr({user:d,action:f,pin:r,bundleDigest:u,releaseDigest:p,...!h&&f==='pose'?{initialPositionRead:true}:{},...__ordinaryLife"
+      },
+      {
+        "before": "return!h&&y.status===409?await s(l,g,null):y}catch{return z1(503)}",
+        "after": "if(!h&&y.status===409){let denial=await y.clone().json().catch(()=>null);if(['actor-life-changed','initial-position-not-committed'].includes(denial?.reason))return y;return s(l,g,null)}return y}catch{return z1(503)}"
+      },
+      {
+        "before": "let __ordinaryLife=h&&f===\"pose\"&&m?.action===\"move\"?c.headers.get(\"X-Map-Local-Life\"):null;",
+        "after": "let __ordinaryLife=h&&f===\"pose\"&&[\"move\",\"handoff\"].includes(m?.action)?c.headers.get(\"X-Map-Local-Life\"):null;"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "module": "world63-map296-entry.mjs",
+      "path": "/city2d-rebuild-session.js",
+      "beforeSHA256": "75eeb91eb07b1d635e613bf335e5f605fe45ec6608303cc235096d2c94b8c801",
+      "afterSHA256": "8f731d7327915649574898ad2ff06f5873c30ebf644f08a70a37b194d981a4cf",
+      "edits": [
+        {
+          "before": "  let queuedMotionDistance=0,inFlightMotionDistance=0,inFlightMotionPoints=0,linkWriteUnknown=false,confirmedLocalPark=null;",
+          "after": "  let queuedMotionDistance=0,inFlightMotionDistance=0,inFlightMotionPoints=0,linkWriteUnknown=false,confirmedLocalPark=null;\n  // A local native arrival is never an ordinary walking path or a receipt.\n  // Keep a same-life/pin private observation separately across refresh.\n  const nativeArrivalKey=/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')?\n    'xile-world63-native-arrival-v1:'+scope+':'+initial.ordinaryLocalLife+':'+pin.manifestDigest:null;\n  let nativePending=null;\n  function storeNativePending(value){\n    nativePending=value;\n    if(!nativeArrivalKey)return;\n    try{if(value)localStorage.setItem(nativeArrivalKey,JSON.stringify(value));else localStorage.removeItem(nativeArrivalKey)}catch{}\n  }\n  function restoreNativePending(){\n    if(!nativeArrivalKey)return;\n    try{\n      const r=JSON.parse(localStorage.getItem(nativeArrivalKey)??'null');\n      if(r&&r.seq===saved.seq&&same(r.base,saved.point)&&\n         (r.point===null||point(r.point))&&typeof r.sent==='boolean'&&typeof r.ownerMarker==='boolean')\n        nativePending=r;\n      else if(r)storeNativePending(null);\n    }catch{}\n  }\n  function rememberNativePending(expected,marker=false,sent=false){\n    const sameBase=nativePending?.seq===saved.seq&&same(nativePending.base,saved.point);\n    const observed=point(expected)?[...expected]:sameBase?nativePending.point:null;\n    storeNativePending({seq:saved.seq,base:[...saved.point],point:observed,\n      ownerMarker:marker||!!(sameBase&&nativePending.ownerMarker),sent:sent||!!(sameBase&&nativePending.sent)});\n  }"
+        },
+        {
+          "before": "    await attachMetro(trip);\n    // A journal reloaded",
+          "after": "    await attachMetro(trip);\n    restoreNativePending();\n    // A journal reloaded"
+        },
+        {
+          "before": "  if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){\n    // Do not restore the stale departure as a usable street if the active\n    // native park has not been reconciled. A subsequent reload can read it.\n    if(!await confirmRegisteredPark(null,initial))throw Error('parking position unavailable');\n  }",
+          "after": "  // A generic native trip may already have committed the actual ordinary\n  // foot directly, without producing a parking marker. Read the existing\n  // owner; adopting its current same-life street checkpoint is not a park\n  // confirmation, a new trip, or permission to submit a local jump.\n  async function recoverNativeArrival(expected=null,first=null,stillCurrent=()=>true){\n    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street'||\n       sending||steps.length||!stillCurrent()||expected!==null&&!point(expected))return false;\n    const before=saved;\n    rememberNativePending(expected,first?.parkArrivalPending===true);\n    locked=true;\n    function bind(reply){\n      if(!reply?.ok||!reply.journey?.ok||reply.journey.pose||inTransit(reply.air)||inTransit(reply.link))\n        throw Error('native arrival owner unavailable');\n      const p=verifiedMovementRead(reply);\n      if(p.scene!=='street'||p.seq<before.seq||p.seq===before.seq&&!same(p.point,before.point))\n        throw Error('native arrival checkpoint changed');\n      return p;\n    }\n    try{\n      let snapshot=first??await exchange('pose'),p=bind(snapshot);\n      if(!stillCurrent()||saved!==before)return false;\n      if(snapshot.parkArrivalPending===true){\n        // The original handoff POST still belongs to its exact source\n        // marker. A current later unrelated marker may never inherit an\n        // earlier native gesture. An unknown POST is not re-sent here.\n        rememberNativePending(expected,true);\n        if(p.seq!==before.seq||nativePending.sent)return false;\n        rememberNativePending(expected,true,true);\n        locked=false;\n        const confirmed=await confirmRegisteredPark(null,snapshot);\n        locked=true;\n        if(confirmed){storeNativePending(null);if(stillCurrent())onChange('scene');return true}\n        if(fault||!stillCurrent())return false;\n        snapshot=await exchange('pose');p=bind(snapshot);\n      }\n      if(snapshot.parkArrivalPending===true||!stillCurrent()||saved!==before)return false;\n      const observed=point(expected)?expected:nativePending?.point;\n      const exact=point(observed)&&same(p.point,observed);\n      const priorPark=confirmedLocalPark&&p.seq===confirmedLocalPark.seq&&same(p.point,confirmedLocalPark.point);\n      // The later authoritative owner point wins on a read even when it\n      // is not exactly the old local animation endpoint; no fake receipt.\n      if(!(p.seq>before.seq||exact||priorPark)){\n        // This owner has no pending marker. Keep the observation, but do\n        // not block a voluntary return to the actually confirmed point.\n        if(nativePending)storeNativePending({...nativePending,ownerMarker:false});\n        return false;\n      }\n      if(await restore(snapshot,stillCurrent)===false||!stillCurrent())return false;\n      if(!priorPark)confirmedLocalPark=null;\n      storeNativePending(null);onChange('scene');return true;\n    }catch(error){\n      // A network failure/unknown outcome is not proof of a refusal and\n      // must not send the whole map back to its loading screen.\n      return false;\n    }finally{locked=false}\n  }\n  if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){\n    // A failed old-marker handoff remains recoverable inside the map; keep\n    // the authoritative checkpoint and never invent its arrival endpoint.\n    await recoverNativeArrival(null,initial);\n  }"
+        },
+        {
+          "before": "if(action==='handoff'){\n      // The legacy native-trip exit knows no authoritative endpoint. Its\n      // local vehicle/body point is not a ground receipt. Reuse the same\n      // original one-shot parking-marker owner as the explicit park path.\n      try{\n        if(fields&&Object.keys(fields).length===0&&await confirmRegisteredPark()){\n          onChange('scene');return true\n        }\n      }catch{}\n      fault=fault||'原交通到达位置尚未核实，已保留确认位置，请重新连接。';\n      return false\n    }",
+          "after": "if(action==='handoff'){\n      // The optional observed point only compares with a read-only owner\n      // result; it is never sent as a position or a parking receipt.\n      if(!fields||Object.keys(fields).some(k=>k!=='point'))return false;\n      return recoverNativeArrival(fields.point??null);\n    }"
+        },
+        {
+          "before": "confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement",
+          "after": "confirm,confirmRegisteredPark,recoverNativeArrival,nativeArrivalNotice:()=>nativePending?{...nativePending,point:nativePending.point&&[...nativePending.point],base:[...nativePending.base]}:null,nativeHandoffGuard:2,canRecoverMovement"
+        },
+        {
+          "before": "if(path==='pose'&&request.action==='move'&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))",
+          "after": "if(path==='pose'&&['move','handoff'].includes(request.action)&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))"
+        },
+        {
+          "before": "if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))\n          throw Error('parking owner unavailable');\n        const p=verified(r);",
+          "after": "if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))\n          throw Error('parking owner unavailable');\n        const p=verifiedMovementRead(r);"
+        }
+      ]
+    },
+    {
+      "module": "world63-map296-entry.mjs",
+      "path": "/city2d-rebuild-game.js",
+      "beforeSHA256": "795203f561eb5fe5ba0aca6d32b8572a76e8c32fc4c8414329142b925b1e6b30",
+      "afterSHA256": "f4312dddb9b14de6e5e8054e85f5f22539ae707f8eed79355d15dbcea4bbbddf",
+      "edits": [
+        {
+          "before": "let lines,selectedGate=null,away=false,access;",
+          "after": "let lines,selectedGate=null,away=false,access,nativeArrivalUI=null;"
+        },
+        {
+          "before": "  function holdOwnerFrame(message){",
+          "after": "  function closeNativeArrivalUI(){\n    if(!nativeArrivalUI)return;\n    nativeArrivalUI=null;\n    bar.replaceChildren();bar.hidden=readout.hidden=true;\n  }\n  function nativeArrivalFrame(p){\n    if(session.nativeHandoffGuard!==2||typeof session.recoverNativeArrival!=='function')\n      return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。');\n    const remembered=session.nativeArrivalNotice?.();\n    if(!nativeArrivalUI){\n      nativeArrivalUI={point:away?[...p]:remembered?.point??null,busy:false,attempted:false};\n    }\n    const state=nativeArrivalUI;\n    function paint(){\n      if(nativeArrivalUI!==state)return;\n      readout.hidden=bar.hidden=false;\n      set(readout,state.busy?'正在核对原交通到达位置，实际位置暂保留。':\n        '下车位置尚未核实，实际到达点已保留，可重新核对。');\n      bar.replaceChildren(button('native-arrival-retry','重新核对位置',()=>{if(!state.busy)void retry()}));\n      // A user may explicitly continue from the actually confirmed owner\n      // point instead of the private unresolved view. No automatic bounce.\n      if(!state.busy&&!session.nativeArrivalNotice?.()?.ownerMarker)\n        bar.append(button('native-arrival-confirmed','使用已确认位置继续',()=>{\n          if(state.busy||!frameCurrent())return;\n          context.place(session.street());away=false;closeNativeArrivalUI();\n        }));\n    }\n    async function retry(){\n      if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;\n      state.attempted=true;state.busy=true;paint();\n      try{\n        const ok=await session.recoverNativeArrival(state.point,null,()=>nativeArrivalUI===state&&frameCurrent());\n        if(ok&&nativeArrivalUI===state){away=false;closeNativeArrivalUI();return}\n      }catch{}finally{state.busy=false;if(nativeArrivalUI===state)paint()}\n    }\n    if(!state.attempted)void retry();\n    return true;\n  }\n  function holdOwnerFrame(message){"
+        },
+        {
+          "before": "      if(away){\n        if(session.locked()||session.metro().pending())return true;\n        if(distance(p,session.street())>.01){\n          if(session.nativeHandoffGuard!==1){\n            return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。')\n          }\n          away=false;\n          void session.transition('handoff',{});\n          return true;\n        }\n        away=false;\n      }\n      if(!session.ready(...p))return true;",
+          "after": "      if(away||session.nativeArrivalNotice?.()?.ownerMarker||nativeArrivalUI){\n        if(session.locked()||session.metro().pending())return true;\n        if(distance(p,session.street())>.01||session.nativeArrivalNotice?.()?.ownerMarker||nativeArrivalUI)\n          return nativeArrivalFrame(p);\n        away=false;\n      }\n      if(!session.ready(...p))return true;"
+        }
+      ]
+    }
+  ],
+  "requireEachAnchorExactlyOnce": true,
+  "notes": [
+    "Only current authenticated ordinary first-life accepted street presence, nonoccupied/vehicle=false enters the existing first signed map positional owner with exact original row+life CAS; no public/private rights, parking policy, production data migration or timestamp freshness claim.",
+    "Present already committed original authoritative ground with no new handoff POST. Unknown local arrival remains private, no ordinary long jump, retry inside map. Explicit prior owner parked marker is checked under original guards and current-life header; read-only latest same role wins. Old client guard mismatch cannot create a new positional action.",
+    "Parent release owner must preserve all current R1118 main/entry/module/bindings, cache revalidation for the two interdependent active assets; never paste an older whole worker. Official account test and release separate."
+  ]
+}
