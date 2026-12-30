@@ -53,7 +53,7 @@ async function setup(t,kind,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false;
+ let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false,passiveRaceArmed=false;
  const activeAction=error.startsWith('active-loss-')?error.split('-')[2]:null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
@@ -75,6 +75,14 @@ async function setup(t,kind,error){
     if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
   if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
+  if(action==='link'&&!body&&passiveRaceArmed){
+   passiveRaceArmed=false;const stale=await r.clone().json();assert.equal(stale.pose.stage,'outside');assert.ok(stale.receipt?.id);
+   const landed=await call('link',{id:'ack',seq:stale.seq});assert.ok((await landed.json()).settled);acks++;
+   const confirmed=(await actual()).pose,g=await groundAt(confirmed.point);
+   const next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>confirmed.point.map((n,i)=>n+d[i])).find(p=>g.clear(confirmed.point,p));assert.ok(next);
+   advance(clock.motionMs+1000);const moved=await call('pose',{action:'move',pin,seq:confirmed.seq,points:[next]});
+   assert.ok((await moved.json()).ok);return r
+  }
   if(activeWrite&&activePosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);activeLost=true;return new Response(null,{status:503})}
   if(action==='link'&&!body&&activeLost&&activeReads===1&&error.endsWith('-race')){
    // Original owner read captured the admitted vehicle. A separate same-
@@ -123,7 +131,7 @@ async function setup(t,kind,error){
  const onboard=await session.travel('link',{id:'board',runId:choice.runId,offer:choice.offer});assert.ok(onboard?.ok,JSON.stringify(onboard));assert.ok(onboard.receipt.id);
  const run=onboard.pose.run;advance(run.alightMs);
  assert.equal((await session.travel('link')).pose.stage,'ride');
- if(['competing-passive','competing-restart','competing-same-link'].includes(error)){earlier=session;session=await openRebuildSession(binding)}
+ if(['competing-passive','competing-restart','competing-same-link','passive-same-race'].includes(error)){earlier=session;session=await openRebuildSession(binding)}
  if(activeAction==='alight')return {...activeBase(),action:{id:'alight'}};
  const alight=await session.travel('link',{id:'alight'});assert.ok(alight?.ok);advance(alight.pose.stageEndsMs);
  if(activeAction==='exit')return {...activeBase(),action:{id:'exit'}};
@@ -133,7 +141,7 @@ async function setup(t,kind,error){
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
  const balance=commerce?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
- return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,armPassiveRace:()=>{passiveRaceArmed=true}};
 }
 
 for(const [kind,error] of [['tram','normal'],['tram','lost'],['tram','stale-first'],['bus','lost'],['ferry','first-read-503']])
@@ -411,13 +419,14 @@ for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' next l
 });
 
 
-for(const kind of ['bus','rail','ordinaryRail'])test('actual another page advances a legitimate same original '+kind+' visit, preserving the same receipt and ground without extra lookup',async t=>{
+for(const kind of ['bus','rail','ordinaryRail'])test('actual another page advances a legitimate same original '+kind+' visit, verifying a sequence advance once and avoiding steady extra lookup',async t=>{
  const {earlier,before,actual,counts,allPoseReads}=await setup(t,kind,'competing-same-link');
- const old=earlier.journey('link');assert.equal(old.pose.stage,'ride');const count=allPoseReads(),out=await earlier.travel('link');assert.ok(out?.ok);assert.equal(allPoseReads(),count);
+ const old=earlier.journey('link');assert.equal(old.pose.stage,'ride');const count=allPoseReads(),out=await earlier.travel('link');assert.ok(out?.ok);assert.equal(allPoseReads(),count+1);
  assert.equal(out.pose.stage,'outside');assert.equal(out.receipt.id,old.receipt.id);
  assert.equal(out.model.visit.enteredMs,old.model.visit.enteredMs);assert.deepEqual(out.model.visit.start,old.model.visit.start);
  assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
  assert.equal(earlier.scene(),'link');assert.equal(earlier.fault(),null);assert.deepEqual(counts(),{acks:0,reads:0});
+ const steady=await earlier.travel('link');assert.ok(steady?.ok);assert.equal(steady.seq,out.seq);assert.equal(allPoseReads(),count+1);
 });
 
 
@@ -465,4 +474,15 @@ for(const kind of ['bus','tram','ferry'])test('actual direct walking owner journ
  assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
  session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
  const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.link.pose);
+});
+
+for(const kind of ['bus','tram','ferry'])test('actual '+kind+' passive same-visit stale exit reply after another page completes and legally walks must retain original ride',async t=>{
+ const {earlier,before,db,actual,receipts,balance,counts,allPoseReads,armPassiveRace}=await setup(t,kind,'passive-same-race');
+ const old=earlier.journey('link'),reads=allPoseReads(),events=[];assert.equal(old.pose.stage,'ride');earlier.listen((...e)=>events.push(e));
+ armPassiveRace();assert.equal(await earlier.travel('link'),null);
+ const current=await actual();assert.equal(current.pose.seq,before.pose.seq+2);assert.equal(current.link.pose,null);assert.equal(current.link.seq,before.link.seq+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual(earlier.journey('link'),old);assert.equal(earlier.scene(),'link');assert.ok(earlier.fault());assert.equal(earlier.locked(),true);
+ assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads+1);assert.equal(await earlier.travel('link',{id:'ack'}),null);
+ assert.equal(counts().acks,1);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
+ if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance)
 });
