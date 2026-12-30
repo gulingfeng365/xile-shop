@@ -6,7 +6,7 @@ import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
 import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,streetZebraOffset,junctionLights} from './city2d-streets.js';
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
-import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
+import * as coastVisualSource from './city2d-coast-ferry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {section} from './city2d-corridors.js';
 import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
 import {spineHalf,parkEntrances} from './city2d-network.js';
@@ -22,6 +22,7 @@ import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 // the same ground artwork export is available, keep the prior eye
 // presentation, with no new tram or floating tracks.
 const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';
+const {coastFerryStops,coastSea,paintCoastFerry}=coastVisualSource;
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
 const canvasColor='#dab987';
@@ -222,6 +223,29 @@ export function clipCivilTramFace(vertices,edge){
   p=next;if(p.length<3)return [];
  }
  return p;
+}
+
+// The already gated bounded coast service supplies exactly one currently
+// painted public hull. Its centre is on the real water and its existing
+// beveled outline stays in the original sea (the authoritative service
+// uses that shoreline). Its edge may touch the original boarding deck at
+// a real berth; do not erase a legal currently painted ferry for that.
+export function civilFerryArtwork(rows){
+ const water=coastVisualSource.coastFerryWater;
+ if(typeof water!=='function')return [];
+ const [length,width,height]=civilianTransitSize['渡轮'],L=length/2,W=width/2,out=[];
+ for(const q of Array.isArray(rows)?rows:[]){
+  if(!q||q.painted!==true||q.color!=='#368877'||![q.x,q.y,q.angle].every(Number.isFinite))continue;
+  const c=Math.cos(q.angle),s=Math.sin(q.angle);
+  if(!water(q.x,q.y))continue;
+  const outline=civilRing(-L,L,W,0,18),sea=([a,b])=>coastSea(q.x+c*a-s*b,q.y+s*a+c*b);
+  if(!outline.every((a,i)=>{
+   const b=outline[(i+1)%outline.length];return sea(a)&&sea([(a[0]+b[0])/2,(a[1]+b[1])/2])
+  }))continue;
+  out.push({x:q.x,y:q.y,c,s,L,W,height,color:q.color});
+  break;
+ }
+ return out;
 }
 
 // The street artwork already contains vertical projection. Undo it exactly
@@ -596,7 +620,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilFerries=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -650,7 +674,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // Peer and our registered parked car use the actual existing overhead
   // body colors/brake state. Their original motor() path has no ambient
   // night-beam flag; it is not inferred from local sky or the clock.
-  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams);
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[];
   if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
@@ -1443,7 +1467,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      if(civilRoadArt.length||tramArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
+      if(civilRoadArt.length||tramArt.length||ferryArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
       if(lot.tower&&!lot.measured){
        retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
       }
@@ -1643,6 +1667,63 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     surface([[-34,0,82.5],[-4,0,82.5],[-4,0,85.5],[-34,0,85.5]],ink,null,true)
    }
   }
+  // The existing 168×54 public coastal vessel uses its original hull,
+  // decks and cabin rings. No boarding surface or owner action is made
+  // by the camera, and the two original terminal gates remain unchanged.
+  function drawCivilFerry(v){
+   const {x:u,y:q,c:cs,s:sn,L,W,height,color}=v,H=77,
+    lx=(x-u)*cs+(y-q)*sn,ly=-(x-u)*sn+(y-q)*cs;
+   if(Math.abs(lx)<L&&Math.abs(ly)<W&&eye<56)return;
+   const ink='#263e3c',ivory='#fff4d1',roof=civilTint(color,.76),side=Math.sign(ly);
+   const point=([a,b,z])=>[u+cs*a-sn*b,q+sn*a+cs*b,z],box=[];
+   for(const a of [-L,L])for(const b of [-W,W])for(const z of [0,H])box.push(view(...point([a,b,z])));
+   const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+   if(box.every(p=>p[2]<near)||box.every(p=>p[2]>1100)||
+      box.every(p=>p[0]>sideMax*p[2])||box.every(p=>p[0]<-sideMax*p[2])||
+      box.every(p=>p[1]>topMax*p[2])||box.every(p=>p[1]<-bottomMax*p[2]))return;
+   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>point([a,b,0]));
+   if(civilBodyHidden(u,q,bodyCorners,H))return;
+   const visible=pts=>{
+    const [a,b,c]=pts,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    return (uy*vz-uz*vy)*(lx-a[0])+(uz*vx-ux*vz)*(ly-a[1])+(ux*vy-uy*vx)*(eye-a[2])>0
+   };
+   const surface=(pts,k,line=null,always=false,wallDepth)=>{
+    if(always||visible(pts))return face(pts.map(point),k,line,false,wallDepth)
+   };
+   const band=(bot,top,k)=>{
+    let nearWall;
+    for(let i=0;i<bot.length;i++){
+     const j=(i+1)%bot.length,depth=surface([bot[i],bot[j],top[j],top[i]],k,ink);
+     if((side>0&&i===4)||(side<0&&i===0))nearWall=depth;
+    }
+    return nearWall
+   };
+   const deck=(pts,k)=>{if(eye>pts[0][2])surface(pts,k,ink,true)};
+   const cabin=(lo,hi,w,z,h,k,light)=>{
+    const bottom=civilRing(lo,hi,w,z,2),top=civilRing(lo,hi,w,z+h,2);
+    const wall=band(bottom,top,k);deck(top,light);return wall
+   };
+   const keel=civilRing(-L+7,L-13,W-7,0,13),main=civilRing(-L,L,W,14,18),railTop=civilRing(-L,L,W,18,18);
+   band(keel,main,'#a75138');deck(main,'#ebb778');band(main,railTop,ivory);deck(railTop,'#eecb8d');
+   const lowerWall=cabin(-56,56,18,18,23,ivory,roof),upperWall=cabin(-34,38,14,41,15,color,ivory);
+   if(side){
+    // Preserve all original windows on their actual opaque cabin face;
+    // depth averaging must not bury half the panes on an oblique view.
+    const panel=(a,b,v,z,t,k,line=ink,wallDepth)=>surface([[a,v,z],[b,v,z],[b,v,t],[a,v,t]],k,line,true,wallDepth);
+    panel(-29,32,side*14,45,53,'#85c6bf',ink,upperWall);
+    for(let n=-26;n<32;n+=14)panel(n-1,n+1,side*14,45,53,ivory,null,upperWall);
+    for(let i=0;i<6;i++){
+     const a=(i-3)*17,b=a+15;
+     panel(a,b,side*18,height-14,height-3,'#294648',ink,lowerWall);
+     panel(a+1.5,b-1.5,side*18,height-12,height-5,'#86b9b4',null,lowerWall)
+    }
+   }
+   // Original public mast and flag silhouette from the same old
+   // ferry art, entirely within the already painted hull footprint.
+   surface([[-34,0,56],[-32,0,56],[-32,0,77],[-34,0,77]],ink,null,true);
+   surface([[-32,0,77],[-57,0,70],[-32,0,64]],'#ed7744',null,true);
+  }
+  for(const ferry of ferryArt)drawCivilFerry(ferry);
   for(const tram of tramArt)drawCivilTram(tram);
   for(const v of civilRoadArt)drawCivilRoadVehicle(v);
   let localStreetDrawn=0;
