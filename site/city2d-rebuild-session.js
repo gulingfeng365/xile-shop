@@ -3,7 +3,7 @@
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js';
 import {createNationalMap} from './city2d-map-reader.js';
-import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3';
+import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3';
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
@@ -318,8 +318,10 @@ export async function openRebuildSession(binding) {
     throw Error('untrusted national map binding');
   const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';
   async function read(path){
-    const res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'});
-    if(!res.ok)throw Error('missing map file');
+    let res;
+    try{res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'})}
+    catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}
+    if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
     return res.arrayBuffer();
   }
   async function exchange(path,request=null,keepalive=false,signal){
@@ -1181,12 +1183,32 @@ export async function openRebuildSession(binding) {
       lastSave=now;void write('move');
     }
   }
+  let streetWindowRetry=null;
   function ready(x,y) {
     if(!world.ready(x,y)){
-      if(!world.busy()&&!fault)void world.ensure(x,y).then(ok=>{if(ok)onChange('district')})
-        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
+      // An ordinary signed map download outage must not permanently
+      // break movement when the same legitimate window is still needed.
+      // No coordinate is accepted until the original digest is verified.
+      const key=districtWindow(x,y).join('|');
+      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};
+      const attempt=streetWindowRetry;
+      if(!world.busy()&&!fault&&performance.now()>=attempt.nextAt){
+        attempt.attempts++;
+        void world.ensure(x,y).then(ok=>{
+          if(streetWindowRetry!==attempt)return;
+          streetWindowRetry=null;if(ok)onChange('district')
+        }).catch(e=>{
+          if(streetWindowRetry!==attempt)return;
+          if((e?.mapTransport===true||[502,503,504].includes(e?.status))&&attempt.attempts<3){
+            attempt.nextAt=performance.now()+750*attempt.attempts;return
+          }
+          streetWindowRetry=null;
+          fault='周边地图核验失败。请重新连接，原存档会保留。'
+        });
+      }
       return false;
     }
+    streetWindowRetry=null;
     // A genuine return to the current resident scene supersedes an
     // obsolete walking-window request, but never an in-flight owner
     // placement or locked transition loading its own confirmed target.
