@@ -1,0 +1,168 @@
+{
+  "source": "R985 b72ffffcc3cf953883227d075c92ccf86d2930be; official content/v2 exact public static assets verified read-only",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "before": "cd95b43b08cb8c9aaf768805e82c08afc99bef8012995a62c955c2634f22d555",
+      "after": "7fa7539ee9d3064823e28b64550da3c0446e821e9771b1c5a2c4c969a9c71af8",
+      "reverse": "cd95b43b08cb8c9aaf768805e82c08afc99bef8012995a62c955c2634f22d555",
+      "exact": true,
+      "bytes": [
+        799855,
+        800593
+      ],
+      "checks": [
+        {
+          "line": 1269,
+          "oldCount": 1
+        },
+        {
+          "line": 3615,
+          "oldCount": 1
+        },
+        {
+          "line": 3624,
+          "oldCount": 1
+        },
+        {
+          "line": 3645,
+          "oldCount": 1
+        },
+        {
+          "line": 3651,
+          "oldCount": 1
+        },
+        {
+          "line": 4030,
+          "oldCount": 1
+        }
+      ],
+      "patches": [
+        {
+          "line": 1269,
+          "old": "  if(!realFullscreen()||ticket!==eyeTicket)return;\n  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-perspective-touch-v1');\n  if(ticket!==eyeTicket||!realFullscreen())return;\n",
+          "replacement": "  if(!realFullscreen()||ticket!==eyeTicket)return;\n  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-perspective-touch-v1-sealed-street-perspective-v1');\n  if(ticket!==eyeTicket||!realFullscreen())return;\n"
+        },
+        {
+          "line": 3615,
+          "old": "  }\n  if(rebuilt?.population){\n   const population=rebuilt.population,painted=[],contacts=[];\n   const models=population.sample({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&\n",
+          "replacement": "  }\n  let perspectiveStreetModels=[],perspectiveStreetModelsHistorical=false;\n  if(rebuilt?.population){\n   const population=rebuilt.population,painted=[],contacts=[],validatedStreetIds=new Set();\n   perspectiveStreetModelsHistorical=population.historical();\n   const models=population.sample({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&\n"
+        },
+        {
+          "line": 3624,
+          "old": "    // alone is only a visual overlap: no identity or model is removed.\n    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||painted.some(p=>p.id===q.id))continue;\n    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;\n",
+          "replacement": "    // alone is only a visual overlap: no identity or model is removed.\n    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||validatedStreetIds.has(q.id))continue;\n    validatedStreetIds.add(q.id);\n    if(perspective){perspectiveStreetModels.push(q);continue;}\n    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;\n"
+        },
+        {
+          "line": 3645,
+          "old": "   }\n   population.rendered(painted.length);\n   canvas.dataset.sealedStreetCount=String(painted.length);\n  }\n",
+          "replacement": "   }\n   if(!perspective){population.rendered(painted.length);canvas.dataset.sealedStreetCount=String(painted.length);}\n  }\n"
+        },
+        {
+          "line": 3651,
+          "old": "  canvas.dataset.people=visiblePeople;\n  canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);\n  canvas.dataset.visitors=visibleVisitors;\n",
+          "replacement": "  canvas.dataset.people=visiblePeople;\n  if(!perspective)canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);\n  canvas.dataset.visitors=visibleVisitors;\n"
+        },
+        {
+          "line": 4030,
+          "old": "    props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});\n   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});\n  }\n",
+          "replacement": "    props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});\n   const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});\n   if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){\n    rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);\n    canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);\n   }\n  }\n"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-perspective.js",
+      "before": "e9d86b6be246c7d1b270bbd4618e125d6b24da1ad9c80d4ecbd1fd7482d96eac",
+      "after": "3190d87b0da4ab5136b647929569bbce850271ee86fe820e28555a9b2d872096",
+      "reverse": "e9d86b6be246c7d1b270bbd4618e125d6b24da1ad9c80d4ecbd1fd7482d96eac",
+      "exact": true,
+      "bytes": [
+        48909,
+        50833
+      ],
+      "checks": [
+        {
+          "line": 3,
+          "oldCount": 1
+        },
+        {
+          "line": 277,
+          "oldCount": 1
+        },
+        {
+          "line": 300,
+          "oldCount": 1
+        },
+        {
+          "line": 311,
+          "oldCount": 1
+        },
+        {
+          "line": 896,
+          "oldCount": 1
+        },
+        {
+          "line": 904,
+          "oldCount": 1
+        },
+        {
+          "line": 914,
+          "oldCount": 1
+        },
+        {
+          "line": 948,
+          "oldCount": 1
+        }
+      ],
+      "patches": [
+        {
+          "line": 3,
+          "old": "import {metre,localLane,national} from './city2d-grid.js';\nimport {parkingDepth,walkLine} from './city2d-rebuild-block.js';\n",
+          "replacement": "import {metre,localLane,national} from './city2d-grid.js';\nimport {preparePerspectiveStreetModels,queuePerspectiveStreetModels,localStreetVisual,perspectiveModelStyle,visiblePerspectiveModel,paintPerspectiveModelLabel} from './city2d-perspective-model-layer.js?v=sealed-street-perspective-v1';\nimport {parkingDepth,walkLine} from './city2d-rebuild-block.js';\n"
+        },
+        {
+          "line": 277,
+          "old": " let lastActorX,lastActorY,painted=0;\n let lastRequest,lastHeading,lightFrames=0;\n const turn=amount=>{heading+=amount};\n",
+          "replacement": " let lastActorX,lastActorY,painted=0;\n let lastRequest,lastHeading,lightFrames=0,lastStreetModelSignature='';\n const turn=amount=>{heading+=amount};\n"
+        },
+        {
+          "line": 300,
+          "old": " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  // A 24ms minimum makes a 60Hz requestAnimationFrame render every\n",
+          "replacement": " canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);\n function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){\n  const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);\n  // Authoritative model removal or mode change must retire the old visual\n  // even within the ordinary paint interval. Stable and additive sources\n  // retain the existing adaptive cadence, no extra simulation tick.\n  const sourceRemoved=!!lastStreetModelSignature&&lastStreetModelSignature!==streetScope.signature&&\n   (!streetScope.signature||lastStreetModelSignature.split(':')[0]!==streetScope.signature.split(':')[0]||\n    lastStreetModelSignature.split(':')[1].split('|').some(id=>!streetScope.rows.some(p=>p.id===id)));\n  // A 24ms minimum makes a 60Hz requestAnimationFrame render every\n"
+        },
+        {
+          "line": 311,
+          "old": "  const fast=ordinaryStreet&&moving&&lightFrames>=6&&w*h*ratio*ratio<=800000;\n  if(t-frame<(fast?15.5:24)&&w)return;\n  frame=t;\n",
+          "replacement": "  const fast=ordinaryStreet&&moving&&lightFrames>=6&&w*h*ratio*ratio<=800000;\n  if(t-frame<(fast?15.5:24)&&w&&!sourceRemoved)return;\n  frame=t;\n"
+        },
+        {
+          "line": 896,
+          "old": "  }\n  for(const entity of people){\n",
+          "replacement": "  }\n  let localStreetDrawn=0;\n  for(const entity of people){\n"
+        },
+        {
+          "line": 904,
+          "old": "    ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));\n    figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);\n    if(entity.policeVisual||entity.weapon||entity.dropWeapon){\n",
+          "replacement": "    ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));\n    const local=room==='street'&&localStreetVisual(entity),{dir,style}=local?perspectiveModelStyle(entity,heading):{dir:entity.dir,style:entity};\n    figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,dir,style);\n    if(local&&q[2]>10&&visiblePerspectiveModel(base,scale/rise,w,h)){\n      // Keep the existing local nonformal artwork labelled in this\n      // camera as in overhead. Its body is still the original drawing.\n      ctx.save();ctx.scale(rise/scale,rise/scale);paintPerspectiveModelLabel(ctx,[0,0],scale/rise,'街区模型',false);ctx.restore();localStreetDrawn++;\n    }\n    if(entity.policeVisual||entity.weapon||entity.dropWeapon){\n"
+        },
+        {
+          "line": 914,
+          "old": "  }\n  for(const prop of props){\n",
+          "replacement": "  }\n  const sealedStreetDrawn=queuePerspectiveStreetModels(streetScope,{view,project,canSee,figure,ctx,queue,w,h,lens,rise,heading,people,x,y});\n  for(const prop of props){\n"
+        },
+        {
+          "line": 948,
+          "old": "  canvas.dataset.paintMs=paintMs.toFixed(2);\n }\n",
+          "replacement": "  canvas.dataset.paintMs=paintMs.toFixed(2);\n  lastStreetModelSignature=streetScope.signature;\n  const sealedStreetCount=sealedStreetDrawn();\n  canvas.dataset.sealedStreetModelCount=String(sealedStreetCount);\n  canvas.dataset.streetArtworkModelCount=String(localStreetDrawn);\n  return {sealedStreetCount,streetArtworkModelCount:localStreetDrawn};\n }\n"
+        }
+      ]
+    }
+  ],
+  "newAsset": {
+    "path": "/city2d-perspective-model-layer.js",
+    "source": "site/city2d-perspective-model-layer.js",
+    "sha256": "220a79c9c3ad6edfda758cf01a2fdaeacd60a50d707a8b3d570e24770333ea10",
+    "gitBlob": "0f2b51f86eb96c1564ac3b4e75154e8ae62e1b76"
+  }
+}
