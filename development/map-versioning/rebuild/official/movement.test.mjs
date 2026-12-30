@@ -10,17 +10,19 @@ test('a read can confirm only the matching movement, never a purchase or enterin
  for(const action of ['enter','board','travel','claim','exit','handoff'])
   assert.equal(decision(saved,{...request,action},current),'reconnect');
 });
-test('restore the saved position on an uncommitted or superseded move, refuse a rewound or corrupt sequence',()=>{
+test('restore only the unchanged or exact negotiated prefix; refuse another page or rewound sequence',()=>{
  const check=pose=>decision(saved,request,{...current,pose});
  assert.equal(check(saved),'restore');
- assert.equal(check({...saved,seq:7}),'restore');
- assert.equal(check({...current.pose,seq:9}),'restore');
+ assert.equal(check({...saved,seq:7}),'reconnect');
+ assert.equal(check({...current.pose,seq:9}),'reconnect');
+ assert.equal(decision(saved,{...request,acceptPrefix:true},{...current,pose:{...saved,seq:7,point:[11,8]}}),'restore');
+ assert.equal(check({...current.pose,point:[11,8]}),'reconnect');
  assert.equal(check({...current.pose,seq:5}),'reconnect');
  assert.equal(check({...current.pose,seq:6}),'reconnect');
  assert.equal(check({...current.pose,point:[NaN,10]}),'reconnect');
 });
 test('do not infer a location through another journey, floor or room',()=>{
- for(const extra of [{ok:false},{journey:null},{journey:{ok:true,pose:{}}},{link:{held:true}},{air:{pose:{}}},
+ for(const extra of [{ok:false},{journey:null},{journey:{ok:true,pose:{}}},{link:{held:true}},{air:{pose:{}}},{parkArrivalPending:true},
     {pose:{...current.pose,scene:'indoor'}}])
   assert.equal(decision(saved,request,{...current,...extra}),'reconnect');
  const floor={...saved,door:'one',scene:'indoor',level:2};

@@ -15,11 +15,13 @@ const next=lot.sidewalk;assert.notDeepEqual(lot.point,next);
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-walk.invalid',user='isolated-walk-reconnect';
 async function setup(t,error,{keepalive=false}={}){
+ const prefixStart=[8105810,8508371],prefixCurb=[8105810,8508375],prefixRoad=[8105811,8508379];
+ const start=error==='legal-prefix'?prefixStart:lot.point;
  const {db,d1,set}=database(t);set(user);
  const env={XILE_DB:d1},clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[lot.district,[null,null,null,lot.id,null,[]]]])});
  const openActor=async(e,c)=>{const a=await open(e,c);return a.record?a:{...a,initialDoor:lot.id,migration:{ok:true,
-   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:lot.point[0],y:lot.point[1]}}}};
+   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:start[0],y:start[1]}}}};
  const scene=createOwnerScene({view,original,openActor});
  async function call(action='pose',body=null,extra={}){
    const h=new Headers({'If-Match':'"'+pin.manifestDigest+'"','Content-Type':'application/json',Origin:origin});
@@ -33,13 +35,34 @@ async function setup(t,error,{keepalive=false}={}){
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,move=action==='pose'&&body?.action==='move';
   if(move){posts++;
+    if(error==='rejected-competing'){
+      // The other same actor page moves to the actual signed sidewalk,
+      // then back to the original signed door before our POST arrives.
+      const first=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+      const a=await first.json();assert.ok(a.ok,a.reason);
+      const dt=Math.ceil(Math.hypot(next[0]-lot.point[0],next[1]-lot.point[1])*1000/120)+200;
+      clock.motionMs+=dt;clock.worldMs+=Math.ceil(dt*1.5);
+      const back=await call(action,{...body,seq:a.pose.seq,points:[lot.point]});
+      const done=await back.json();assert.ok(done.ok,done.reason);assert.deepEqual(done.pose.point,lot.point);
+      const reject=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+      assert.equal((await reject.clone().json()).ok,false);return reject
+    }
     if(error==='initial-auth')return new Response(null,{status:403});
     if(error==='uncommitted'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
-  if(move){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);lost=true;return new Response(null,{status:503})}
+  if(move){assert.equal(r.status,200);const a=await r.clone().json();assert.ok(a.ok);
+    if(error==='legal-prefix')assert.equal(a.acceptedPoints,1);
+    if(error==='auto-competing'){
+      const dt=Math.ceil(Math.hypot(next[0]-lot.point[0],next[1]-lot.point[1])*1000/120)+200;
+      clock.motionMs+=dt;clock.worldMs+=Math.ceil(dt*1.5);
+      const back=await call(action,{...body,seq:a.pose.seq,points:[lot.point]});
+      const done=await back.json();assert.ok(done.ok,done.reason);assert.deepEqual(done.pose.point,lot.point);
+    }
+    lost=true;return new Response(null,{status:503})
+  }
   if(lost&&action==='pose'&&!body){reads++;
     if(error==='read-auth')return new Response(null,{status:403});
-    if(!keepalive&&reads<=2)return new Response(null,{status:503});
+    if(!['auto-competing','legal-prefix'].includes(error)&&!keepalive&&reads<=2)return new Response(null,{status:503});
     if(error==='still-unavailable'&&reads===(keepalive?1:3))return new Response(null,{status:503});
     if(error==='wrong-scope')return Response.json({...await r.json(),scope:'f'.repeat(64)});
     if(error==='wrong-point'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:[q.pose.point[0]+100,q.pose.point[1]]}})}
@@ -49,12 +72,17 @@ async function setup(t,error,{keepalive=false}={}){
   }
   return r;
  });
- const session=await openRebuildSession(binding),before=await actual();
+ const session=await openRebuildSession(binding),before=await actual(),events=[];session.listen((...v)=>events.push(v));
+ if(error==='legal-prefix'){
+   assert.deepEqual(before.pose.point,prefixStart);clock.motionMs+=1000;clock.worldMs+=1500;
+   session.mark(prefixCurb);session.mark(prefixRoad);assert.equal(await session.flush(),false);
+   return {session,before,actual,events,db,prefixCurb,counts:()=>({posts,reads})};
+ }
  const distance=Math.hypot(next[0]-lot.point[0],next[1]-lot.point[1]);
  const elapsed=Math.ceil(distance*1000/120)+200;clock.motionMs+=elapsed;clock.worldMs+=Math.ceil(elapsed*1.5);
  session.mark(next);assert.equal(await session.flush(keepalive),false);assert.ok(session.fault());assert.equal(session.locked(),true);
  assert.deepEqual(session.saved().point,before.pose.point);
- return {session,before,actual,db,counts:()=>({posts,reads})};
+ return {session,before,actual,db,events,counts:()=>({posts,reads})};
 }
 for(const error of ['committed','uncommitted','still-unavailable'])
 test('genuine original double read outage '+error+' can be resolved from explicit later GET only',async t=>{
@@ -100,4 +128,23 @@ test('background keepalive authorization refusal does not permit recovery',async
  assert.equal(session.canRecoverMovement(),false);
  assert.equal(await session.recoverMovementFault(),false);
  assert.deepEqual(counts(),{posts:1,reads:0});
+});
+
+for(const error of ['auto-competing','rejected-competing'])test('actual competing same-role return to original signed door cannot snap the still-visible walking client back to start '+error,async t=>{
+ const {session,before,actual,events,counts}=await setup(t,error);
+ const current=await actual();assert.equal(current.pose.seq,before.pose.seq+2);assert.deepEqual(current.pose.point,lot.point);
+ // The other tab's legitimate official foot is not this tab's acknowledged
+ // walk. Its raw local visual remains at the last attempted sidewalk while
+ // an explicit reconnect, not a silent jump, is required.
+ assert.equal(session.canRecoverMovement(),false);assert.ok(session.fault());assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(session.street(),next);
+ assert.deepEqual(events,[]);assert.deepEqual(counts(),{posts:1,reads:error==='auto-competing'?1:0});
+ session.mark([next[0]+1,next[1]]);assert.equal(await session.flush(),false);
+ assert.deepEqual(counts(),{posts:1,reads:error==='auto-competing'?1:0});
+});
+
+test('actual original negotiated signed curb partial move survives lost ACK and permits only its accepted prefix',async t=>{
+ const {session,before,actual,events,prefixCurb,counts}=await setup(t,'legal-prefix');
+ const current=await actual();assert.equal(current.pose.seq,before.pose.seq+1);assert.deepEqual(current.pose.point,prefixCurb);
+ assert.deepEqual(session.saved().point,prefixCurb);assert.deepEqual(session.street(),prefixCurb);assert.equal(session.fault(),null);
+ assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual(events,[['rejected','movement-uncertain']]);
 });

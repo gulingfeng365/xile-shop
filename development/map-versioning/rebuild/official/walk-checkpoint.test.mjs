@@ -59,11 +59,11 @@ test('lost POST, old first GET, late committed second GET: no rewind or repeated
  assert.deepEqual(notices,[]);assert.equal(session.fault(),null);
 });
 
-test('one extra owner read only; competing positions restore, identity errors stop immediately',async()=>{
+test('one extra owner read only; competing positions do not restore, identity errors stop immediately',async()=>{
  for(const [states,expected,reads] of [
   [[late(503),snapshot(next)],'committed',2],
   [[snapshot(),snapshot()],'restore',2],
-  [[snapshot({...saved,seq:8,point:[104,100]})],'restore',1],
+  [[snapshot({...saved,seq:8,point:[104,100]})],'reconnect',1],
   [[{...snapshot(),link:{held:true}}],'reconnect',1]
  ]){
    let count=0,pauses=0;
