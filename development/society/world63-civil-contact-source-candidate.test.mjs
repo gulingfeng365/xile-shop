@@ -58,15 +58,17 @@ async function setup({coordinatorMode=false,variant='enabled'}={}){
  // The existing ordinary signed owner actually creates the initial position,
  // traverses the real entrance and then accepts a single stationary road
  // step in the same synthetic synchronized frame as the registered car.
+ const startPoint=variant==='moving-pedestrian'?[point[0]+4,point[1]]:point;
+ assert.equal(pedestrianRoadPlace(world.at(...startPoint),...startPoint),'road');
  let initial=await req();assert.ok(initial.pose&&initial.pose.scene==='street');
  now=worldMs;motionMs=2000;
- const walk=await req({pin,seq:initial.pose.seq,action:'move',points:[lot.sidewalk,point]});
- assert.deepEqual(walk.pose.point,point);assert.ok(accepted?.committed);
+ const walk=await req({pin,seq:initial.pose.seq,action:'move',points:[lot.sidewalk,startPoint]});
+ assert.deepEqual(walk.pose.point,startPoint);assert.ok(accepted?.committed);
  const cas=createRegisteredParkingRegionCAS();
  const ownerBefore=await open(env,bind);assert.ok(ownerBefore.parkingCheckpoint());
  const beforeReal=Date.now()-200,afterReal=beforeReal+200;
  let frame={source:'internal-synchronized-ordinary-motion-frame-v1',epochId,epochAt,worldVersion:1,topologyHash:pin.manifestDigest,releaseDigest:release,rate:50,paused:false,clockRevision,realMs:beforeReal,motionMs:2000,worldMs};
- raw(point,beforeReal);
+ raw(startPoint,beforeReal);
  const first=registeredParkingMotion(driver.caravan,driver,null,{...a,room:'street',vehicle:true,driving:true,style:'sedan',seen:beforeReal,worldMs},world);assert.ok(first);
  const writeMotion=async m=>cas.write(d1,driverUid,await d1.prepare(cas.snapshotSelect).bind(driverUid).first(),{room:'street',x:m.pose.x,y:m.pose.y,vehicle:1,seen:m.seen},{style:'sedan',angle:m.pose.angle,registeredMotion:m},'driver-alias');
 
@@ -111,9 +113,14 @@ async function setup({coordinatorMode=false,variant='enabled'}={}){
    nextOwnerActions:async c=>{
     counts.next++;assert.equal(c.frame.motionMs,2200);assert.equal(c.frame.realMs,afterReal);assert.deepEqual(c.clock,clock());
     source={wrapAcceptedFootOwner:(owner,body)=>c.wrapFoot(owner,body)};
-    const response=await req({pin,seq:walk.pose.seq,action:'move',points:[point]});
-    assert.deepEqual(response.pose.point,point);assert.ok(footHandle?.evidence());raw(point,afterReal);
-    const next=registeredParkingMotion(driver.caravan,driver,first,{...b,room:'street',vehicle:true,driving:true,style:'sedan',seen:afterReal,worldMs:now},world);assert.ok(next&&next!==first);await writeMotion(next);
+    const endPoint=point,
+          nextCar=variant==='retreating-car'?{...a,x:a.x+25}:b;
+    assert.equal(pedestrianRoadPlace(world.at(...endPoint),...endPoint),'road');
+    assert.ok(world.ground().clear(startPoint,endPoint,8));
+    assert.ok(sweptDriveGround({...a,heading:a.angle},{...nextCar,heading:nextCar.angle},(x,y,h)=>clearDriveHull(world,models.sedan,x,y,h)));
+    const response=await req({pin,seq:walk.pose.seq,action:'move',points:[endPoint]});
+    assert.deepEqual(response.pose.point,endPoint);assert.ok(footHandle?.evidence());raw(endPoint,afterReal);
+    const next=registeredParkingMotion(driver.caravan,driver,first,{...nextCar,room:'street',vehicle:true,driving:true,style:'sedan',seen:afterReal,worldMs:now},world);assert.ok(next&&next!==first);await writeMotion(next);
     if(variant==='scope-changed'){scope.pedestrian.generation=2;coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED_SCOPE=JSON.stringify(scope)}
     return {pedestrianOwner:await open(env,bind),footProof:variant==='cloned-proof'?{...footHandle.evidence()}:footHandle.evidence()};
    }});
@@ -264,4 +271,19 @@ test('coordinator never retries unknown atomic outcome: no success when no origi
    else{assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.receiptConfirmed,true);assertCivilOutcome(f)}
   }finally{f.db.close()}
  }
+});
+
+test('actual original pedestrian moves during the same civilian frame; retreating original car causes no damage receipt',{skip:!MAP,timeout:60000},async t=>{
+ const f=await setup({coordinatorMode:true,variant:'moving-pedestrian'});t.after(()=>f.db.close());
+ const result=await f.coordinator.run(C);assert.ok(result.ok,JSON.stringify(result));
+ // The original pedestrian legitimately moved away in the same frame.
+ // The old body/feet relative closing rule sees 105, not car-only 125.
+ assert.equal(result.vehicleConditionLoss,Math.ceil(collisionDurabilityLoss(105)));
+ const d=JSON.parse(f.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(driverUid).body),
+  v=JSON.parse(f.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(victimUid).body);
+ assert.equal(d.caravan.condition,93-result.vehicleConditionLoss);assert.equal(v.health,91);assert.equal(v.vitals.natural,0);
+ assert.equal(f.db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id LIKE 'civil-contact:%'").get().n,1);
+ const g=await setup({coordinatorMode:true,variant:'retreating-car'});t.after(()=>g.db.close());
+ const negative=await g.coordinator.run(C);assert.equal(negative.reason,'no-accepted-ordinary-road-contact',JSON.stringify(negative));
+ assert.equal(g.counts.next,1);assert.equal(g.counts.contactBatch,0);assertNoContact(g);
 });
