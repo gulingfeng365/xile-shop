@@ -56,10 +56,10 @@ test('retail canvas sampler renders the genuine model at same authorized foyer, 
  const models=createRetailModelVisitors(session,{enabled:true,mode:()=>mode,now:()=>stamp});
  const ctx={active:true,worldMs:qms,lot:f.lot,pose};
  assert.equal(models.sample(ctx).length,0);await settle();
- const seen=models.sample(ctx);assert.ok(seen.length>0);assert.equal(seen[0].formalPresence,false);
- for(let n=1;n<=500;n++){stamp=n/100;assert.equal(models.sample({...ctx,worldMs:qms+n}).length,1)}assert.equal(calls,1);
+ const seen=models.sample(ctx),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(seen.map(q=>q.id),ids);assert.ok(seen.every(q=>q.formalPresence===false));
+ for(let n=1;n<=500;n++){stamp=n/100;assert.deepEqual(models.sample({...ctx,worldMs:qms+n}).map(q=>q.id),ids)}assert.equal(calls,1);
  mode='historical-v1';assert.equal(models.sample(ctx).length,0);
- mode='live-v1';models.sample(ctx);await settle();assert.equal(models.sample(ctx).length,1);
+ mode='live-v1';models.sample(ctx);await settle();assert.deepEqual(models.sample(ctx).map(q=>q.id),ids);
  room='street';assert.equal(models.sample(ctx).length,0);
  room='floor';models.sample(ctx);await settle();assert.equal(models.sample({...ctx,worldMs:target+300001}).length,0);
  assert.equal(models.sample({...ctx,active:false}).length,0);
