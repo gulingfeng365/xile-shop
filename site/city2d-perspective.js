@@ -14,6 +14,8 @@ import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
 import {drawPoliceHeldWeapon} from './city2d-police-visual.js';
+import {models as civilianModels,transitSize as civilianTransitSize} from './city2d-vehicles.js';
+import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -127,6 +129,55 @@ export function nativeSignalArtwork(tile,lights){
   result.push({x,y,axis,base,pole,head,cap,lenses:p.lenses});
  }
  nativeSignalCache.set(tile,{key,posts:result});return result;
+}
+
+// Read-only projection of the exact current public road scene. These
+// explicitly civil body families are the only accepted models; no
+// historical held outline, wrong layer, unsupported equipment model,
+// account identity, or guessed dimensions ever create visible metal.
+const plainCivilStyles=new Set(['compact','sedan','suv','wagon','van','truck']);
+const civilCategories=new Set(['城市小车','家用轿车','运动轿跑','越野皮卡','旅行房车','客运接驳','物流货运']);
+export function civilRoadArtwork(rows,lowBeam=false){
+ const result=[],keys=new Map();
+ for(const r of Array.isArray(rows)?rows:[]){
+  if(!r||r.level!=='surface'||r.visualOnly||r.historical||r.held||
+     ![r.x,r.y,r.c,r.s,r.halfLength,r.halfWidth].every(Number.isFinite)||
+     Math.abs(r.c*r.c+r.s*r.s-1)>1e-6||r.halfLength<=0||r.halfWidth<=0)continue;
+  const style=r.shape??r.style??(r.bus?'bus':r.npcOwned?'sedan':null),spec=vehicleCatalogue[style];
+  let model;
+  if(r.bus){
+   if(!(style==='bus'||style==='coach'||style==='公交'||style==='大巴'||spec?.category==='客运接驳'))continue;
+   const body=['公交','大巴'].map(k=>civilianTransitSize[k]).find(([l,w])=>l/2===r.halfLength&&w/2===r.halfWidth);
+   if(!body)continue;model=body;
+  }else{
+   if(r.special||!plainCivilStyles.has(style)&&!civilCategories.has(spec?.category))continue;
+   model=civilianModels[style];
+   if(!Array.isArray(model)||model[0]!==r.halfLength||model[1]!==r.halfWidth)continue;
+  }
+  const color=r.color??(r.npcOwned?'#c45b3a':null);
+  if(typeof color!=='string'||!/^[#][0-9a-f]{6}$/i.test(color))continue;
+  // The output contains no route/person/owner identifiers. A current
+  // duplicate by the same existing visible route is replaced, not cached.
+  const paint={x:r.x,y:r.y,c:r.c,s:r.s,L:r.halfLength,W:r.halfWidth,bus:!!r.bus,model,color,
+   brake:r.brake===true,lowBeam:!!lowBeam&&!r.npcOwned};
+  const id=r.npcOwned?r.id??r.route:r.route;
+  const key=typeof id==='string'||typeof id==='number'?(r.npcOwned?'npc/':r.bus?'bus/':'road/')+String(id):null;
+  if(key!==null&&keys.has(key))result[keys.get(key)]=paint;
+  else{if(key!==null)keys.set(key,result.length);result.push(paint)}
+ }
+ return result;
+}
+function civilTint(hex,f){
+ const n=parseInt(hex.slice(1),16),a=[16,8,0].map((shift,i)=>{
+  const u=n>>shift&255;return Math.round(u+(f>=0?[255,248,220][i]-u:u-[22,34,42][i])*f)
+ });
+ return 'rgb('+a.join(',')+')';
+}
+// Civil source body rings use a yaw-independent world height, a separate
+// hull length/width and the original cabin/wheel/lens coordinates.
+function civilRing(lo,hi,w,z,b=3){
+ return [[lo+b,-w,z],[hi-b,-w,z],[hi,-w+b,z],[hi,w-b,z],
+  [hi-b,w,z],[lo+b,w,z],[lo,w-b,z],[lo,-w+b,z]];
 }
 
 // The street artwork already contains vertical projection. Undo it exactly
@@ -501,7 +552,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilRoadVehicles=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -551,7 +602,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
-  const queue=[],renderedBridgeRails=new Set(),renderedStreetLights=new Set();
+  const queue=[],renderedBridgeRails=new Set(),renderedStreetLights=new Set(),civilOccluders=[];
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam);
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
@@ -1322,6 +1374,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
+      if(civilRoadArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
       if(lot.tower&&!lot.measured){
        retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
       }
@@ -1340,6 +1393,93 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
    if(coastVisible)coastGround();
   }
+  // Current road metal is drawn from the same physical body already
+  // selected for the overhead frame. This is not a second traffic actor.
+  function drawCivilRoadVehicle(v){
+   const {x:u,y:q,c:cs,s:sn,L,W,bus,model,color,brake,lowBeam}=v;
+   const H=bus?model[2]+3:model[3],localX=(x-u)*cs+(y-q)*sn,localY=-(x-u)*sn+(y-q)*cs;
+   // Exterior faces are not an invented interior for a camera already
+   // inside its currently occupied vehicle.
+   if(Math.abs(localX)<L&&Math.abs(localY)<W&&eye<H)return;
+   const worldPoint=([a,b,z])=>[u+cs*a-sn*b,q+sn*a+cs*b,z];
+   const corners=[];
+   for(const a of [-L,L])for(const b of [-W,W])for(const z of [0,H])corners.push(view(...worldPoint([a,b,z])));
+   const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+   if(corners.every(p=>p[2]<near)||corners.every(p=>p[2]>1100)||
+      corners.every(p=>p[0]>sideMax*p[2])||corners.every(p=>p[0]<-sideMax*p[2])||
+      corners.every(p=>p[1]>topMax*p[2])||corners.every(p=>p[1]<-bottomMax*p[2]))return;
+   // Only an actual rendered full-height building can hide the entire
+   // body here. Ground collision rays also hit low bridge railings; they
+   // must not make the visible roof of a crossing car disappear.
+   const bodyCorners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([a,b])=>worldPoint([a,b,0]));
+   const blockingWall=(f,p)=>{
+    let l=0,h=1;
+    for(const [a,b,m,n] of [[x,p[0]-x,f.x,f.x+f.width],[y,p[1]-y,f.y,f.y+f.depth]]){
+     if(Math.abs(b)<1e-12){if(a<=m||a>=n)return false;continue}
+     const u=(m-a)/b,v=(n-a)/b;l=Math.max(l,Math.min(u,v));h=Math.min(h,Math.max(u,v));
+     if(l>=h)return false;
+    }
+    return l>0&&l<1-1e-6;
+   };
+   if(civilOccluders.some(f=>f.height>Math.max(H,eye)&&blockingWall(f,[u,q])&&bodyCorners.every(p=>blockingWall(f,p))))return;
+   const ink='#263e3c',dark=civilTint(color,-.34),rim=civilTint(color,-.12),lit=civilTint(color,.24);
+   const visible=pts=>{
+    const [a,b,c]=pts,u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
+    const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    return normal[0]*(localX-a[0])+normal[1]*(localY-a[1])+normal[2]*(eye-a[2])>0;
+   };
+   const surface=(pts,k,edge=null,always=false)=>{
+    if(always||visible(pts))face(pts.map(worldPoint),k,edge);
+   };
+   const band=(bot,top,k)=>{
+    for(let i=0;i<bot.length;i++){
+     const j=(i+1)%bot.length;
+     surface([bot[i],bot[j],top[j],top[i]],Array.isArray(k)?k[i]:k,ink);
+    }
+   };
+   const deck=(pts,k)=>{if(eye>pts[0][2])surface(pts,k,ink,true)};
+   const side=Math.sign(localY),end=Math.sign(localX);
+   const wheel=(a,r,y,hub=false)=>{
+    const pts=Array.from({length:20},(_,i)=>[a+(hub?r*.44:r)*Math.cos(i*Math.PI/10),y,r+(hub?r*.44:r)*Math.sin(i*Math.PI/10)]);
+    surface(pts,hub?'#778482':'#292f32',null,true);
+   };
+   const lensRect=(a,left,right,bottom,top,k)=>{
+    const v=end*a;surface([[v,left,bottom],[v,right,bottom],[v,right,top],[v,left,top]],k,null,true);
+   };
+   if(bus){
+    const h=model[2],base=civilRing(-L,L,W,10,5),top=civilRing(-L+2,L-4,W-1,h,5),crown=civilRing(-L+5,L-7,W-4,h+3,4);
+    const darkBus=civilTint(color,-.38),hi=civilTint(color,.35),roof=civilTint(color,.76);
+    const chassis0=civilRing(-L+5,L-5,W-2,6,2),chassis1=civilRing(-L+5,L-5,W-2,16,2);
+    band(chassis0,chassis1,ink);band(base,top,color);band(top,crown,hi);deck(crown,roof);
+    if(side){
+     for(const a of [27-L,L-31]){wheel(a,9,side*(W-1));wheel(a,9,side*(W-.8),true)}
+     for(let a=-L+14;a<L-24;a+=24){
+      const b=Math.min(a+19,L-13),v=side*W,l=h*.49,r=h-10;
+      surface([[a,v,l],[b,v,l],[b,v,r],[a,v,r]],'#4d7880',ink,true);
+     }
+    }
+    if(end){
+     const u=end*L,glass=W-6;
+     surface([[u,-glass,22],[u,glass,22],[u-4*end,glass-1,h-3],[u-4*end,1-glass,h-3]],'#396367',ink,true);
+     const k=end>0?(lowBeam?'#fffff2':'#fff8cc'):(brake?'#ff7652':lowBeam?'#ff563f':'#f95a39');
+     for(const d of [-1,1])lensRect(L,d*(glass-6),d*(glass-1),13,17,k);
+    }
+   }else{
+    const [l,b,h,z,rear,front,a,d,lo,hi,r]=model;
+    const sill=civilRing(-L+2,L-2,W-1,5,4),lower=civilRing(-L,L,W,h-4,4),belt=civilRing(-L+1,L-1,W-1,h,5);
+    band(sill,lower,[rim,dark,dark,rim,color,rim,dark,dark]);band(lower,belt,[lit,color,rim,color,lit,color,rim,color]);deck(belt,lit);
+    const cabin=civilRing(a,d,W-2,h+.2,2),roof=civilRing(lo,hi,W-5,z-1,2);
+    band(cabin,roof,['#366364',rim,'#466f75',rim,'#31585d',rim,'#40686b',rim]);deck(roof,lit);
+    if(side)for(const axle of [rear,front]){wheel(axle,r,side*(W-.9));wheel(axle,r,side*(W-.8),true)}
+    if(end){
+     for(const d of [-1,1]){
+      lensRect(L,d*8,d*(W-3),h-8,h-2,end>0?'#ffefab':brake?'#ff432b':lowBeam?'#ff4e39':'#b94033');
+      if(W-6>9)lensRect(L,d*9,d*(W-6),h-6,h-3,end>0?'#ffffeb':brake?'#ffbb5b':lowBeam?'#ff987c':'#fd8451');
+     }
+    }
+   }
+  }
+  for(const v of civilRoadArt)drawCivilRoadVehicle(v);
   let localStreetDrawn=0;
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
