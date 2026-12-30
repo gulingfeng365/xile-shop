@@ -106,6 +106,32 @@ export function currentHomeMarketTransaction(snapshot,city,args){
  if(!['rent','buy'].includes(args.op)||me.homeTitle||me.lease?.until>snapshot.tick||account.deposit<args.price)return false;
  return Array.isArray(market.quotes)&&market.quotes.some(q=>q?.[0]===args.unit&&q[args.op==='rent'?1:2]===args.price);
 }
+// Reuse the original company registry/owner and balances. This is a
+// one-confirmation boundary, not a new banking or pricing rule.
+export function currentCompanyManagement(snapshot,city,sector,firmIndex,args){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.suspended||snapshot.me.incident||
+    !Array.isArray(snapshot.firms)||!args)return false;
+ const f=snapshot.firms[firmIndex],valid=q=>!!q&&q.open===true&&!q.sealed;
+ if(!f||f.city!==city||f.sector!==sector)return false;
+ if(args.type==='found'){
+  const name=typeof args.name==='string'?args.name.trim():'';
+  return !!name&&name.length<=16&&args.city===city&&args.sector===sector&&city>=0&&city<towns.length&&
+   Number.isSafeInteger(sector)&&sector>=3&&sector<12&&!snapshot.firms.some(q=>q.name===name)&&
+   !snapshot.account?.frozen&&Number.isSafeInteger(snapshot.account?.deposit)&&snapshot.account.deposit>=500;
+ }
+ if(!Number.isSafeInteger(args.firm)||args.firm!==firmIndex||f.mine!==true||!f.open)return false;
+ if(args.type==='invest')return !snapshot.account?.frozen&&Number.isSafeInteger(snapshot.account?.deposit)&&snapshot.account.deposit>=100;
+ if(!valid(f))return false;
+ if(args.type==='draw')return !snapshot.account?.frozen&&!f.debt&&Number.isSafeInteger(f.cash)&&f.cash>=250;
+ if(args.type==='hiring')return typeof f.hiring==='boolean'&&args.hiringWas===f.hiring;
+ if(args.type==='loan')return !f.debt&&valid(snapshot.firms[city*12+3]);
+ if(args.type==='expand')return Number.isSafeInteger(f.cash)&&f.cash>=350;
+ if(args.type==='contract'){
+  const supplier=snapshot.firms[args.source];
+  return Number.isSafeInteger(args.source)&&valid(supplier)&&supplier.sector===industries[sector]?.input&&f.contract!==args.source;
+ }
+ return false;
+}
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
@@ -928,6 +954,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
   changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
+ });
+ const companyViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===2&&
+  city===ticket.city&&sector===ticket.sector&&firm===ticket.firm&&ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&
+  !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ const companyCheckout=createCityShopCheckout({current:companyViewCurrent,isBusy:()=>busy||commandQueue.length>0,
+  validate:(snapshot,city,args)=>currentCompanyManagement(snapshot,city,args.viewSector,args.viewFirm,args),
+  label:'经营操作',details:'公司权属、状态、原报价或账户',verifyDetails:'当前公司资产、合同、人员和本人余额',
+  commandFor:(_ticket,{viewSector,viewFirm,hiringWas,...args})=>args,
+  send:command=>sync(command),refresh:()=>sync(),
+  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+   reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
+  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===2)render()},
+  feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===2)notice.textContent=text}
  });
  dialog.addEventListener('close',()=>overviewGrace.clear());
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -2239,6 +2278,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      },blocked)
     });
    }else{
+    const companyTicket={...volunteerScope(),snapshot:data,city,sector,firm,anchor:r};
+    const formalCompany=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
+    const companyArgs=(type,args)=>({type,...args,viewSector:companyTicket.sector,viewFirm:companyTicket.firm,
+     ...(type==='hiring'?{hiringWas:f.hiring}:{})});
+    const phase=formalCompany?companyCheckout.phase(companyTicket):'ready';
+    if(formalCompany&&phase==='verify'){
+     el(r,'p','上一笔经营操作结果未确认，请先读取原公司及个人账目。');
+     button(r,'只读刷新经营账目',()=>companyCheckout.verify(companyTicket),busy||!companyViewCurrent(companyTicket));
+    }else if(formalCompany&&phase==='busy')el(r,'p','上一笔经营操作正在核对，暂不重复提交。');
+    else if(formalCompany&&(phase==='unavailable'||!companyViewCurrent(companyTicket)))el(r,'p','尚未确认当前角色和公司，请先同步。');
+    const companyAction=(host,label,type,args,disabled=false)=>{
+     if(!formalCompany)return action(host,label,type,args,disabled);
+     const request=companyArgs(type,args);
+     const control=button(host,label,async()=>{
+      if(control.disabled||!control.isConnected)return;
+      control.disabled=true;
+      await companyCheckout.purchase(companyTicket,request);
+      if(control.isConnected)control.disabled=companyCheckout.phase(companyTicket)!=='ready'||!companyViewCurrent(companyTicket)||
+       !currentCompanyManagement(data,city,sector,firm,request);
+     },disabled||phase!=='ready'||!companyViewCurrent(companyTicket)||!currentCompanyManagement(data,city,sector,firm,request));
+    };
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
     if(f.mine&&f.dispatchReceipts?.length){
      const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
@@ -2258,13 +2318,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(f.freight&&(f.mine||employer?.sector===8&&work?.done))action(r,'改道 · 公司支付 5','reroute',{firm});
     if(f.mine&&f.open){
-     action(r,'注资 100','invest',{firm});action(r,'分红 50','draw',{firm});
-     action(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
-     action(r,'贷款 500','loan',{firm},!!f.debt);action(r,'增设网点 350','expand',{firm});
+     companyAction(r,'注资 100','invest',{firm});companyAction(r,'分红 50','draw',{firm});
+     companyAction(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
+     companyAction(r,'贷款 500','loan',{firm},!!f.debt);companyAction(r,'增设网点 350','expand',{firm});
      action(r,'违规退税 20','evade',{firm},!!f.violations);
      const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12，贷款分五天每天还 110。');
      firms.forEach((g,i)=>{if(g.sector===s.input&&g.open)
-      action(suppliers,(f.contract===i?'已签约 ':'签约 ')+g.name,'contract',{firm,source:i},f.contract===i)})
+      companyAction(suppliers,(f.contract===i?'已签约 ':'签约 ')+g.name,'contract',{firm,source:i},f.contract===i)})
     }
     if(sector>=3&&f.open){
      action(r,'投诉企业','complain',{firm});
@@ -2275,7 +2335,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      }
      const box=card('在'+towns[city]+'创办'+s.name+'企业','从个人存款划入公司 500，开业后可直达新店。');
      const name=el(box,'input');name.placeholder='企业名称';name.maxLength=16;
-     button(box,'登记开业',()=>sync({type:'found',name:name.value,sector,city}),data.paused)
+     const register=button(box,'登记开业',async()=>{
+      if(!formalCompany)return sync({type:'found',name:name.value,sector,city});
+      if(register.disabled||!register.isConnected)return;
+      register.disabled=true;
+      await companyCheckout.purchase(companyTicket,companyArgs('found',{name:name.value,sector:companyTicket.sector,city:companyTicket.city}));
+      if(register.isConnected)register.disabled=companyCheckout.phase(companyTicket)!=='ready'||!companyViewCurrent(companyTicket);
+     },data.paused||formalCompany&&(phase!=='ready'||!companyViewCurrent(companyTicket)))
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
