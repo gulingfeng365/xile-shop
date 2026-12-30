@@ -1,0 +1,96 @@
+{
+  "base": "R1098",
+  "baseGit": "6ae7b01d1cf4dfc4a9fcc6ee033befec1c0e74ae",
+  "entry": "world63-map296-entry.mjs",
+  "before": "bf32dd01426dd116af0eb80a754edea81ce2b1e58b5b4bffe8abf2f64c59cd21",
+  "after": "1060276630618cb919c8e24ec4ac8cce556e27d662a6f88e88b75dcfd55e050c",
+  "t": [
+    {
+      "n": "/city2d-rebuild-vehicle-resume.js",
+      "old": "c693681deb241d1d6b36ded24915daa0fa61e6c27906cbfbbc96e706b8d8cae2",
+      "after": "798699137d565acf6014ce37048ff662b935c2681624917ef574cab4ceedd3f9",
+      "counts": [
+        1
+      ]
+    },
+    {
+      "n": "/city2d.js",
+      "old": "978147489f4e5d20a40cbe4568c411cc2101f36e8df7bf96e10e0009505fe433",
+      "after": "5a5a3a4e973b497f75f95fcaea99539bbf7a431bdcc27671b4172117234b403a",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "count": 71,
+  "patches": [
+    {
+      "name": "/city2d-rebuild-vehicle-resume.js",
+      "old": "    !atOrdinaryDrive(claim,park.pose)||!atOrdinaryDrive(claim,localPose))return null;\n return {scope:claim.scope,cid:claim.cid,generation:claim.generation,title,revision:claim.revision,pose:park.pose};\n}\n",
+      "next": "    !atOrdinaryDrive(claim,park.pose)||!atOrdinaryDrive(claim,localPose))return null;\n return {scope:claim.scope,cid:claim.cid,generation:claim.generation,title,revision:claim.revision,pose:park.pose};\n}\n\n// Private same-device *view* checkpoint for an already running legacy native\n// drive without a signed departure. Never send its coordinates as a formal\n// actor pose, parking command, car receipt, money/traffic/occupation write.\nexport function unsignedCabinIdentity(snapshot,scope,mayDrive,pin,ground){\n const me=snapshot?.me,car=me?.caravan,title=activeDepotTitle(snapshot,mayDrive),d=pin?.manifestDigest;\n if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||snapshot?.visualReturnScope!==scope||\n    !title?.plate||specialPermit(car.model)||typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(me.generation)||me.generation<1||\n    snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n    me.ride||me.highwayJourney||me.railJourney||me.metro2Journey||me.tram||me.busRide||me.coastRide||me.incident||me.deceased||\n    me.lifeStatus==='deceased'||me.flight?.until>snapshot.now||car.waterIncident||me.verifiedVehicleResume||\n    car.vehicleParking!=null||ground?.scene!=='street'||!Number.isSafeInteger(ground.seq)||ground.seq<1||\n    !/^[a-f0-9]{64}$/.test(d)||ground.pin?.manifestDigest!==d||!Array.isArray(ground.point)||ground.point.length!==2||!ground.point.every(Number.isFinite))return null;\n return {scope,title,cid:me.cid,generation:me.generation,stamp:JSON.stringify([me.cid,me.generation,title.key,d,ground.seq,...ground.point])};\n}\nconst cabinPoint=p=>p&&[p.x,p.y,p.angle].every(Number.isFinite);\nexport function unsignedCabinJournal(storage,writer){\n if(typeof writer!=='string'||!/^[a-zA-Z0-9-]{12,80}$/.test(writer))throw Error('Invalid local writer');\n const key=b=>'xile.unsigned-drive.view.v1:'+b.scope;\n let owner=null,last=null,revision=0;\n function read(b){try{if(!b)return null;const s=storage(),k=key(b),w=s.getItem(k);if(!w||!/^[a-zA-Z0-9-]{12,80}$/.test(w))return null;\n  const v=JSON.parse(s.getItem(k+':'+w));return v?.v===1&&v.stamp===b.stamp&&v.writer===w&&Number.isSafeInteger(v.seq)&&v.seq>0&&cabinPoint(v.pose)?{pose:{...v.pose},writer:w,seq:v.seq}:null}catch{return null}}\n function acquire(b,p,expected=null){try{if(!b||!cabinPoint(p))return false;const s=storage(),k=key(b),current=read(b);\n  if(expected&&(current?.writer!==expected.writer||current?.seq!==expected.seq))return false;\n  const old=s.getItem(k);revision=(current?.seq??0)+1;owner={scope:b.scope,stamp:b.stamp};const rec={v:1,stamp:b.stamp,writer,seq:revision,pose:{x:p.x,y:p.y,angle:p.angle}};\n  s.setItem(k+':'+writer,JSON.stringify(rec));s.setItem(k,writer);last=rec.pose;if(old&&old!==writer&&/^[a-zA-Z0-9-]{12,80}$/.test(old))s.removeItem(k+':'+old);return true\n }catch{return false}}\n function save(b,p){try{if(!b||!cabinPoint(p)||owner?.scope!==b.scope||owner.stamp!==b.stamp)return false;const s=storage(),k=key(b);\n  if(s.getItem(k)!==writer)return false;if(last&&last.x===p.x&&last.y===p.y&&last.angle===p.angle)return true;\n  last={x:p.x,y:p.y,angle:p.angle};s.setItem(k+':'+writer,JSON.stringify({v:1,stamp:b.stamp,writer,seq:++revision,pose:last}));return true\n }catch{return false}}\n function retire(){try{if(owner){const s=storage(),k=key(owner);s.removeItem(k+':'+writer)}}catch{}owner=last=null}\n return Object.freeze({read,acquire,save,retire,owns:b=>!!b&&owner?.scope===b.scope&&owner.stamp===b.stamp});\n}\n"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';\nimport {ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';\nimport {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';",
+      "next": "import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';\nimport {unsignedCabinIdentity,unsignedCabinJournal,ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';\nimport {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';"
+    },
+    {
+      "name": "/city2d.js",
+      "old": " if(!rebuilt)return true;\n if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;",
+      "next": " if(!rebuilt)return true;\n if(unsignedCabinBoot){const current=society?.tradeSnapshot()?.me,scope=society?.visualReturnScope();\n  if(society?.sessionRejected()||scope&&scope!==unsignedCabinBoot.scope||current&&(current.cid!==unsignedCabinBoot.cid||current.generation!==unsignedCabinBoot.generation))retireLocalCabinView();\n }\n if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed)return false;\n if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "}\nfunction reviewedNativeDriveBoot(scope){\n if(mapEntryPainted)return true;",
+      "next": "}\n// Pending historical cabins are local, not a substitute for today's on-server signed drive.\nconst unsignedCabin=unsignedCabinJournal(()=>localStorage,crypto.randomUUID());\nlet unsignedCabinBoot=null,unsignedCabinBound=null,lastCabinSave=0;\nfunction unsignedBinding(scope){return rebuilt&&unsignedCabinIdentity(society?.tradeSnapshot(),scope,i=>society.canDrive(i),rebuilt.session.pin,rebuilt.session.saved())}\nfunction rememberUnsignedCabin(force=false){\n if(!rebuilt||!world63OwnerPlay||!car||!mapEntryPainted||!drivingRegistered||registeredParkingReady===drivingRegistered||society?.sessionRejected()||\n    (!force&&performance.now()-lastCabinSave<180)||document.hidden&&!force)return;\n const current=society?.tradeSnapshot()?.me,observed=society?.visualReturnScope(),scope=observed??unsignedCabinBound?.scope,bound=unsignedBinding(scope);\n // When a temporary network break withholds fresh views, use only the\n // already verified local identity+vehicle, never bind another actor.\n const b=bound??(scope&&scope===unsignedCabinBound?.scope&&rebuilt.session.scope===scope&&\n  (!current||current.cid===unsignedCabinBound.cid&&current.generation===unsignedCabinBound.generation&&current.caravan?.plate===unsignedCabinBound.title.plate&&!current.caravan.vehicleParking)?unsignedCabinBound:null);\n if(!b||b.title.key!==drivingRegistered)return;\n const pose={x,y,angle:bodyYaw};if(unsignedCabin.owns(b))unsignedCabin.save(b,pose);\n else if(bound&&!document.hidden){\n  const j=unsignedCabinBoot;\n  if(!j)unsignedCabin.acquire(bound,pose);\n  else if(j.dismissed&&j.scope===bound.scope&&j.cid===bound.cid&&j.generation===bound.generation&&j.titleKey===bound.title.key){\n   // This is a new observed native drive after the player explicitly chose to continue,\n   // not the recovered private marker. Do not reclaim a newer tab's checkpoint.\n   const current=unsignedCabin.read(bound);\n   if(j.stamp===bound.stamp&&current?.writer===j.writer&&current?.seq===j.seq)unsignedCabin.acquire(bound,pose,current);\n   else if(j.stamp!==bound.stamp&&!current)unsignedCabin.acquire(bound,pose);\n  }\n }\n unsignedCabinBound=b;lastCabinSave=performance.now();\n}\nfunction localCabinPane(b,held){\n const dialog=document.createElement('dialog');dialog.setAttribute('aria-label','找回上次驾驶位置');\n dialog.style.cssText='width:min(90vw,430px);padding:16px;border:1px solid #748996;border-radius:12px;color:#edf3f1;background:#19282e';\n const h=document.createElement('h2'),point=document.createElement('p'),status=document.createElement('p'),preview=document.createElement('canvas');\n h.textContent='上次驾驶的位置';point.textContent='本机最后看到：'+Number(held.pose.x.toFixed(2))+'，'+Number(held.pose.y.toFixed(2));\n status.textContent='旧行程没有服务器出发回执。你的本机位置已保留，未向其他玩家广播，也不会变成停车或交易凭据。';\n preview.width=540;preview.height=230;preview.style.cssText='display:block;width:100%;height:auto;background:#293a40;touch-action:none';\n const c=preview.getContext('2d');let dx=0,dy=0,scale=1,drag=null;\n function draw(){if(!c)return;const {x:cx,y:cy,angle}=held.pose;c.fillStyle='#24383e';c.fillRect(0,0,540,230);c.strokeStyle='#4d626a';\n  for(let i=-1;i<12;i++){const u=(i*54+dx)%594,v=(i*54+dy)%324;c.beginPath();c.moveTo(u,0);c.lineTo(u,230);c.stroke();c.beginPath();c.moveTo(0,v);c.lineTo(540,v);c.stroke()}\n  c.save();c.translate(270+dx,115+dy);c.scale(scale,scale);c.rotate(angle);c.fillStyle='#9cdbc6';c.fillRect(-16,-7,32,14);c.fillStyle='#263e45';c.fillRect(3,-5,5,10);c.restore();\n  c.font='16px sans-serif';c.fillStyle='#dfeae8';c.fillText('私有位置标记 · 非全市实时位置',12,23);try{if(Math.abs(cx)<1e9&&Math.abs(cy)<1e9){const tile=world?.at?.(cx,cy);if(tile?.area)c.fillText(String(tile.area).slice(0,40),12,213)}}catch{}\n }\n preview.onpointerdown=e=>{drag=[e.clientX,e.clientY];preview.setPointerCapture(e.pointerId)};\n preview.onpointermove=e=>{if(!drag)return;dx=Math.max(-235,Math.min(235,dx+(e.clientX-drag[0])*540/Math.max(1,preview.clientWidth)));dy=Math.max(-85,Math.min(85,dy+(e.clientY-drag[1])*230/Math.max(1,preview.clientHeight)));drag=[e.clientX,e.clientY];draw()};preview.onpointerup=preview.onpointercancel=()=>{drag=null};\n const action=(label,run)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.style.margin='4px';btn.onclick=e=>{e.preventDefault();e.stopPropagation();void run()};return btn};\n const center=action('居中',()=>{dx=dy=0;scale=1;draw()}),zoom=action('放大/缩小',()=>{scale=scale===1?1.5:1;draw()});\n const check=action('核对本人车辆',async()=>{check.disabled=true;try{\n  const fresh=await society.refreshResidents(),q=verifiedOrdinaryDrive(fresh,b.scope,i=>society.canDrive(i));\n  if(society.sessionRejected()||fresh?.visualReturnScope!==b.scope||fresh?.me?.cid!==b.cid||fresh?.me?.generation!==b.generation){status.textContent='当前身份尚未核实；本机记录没有变更。';return}\n  if(!q||q.title.key!==b.title.key){status.textContent='还没有这辆车的权威行驶记录，本机位置仍保留。你也可以继续操作已确认的角色。';return}\n  if(!atOrdinaryDrive(q,{x:Math.round(held.pose.x),y:Math.round(held.pose.y),angle:held.pose.angle})){status.textContent='服务端另有同车位置；本机记录未覆盖。如要回到服务器已确认的位置，请点下方按钮。';return}\n  end('已核实原驾车位置，正在按原行程恢复。');\n }catch{status.textContent='暂时无法核对；本机位置未丢失，可稍后重试。'}finally{check.disabled=false}});\n function end(msg){if(unsignedCabinBoot?.dialog!==dialog)return;unsignedCabinBoot.dismissed=true;dialog.close();dialog.remove();tell(msg);queueMainFrame()}\n const continueGame=action('继续操作已确认的角色（保留本机记录）',()=>end('已按你的选择继续原角色；本机上次驾驶位置仍保留。'));\n dialog.oncancel=e=>e.preventDefault();for(const type of ['keydown','keyup','pointerdown','pointerup','click'])dialog.addEventListener(type,e=>e.stopPropagation());\n dialog.append(h,point,preview,center,zoom,status,check,continueGame);document.body.append(dialog);dialog.showModal();draw();return dialog;\n}\nfunction retireLocalCabinView(){unsignedCabinBoot?.dialog?.remove();unsignedCabinBoot=null;unsignedCabinBound=null}\nfunction pendingCabinBoot(scope){\n const job=unsignedCabinBoot,now=society?.tradeSnapshot(),me=now?.me;\n if(job&&(society.sessionRejected()||scope&&job.scope!==scope||me&&(job.cid!==me.cid||job.generation!==me.generation))){retireLocalCabinView();return false}\n if(job?.dismissed)return false;\n if(job){\n  const q=verifiedOrdinaryDrive(now,scope,i=>society.canDrive(i));\n  if(q&&q.title.key===job.titleKey&&atOrdinaryDrive(q,{x:Math.round(job.pose.x),y:Math.round(job.pose.y),angle:job.pose.angle})){\n    job.dismissed=true;job.dialog?.remove();return false\n  }\n  reviewedDriveResumeWaiting=true;return true;\n }\n if(!reviewedMapIdentityReady()||society.sessionRejected()||ordinaryDrivePending(now))return false;\n const b=unsignedBinding(scope),held=b&&unsignedCabin.read(b);if(!b||!held)return false;\n if(!document.hidden){unsignedCabinBoot={scope,cid:b.cid,generation:b.generation,titleKey:b.title.key,stamp:b.stamp,writer:held.writer,seq:held.seq,pose:held.pose};unsignedCabinBoot.dialog=localCabinPane(b,held)}\n reviewedDriveResumeWaiting=true;return true;\n}\nfunction reviewedNativeDriveBoot(scope){\n if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed&&pendingCabinBoot(scope))return false;\n if(mapEntryPainted)return true;"
+    },
+    {
+      "name": "/city2d.js",
+      "old": " }\n if(rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot()))return true;",
+      "next": " }\n if(rebuilt.session.scene()==='street'&&!ordinaryDrivePending(society?.tradeSnapshot())&&pendingCabinBoot(scope))return false;\n if(rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot()))return true;"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "function rememberStreetView(force=false){\n if(rebuilt)return;\n if(motionModalActive())return;",
+      "next": "function rememberStreetView(force=false){\n if(rebuilt){rememberUnsignedCabin(force);return}\n if(motionModalActive())return;"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "}\nif(visualReturn){",
+      "next": "}\nif(rebuilt){addEventListener('pagehide',()=>rememberUnsignedCabin(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberUnsignedCabin(true)})}\nif(visualReturn){"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';\n  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}",
+      "next": "  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';\n  if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}\n  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}"
+    }
+  ],
+  "productionWrite": false,
+  "sourceFiles": [
+    {
+      "path": "site/city2d.js",
+      "sha": "8cdb9f1480503dec6de3567b42df6b9d6bc7c767",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "site/city2d-rebuild-vehicle-resume.js",
+      "sha": "01a2bb477d31148ef55b6977e94283bf60552a36",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tools/verify-unsigned-cabin-browser.py",
+      "sha": "c941ad925899e76a65df2269cffddf602267f95e",
+      "mode": "100644",
+      "type": "blob"
+    }
+  ],
+  "unchangedModules": 70
+}
