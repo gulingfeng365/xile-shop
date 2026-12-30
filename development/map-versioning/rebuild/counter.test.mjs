@@ -2,6 +2,9 @@
 // supplies poses, doors and collision, and button spies own the original menus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {byDoor} from '../../../site/city2d-development.js';
+import {shopDoorNotice} from '../../../site/city2d-enterprise.js';
 import {createRebuildCounter,openRebuildCounter} from '../../../site/city2d-rebuild-counter.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {serviceShell} from '../../../site/city2d-rebuild-services.js';
@@ -44,7 +47,7 @@ function game(lot,{level=1,units=[]}={}) {
     showModal(){assert.equal(this.open,false);this.open=true},close(){this.open=false}};
   const call=type=>(...args)=>calls.push([type,...args]);
   const ui={modal,button:(label,click)=>({label,click}),clearInput(){},dialogAt:call('dialog'),
-    society:call('society'),retail:()=>state.retail??null,directoryPanel:(_,code)=>calls.push(['directory',code]),
+    society:call('society'),retail:v=>typeof state.retail==='function'?state.retail(v):state.retail??null,directoryPanel:(_,code)=>calls.push(['directory',code]),
     library:(v,i,current)=>{assert.ok(current());calls.push(['library',v.plotId,i])},
     walk:p=>{walk(visit,p);calls.push(['walk',p])}};
   const counter=createRebuildCounter({session,identity:()=>state.identity,venue:()=>state.venue,
@@ -219,6 +222,27 @@ test('retail needs a matching active registry, and a new building never borrows 
   other.go('till');await other.open();
   assert.equal(other.state.request.registry,null);
   assert.ok(other.labels().every(q=>q.startsWith('去')));
+});
+
+test('a verified rebuilt floor shows the original same-door food licence snapshot without granting old location writes',async()=>{
+ const source=readFileSync(new URL('../../../site/city2d.js',import.meta.url),'utf8');
+ const start=source.indexOf('// Only same-door verified business data'),end=source.indexOf('\nfunction desk(){',start);
+ assert.ok(start>=0&&end>start);
+ const read=new Function('byDoor',source.slice(start,end)+'\nreturn {officialRetailDesk,officialRetailSnapshot:typeof officialRetailSnapshot===\'function\'?officialRetailSnapshot:society=>society.tradeSnapshot()};')(byDoor);
+ const parcel=byDoor.values().next().value;assert.ok(parcel);
+ const b=service(parcel.id,'food-retail-production',{city:parcel.city},'isolated development food shop'),g=game(b);
+ const development={[b.id]:{phase:'open',kind:1}},entries={[b.id]:{kind:1,number:'city/market/'+b.id,open:true,stock:3,price:20}};
+ let received=scope;
+ const society={live:()=>true,sessionRejected:()=>false,visualReturnScope:()=>g.state.identity,
+   tradeSnapshot:()=>({me:{cid:'local-test'},visualReturnScope:received,enterprises:entries})};
+ g.state.retail=v=>read.officialRetailDesk(v,1,true,development,read.officialRetailSnapshot(society,g.session.scope,false),shopDoorNotice);
+ g.go('till');await g.open();
+ assert.match(g.fields.body.textContent,/营业 · 库存 3 份 · 报价 20/);
+ assert.ok(g.labels().every(x=>x.startsWith('去')));assert.deepEqual(g.calls,[]);
+ g.modal.close();received='b'.repeat(64);await g.open();
+ assert.doesNotMatch(g.fields.body.textContent,/报价 20|库存 3/);
+ assert.match(g.fields.body.textContent,/尚待核实/);
+ assert.ok(g.labels().every(x=>x.startsWith('去')));assert.deepEqual(g.calls,[]);
 });
 
 test('all retained canonical service entrances have a reachable verified room on the sealed national map',
