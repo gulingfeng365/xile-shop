@@ -51,7 +51,8 @@ test('one original presented anonymous civilian hull is the only new ambient inp
  assert.ok(/const solid=\[\.\.\.obstacles,\.\.\.crossers,\.\.\.priorNpcBodies,\.\.\.combatSolids/.test(host));
  assert.ok(/const body=localRoadBody\(\{x:npcCar.x,y:npcCar.y,style:npcCar.shape/.test(host));
  assert.ok(/if\(tile&&!tile.rebuild\)nextNpcBodies.push/.test(host));
- assert.ok(/if\(npcRoadScene\)npcTrafficFrame=\{\.\.\.npcRoadScene,bodies:nextNpcBodies\}/.test(host));
+ assert.ok(/if\(npcVisualScene\)npcTrafficFrame=\{\.\.\.npcVisualScene,bodies:nextNpcBodies\}/.test(host));
+ assert.ok(/const npcVisualScene=npcRoadScene\?\?/.test(host));
 });
 test('scene, clock, current exact tile, current viewport, and stolen-route fences do not leave a stale previous body',()=>{
  const camera=camAt(...view[1]),[y]=view[1],p={...scene(100),bodies:[{body,tile:parkedTile}]},get=(u,v)=>world.at(u,v),call=(q=p,r=scene(200),c=camera,at=get,stolen=new Set(),hijacked=null)=>priorBodies(q,r,c,x,y,w,h,at,stolen,hijacked);
