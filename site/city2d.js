@@ -119,8 +119,10 @@ import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoi
 import {frontageEscapePoint,confirmFrontageEscape,confirmedFrontageEscape} from './city2d-reviewed-frontage-hold.js?v=reviewed-frontage-foot-v1';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';
+import * as roadClosureTraffic from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';
+import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';
+import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-g10-direct-gear-hud-v1';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71-g10-direct-gear-hud-v1-short-stick-clamp-v1';
 import {bindSceneCondition} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
@@ -2056,6 +2058,33 @@ function resolveVehicleImpacts(now){
  }
 }
 const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes(),fixedFixtureCue=createDriveFixtureCue();
+// A deployed host and its two modules must agree on accepted-body closure
+// support. Named imports remain the original compatible exports. If an old
+// cache is actually mixed in, keep normal unclosed traffic entirely intact;
+// only the affected area's ordinary solver receives conservative solids.
+function roadClosureFrame(trafficModule,motionModule,scenes,closures,world,solid){
+ if(typeof trafficModule.responseTrafficGuard==='function'&&motionModule.ordinaryRoadClosureContract===1)
+  return {solid,permit:trafficModule.responseTrafficGuard(scenes,closures,world),stale:false};
+ const boxes=closures.map(b=>[b.l,b.r,b.t,b.b]);
+ for(const s of scenes){
+  if(s.e?.stage==='warning')continue;
+  if(s.tram){
+   const mid=s.y-s.dir*rail.offset;
+   boxes.push([Math.min(s.x-215,s.policeX-78),Math.max(s.x+215,s.policeX+78),mid-rail.half,mid+rail.half]);
+  }else{
+   const u=s.policeX??s.x;
+   boxes.push([Math.min(s.x,u)-90,Math.max(s.x,u)+90,s.y-84,s.y+84])
+  }
+ }
+ const blocked=boxes.filter(b=>b.every(Number.isFinite)&&b[0]<b[1]&&b[2]<b[3]).map(([l,r,t,b])=>({
+  x:(l+r)/2,y:(t+b)/2,c:1,s:0,halfLength:(r-l)/2,halfWidth:(b-t)/2,kind:'closed-road-compat'
+ }));
+ // Without both certified modules the old solver cannot prove a local
+ // grade-separated crossing. Conservatively stop at the affected box on
+ // either deck until the matched assets return; no synthetic road body is
+ // drawn or passed to the manual driver's collision collection.
+ return {solid:blocked.length?solid.concat(blocked):solid,permit:undefined,stale:!!blocked.length}
+}
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const gunshotPanic=createGunshotPanic();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
@@ -3225,8 +3254,13 @@ function draw(t){
    // while keeping new perpendicular traffic behind the measured stripe.
    const stripe=feet&&rebuilt?.crossing.priority(path,x,y,busTile);
    if(stripe)busPriority.push([stripe]);
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),
-    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
+   const closureFrame=world63OwnerPlay?roadClosureFrame(roadClosureTraffic,roadClosureMotion,scenes,closures,world,solid):{solid,permit:undefined,stale:false};
+   if(closureFrame.stale){
+    if(canvas.dataset.roadClosureCompatibility!=='stale')tell('交通组件版本暂不同步，附近封闭道路按保守规则通行；可刷新页面重新同步。');
+    canvas.dataset.roadClosureCompatibility='stale'
+   }else delete canvas.dataset.roadClosureCompatibility;
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,closureFrame.solid,ambientTime,localRoadBody,forcedStop,world,berths),
+    ambientTime,{world,viewport:cam,footprint:localRoadBody,solid:closureFrame.solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),closurePermit:closureFrame.permit,
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
