@@ -55,12 +55,12 @@ test('same genuine owner-read retail visitor stays at its verified foyer footpoi
  const session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,scene:()=>room,floor:()=>activeVisit,population:async()=>{calls++;return packet}};
  const client=createRetailModelVisitors(session,{enabled:true,mode:()=>mode,now:()=>stamp}),sample=()=>client.sample({active:true,worldMs:qms,lot:f.lot,pose:activeVisit.pose()});
  assert.equal(sample().length,0);await settle();
- const models=sample();assert.equal(models.length,1);const model=models[0];assert.equal(model.formalPresence,false);assert.deepEqual([model.x,model.y],[398,404]);
+ const models=sample(),ids=["anon-model-d005788167d202c3f267895e4ccd6c33a67d2abd9c1590a7ddde4068e51a05c2","anon-model-b6e20f9d33c4faced47a9097498cd87a10f24786171f3f743aa74cdda63fd792"];assert.deepEqual(models.map(q=>q.id),ids);const model=models[0];assert.ok(models.every(q=>q.formalPresence===false&&q.x===398&&q.y===404));
  const eye=await visit.first(s.canvas,{renderer:s.renderer});
  assert.ok(eye.frame(models));let layer=s.renderer.scene.getObjectByName('sealed-retail-model-layer');
  assert.ok(layer,'fullscreen previously drops all genuine same-floor models despite valid source');
- assert.equal(eye.retailModelCount(),1);assert.deepEqual(layer.userData.modelIds,[model.id]);assert.deepEqual(layer.userData.footpoints,[[model.x,model.y]]);
- assert.ok(s.text.includes('非正式模型'),'explicit model label, never real customer');
+ assert.equal(eye.retailModelCount(),2);assert.deepEqual(layer.userData.modelIds,ids);assert.deepEqual(layer.userData.footpoints,[[model.x,model.y],[model.x,model.y]]);
+ assert.ok(s.text.includes('非正式×2'),'explicit model label, never real customer');
  const scene=s.renderer.scene,body=layer.getObjectByName('sealed-retail-model-body'),head=layer.getObjectByName('sealed-retail-model-head'),foot=layer.getObjectByName('sealed-retail-model-foot');
  assert.ok(body&&head&&foot);assert.equal(body.count,1);assert.equal(foot.count,1);
  const matrix=new T.Matrix4(),pos=new T.Vector3();body.getMatrixAt(0,matrix);pos.setFromMatrixPosition(matrix);
@@ -73,11 +73,11 @@ test('same genuine owner-read retail visitor stays at its verified foyer footpoi
  assert.equal(calls,1,'no extra request because of fullscreen or frame loop');
  const uploadVersion=body.instanceMatrix.version;eye.frame(sample());assert.equal(body.instanceMatrix.version,uploadVersion,'static same model does not rewrite instance data each frame');
  eye.frame([model,model]);assert.equal(layer.getObjectByName(body.name).count,1);assert.deepEqual(layer.userData.modelIds,[model.id]);
- eye.dispose();assert.equal(scene.children.length,0);assert.equal(sample().length,1);assert.equal(calls,1,'return to overhead need not clear/re-read the same authorized actual packet');
+ eye.dispose();assert.equal(scene.children.length,0);assert.deepEqual(sample().map(q=>q.id),ids);assert.equal(calls,1,'return to overhead need not clear/re-read the same authorized actual packet');
  const nearVisit=createFloorVisit({lot:f.lot,point:[model.x,model.y]});assert.ok(nearVisit);activeVisit=nearVisit;
  const nearEye=await nearVisit.first(s.canvas,{renderer:s.renderer});assert.ok(nearEye.frame(sample()));
  const nearLayer=s.renderer.scene.getObjectByName(layer.name);assert.ok(nearLayer);assert.equal(nearLayer.getObjectByName(body.name).count,0);assert.equal(nearLayer.getObjectByName(foot.name).count,1);
- assert.deepEqual(nearLayer.userData.footpoints,[[model.x,model.y]]);nearEye.dispose();assert.equal(calls,1);
+ assert.deepEqual(nearLayer.userData.footpoints,[[model.x,model.y],[model.x,model.y]]);nearEye.dispose();assert.equal(calls,1);
  // The existing measured room geometry must remain nearer than a body
  // whose exact lawful foyer point is behind that wall/fixture.
  const roomPoint=pose.plan.rooms.map(r=>r.point).find(p=>floorClear(pose.spec,pose.plan,p)&&pose.plan.walls.some(w=>clip(w,p,[model.x,model.y])));
@@ -100,10 +100,10 @@ test('same genuine owner-read retail visitor stays at its verified foyer footpoi
  assert.ok(other.frame([{...model,venue:'wrong-shop'},{...model,formalPresence:true},{...model,x:model.x+100}]));
  assert.equal(scene2.getObjectByName(layer.name),undefined);
  // The same sampler may resume only on ordinary fresh valid read.
- mode='live-v1';assert.equal(sample().length,0);await settle();assert.equal(sample().length,1);assert.equal(calls,2);
+ mode='live-v1';assert.equal(sample().length,0);await settle();assert.deepEqual(sample().map(q=>q.id),ids);assert.equal(calls,2);
  room='street';assert.equal(sample().length,0);other.frame(sample());assert.equal(scene2.getObjectByName(layer.name),undefined);
  other.dispose();eye.dispose();
- console.log(JSON.stringify({genuineOwnerFloorModel:1,exactFootpoint:[model.x,model.y],threeDepthOccluded:true,sameSamplerReads:2,disposedResources:disposed,formalPresence:false}));
+ console.log(JSON.stringify({genuineOwnerFloorModel:2,exactFootpoint:[model.x,model.y],threeDepthOccluded:true,sameSamplerReads:2,disposedResources:disposed,formalPresence:false}));
 });
 
 const FULL=process.env.XILE_ANON_STREET_RETURN_FULL_FIXTURE;
