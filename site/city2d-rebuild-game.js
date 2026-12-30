@@ -54,7 +54,7 @@ export async function prepareRebuildGame(binding) {
   const css=document.createElement('link');
   css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css',import.meta.url);
   document.head.append(css);
-  let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0;
+  let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0,frameCurrent=()=>false;
   let stride=0,face=1;
   let mode='',menu='',bar,metroRendered=null,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
@@ -100,7 +100,7 @@ export async function prepareRebuildGame(binding) {
     return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
   }
   function bind(ui){
-    context=ui;
+    context=ui;frameCurrent=()=>context===ui&&!document.hidden;
     guide=createDoorGuide(session,ui);
     void guide.resume().then(()=>{gateKey=''});
     const {viewport,canvas}=ui;
@@ -275,6 +275,12 @@ export async function prepareRebuildGame(binding) {
         void session.recoverMovementFault(()=>context===ui&&!document.hidden);
     });
     session.listen((type,reason)=>{
+      if(type==='movement-time-synced'){
+        // The recovered owner confirmed the same actual local path, not
+        // a scene transition. Do not call place() or clear the old route.
+        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=true;
+        return;
+      }
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
       if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
@@ -688,8 +694,16 @@ export async function prepareRebuildGame(binding) {
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
-    session.advance(time);
-    if(session.fault()) {population.suspend();retailModels.clear();return holdOwnerFrame(session.fault())}
+    session.advance(time,frameCurrent);
+    if(session.fault()) {
+      if(session.timingAutomaticPending?.()){
+        // A single short timing reconciliation freezes new motion, not
+        // the last real picture or the existing street/interior route.
+        if(readout){readout.hidden=false;set(readout,'正在核对实际位置，原路线已保留。')}
+        return true;
+      }
+      population.suspend();retailModels.clear();return holdOwnerFrame(session.fault());
+    }
     sync();
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){

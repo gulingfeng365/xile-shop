@@ -1,0 +1,79 @@
+{
+  "sourceBase": "4681d0c27587aaa4be761fa68248ce2b3640b37e",
+  "actualMembersBaseline": "R1113 actual static members and runtime; later delivery base source-only reverse-lane manifest/test changes did not touch these sources. Verify actual member baseline before reuse.",
+  "actualRuntimeUnchanged": "1028f0f6f7a515a8055c6f57bbb50207efe8fd1a733db462fa1f0b4839cd820b",
+  "sourceBlobs": {
+    "site/city2d-rebuild-session.js": "248b53708264f8dc1e6d597ce4bbf270be8c21c1",
+    "site/city2d-rebuild-game.js": "493e39381ed2e5cd3a05c6421c3ac098af7ca508",
+    "development/map-versioning/rebuild/official/ordinary-late-first-timing.test.mjs": "ac5aa2cecc29a896a68cf15dd691c38c94027f94",
+    "development/map-versioning/rebuild/official/ordinary-late-first-indoor-timing.test.mjs": "277b08c16814093a937f4581b9535f44567bed19"
+  },
+  "staticEdits": {
+    "/city2d-rebuild-session.js": [
+      [
+        "if(['blocked-street','unknown-district','ground-unavailable','paused'].includes(reply.reason)){\n              // A genuine paused-world refusal is not an erased previously\n              // reached foot. The exact original owner checkpoint remains\n              // authoritative; recovery still needs the same fresh life.\n              const pausedRefusal=reply.reason==='paused'&&p.motionMs===saved.motionMs;\n              movementFault={saved,request,definiteRefusal:reply.reason!=='paused'||pausedRefusal,\n                awaitingCommit:reply.reason==='paused'&&!pausedRefusal,pausedRefusal};\n              fault=pausedRefusal?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':\n                '位置未同步，已保留本机到达位置，请重新核对。';return false\n            }",
+        "if(['blocked-street','unknown-district','ground-unavailable','paused','too-fast'].includes(reply.reason)){\n              // A slow original POST can reach its owner only after more\n              // legal local strides were made. Its next normal (not oversized)\n              // path then has too little time after the owner's new checkpoint.\n              // A real unchanged negative receipt never erases that local foot.\n              const timedReason=['paused','too-fast'].includes(reply.reason);\n              const timingRefusal=timedReason&&p.motionMs===saved.motionMs&&\n                /^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'');\n              movementFault={saved,request,definiteRefusal:!timedReason||timingRefusal,\n                awaitingCommit:timedReason&&!timingRefusal,timingRefusal};\n              if(timingRefusal&&reply.reason==='too-fast'){\n                const wait=Math.ceil(distanceAlong(saved.point,request.points)*1000/ordinarySpeed(saved.scene));\n                movementFault.autoTimeAt=performance.now()+Math.max(500,wait);\n              }\n              fault=timingRefusal&&reply.reason==='paused'?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':\n                timingRefusal?'服务器运动时间尚未赶上，本机实际位置已保留。':\n                '位置未同步，已保留本机到达位置，请重新核对。';return false\n            }"
+      ],
+      [
+        "async function recoverMovementFault(stillCurrent=()=>true){\n    if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;\n    const candidate=movementFault,before=candidate.saved,request=candidate.request;\n    if(candidate.pausedRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;\n    locked=true;",
+        "async function recoverMovementFault(stillCurrent=()=>true,automatic=false){\n    if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;\n    const candidate=movementFault,before=candidate.saved,request=candidate.request;\n    if(candidate.timingRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;\n    // Manual/visibility recovery already consumes the one pending\n    // automatic check; an insufficient clock or read failure never loops.\n    if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;\n    locked=true;"
+      ],
+      [
+        "if(candidate.pausedRefusal){\n          const clock=current.journey?.clock;",
+        "if(candidate.timingRefusal){\n          const clock=current.journey?.clock;"
+      ],
+      [
+        "else {retainedFlight=null;outbox.clear()}\n          onChange('rejected','movement-uncertain');return true;\n        }\n        // The owner may pause again",
+        "else {retainedFlight=null;outbox.clear()}\n          if(automatic&&candidate.timingRefusal)onChange('movement-time-synced');\n          else onChange('rejected','movement-uncertain');\n          return true;\n        }\n        // The owner may pause again"
+      ],
+      [
+        "if(candidate.pausedRefusal&&!reply.ok&&reply.reason==='paused'&&\n           sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){",
+        "if(candidate.timingRefusal&&!reply.ok&&['paused','too-fast'].includes(reply.reason)&&\n           sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){"
+      ],
+      [
+        "function advance(now){\n    if(fault)return;\n    const p=metro.step();",
+        "const timingAutomaticPending=()=>!!movementFault&&(movementFault.autoTimeBusy===true||\n    movementFault.autoTimeAt!==undefined&&movementFault.autoTimeUsed!==true);\n  function advance(now,stillCurrent){\n    if(fault){\n      const c=movementFault;\n      if(c?.autoTimeAt!==undefined&&!c.autoTimeUsed&&!locked&&!sending&&\n         performance.now()>=c.autoTimeAt&&performance.now()>=(c.pauseNextAt??0)&&stillCurrent?.()){\n        c.autoTimeUsed=true;c.autoTimeBusy=true;\n        // Exactly one original same-life fresh owner check on this page.\n        // No interval timer, no automatic cold replay and no normal extra GET.\n        void recoverMovementFault(stillCurrent,true).finally(()=>{c.autoTimeBusy=false});\n      }\n      return;\n    }\n    const p=metro.step();"
+      ],
+      [
+        "pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,",
+        "pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,holdStreetFoot,transition,"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0;",
+        "let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0,frameCurrent=()=>false;"
+      ],
+      [
+        "function bind(ui){\n    context=ui;",
+        "function bind(ui){\n    context=ui;frameCurrent=()=>context===ui&&!document.hidden;"
+      ],
+      [
+        "session.listen((type,reason)=>{\n      if(type==='train')return;",
+        "session.listen((type,reason)=>{\n      if(type==='movement-time-synced'){\n        // The recovered owner confirmed the same actual local path, not\n        // a scene transition. Do not call place() or clear the old route.\n        if(readout?.textContent==='正在核对实际位置，原路线已保留。')readout.hidden=true;\n        return;\n      }\n      if(type==='train')return;"
+      ],
+      [
+        "session.advance(time);\n    if(session.fault()) {population.suspend();retailModels.clear();return holdOwnerFrame(session.fault())}",
+        "session.advance(time,frameCurrent);\n    if(session.fault()) {\n      if(session.timingAutomaticPending?.()){\n        // A single short timing reconciliation freezes new motion, not\n        // the last real picture or the existing street/interior route.\n        if(readout){readout.hidden=false;set(readout,'正在核对实际位置，原路线已保留。')}\n        return true;\n      }\n      population.suspend();retailModels.clear();return holdOwnerFrame(session.fault());\n    }"
+      ]
+    ]
+  },
+  "staticHashes": {
+    "/city2d-rebuild-session.js": {
+      "before": "b3d0c4ff104e2e70fc7647a4c22b3a8064425f707556dd14efa74a8806e6da80",
+      "after": "43db1fb5e7666dfe38aeb36f436c7147ed268478d45e312c4027a9ccdfd4a21a",
+      "reverse": "b3d0c4ff104e2e70fc7647a4c22b3a8064425f707556dd14efa74a8806e6da80",
+      "anchors": 7
+    },
+    "/city2d-rebuild-game.js": {
+      "before": "d1ea837a87f60a4cd9e2a3dcf015508db7dfb991da08b0f713af751fc5acd7ea",
+      "after": "044a92c6849b9556ed899c42579b82ece37af8c2f63f6f15ce1ef0816a199fd9",
+      "reverse": "d1ea837a87f60a4cd9e2a3dcf015508db7dfb991da08b0f713af751fc5acd7ea",
+      "anchors": 4
+    }
+  },
+  "scope": "Current ordinary civil street/indoor position client only; original owner unchanged. Real same active page same life known exact `too-fast` negative reply caused by first ordinary POST reaching owner late (different than already-committed ACK late). Locally preserve true reached foot and prior attempted journal. One foreground automatic owner check only after >=500ms and conservative motion-time threshold, on existing cadence, exact same life/same original head + fresh real motion proof before original bounded retry. Insufficient elapsed/paused/transient/changed owner or context stops auto; no extra normal heartbeat reads and no blind retry cold. Pending short check freezes new input but does not call root halt or clear street/floor route; successful exact timing sync does not call old general rejected listener or place/reset route. A genuinely ambiguous attempt remains original existing unknown recovery path; no local or external event can convert it to authorization. Original server speed, path/geometry, sequence, identity, transport, permissions, world time, data, and schemas unchanged.",
+  "actualRed": "Exact past live R1113 static b3d0 and actual original runtime1028 export-only isolated harness, real signed fictional map pin306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27. Actual old original POST was dispatched client-side and held before reaching the original owner, prior formal point still [7902492,8325219]; real signed contiguous subsequent walking 77 units at original 36 u/s, below480 points/456units, reached [7902456,8325268]. Original first POST finally committed [7902484,8325219] with authoritative motionMs=3655. Immediately second bounded POST was 200 reason=too-fast at same owner clock; old screen and local journal lost actual reached suffix, returned to [7902484,8325219], fault null. Final preserves that actual 77 units and exact original attempted request. Actual indoor original public shop, same delayed first original move, further 9 legal physical 5-unit steps and actual floor visit retained across original too-fast refusal.",
+  "evidence": "7/7 new actual signed map/current exact runtime+actual static candidate tests (six street + one indoor), 71/71 relevant previous original owner/CAS/paused/dense/budget/cold tests. Normal late street total3 original POST [success, exact negative too-fast, same-request success], exactly1 extra owner GET in this exceptional case; same desired actual endpoint. Real indoor 3 original POST/1 extra owner GET, original floor visit object and actual point unchanged; actual paired game listener/frame precise control anchors checked (not browser acceptance by author). Insufficient real clock case one automatic GET then zero further reads/POST over10 frames, old exact held, explicit after real elapsed normal original single retry; actual temporary gateway GET503 also one auto then zero retries, explicit real recovery succeeds. Cold attempted unknown displays actual local point without automatic or explicit blind POST; new actual CID same public scope cannot inherit previous retry and old private bytes remain; old renderer no foreground current callback cannot initiate check. Original normal success 2POST/0 extra GET and prior true rate0 pause/cold containment all still pass. Source-only exact prior R1113 cold fallback original bytes 1/1: candidate's genuine negative attempted journal decoded; exact previous b3d0 held local true endpoint and separate old formal head, no auto/blind re-POST. No new persisted outbox fields or formats. Real production writes/official special-account acceptance not done by author; independent browser review requested before release.",
+  "rollback": "No schema/data migration/new persisted fields. Both actual old static byte members reversible exactly. Prior R1113 includes #2109 local tail format; do not downgrade older b0eb. Isolated real current candidate negative attempted record, previous R1113 exact b3d0 cold recovery separately 1/1 preserves original actual local foot and current authoritative prior point, original unknown receipt cannot replay. Normal owner accepted original movement remains original formal position; no compensating writes."
+}

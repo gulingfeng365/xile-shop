@@ -1059,14 +1059,22 @@ export async function openRebuildSession(binding) {
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
-            if(['blocked-street','unknown-district','ground-unavailable','paused'].includes(reply.reason)){
-              // A genuine paused-world refusal is not an erased previously
-              // reached foot. The exact original owner checkpoint remains
-              // authoritative; recovery still needs the same fresh life.
-              const pausedRefusal=reply.reason==='paused'&&p.motionMs===saved.motionMs;
-              movementFault={saved,request,definiteRefusal:reply.reason!=='paused'||pausedRefusal,
-                awaitingCommit:reply.reason==='paused'&&!pausedRefusal,pausedRefusal};
-              fault=pausedRefusal?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':
+            if(['blocked-street','unknown-district','ground-unavailable','paused','too-fast'].includes(reply.reason)){
+              // A slow original POST can reach its owner only after more
+              // legal local strides were made. Its next normal (not oversized)
+              // path then has too little time after the owner's new checkpoint.
+              // A real unchanged negative receipt never erases that local foot.
+              const timedReason=['paused','too-fast'].includes(reply.reason);
+              const timingRefusal=timedReason&&p.motionMs===saved.motionMs&&
+                /^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'');
+              movementFault={saved,request,definiteRefusal:!timedReason||timingRefusal,
+                awaitingCommit:timedReason&&!timingRefusal,timingRefusal};
+              if(timingRefusal&&reply.reason==='too-fast'){
+                const wait=Math.ceil(distanceAlong(saved.point,request.points)*1000/ordinarySpeed(saved.scene));
+                movementFault.autoTimeAt=performance.now()+Math.max(500,wait);
+              }
+              fault=timingRefusal&&reply.reason==='paused'?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':
+                timingRefusal?'服务器运动时间尚未赶上，本机实际位置已保留。':
                 '位置未同步，已保留本机到达位置，请重新核对。';return false
             }
           }else if(['enter','exit','level'].includes(action)){
@@ -1190,10 +1198,13 @@ export async function openRebuildSession(binding) {
     movementFault=null;retainedFlight=null;draftStored=false;
     fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
   }
-  async function recoverMovementFault(stillCurrent=()=>true){
+  async function recoverMovementFault(stillCurrent=()=>true,automatic=false){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
-    if(candidate.pausedRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    if(candidate.timingRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    // Manual/visibility recovery already consumes the one pending
+    // automatic check; an insufficient clock or read failure never loops.
+    if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;
     locked=true;
     try{
       const current=await exchange('pose'),p=verifiedMovementRead(current);
@@ -1245,7 +1256,7 @@ export async function openRebuildSession(binding) {
         // identical head permits one exact retry. A local journal, old GET
         // or gateway status can never authorize this POST.
         if(candidate.retryUsed)return false;
-        if(candidate.pausedRefusal){
+        if(candidate.timingRefusal){
           const clock=current.journey?.clock;
           const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
           if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
@@ -1270,12 +1281,14 @@ export async function openRebuildSession(binding) {
           saved=q;movementFault=null;fault=null;
           if(steps.length){retainedFlight={saved:before,request};persistMovement(retainedFlight)}
           else {retainedFlight=null;outbox.clear()}
-          onChange('rejected','movement-uncertain');return true;
+          if(automatic&&candidate.timingRefusal)onChange('movement-time-synced');
+          else onChange('rejected','movement-uncertain');
+          return true;
         }
         // The owner may pause again between the fresh GET and this original
         // POST. Only its exact live negative receipt permits another later
         // explicitly checked attempt; a timeout or cold journal never does.
-        if(candidate.pausedRefusal&&!reply.ok&&reply.reason==='paused'&&
+        if(candidate.timingRefusal&&!reply.ok&&['paused','too-fast'].includes(reply.reason)&&
            sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
           candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
           return false;
@@ -1858,8 +1871,20 @@ export async function openRebuildSession(binding) {
       return null;
     }finally{locked=false}
   }
-  function advance(now){
-    if(fault)return;
+  const timingAutomaticPending=()=>!!movementFault&&(movementFault.autoTimeBusy===true||
+    movementFault.autoTimeAt!==undefined&&movementFault.autoTimeUsed!==true);
+  function advance(now,stillCurrent){
+    if(fault){
+      const c=movementFault;
+      if(c?.autoTimeAt!==undefined&&!c.autoTimeUsed&&!locked&&!sending&&
+         performance.now()>=c.autoTimeAt&&performance.now()>=(c.pauseNextAt??0)&&stillCurrent?.()){
+        c.autoTimeUsed=true;c.autoTimeBusy=true;
+        // Exactly one original same-life fresh owner check on this page.
+        // No interval timer, no automatic cold replay and no normal extra GET.
+        void recoverMovementFault(stillCurrent,true).finally(()=>{c.autoTimeBusy=false});
+      }
+      return;
+    }
     const p=metro.step();
     if(p){
       if(p.stage==='outside'&&!locked)void transition('landing');
@@ -1907,7 +1932,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,timingAutomaticPending,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
