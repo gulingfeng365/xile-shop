@@ -93,3 +93,19 @@ test('another actual page commits another point; explicit marker cannot overwrit
  compete(async()=>{const other=await send('pose',{pin,action:'move',seq:initial.pose.seq,points:[p,target],acceptPrefix:true});assert.equal(other.status,200)});
  tickMore();arm('head');session.mark(q);assert.equal(await session.flush(),false);assert(session.fault());assert.equal(session.canRecoverMovement(),false);assert.deepEqual((await actual()).pose.point,target);assert.equal(counts().posts,1);console.log('actual other head',counts());
 });
+
+for(const mode of ['normal','read-fails'])test('another actual page chooses exact same endpoint, negative receipt cannot be called successful '+mode,async t=>{
+ const h=await setup(t,mode),{session,p,q,initial,tickMore,arm,counts,send,actual,compete}=h;
+ compete(async()=>{const other=await send('pose',{pin,action:'move',seq:initial.pose.seq,points:[p,q],acceptPrefix:true});assert.equal(other.status,200)});
+ tickMore();arm('head');session.mark(q);assert.equal(await session.flush(),false);assert(session.fault());
+ if(mode==='read-fails'){assert(session.canRecoverMovement());assert.equal(await session.recoverMovementFault(),false)}
+ assert.equal(session.canRecoverMovement(),false);assert.deepEqual(session.saved().point,p);
+ const head=await actual();assert.deepEqual(head.pose.point,q);assert.equal(head.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,1);
+ console.log('same target other actual page',mode,counts());
+});
+test('another page lands at actual legal prefix; definitive marker cannot inherit its accepted prefix',async t=>{
+ const h=await setup(t,'normal'),{session,p,q,initial,tickMore,arm,counts,candidates,send,actual,compete}=h;
+ const target=candidates(q).find(v=>v[0]!==p[0]&&v[1]!==p[1]);assert(target);compete(async()=>{const other=await send('pose',{pin,action:'move',seq:initial.pose.seq,points:[p,q],acceptPrefix:true});assert.equal(other.status,200)});
+ tickMore();arm('head');session.mark(q);session.mark(target);assert.equal(await session.flush(),false);assert(session.fault());assert.equal(session.canRecoverMovement(),false);
+ assert.deepEqual(session.saved().point,p);const head=await actual();assert.deepEqual(head.pose.point,q);assert.equal(head.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,1);console.log('prefix actual other page',counts());
+});
