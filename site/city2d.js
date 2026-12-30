@@ -383,6 +383,7 @@ const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 let crossingWaitNotice=null;
+let transferArrivalNotice=null;
 function tellCrossingWait(message){
  crossingWaitNotice={route:path,message};
  tell(message);
@@ -2641,6 +2642,7 @@ function update(dt){
   }
   canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();
+  let arrivedAtTransfer=false;
   const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
@@ -2873,14 +2875,21 @@ function update(dt){
        if($('status').textContent===message)tell('');
       }
     }
-    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
+    if(!path.length){
+      nav='';refresh();
+      if(transferArrivalNotice?.route===path){
+        arrivedAtTransfer=true;
+        tell(transferArrivalNotice.message);
+        transferArrivalNotice=null;
+      }else if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。');
+    }
   }else{phase=0;return}
   const k=near();
   const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;noteStep();
   if(old!==local())destinations();
   if(old!==local()||before!==k||canvas.dataset.location!==here()) {
     refresh();
-    if(!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))
+    if(!arrivedAtTransfer&&!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))
      tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
   }
   const waterHere=manualLakeFooting();
@@ -13376,9 +13385,15 @@ if(rebuilt)rebuilt.bind({
    if(autoTrip)cancelAutoTrip();
    transitGuide?.cancel();setWaypoint(null);clearInput();stop();
  },
- follow:({id,points,message})=>{
+ follow:({id,points,message,transfer})=>{
    path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';
    const ownedPath=path;
+   const gate=transfer&&rebuilt.session.world.gate(id);
+   transferArrivalNotice=gate&&path.length?{
+     route:ownedPath,
+     message:gate.passage?'已到地道口 · '+gate.entry.name+'。请选择过地道。':
+       '已到换乘口 · '+gate.entry.name+'。请选择进站。'
+   }:null;
    canvas.dataset.destinationClickAt=String(performance.now());
    refresh();tell(message);
    // A natural route completion shifts the original array to empty. An
