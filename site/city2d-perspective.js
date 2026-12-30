@@ -1,9 +1,10 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
-import {metre,localLane} from './city2d-grid.js';
+import {metre,localLane,national} from './city2d-grid.js';
 import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
-import {roadCenter,parkingBays,localFootwaySpan} from './city2d-streets.js';
+import {roadCenter,parkingBays,localFootwaySpan,countryClass} from './city2d-streets.js';
+import {coastCrossingTile} from './city2d-coast-port-access.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -612,6 +613,37 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
    face(pts.map(([x,y])=>[x,y,.125]),'#e3e5cc',null,true);
   }
+  // The original farmJunction selects the road grade from the actual
+  // row and column. Preserve those material bands and the junction
+  // paint order; fine gravel stipple remains the top-down texture.
+  function countryGround(tile){
+   const i=Math.round(tile.x/840),j=Math.round(tile.y/720),cy=tile.dy+280,end=560+tile.dy;
+   const order={access:0,gravel:1,collector:2},roads=[{type:countryClass(i),vertical:true},{type:countryClass(j),vertical:false}];
+   for(const {type,vertical} of roads.sort((a,b)=>order[a.type]-order[b.type])){
+    const length=vertical?end:840,centre=vertical?cy:420;
+    const paint=(a,b,w,h,color)=>vertical?rectangle(tile.x+420-b-h,tile.y+a,h,w,color,.10):rectangle(tile.x+a,tile.y+cy+b,w,h,color,.10);
+    const strip=(mid,w,color)=>paint(0,mid-w/2,length,w,color);
+    if(type==='collector'){
+     strip(0,164,'#b8aa75');strip(0,154,'#f4dfac');strip(0,144,'#747f77');
+     for(const d of [-1,1]){
+      strip(d*65,2,'#eee2bc');
+      if(national)for(const [a,b] of [[0,centre-86],[centre+86,length]])if(b>a)paint(a,d*77-4,b-a,8,'#ceb98b');
+     }
+     for(let n=9;n<length-20;n+=42)if(Math.abs(n-centre)>92)paint(n,-1.5,22,3,'#f8d584');
+    }else{
+     const gravel=type==='gravel',snow=tile.climate==='snow';
+     strip(0,163,snow?'#dce2cd':gravel?'#aeaa65':'#abc674');
+     strip(0,148,snow?'#d4d5bd':gravel?'#d2b483':tile.zone==='field'?'#b5c079':'#9cc271');
+     for(const d of [-1,1]){
+      strip(d*36,57,snow?'#c1c9b6':gravel?'#dec396':'#c3c383');
+      for(const track of [18,54]){
+       strip(d*track,11,gravel?'#b9996c':'#bda875');
+       strip(d*track,6,gravel?'#c8a773':'#d7c389');
+      }
+     }
+    }
+   }
+  }
   function streetGround(tile){
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
@@ -726,6 +758,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     return;
    }
    if(tile.fourLane){fourLaneGround(tile);return}
+   if(tile.key&&tile.rural&&!tile.place&&tile.roadTier==null&&!tile.network&&!tile.avenue&&!tile.center&&!tile.harbor&&!tile.lake&&
+      tile.area!=='境外水域'&&!coastCrossingTile(tile)){countryGround(tile);return}
    const end=560+tile.dy,bays=parkingBays(tile);
    const footways=nativeFootways(tile,bays);
    if(footways.length){
