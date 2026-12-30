@@ -947,6 +947,34 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    const lane=ordinary?'#747f77':'#6d7773',curb=ordinary?'#f9efd0':'#f9e1b7',stripe=ordinary?'#f8d584':'#f3cd80';
    function strip(vertical,start,end,sectionAt){
     const point=(d,n)=>[tile.x+(vertical?n:d),tile.y+(vertical?d:n),.1];
+    if(ordinary&&ctx.moveTo){
+     // Keep exactly the previous 48-unit cross sections and individual
+     // camera rejection/near clipping, but fill each opaque material as
+     // one compound path. Adjacent quadrilaterals then share an edge in
+     // the same fill instead of independently antialiasing against grass.
+     const cells=[];
+     for(let a=start;a<end;a+=48){
+      const b=Math.min(end,a+48),[i,r]=sectionAt(a),[j,s]=sectionAt(b);
+      cells.push({a,b,i,r,j,s});
+     }
+     const paint=(apron,color)=>{
+      ctx.fillStyle=color;ctx.beginPath();let any=false;
+      for(const {a,b,i,r,j,s} of cells){
+       const camera=[point(a,i-r-apron),point(a,i+r+apron),point(b,j+s+apron),point(b,j-s-apron)].map(p=>view(...p));
+       if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+          camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+       const pts=clip(camera).map(project);if(!pts.length)continue;
+       any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+      }
+      if(any)ctx.fill();
+     };
+     paint(4,curb);paint(0,lane);
+     // The original vertical dash shapes remain separate; the horizontal
+     // approach marks are still drawn from their original true source.
+     if(vertical)for(const {a,b,i,j} of cells)if(Math.floor(a/48)%2===0)
+      face([point(a,i-2),point(a,i+2),point(b,j+2),point(b,j-2)],stripe,null,true);
+     return;
+    }
     for(let a=start;a<end;a+=48){
      const b=Math.min(end,a+48),[i,r]=sectionAt(a),[j,s]=sectionAt(b);
      const band=(l,h,u,v,k)=>face([point(a,i+l),point(a,i+h),point(b,j+v),point(b,j+u)],k,null,true);
