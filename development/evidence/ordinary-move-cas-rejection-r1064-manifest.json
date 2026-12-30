@@ -1,0 +1,50 @@
+{
+  "baselineRevision": "R1064",
+  "baselineGit": "30fcd6804e27c9c91fe10dc3784939a228e41e1a",
+  "runtimePath": "world63-map296-runtime.mjs",
+  "old": "11616e9d727b8a3c6f4e9a0dc6be1078ecec75e9bd44b1426f483c743812df49",
+  "new": "1708b61e31f3f1372537b9f4d4e6203cc3cdbbed68851cfe9471d7baf60cfbba",
+  "oldBytes": 2176853,
+  "newBytes": 2177130,
+  "unique": 1,
+  "inverse": true,
+  "before": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):z1(409)",
+  "after": "await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):A===\"pose\"&&l?.action===\"move\"&&!y&&!e0&&!P&&!S?.occupied&&!S?.rights?.vehicle&&!E&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1&&Y.scene===g.ground.pose.scene?z1(409,{ok:!1,reason:\"move-not-committed\",scope:u,pin:r,seq:l.seq}):z1(409)",
+  "sourcePath": "development/map-versioning/rebuild/owner-scene.mjs",
+  "sourceOldBlob": "8ae8863fc67614f1cffc53dce7a29f2e80ad6ccc",
+  "sourceNewBlob": "77f985b8b29fbc4b501604b4cafad31207489786",
+  "contract": "Existing authenticated ordinary validated move only: false checkpoint-CAS reply has {ok:false,reason:'move-not-committed',scope,pin,seq:original action seq}. No automatic resubmission; the client must validate same request and re-read original exact head and no active travel before releasing. Generic 409/503 remain unchanged.",
+  "evidence": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "method": "actual old actor + ownerScene + journeyRevision with isolated fixture SQLite (no production account), CAS interleave one benign actor revision bump just before actual SQL, not a mocked refusal",
+    "baseline": {
+      "initial": 200,
+      "conflict": 409,
+      "body": {
+        "ok": false
+      },
+      "exactCheckpointUnchanged": true,
+      "recheck": 200,
+      "newMotion": 200,
+      "refresh": 200
+    },
+    "candidate": {
+      "initial": 200,
+      "conflict": 409,
+      "markerVerified": true,
+      "exactCheckpointUnchanged": true,
+      "recheck": 200,
+      "newMotion": 200,
+      "refresh": 200,
+      "seqs": [
+        1,
+        1,
+        2
+      ],
+      "nonmove409": "generic unchanged",
+      "storageException503": "generic unchanged"
+    },
+    "limits": "Only reproduced one possible ordinary CAS contention cause. User actual private account not examined; cannot claim this was its cause or public browser acceptance. Server marker is not client fix alone. All binding, ordinary validation, permissions, clocks, storage and transaction SQL unchanged."
+  }
+}
