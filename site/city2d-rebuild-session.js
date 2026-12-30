@@ -641,12 +641,22 @@ export async function openRebuildSession(binding) {
     try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}
     finally{clearTimeout(timer)}
   }
+  async function readInitialPose(){
+    for(const pause of [350,1050]){
+      try{return await exchange('pose')}
+      catch(error){
+        if(!reviewed||![502,503,504].includes(error?.status))throw error;
+        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));
+      }
+    }
+    return exchange('pose');
+  }
   // Restore the ground foot and any journey from the same committed
   // snapshot. Two independent first reads could race to initialize a save.
   let map,initial,trip,scope,world;
   try{
     [map,initial]=await Promise.all([
-      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')
+      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),readInitialPose()
     ]);
     trip=initial.journey;
     if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
