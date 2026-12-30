@@ -112,7 +112,7 @@ const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js?v=w63owner2-r149-pr71';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910';
+import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
@@ -177,7 +177,7 @@ import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople,person as streetPerson} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,isLocalStreetArtworkModel,paintLocalStreetArtworkBadge,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,isLocalStreetArtworkModel,paintLocalStreetArtworkBadge,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-localArtworkBadge-v1-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
@@ -1329,7 +1329,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
