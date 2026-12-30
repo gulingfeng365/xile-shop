@@ -72,7 +72,7 @@ import {silverRightStationAt} from './city2d-physical-bus.js?v=w63owner2-r328-xl
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb';
 import {availableTopics,streetInvite} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {directoryPanel,landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
-import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-delivery-clock-v1';
+import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2';
 import {byDoor,districtSites,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js?v=w63owner2-r149-pr71';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js?v=w63owner2-r149-pr71';
@@ -5922,7 +5922,9 @@ function officialRetailDesk(lot,floor,owner,development,snapshot,notice){
  }
  return {mode:'display',id,body:'当前仅能确认本址地图陈列或导览；尚未核实本址正式经营柜台、商品库存和报价，不能在此购买或出售商品。'};
 }
+let licensedCounterCleanup=null;
 function desk(){
+  licensedCounterCleanup?.();
   const lot=world.venues.get(here());
   if(world63OwnerPlay&&sunnyMallFloor(lot,floor)&&room['mall-showcase']&&near()==='service'){
    $('title').textContent='晴日商场 · 一楼导览';
@@ -6016,15 +6018,57 @@ function desk(){
   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
    add('营业执照与柜台',()=>{
     const title=$('title'),body=$('body'),actions=$('rides'),id=lot.plotId;
-    const current=()=>modal.open&&here()===id&&floor===1;
+    const originRoom=room,originKey=roomKey(),originKind=development[id]?.kind;
+    let active=true,controller=null;
+    const atDoor=()=>active&&modal.open&&here()===id&&floor===1;
+    const atOriginalCounter=()=>atDoor()&&indoor()&&room===originRoom&&roomKey()===originKey&&near()==='service'&&
+     !path.length&&Number.isInteger(originKind)&&originKind>=0&&originKind<=3&&
+     development[id]?.phase==='open'&&development[id]?.kind===originKind;
+    const viewGuard=world63OwnerPlay?createLicensedShopViewGuard({
+     at:atOriginalCounter,
+     read:()=>({scope:society.visualReturnScope(),state:society.mapScopeReadState?.()??'unavailable',
+      rejected:society.sessionRejected(),hidden:document.hidden,snapshot:society.tradeSnapshot()})
+    }):null;
+    const current=()=>atDoor()&&(!viewGuard||viewGuard.status()==='ready');
     const live=()=>current()&&society.live()&&development[id]?.phase==='open';
     const failed=error=>({error});
-    // Read-only display does not need a walking-presence POST. It displays
-    // the last authorized snapshot explicitly, never an invented fresh read.
-    const cached=()=>society.tradeSnapshot();
+    // The formal counter reads only its opening role, never a raw cached
+    // previous/new account. A fresh read is not a second purchase.
+    const cached=()=>viewGuard?viewGuard.snapshot():society.tradeSnapshot();
+    function hideCounter(state){
+     if(!active||!modal.open)return;
+     actions.replaceChildren();title.textContent='营业执照与柜台';
+     body.textContent=state==='wait'?'正式角色暂待确认，旧账目已隐藏。连接恢复后只读重新查看。':
+      '身份、原柜台位置或权限已变化，旧账目已隐藏。请重新走到本址柜台并开启。';
+     if(state==='wait')actions.append(button('同步后重新查看（只读）',()=>{
+      const status=viewGuard.status();if(status==='ready')show();else hideCounter(status)
+     }));
+    }
+    function recheckCounter(){
+     if(!active||!modal.open)return;
+     if(controller)controller.recheck();
+     else if(viewGuard.status()!=='ready')hideCounter(viewGuard.status());
+    }
+    function cleanupCounter(){
+     if(!active)return;active=false;
+     window.removeEventListener('xile-npc-communication-scope',recheckCounter);
+     document.removeEventListener('visibilitychange',recheckCounter);
+     modal.removeEventListener('close',cleanupCounter);
+     if(licensedCounterCleanup===cleanupCounter)licensedCounterCleanup=null;
+    }
+    if(viewGuard){
+     licensedCounterCleanup=cleanupCounter;
+     window.addEventListener('xile-npc-communication-scope',recheckCounter);
+     document.addEventListener('visibilitychange',recheckCounter);
+     modal.addEventListener('close',cleanupCounter,{once:true});
+    }
     async function refreshAccounts(){
-     try{return await society.compete()||failed('本次刷新未确认，以下仅为上次同步账目。')}
-     catch{return failed('账目刷新暂不可用，以下仅为上次同步账目。')}
+     if(viewGuard&&!current())return failed('本次身份或位置未确认，未读取账目。');
+     try{
+      const reply=await society.compete();
+      if(viewGuard&&(!viewGuard.accepts(reply)||cached()!==reply))return failed('原角色账目暂未确认。');
+      return reply||failed('本次刷新未确认，以下仅为上次同步账目。');
+     }catch{return failed('账目刷新暂不可用，以下仅为上次同步账目。')}
     }
     const adapter={tradeSnapshot:cached,enterpriseDeliveryClock:()=>typeof society.enterpriseDeliveryClock==='function'?society.enterpriseDeliveryClock():null,compete:async command=>{
      if(!command)return refreshAccounts();
@@ -6032,9 +6076,13 @@ function desk(){
      if(!first||!live())return failed('请回到本址一楼服务台再办理。');
      // Preserve actual presence synchronization and the existing authority
      // on every mutation. A changed or closed modal must not dispatch.
-     let located=false,timer;const me=cached()?.me;
-     const identity={cid:me?.cid,generation:me?.generation};
-     const sameRole=()=>cached()?.me?.cid===identity.cid&&cached()?.me?.generation===identity.generation;
+     let located=false,timer;const snapshot=cached(),me=snapshot?.me;
+     const identity={cid:me?.cid,generation:me?.generation??snapshot?.life?.generation};
+     const sameRole=()=>{
+      const latest=cached();
+      return (!viewGuard||current())&&latest?.me?.cid===identity.cid&&
+       (latest?.me?.generation??latest?.life?.generation)===identity.generation;
+     };
      // Directly read the server's actual recent position receipt, not a
      // cached scene projection. Fall back to the unchanged real heartbeat
      // if the receipt cannot establish this exact live character and spot.
@@ -6051,6 +6099,8 @@ function desk(){
      return society.compete(command);
     }};
     function show(fresh=false){
+     if(!active||!modal.open)return;
+     if(viewGuard&&viewGuard.status()!=='ready'){hideCounter(viewGuard.status());return}
      if(!current())return;
      const kind=development[id]?.phase==='open'?development[id].kind:null;
      if(!cached()?.me||!Number.isInteger(kind)||kind<0||kind>3){
@@ -6064,8 +6114,8 @@ function desk(){
       });
       actions.replaceChildren(retry);return
      }
-     shopCounter({id,kind,society:adapter,button,title,body,actions,modal});
-     if(!fresh)body.prepend(document.createTextNode('以下是最近一次同步的账目；若需最新数据，请点击刷新账目。\n'));
+     controller=shopCounter({id,kind,society:adapter,button,title,body,actions,modal,viewGuard,invalidView:hideCounter});
+     if(!fresh&&current())body.prepend(document.createTextNode('以下是最近一次同步的账目；若需最新数据，请点击刷新账目。\n'));
     }
     show()
    })
