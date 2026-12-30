@@ -74,6 +74,7 @@ export async function prepareRebuildGame(binding) {
     else if(info.suspended)sampler?.suspend();
   });
   const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
+  if(binding.mode==='approved')population.watch(info=>{if(info.mode!=='live-v1'){retailModels.clear();first?.clearRetailModels?.();}});
   const gatePreview=createGatePreview();
   function walkers(tile,person,frame,scale) {
     // A fresh sealed sample stops NEW local trips, not people already on
@@ -168,14 +169,15 @@ export async function prepareRebuildGame(binding) {
       if(!document.fullscreenElement)closeFirst();
     });
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){population.suspend();retailModels.clear();void session.flush(true);}
+      if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}
       else if(session.metro().pose())void session.metro().sync();
     });
-    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();void session.flush(true)});
+    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});
     session.listen((type,reason)=>{
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
       if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
+      if(type==='scene')first?.clearRetailModels?.();
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
@@ -415,9 +417,12 @@ export async function prepareRebuildGame(binding) {
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
-    if(first){retailModels.clear();canvas.dataset.sealedRetailModelCount='0';first.frame()}
+    // Both camera views consume this same owner-scoped sampler. Changing
+    // viewpoint alone neither revokes a genuine floor packet nor creates
+    // another read/cache. The 3D view admits only its verified foyer poses.
+    const models=retailModels.sample({active:!document.hidden,worldMs:options.worldMs,lot:session.lot(),pose:p});
+    if(first){const shown=first.frame(models);canvas.dataset.sealedRetailModelCount=String(shown?(first.retailModelCount?.()??0):0)}
     else{
-      const models=retailModels.sample({active:!document.hidden,worldMs:options.worldMs,lot:session.lot(),pose:p});
       const fit=Math.min((width-32)/(p.spec.frontage+32),(height-74)/(p.spec.depth+32));
       projection=visit.draw(ctx,{width,height,scale:Math.max(1.08,Math.min(2.65,fit))*scale,
         avatar:(c,p)=>{paintRetailModelVisitors(c,models);context.avatar(c,p,Math.sin(stride)*2.6,face)}});
