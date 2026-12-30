@@ -7,7 +7,7 @@ import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=str
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
@@ -352,6 +352,46 @@ async function runtimeMapRead(work){
   finally{clearTimeout(timer)}
 }
 
+const metroAlightProofKeys=['lineId','vehicleId','runId','from','to','departMs','arriveMs','direction',
+  'boardedMs','revision','manifestDigest','ticketId','seatId'];
+const sameMetroAlightProof=(a,b)=>!!a&&!!b&&metroAlightProofKeys.every(k=>a[k]!==undefined&&a[k]===b[k]);
+const metroAlightTransient=e=>e instanceof TypeError||[408,429,502,503,504].includes(e?.status);
+function metroAlightReceiptState(before,seq,ride,snapshot,verify){
+  if(before?.scene!=='street'||!Number.isSafeInteger(seq)||ride?.stage!=='ride'||
+     ride.proof?.status!=='riding'||!sameMetroAlightProof(ride.proof,ride.trip))
+    throw Error('unverified original alight');
+  const j=snapshot?.journey;
+  if(!snapshot?.ok||!j?.ok)throw Error('unconfirmed metro alight owner');
+  const p=verify(snapshot);
+  expectRevision(j.pin,before.pin);
+  if(!snapshot.ok||!j?.ok||j.settled||p.scene!=='street'||p.seq!==before.seq||
+     !same(p.point,before.point)||snapshot.parkArrivalPending===true||
+     snapshot.air?.held||snapshot.air?.pose||snapshot.link?.held||snapshot.link?.pose)
+    throw Error('unconfirmed metro alight ground');
+  const q=j.pose,proof=q?.proof;
+  if(j.seq===seq+1&&q?.stage==='platform'&&q.lineId===ride.lineId&&q.stationId===ride.trip.to&&
+     j.saved?.stage==='platform'&&proof?.status==='alighted'&&sameMetroAlightProof(proof,ride.proof)&&
+     Number.isSafeInteger(proof.arrivedMs)&&proof.arrivedMs>=ride.trip.arriveMs)
+    return 'arrived';
+  if(j.seq===seq&&q?.stage==='ride'&&q.lineId===ride.lineId&&proof?.status==='riding'&&
+     sameMetroAlightProof(proof,ride.proof)&&sameMetroAlightProof(q.trip,ride.trip))
+    return 'waiting';
+  throw Error('metro alight owner changed');
+}
+async function readMetroAlightReceipt(before,seq,ride,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await read()}catch(e){
+      if(attempt===0&&metroAlightTransient(e)){await pause();continue}
+      throw e
+    }
+    const state=metroAlightReceiptState(before,seq,ride,snapshot,verify);
+    if(state==='waiting'&&attempt===0){await pause();continue}
+    return {state,snapshot}
+  }
+  throw Error('unconfirmed metro alight receipt')
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -394,6 +434,21 @@ export async function openRebuildSession(binding) {
     // request, explicit abort signal, or any POST keeps its original owner.
     return request||signal?readResponse():startupRead(readResponse);
   }
+  // A single civilian alight may have committed even when its transport
+  // response stalls. Bound just that request and its read-only verification.
+  // A timeout is unknown, not permission to send another action.
+  async function metroAlightExchange(path,request=null){
+    const controller=new AbortController();
+    let timer;
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        reject(Object.assign(Error('metro alight transport timed out'),{status:504}));
+        controller.abort()
+      },8000);
+    });
+    try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}
+    finally{clearTimeout(timer)}
+  }
   // Restore the ground foot and any journey from the same committed
   // snapshot. Two independent first reads could race to initialize a save.
   let map,initial,trip,scope,world;
@@ -411,7 +466,7 @@ export async function openRebuildSession(binding) {
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
-  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
+  let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
   let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
   const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
   function verified(reply){
@@ -447,8 +502,8 @@ export async function openRebuildSession(binding) {
     const nextLines=new Map([...served,...passages]);
     let first=remote;
     const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],
-      read:()=>{const value=first;first=null;return value??exchange('metro')},
-      act:request=>exchange('metro',request),
+      read:signal=>{const value=first;first=null;return value??exchange('metro',null,false,signal)},
+      act:request=>request.id==='alight'?metroAlightExchange('metro',request):exchange('metro',request),
       verifyActiveGround:async remote=>{
         const before=saved;
         let snapshot;
@@ -852,7 +907,15 @@ export async function openRebuildSession(binding) {
     }finally{clearTimeout(deadline);if(!retained)locked=false}
   }
   async function transition(action,fields) {
-    if(locked||fault||riding()||metro.pending())return false;
+    if(locked||fault||riding())return false;
+    const alight=action==='ride'&&fields?.id==='alight';
+    if(metro.pending()&&!(alight&&metro.canAlightIntent?.())){
+      if(alight)metroRideNotice='正在核对原车次；本次下车未提交。请在原目的站车门仍开启时再操作。';
+      return false
+    }
+    // Bind the actual clicked ride and ground before the awaited flush.
+    // A late passive read cannot retarget this gesture to another ride.
+    const alightIntent=alight?{before:saved,owner:metro,seq:metro.sequence(),ride:metro.pose()}:null;
     if(action==='handoff'){
       // The legacy native-trip exit knows no authoritative endpoint. Its
       // local vehicle/body point is not a ground receipt. Reuse the same
@@ -894,6 +957,8 @@ export async function openRebuildSession(binding) {
         return false;
       }
       if(action==='ride'){
+        metroRideNotice=null;
+        if(alightIntent)return await transitionMetroAlight(alightIntent);
         const ok=await metro.act(fields.id,fields.approval);
         if(ok)onChange('train');
         return ok;
@@ -937,6 +1002,76 @@ export async function openRebuildSession(binding) {
     transfers.air=result.air;transfers.link=result.link;
     landing=false;metroLandingFault=null;fault=null;onChange('scene');
     return true
+  }
+  async function installMetroAlight(snapshot,before,owner,stillCurrent=()=>true){
+    const prepared=await prepareMetro(snapshot.journey);
+    if(!stillCurrent()||saved!==before||metro!==owner)return false;
+    if(prepared.metro.sequence()!==snapshot.journey.seq||prepared.metro.pose()?.stage!=='platform'||
+       prepared.metro.pose()?.stationId!==snapshot.journey.pose.stationId)throw Error('unverified alight platform');
+    installMetro(prepared);guide=snapshot.guide??null;
+    metroAlightFault=null;metroRideNotice=null;fault=null;onChange('train');return true
+  }
+  async function transitionMetroAlight({before,owner,seq,ride}){
+    const current=owner.pose();
+    if(saved!==before||metro!==owner||owner.sequence()!==seq||ride?.stage!=='ride'||ride.status!=='ready-to-alight'||
+       current?.stage!=='ride'||current.status!=='ready-to-alight'||current.atStop!==ride.atStop||
+       !sameMetroAlightProof(current.proof,ride.proof)||!owner.actions().some(a=>a.id==='alight'&&!a.disabled)){
+      metroRideNotice='车门状态已经变化。本次未下车，请在原目的站车门开启时再操作。';return false
+    }
+    if(typeof owner.alightOwned!=='function'||typeof owner.canAlightIntent!=='function'){
+      fault=metroRideNotice='地铁下车核对功能需更新，请刷新并重新连接。';return false
+    }
+    const ok=await owner.alightOwned(),error=owner.lastError();
+    if(ok){onChange('train');return true}
+    if(error==='alight-not-sent'){
+      metroRideNotice='车门状态已经变化。本次下车未提交，请在原目的站车门开启时再操作。';return false
+    }
+    if(error==='action-unavailable'||error==='paused'){
+      // A definitive business refusal is not an unknown write. Keep
+      // the same actual vehicle; show exactly why no arrival was claimed.
+      metroRideNotice=error==='paused'?'游戏交通时钟暂停，本次下车未获准。':
+        '本次下车未获准：原服务器车门窗口或下车条件已变化。仍在原列车，请在目的站车门开启时再操作。';
+      try{
+        const snapshot=await metroAlightExchange('pose');
+        if(metroAlightReceiptState(before,seq,ride,snapshot,verified)!=='waiting')
+          throw Error('metro alight owner changed');
+        const prepared=await prepareMetro(snapshot.journey);
+        if(saved===before&&metro===owner){installMetro(prepared);guide=snapshot.guide??null}
+      }catch(e){if(!metroAlightTransient(e))fault='原地铁行程已变化，请重新连接核对当前位置。'}
+      return false
+    }
+    if(error!=='unavailable'&&error!=='stale-response'){
+      fault=metroRideNotice='原下车状态未获合法确认，请重新连接核对行程。';return false
+    }
+    try{
+      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),verified);
+      if(state==='arrived')return await installMetroAlight(snapshot,before,owner);
+      metroAlightFault={before,seq,ride,owner}
+    }catch(e){if(metroAlightTransient(e))metroAlightFault={before,seq,ride,owner}}
+    fault=metroRideNotice=metroAlightFault?'原下车回执仍待核实，已保留原列车。请核对下车回执，不会重复提交。':
+      '原下车状态未获合法确认，请重新连接核对行程。';
+    return false
+  }
+  const canRecoverMetroAlight=()=>!!fault&&!!metroAlightFault;
+  async function recoverMetroAlightFault(stillCurrent=()=>true){
+    if(!canRecoverMetroAlight()||locked||sending||!stillCurrent())return false;
+    locked=true;
+    const candidate=metroAlightFault,{before,seq,ride,owner}=candidate;
+    const current=()=>stillCurrent()&&metroAlightFault===candidate&&saved===before&&metro===owner;
+    try{
+      if(!current()||floor||riding())throw Error('original alight no longer current');
+      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>{
+        if(!current())throw Error('alight verification no longer current');
+        return metroAlightExchange('pose')
+      },verified);
+      if(!current()||state==='waiting')return false;
+      return await installMetroAlight(snapshot,before,owner,current)
+    }catch(e){
+      if(stillCurrent()&&!metroAlightTransient(e)){
+        metroAlightFault=null;fault='原下车状态尚未核实，请重新连接，原行程已保留。'
+      }
+      return false
+    }finally{locked=false}
   }
   const canRecoverMetroLanding=()=>!!fault&&!!metroLandingFault;
   function retireMetroLandingFault(){
@@ -1306,7 +1441,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
