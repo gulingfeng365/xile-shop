@@ -61,7 +61,11 @@ function plan(ground,block) {
     const quiet=[trip.a,trip.b].every(l=>l.spec.type==='detached');
     const speed=clampWalkSpeed(24+seed%11);
     const gap=(quiet?47:11)+(seed>>>8)%19;
-    trips.push({...trip,key,i,seed,speed,gap,span:trip.length/speed+gap});
+    // An admission retains only this exact public route proof and its
+    // deadline. It is never used to reconstruct a person's coordinates.
+    const routeProof=trip.p.length<=64?JSON.stringify([trip.a.id,trip.b.id,trip.p,speed,gap]):null;
+    const proof=routeProof&&routeProof.length<=4096?routeProof:null;
+    trips.push({...trip,key,i,seed,speed,gap,span:trip.length/speed+gap,proof});
   }
   return trips;
 }
@@ -124,11 +128,11 @@ export function createRebuildWalkers({ground,person,pin}={}) {
   if(typeof ground?.walk!=='function'||typeof ground.clear!=='function'||
      person!=null&&typeof person!=='function')throw Error('invalid street sampler');
   let paths=new WeakMap();
-  // Scope to this exact ground instance and verified current map revision.
-  // The host replaces the sampler on either change. Legacy/isolated
-  // mutable blocks retain their previous object-local behavior only.
-  let pinKey=null;
-  try{const p=requirePin(pin);pinKey=JSON.stringify([p.revision,p.manifestDigest,p.minor])}catch{}
+  // Scope geometry caches to this exact ground and verified map revision.
+  // Same-pin ground changes clear those caches before route re-proving;
+  // a different revision or unapproved source replaces the sampler.
+  const verifiedPinKey=value=>{try{const p=requirePin(value);return JSON.stringify([p.revision,p.manifestDigest,p.minor])}catch{return null}};
+  const pinKey=verifiedPinKey(pin);
   const stable=new Map(),maxStableBlocks=256,maxStableChars=2*1024*1024;
   let stableChars=0;
   function restorePlan(block){
@@ -153,24 +157,55 @@ export function createRebuildWalkers({ground,person,pin}={}) {
       }
       stable.set(key,trip);stableChars+=key.length;
     }
+    // On a same-pin ground replacement, these routes have just been
+    // re-derived using the new ground and the measured block's pavement,
+    // bays and approaches. Reject any old admission without its exact
+    // original route, even if this tile is recreated again later.
+    const recheck=pendingProofs.get(blockKey(block.i,block.j));
+    if(recheck){
+      const verified=new Set(trip.map(t=>t.proof).filter(Boolean));
+      for(const row of recheck)if(!verified.has(row.proof))row.invalid=true;
+      pendingProofs.delete(blockKey(block.i,block.j));
+    }
     paths.set(block,trip);return trip;
   }
   function clearPlans(){paths=new WeakMap();stable.clear();stableChars=0;}
   // Admission is independent of the nationwide seal: only the existing local
   // door-to-door artwork may drain. No historic position is ever replayed.
-  // Admission caches only IDs and deadlines, not actor coordinates or player data. Half-open tiles
-  // share a key even when the ground's block object has been re-created.
-  const admitted=new Map(),maxLocalTrips=2048;
+  // Admissions retain only IDs, deadlines and bounded public route proofs,
+  // not actor coordinates or player data. Half-open tiles share the same
+  // key even when the ground's block object has been re-created.
+  const admitted=new Map(),pendingProofs=new Map(),maxLocalTrips=2048;
   let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
   let artAnchor=0,motionAnchor=0,suspended=false;
   function reset(){
-    admitted.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
+    admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
     artAnchor=motionAnchor=0;suspended=false;
   }
   // A hidden scene is not an explicit model-mode shutdown. Keep only
-  // existing local artwork IDs and route deadlines, never sealed positions.
+  // existing local artwork admissions and public route proofs, never sealed positions.
   // Returning after real elapsed time admits no unseen mid-route departure.
   function suspend(){if(previous!==null)suspended=true;}
+  // Loading/releasing a neighbouring district can replace the ground
+  // while this exact signed map revision and the observed model's public
+  // route remain unchanged. Discard every geometry cache. Only already
+  // admitted identity/deadline/proof and the accumulated animation clock
+  // survive until the route is re-proven on the new ground. No midpoint
+  // admission of unseen people and no coordinates transferred.
+  function rebindGround(next,nextPin){
+    if(!pinKey||verifiedPinKey(nextPin)!==pinKey||typeof next?.walk!=='function'||typeof next.clear!=='function'){
+      clearPlans();reset();return false;
+    }
+    if(next===ground)return true;
+    clearPlans();pendingProofs.clear();ground=next;
+    for(const row of admitted.values())if(!row.invalid){
+      // Oversized local route proofs remain valid within their old ground
+      // but cannot be retained across replacement; bound proof memory.
+      if(!row.proof){row.invalid=true;continue}
+      const rows=pendingProofs.get(row.block)??[];rows.push(row);pendingProofs.set(row.block,rows);
+    }
+    suspend();return true;
+  }
   function sample(tile,ms,hour,scale=1,admission='start') {
     if(admission==='suspend'){suspend();return []}
     if(admission!=='start'&&admission!=='drain'){if(previous!==null||stable.size)clearPlans();reset();return []}
@@ -201,8 +236,8 @@ export function createRebuildWalkers({ground,person,pin}={}) {
     previous=admission;previousMs=ms;previousScale=scale;
     if(motion>firstExpiry){
       firstExpiry=Infinity;
-      for(const [key,end] of admitted){
-        if(motion>end)admitted.delete(key);else firstExpiry=Math.min(firstExpiry,end);
+      for(const [key,row] of admitted){
+        if(motion>row.end)admitted.delete(key);else firstExpiry=Math.min(firstExpiry,row.end);
       }
     }
     if(admission==='drain'&&!admitted.size)return [];
@@ -213,14 +248,16 @@ export function createRebuildWalkers({ground,person,pin}={}) {
         if(!q||q.x<x||q.x>=x+w||q.y<y||q.y>=y+h)continue;
         if(!ground.clear(trip.p[q.k-1],trip.p[q.k]))continue;
         const id=JSON.stringify([trip.key,trip.i,q.wave,trip.a.id,trip.b.id]);
-        if(!admitted.has(id)){
+        const old=admitted.get(id);
+        if(old){if(old.invalid||old.proof!==trip.proof){old.invalid=true;continue}}
+        else{
           if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;
-          admitted.set(id,q.arriveAt);firstExpiry=Math.min(firstExpiry,q.arriveAt);
+          admitted.set(id,{end:q.arriveAt,proof:trip.proof,block:trip.key,invalid:false});firstExpiry=Math.min(firstExpiry,q.arriveAt);
         }
         people.push(walker(person,trip,q));
       }
     }
     return people;
   }
-  return Object.freeze({sample,suspend,invalidate(){clearPlans();reset()}});
+  return Object.freeze({sample,suspend,rebindGround,invalidate(){clearPlans();reset()}});
 }
