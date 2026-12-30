@@ -1,138 +1,75 @@
+// Current source, actual signed parent geometry, genuine original-proof
+// roster and candidate sidecar. Default production is *closed*. Only this
+// explicit isolated preflight mounts the proposed original historical wall.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {pathToFileURL,fileURLToPath} from 'node:url';
-// CITY_NATIONAL=1 XILE_SIGNED_MAP_ROOT=<exact signed rail-map directory>
-// node tools/world63-historic-native-facades.test.mjs
+import {fileURLToPath,pathToFileURL} from 'node:url';
 process.env.CITY_NATIONAL='1';
-const root=process.env.HISTORIC_CANDIDATE_ROOT??fileURLToPath(new URL('../',import.meta.url));
-const originalRoot=process.env.HISTORIC_ORIGINAL_ROOT;
-const signed=process.env.XILE_SIGNED_MAP_ROOT??join(root,'development/map-versioning/rebuild/rail-map');
-const readerRoot=process.env.HISTORIC_READER_ROOT??root;
-const use=(r,name)=>import(pathToFileURL(join(r,'site','city2d-'+name+'.js')).href);
-const {openMapSnapshot}=await use(readerRoot,'map-reader');
+const root=fileURLToPath(new URL('../',import.meta.url)),repo=root;
+const use=(r,n)=>import(pathToFileURL(join(r,'site','city2d-'+n+'.js')).href);
+const {openMapSnapshot}=await use(root,'map-reader');
 const {expand}=await use(root,'roam'),{region,simulate}=await use(root,'region');
-const {nativeProjection,historicFacadesEnabled}=await use(root,'rebuild-native');
-// Optional independently preserved pre-fix release module. Without it,
- // omission of the authoritative pin exercises the unchanged retirement path.
-const oldProjection=originalRoot?(await use(originalRoot,'rebuild-native')).nativeProjection:
-  view=>nativeProjection({isLegacy:id=>view.isLegacy(id)});
-const {districtWindow,combineRebuildDistricts,createRebuildWorld}=await use(root,'rebuild-world');
-const {streetGround}=await use(root,'rebuild-ground');
-const {pedestrianRoadPlace,onRoad}=await use(root,'streets');
-const {streetRow,metre}=await use(root,'grid');
-const {streetX,streetY,overlaps,frontSetback}=await use(root,'rebuild-block');
-const {terrainClear}=await use(root,'rebuild-physics');
-const read=k=>readFileSync(join(signed,k)),pin=JSON.parse(read('pin.json')),view=await openMapSnapshot({pin,read,acceptCandidate:true,limit:24});
-assert(historicFacadesEnabled(pin));
-const originalRows=JSON.parse(readFileSync(join(root,'tools/fixtures/world63-historic-520-original-doors.json')));
-assert.equal(originalRows.length,520);
-const raw=expand(region(simulate(0)),0,()=>{}),base=oldProjection(view),candidate=nativeProjection(view);
-const client=nativeProjection({isLegacy:id=>view.isLegacy(id),pin:()=>pin});
-let activePin=pin;
-const switchable=nativeProjection({isLegacy:id=>view.isLegacy(id),pin:()=>activePin});
-const safeNative=candidate.streets(raw),baselineNative=base.streets(raw);
-const stats={measuredTiles:0,measuredFootOverlap:0,measuredApproachOverlap:0,exactMeasuredThreshold:0,safeShell:0,retired:0,unchanged:0,exactCollision:0,oldDoorNotRegistered:0,sourceNotMutated:0,oldPointClear:0,streetAnchors:0,roadConnected:0,roadChanged:0,pinReversal:0,tamperDenied:0,physicalAccess:false};
-let current=null;const eyes=[],anchorless=[],streetDifferences=[];
-function box(abs,tile){return b=>b[0]+tile.x===abs[0]&&b[1]+tile.y===abs[1]&&b[2]===abs[2]&&b[3]===abs[3]}
-for(const proof of originalRows){
- const p=proof.p,[x,y]=p,i=Math.floor(x/840),j=streetRow(y),tile=raw.at(x,y),old=tile.lots.find(l=>l.plotId===proof.id),stop=tile.stops[proof.id];
- assert.equal(stop[0],x);assert.equal(stop[1],y);assert.equal(view.districtAt(x,y),proof.d);
- assert.equal(old.levels,proof.levels);if(proof.use)assert.equal(old.use,proof.use);
- const ds=districtWindow(x,y),k=ds.join('|');
- if(current?.k!==k){
-  const area=combineRebuildDistricts(await Promise.all(ds.map(id=>view.district(id,pin))));
-  current={k,area,ground:streetGround(area,safeNative),oldGround:streetGround(area,baselineNative)}
- }
- const {ground,oldGround,area}=current,oldInfo=oldGround.lookup(i,j);
- const f=stop[4],block=area.at(x,y),pathBox=[x-12,y-12,24,24];
- const around=area.around([Math.min(f[0],x)-12,Math.min(f[1],y)-12,Math.max(f[0]+f[2],x)-Math.min(f[0],x)+24,Math.max(f[1]+f[3],y)-Math.min(f[1],y)+24]);
- const obstacles=around.flatMap(b=>[...b.lots.flatMap(l=>[l.rect,...l.bays]),...b.roads,...b.walks,...b.aprons,...b.crossings,...(b.stations??[]).map(l=>l.rect)]);
- const footOverlap=obstacles.some(b=>overlaps(b,f,8)),approachOverlap=obstacles.some(b=>overlaps(b,pathBox));
- const exactMeasured=[i-1,i,i+1].some(n=>Math.abs(streetX(n)-x)===frontSetback-metre)||
-   [j-1,j,j+1].some(n=>Math.abs(streetY(n)-y)===frontSetback-metre);
- if(oldInfo.changed)stats.measuredTiles++;
- if(footOverlap)stats.measuredFootOverlap++;
- if(approachOverlap)stats.measuredApproachOverlap++;
- if(exactMeasured)stats.exactMeasuredThreshold++;
- const originalTerrain={solids:tile.boxes.map(b=>({rect:[tile.x+b[0],tile.y+b[1],b[2],b[3]]})),
-   water:tile.water?[{ellipse:[tile.x+tile.water[0],tile.y+tile.water[1],tile.water[2],tile.water[3]]}]:[]};
- assert(terrainClear(originalTerrain,p,p,{radius:8}));
- const bounds=oldInfo.bounds;
- const nativeSafe=(!oldInfo.changed&&!block&&!footOverlap&&!approachOverlap&&
-   !tile.lake&&!tile.network?.tunnel&&pedestrianRoadPlace(tile,x,y)!=='road'&&
-   oldInfo.tile?.key===tile.key&&!oldInfo.bridgeSolids?.length&&!oldInfo.tile?.airfieldShaft&&
-   f[0]>=bounds[0]&&f[1]>=bounds[1]&&f[0]+f[2]<=bounds[0]+bounds[2]&&f[1]+f[3]<=bounds[1]+bounds[3]);
- const r={...proof,oldFoot:f,nativeSafe};
- const before=base.project(tile),after=candidate.project(tile),same=client.project(tile);assert.deepEqual(same,after);
- const site=after.lots.find(l=>l.plotId==='historic-shell/'+r.id);
- assert(candidate.retired(r.id,old));assert(!candidate.venues(new Map([[r.id,old]])).has(r.id));
- assert(!candidate.venues(new Map([[r.id,old]])).has('historic-shell/'+r.id));assert.equal(after.stops[r.id],undefined);
- assert(!view.districtFor(r.id));assert.equal(await view.locate(r.id,pin),null);
- stats.oldDoorNotRegistered++;
- assert.equal(tile.stops[r.id],stop);assert.equal(tile.lots.find(l=>l.plotId===r.id),old);stats.sourceNotMutated++;
- if(!r.nativeSafe){
-  assert(!site);assert(after.lots.some(l=>l.plotId==='retired/'+r.id));stats.retired++;
-  assert.deepEqual(after,before);stats.unchanged++;continue
- }
- assert(site);stats.safeShell++;
- assert(site.historicFacade&&site.retired&&site.use==='historic-shell');
- for(const k of ['u','v','w','h','footprint','levels','variant','id'])assert.equal(site[k],old[k],k);
- for(const k of ['units','measuredUnits','officeCode','site','firm','schoolIndex','branch','closed','residentialFloors'])assert(!Object.hasOwn(site,k));
- assert.equal(after.stops[site.plotId],undefined);
- assert(after.boxes.some(box(r.oldFoot,after)));assert(!before.boxes.some(box(r.oldFoot,before)));
- stats.exactCollision++;
- // Actual current official signed district + original native terrain.
- const info=ground.lookup(i,j);
- assert(!info.changed);assert(!area.at(x,y));assert(info.terrain.solids.some(b=>JSON.stringify(b.rect)===JSON.stringify(r.oldFoot)));
- assert(terrainClear(info.terrain,p,p,{radius:8}));assert(ground.clear(p,p,8));stats.oldPointClear++;
- const center=[r.oldFoot[0]+r.oldFoot[2]/2,r.oldFoot[1]+r.oldFoot[3]/2];
- assert(!ground.clear(center,center,8));
- const anchors=ground.anchors(p);
- if(anchors.length&&anchors.some(e=>[...ground.neighbours(e.node)].length))stats.streetAnchors++;else anchorless.push({id:r.id,p,anchors:anchors.length,road:pedestrianRoadPlace(tile,x,y),segments:[ground.segment(i,j,0),ground.segment(i,j,1)].map(e=>e?.id)});
- // Existing vehicle road centerline/turns and graph connectivity may not
- // gain or lose any real edge from preserving a known off-road footprint.
- let connected=0;
- for(const axis of [0,1])for(const d of [-1,0]){
-  const a=i+(axis?0:d),b=j+(axis?d:0);
-  const first=oldGround.segment(a,b,axis),second=ground.segment(a,b,axis);
-  assert.deepEqual(first,second);
-  if(first&&!first.restrictions.includes('closed')&&!first.restrictions.includes('no-drive'))connected++;
- }
- if(connected)stats.roadConnected++;else streetDifferences.push(r.id);
- // Cache cannot carry these facades across unknown signed revisions.
- activePin=pin;assert(switchable.project(tile).lots.some(l=>l.plotId===site.plotId));activePin={...pin,manifestDigest:'0'.repeat(64)};
- assert.deepEqual(switchable.project(tile),before);activePin=pin;assert(switchable.project(tile).lots.some(l=>l.plotId===site.plotId));stats.pinReversal++;
- // Changed old source footprint or point can never be restored from
- // allowlist alone: test each original source row against forged geometry.
- const badStop=[...stop];badStop[0]++;
- const altered={...tile,stops:{...tile.stops,[r.id]:badStop}};
- assert(!candidate.project(altered).lots.some(l=>l.plotId===site.plotId));stats.tamperDenied++;
- const water={...tile,water:[0,0,100,100]};
- assert(!candidate.project(water).lots.some(l=>l.plotId===site.plotId));
- if(eyes.length<4)eyes.push({point:p,id:r.id,rect:r.oldFoot,level:site.levels,anchors:anchors.length});
+const {nativeProjection,historicNativeDoor,nativeHistoricExit,nativeHistoricStoredOrigin,historicNativePreflightAuthority:H}=await use(root,'rebuild-native');
+const {districtWindow,combineRebuildDistricts,createRebuildWorld,historicNativeWorldPreflightAuthority:W}=await use(root,'rebuild-world');
+const {streetGround}=await use(root,'rebuild-ground'),{streetRow}=await use(root,'grid');
+const signed=process.env.XILE_SIGNED_MAP_ROOT??join(repo,'development/map-versioning/rebuild/rail-map'),read=k=>readFileSync(join(signed,k)),pin=JSON.parse(read('pin.json'));
+const view=await openMapSnapshot({pin,read,acceptCandidate:true,limit:24}),raw=expand(region(simulate(0)),0,()=>{});
+const old=nativeProjection(view),untrusted=nativeProjection(view,{historicNativePreflight:true}),candidate=nativeProjection(view,{historicNativePreflight:H}),normal=old.streets(raw),historic=candidate.streets(raw);
+const rows=JSON.parse(readFileSync(join(repo,'tools/fixtures/world63-historic-native-doors-v1.json'))).rows;
+const sort=a=>a.map(x=>JSON.stringify(x)).sort(),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const stats={defaultClosed:0,unsignedClosed:0,exactShell:0,measuredUnchanged:0,originalTreeOnly:0,noOldVenue:0,actualFootAnchors:0,roadsSame:0,blockedNewObject:0,coldPinCache:false};
+let current=null,first=null;
+let publicEngine=null;
+// Optional real public S3/Worker asset closure with test-candidate native
+// module applied. This is not a substitute for signed view or production QA.
+if(process.env.XILE_PUBLIC_NATIVE_ROOT){
+ const p=process.env.XILE_PUBLIC_NATIVE_ROOT,{expand}=await use(p,'roam'),{region,simulate}=await use(p,'region'),
+   {nativeProjection,historicNativeDoor,historicNativePreflightAuthority}=await use(p,'rebuild-native');
+ const raw=expand(region(simulate(0)),0,()=>{});
+ publicEngine={raw,old:nativeProjection(view).streets(raw),now:nativeProjection(view,{historicNativePreflight:historicNativePreflightAuthority}).streets(raw),historicNativeDoor};
+ stats.dualPhysicalEqual=0;
 }
-assert.equal(stats.measuredTiles,280);assert.equal(stats.measuredFootOverlap,207);
-assert.equal(stats.measuredApproachOverlap,137);assert.equal(stats.exactMeasuredThreshold,0);
-assert.equal(stats.safeShell,240);assert.equal(stats.retired,280);
-assert.equal(stats.exactCollision,240);assert.equal(stats.oldPointClear,240);
-assert.equal(stats.oldDoorNotRegistered,520);assert.equal(stats.roadConnected,240);assert.equal(stats.streetAnchors,240);
-// Exercise the actual client-facing world, not just projection internals.
-// The pin callback is the same one consumed by a normal cold entry.
-let shellPin=pin,notify;
-const map={pin:()=>shellPin,view:()=>view,district:(id,expected)=>view.district(id,expected),
-  subscribe(_scope,f){notify=f}};
-const world=createRebuildWorld(map),mounted=world.install(raw,()=>{});
-const first=eyes[0];assert(await world.ensure(...first.point));
-const tile=mounted.at(...first.point);assert(tile.lots.some(l=>l.plotId==='historic-shell/'+first.id));
-assert(!mounted.venues.has(first.id));assert(!world.door(first.id));
-assert(world.ground().lookup(Math.floor(first.point[0]/840),streetRow(first.point[1])).terrain.solids.some(b=>JSON.stringify(b.rect)===JSON.stringify(first.rect)));
- // Simulate a pin change notification only: no forged signed file is opened.
- // The local shell cache must be discarded before any later actual map loads.
-shellPin={...pin,manifestDigest:'0'.repeat(64)};notify({current:shellPin,districts:[]});
-assert(!mounted.at(...first.point).lots.some(l=>l.plotId==='historic-shell/'+first.id));
-assert(!world.ground().lookup(Math.floor(first.point[0]/840),streetRow(first.point[1])).terrain.solids.some(b=>JSON.stringify(b.rect)===JSON.stringify(first.rect)));
-shellPin=pin;notify({current:pin,districts:[]});
-assert(mounted.at(...first.point).lots.some(l=>l.plotId==='historic-shell/'+first.id));
-stats.clientPinAndCache=true;
-console.log(JSON.stringify({stats,eyes,anchorless,streetDifferences},null,2));
+for(const r of rows){
+ const p=r.point,[x,y]=p,i=Math.floor(x/840),j=streetRow(y),tile=raw.at(x,y),before=old.project(tile),after=candidate.project(tile);
+ assert(!historicNativeDoor(before,r.id));assert.deepEqual(untrusted.project(tile),before);stats.defaultClosed++;stats.unsignedClosed++;
+ assert(!view.districtFor(r.id));assert(!candidate.venues(raw.venues).has(r.id));stats.noOldVenue++;
+ if(r.state==='measured-replaced'){assert.deepEqual(after,before);stats.measuredUnchanged++;continue}
+ const q=historicNativeDoor(after,r.id);assert(q&&q.geometryOnly&&!q.mayEnter);assert.deepEqual(q.point,r.point);assert.deepEqual(q.collisionHull,r.collisionHull);
+ stats.exactShell++;
+ const [a,b,w,h]=r.collisionHull,local=[a-tile.x,b-tile.y,w,h];
+ const overlap=(u,v)=>u[0]<v[0]+v[2]&&v[0]<u[0]+u[2]&&u[1]<v[1]+v[3]&&v[1]<u[1]+u[3];
+ const oldTrees=tile.boxes.filter(b=>overlap(b,local));
+ assert(oldTrees.every(k=>tile.trees.some(t=>same([t[0]-11,t[1]-12,22,16],k))));
+ assert(oldTrees.every(k=>!after.boxes.some(x=>same(x,k))));stats.originalTreeOnly+=oldTrees.length;
+ assert(after.boxes.some(k=>same(k,local)));assert(!before.boxes.some(k=>same(k,local)));
+ // An additional unproven object in this current parcel blocks reconstruction.
+ const bad={...tile,boxes:[...tile.boxes,[local[0]+2,local[1]+2,12,13,'isolated-foreign-solid']]};
+ assert(!historicNativeDoor(candidate.project(bad),r.id));stats.blockedNewObject++;
+ const ids=districtWindow(x,y),key=ids.join('|');
+ if(current?.key!==key){const area=combineRebuildDistricts(await Promise.all(ids.map(id=>view.district(id,pin))));
+   current={key,ground:streetGround(area,historic),oldGround:streetGround(area,normal)}}
+ const {ground,oldGround}=current,cell=ground.lookup(i,j);
+ assert(!cell.changed);assert(ground.clear(p,p,8));assert(!ground.historicExit(p,[p[0],p[1]-40]));
+ assert(ground.anchors(p).some(n=>[...ground.neighbours(n.node)].length&&n.path.every((q,k)=>!k||ground.clear(n.path[k-1],q,8))));stats.actualFootAnchors++;
+ for(const axis of [0,1])for(const d of [-1,0])assert.deepEqual(ground.segment(i+(axis?0:d),j+(axis?d:0),axis),oldGround.segment(i+(axis?0:d),j+(axis?d:0),axis));stats.roadsSame++;
+ if(publicEngine){
+   const oldPub=publicEngine.old.at(...p),activePub=publicEngine.now.at(...p),publicQ=publicEngine.historicNativeDoor(activePub,r.id);
+   assert.deepEqual(publicQ,q);assert.deepEqual(sort(activePub.boxes),sort(after.boxes));assert.deepEqual(sort(activePub.trees),sort(after.trees));
+   for(const k of oldTrees)assert(!publicEngine.raw.at(...p).boxes.some(t=>same(t,k)));
+   assert(!publicEngine.historicNativeDoor(oldPub,r.id));stats.dualPhysicalEqual++;
+ }
+ if(!first)first=r;
+}
+assert.equal(stats.defaultClosed,520);assert.equal(stats.unsignedClosed,520);assert.equal(stats.exactShell,240);assert.equal(stats.measuredUnchanged,280);
+assert.equal(stats.originalTreeOnly,448);assert.equal(stats.noOldVenue,520);assert.equal(stats.blockedNewObject,240);
+assert.equal(stats.roadsSame,240);assert.equal(stats.actualFootAnchors,240);if(publicEngine)assert.equal(stats.dualPhysicalEqual,240);
+// The real mounted world uses default close even at an original place,
+// unless explicit isolated preflight. Switching pin disables that evidence.
+let currentPin=pin,notify;
+const map={pin:()=>currentPin,view:()=>view,district:(id,p)=>view.district(id,p),subscribe(_k,f){notify=f}};
+const closed=createRebuildWorld(map),a=closed.install(raw,()=>{});assert(await closed.ensure(...first.point));assert(!historicNativeDoor(a.at(...first.point),first.id));
+const w=createRebuildWorld(map,{historicNativePreflight:W}),b=w.install(raw,()=>{});assert(await w.ensure(...first.point));assert(historicNativeDoor(b.at(...first.point),first.id));
+currentPin={...pin,manifestDigest:'0'.repeat(64)};notify({current:currentPin,districts:[]});assert(!historicNativeDoor(b.at(...first.point),first.id));
+currentPin=pin;notify({current:pin,districts:[]});assert(historicNativeDoor(b.at(...first.point),first.id));stats.coldPinCache=true;
+console.log(JSON.stringify(stats));

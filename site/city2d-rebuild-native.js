@@ -4,6 +4,7 @@
 // rollback still need the original boxes, doors and room keys.
 import {streetFixtureBoxes,streetStops} from './city2d-geometry.js';
 import {onRoad,pedestrianRoadPlace} from './city2d-streets.js';
+import {clip,terrainClear} from './city2d-rebuild-physics.js';
 
 export const originalStation=id=>/^metro-\d+$/.test(id);
 export const hallId=id=>originalStation(id)?'hall/'+id:id;
@@ -273,6 +274,249 @@ const historicalFacades=new Map([
   ["road-313482528",[78370632,1624684,2708908,1624581,2708698,206,187,1,"retail"]],
   ["road-313482529",[78370632,1625276,2708908,1625173,2708698,206,187,2,"residential"]]
 ]);
+// Exact preconstruction empty-slot and removed old tree proof from the same original parcel.
+const historicEmptySources=new Map([
+  ["road-989373584",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989373585",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-989373588",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989373589",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-989456904",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989456905",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-989456908",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989456909",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-989540220",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989540221",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-989540224",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-989540225",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-906971160",[220,94,192,"forest",2,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-906971161",[220,94,192,"forest",1,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-906971164",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-906971165",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-907054476",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-907054477",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-907054480",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-907054481",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-907137792",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-907137793",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-907137796",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-907137797",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1003699952",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1003699953",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1003699956",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1003699957",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1003783268",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1003783269",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1003783272",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1003783273",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1003866584",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1003866585",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1045442704",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1045442705",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1045442708",[220,94,192,"forest",1,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-1045442709",[220,94,192,"forest",0,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-1045526020",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1045526021",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1045526024",[220,94,192,"forest",2,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-1045526025",[220,94,192,"forest",1,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-1045609336",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1045609337",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1045609340",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1045609341",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-835989452",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-835989453",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-835989456",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-835989457",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-836072768",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-836072769",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-836072772",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-836072773",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-836156084",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-836156085",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-836156088",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-836156089",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1002723824",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1002723825",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1002807132",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1002807133",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1002807136",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1002807137",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1002807140",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1002807141",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1002890448",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1002890449",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-164290776",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-164290777",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-164290780",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-164290781",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-164374092",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-164374093",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-164374096",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-164374097",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-164457408",[220,94,192,"forest",0,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-164457409",[220,94,192,"forest",3,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-164457412",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-164457413",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-72390436",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-72390437",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-72390440",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-72390441",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-72390444",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-72390445",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-72473760",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-72473761",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-72557076",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-72557077",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1267721228",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1267721229",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1267804544",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1267804545",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1267887852",[220,94,192,"forest",3,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-1267887853",[220,94,192,"forest",2,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-1267887856",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1267887857",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1267887860",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1267887861",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1039213992",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1039213993",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1039297308",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1039297309",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1039380624",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1039380625",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-299370904",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-299370905",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-299370908",[220,94,192,"forest",3,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-299370909",[220,94,192,"forest",2,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-299370912",[220,94,192,"forest",0,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-299370913",[220,94,192,"forest",3,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-299454224",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-299454225",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-299454228",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-299454229",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-299537540",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-299537541",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-299537544",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-299537545",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041795552",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041795553",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041878860",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041878861",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041878864",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041878865",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041878868",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041878869",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041962176",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041962177",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041962180",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041962181",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1041962184",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1041962185",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-659423892",[220,94,192,"forest",1,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-659423893",[220,94,192,"forest",0,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-659423896",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-659423897",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-659423900",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-659423901",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-659507208",[220,94,192,"forest",2,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-659507209",[220,94,192,"forest",1,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-659507212",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-659507213",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-659507216",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-659507217",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470364228",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470364229",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470364232",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470364233",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470364236",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470364237",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470447544",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470447545",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470447548",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470447549",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470447552",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470447553",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470530860",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470530861",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470530864",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470530865",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1470530868",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1470530869",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-21148688",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-21148689",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-21148692",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-21148693",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-21232004",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-21232005",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-21232008",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-21232009",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-21315320",[220,94,192,"forest",2,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-21315321",[220,94,192,"forest",1,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-21315324",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-21315325",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190615972",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190615973",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190615976",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190615977",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190615980",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190615981",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190699288",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190699289",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190699292",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190699293",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-190699296",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-190699297",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024779164",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024779165",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024779168",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024779169",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024779172",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024779173",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024862480",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024862481",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024862484",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024862485",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-1024862488",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-1024862489",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-286044444",[220,94,192,"forest",3,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-286044445",[220,94,192,"forest",2,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-286044448",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-286044449",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-286044452",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-286044453",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-286127768",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-286127769",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-286211084",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-286211085",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220634144",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220634145",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220634148",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220634149",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220717460",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220717461",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220717464",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220717465",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220717468",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220717469",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220800776",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220800777",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220800780",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220800781",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-220800784",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-220800785",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-313315888",[220,94,192,"forest",0,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-313315889",[220,94,192,"forest",3,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-313315892",[220,94,192,"forest",1,"forest",[[23,206,22,16],[82,206,22,16],[141,206,22,16],[200,206,22,16],[23,126,22,16],[82,126,22,16],[141,126,22,16],[200,126,22,16],[25,66,22,16]],120,"urban"]],
+  ["road-313315893",[220,94,192,"forest",0,"forest",[[615,206,22,16],[674,206,22,16],[733,206,22,16],[792,206,22,16],[615,126,22,16],[674,126,22,16],[733,126,22,16],[792,126,22,16],[782,53,22,16]],150,"urban"]],
+  ["road-313399204",[220,94,192,"farmland",1,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-313399205",[220,94,192,"farmland",0,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-313399208",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-313399209",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-313482520",[220,94,192,"farmland",2,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-313482521",[220,94,192,"farmland",1,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-313482524",[220,94,192,"farmland",3,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-313482525",[220,94,192,"farmland",2,"field",[[782,53,22,16]],150,"urban"]],
+  ["road-313482528",[220,94,192,"farmland",0,"field",[[25,66,22,16]],120,"urban"]],
+  ["road-313482529",[220,94,192,"farmland",3,"field",[[782,53,22,16]],150,"urban"]]
+]);
 function facadeEvidence(tile,lot,stop){
   const row=historicalFacades.get(lot.plotId);
   if(!row||!stop||tile.key!==row[0]||stop[0]!==row[1]||stop[1]!==row[2]||
@@ -290,6 +534,28 @@ function facadeEvidence(tile,lot,stop){
     if(onRoad(tile,x+w*i/nx,y+h*j/ny))return false;
   return true;
 }
+const rectOverlap=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+function exactArray(a,b){return a?.length===b.length&&a.every((v,i)=>v===b[i])}
+function emptyFacadeEvidence(tile,lot){
+  const h=historicalFacades.get(lot.plotId),e=historicEmptySources.get(lot.plotId);
+  if(!h||!e||tile.key!==h[0]||lot.use||lot.rebuilt||lot.closed||lot.site||lot.tower||lot.terminal||
+    lot.firm!=null||lot.officeCode||lot.sector!=null||lot.schoolIndex!=null||lot.branch!=null||
+    tile.stops[lot.plotId]||tile.lake||tile.water||tile.network?.tunnel||tile.network?.bridge||
+    tile.avenue?.bridge||tile.roadWorks||lot.w!==e[0]||lot.h!==e[1]||lot.footprint!==e[2]||
+    lot.terrain!==e[3]||lot.variant!==e[4]||lot.zone!==e[5])return null;
+  const rect=h.slice(3,7),[x,y,w,d]=rect,local=[x-tile.x,y-tile.y,w,d],
+    treeRects=e[6],trees=treeRects.map(r=>tile.trees?.find(p=>exactArray([p[0]-11,p[1]-12,22,16],r)));
+  // Original authored building and marker, not a new nearest address.
+  if(tile.x+lot.u-(w-18)/2-9!==x||tile.y+lot.v-(d-7)!==y||trees.some(t=>!t)||
+    pedestrianRoadPlace(tile,h[1],h[2])==='road')return null;
+  const boxes=tile.boxes.filter(b=>rectOverlap(b,local));
+  if(boxes.length!==treeRects.length||boxes.some(b=>!treeRects.some(r=>exactArray(b,r)))||
+     tile.streetLights?.some(q=>rectOverlap(q.base,local)))return null;
+  const nx=Math.ceil(w/12),ny=Math.ceil(d/12);
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)if(onRoad(tile,x+w*i/nx,y+d*j/ny))return null;
+  const original={...lot,w:w-18,footprint:d-7,h:e[7],terrain:e[8],levels:h[7],use:h[8],facing:'S'};
+  return {original,trees,treeBoxes:boxes,box:local,stop:[h[1],h[2],null,null,rect]};
+}
 function historicFacade(lot,id,stop,tile){
   const {u,v,w,h,footprint,terrain,variant,zone,levels}=lot;
   const dx=stop[0]-tile.x-u,dy=stop[1]-tile.y-v;
@@ -301,7 +567,92 @@ function historicFacade(lot,id,stop,tile){
     name:'旧址 · 入口待兼容'};
 }
 
-export function nativeProjection(directory){
+// Exact geometry object from the pinned original-source verification above.
+// Neither coordinate existence nor this record is a legal room/title/lease.
+// The public browser may import this module under a cache-busted URL and
+// the server under its canonical one. Recheck the exact static row rather
+// than relying on process-local object identity across those modules.
+function verifiedHistoricGeometry(row,tile) {
+  const h=row&&historicalFacades.get(row.id);
+  return !!(h&&row.kind==='historic-native-threshold-v1'&&row.geometryOnly===true&&row.mayEnter===false&&
+    row.revision===HISTORIC_REVISION&&row.manifestDigest===HISTORIC_DIGEST&&row.tileKey===tile.key&&
+    h[0]===tile.key&&row.point?.length===2&&row.point.every((x,i)=>x===h[i+1])&&
+    row.collisionHull?.length===4&&row.collisionHull.every((x,i)=>x===h[i+3])&&row.facing==='S'&&row.opening===38&&
+    tile.lots.some(l=>l.plotId==='historic-shell/'+row.id&&l.retired&&l.historicFacade&&l.use==='historic-shell'));
+}
+function geometryEvidence(id,tile,stop) {
+  const row=Object.freeze({kind:'historic-native-threshold-v1',id,tileKey:tile.key,
+    revision:HISTORIC_REVISION,manifestDigest:HISTORIC_DIGEST,
+    point:Object.freeze(stop.slice(0,2)),collisionHull:Object.freeze([...stop[4]]),
+    facing:'S',opening:38,mayEnter:false,geometryOnly:true});
+  return row;
+}
+export function historicNativeDoor(tile,id) {
+  const row=tile?.historicNativeDoors?.find(r=>r.id===id);
+  return row&&verifiedHistoricGeometry(row,tile)?row:null;
+}
+const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const inHull=(r,p,m=0)=>r[0]-m<=p[0]&&p[0]<=r[0]+r[2]+m&&r[1]-m<=p[1]&&p[1]<=r[1]+r[3]+m;
+const strictInHull=(r,p)=>r[0]<p[0]&&p[0]<r[0]+r[2]&&r[1]<p[1]&&p[1]<r[1]+r[3];
+const gap=(r,p)=>Math.hypot(Math.max(r[0]-p[0],p[0]-r[0]-r[2],0),Math.max(r[1]-p[1],p[1]-r[1]-r[3],0));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function atFraction(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+
+// An old *street* pose may be inside this newly restored façade. Do not
+// relocate it, grant an interior, or open a route from outside. Only allow
+// explicitly requested forward motion from the actual current blocked point.
+// Caller retains original authenticated actor/scene/seq/rate and traffic checks.
+export function nativeHistoricExit(tile,a,b,radius=8){
+  if(radius!==8||!validPoint(a)||!validPoint(b)||dist(a,b)<=0)return false;
+  const rows=tile?.historicNativeDoors?.filter(r=>verifiedHistoricGeometry(r,tile)&&inHull(r.collisionHull,a,radius))??[];
+  if(rows.length!==1||tile.lake||tile.water||tile.network?.tunnel||tile.network?.bridge||tile.avenue?.bridge)return false;
+  const row=rows[0],r=row.collisionHull,p=row.point;
+  const segment=clip(r,a,b),last=segment?atFraction(a,b,segment[1]):null;
+  // A previous street pose in the new body's collision *margin*, but not
+  // in the body itself, can step directly away without crossing the wall.
+  const contactExit=(!segment||segment[0]===0&&segment[1]===0)&&gap(r,b)>gap(r,a);
+  if(!contactExit){
+    if(dist(b,p)>=dist(a,p))return false;
+    // An actor physically inside the body can only cross the original
+    // outward south doorway. Check the physical wall, not just the padded
+    // collision envelope; this cannot exit sideways via the radius margin.
+    if(strictInHull(r,a)&&!strictInHull(r,b)){
+      if(!last||Math.abs(last[1]-r[1]-r[3])>1e-7||Math.abs(last[0]-p[0])>row.opening/2-radius)return false;
+    }else if(!inHull(r,a)&&segment&&segment[1]>segment[0])return false;
+  }
+  return historicOtherTerrain(tile,r,a,b,radius);
+}
+function historicOtherTerrain(tile,r,a,b,radius){
+  const own=tile.boxes.filter(q=>sameBox(q,tile,r));
+  if(own.length!==1)return false;
+  const solids=[];
+  const add=([x,y,w,h,kind])=>{
+    if(kind==='bus-sign'){x+=20;y+=40;w=6;h=4}
+    if(w>0&&h>0)solids.push({rect:[tile.x+x,tile.y+y,w,h]});
+  };
+  for(const q of tile.boxes)if(q!==own[0])add(q);
+  for(const lamp of tile.streetLights??[])add(lamp.base);
+  // All other actual solids still participate in the original sweep.
+  return terrainClear({solids},a,b,{radius});
+}
+// The ordinary movement owner begins every swept path at the confirmed
+// stored point. A zero-length first sample is not a new entry or a move.
+// Keep the actual persisted origin even while the new wall surrounds it.
+export function nativeHistoricStoredOrigin(tile,p,radius=8){
+  if(radius!==8||!validPoint(p)||tile?.lake||tile?.water||tile?.network?.tunnel||
+    tile?.network?.bridge||tile?.avenue?.bridge)return false;
+  const rows=tile?.historicNativeDoors?.filter(r=>verifiedHistoricGeometry(r,tile)&&inHull(r.collisionHull,p,radius))??[];
+  return rows.length===1&&historicOtherTerrain(tile,rows[0].collisionHull,p,p,radius);
+}
+
+// Deliberately not a production switch. The current signed parent has no
+// historical child descriptor, verified original indoor plans or owner
+// rights. Only an internal isolated preflight can exercise this geometry.
+// A future production caller must bind a verified child sidecar and actual
+// original indoor/owner evidence before introducing any activation path.
+export const historicNativePreflightAuthority=Symbol('isolated historic native geometry preflight');
+export function nativeProjection(directory,{historicNativePreflight=null}={}){
+  const preflight=historicNativePreflight===historicNativePreflightAuthority;
   let cache=new WeakMap();
   function retired(id,lot) {
     if(!id||originalStation(id)||lot?.terminal||lot?.site||lot?.firm!=null||lot?.rebuilt||lot?.closed)return false;
@@ -313,10 +664,10 @@ export function nativeProjection(directory){
   }
   function project(tile){
     if(!tile||tile.rebuild)return tile;
-    const historical=historicFacadesEnabled(typeof directory.pin==='function'?directory.pin():directory.pin);
+    const historical=preflight&&historicFacadesEnabled(typeof directory.pin==='function'?directory.pin():directory.pin);
     const prev=cache.get(tile);
     if(prev&&prev.historical===historical&&prev.stops===tile.stops&&prev.boxes===tile.boxes&&prev.lots===tile.lots)return prev.result;
-    const removed=new Set(),stops={...tile.stops},footprints=[];
+    const removed=new Set(),stops={...tile.stops},footprints=[],historicNativeDoors=[],addedBoxes=[],removedTrees=new Set(),removedTreeBoxes=new Set();
     let result=tile;
     if(!tile.key){
       // The historic four facades are part of the hand-drawn core and
@@ -330,11 +681,22 @@ export function nativeProjection(directory){
     }else{
       const lots=tile.lots.map(lot=>{
         const id=lot.plotId;
+        // The deployed public generator contains the archived building
+        // transformation; the current native worker source retains the
+        // preconstruction same empty parcel. Reconcile exactly this proven
+        // old physical hull on either source, not the whole old development.
+        const empty=historical&&!lot.use?emptyFacadeEvidence(tile,lot):null;
+        if(empty){
+          removed.add(id);for(const t of empty.trees)removedTrees.add(t);for(const b of empty.treeBoxes)removedTreeBoxes.add(b);addedBoxes.push(empty.box);
+          historicNativeDoors.push(geometryEvidence(id,tile,empty.stop));
+          return historicFacade(empty.original,id,empty.stop,tile);
+        }
         if(!retired(id,lot))return lot;
         removed.add(id);
         const stop=stops[id];
         if(historical&&facadeEvidence(tile,lot,stop)){
           delete stops[id];
+          historicNativeDoors.push(geometryEvidence(id,tile,stop));
           return historicFacade(lot,id,stop,tile);
         }
         if(stops[id]?.[4])footprints.push(stops[id][4]);
@@ -347,10 +709,12 @@ export function nativeProjection(directory){
         return {u,v,w,h,footprint,terrain,variant,zone,id:lot.id,plotId:'retired/'+id,retired:true};
       });
       if(removed.size){
-        const boxes=tile.boxes.filter(b=>!footprints.some(r=>sameBox(b,tile,r)));
+        const boxes=tile.boxes.filter(b=>!removedTreeBoxes.has(b)&&!footprints.some(r=>sameBox(b,tile,r))).concat(addedBoxes);
         const towers=tile.towers?.filter(l=>!removed.has(l.plotId));
         const center=!!tile.center&&!lots[0]?.retired;
-        result={...tile,center,stops,lots,boxes,towers};
+        result={...tile,center,stops,lots,boxes,towers,
+          ...(removedTrees.size?{trees:tile.trees.filter(t=>!removedTrees.has(t))}:{}),
+          ...(historicNativeDoors.length?{historicNativeDoors:Object.freeze(historicNativeDoors)}:{})};
       }
     }
     // Graded streets expose their taper and painted widths as hidden

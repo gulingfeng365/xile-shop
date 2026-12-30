@@ -4,11 +4,11 @@ import {across,deep,streetRow,streetTop,streetInset,blockKey,metre,pixelsPerKm} 
 import {nearestSeat} from './city2d-nation.js';
 import {districtScenePolygons} from './city2d-district-infill-polygons.js';
 import {lane,contains,overlaps,streetX,streetY} from './city2d-rebuild-block.js';
-import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-seam-approach-v1';
+import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-seam-approach-v1-historic-exit-v1';
 import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=mixed-walkway-seam-approach-v1';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
-import {nativeProjection,hallId,hallName,historicFacadesEnabled} from './city2d-rebuild-native.js?v=historic-physical-v1';
+import {nativeProjection,hallId,hallName,historicFacadesEnabled,historicNativePreflightAuthority} from './city2d-rebuild-native.js?v=historic-physical-v1';
 
 const extents=districtScenePolygons.map(([id,,type,coords])=>{
   const parts=type==='Polygon'?[coords]:coords;
@@ -213,8 +213,13 @@ export function measuredTile(ground,area,i,j) {
     urbanCity:city,area:blocks[0]?.lots[0]?.district??'接驳路',zone:'urban',rural:false,rebuild};
 }
 
-export function createRebuildWorld(map,{maxTiles=144}={}) {
-  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id),pin:()=>map.pin()});
+// Export only the same module's isolated test capability. The normal game
+// call uses no option; child-map/rights activation is deliberately absent.
+export const historicNativeWorldPreflightAuthority=historicNativePreflightAuthority;
+export function createRebuildWorld(map,{maxTiles=144,historicNativePreflight=null}={}) {
+  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id),pin:()=>map.pin()},
+    {historicNativePreflight});
+  const preflight=historicNativePreflight===historicNativePreflightAuthority;
   let directory=map.view().manifest.directory.digest;
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
@@ -241,6 +246,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     register=add;
     reset();
     world.at=at;
+    world.historicExit=(a,b)=>ready(...a)&&ready(...b)&&ground.historicExit(a,b);
     // This synchronous scope describes only the currently loaded signed
     // district references, never native fallback or a remote map request.
     // The old transit adapter can ask whether its exact swept rectangle is
@@ -338,7 +344,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   map.subscribe('scene',event=>{
     generation++;requested=null;
     const view=map.view();
-    if(directory!==view.manifest.directory.digest||historicFacadesEnabled(rev)!==historicFacadesEnabled(event.current)){
+    if(directory!==view.manifest.directory.digest||preflight&&historicFacadesEnabled(rev)!==historicFacadesEnabled(event.current)){
       directory=view.manifest.directory.digest;projection.invalidate();
       ground?.invalidate(); // collision + road caches may contain old facade projection
     }

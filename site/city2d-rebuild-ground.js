@@ -11,6 +11,7 @@ import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
 import {coastPortFootway,coastCrossingTile} from './city2d-coast-port-access.js';
+import {nativeHistoricExit} from './city2d-rebuild-native.js?v=historic-physical-v1';
 
 export function streetGround(view,original=null) {
   const local=settlementStreets(view.footways);
@@ -434,7 +435,14 @@ export function streetGround(view,original=null) {
     }
     return touchesRoad&&network.clear(a,b,8,true);
   }
-  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,reachedRoad,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
+  function historicExit(a,b){
+    if(![a,b].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return false;
+    const i=Math.floor(a[0]/840),j=streetRow(a[1]);
+    if(Math.floor(b[0]/840)!==i||streetRow(b[1])!==j)return false;
+    const cell=lookup(i,j);
+    return !cell.changed&&nativeHistoricExit(cell.tile,a,b,8);
+  }
+  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,reachedRoad,historicExit,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
     invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}
   });
 }
