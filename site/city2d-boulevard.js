@@ -28,12 +28,42 @@ function stripe(c,road,v,width,color){
  }
  c.strokeStyle=color;c.lineWidth=width;c.stroke()
 }
-function track(c,x,y,width){
- for(let n=x;n<x+width-3;n+=15.6)rect(c,n,y-31,6,62,'#77664d');
+function trackRects(x,y,width){
+ const out=[];
+ for(let n=x;n<x+width-3;n+=15.6)out.push({rect:[n,y-31,6,62],color:'#77664d'});
  for(const d of [-1,1]){
-  rect(c,x,y+d*18.12-2,width,5,'#48504a');
-  rect(c,x,y+d*18.12-2,width,1.7,'#bcc3b5')
+  out.push({rect:[x,y+d*18.12-2,width,5],color:'#48504a'});
+  out.push({rect:[x,y+d*18.12-2,width,1.7],color:'#bcc3b5'})
  }
+ return out;
+}
+function track(c,x,y,width){for(const q of trackRects(x,y,width))rect(c,...q.rect,q.color)}
+// Single original ground paint source, not a rail/road rule. Preserve
+// the original row order, exact sleeper pitch, rail strips and bed.
+function makeTramGroundRows(){
+ const rows=[{rect:[0,rail.mid-74,840,148],color:'#b8aa87'}];
+ for(const u of [0,479]){
+  rows.push({rect:[u,rail.mid-74,361,148],color:'#96b475'});
+  for(const y of [rail.mid-76,rail.mid+73])rows.push({rect:[u,y,361,4],color:cream})
+ }
+ for(const y of [railY(-1),railY(1)])rows.push(...trackRects(0,y,840));
+ return rows;
+}
+// The eye ground sees only the same existing native surface. Match
+// the original 480-unit end clip exactly, without changing a track,
+// physical footprint, water or routing.
+const tramGroundRows=()=>tramGroundRowData;
+const tramGroundRowData=makeTramGroundRows(),tramGroundCache=new WeakMap();
+export function nativeTramTrackRects(tile){
+ if(!tile?.key||tile.rebuild||!tile.avenue?.tram||tile.network?.tunnel||tile.water)return [];
+ const edge=tile.avenue.edge||0,cached=tramGroundCache.get(tile);
+ if(cached?.edge===edge&&cached.x===tile.x&&cached.y===tile.y)return cached.rows;
+ const left=edge<0?360:0,right=edge?left+480:840,rows=[];
+ for(const q of tramGroundRows()){
+  const [u,v,w,h]=q.rect,a=Math.max(u,left),b=Math.min(u+w,right);
+  if(a<b)rows.push({rect:[tile.x+a,tile.y+v,b-a,h],color:q.color})
+ }
+ tramGroundCache.set(tile,{edge,x:tile.x,y:tile.y,rows});return rows;
 }
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
@@ -89,12 +119,7 @@ export function boulevard(c,tile,flat=false){
   c.beginPath();c.rect(road.edge<0?360:0,0,480,720);c.clip()
  }
  if(tram){
-  rect(c,0,rail.mid-74,840,148,'#b8aa87');
-  for(const u of [0,479]){
-   rect(c,u,rail.mid-74,361,148,'#96b475');
-   for(const y of [rail.mid-76,rail.mid+73])rect(c,u,y,361,4,cream)
-  }
-  for(const y of [railY(-1),railY(1)])track(c,0,y,840);
+  for(const q of tramGroundRows())rect(c,...q.rect,q.color);
   if(station){
    for(const d of [-1,1]){
     const y=rail.mid+d*rail.platform;
@@ -243,11 +268,16 @@ export function trackScene(c,tile,t,direction,actors,lights){
     if(actors){
      const x=tile.x+u,y=tile.y+v;
      const left=tile.x+(road.edge<0?360:0);
-     const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
-     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
+     const edge=road.edge?{left,right:left+480}:null;
+     const tramBody=tramGroundBody(x,y,d,edge);
+     // Current public ordinary tram artwork only. No route, passenger,
+     // identity, ticket, collision or alternate clock is copied here.
+     const civilTramVisual=tramBody?{x,y,dir:d,color,doors,edge,body:tramBody,painted:false,gradeMasked:false}:null;
+     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,civilTramVisual,draw:()=>{
       c.save();
       if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
-      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
+      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore();
+      if(civilTramVisual)civilTramVisual.painted=true
      }})
     }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
    }
