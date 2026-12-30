@@ -1,6 +1,7 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
+import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
 import {roadCenter,parkingBays,localFootwaySpan} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
@@ -155,9 +156,10 @@ const signedMarkCache=new WeakMap();
 function signedRoadPaint(tile){
  const {segments,bounds}=tile.rebuild;
  const saved=signedMarkCache.get(tile);
- if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]))return saved.paint;
+ if(saved?.bounds===bounds&&saved.segments.length===segments.length&&saved.segments.every((s,i)=>s===segments[i]&&
+   saved.crossingSource[i].length===(s?.crossings?.length??0)&&saved.crossingSource[i].every((r,j)=>r.every((v,k)=>v===s.crossings[j][k]))))return saved.paint;
  const [left,top,w,h]=bounds,right=left+w,bottom=top+h;
- const seen=new Set(),edges=[],joints=new Map(),walkLine=localLane+3.5*metre,pad=walkLine+2*metre;
+ const seen=new Set(),edges=[],joints=new Map(),pad=walkLine+2*metre;
  for(const s of segments){
   if(!s||seen.has(s.id))continue;
   const [a,b]=s.points,vertical=a[0]===b[0],length=vertical?Math.abs(a[1]-b[1]):Math.abs(a[0]-b[0]);
@@ -174,7 +176,7 @@ function signedRoadPaint(tile){
   }
   edges.push({s,vertical,length,x,y});
  }
- const marks=[],aprons=[],parkingDepth=2.5*metre,setback=walkLine-metre;
+ const marks=[],aprons=[],setback=walkLine-metre;
  const crop=([x,y,w,h])=>{
   if(w<=0||h<=0)return null;
   const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+w,right),v=Math.min(y+h,bottom);
@@ -214,8 +216,35 @@ function signedRoadPaint(tile){
   if(arms.has('N')&&arms.has('S'))for(const side of ['W','E'])if(!arms.has(side))
    apron([side==='W'?x-setback:x+localLane,y-setback,parkingDepth,2*setback]);
  }
- const paint={marks,aprons};
- signedMarkCache.set(tile,{bounds,segments:segments.slice(),paint});
+ // Crossing shapes are immutable map geometry, clipped once per tile.
+ // The segment reference still owns the live restriction below.
+ const crossingByRect=new Map(),crossings=[];
+ for(const s of segments)for(const [x,y,cw,ch] of s?.crossings??[]){
+  const key=[x,y,cw,ch].join('/');
+  let groups=crossingByRect.get(key);
+  if(!groups){
+   groups=[];crossingByRect.set(key,groups);
+   const cx=x+cw/2,cy=y+ch/2,vertical=ch>cw,half=Math.min(cw,ch)/2;
+   const ex=vertical?half:walkLine,ey=vertical?walkLine:half;
+   if(cx+ex>left&&cx-ex<right&&cy+ey>top&&cy-ey<bottom){
+    const add=(rects,color)=>{
+     const out=rects.map(([u,v,a,b])=>crop(vertical?[cx+u,cy+v,a,b]:[cx-v-b,cy+u,b,a])).filter(Boolean);
+     if(out.length)groups.push({color,rects:out});
+    };
+    add([-localLane-parkingDepth,localLane].map(a=>[-half,a,half*2,parkingDepth]),'#d8c7a3');
+    for(const a of [-walkLine+1,walkLine-13]){
+     add([[-half+3,a,2*half-6,12]],'#d3a455');
+     const dots=[];for(let j=-half+7;j<half-3;j+=6)dots.push([j,a+2,2,8]);
+     add(dots,'#f7cf71');
+    }
+    const bars=[];for(let a=-localLane+3;a<localLane-5;a+=12)bars.push([-half+3,a,2*half-6,6]);
+    add(bars,'#f8efd5');
+   }
+  }
+  if(groups.length)crossings.push({s,key,groups});
+ }
+ const paint={marks,aprons,crossings};
+ signedMarkCache.set(tile,{bounds,segments:segments.slice(),crossingSource:segments.map(s=>(s?.crossings??[]).map(r=>r.slice())),paint});
  return paint;
 }
 function clip(points){
@@ -657,13 +686,27 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // Actual original lane markings. Do not infer permission from a
     // direction label: restricted or unknown segments receive no arrow.
     for(const s of segments)for(const line of s.lanes??[])laneArrow(tile,s,line);
-    // A marked crossing keeps the original visible priority over road
-    // edge/dash/arrow paint. No crossing geometry or rule is changed.
-    for(const s of segments){
-     const vertical=s.points[0][0]===s.points[1][0];
-     for(const p of s.crossings)for(let n=0;n<6;n++){
-      const [a,b,w,d]=p;
-      patch(vertical?[a+24*n,b,12,d]:[a,b+24*n,w,12],'#fff0cd',.13);
+    // Same original crossing artwork as drawRebuildExterior: the two
+    // actual verge approaches, tactile strips and twelve narrow zebra
+    // bars. Clip the whole original rectangles at the loaded tile edge.
+    // The existing no-crossing restriction also hides these markings.
+    // This painting creates no new walk permission or road surface.
+    const paintedCrossings=new Set();
+    for(const {s,key,groups} of roadPaint.crossings){
+     if(!Array.isArray(s.restrictions)||s.restrictions.includes('no-crossing')||paintedCrossings.has(key))continue;
+     paintedCrossings.add(key);
+     // Keep original color-run order where crossings touch one another.
+     for(const {color,rects} of groups){
+      if(!ctx.moveTo){for(const r of rects)rectangle(...r,color,.13);continue}
+      ctx.fillStyle=color;ctx.beginPath();let any=false;
+      for(const [l,t,w,h] of rects){
+       const r=l+w,b=t+h,camera=[[l,t],[r,t],[r,b],[l,b]].map(p=>view(...p,.13));
+       if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+          camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+       const pts=clip(camera).map(project);if(!pts.length)continue;
+       any=true;ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();
+      }
+      if(any)ctx.fill();
      }
     }
     // The signed wet rectangles already exclude all bridge decks. Paint
