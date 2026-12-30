@@ -35,6 +35,14 @@ async function cockpit(site=sites[0],start){
       if(body)writes++;else reads++;
       const outcome=await airStep({...context,body});
       if(outcome.ok&&body)context.record=clone(outcome.state);
+      if(start?.recoveredLanding===true&&outcome.land&&body?.id==='ack'){
+        context.ground={...context.ground,seq:context.ground.seq+1,point:[...outcome.land],district:view.districtAt(...outcome.land)};
+        const snapshot=await airStep({...context,body:null});
+        assert.ok(snapshot.ok);assert.equal(snapshot.reply.settled,undefined);assert.equal(snapshot.reply.pose,null);
+        // The real session checks both same-owner CAS in the independent
+        // official/air-passenger-landing-recovery.test.mjs.
+        return last={...clone(snapshot.reply),recoveredLanding:true};
+      }
       if(timeout&&body){timeout=false;throw Error('lost acknowledgement')}
       last=clone(outcome.reply);
       if(last.pose)frames.push(last);
@@ -590,4 +598,13 @@ test('a two-leg rotor journey takes two separate roof-side applications and full
   await q.click('exit');await q.click('ack');
   assert.ok(!q.game.active());assert.deepEqual(q.guides,[]);
   q.game.dispose();
+});
+
+test('civilian airport read-confirmed landing displays the verified exit without claiming another ticket',async()=>{
+ const q=await cockpit(airports[0],{context:await passengerContext(airports[0]),recoveredLanding:true});
+ assert.ok(await q.game.open());await q.click('enter-airport');await q.click('exit');
+ assert.equal(q.read().pose.stage,'outside');const writes=q.writes();await q.click('ack');
+ assert.equal(q.read().recoveredLanding,true);assert.equal(q.writes(),writes+1);assert.equal(q.game.active(),false);
+ assert.ok(q.notices.includes('已从核实的航站楼正门回到街道。'));
+ assert.deepEqual(q.context.ground.point,airports[0].point);q.game.dispose();
 });
