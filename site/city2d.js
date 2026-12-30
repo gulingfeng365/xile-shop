@@ -7058,7 +7058,9 @@ function highwayStartClaim(route,finish,destination,expressId,key){
  if(!scope||snapshot?.visualReturnScope!==scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||
    me.highwayJourney||document.hidden||![x,y,bodyYaw,route?.at,route?.side].every(Number.isFinite)||key!==drivingRegistered||
    !reviewedMapIdentityReady()||society.sessionRejected())return null;
- return {scope,cid:me.cid,generation,key,request:crypto.randomUUID(),x,y,angle:bodyYaw,route,finish,destination,expressId:expressId??null,notSent:true}
+ const request=crypto.randomUUID();
+ if(society.highwayBeginRequestId?.({type:'highwayJourney',op:'begin',request})!==request)return null;
+ return {scope,cid:me.cid,generation,key,request,x,y,angle:bodyYaw,route,finish,destination,expressId:expressId??null,notSent:true}
 }
 function highwayStartReceipt(snapshot,hold,read=false){
  const j=snapshot?.me?.highwayJourney;
@@ -7151,6 +7153,7 @@ async function beginRoad(destination,finish=null,expressId=null){
   const info=society?.tradeSnapshot()?.highwayToll,key=registeredTitle()?.key;
   if(!info?.enabled){tell('正式城际收费系统尚未开放，不使用模拟积分通行。');return}
   if(!key||key!==drivingRegistered){tell('请驾驶自己已登记的有效机动车辆。');return}
+  if(typeof society?.highwayBeginRequestId!=='function'){tell('正式道路连接版本尚未同步。请刷新页面，未提交驶入申请。');return}
   const hold=highwayStartClaim(route,finish,destination,expressId,key);
   if(!hold){tell('当前原角色、行程和车辆未核实；未申请驶入正式道路。');return}
   highwayStartPending=hold;roadPosting=true;clearInput();throttle=0;
@@ -13127,16 +13130,19 @@ function syncStreetActions(){
  const board=$('streetBoard');
  board.streetTransitChoice=null;
  if(indoor()){
+  host.removeAttribute('data-public-transit-boarding');
   board.hidden=host.hidden=true;
   delete canvas.dataset.carjackTarget;
   return;
  }
  if(car||streetTramRide||silverRide){
+  host.removeAttribute('data-public-transit-boarding');
   host.hidden=false;board.hidden=false;board.textContent=registeredDepartureAwaitingCurrent()?'核对出发':'下车';
   return;
  }
  // A selected bus already owns the boarding control in silverBusHud.
  if(busWait){
+  host.removeAttribute('data-public-transit-boarding');
   board.hidden=host.hidden=true;delete canvas.dataset.carjackTarget;return;
  }
  board.textContent='上车';
@@ -13144,6 +13150,7 @@ function syncStreetActions(){
  // check as the map control, including the player's current ownership.
  const bus=nearbyBoardableBus(),tram=bus?null:nearbyBoardableTram();
  board.streetTransitChoice=streetTransitBoardChoice(bus,tram);
+ host.toggleAttribute('data-public-transit-boarding',!!board.streetTransitChoice);
  const boardTarget=bus||tram||readyOfficialVehicleDoor()||
   (hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58);
  if(boardTarget){

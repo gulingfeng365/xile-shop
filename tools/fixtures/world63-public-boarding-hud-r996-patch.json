@@ -1,0 +1,39 @@
+{
+  "base": "b1e5c9cdeba7287565aba2494f2533cce7cabb22",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "oldSha256": "0fd5720452f9439f05d1cb71a9709f9df7ba7609089644ad26b89c8162ba2240",
+      "newSha256": "dfd7b2cb2c33a9c4f9e72b58b98701338bc5c3a746cc27dc284939390b546d12",
+      "hunks": [
+        {
+          "before": " board.streetTransitChoice=null;\n if(indoor()){\n  board.hidden=host.hidden=true;",
+          "after": " board.streetTransitChoice=null;\n if(indoor()){\n  host.removeAttribute('data-public-transit-boarding');\n  board.hidden=host.hidden=true;"
+        },
+        {
+          "before": " if(car||streetTramRide||silverRide){\n  host.hidden=false;board.hidden=false;board.textContent=registeredDepartureAwaitingCurrent()?'核对出发':'下车';",
+          "after": " if(car||streetTramRide||silverRide){\n  host.removeAttribute('data-public-transit-boarding');\n  host.hidden=false;board.hidden=false;board.textContent=registeredDepartureAwaitingCurrent()?'核对出发':'下车';"
+        },
+        {
+          "before": " // A selected bus already owns the boarding control in silverBusHud.\n if(busWait){\n  board.hidden=host.hidden=true;",
+          "after": " // A selected bus already owns the boarding control in silverBusHud.\n if(busWait){\n  host.removeAttribute('data-public-transit-boarding');\n  board.hidden=host.hidden=true;"
+        },
+        {
+          "before": " board.streetTransitChoice=streetTransitBoardChoice(bus,tram);\n const boardTarget=",
+          "after": " board.streetTransitChoice=streetTransitBoardChoice(bus,tram);\n host.toggleAttribute('data-public-transit-boarding',!!board.streetTransitChoice);\n const boardTarget="
+        }
+      ]
+    },
+    {
+      "path": "/city2d.css",
+      "oldSha256": "4a3d2540155f86b89e4daa4d2b3ba2d7daa10f17e111a0fd9e235fb1b5037fe7",
+      "newSha256": "1904a71d9195b2ff7774e856e375eec149ef3b4dc6a28243bfde3cd31ed6a1f7",
+      "hunks": [
+        {
+          "before": "  touch-action:pan-y;overscroll-behavior-y:contain;-webkit-line-clamp:unset\n }\n body[data-world63-owner-play] .frame[data-map-presentation] > main > #play:has(> #dashboard[data-compact-dashboard]:not([hidden])):not(:has(#legacyRailMobile > #legacyRailClose:not([hidden]))) > .act > #action:not([hidden]){\n  flex:none;min-width:44px;max-width:104px;min-height:44px;height:44px;padding:4px 7px;white-space:normal;line-height:14px\n }\n}\n",
+          "after": "  touch-action:pan-y;overscroll-behavior-y:contain;-webkit-line-clamp:unset\n }\n body[data-world63-owner-play] .frame[data-map-presentation] > main > #play:has(> #dashboard[data-compact-dashboard]:not([hidden])):not(:has(#legacyRailMobile > #legacyRailClose:not([hidden]))) > .act > #action:not([hidden]){\n  flex:none;min-width:44px;max-width:104px;min-height:44px;height:44px;padding:4px 7px;white-space:normal;line-height:14px\n }\n}\n\n/* The visible, validated ordinary bus/tram boarding button must not sit\n   under the view tray or outside a short map. Its action/identity is unchanged. */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){\n body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  bottom:min(calc(var(--base) + 188px),max(calc(var(--base) + 112px),calc(100% - 196px)))\n }\n body[data-world63-owner-play] #streetActions[data-public-transit-boarding] #streetBoard{min-height:44px}\n}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){\n body[data-world63-owner-play] .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:50%;right:auto;transform:translateX(-50%);bottom:var(--base);z-index:5\n }\n body[data-world63-owner-play] #streetActions[data-public-transit-boarding] #streetBoard{min-height:44px}\n}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:330px) and (min-width:420px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 10px);transform:none;bottom:5px\n }\n}\n"
+        }
+      ]
+    }
+  ]
+}

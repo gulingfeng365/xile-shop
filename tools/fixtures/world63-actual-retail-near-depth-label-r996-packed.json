@@ -1,0 +1,40 @@
+{
+  "source": "b1e5c9cdeba7287565aba2494f2533cce7cabb22",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d-rebuild-interior3d.js",
+      "before": "d6e76ac75bf8ba17b7f96c4cd617894dfc116bb0f67765bfcc41783371c49692",
+      "after": "12f6e711001990cb2c5675c16030eecd721846f820f0047b76960d234c1370e1",
+      "reverse": "d6e76ac75bf8ba17b7f96c4cd617894dfc116bb0f67765bfcc41783371c49692",
+      "exact": true,
+      "bytes": [
+        23364,
+        24687
+      ],
+      "anchors": 5,
+      "patches": [
+        {
+          "old": "  let previous=null;",
+          "replacement": "  let previous=null,activeLabels=[];"
+        },
+        {
+          "old": "  const gait=p=>p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));",
+          "replacement": "  const gait=p=>p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));\n  // The observer may come within centimetres of a non-solid foyer model.\n  // Keep its label at the SAME checked horizontal footpoint and native\n  // depth, but make the existing text marker legible instead of a giant\n  // clipped billboard. Far labels retain exactly the original geometry.\n  function placeLabel(sprite,anchor,count,viewer){\n    const distance=Math.hypot(anchor.x-viewer.x,anchor.y-viewer.y)/metre;\n    const normalWidth=count>1?.8:.72,width=Math.min(normalWidth,distance*.47);\n    const height=width===normalWidth?.18:.18*width/normalWidth,y=Math.min(1.78,eyeHeight+distance*.10);\n    // At the identical eye/foot xz there is no unambiguous forward view.\n    // Keep its true ground marker but never move a billboard into view.\n    sprite.visible=distance>0;\n    const x=anchor.x/metre,z=anchor.y/metre;\n    if(sprite.position.x!==x||sprite.position.y!==y||sprite.position.z!==z)sprite.position.set(x,y,z);\n    if(sprite.scale.x!==width||sprite.scale.y!==height)sprite.scale.set(width,height,1);\n  }"
+        },
+        {
+          "old": "    if(signature===previous)return;previous=signature;",
+          "replacement": "    if(signature===previous){\n      // Camera approach alone updates only anchored label transforms; it\n      // never rewrites stable body/leg/foot instance buffers.\n      for(const {sprite,anchor,count} of activeLabels)placeLabel(sprite,anchor,count,viewer);\n      return;\n    }\n    previous=signature;activeLabels=[];"
+        },
+        {
+          "old": "      sprite.material=materials(members.length);sprite.visible=true;\n      sprite.position.set(x,1.78,z);sprite.scale.set(members.length>1?.8:.72,.18,1);",
+          "replacement": "      sprite.material=materials(members.length);\n      activeLabels.push({sprite,anchor,count:members.length});placeLabel(sprite,anchor,members.length,viewer);"
+        },
+        {
+          "old": "    sprites.length=0;labelMaterials.clear();previous=null;group.userData={};group.clear();",
+          "replacement": "    sprites.length=0;activeLabels=[];labelMaterials.clear();previous=null;group.userData={};group.clear();"
+        }
+      ]
+    }
+  ]
+}

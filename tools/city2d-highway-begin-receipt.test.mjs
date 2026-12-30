@@ -49,7 +49,7 @@ async function fixture(t){
  const count=op=>env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='highwayJourney' AND json_extract(command,'$.op')=?").get(id,op).n;
  return {env,id,scope,road,route,world,mouth,title,snapshot,pose,post,read,count};
 }
-function harness(f,{lost=false,deny=false,preflight=false,other=false,wait=false,old=false}={}){
+function harness(f,{lost=false,deny=false,preflight=false,other=false,wait=false,old=false,mixed=false}={}){
  let data=f.snapshot,scope=f.scope,roadTrip=null,roadPosting=false,car=true,drivingRegistered=f.title.key,
   x=f.mouth.target.x,y=f.mouth.target.y,bodyYaw=f.mouth.target.heading,heading=bodyYaw,throttle=50;
  const [startX,startY]=[x,y],world=f.world,world63OwnerPlay=true,national=true;
@@ -62,7 +62,7 @@ function harness(f,{lost=false,deny=false,preflight=false,other=false,wait=false
  const activateHighway=route=>{roadTrip=route;calls.push('activate')};
  let readable=!wait,releaseOld;
  const stale=old?new Promise(r=>releaseOld=r):null;
- const society={tradeSnapshot:()=>data,sessionRejected:()=>false,visualReturnScope:()=>scope,
+ const society={tradeSnapshot:()=>data,sessionRejected:()=>false,visualReturnScope:()=>scope,highwayBeginRequestId:mixed?undefined:highwayBeginRequestId,
   compete:async c=>{
    calls.push(c.op);
    if(c.op!=='begin'){data=await f.post(c);return data}
@@ -143,4 +143,20 @@ test('actual original response lost while hidden never auto-reads or adds a chec
  assert.equal(f.count('begin'),1);h.setHidden(true);h.releaseOld();await pending;
  assert.equal(h.road(),null);assert.equal(await h.read(),false);assert.equal(h.calls.includes('read'),false);assert.equal(f.count('checkpoint'),0);
  h.setHidden(false);assert.equal(await h.read(),true);await h.settle();assert.ok(h.road());assert.equal(f.count('begin'),1);assert.equal(f.count('checkpoint'),1);
+});
+test('mixed cache: new map host with old society capability refuses before actual POST; old map command with new helper still starts real original owner', {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
+ const f=await fixture(t),h=harness(f,{mixed:true});
+ await h.begin(f.road.to,null,f.road.id);
+ assert.deepEqual(h.calls,[]);assert.equal(h.held(),false);assert.equal(f.count('begin'),0);assert.match(h.log.at(-1),/连接版本尚未同步/);
+ // Use the actual current serializer with the prior map command (no request
+ // property). The new helper must keep generating the original normal UUID.
+ const command={type:'highwayJourney',op:'begin',vehicle:f.title.key,to:f.road.to,expressId:f.road.id,at:f.mouth.at,etc:false};
+ const a=ss.indexOf('const requestBody='),b=ss.indexOf(';',a)+1;
+ const requestBody=eval(ss.slice(a,b)+';requestBody');
+ const payload=JSON.parse(requestBody());
+ assert.equal(highwayBeginRequestId(command),null);assert.match(payload.request,/^[0-9a-f-]{36}$/);
+ f.pose(f.mouth.target.x,f.mouth.target.y,f.mouth.target.heading);
+ const original=await f.post(payload,payload.request);
+ assert.equal(original.me.highwayJourney.id,payload.request);assert.equal(f.count('begin'),1);
+ assert.equal(f.env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND delta!=0").get(f.id).n,0);
 });

@@ -1671,3 +1671,23 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
   flex:none;min-width:44px;max-width:104px;min-height:44px;height:44px;padding:4px 7px;white-space:normal;line-height:14px
  }
 }
+
+/* The visible, validated ordinary bus/tram boarding button must not sit
+   under the view tray or outside a short map. Its action/identity is unchanged. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  bottom:min(calc(var(--base) + 188px),max(calc(var(--base) + 112px),calc(100% - 196px)))
+ }
+ body[data-world63-owner-play] #streetActions[data-public-transit-boarding] #streetBoard{min-height:44px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:var(--base);z-index:5
+ }
+ body[data-world63-owner-play] #streetActions[data-public-transit-boarding] #streetBoard{min-height:44px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:330px) and (min-width:420px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 10px);transform:none;bottom:5px
+ }
+}

@@ -339,7 +339,7 @@ function retailVisualRows({spec,plan,level,retailVenue,retailModels}){
 function createRetailVisualLayer(doc,scene){
   const max=8,group=new T.Group(),mat=new T.Matrix4(),labelMaterials=new Map(),sprites=[];
   group.name='sealed-retail-model-layer';scene.add(group);
-  let previous=null;
+  let previous=null,activeLabels=[];
   const mesh=(name,geometry,color,opacity,capacity=max)=>{
     const material=new T.MeshLambertMaterial({color,transparent:true,opacity,depthTest:true,depthWrite:false});
     const out=new T.InstancedMesh(geometry,material,capacity);out.name=name;out.count=0;group.add(out);return out;
@@ -360,11 +360,32 @@ function createRetailVisualLayer(doc,scene){
     return labelMaterials.get(count);
   };
   const gait=p=>p.phase==='in-foyer'||!Number.isFinite(p.walkStep)?0:Math.max(-1,Math.min(1,p.walkStep));
+  // The observer may come within centimetres of a non-solid foyer model.
+  // Keep its label at the SAME checked horizontal footpoint and native
+  // depth, but make the existing text marker legible instead of a giant
+  // clipped billboard. Far labels retain exactly the original geometry.
+  function placeLabel(sprite,anchor,count,viewer){
+    const distance=Math.hypot(anchor.x-viewer.x,anchor.y-viewer.y)/metre;
+    const normalWidth=count>1?.8:.72,width=Math.min(normalWidth,distance*.47);
+    const height=width===normalWidth?.18:.18*width/normalWidth,y=Math.min(1.78,eyeHeight+distance*.10);
+    // At the identical eye/foot xz there is no unambiguous forward view.
+    // Keep its true ground marker but never move a billboard into view.
+    sprite.visible=distance>0;
+    const x=anchor.x/metre,z=anchor.y/metre;
+    if(sprite.position.x!==x||sprite.position.y!==y||sprite.position.z!==z)sprite.position.set(x,y,z);
+    if(sprite.scale.x!==width||sprite.scale.y!==height)sprite.scale.set(width,height,1);
+  }
   function update(rows,viewer){
     // Reuse the same instance data while neither a source footpoint nor
     // camera-near treatment changes. No per-frame GPU rewrite for a stay.
     const signature=JSON.stringify(rows.map(p=>[p.id,p.x,p.y,gait(p),Math.hypot(p.x-viewer.x,p.y-viewer.y)<12]));
-    if(signature===previous)return;previous=signature;
+    if(signature===previous){
+      // Camera approach alone updates only anchored label transforms; it
+      // never rewrites stable body/leg/foot instance buffers.
+      for(const {sprite,anchor,count} of activeLabels)placeLabel(sprite,anchor,count,viewer);
+      return;
+    }
+    previous=signature;activeLabels=[];
     // Distinct models at almost identical points share a small figure and
     // label, while every unique measured footpoint remains anchored in the
     // room. Native Three depth hides every part, including label, behind
@@ -394,8 +415,8 @@ function createRetailVisualLayer(doc,scene){
       }
       let sprite=sprites[i];
       if(!sprite){sprite=new T.Sprite(materials(members.length));sprite.name='sealed-retail-model-label';sprites.push(sprite);group.add(sprite)}
-      sprite.material=materials(members.length);sprite.visible=true;
-      sprite.position.set(x,1.78,z);sprite.scale.set(members.length>1?.8:.72,.18,1);
+      sprite.material=materials(members.length);
+      activeLabels.push({sprite,anchor,count:members.length});placeLabel(sprite,anchor,members.length,viewer);
     }
     for(let i=clusters.length;i<sprites.length;i++)sprites[i].visible=false;
     for(const [i,p] of positions.entries())foot.setMatrixAt(i,mat.makeRotationX(-Math.PI/2).setPosition(p.x/metre,.018,p.y/metre));
@@ -409,7 +430,7 @@ function createRetailVisualLayer(doc,scene){
     scene.remove(group);
     for(const item of [body,head,legs,foot]){item.geometry.dispose();item.material.dispose();item.dispose()}
     for(const m of labelMaterials.values()){m.map?.dispose();m.dispose()}
-    sprites.length=0;labelMaterials.clear();previous=null;group.userData={};group.clear();
+    sprites.length=0;activeLabels=[];labelMaterials.clear();previous=null;group.userData={};group.clear();
   }
   return {update,dispose,count:()=>group.userData.modelIds?.length??0};
 }
