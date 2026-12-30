@@ -263,7 +263,7 @@ import {associationPanel} from './city2d-associations.js?v=w63owner2-r149-pr71';
 import {figure} from './city2d-art.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js?v=w63owner2-r149-pr71';
 import {marketCard,isMarketFruit} from './city2d-market.js?v=w63owner2-r149-pr71-produce-receipt-v1';
-import {organization,requirements,schoolPanel} from './city2d-schools.js?v=w63owner2-r149-pr71';
+import {organization,requirements,schoolPanel,schools} from './city2d-schools.js?v=w63owner2-r149-pr71-school-door-finder-v1';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-0473fe8c0d78';
 import {habits,lights} from './city2d-habits.js?v=w63owner2-r149-pr71';
 import {illegalGoods,qualities} from './city2d-law.js?v=w63owner2-r149-pr71';
@@ -378,6 +378,21 @@ export function currentRetailShopOffer(snapshot,intent){
  if(f?.sector!==6||f.city!==intent.city||!currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price}))return false;
  if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6;
  return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);
+}
+// Only read-only navigation to a catalogue school. A current enrolled
+// student's actual school and the original public admissions selection
+// are different cases; neither is attendance or a new school entitlement.
+export function currentSchoolVisit(snapshot,person,city,target,enrolled){
+ if(snapshot?.preview!==false||!snapshot.me||!['self','child'].includes(person)||
+    !Number.isSafeInteger(city)||!towns[city]||!Number.isSafeInteger(target?.index))return false;
+ const q=schools[target.index];
+ if(!q||!['id','name','city','stage','grade','i','j','index'].every(k=>q[k]===target[k]))return false;
+ const student=snapshot.me.students?.[person];
+ if(enrolled===true)return !!student&&!student.finished&&student.school===q.index;
+ if(enrolled!==false||q.city!==city||student?.question)return false;
+ if(!student)return q.stage===0;
+ const previous=schools[student.school];
+ return !!previous&&previous.stage<5&&q.stage===previous.stage+1;
 }
 // The same existing home right and address check used by the formal Finder.
 // No coordinates, new rights, entry or room are invented by the market card.
@@ -2536,7 +2551,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   };
   if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
   if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
-  if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
+  if(tab===11){
+   const formal=world63OwnerPlay&&data.preview===false,role=volunteerScope(),openingStudent=studentId,openingCity=city;
+   const travelSchool=(target,enrolled,control)=>{
+    if(formal&&(!control?.isConnected||!body.contains(control)||tab!==11||studentId!==openingStudent||city!==openingCity||
+       !cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep||
+       !currentSchoolVisit(data,openingStudent,openingCity,target,enrolled))){
+     notice.textContent='当前学籍、学校选择或角色已变化，请重新查看学校。';return false
+    }
+    dialog.close();travel(target);return true
+   };
+   return schoolPanel({el,body,button,action,card,data,city,travel,travelSchool,dialog,show,person:studentId,setPerson:id=>studentId=id})
+  }
   if(tab===1&&me.exam){
    const e=me.exam,q=e.question;
    const box=card(firms[e.firm].name+' · 第 '+(e.done+1)+' / '+e.total+' 题',q.title);
