@@ -543,6 +543,35 @@ export function recruitmentHousingCity(snapshot){
  }
  return title;
 }
+// This is an advisory view of the exact original apply/qualification guards.
+// The original owner must still authorize the actual manually chosen command.
+export function originalAppointmentAvailability(firm,index,role,me){
+ const j=jobAt(firm,role);
+ if(!j||!Number.isSafeInteger(j.requires)||j.requires<=0)return null;
+ if(!me||me.firm===undefined)return {eligible:false,known:false,condition:'当前任职单位待核实'};
+ if(me.firm!==index)return {eligible:false,known:true,condition:'本单位内部任命，须先在本单位任职并积累履历'};
+ if(!me.xp||typeof me.xp!=='object'||Array.isArray(me.xp))return {eligible:false,known:false,condition:'原本单位履历待核实'};
+ const experience=Object.hasOwn(me.xp,index)?me.xp[index]:0,training=me.training&&Object.hasOwn(me.training,index)?me.training[index]:0;
+ if(!Number.isSafeInteger(experience)||experience<0||!Number.isSafeInteger(training)||training<0||
+    !Number.isSafeInteger(experience+training)||!Number.isFinite(firm.reputation))
+  return {eligible:false,known:false,condition:'任命履历或单位信誉待核实'};
+ if(experience+training<j.requires)return {eligible:false,known:true,
+  condition:'本单位履历 '+(experience+training)+' / '+j.requires+' 班，尚未满足任命条件'};
+ if(firm.reputation<50)return {eligible:false,known:true,condition:'单位信誉 '+firm.reputation+'，任命要求至少50'};
+ return {eligible:true,known:true,condition:'当前已同步本单位履历及信誉初筛通过，仍须原任命审查'};
+}
+export function originalExamAvailability(snapshot,index,role){
+ const me=snapshot?.me;
+ if(!me)return {eligible:false,known:false,refresh:true,condition:'当前考核记录待核实'};
+ if(me.exam)return {eligible:false,known:true,refresh:false,condition:'先完成原在途考核'};
+ const retry=me.retry?.[index+'-'+role];
+ if(retry===undefined)return {eligible:true,known:true,refresh:false,condition:''};
+ if(!Number.isSafeInteger(retry)||retry<0||!Number.isSafeInteger(snapshot.now)||snapshot.now<0)
+  return {eligible:false,known:false,refresh:true,condition:'原补考时间待正式世界同步'};
+ if(retry>snapshot.now)return {eligible:false,known:true,refresh:true,
+  condition:'截至同步补考还需 '+Math.ceil((retry-snapshot.now)/60000)+' 游戏分钟，刷新后核对'};
+ return {eligible:true,known:true,refresh:false,condition:''};
+}
 const jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};
 export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){
  const me=snapshot?.me,firms=snapshot?.firms;
@@ -565,16 +594,14 @@ export function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}=
    else if(firm.staff.includes(role)){status='blocked';condition='原岗位已有任职'}
    else if(busy){status='blocked';condition='先完成本人当前班次、事件或审查'}
    else if(job.requires>0){
-    const experience=(me.xp?.[index]??0)+(me.training?.[index]??0);
-    if(me.firm!==index){status='blocked';condition='本单位内部任命，需原单位履历'}
-    else if(!Number.isFinite(experience)||!Number.isFinite(firm.reputation)){condition='任命履历或单位信誉待核实'}
-    else if(experience<job.requires||firm.reputation<50){status='blocked';condition='任命需本单位履历 '+job.requires+' 班及信誉≥50'}
-    else{status='appointment';condition='按已同步原条件可查看任命申请'}
+    const q=originalAppointmentAvailability(firm,index,role,me);
+    if(q){status=q.eligible?'appointment':q.known?'blocked':'unknown';condition=q.condition}
    }else if(job.requires===0){
     let rule;try{rule=requirements(firm,role,me)}catch{}
     if(rule&&Number.isSafeInteger(rule.pass)&&rule.pass>=0){
      if(rule.pass>0&&!me.certificates?.[index+'-'+role]){
-      if(me.exam){status='blocked';condition='先完成原在途考核'}
+      const q=originalExamAvailability(snapshot,index,role);
+      if(!q.eligible){status=q.known?'blocked':'unknown';condition=q.condition}
       else{status='exam';condition='须通过原岗位考核（答对 '+rule.pass+' / '+rule.questions+' 题）'}
      }else{status='direct';condition='当前公示条件初筛可直接应聘'}
     }
@@ -2121,13 +2148,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const needs=!j.requires&&rule.pass&&!passed;
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
      if(row.dataset)row.dataset.recruitmentRole=String(i);
+     const appointment=originalAppointmentAvailability(f,firm,i,me);
+     if(appointment&&!mine)el(row,'p',appointment.condition);
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
      if(needs&&!mine&&!occupied){
+      const exam=originalExamAvailability(data,firm,i);
+      const blocked=!exam.eligible||!f.hiring||!f.open||!!f.sealed||data.paused||!!me.incident||!!me.suspended;
+      if(!exam.eligible)el(row,'p',exam.condition);
+      if(exam.refresh)button(row,'刷新考核状态（只读）',()=>{
+       if(row.isConnected&&tab===1&&recruitmentTicket.snapshot===data&&recruitmentTicket.firm===firm&&!busy&&
+          !document.hidden&&!sessionRejected&&(!world63OwnerPlay||volunteerCurrent(recruitmentTicket.role)))void sync();
+      },busy);
       if(world63OwnerPlay){
-       const blocked=!!me.exam||!f.hiring||!f.open||!!f.sealed||data.paused;
        const command={type:'exam',op:'begin',firm:recruitmentTicket.firm,role:i};
        button(row,rule.civil?'公务员招考':'岗位考核',()=>recruitmentGate(row,command,{blocked}),blocked);
-      }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
+      }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},blocked);
       return
      }
      const npc=publicCandidate(f.crew?.[i],firm,i);
@@ -2138,7 +2173,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       else button(row,'联系'+npc.name,()=>show(7));
       if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      }else el(row,'small','候补信息待确认');
-     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0));
+     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended);
+     if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');
+     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||departureBlocked||!!appointment&&!appointment.eligible);
      const command={type:'apply',firm:recruitmentTicket.firm,role:i};
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(world63OwnerPlay)return recruitmentGate(row,command,{blocked,mine});
