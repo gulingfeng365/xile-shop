@@ -278,6 +278,46 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // (including its merge into a loaded two-lane tile). Use precisely the
   // original districtStreet geometry in eye space, rather than painting
   // the old constant two-lane strip over this physical road.
+  // The signed station lift is a real ground solid, not merely a map
+  // label. Use its original floor rectangle and current block membership;
+  // 2.5m is visual canopy height only, not a surveyed vertical clearance.
+  // The point marks the existing street-facing side, not an access portal.
+  const renderedStationLifts=new Set();
+  function stationLifts(tile){
+   if(!tile.rebuild)return;
+   const [left,top,width,depth]=tile.rebuild.bounds;
+   for(const block of tile.rebuild.blocks)for(const lift of block.stations??[]){
+    if(renderedStationLifts.has(lift.id))continue;
+    const [u,v,w,d]=lift.rect;
+    if(u>=left+width||u+w<=left||v>=top+depth||v+d<=top)continue;
+    renderedStationLifts.add(lift.id);
+    const passage=lift.id.startsWith('xlp-'),tint=passage?'#9a4d22':'#196b75',height=2.5*metre;
+    const points=[[u,v],[u+w,v],[u+w,v+d],[u,v+d]];
+    const [px,py]=lift.point;
+    const front=py<v?0:px>u+w?1:py>v+d?2:px<u?3:-1;
+    for(let i=0;i<4;i++){
+     if(i===0&&y>v||i===1&&x<u+w||i===2&&y<v+d||i===3&&x>u)continue;
+     const [a,b]=points[i],[e,g]=points[(i+1)%4];
+     const distance=face([[a,b,0],[e,g,0],[e,g,height],[a,b,height]],tint,'#375759');
+     if(distance==null)continue;
+     const length=Math.hypot(e-a,g-b);
+     const panel=(l,r,lo,hi,color)=>{
+      const p=(k,z)=>[a+(e-a)*k/length,b+(g-b)*k/length,z];
+      face([p(l,lo),p(r,lo),p(r,hi),p(l,hi)],color,null,false,distance);
+     };
+     panel(6,length-6,8,height-6,'#7db6b9');
+     panel(6,length-6,height-12,height-8,'#dce9d4');
+     if(i===front){
+      // Colour the actual sidewalk-facing facade without implying a
+      // walkable opening in the existing collision geometry.
+      const mid=length/2;
+      panel(mid-14,mid+14,8,height-15,passage?'#c68958':'#396f79');
+      panel(mid-14,mid+14,height-18,height-15,'#dce9d4');
+     }
+    }
+    face(points.map(([a,b])=>[a,b,height]),'#dce9d4');
+   }
+  }
   function fourLaneGround(tile){
    const cy=tile.dy+280,arms=[];
    const half=(axis,a)=>tile.streetSection?.(axis,a).half??144;
@@ -361,8 +401,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       }
       patch(plot.approach,'#ece2c5',.10);
      }
-     for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
-      boxShape(...e.rect,72,'#227e74','#f7d270');
+
     }
     // The signed wet rectangles already exclude all bridge decks. Paint
     // them after the road/apron/pavement so the first-person surface
@@ -451,6 +490,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       const spec=lot.measured?.spec,opening=spec?.kind==='housing'?32:spec?.kind==='service'?2*metre:38;
       boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening)
      }
+     stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
