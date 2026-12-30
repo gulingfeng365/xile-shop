@@ -1,8 +1,8 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
-import {bindWornProtection} from './city2d-scene-condition.js';
-import {parcel} from './city2d-everyday.js';
-import {cityNames} from './city2d-cities.js';
-import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js?v=w63owner2-r149-pr71-xl32pack533-b6d4bc03fb4c-g07-5286a0b396dc';
+import {bindWornProtection} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
+import {parcel} from './city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {cityNames} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {counters as marketBasketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
 const marketBasketGoods=Object.freeze(marketBasketStands.flatMap(stand=>stand.goods));
 // Street toys live in the map, with no damage model. Carnival records are
@@ -946,7 +946,34 @@ export function normalizeMapPoliceDesk(data){
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
 
-export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,navigateField}){
+// One current-page gate shared by both official report entry points. Never
+// retry a potentially committed command or send asserted client coordinates.
+export function createMapPoliceSubmission({scope,refreshPosition,submit}){
+ let pending=null;
+ const operations=new Set(['call','report','reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall','releaseCall']);
+ const presenceRequired=new Set(['reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall']);
+ return async (command,{onPhase,stillCurrent}={})=>{
+  if(command?.type!=='legal'||!operations.has(command.op))return {error:'无效游戏接警请求，未提交。'};
+  const role=scope(),current=()=>!!role&&scope()===role&&(!stillCurrent||stillCurrent()===true);
+  if(!current())return {error:'角色或会话未确认，未提交请求。'};
+  if(pending)return {error:'已有游戏接警请求正在处理，请勿重复提交。'};
+  const token={role};pending=token;let sent=false;
+  try{
+   const release=command.op==='releaseCall';
+   onPhase?.(release?'preparing':'position');
+   const position=release?null:await refreshPosition();
+   if(!current())return {error:'角色、会话或接警窗口已变化，未提交此次请求。'};
+   if(presenceRequired.has(command.op)&&position!==true)return {error:'尚未确认当前位置，未提交本次操作。请在所需地点重试。'};
+   sent=true;onPhase?.('submission');
+   const result=await submit(command);
+   return result??{error:'请求结果未确认，请查看正式接警记录，勿重复提交。'};
+  }catch{
+   return {error:sent?'请求结果未确认，请查看正式接警记录，勿重复提交。':'位置同步暂不可用，未提交请求。请稍后重试。'};
+  }finally{if(pending===token)pending=null}
+ }
+}
+
+export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,navigateField,submitPolice}){
  if(!link||!dialog)return;
  link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
@@ -968,10 +995,16 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
+ // Only the ordinary caller's potentially committed request is retained
+ // across this window's private readbacks; do not alter the shared submit
+ // gate or officer workflow.
+ const unresolvedCalls=new Map(),pendingCall=()=>unresolvedCalls.get(openedScope);
+ const pendingNotice=attempt=>attempt.phase==='submission'?
+  '游戏接警请求尚待确认，请勿重复提交。':'未确认本次提交结果。请只刷新正式接警记录，不要重复提交。';
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true;past.replaceChildren();past.hidden=true};
  function render(){
-  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
+  for(const choice of choices.children)choice.disabled=!!posting||!!pendingCall()||!data||data.paused||!same();
   refresh.disabled=!!posting||!same();
   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
@@ -1038,24 +1071,61 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  async function read(fallback=''){
   const n=++sequence;clear();render();
   if(!same(n)){status.textContent='正在等待确认正式登录与当前角色；确认后会自动读取接警记录。若一直未确认，请关闭手机并重新进入正式地图。';return false}
-  status.textContent='正在读取正式接警记录…';
+  status.textContent=pendingCall()?pendingNotice(pendingCall()):'正在读取正式接警记录…';
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
   if(!same(n)){
    if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
    return false
   }
-  if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  if(!projected){status.textContent=pendingCall()?pendingNotice(pendingCall())+' 接警台暂不可用，请稍后刷新。':fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  const attempt=pendingCall(),call=projected.call;
+  // Older private reads cannot establish that a possibly committed POST
+  // has completed. A newer same-reason receipt can; a confirmed pre-write
+  // rejection is also clear once a valid same-role read succeeds.
+  if(attempt&&attempt.phase!=='submission'&&(attempt.phase==='rejected'||
+     call&&call.reason===attempt.reason&&(attempt.priorAt===null||call.at>attempt.priorAt))){
+   fallback=attempt.feedback||fallback;unresolvedCalls.delete(openedScope);
+  }
   data=projected;
-  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+  const waiting=pendingCall()?pendingNotice(pendingCall()):'';
+  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。'+(waiting?' '+waiting:''):
+   waiting||fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
  async function send(command){
-  if(!command||posting||data?.paused!==false||!same())return;
-  const token=Symbol();posting=token;render();
-  const n=sequence;let sent=false;
+  const ordinary=command?.type==='legal'&&command.op==='call';
+  if(!command||posting||ordinary&&pendingCall()||data?.paused!==false||!same())return;
+  const token={scope:openedScope};posting=token;render();
+  const n=sequence;let sent=false,readStarted=false;
+  const attempt=ordinary?{reason:mapPoliceReasons[command.kind],priorAt:data?.call?.at??null,phase:'preparing',feedback:''}:null;
+  const markSubmission=()=>{
+   sent=true;
+   if(attempt){attempt.phase='submission';unresolvedCalls.set(token.scope,attempt)}
+  };
+  const settle=result=>{
+   if(!attempt||!sent)return;
+   const denied=result?.commandOutcome==='rejected'&&typeof result.error==='string'&&!!result.error;
+   const accepted=!!result?.me&&!result?.error;
+   attempt.phase=denied?'rejected':accepted?'accepted':'uncertain';
+   attempt.feedback=denied?result.error:accepted?'请求已提交，回执以接警台记录为准。':'已核对到本人的正式接警记录。';
+  };
+  const readCurrent=async fallback=>{
+   if(!same(n))return;
+   readStarted=true;await read(fallback)
+  };
+  status.textContent='正在准备游戏接警请求…';
+  const timer=setTimeout(()=>{if(same(n))status.textContent=sent?'请求仍待确认，请勿重复提交，可稍后查看正式接警记录。':'正在同步位置，尚未提交请求…'},6000);
   try{
+   if(typeof submitPolice==='function'){
+    const result=await submitPolice(command,{stillCurrent:()=>same(n),onPhase:phase=>{
+     if(phase==='submission')markSubmission();
+     if(same(n))status.textContent=sent?'正在提交游戏接警请求，等待正式回执…':phase==='position'?'正在同步位置，尚未提交请求…':'正在准备勤务操作…';
+    }});
+    settle(result);
+    await readCurrent(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
+    return
+   }
    // The assigned officer can explicitly release away from the scene.
    // Do not make that existing action wait for location synchronization.
    const release=command.type==='legal'&&command.op==='releaseCall';
@@ -1067,28 +1137,36 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     status.textContent='尚未确认当前位置，未提交本次勤务操作。请在所需地点重试。';
     return
    }
-   sent=true;
+   markSubmission();
+   status.textContent='正在提交游戏接警请求，等待正式回执…';
    const result=await submit(command);
-   if(!same(n))return;
-   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
+   settle(result);
+   await readCurrent(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
   }catch{
+   if(attempt&&sent)settle(null);
    if(same(n)){
-    if(sent)await read('未确认提交结果，请查看正式记录。');
+    if(sent)await readCurrent('未确认提交结果，请查看正式记录。');
     else status.textContent='位置同步暂不可用，未提交请求。请稍后重试。'
    }
   }finally{
-   if(posting===token){posting=null;render()}
+   clearTimeout(timer);
+   if(posting===token){
+    posting=null;render();
+    if(dialog.open&&n!==sequence&&token.scope===openedScope&&same()&&(!data||attempt&&sent&&!readStarted))
+     void read('先前请求已结束等待，请核对正式接警记录。')
+   }
   }
  }
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
   choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
  dialog.addEventListener('close',()=>{
-  sequence++;openedScope=null;posting=null;clear();render();
+  sequence++;openedScope=null;clear();render();
  });
  link.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   e.preventDefault();if(dialog.open)return;
-  openedScope=scope();posting=null;dialog.showModal();void read();
+  openedScope=scope();dialog.showModal();
+  void read(posting?'已有请求尚待确认，请勿重复提交；以下以正式记录为准。':'');
  });
  return ()=>{
   if(!dialog.open)return;
