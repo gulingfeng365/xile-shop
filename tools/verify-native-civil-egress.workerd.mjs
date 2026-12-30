@@ -2,7 +2,7 @@
 // CITY_NATIONAL=1 XILE_WORKERD_PACKAGE=/path/to/package.json node tools/verify-native-civil-egress.workerd.mjs walk|reboard|abort|retire|rollback|rollbackrights|legacyunsigned
 import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';import {readFile,mkdtemp,rm} from 'node:fs/promises';import {join,resolve} from 'node:path';import {tmpdir} from 'node:os';import assert from 'node:assert/strict';
 const run=fileURLToPath(new URL('../',import.meta.url)),require=createRequire(process.env.XILE_WORKERD_PACKAGE??import.meta.url),{Miniflare}=require('miniflare'),es=require('esbuild');
-if(process.env.CITY_NATIONAL!=='1'||!['walk','reboard','abort','rollback','legacyunsigned','rollbackrights','retire'].includes(process.argv[2]))throw Error('CITY_NATIONAL=1 and walk|reboard|abort required');
+if(process.env.CITY_NATIONAL!=='1'||!['walk','reboard','abort','rollback','legacyunsigned','rollbackrights','retire','public','drain'].includes(process.argv[2]))throw Error('CITY_NATIONAL=1 and walk|reboard|abort required');
 const imp=async path=>import('file://'+run+'/'+path),{sandbox,guest}=await imp('development/society/preview.mjs'),{processWorld}=await imp('development/society/worker.mjs'),{fleet,quoteCar}=await imp('site/city2d-fleet.js'),{simulate,region}=await imp('site/city2d-region.js'),{expand}=await imp('site/city2d-roam.js'),{chooseRegisteredDepotBay}=await imp('site/city2d-depot-bays.js');
 const dir=await mkdtemp(join(tmpdir(),'self-drive-d1-')),script=dir+'/fixture.mjs',map=run+'/development/map-versioning/rebuild/rail-map',pin=JSON.parse(await readFile(map+'/pin.json','utf8'));
 await es.build({entryPoints:[run+'/tools/fixtures/ordinary-egress-isolated-worker.mjs'],outfile:script,bundle:true,plugins:[{name:'unpinned-file-read',setup(b){b.onResolve({filter:/[?]/},a=>({path:resolve(a.resolveDir,a.path.split('?')[0])}))}}],platform:'browser',format:'esm',define:{'globalThis.process.env.CITY_NATIONAL':'"1"'},minify:true,logLevel:'warning'});
@@ -34,6 +34,16 @@ try{
  const w=expand(region(simulate(0)),0,()=>{}),bay=chooseRegisteredDepotBay(w,{city:0,model}).pickup,door={x:Math.round(bay.door.x),y:Math.round(bay.door.y)},p={x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading},q={...p,x:p.x+92},wait=ms=>new Promise(r=>setTimeout(r,ms));
  await fresh(p);await act('depart',409);await fresh(door,false);await wait(330);await fresh(door,false);const old=(await mapCall()).pose;console.log('Original signed actor map point',old.point);
  grant={v:1,uid:a.id,cid:original.person.cid,generation:1,expiresAt:Date.now()+600000};
+ if(operator==='public'||operator==='drain'){
+   grant={v:2,mode:'native-licensed-driver-v1',uid:'*'};await act('preparePickup',409);
+   grant={v:2,mode:'drain-existing-v1'};await act('preparePickup',409);
+   grant={v:2,mode:'native-licensed-driver-v1'};
+   await act('preparePickup',409,{scope:(await info(b)).scope});
+   await act('preparePickup',409,{plate:peer.plate});
+   const own=await info(a),other=await info(b);assert.equal(own.person.money,original.person.money);
+   assert.equal(other.person.caravan.plate,peer.plate);assert.notEqual(other.person.caravan.vehicleInstanceId,own.person.caravan.vehicleInstanceId);
+   console.log('Actual map anchor + title: no individual grant; inexact policy, drain on fresh trip, other role or other car refused before writes');
+ }
  let alreadySeated=false;if(operator==='legacyunsigned'){
   grant=null;await act('preparePickup',409);await fresh(p);for(let dx=2;dx<=16;dx+=2){await wait(110);await fresh({...p,x:p.x+dx})}await wait(330);await fresh({...p,x:p.x+16});assert.equal((await info(a)).person.caravan.vehicleParking,undefined);await mf.dispose();mf=new Miniflare(opts);db=await mf.getD1Database('XILE_DB');grant={v:1,uid:a.id,cid:original.person.cid,generation:1,expiresAt:Date.now()+600000};
   await act('preparePickup',409,{resumeSeated:true});const still=await db.prepare("SELECT json_extract(detail,'$.x') x,json_extract(detail,'$.registeredMotion') stamp FROM society_outfits WHERE actor=?").bind(a.id).first();assert.equal(still.stamp,null);assert.deepEqual((await mapCall()).pose.point,old.point);assert.equal((await info(a)).person.caravan.vehicleParking,undefined);
@@ -43,10 +53,10 @@ try{
  const prep=await act('preparePickup',200,alreadySeated?{resumeSeated:true}:{});await fresh(p);await act('depart',200,{pickupId:prep.me.caravan.vehicleParking.pickup.id});await fresh(p);
  for(let dx=2;dx<=92;dx+=2){await wait(105);await fresh({...p,x:p.x+dx})}await wait(350);await fresh(q);
  if(operator==='abort'){await db.prepare("CREATE TRIGGER abort_last BEFORE INSERT ON society_receipts WHEN json_valid(NEW.command) AND json_extract(NEW.command,'$.op')='park' BEGIN SELECT RAISE(ABORT,'isolated rollback'); END").run();await act('park',503);assert.equal((await info(a)).person.caravan.vehicleParking.status,'driving');assert.deepEqual((await mapCall()).pose,old);console.log('PASS Workerd D1 last-write fault rolls back both owners');}
- else {const parked=await act('park'),pp=parked.me.caravan.vehicleParking,at=pp.footHead.position;assert.deepEqual(at,[7895509,8349693]);assert.equal(pp.status,'stopped');assert.equal(pp.key,null);assert.deepEqual((await mapCall()).pose.point,at);
+ else {if(operator==='drain')grant={v:2,mode:'drain-existing-v1'};const parked=await act('park'),pp=parked.me.caravan.vehicleParking,at=pp.footHead.position;assert.deepEqual(at,[7895509,8349693]);assert.equal(pp.status,'stopped');assert.equal(pp.key,null);assert.deepEqual((await mapCall()).pose.point,at);
  await mf.dispose();mf=new Miniflare(opts);db=await mf.getD1Database('XILE_DB');assert.deepEqual((await mapCall()).pose.point,at);const before=(await info(a)).person;assert.equal(before.money,original.person.money);assert.equal(before.caravan.vehicleInstanceId,original.person.caravan.vehicleInstanceId);assert.equal((await info(b)).person.caravan.plate,peer.plate);
- if(operator==='retire'){
-  grant={...grant,retireExisting:true};await fresh({x:at[0],y:at[1]},false);await wait(300);await fresh({x:at[0],y:at[1]},false);
+ if(operator==='retire'||operator==='drain'){
+  if(operator==='retire')grant={...grant,retireExisting:true};await fresh({x:at[0],y:at[1]},false);await wait(300);await fresh({x:at[0],y:at[1]},false);
   const eligible=await act('preparePickup');await fresh(q);await act('depart',200,{pickupId:eligible.me.caravan.vehicleParking.pickup.id});assert.equal((await info(a)).person.caravan.vehicleParking.lastPickupProof.mapDeparture.signedOrdinaryDriver,true);
   for(let dx=90;dx>=0;dx-=2){await wait(110);await fresh({...p,x:p.x+dx})}await wait(350);await fresh(p);
   const done=await act('park');assert.equal(done.me.caravan.vehicleParking.status,'parked');assert.ok(done.me.caravan.vehicleParking.key);const newDoor=done.me.caravan.vehicleParking.footHead.position;assert.deepEqual((await mapCall()).pose.point,newDoor);
@@ -70,7 +80,17 @@ const bad=await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUI
  else {
  await mf.dispose();mf=new Miniflare(opts);db=await mf.getD1Database('XILE_DB');grant={v:1,uid:a.id,cid:original.person.cid,generation:1,expiresAt:Date.now()+600000};
  const forward=await audit('forward-compatible restore, existing same-role scope only');assert.equal(forward.m.status,200);assert.deepEqual(forward.j.pose.point,at);await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUID()},409);await fresh({x:at[0],y:at[1]},false);const p2=await act('preparePickup');await fresh(q);await act('depart',200,{pickupId:p2.me.caravan.vehicleParking.pickup.id});const mine=(await info(a)).person;assert.equal(mine.money,original.person.money);assert.equal(mine.caravan.vehicleInstanceId,original.person.caravan.vehicleInstanceId);assert.equal(mine.caravan.vehicleParking.status,'driving');assert.deepEqual((await mapCall()).pose.point,at);console.log('forward-compatible restore no coordinate rewrite; original car available, original balance intact');}
- }else if(operator==='walk'||operator==='legacyunsigned'){motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next)}
+ }else if(operator==='public'){const gate={v:2,mode:'native-licensed-driver-v1'},other=await info(b);const {ordinarySeatRecoveryAvailable}=await imp('development/map-versioning/rebuild/official/registered-park-handoff.mjs');assert.equal(ordinarySeatRecoveryAvailable({WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:JSON.stringify(gate)},b.id,other.person),true);motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next);await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUID()},409);assert.equal((await info(a)).person.money,original.person.money);const bm=()=>invoke({op:'map',user:b.id}),bp=(op,extra={},status=200)=>call(b,{type:'vehicleParking',op,scope:other.scope,plate:peer.plate,purchased:peer.purchased,request:crypto.randomUUID(),...extra},status);
+ const bf=async(pos,on)=>{motion+=10000;now+=300;return call(b,{room:'street',...pos,vehicle:on,style:on?'v-bean':'',driving:on,parkingDriving:on},200,'/presence')};
+ await bf(door,false);await wait(330);await bf(door,false);assert.deepEqual((await bm()).pose.point,old.point);
+ const admitted=await bp('preparePickup');await bf(p,true);await bp('depart',{pickupId:admitted.me.caravan.vehicleParking.pickup.id});await bf(p,true);
+ const stop={...p,x:p.x-16};for(let dx=2;dx<=16;dx+=2){await wait(140);await bf({...p,x:p.x-dx},true)}await wait(430);await bf(stop,true);
+ const ownExit=await bp('park');const otherFoot=ownExit.me.caravan.vehicleParking.footHead.position;
+ assert.deepEqual((await bm()).pose.point,otherFoot);assert.notDeepEqual(otherFoot,at);assert.deepEqual((await mapCall()).pose.point,next);
+ assert.equal((await info(b)).person.money,other.person.money);assert.equal((await info(b)).person.caravan.vehicleInstanceId,other.person.caravan.vehicleInstanceId);
+ assert.equal((await db.prepare('SELECT count(*) n FROM world63_formal_motion_heads').first()).n,0);
+ console.log('Two unrelated original paid vehicle owners, no individual enrollment: each genuine independent departure, observed motion and own side-door persisted, positions/ownership/balances separate, no new formal motion actors.');}
+ else if(operator==='walk'||operator==='legacyunsigned'){motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next)}
  else{await fresh({x:at[0],y:at[1]},false);const again=await act('preparePickup');await fresh(q);await act('depart',200,{pickupId:again.me.caravan.vehicleParking.pickup.id});assert.equal((await info(a)).person.caravan.vehicleParking.status,'driving')}
  console.log('PASS Workerd/D1 real authenticated account drive, actual center lane side door, cold isolate, '+operator,at);}
  }finally{seed.db.close();await mf.dispose();await rm(dir,{force:true,recursive:true})}

@@ -20,7 +20,7 @@
     "world63-map296-runtime.mjs": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
     "vehicle-parking-runtime.mjs": "563ef8226f95f8238725002f348aaf7506d772adacef4914067c9f527dbdb753",
     "world63-map296-entry.mjs": "6df2405e20afa0eef3e49437b4f7762382502586450ebd806d5a11bece5c8f93",
-    "world63-reviewed-park-handoff.mjs": "3346c5c1ccf2bde29f39fced6f573d204afcba7cb3d65b27652d6329fb04ae8b"
+    "world63-reviewed-park-handoff.mjs": "b13e5fa3d9ac35e20483652822196ea6dae6d233fd04e22515b2bbb2464a2640"
   },
   "assetHashes": {
     "/city2d-rebuild-ground.js": [
@@ -265,5 +265,18 @@
       ]
     }
   },
-  "productionWrite": false
+  "productionWrite": false,
+  "sourceIntegration": {
+    "ordinaryEgress": "c214e966568ef556873b6fedea47dcaac19b1979",
+    "nativeEligibility": "de1a60ac596f92b70a8f295ae8f6e3e0c13bc5cc",
+    "priorParkSourceSha": "0217caaf47719e22babfb62bdd07b305e34d0da8",
+    "parkSourceSha": "ae804baa9d786f342345d071939741fd00102e00",
+    "priorHarnessSha": "07ceadf6a317e33f9004f3cd1a276883e85e1b7f",
+    "harnessSha": "fb7d28e0b693e72d098160bd55dbdddffe2b683d"
+  },
+  "admission": {
+    "configuredByRelease": false,
+    "newOrdinaryAdmissionsByDefault": false,
+    "inFlightRetirement": "Retain compatible readers and use narrowly scoped forward drain for issued journeys; do not restore the incompatible historical reader over stopped/roadside data."
+  }
 }
