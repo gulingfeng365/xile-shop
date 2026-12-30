@@ -7,7 +7,7 @@ import {createRebuildWorld} from './city2d-rebuild-world.js?v=street-window-owne
 import {createFloorVisit} from './city2d-rebuild-floor.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
 import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1';
 import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
@@ -386,6 +386,23 @@ export async function openRebuildSession(binding) {
     const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],
       read:()=>{const value=first;first=null;return value??exchange('metro')},
       act:request=>exchange('metro',request),
+      verifyActiveGround:async remote=>{
+        const before=saved;
+        let snapshot;
+        try{snapshot=await exchange('pose')}catch(e){
+          if(e?.status===401||e?.status===403)return false;
+          throw e
+        }
+        try{
+          const p=verified(snapshot),j=snapshot.journey;
+          expectRevision(j.pin,pin);
+          return metro===session&&saved===before&&before.scene==='street'&&snapshot.ok&&j?.ok&&!!j.pose&&
+            j.seq===remote.seq&&j.clock?.protocol===remote.clock?.protocol&&j.clock?.revision===remote.clock?.revision&&
+            Number.isSafeInteger(j.clock?.motionMs)&&j.clock.motionMs>=remote.clock?.motionMs&&
+            !snapshot.parkArrivalPending&&!inTransit(snapshot.air)&&!inTransit(snapshot.link)&&
+            p.scene==='street'&&p.seq===before.seq&&same(p.point,before.point)
+        }catch{return false}
+      },
       onGroundOwnerChange:()=>{if(metro===session)
         fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。'}
     });
@@ -396,9 +413,9 @@ export async function openRebuildSession(binding) {
     metro=prepared.metro;lines=prepared.lines;
     // A stale cached helper can still display an authenticated visit, but
     // must not advance or clear it without the combined ground guard.
-    if(metro.pose()&&!metro.groundOwnerGuard?.())
+    if(metro.pose()&&metro.groundOwnerGuardVersion?.()!==3)
       fault='地铁位置核对功能需更新，请刷新并重新连接。';
-    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==2){
+    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==3){
       // Old cached timetable helpers can still silently install an active
       // visit. Keep ordinary walking available without their unsafe read,
       // planning or entry operation until the compatible asset is loaded.
@@ -510,7 +527,7 @@ export async function openRebuildSession(binding) {
       // pedestrian underpass. Honour that walk even if trains run nearby.
       if(hint?.destination===to.id&&hint.lineId===null)
         route=planFootway({pin,from,to,ground});
-      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===2){
+      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===3){
         if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id))){
           const original=await exchange('metro');
           if(!original?.ok||original.pose||original.seq!==metro.sequence()){
