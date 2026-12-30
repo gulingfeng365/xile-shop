@@ -2964,6 +2964,24 @@ function visibleNpcRoadBody(b,cam,x,y,w,h){
  const ry=(Math.abs(alongY)*b.halfLength+Math.abs(alongX)*b.halfWidth)*cam.scale*cam.pitch;
  return sx+rx>0&&sx-rx<w&&sy+ry>0&&sy-ry<h
 }
+// Only the already accepted ordinary surface car from *this* paint
+// pass supplies the far end of the anonymous NPC's existing occupancy test.
+// Not a historical held renderer, train/bus, special vehicle or formal title.
+// The player's 410-unit interactions and the original near list are untouched.
+function visibleFarNpcOccupied(v,cam,x,y,w,h,makeBody){
+ const shape=v?.shape??v?.style,spec=catalog[shape];
+ // The real retained background news van is a civilian workspace body,
+ // though the existing presentation class marks that catalog kit special.
+ // Only this evidenced exception, and normal known civilian car shapes.
+ const civil=shape==='v-news'||(!isSpecialStreetShape(shape)&&
+  (['compact','sedan','suv','wagon','van','truck'].includes(shape)||spec?.group>=1&&spec.group<=5));
+ if(!v||!civil||![v.x,v.y,v.angle,x,y].every(Number.isFinite)||
+    Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410||v.bus||v.special||v.npcOwned||
+    v.parked||v.selfParked||v.depotKey||
+    !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(v.route))return null;
+ const body=makeBody({x:v.x,y:v.y,style:shape,angle:v.angle,route:v.route});
+ return body?.level==='surface'&&visibleNpcRoadBody(body,cam,x,y,w,h)?body:null
+}
 function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){
  if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||
     !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
@@ -3119,7 +3137,7 @@ function draw(t){
    ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;
   const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
   const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());
-  const nextNpcBodies=[];
+  const nextNpcBodies=[],farNpcOccupiedBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -3413,6 +3431,10 @@ function draw(t){
     if(!visualOnly){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
+     if(npcRoadScene){
+      const body=visibleFarNpcOccupied(v,cam,x,y,w,h,localRoadBody);
+      if(body)farNpcOccupiedBodies.push(body)
+     }
     }
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
      if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
@@ -3451,7 +3473,7 @@ function draw(t){
    const clearFootway=(u,v)=>!pedestrianRoadPlace(world.at(u,v),u,v)&&walkable(u,v,0);
    const metroStop=gate&&clearFootway(gate[0],gate[1])?{x:gate[0],y:gate[1]}:null;
    const occupiedCars=[
-    ...visibleRoadScenes,
+    ...visibleRoadScenes,...farNpcOccupiedBodies,
     ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
      ...record.spot,heading:record.spot.heading,...npcCarFootprint(cars[record.model]?.[4]||'sedan')
     })),
