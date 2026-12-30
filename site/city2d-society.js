@@ -253,7 +253,7 @@ return farmPanel})(_farmTowns,_farmAddress);
 import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
 import {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-r149-pr71';
-import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r340-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-obliqueCross1340';
+import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js?v=w63owner2-r149-pr71-g10court-3f9ab18fabb5-g10fc-f0d3e72f346a';
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';
