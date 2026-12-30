@@ -1097,6 +1097,19 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    if(national&&tile.lake&&!tile.rebuild){paintParkRows(nativeParkArtwork(tile).paths);return}
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
+    // Every ordinary measured ground polygon below (including apron,
+    // lanes, parcels, bays, arrows, crossings and water) is clipped to
+    // these exact signed bounds. The existing per-face rejection planes
+    // are linear in ground coordinates. Reject a whole set only when ALL
+    // four bounds corners are strictly outside the SAME original plane.
+    // A bridge-bank may extend beyond bounds, so keep its original path.
+    if([left,top,w,h].every(Number.isFinite)&&w>0&&h>0&&
+       !(tile.boxes??[]).some(q=>q[4]==='bridge-bank')){
+     const camera=[[left,top],[left+w,top],[left+w,top+h],[left,top+h]].map(p=>view(...p,0)),eps=1e-6;
+     if(camera.every(p=>p[2]<near-eps)||camera.every(p=>p[2]>1100+eps)||
+       camera.every(p=>p[0]>(p[2]+8)*1.2+eps)||
+       camera.every(p=>p[0]<-(p[2]+8)*1.2-eps))return;
+    }
     const patch=([x,y,width,depth],colour,z)=>{
      const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
      if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);

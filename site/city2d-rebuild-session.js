@@ -104,15 +104,37 @@ export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()
   throw Error('unconfirmed landing');
 }
 
+// An already captured native railway or Metro2 visit is authenticated
+// by the original bridge. Its public model intentionally omits private
+// native ticket IDs. Do not invent a receipt or infer uncaptured history.
+function capturedLegacyLink(r){
+  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit?.legacy;
+  return !!(p?.legacy===true&&['train','metro'].includes(v?.kind)&&['ride','due','arrived'].includes(v.phase)&&
+    (v.kind==='metro'?l?.mode==='metro':['rail','hsr'].includes(l?.mode))&&
+    ['mode','service','from','to'].every(k=>typeof p[k]==='string'&&p[k]===l[k]))
+}
+function capturedLegacyExit(r){
+  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit;
+  return capturedLegacyLink(r)&&p.stage==='outside'&&p.done===true&&v.legacy.phase==='arrived'&&
+    Number.isSafeInteger(v.exitMs)&&v.exitMs>=0&&Number.isSafeInteger(p.stageEndsMs)&&
+    p.stageEndsMs>=v.exitMs&&point(p.point)&&same(p.point,l.destination?.street)
+}
+function sameCapturedLegacyExit(a,b){
+  if(!capturedLegacyExit(a)||!capturedLegacyExit(b))return false;
+  const x=a.model,y=b.model;
+  return ['mode','service','from','to','siteId'].every(k=>x.leg[k]===y.leg[k])&&
+    ['kind','phase','departMs','arriveMs'].every(k=>x.visit.legacy[k]===y.visit.legacy[k])&&
+    x.visit.exitMs===y.visit.exitMs&&a.pose.stageEndsMs===b.pose.stageEndsMs&&same(a.pose.point,b.pose.point)
+}
 // A link acknowledgement settles the original ground and link CAS together.
 // A GET after a lost response omits the transient settled flag. Reconstruct
 // only that confirmed fact, never a receipt, a new journey or a guessed foot.
 export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){
-  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg;
+  const end=last?.pose,visit=last?.model?.visit,leg=last?.model?.leg,legacy=capturedLegacyExit(last);
   if(saved?.scene!=='street'||!Number.isSafeInteger(saved.seq)||!Number.isSafeInteger(last?.seq)||
-     end?.stage!=='outside'||!point(end.point)||!visit||visit.legacy||!leg||
-     !same(saved.point,visit.start)||
-     (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))
+     end?.stage!=='outside'||!point(end.point)||!visit||!leg||
+     (!legacy&&(visit.legacy||!same(saved.point,visit.start)||
+       (end.cancelled?!same(end.point,visit.start):!last.receipt?.id||!same(end.point,leg.destination?.street)))))
     throw Error('unverified link exit');
   expectRevision(last.pin,saved.pin);
   for(let attempt=0;attempt<2;attempt++){
@@ -130,10 +152,11 @@ export async function readLinkLandingReceipt(saved,last,read,verify,pause=()=>ne
       return snapshot;
     const outside=link.pose,prior=link.model?.visit;
     if(attempt===0&&link.seq===last.seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+       (legacy?sameCapturedLegacyExit(last,link):
        outside?.stage==='outside'&&same(outside.point,end.point)&&outside.cancelled===end.cancelled&&
        link.receipt?.id===last.receipt?.id&&same(prior?.start,visit.start)&&
        ['mode','siteId','service','from','to'].every(k=>outside[k]===end[k])&&
-       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k])){
+       ['enteredMs','runId','boardedMs','alightedMs','exitMs','cancelMs'].every(k=>prior?.[k]===visit[k]))){
       await pause();continue
     }
     throw Error('unconfirmed link arrival');
@@ -908,7 +931,7 @@ export async function openRebuildSession(binding) {
     try{
       if(!await flush())return null;
       const request=fields?{...fields,seq:last.seq}:null;
-      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){
+      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))){
         // One original write. Both the normal reply and a lost reply must
         // bind the same completed street foot before releasing journey UI.
         let response=null;
@@ -1048,7 +1071,7 @@ export async function openRebuildSession(binding) {
       // tab's own ACK and the combined ground receipt are handled above.
       // Preserve the old active mirror until an ordinary owner reconnect.
       if(!request&&!inTransit(response)&&
-         (mode==='link'&&ordinaryLinkVisit(last)||
+         (mode==='link'&&(ordinaryLinkVisit(last)||capturedLegacyLink(last))||
           mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role)){
         fault='原交通行程已在其他页面结束，请重新连接核对当前位置。';return null
       }
@@ -1072,7 +1095,7 @@ export async function openRebuildSession(binding) {
       if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){
         transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;
       }
-      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||
+      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||
          mode==='air'&&civilianAirExit(last)))
         fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
