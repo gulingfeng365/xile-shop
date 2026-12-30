@@ -41,6 +41,7 @@ async function fixture(t,w=worker){
 function client(f,{source=appSrc,key='B',opening='A',hook,changedCart=false}={}){
  const anchor=source.includes('async function checkoutSession(){')?'// Read the authoritative same-origin session;':'async function checkout(){';
  const begin=source.indexOf(anchor),end=source.indexOf('\nconst cartDialog=',begin);assert.ok(begin>=0&&end>begin);
+ const i=source.indexOf('let privateReadEpoch='),j=source.indexOf('\nfunction paintMailbox(',i),scopeHelper=i>=0&&j>i?source.slice(i,j):'';
  const payControl={value:'wallet'},calls=[],renders=[];let active=key,outerHook=hook,cartChanged=changedCart;
  const api=async(path,options={})=>{
   const data=options.body?JSON.parse(options.body):undefined,call={path,method:options.method||'GET',payload:data};calls.push(call);
@@ -52,9 +53,11 @@ function client(f,{source=appSrc,key='B',opening='A',hook,changedCart=false}={})
  };
  return Function('f','api','opening','payControl','renders','calls','cartChanged','changeCookie','changeHook',`
  let account={id:f.users[opening].id,balance:100,username:f.users[opening].username},accountState='online',walletLedger=['old-private-ledger'],purchaseOrders=['old-private-order'],inventoryItems=['old-private-item'],historyError='old-error',arenaCheckout=true;
+ let mailboxData=null;
  let checkoutPending=null,checkoutUnresolved=null,cart=[{id:'dog',quantity:1}],cartRequestId=crypto.randomUUID(),cartMessage='',storeCatalog=new Map([['dog',{price:18}]]),branch='residential',storeVisit=null,checkoutLabel={wallet:1};
  const document={querySelector:()=>payControl},renderCart=()=>{},renderWallet=()=>renders.push({id:account?.id||null,ledger:[...walletLedger],orders:[...purchaseOrders],inventory:[...inventoryItems]}),persistCart=()=>{},saveCartRequest=()=>{},showAccount=()=>{},cartCannotCheckout=()=>!cart.length,loadWalletHistory=()=>{},refreshArenaStore=()=>{},renderProducts=()=>{},storePath='/api/products';
  const syncSharedCart=(mode='normal')=>{if(mode==='settled'&&cartChanged()){cart=[{id:'dog',quantity:2}];cartRequestId=crypto.randomUUID();return true;}return false;};
+ ${scopeHelper}
  ${source.slice(begin,end)}
  return {checkout,view:()=>({account,cart:[...cart],requestId:cartRequestId,message:cartMessage,pending:checkoutPending,unresolved:checkoutUnresolved}),calls,renders,changeCookie,changeHook,selectOpening:(k)=>{account={id:f.users[k].id,balance:f.state(k).balance,username:f.users[k].username};}};
  `)(f,api,opening,payControl,renders,calls,()=>{if(!cartChanged)return false;cartChanged=false;return true;},k=>active=k,h=>outerHook=h);

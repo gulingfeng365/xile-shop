@@ -400,6 +400,29 @@ function renderInventory(list){
   }
 }
 let mailboxData=null, mailboxFolder='inbox';
+let privateReadEpoch=0,privateSessionFlight=null;
+function privateReadScope(){return account?.id?{id:account.id,epoch:privateReadEpoch}:null;}
+function currentPrivateRead(scope){return !!scope&&account?.id===scope.id&&privateReadEpoch===scope.epoch;}
+function replacePrivateAccount(user,state){
+ ++privateReadEpoch;
+ account=null;accountState='connecting';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';mailboxData=null;arenaCheckout=false;
+ renderWallet();
+ account=user;accountState=state;renderWallet();
+}
+async function readPrivateAccount(path,scope){
+ if(!currentPrivateRead(scope))return null;
+ try{
+  const result=await api(path,{headers:{'X-Xile-Expected-Account':scope.id}});
+  if(!currentPrivateRead(scope))return null;
+  const responseId=path==='/api/orders'?result?.user?.id:result?.accountId;
+  if(responseId!==scope.id){replacePrivateAccount(null,'guest');return null;}
+  return result;
+ }catch(error){
+  if(!currentPrivateRead(scope))return null;
+  if(error.status===401||error.data?.accountChanged){replacePrivateAccount(null,'guest');return null;}
+  throw error;
+ }
+}
 function paintMailbox(data,phase='ready'){
   const panel=document.querySelector('#mailbox-page');if(!panel)return;
   const select=(id)=>panel.querySelector('#'+id);
@@ -457,7 +480,7 @@ function paintMailbox(data,phase='ready'){
 document.querySelector('#mailbox-signin').onclick=()=>showAccount('login');
 document.querySelector('#mailbox-retry').onclick=()=>loadAccountTools();
 for(const [id,folder] of [['mailbox-in-button','inbox'],['mailbox-sent-button','sent']])document.querySelector('#'+id).onclick=()=>{mailboxFolder=folder;if(mailboxData)paintMailbox(mailboxData);};
-function recipientPicker(role){
+function recipientPicker(role,scope){
  const root=el('fieldset',undefined,'recipient-picker');root.append(el('legend','选择收件人'));
  const control=el('div',undefined,'recipient-controls'), search=el('input'),find=el('button','搜索','button button-outline');
  search.type='search';search.placeholder='输入昵称或数字 UID';search.setAttribute('aria-label','搜索收件人昵称或数字 UID');
@@ -470,12 +493,13 @@ function recipientPicker(role){
  let key=0, cursor='', choice=null, total=0;
  function choose(value){choice=value;selected.textContent=value?.all?'已选：所有 '+value.count+' 位注册用户':value?'已选：'+value.nickname+'（UID '+value.uid+'）':'尚未选择收件人。';}
  async function load(reset){
+  if(!currentPrivateRead(scope))return;
   if(reset){cursor='';people.replaceChildren();}
   const seq=++key;next.hidden=true;status.textContent='正在加载收件人…';
   const qs=new URLSearchParams({view:'recipients',q:search.value.trim(),after:cursor});
   try{
-   const result=await api('/api/account-tools?'+qs);
-   if(seq!==key||!root.isConnected)return;
+   const result=await readPrivateAccount('/api/account-tools?'+qs,scope);
+   if(!result||!currentPrivateRead(scope)||seq!==key||!root.isConnected)return;
    cursor=result.next||'';total=Number.isSafeInteger(result.recipientTotal)?result.recipientTotal:0;
    status.textContent=result.users?.length?'选择下方的昵称。':'没有找到符合条件的账号。';
    for(const u of result.users||[]){
@@ -506,29 +530,30 @@ document.querySelector('#mail-login').onclick=()=>showAccount('login');
 document.querySelector('#mail-refresh').onclick=()=>loadAccountTools();
 async function loadWalletHistory(){
   if(!account)return;
-  const uid=account.id;const tools=loadAccountTools();
+  const scope=privateReadScope();const tools=loadAccountTools();
+  walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';renderWallet();
   try {
-    const result=await api('/api/orders');
-    if(account?.id!==uid)return;
+    const result=await readPrivateAccount('/api/orders',scope);
+    if(!result||!currentPrivateRead(scope))return;
     walletLedger=result.ledger||[];
     purchaseOrders=result.orders||[];
     inventoryItems=result.inventory||[];
     historyError='';
     if(result.user)account=result.user;
-  } catch(error){if(account?.id!==uid)return;historyError='背包暂时读取失败，请重试。';}
+  } catch(error){if(!currentPrivateRead(scope))return;historyError='背包暂时读取失败，请重试。';}
   renderWallet();await tools;
 }
 async function loadAccountTools(){
   if(!account)return;
-  const uid=account.id, panel=document.querySelector('#account-tools'), mailState=document.querySelector('#mail-state');
+  const scope=privateReadScope(),uid=scope.id, panel=document.querySelector('#account-tools'), mailState=document.querySelector('#mail-state');
   const adminState=document.querySelector('#manage-state'), inboxPanel=document.querySelector('#account-inbox');
   const retry=document.querySelector('#mail-refresh'),chip=document.querySelector('#account-role'), count=document.querySelector('#mail-count');
   document.querySelector('#mail-login').hidden=true;retry.hidden=true;chip.hidden=count.hidden=true;
-  panel.replaceChildren();inboxPanel.replaceChildren();
+  panel.replaceChildren();inboxPanel.replaceChildren();document.querySelector('#mailbox-compose').replaceChildren();mailboxData=null;
   paintMailbox(null,'loading');mailState.textContent='正在加载站内信…';adminState.textContent='当前账号：'+account.username+'。正在核对权限…';
   try {
-    const result=await api('/api/account-tools');
-    if(account?.id!==uid)return;
+    const result=await readPrivateAccount('/api/account-tools',scope);
+    if(!result||!currentPrivateRead(scope))return;
     const {role,inbox,publicUid}=result;
     if(!['owner','admin','member'].includes(role)||!Array.isArray(inbox))throw new Error('账户服务返回了无法识别的结果。');
     mailboxData={...result,sent:result.sent||[]};paintMailbox(mailboxData);
@@ -569,7 +594,7 @@ async function loadAccountTools(){
     duration.setAttribute('aria-label','广播展示时间');
     for(const n of [1,6,24]){const opt=el('option','显示 '+n+' 小时');opt.value=String(n);duration.append(opt);}
     amount.inputMode='numeric';subject.maxLength=100;reason.maxLength=160;
-    const picker=recipientPicker(role);
+    const picker=recipientPicker(role,scope);
     let pickerLoaded=false;
     const syncFields=()=>{
       const act=action.value, mail=act==='mail', broadcast=act==='broadcast';
@@ -623,14 +648,14 @@ async function loadAccountTools(){
         form.reset();picker.clear();syncFields();
         feedback.textContent=act==='mail'?'已发送给 '+response.recipientCount+' 位用户。':act==='broadcast'?'广播已发布。':act==='clear-broadcast'?'全站广播已停止。':act==='restrict-mail'?'已限制该账号发送站内信。':act==='restore-mail'?'已解除该账号的限制。':act==='deduct'?'联邦币已扣除，已记入钱包流水。':'操作已完成。';
         if(act==='mail'){
-          try{const latest=await api('/api/account-tools');if(account?.id===uid){mailboxData=latest;paintMailbox(latest);}}catch{}
+          try{const latest=await readPrivateAccount('/api/account-tools',scope);if(latest&&currentPrivateRead(scope)){mailboxData=latest;paintMailbox(latest);}}catch{}
         }else if(act==='issue'&&(payload.uid===publicUid||payload.uid===uid))await loadWalletHistory();
         else if(act==='broadcast'||act==='clear-broadcast')await fetchBroadcast();
       }catch(error){feedback.textContent=error.message;if(error.status===409&&payload.recipientMode==='all'){picker.clear();picker.load();pendingMail=undefined;}}finally{submit.disabled=false;}
     };
     form.className='auth-form account-admin-form';form.append(action,picker.root,subject,body,reason,amount,duration,submit);dest.append(form,feedback);syncFields();
   } catch(error){
-    if(account?.id!==uid)return;
+    if(!currentPrivateRead(scope))return;
     mailState.textContent=error.status===401?'登录已失效，请重新登录。':'暂时读不到站内信，可重试。';
     adminState.textContent=error.status===401?'登录已失效，重新登录后查看权限。':'暂时无法读取管理员权限；不会把读取失败当成无权限。';
     retry.hidden=error.status===401;document.querySelector('#mail-login').hidden=error.status!==401;paintMailbox(null,error.status===401?'expired':'error');
@@ -646,9 +671,20 @@ async function refreshArenaStore(){
  renderProducts();renderCart();
 }
 if(branch==='arena'){refreshArenaStore();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshArenaStore();});}
-async function refreshSession(){try{const result=await api('/api/session');account=result.user;accountState=account?'online':'guest';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';renderWallet();if(account){await loadWalletHistory();await refreshArenaStore();}}catch(error){account=null;accountState=error.status===503?'unavailable':'offline';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';renderWallet();}}
+async function refreshSession(){
+ if(privateSessionFlight)return privateSessionFlight;
+ const epoch=privateReadEpoch;
+ const work=async()=>{
+  let user=null,state='guest';
+  try{const result=await api('/api/session');user=result.user;state=user?'online':'guest';}catch(error){state=error.status===503?'unavailable':'offline';}
+  if(epoch!==privateReadEpoch)return;
+  replacePrivateAccount(user,state);
+  if(account){await loadWalletHistory();await refreshArenaStore();}
+ };
+ privateSessionFlight=work();try{await privateSessionFlight;}finally{privateSessionFlight=null;}
+}
 function showAccount(mode='register'){const form=document.querySelector('#account-dialog');document.querySelector('#account-title').textContent=mode==='login'?'欢迎回来':'加入喜乐便利店';document.querySelector('#account-message').textContent=accountState==='unavailable'?'服务器账户服务尚未启用，接通后即可注册和领取奖励。':mode==='login'?'登录后继续使用你的服务器钱包和虚拟商品订单。':'注册新账户即可领取 100 联邦币。';document.querySelectorAll('.auth-tab').forEach(button=>{const active=button.dataset.authTab===mode;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});document.querySelector('#register-form').hidden=mode!=='register';document.querySelector('#login-form').hidden=mode!=='login';document.querySelectorAll('.auth-form [type=submit]').forEach(button=>button.disabled=accountState==='unavailable');if(!form.open)form.showModal();}
-function setAccount(user){account=user;inventoryItems=[];accountState='online';renderWallet();loadWalletHistory();refreshArenaStore();document.querySelector('#account-dialog').close();}
+function setAccount(user){replacePrivateAccount(user,'online');loadWalletHistory();refreshArenaStore();document.querySelector('#account-dialog').close();}
 async function submitAuth(form,kind){const submit=form.querySelector('[type=submit]'),message=document.querySelector('#account-message'),data=new FormData(form);submit.disabled=true;message.textContent=kind==='register'?'正在创建账户并记入注册奖励…':'正在登录…';try{const result=await api('/api/auth/'+kind,{method:'POST',body:JSON.stringify({username:data.get('username'),password:data.get('password'),notBijiChu:data.get('notBijiChu')=== 'on'})});form.reset();setAccount(result.user);cartMessage=kind==='register'?'注册成功，100 联邦币已记入服务器钱包。':'已登录，可以继续结账。';renderCart();}catch(error){message.textContent=error.message;}finally{submit.disabled=false;}}
 // Read the authoritative same-origin session; a cached page is not payment authorization.
 async function checkoutSession(){
@@ -661,8 +697,7 @@ async function checkoutSession(){
 }
 function adoptCheckoutSession(session){
  // Clear all old private rows before rendering a different or unknown account.
- account=null;accountState='connecting';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';arenaCheckout=false;renderWallet();
- account=session.user;accountState=session.state;renderWallet();
+ replacePrivateAccount(session.user,session.state);
  if(account&&branch==='arena')void refreshArenaStore();
 }
 function settleCheckoutCart(){
@@ -740,14 +775,21 @@ const cartDialog=document.querySelector('#cart-dialog');if(document.body.classLi
  control.disabled=true;status.textContent='正在退出账户…';
  try{
   await api('/api/auth/logout',{method:'POST'});
-  account=null;accountState='guest';walletLedger=[];purchaseOrders=[];inventoryItems=[];historyError='';
-  renderWallet();status.textContent='已退出账户。';
+  replacePrivateAccount(null,'guest');status.textContent='已退出账户。';
  }catch{
   status.textContent='未能确认已退出。请重试，再离开此设备。';
  }finally{control.disabled=false;}
 };document.querySelector('#checkout-button').onclick=checkout;
 api(storePath).then(result=>{for(const item of result.products||[])if(Number.isInteger(item.price)&&item.price>=0)storeCatalog.set(item.id,item);renderProducts();renderCart();}).catch(()=>{document.querySelector('#product-count').textContent='服务器商品目录暂时不可用。';renderProducts();});
 refreshSession();
+// A restored account/mailbox tab must not keep another cookie owner's old private panel.
+function refreshVisiblePrivateAccount(){
+ if(!checkoutPending&&!privateSessionFlight&&(document.body.classList.contains('page-account')||document.body.classList.contains('page-mailbox'))){
+  replacePrivateAccount(null,'connecting');void refreshSession();
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisiblePrivateAccount();});
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshVisiblePrivateAccount();});
 
 const broadcastBox=document.querySelector('#site-broadcast'), broadcastMessage=document.querySelector('#broadcast-message'), broadcastPause=document.querySelector('#broadcast-pause');
 let broadcastExpiry=0;

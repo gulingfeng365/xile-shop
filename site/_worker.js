@@ -7271,6 +7271,8 @@ async function handle({ request, env }, write) {
   }
   const { user, error } = await currentUser(request, env);
   if (!user) return json({ error: error || '请先登录。' }, error ? 503 : 401);
+  const expectedAccount = request.headers.get('X-Xile-Expected-Account');
+  if(!write&&expectedAccount!==null&&expectedAccount!==user.id)return json({error:'登录账号已变化，请重新登录或刷新。',accountChanged:true},409);
   const db = env.XILE_DB;
   const role = user.id === env.XILE_OWNER_UID ? 'owner' :
     (await db.prepare('SELECT uid FROM shop_admins WHERE uid = ?').bind(user.id).first()) ? 'admin' : 'member';
@@ -7290,7 +7292,7 @@ async function handle({ request, env }, write) {
       const users = page.results.slice(0,30);
       const last = users[users.length-1];
       const counts = role === 'owner' ? await db.prepare('SELECT COUNT(*) AS n FROM users').first() : null;
-      return json({users:users.map(({uid,username})=>({uid,username})),next:page.results.length>30&&last ? last.cursor : null,
+      return json({accountId:user.id,users:users.map(({uid,username})=>({uid,username})),next:page.results.length>30&&last ? last.cursor : null,
         canSendAll:role==='owner',recipientTotal:counts?.n??null});
     }
     const inbox = await db.prepare(`SELECT m.id, m.subject, m.body, m.created_at, u.username AS sender
@@ -7302,7 +7304,7 @@ async function handle({ request, env }, write) {
       WHERE m.sender = ? AND NOT EXISTS (SELECT 1 FROM mailbox_hidden h WHERE h.user_id=m.sender AND h.mail_id=m.id AND h.side='sent')
       ORDER BY m.created_at DESC, m.id DESC LIMIT 100`).bind(user.id).all();
     const number=await db.prepare('SELECT CAST(public_uid+100000 AS TEXT) AS uid FROM player_uids WHERE user_id=?').bind(user.id).first();
-    return json({role, canSend:!restriction, restrictionReason:restriction?.reason??null, publicUid:number?.uid??null, inbox:inbox.results, sent:sent?.results??[]});
+    return json({accountId:user.id,role, canSend:!restriction, restrictionReason:restriction?.reason??null, publicUid:number?.uid??null, inbox:inbox.results, sent:sent?.results??[]});
   }
 
   const input = await readJson(request), action = input?.action;
@@ -7613,6 +7615,8 @@ async function onRequestGet2({ request, env }) {
   const current = await currentUser(request, env);
   if (current.error) return json({ error: current.error, code: 'account_service_unavailable' }, 503);
   if (!current.user) return json({ error: '请先登录。' }, 401);
+  const expectedAccount = request.headers.get('X-Xile-Expected-Account');
+  if(expectedAccount!==null&&expectedAccount!==current.user.id)return json({error:'登录账号已变化，请重新登录或刷新。',accountChanged:true},409);
   const rows = await env.XILE_DB.prepare(`SELECT o.id, o.total, o.created_at, i.product_id, i.product_name, i.unit_price, i.quantity, i.subtotal
     FROM orders o JOIN order_items i ON i.order_id = o.id
     WHERE o.user_id = ? AND o.id IN (SELECT id FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20)
