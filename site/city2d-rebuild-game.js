@@ -20,6 +20,8 @@ import {createStreetAccess} from './city2d-rebuild-access.js?v=w63owner3-nation2
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
 const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+const ordinaryWalkingNotice='本机仍在步行，位置待确认。';
+const ordinaryWaitingNotice='位置待确认，暂不能进站或换乘。';
 const button=(id,name,action)=>{
   const b=document.createElement('button');
   b.type='button';b.dataset.mapAction=id;b.textContent=name;b.onclick=action;
@@ -59,6 +61,7 @@ export async function prepareRebuildGame(binding) {
   let mode='',menu='',bar,metroRendered=null,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
   let lines,selectedGate=null,away=false,access,nativeArrivalUI=null;
+  let pendingStreetMotion=null;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
     open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
@@ -286,7 +289,8 @@ export async function prepareRebuildGame(binding) {
       if(type==='movement-time-synced'){
         // This is an ordinary same-life accepted path prefix. The native
         // or floor renderer already owns the physical camera and point.
-        if(readout?.textContent==='位置正在同步，仍可正常行走。')readout.hidden=!['metro','floor'].includes(mode);
+        if(['位置正在同步，仍可正常行走。',ordinaryWalkingNotice,ordinaryWaitingNotice].includes(readout?.textContent))
+          readout.hidden=!['metro','floor'].includes(mode);
         return;
       }
       if(type==='train')return;
@@ -752,14 +756,25 @@ export async function prepareRebuildGame(binding) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time,frameCurrent);
-    if(session.fault()) {
+    const fault=session.fault();
+    const ordinaryStreetFault=fault&&options.onFoot&&session.scene()==='street'&&session.canRecoverMovement();
+    if(!ordinaryStreetFault)pendingStreetMotion=null;
+    if(fault) {
       if(session.localMovementAllowed?.()){
-        // Ordinary pending synchronization is a status, never a modal or
-        // an input constraint. Travel, building and identity errors retain
-        // their original independent protection.
-        if(readout){readout.hidden=false;set(readout,'位置正在同步，仍可正常行走。')}
+        if(readout){
+          readout.hidden=false;
+          if(ordinaryStreetFault){
+            // The street renderer may still move the local foot between
+            // frames. Permission to move is not evidence of progress.
+            const point=context.point();
+            const moved=pendingStreetMotion&&distance(pendingStreetMotion.point,point)>.01;
+            const lastMove=moved?time:pendingStreetMotion?.lastMove??-Infinity;
+            pendingStreetMotion={point,lastMove};
+            set(readout,time-lastMove<500?ordinaryWalkingNotice:ordinaryWaitingNotice);
+          }else set(readout,'位置正在同步，仍可正常行走。');
+        }
       }else{
-        population.suspend();retailModels.clear();return holdOwnerFrame(session.fault());
+        population.suspend();retailModels.clear();return holdOwnerFrame(fault);
       }
     }
     sync();
