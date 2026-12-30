@@ -1,0 +1,216 @@
+{
+  "source": "R959",
+  "sourceCommit": "299868e52468d16535e62496ae252072b5c97eda",
+  "deployment": {
+    "id": "171458d9-1044-4ff4-aad0-a1454e04dba8",
+    "versions": [
+      {
+        "version_id": "9e26d7f0-dfc0-437a-b2ac-d7311f6a7b21",
+        "percentage": 100
+      }
+    ]
+  },
+  "parts": 71,
+  "patches": [
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "bytes": 985071,
+      "original": "c85ec3b425b0186bc4fef6b1c5f23ccc12faf806ac52c5111e9798f8a7470b56",
+      "candidate": "eaa5fa8d551c60a9198e37a8b8fa1077d77682bb23e76d51426e23c07f98bcc8",
+      "reverse": "c85ec3b425b0186bc4fef6b1c5f23ccc12faf806ac52c5111e9798f8a7470b56",
+      "old": "t.avenue&&Math.abs(A-J.mid)<22)return null",
+      "replacement": "t.avenue&&t0(t.avenue,o).mix===1&&Math.abs(A-J.mid)<22)return null",
+      "section": "function t0(t,e){let n=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,o=n*n*(3-2*n);return{mid:440+(J.mid-440)*o,half:C+((t.tram?J.half:t4.half)-C)*o,mix:o}}",
+      "driveSurfaceFunction": "(t,e,n)=>{if(!t||U0(t,e,n))return null;if(L4(t,e,n))return\"paved\";let o=e-t.x,A=n-t.y,r=(t.dy||0)+280;if(t.avenue&&Math.abs(A-J.mid)<22)return null;if(t.fourLane){let s=t.streetSection?.(0,o).half??144,i=t.streetSection?.(1,A).half??144;return Math.abs(A-r)<=s+34||Math.abs(o-420)<=i+34?\"sidewalk\":\"green\"}return t.network?.spine&&Math.abs(o-420)<126&&Math.abs(o-420)>60||Math.abs(A-r)<=123||Math.abs(o-z(t,A))<=94?\"sidewalk\":\"green\"}",
+      "config": {
+        "lane": "C",
+        "rail": "J",
+        "express": "t4",
+        "lake": "z4",
+        "national": "w",
+        "parking": "g4",
+        "road": "L4",
+        "water": "U0",
+        "roadHelpers": [
+          "H2",
+          "Z4",
+          "z"
+        ],
+        "waterHelpers": [
+          "N3",
+          "O3",
+          "Z3"
+        ]
+      },
+      "road": "function L4(t,e,n){if(!t)return!1;let o=e-t.x,A=n-t.y,r=A-t.dy-280;if(t.fourLane)return Math.abs(r)<=c0(t,0,o)||Math.abs(o-420)<=c0(t,1,A);if(t.busCourt&&o<365&&r>=-144&&r<=-70)return!0;if(t.lake)return Math.abs(r)<=C||Math.abs(o-420)<=C;if(H2(t,o,A)||t.network?.spine&&Math.abs(o-420)<Z4(t,A))return!0;if(t.avenue){if(Math.abs(o-420)<=C)return!0;let{mid:s,half:i,mix:a}=t0(t.avenue,o),f=Math.abs(A-s);return f<i&&f>(t.avenue.tram?J.clear:8)*a}return Math.abs(r)<C?!0:t.network?.closed*r>0?!1:!t.place?.promenade&&Math.abs(o-z(t,A))<=C?!0:Math.abs(r)>109?!1:g4(t).some(s=>Math.abs(o-s.x)<s.length/2+24&&Math.abs(A-s.y)<22)}",
+      "water": "U0=(t,e,n)=>{if(!t||![e,n].every(Number.isFinite))return!1;let o=e-t.x,A=n-t.y,r=N3(t);if(r){let[s,i,a,f]=r;if(a>0&&f>0&&((o-s)/a)**2+((A-i)/f)**2<=1)return!0}return O3(t).some(([s,i,a,f])=>o>=s&&o<=s+a&&A>=i&&A<=i+f)?!0:w&&Number.isSafeInteger(t.key)&&t.zone===\"coast\"&&!Z3(t,e,n)&&!_4(...b4(e,n))}",
+      "helpers": [
+        "function H2(t,e,n){if(!t.network?.tunnel)return!1;let o=N8(t.network),A=o+Q8-Math.abs(e-420),r=o+t4.lanes[2]-Math.abs(n-J.mid);return A>=0&&r>=0&&Math.abs(Math.hypot(A,r)-o)<=25}",
+        "function Z4(t,e){let{edge:n}=t.network,o=n?Math.min(1,Math.max(0,(n<0?e:560+t.dy-e)/180)):1;return C*(1+o*o*(3-2*o))}",
+        "function z(t,e){let n=t.place?.bend||0;if(!n)return 420;let o=Math.max(0,Math.min(1,e/(t.dy+145),(560+t.dy-e)/195));return 420+n*o*o*(3-2*o)}",
+        "N3=t=>t?.lake?t.water??z4:t?.water",
+        "function O3(t){if(!t||t.lake)return[];let e=[];return t.place?.canal&&e.push(...t.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]),t.harbor&&!t.place&&e.push([0,0,365,174],[475,0,365,174]),t.portBasin&&e.push([531,537,309,146]),e}",
+        "function Z3(t,e,n){if(!t||t.lake)return!1;let o=e-t.x,A=n-t.y;return!!(t.place?.canal&&!t.place.promenade&&o>=339&&o<=501&&A>=0&&A<=97||t.harbor&&!t.place&&o>=365&&o<=475&&A>=0&&A<=335)}"
+      ]
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "bytes": 1366632,
+      "original": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106",
+      "candidate": "b0090fb9c35c0f9db8ad0b0f9b018759c6939f5916eb6b8f46e4aaa75ca88c63",
+      "reverse": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106",
+      "old": "e.avenue&&Math.abs(r-f4.mid)<22)return null",
+      "replacement": "e.avenue&&d2(e.avenue,n).mix===1&&Math.abs(r-f4.mid)<22)return null",
+      "section": "function d2(e,t){let o=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,n=o*o*(3-2*o);return{mid:440+(f4.mid-440)*n,half:r4+((e.tram?f4.half:j4.half)-r4)*n,mix:n}}",
+      "driveSurfaceFunction": "(e,t,o)=>{if(!e||u9(e,t,o))return null;if(G4(e,t,o))return\"paved\";let n=t-e.x,r=o-e.y,s=(e.dy||0)+280;if(e.avenue&&Math.abs(r-f4.mid)<22)return null;if(e.fourLane){let i=e.streetSection?.(0,n).half??144,a=e.streetSection?.(1,r).half??144;return Math.abs(r-s)<=i+34||Math.abs(n-420)<=a+34?\"sidewalk\":\"green\"}return e.network?.spine&&Math.abs(n-420)<126&&Math.abs(n-420)>60||Math.abs(r-s)<=123||Math.abs(n-Y4(e,r))<=94?\"sidewalk\":\"green\"}",
+      "config": {
+        "lane": "r4",
+        "rail": "f4",
+        "express": "j4",
+        "lake": "i2",
+        "national": "T",
+        "parking": "Y2",
+        "road": "G4",
+        "water": "u9",
+        "roadHelpers": [
+          "H0",
+          "r2",
+          "Y4"
+        ],
+        "waterHelpers": [
+          "l9",
+          "f9",
+          "h9"
+        ]
+      },
+      "road": "function G4(e,t,o){if(!e)return!1;let n=t-e.x,r=o-e.y,s=r-e.dy-280;if(e.fourLane)return Math.abs(s)<=H2(e,0,n)||Math.abs(n-420)<=H2(e,1,r);if(e.busCourt&&n<365&&s>=-144&&s<=-70)return!0;if(e.lake)return Math.abs(s)<=r4||Math.abs(n-420)<=r4;if(H0(e,n,r)||e.network?.spine&&Math.abs(n-420)<r2(e,r))return!0;if(e.avenue){if(Math.abs(n-420)<=r4)return!0;let{mid:i,half:a,mix:c}=d2(e.avenue,n),d=Math.abs(r-i);return d<a&&d>(e.avenue.tram?f4.clear:8)*c}return Math.abs(s)<r4?!0:e.network?.closed*s>0?!1:!e.place?.promenade&&Math.abs(n-Y4(e,r))<=r4?!0:Math.abs(s)>109?!1:Y2(e).some(i=>Math.abs(n-i.x)<i.length/2+24&&Math.abs(r-i.y)<22)}",
+      "water": "u9=(e,t,o)=>{if(!e||![t,o].every(Number.isFinite))return!1;let n=t-e.x,r=o-e.y,s=l9(e);if(s){let[i,a,c,d]=s;if(c>0&&d>0&&((n-i)/c)**2+((r-a)/d)**2<=1)return!0}return f9(e).some(([i,a,c,d])=>n>=i&&n<=i+c&&r>=a&&r<=a+d)?!0:T&&Number.isSafeInteger(e.key)&&e.zone===\"coast\"&&!h9(e,t,o)&&!V4(...v4(t,o))}",
+      "helpers": [
+        "function H0(e,t,o){if(!e.network?.tunnel)return!1;let n=g8(e.network),r=n+x8-Math.abs(t-420),s=n+j4.lanes[2]-Math.abs(o-f4.mid);return r>=0&&s>=0&&Math.abs(Math.hypot(r,s)-n)<=25}",
+        "function r2(e,t){let{edge:o}=e.network,n=o?Math.min(1,Math.max(0,(o<0?t:560+e.dy-t)/180)):1;return r4*(1+n*n*(3-2*n))}",
+        "function Y4(e,t){let o=e.place?.bend||0;if(!o)return 420;let n=Math.max(0,Math.min(1,t/(e.dy+145),(560+e.dy-t)/195));return 420+o*n*n*(3-2*n)}",
+        "l9=e=>e?.lake?e.water??i2:e?.water",
+        "function f9(e){if(!e||e.lake)return[];let t=[];return e.place?.canal&&t.push(...e.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]),e.harbor&&!e.place&&t.push([0,0,365,174],[475,0,365,174]),e.portBasin&&t.push([531,537,309,146]),t}",
+        "function h9(e,t,o){if(!e||e.lake)return!1;let n=t-e.x,r=o-e.y;return!!(e.place?.canal&&!e.place.promenade&&n>=339&&n<=501&&r>=0&&r<=97||e.harbor&&!e.place&&n>=365&&n<=475&&r>=0&&r<=335)}"
+      ]
+    },
+    {
+      "name": "worker.js",
+      "bytes": 5772437,
+      "original": "c9b8a6fd234a6bd2528135f9011c675e5d35beaa2d67a6f2a2a95045f94be64f",
+      "candidate": "5dfcd33333474d5643693e5c55dc00da75d2cd1384e68cc4480f78a31f4fd820",
+      "reverse": "c9b8a6fd234a6bd2528135f9011c675e5d35beaa2d67a6f2a2a95045f94be64f",
+      "old": "A.avenue&&Math.abs(n-F.mid)<22)return null",
+      "replacement": "A.avenue&&P4(A.avenue,o).mix===1&&Math.abs(n-F.mid)<22)return null",
+      "section": "function P4(A,t){let e=A.edge?Math.max(0,Math.min(1,(A.edge<0?t:840-t)/360)):1,o=e*e*(3-2*e);return{mid:440+(F.mid-440)*o,half:R+((A.tram?F.half:q.half)-R)*o,mix:o}}",
+      "driveSurfaceFunction": "(A,t,e)=>{if(!A)return null;if(Q4(A,t,e))return\"paved\";if(f3(A,t,e))return null;let o=t-A.x,n=e-A.y,a=(A.dy||0)+280;if(A.avenue&&Math.abs(n-F.mid)<22)return null;if(A.fourLane){let s=A.streetSection?.(0,o).half??144,r=A.streetSection?.(1,n).half??144;return Math.abs(n-a)<=s+34||Math.abs(o-420)<=r+34?\"sidewalk\":\"green\"}return A.network?.spine&&Math.abs(o-420)<126&&Math.abs(o-420)>60||Math.abs(n-a)<=123||Math.abs(o-W(A,n))<=94?\"sidewalk\":\"green\"}",
+      "config": {
+        "lane": "R",
+        "rail": "F",
+        "express": "q",
+        "lake": "k4",
+        "parking": "V4",
+        "road": "Q4",
+        "water": "f3",
+        "roadHelpers": [
+          "q2",
+          "E4",
+          "W"
+        ],
+        "waterHelpers": [
+          "Q5"
+        ]
+      },
+      "road": "function Q4(A,t,e){if(!A)return!1;let o=t-A.x,n=e-A.y,a=n-A.dy-280;if(A.fourLane)return Math.abs(a)<=K4(A,0,o)||Math.abs(o-420)<=K4(A,1,n);if(A.busCourt&&o<365&&a>=-144&&a<=-70)return!0;if(A.lake)return Math.abs(a)<=R||Math.abs(o-420)<=R;if(q2(A,o,n)||A.network?.spine&&Math.abs(o-420)<E4(A,n))return!0;if(A.avenue){if(Math.abs(o-420)<=R)return!0;let{mid:s,half:r,mix:c}=P4(A.avenue,o),f=Math.abs(n-s);return f<r&&f>(A.avenue.tram?F.clear:8)*c}return Math.abs(a)<R?!0:A.network?.closed*a>0?!1:!A.place?.promenade&&Math.abs(o-W(A,n))<=R?!0:Math.abs(a)>109?!1:V4(A).some(s=>Math.abs(o-s.x)<s.length/2+24&&Math.abs(n-s.y)<22)}",
+      "water": "f3=(A,t,e)=>{let o=Q5(A);if(!o||![t,e].every(Number.isFinite))return!1;let n=t-A.x,a=e-A.y,[s,r,c,f]=o;return c>0&&f>0&&((n-s)/c)**2+((a-r)/f)**2<1}",
+      "helpers": [
+        "function q2(A,t,e){if(!A.network?.tunnel)return!1;let o=t8(A.network),n=o+A8-Math.abs(t-420),a=o+q.lanes[2]-Math.abs(e-F.mid);return n>=0&&a>=0&&Math.abs(Math.hypot(n,a)-o)<=25}",
+        "function E4(A,t){let{edge:e}=A.network,o=e?Math.min(1,Math.max(0,(e<0?t:560+A.dy-t)/180)):1;return R*(1+o*o*(3-2*o))}",
+        "function W(A,t){let e=A.place?.bend||0;if(!e)return 420;let o=Math.max(0,Math.min(1,t/(A.dy+145),(560+A.dy-t)/195));return 420+e*o*o*(3-2*o)}",
+        "Q5=A=>A?.water||(A?.lake?k4:null)"
+      ]
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "bytes": 309099,
+      "original": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "candidate": "1449fa8b3d8779598cc69d20a3cd037f3332ec7e5cac3f5102b8738a7795ef48",
+      "reverse": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "old": "t.avenue&&Math.abs(o-W.mid)<22)return null",
+      "replacement": "t.avenue&&f2(t.avenue,n).mix===1&&Math.abs(o-W.mid)<22)return null",
+      "section": "function f2(t,e){let r=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,n=r*r*(3-2*r);return{mid:440+(W.mid-440)*n,half:L+((t.tram?W.half:O.half)-L)*n,mix:n}}",
+      "driveSurfaceFunction": "(t,e,r)=>{if(!t||V2(t,e,r))return null;if(z2(t,e,r))return\"paved\";let n=e-t.x,o=r-t.y,a=(t.dy||0)+280;if(t.avenue&&Math.abs(o-W.mid)<22)return null;if(t.fourLane){let i=t.streetSection?.(0,n).half??144,s=t.streetSection?.(1,o).half??144;return Math.abs(o-a)<=i+34||Math.abs(n-420)<=s+34?\"sidewalk\":\"green\"}return t.network?.spine&&Math.abs(n-420)<126&&Math.abs(n-420)>60||Math.abs(o-a)<=123||Math.abs(n-$(t,o))<=94?\"sidewalk\":\"green\"}",
+      "config": {
+        "lane": "L",
+        "rail": "W",
+        "express": "O",
+        "lake": "S2",
+        "national": "v",
+        "parking": "e2",
+        "road": "z2",
+        "water": "V2",
+        "roadHelpers": [
+          "E2",
+          "l2",
+          "$"
+        ],
+        "waterHelpers": [
+          "j1",
+          "Q1",
+          "$1"
+        ]
+      },
+      "road": "function z2(t,e,r){if(!t)return!1;let n=e-t.x,o=r-t.y,a=o-t.dy-280;if(t.fourLane)return Math.abs(a)<=_2(t,0,n)||Math.abs(n-420)<=_2(t,1,o);if(t.busCourt&&n<365&&a>=-144&&a<=-70)return!0;if(t.lake)return Math.abs(a)<=L||Math.abs(n-420)<=L;if(E2(t,n,o)||t.network?.spine&&Math.abs(n-420)<l2(t,o))return!0;if(t.avenue){if(Math.abs(n-420)<=L)return!0;let{mid:i,half:s,mix:f}=f2(t.avenue,n),c=Math.abs(o-i);return c<s&&c>(t.avenue.tram?W.clear:8)*f}return Math.abs(a)<L?!0:t.network?.closed*a>0?!1:!t.place?.promenade&&Math.abs(n-$(t,o))<=L?!0:Math.abs(a)>109?!1:e2(t).some(i=>Math.abs(n-i.x)<i.length/2+24&&Math.abs(o-i.y)<22)}",
+      "water": "V2=(t,e,r)=>{if(!t||![e,r].every(Number.isFinite))return!1;let n=e-t.x,o=r-t.y,a=j1(t);if(a){let[i,s,f,c]=a;if(f>0&&c>0&&((n-i)/f)**2+((o-s)/c)**2<=1)return!0}return Q1(t).some(([i,s,f,c])=>n>=i&&n<=i+f&&o>=s&&o<=s+c)?!0:v&&Number.isSafeInteger(t.key)&&t.zone===\"coast\"&&!$1(t,e,r)&&!U2(...$2(e,r))}",
+      "helpers": [
+        "function E2(t,e,r){if(!t.network?.tunnel)return!1;let n=H0(t.network),o=n+G0-Math.abs(e-420),a=n+O.lanes[2]-Math.abs(r-W.mid);return o>=0&&a>=0&&Math.abs(Math.hypot(o,a)-n)<=25}",
+        "function l2(t,e){let{edge:r}=t.network,n=r?Math.min(1,Math.max(0,(r<0?e:560+t.dy-e)/180)):1;return L*(1+n*n*(3-2*n))}",
+        "function $(t,e){let r=t.place?.bend||0;if(!r)return 420;let n=Math.max(0,Math.min(1,e/(t.dy+145),(560+t.dy-e)/195));return 420+r*n*n*(3-2*n)}",
+        "j1=t=>t?.lake?t.water??S2:t?.water",
+        "function Q1(t){if(!t||t.lake)return[];let e=[];return t.place?.canal&&e.push(...t.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]),t.harbor&&!t.place&&e.push([0,0,365,174],[475,0,365,174]),t.portBasin&&e.push([531,537,309,146]),e}",
+        "function $1(t,e,r){if(!t||t.lake)return!1;let n=e-t.x,o=r-t.y;return!!(t.place?.canal&&!t.place.promenade&&n>=339&&n<=501&&o>=0&&o<=97||t.harbor&&!t.place&&n>=365&&n<=475&&o>=0&&o<=335)}"
+      ]
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "bytes": 2164472,
+      "original": "559447c5287e247ae97e03b7fad81b529abdb10b9a1f98a654ed7e1ef9739700",
+      "candidate": "6c940c82543ffe3fbd7bd9cb48365e835538b52d5ce6c75e0ef3994a88a0508d",
+      "reverse": "559447c5287e247ae97e03b7fad81b529abdb10b9a1f98a654ed7e1ef9739700",
+      "old": "t.avenue&&Math.abs(i-v0.mid)<22)return null",
+      "replacement": "t.avenue&&w3(t.avenue,o).mix===1&&Math.abs(i-v0.mid)<22)return null",
+      "section": "function w3(t,e){let n=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,o=n*n*(3-2*n);return{mid:440+(v0.mid-440)*o,half:M0+((t.tram?v0.half:U4.half)-M0)*o,mix:o}}",
+      "driveSurfaceFunction": "(t,e,n)=>{if(!t||gs(t,e,n))return null;if(L1(t,e,n))return\"paved\";if(typeof t.rebuild?.onFootway==\"function\")return t.rebuild.onFootway(e,n)?\"sidewalk\":\"green\";let o=e-t.x,i=n-t.y,r=(t.dy||0)+280;if(t.avenue&&Math.abs(i-v0.mid)<22)return null;if(t.fourLane){let s=t.streetSection?.(0,o).half??144,a=t.streetSection?.(1,i).half??144;return Math.abs(i-r)<=s+34||Math.abs(o-420)<=a+34?\"sidewalk\":\"green\"}return t.network?.spine&&Math.abs(o-420)<126&&Math.abs(o-420)>60||Math.abs(i-r)<=123||Math.abs(o-B1(t,i))<=94?\"sidewalk\":\"green\"}",
+      "config": {
+        "lane": "M0",
+        "rail": "v0",
+        "express": "U4",
+        "lake": "U9",
+        "national": "i0",
+        "parking": "l8",
+        "road": "L1",
+        "water": "gs",
+        "roadHelpers": [
+          "ye",
+          "p5",
+          "B1"
+        ],
+        "waterHelpers": [
+          "Xu",
+          "Wu",
+          "_u"
+        ]
+      },
+      "road": "function L1(t,e,n){if(t?.rebuild)return t.rebuild.onRoad(e,n);if(!t)return!1;let o=e-t.x,i=n-t.y,r=i-t.dy-280;if(t.fourLane)return Math.abs(r)<=_9(t,0,o)||Math.abs(o-420)<=_9(t,1,i);if(t.busCourt&&o<365&&r>=-144&&r<=-70)return!0;if(t.lake)return Math.abs(r)<=M0||Math.abs(o-420)<=M0;if(ye(t,o,i)||t.network?.spine&&Math.abs(o-420)<p5(t,i))return!0;if(t.avenue){if(Math.abs(o-420)<=M0)return!0;let{mid:s,half:a,mix:c}=w3(t.avenue,o),l=Math.abs(i-s);return l<a&&l>(t.avenue.tram?v0.clear:8)*c}return Math.abs(r)<M0?!0:t.network?.closed*r>0?!1:!t.place?.promenade&&Math.abs(o-B1(t,i))<=M0?!0:Math.abs(r)>109?!1:l8(t).some(s=>Math.abs(o-s.x)<s.length/2+24&&Math.abs(i-s.y)<22)}",
+      "water": "gs=(t,e,n)=>{if(!t||![e,n].every(Number.isFinite))return!1;let o=e-t.x,i=n-t.y,r=Xu(t);if(r){let[s,a,c,l]=r;if(c>0&&l>0&&((o-s)/c)**2+((i-a)/l)**2<=1)return!0}return Wu(t).some(([s,a,c,l])=>o>=s&&o<=s+c&&i>=a&&i<=a+l)?!0:i0&&Number.isSafeInteger(t.key)&&t.zone===\"coast\"&&!_u(t,e,n)&&!f4(...l1(e,n))}",
+      "helpers": [
+        "function ye(t,e,n){if(!t.network?.tunnel)return!1;let o=OM(t.network),i=o+PM-Math.abs(e-420),r=o+U4.lanes[2]-Math.abs(n-v0.mid);return i>=0&&r>=0&&Math.abs(Math.hypot(i,r)-o)<=25}",
+        "function p5(t,e){let{edge:n}=t.network,o=n?Math.min(1,Math.max(0,(n<0?e:560+t.dy-e)/180)):1;return M0*(1+o*o*(3-2*o))}",
+        "function B1(t,e){let n=t.place?.bend||0;if(!n)return 420;let o=Math.max(0,Math.min(1,e/(t.dy+145),(560+t.dy-e)/195));return 420+n*o*o*(3-2*o)}",
+        "Xu=t=>t?.lake?t.water??U9:t?.water",
+        "function Wu(t){if(!t)return[];if(t.rebuild?.waterRects)return t.rebuild.waterRects;if(t.lake)return[];let e=[];return t.place?.canal&&e.push(...t.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]),t.harbor&&!t.place&&e.push([0,0,365,174],[475,0,365,174]),t.portBasin&&e.push([531,537,309,146]),e}",
+        "function _u(t,e,n){if(!t||t.lake)return!1;let o=e-t.x,i=n-t.y;return!!(t.place?.canal&&!t.place.promenade&&o>=339&&o<=501&&i>=0&&i<=97||t.harbor&&!t.place&&o>=365&&o<=475&&i>=0&&i<=335)}"
+      ]
+    }
+  ]
+}
