@@ -24,6 +24,7 @@ for(const viewport of [{width:320,height:720},{width:360,height:780},{width:390,
    await init();const r=await rect('#npcOpen');assert.equal(r.hidden,true);assert.equal(r.disabled,true);
    assert.equal(r.rects,0,'hidden NPC button must not occupy layout');
    assert.equal(r.width,0);assert.equal(r.height,0);
+   assert.equal((await rect('#world63NpcLink')).rects,0);
    // No other visible navigation action is removed.
    assert.ok(await p.locator('#streetPhone').isVisible());
    assert.ok(await p.locator('#world63PhoneLink').isVisible());
@@ -34,6 +35,10 @@ for(const viewport of [{width:320,height:720},{width:360,height:780},{width:390,
    const q=await rect('#npcOpen');assert.ok(q.rects>0&&q.width>0&&q.height>0);
    if(mobile){assert.ok(q.width>=44&&q.height>=44);await p.locator('#npcOpen').tap()}else await p.locator('#npcOpen').click();
    assert.equal(await p.evaluate(()=>hit),1);
+   await p.locator('#npcOpen').evaluate(e=>{e.hidden=true;e.disabled=true});
+   await p.locator('#world63NpcLink').evaluate(e=>e.hidden=false);
+   const link=await rect('#world63NpcLink');assert.ok(link.rects>0);
+   if(mobile)assert.ok(link.width>=44&&link.height>=44);
    assert.ok(await p.locator('#world63HomeLink').isVisible());
   }],
   ['restoring hidden state removes the formerly visible control',async()=>{
