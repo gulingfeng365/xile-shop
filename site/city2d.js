@@ -1104,12 +1104,66 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  readout.setAttribute('aria-hidden','true');
  reverse.after(toggle);world.append(readout);
  let compact=false,expanded=false,running=false,inFlow=false;
+ // A genuinely short portrait has room for the core gauges and one
+ // secondary toolbar, never two stacked control trays. Move the exact
+ // existing buttons, preserving their handlers/hidden states and anchors.
+ const directions=world.closest('main')?.querySelector(':scope > .directions');
+ const frame=world.closest('.frame'),win=doc.defaultView;
+ const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');
+ const anchors=new Map();
+ let cameraTray=null,extraTray=null;
+ const cameraIds=['zoom','orbit','mapPresentationEnter'],extraIds=['headlamp','rampAssist','parkAssist','operate','horn'];
+ const nodes=ids=>ids.map(id=>doc.getElementById(id)).filter(Boolean);
+ function moveShort(element,host){
+  if(element.parentElement===host)return false;
+  if(!anchors.has(element)){const marker=doc.createComment('short driving original control');element.before(marker);anchors.set(element,marker)}
+  host.append(element);return true
+ }
+ function restoreShort(element){
+  const marker=anchors.get(element);
+  if(!marker)return false;
+  marker.after(element);marker.remove();anchors.delete(element);return true
+ }
+ function makeShortTray(id,label){
+  const tray=doc.createElement('div');tray.id=id;tray.hidden=true;tray.setAttribute('role','group');tray.setAttribute('aria-label',label);directions.append(tray);return tray
+ }
+ function syncShortTools(){
+  if(!small||!directions||!frame)return;
+  const active=small.matches&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
+   !world.classList.contains('eye-level')&&!world.classList.contains('onHighway')&&!world.classList.contains('flying')&&
+   !doc.body?.classList.contains('handling')&&!doc.body?.classList.contains('competing')&&!doc.body?.classList.contains('driving-tram');
+  const camera=active&&world.hasAttribute('data-view-tools-open'),extra=active&&expanded;
+  const focus=doc.activeElement;let moved=false;
+  if(camera){
+   cameraTray??=makeShortTray('shortDrivingCameraTools','驾驶视角设置');
+   for(const el of nodes(cameraIds))moved=moveShort(el,cameraTray)||moved
+  }else for(const el of nodes(cameraIds))moved=restoreShort(el)||moved;
+  if(extra){
+   extraTray??=makeShortTray('shortDrivingExtraTools','其他驾驶车控');
+   for(const el of nodes(extraIds))moved=moveShort(el,extraTray)||moved
+  }else for(const el of nodes(extraIds))moved=restoreShort(el)||moved;
+  if(cameraTray)cameraTray.hidden=!camera;
+  if(extraTray)extraTray.hidden=!extra||camera;
+  const mode=camera?'camera':extra?'controls':'';
+  if(mode)directions.dataset.shortDrivingTools=mode;else directions.removeAttribute('data-short-driving-tools');
+  if(moved&&focus?.isConnected&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
+ }
+ if(small&&directions&&frame){
+  small.addEventListener('change',syncShortTools);
+  if(win.MutationObserver){
+   const visibility=new win.MutationObserver(syncShortTools);
+   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class']});
+   visibility.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
+   visibility.observe(doc.body,{attributes:true,attributeFilter:['class']})
+  }
+ }
  function draw(){
   toggle.hidden=!compact;
   toggle.setAttribute('aria-expanded',String(expanded));
   dashboard.toggleAttribute('data-compact-dashboard',compact);
   dashboard.toggleAttribute('data-controls-open',compact&&expanded);
   readout.hidden=!(running&&inFlow);
+  syncShortTools();
  }
  function place(){
   const previous=compact;
