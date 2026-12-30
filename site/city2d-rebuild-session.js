@@ -522,6 +522,19 @@ export async function openRebuildSession(binding) {
         const reply=await exchange('pose',request,keepalive);
         const p=verified(reply);
         if(!reply.ok||p.seq!==request.seq+1){
+          // The original owner can refuse an outdoor action because the
+          // same character already entered transport in another page, even
+          // though its ground sequence/foot has not changed. Treating this
+          // as a normal curb rejection would repeatedly snap to the old
+          // entrance and let the outdated tab submit another walk.
+          if(!reply.ok&&['journey-active','transit-active'].includes(reply.reason)){
+            // Keep only the previously confirmed foot in the session API.
+            // No scene-change event is emitted: the held screen is not a
+            // newly accepted street position and must not jump to a guess.
+            steps=[];queuedMotionDistance=0;position=[...saved.point];
+            if(saved.scene==='street')street=[...saved.point];
+            fault='角色当前已有交通行程。已保留核实位置，请重新连接。';return false
+          }
           // A rejected action is not permission to keep a speculative
           // interior or to sign a transport receipt with an old position.
           if(action==='move'){

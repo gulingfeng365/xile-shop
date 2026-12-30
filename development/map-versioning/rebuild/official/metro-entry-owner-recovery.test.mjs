@@ -38,7 +38,7 @@ async function setup(t,mode,kind='metro',openBrowser=openRebuildSession){
   return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let posts=0,poseReads=0,metroReads=0,failed=false;
+ let posts=0,poseReads=0,metroReads=0,movePosts=0,lastMove=null,failed=false;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
@@ -52,6 +52,7 @@ async function setup(t,mode,kind='metro',openBrowser=openRebuildSession){
     }
   }
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
   if(entry){
     const raw=await r.clone().json();assert.equal(r.status,200);
     if(mode==='competing'){assert.equal(raw.ok,false);assert.equal(raw.reason,'out-of-date');return r}
@@ -74,7 +75,7 @@ async function setup(t,mode,kind='metro',openBrowser=openRebuildSession){
  const session=await openBrowser(binding),before=await actual();
  assert.equal(session.scene(),'street');assert.deepEqual(session.street(),gate.point);assert.equal(before.journey.pose,null);
  const fields={lineId:route.id,stationId:gate.id,...(kind==='passage'?{exitId:gate.id}:{})};
- return {session,before,fields,actual,clock,db,counts:()=>({posts,poseReads,metroReads})};
+ return {session,before,fields,actual,clock,db,counts:()=>({posts,poseReads,metroReads}),moveInfo:()=>({movePosts,lastMove})};
 }
 for(const [kind,mode] of [['metro','normal'],['metro','lost'],['metro','first-read-503'],['passage','lost']])
  test('real original '+kind+' entry '+mode+' retains exact accepted visit and original verified ground without repeating POST',async t=>{
@@ -172,4 +173,18 @@ test('new host with the real previous empty-mirror helper keeps ordinary street 
  await session.directions(line.stations[1].plotId);assert.equal(session.scene(),'street');assert.equal(session.metro().pose(),null);assert.equal(session.fault(),null);
  assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(counts(),{posts:1,poseReads:0,metroReads:0});
  assert.equal(await session.transition('metro',fields),false);assert.ok(session.fault().includes('刷新'));assert.equal(counts().posts,1);
+});
+
+
+for(const kind of ['metro','passage'])test('actual direct walking owner transit-active rejection must not repeatedly rewind and re-enable the old street',async t=>{
+ const {session,before,fields,actual,clock,moveInfo}=await setup(t,'normal',kind),events=[];
+ const other=await openRebuildSession(binding);assert.ok(await other.transition('metro',fields));
+ const ground=session.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>before.pose.point.map((n,i)=>n+d[i])).find(p=>ground.clear(before.pose.point,p));assert.ok(next);
+ clock.worldMs+=1500;clock.motionMs+=1000;session.listen((...e)=>events.push(e));session.mark(next);assert.equal(await session.flush(),false);
+ const {movePosts,lastMove}=moveInfo();assert.equal(movePosts,1);assert.equal(lastMove.reason,'transit-active');
+ assert.equal(lastMove.pose.seq,before.pose.seq);assert.deepEqual(lastMove.pose.point,before.pose.point);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(session.street(),before.pose.point);
+ assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
+ session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
+ const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.journey.pose);
 });

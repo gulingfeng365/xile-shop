@@ -33,7 +33,7 @@ async function setup(t,error,kind='passenger'){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,allPoseReads=0,lost=false,before=null,override=null;
+ let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,override=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
@@ -43,6 +43,7 @@ async function setup(t,error,kind='passenger'){
     if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}
     if(error==='other-tab'){const actual=await call(action,body,Object.fromEntries(new Headers(options.headers)));assert.ok((await actual.json()).settled);lost=true;return call(action,body,Object.fromEntries(new Headers(options.headers)))}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
   if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received','competing-passive','competing-restart','idle-roundtrip'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
@@ -61,7 +62,7 @@ async function setup(t,error,kind='passenger'){
  });
  let session=await openRebuildSession(binding),earlier=null;scope=session.scope;
  assert.deepEqual(session.street(),start);
- if(error==='idle-other-page')return {session,db,actual,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ if(error==='idle-other-page')return {session,db,actual,clock,advance,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,moveInfo:()=>({movePosts,lastMove})};
  if(error==='idle-roundtrip'){earlier=session;session=await openRebuildSession(binding)}
  let state=await session.travel('air');
  const choose=async(id,match=()=>true)=>{const q=state.actions.find(v=>v.id===id&&!v.disabled&&match(v.fields));
@@ -210,4 +211,19 @@ test('unchanged original idle air menu remains an ordinary one-read lookup witho
  assert.ok((await session.travel('air'))?.ok);assert.ok((await session.travel('air'))?.ok);
  assert.equal(allPoseReads(),reads);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);
  assert.deepEqual(session.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.deepEqual(counts(),{acks:0,reads:0});
+});
+
+
+test('actual direct walking owner journey-active civilian airport rejection must not repeatedly rewind and re-enable the old street',async t=>{
+ const {session,actual,clock,advance,moveInfo}=await setup(t,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding),menu=await other.travel('air'),enter=menu.actions.find(a=>a.id==='enter-airport'&&!a.disabled);
+ assert.ok(enter);assert.ok((await other.travel('air',{id:'enter-airport',...enter.fields}))?.ok);
+ const ground=session.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>before.pose.point.map((n,i)=>n+d[i])).find(p=>ground.clear(before.pose.point,p));assert.ok(next);
+ advance(clock.motionMs+1000);session.listen((...e)=>events.push(e));session.mark(next);assert.equal(await session.flush(),false);
+ const {movePosts,lastMove}=moveInfo();assert.equal(movePosts,1);assert.equal(lastMove.reason,'journey-active');
+ assert.equal(lastMove.pose.seq,before.pose.seq);assert.deepEqual(lastMove.pose.point,before.pose.point);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(session.street(),before.pose.point);
+ assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
+ session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
+ const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.air.pose);
 });

@@ -1,0 +1,45 @@
+{
+  "source": "a040b1961a083586b12e8ee48283da1347c17758",
+  "entry": "632853eaddabb7203bd20e5444579ad1f5797189a8f46928abff65430b9e7c89",
+  "out": {
+    "/city2d.js": {
+      "base": "0bd13305ee348d13e29b11edf3e70414f72e5886aea41799f09d76097bbfff22",
+      "candidate": "8f8e8e1e5e521c949e5967b5aa22449e97e905c34b378cb65d1e9b56a411ded9",
+      "reverse": "0bd13305ee348d13e29b11edf3e70414f72e5886aea41799f09d76097bbfff22",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "7fc0073eb87e7b7bf7ec657adf97722ad2e3f19a3f1e701201f1608dc3664214",
+      "candidate": "498f52384eb52532a3e9a45dd1f9fc7291121ba506cbe914aebf4042de863e78",
+      "reverse": "7fc0073eb87e7b7bf7ec657adf97722ad2e3f19a3f1e701201f1608dc3664214",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "6e53bde0f10242933711740341ad789f4d6508a714a03758f0d8a5c8322c3a54",
+      "candidate": "47e6b77a1bcff2210bc8f8a755f7fe69db9c1028316073ca811777a5a2fbe901",
+      "reverse": "6e53bde0f10242933711740341ad789f4d6508a714a03758f0d8a5c8322c3a54",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "        if(!reply.ok||p.seq!==request.seq+1){\n          // A rejected action is not permission to keep a speculative",
+        "        if(!reply.ok||p.seq!==request.seq+1){\n          // The original owner can refuse an outdoor action because the\n          // same character already entered transport in another page, even\n          // though its ground sequence/foot has not changed. Treating this\n          // as a normal curb rejection would repeatedly snap to the old\n          // entrance and let the outdated tab submit another walk.\n          if(!reply.ok&&['journey-active','transit-active'].includes(reply.reason)){\n            // Keep only the previously confirmed foot in the session API.\n            // No scene-change event is emitted: the held screen is not a\n            // newly accepted street position and must not jump to a guess.\n            steps=[];queuedMotionDistance=0;position=[...saved.point];\n            if(saved.scene==='street')street=[...saved.point];\n            fault='角色当前已有交通行程。已保留核实位置，请重新连接。';return false\n          }\n          // A rejected action is not permission to keep a speculative"
+      ]
+    ]
+  },
+  "note": "Existing owner explicit journey-active/transit-active denial only. Preserve confirmed foot, discard speculative pending movement, no UI placement event, no additional POST/ACK; normal location rejection, path geometry and all owner policies unchanged."
+}

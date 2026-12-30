@@ -51,7 +51,7 @@ async function setup(t,kind,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,allPoseReads=0,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false;
+ let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false;
  const activeAction=error.startsWith('active-loss-')?error.split('-')[2]:null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
@@ -72,6 +72,7 @@ async function setup(t,kind,error){
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
     if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
   if(activeWrite&&activePosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);activeLost=true;return new Response(null,{status:503})}
   if(action==='link'&&!body&&activeLost&&activeReads===1&&error.endsWith('-race')){
    // Original owner read captured the admitted vehicle. A separate same-
@@ -104,7 +105,7 @@ async function setup(t,kind,error){
  const args={siteId:leg.siteId,service:leg.service,to:leg.to};
  const plan=await session.travel('link',kind==='rail'?{id:'railPlan',siteId:leg.siteId,to:railTarget}:{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
  if(error.startsWith('wait-loss'))return {session,db,leg,args,actual,advance,clock,waitCounts:()=>({waitPosts,waitReads})};
- if(error==='idle-other-page')return {session,db,leg,args,actual,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ if(error==='idle-other-page')return {session,db,leg,args,actual,clock,advance,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,moveInfo:()=>({movePosts,lastMove})};
  if(error==='idle-roundtrip'){earlier=session;session=await openRebuildSession(binding)}
  const begin=await session.travel('link',kind==='rail'?{id:'waitRail',...args,destination:railTarget}:{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
  if(error==='cancel'||error==='cancel-double-read'){
@@ -448,4 +449,18 @@ test('actual legacy rail connection dismissal in another page is a legal empty s
  assert.equal(allPoseReads(),reads+1);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(session.saved(),before.pose);
  assert.ok((await session.travel('link'))?.ok);assert.equal(allPoseReads(),reads+1);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);assert.equal(counts().acks,1);
+});
+
+
+for(const kind of ['bus','tram','ferry'])test('actual direct walking owner journey-active '+kind+' rejection must not repeatedly rewind and re-enable the old street',async t=>{
+ const {session,args,actual,clock,advance,moveInfo}=await setup(t,kind,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding);assert.ok((await other.travel('link',{id:'wait',...args}))?.ok);
+ const ground=session.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>before.pose.point.map((n,i)=>n+d[i])).find(p=>ground.clear(before.pose.point,p));assert.ok(next);
+ advance(clock.motionMs+1000);session.listen((...e)=>events.push(e));session.mark(next);assert.equal(await session.flush(),false);
+ const {movePosts,lastMove}=moveInfo();assert.equal(movePosts,1);assert.equal(lastMove.reason,'journey-active');
+ assert.equal(lastMove.pose.seq,before.pose.seq);assert.deepEqual(lastMove.pose.point,before.pose.point);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(session.street(),before.pose.point);
+ assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
+ session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
+ const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.link.pose);
 });
