@@ -2321,12 +2321,50 @@ function drivenStreetModel(){
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:drivenStreetStyle()})
 }
+// Near an actual grade-separated portal the centre label changes before
+// the vehicle's full body clears the deck. Keep this projection local to
+// ordinary road contact; the original rendered pose, route and levels stay put.
+function portalRoadPeers(world,from,to,bodies){
+ if(!from||!to||!bodies.length||!world?.at)return bodies;
+ const t=world.at(to.x,to.y);
+ if(!t?.network?.tunnel||!t.network.spine||!t.avenue||t.avenue.tram||t.rebuild)return bodies;
+ const same=b=>{
+  if(b.x<t.x||b.x>=t.x+840||b.y<t.y||b.y>=t.y+560+(t.dy??0))return false;
+  const q=world.at(b.x,b.y);
+  return !!q?.network?.tunnel&&q.x===t.x&&q.y===t.y;
+ };
+ if(!same(from))return bodies;
+ const mid=t.y+rail.mid,lower=b=>Math.abs(b.s)>.98&&Math.abs(b.x-t.x-420)<arterialHalf,
+  upper=b=>Math.abs(b.c)>.98&&Math.abs(b.y-mid)<express.half,
+  portal=b=>lower(b)&&Math.abs(b.y-mid)<express.half+
+    Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+ const down=lower(from)&&lower(to),across=upper(from)&&upper(to);
+ if(!down&&!across)return bodies;
+ let projected;
+ for(let i=0;i<bodies.length;i++){
+  const q=bodies[i];
+  if(!q?.ordinary||q.kind!=='car'||q.parked||q.selfParked||!q.route||
+     !['surface','underpass'].includes(q.level))continue;
+  const v=/^v[0-9]/.test(q.route)&&lower(q),a=/^a[0-9]/.test(q.route)&&upper(q);
+  if(!v&&!a||!same(q))continue;
+  let level=q.level;
+  if(down&&v&&(portal(from)||portal(to)||portal(q)))level=to.level;
+  else if(down&&a&&(portal(from)||portal(to))||across&&v&&portal(q))level='separate';
+  if(level===q.level)continue;
+  projected??=bodies.slice();
+  projected[i]={...q,level};
+ }
+ return projected??bodies;
+}
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
- roadContactEpisodes.observe(from,roadBodies);
+ const civil=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
+ const roads=civil?portalRoadPeers(world,from,to,roadBodies):roadBodies;
+ const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,roadBodies):roads;
+ roadContactEpisodes.observe(from,observed);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(roads,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
