@@ -380,18 +380,40 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
 // Compute a reservation around the entire response, including a patrol car
 // that is still approaching from ahead and the far lanes of a tram avenue.
 // Hold upstream traffic at the edge. Cars already clear continue normally.
-export function responseTraffic(vehicles,scenes,closures=[]){
+// Association closures are ground-level and the old non-route police
+// encounter is drawn horizontally on the surface. A routed scene without
+// layer evidence keeps its conservative original reservation.
+function surfaceClosureBands(areas,v,world){
+ if(v.axis!==1||!/^v[0-9]+\/-?[0-9]+\/-?1$/.test(v.route)||Math.abs(v.d)!==1||
+    Math.abs(Math.sin(v.angle))<.98||Math.sign(Math.sin(v.angle))!==v.d||
+    typeof world?.at!=='function')return areas;
+ const tile=world.at(v.x,v.y);
+ if(!tile||!throughUnderpass(tile,world)||Math.abs(v.x-tile.x-420)>=2*localLane)return areas;
+ const top=tile.y+rail.mid-express.half,bottom=tile.y+rail.mid+express.half;
+ const inside=v.y>=top&&v.y<=bottom,clipped=[];
+ for(const box of areas){
+  if(!box.surface){clipped.push(box);continue}
+  // The deck rectangle is on another level for this through-route.
+  // Keep any real surface approach/exit closure; a vehicle already
+  // underneath may clear a surface closure behind its rear.
+  if(box.t<top&&!(inside&&v.d>0))clipped.push({...box,b:Math.min(box.b,top)});
+  if(box.b>bottom&&!(inside&&v.d<0))clipped.push({...box,t:Math.max(box.t,bottom)});
+ }
+ return clipped
+}
+export function responseTraffic(vehicles,scenes,closures=[],world){
  if(!scenes.length&&!closures.length)return vehicles;
- const areas=[...closures];
+ const areas=closures.map(box=>({...box,surface:box.level!=='underpass'}));
  for(const s of scenes){
   if(s.e?.stage==='warning')continue;
   if(s.tram){
    const mid=s.y-s.dir*rail.offset;
    areas.push({l:Math.min(s.x-215,s.policeX-78),r:Math.max(s.x+215,s.policeX+78),
-    t:mid-rail.half,b:mid+rail.half})
+    t:mid-rail.half,b:mid+rail.half,surface:s.level!=='underpass'})
   }else{
    const u=s.policeX??s.x;
-   areas.push({l:Math.min(s.x,u)-90,r:Math.max(s.x,u)+90,t:s.y-84,b:s.y+84})
+   areas.push({l:Math.min(s.x,u)-90,r:Math.max(s.x,u)+90,t:s.y-84,b:s.y+84,
+    surface:s.level==='surface'||!s.route&&s.level!=='underpass'})
   }
  }
  if(!areas.length)return vehicles;
@@ -402,7 +424,7 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   const hull=roadVehicleFootprint(v),reach=Math.max(78,hull.halfLength+14);
   const x=horizontal?'x':'y',y=horizontal?'y':'x';
   let held;
-  for(const box of areas){
+  for(const box of surfaceClosureBands(areas,v,world)){
    const [left,right,low,high]=horizontal?[box.l,box.r,box.t,box.b]:[box.t,box.b,box.l,box.r];
    if(v[y]<low-hull.halfWidth||v[y]>high+hull.halfWidth)continue;
    const start=dir===1?left:right,end=dir===1?right:left;
@@ -413,8 +435,9 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   }
   const q=held||v;
   if(held){
-   const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21};
-   if(results.some(p=>stationaryRoadOverlap(clearance,roadVehicleFootprint(p))))continue
+   const level=p=>typeof world?.at==='function'?replayRoadLevel(world,p):undefined;
+   const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21,level:level(q)};
+   if(results.some(p=>stationaryRoadOverlap(clearance,{...roadVehicleFootprint(p),level:level(p)})))continue
   }
   results.push(q)
  }
