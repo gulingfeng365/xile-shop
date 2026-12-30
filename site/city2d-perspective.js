@@ -8,7 +8,7 @@ import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad} from './cit
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
-import {spineHalf} from './city2d-network.js';
+import {spineHalf,parkEntrances} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
@@ -26,11 +26,71 @@ const nativeLandBase=Object.freeze({coastal:'#dcc888',wetland:'#a4c285',alluvial
  woodland:'#abc879',conifer:'#90ab80',highland:'#b3bb81',alpine:'#c6d9d4',arid:'#d6ba83'});
 function streetBase(tile){
  if(tile.rebuild)return '#b2ce75';
+ if(national&&tile.lake)return '#b2ce75';
  if(!tile.key||tile.lake||tile.avenue||tile.harbor)return canvasColor;
  if(tile.place)return nativeLandBase[tile.landscape?.kind]??'#afcc77';
  if(tile.rural)return nativeLandBase[tile.landscape?.kind]??
   (tile.climate==='snow'?'#cbdeda':tile.zone==='coast'?'#efd095':tile.zone==='field'?'#c9d26f':'#9bbd6a');
  return '#aacc77';
+}
+
+// Only the retained native lake uses this original park artwork. Cache
+// static world polygons; the per-frame projection remains exact and the
+// physical lake, route and access owners are not modified.
+const nativeParkCache=new WeakMap();
+export function nativeParkArtwork(tile){
+ const names=['入口','银杏坡','湖心桥','风铃亭'],loop=names.map(k=>tile.stops?.[k]?.slice(0,2));
+ const key=JSON.stringify([tile.x,tile.y,tile.water,loop]);
+ const prev=nativeParkCache.get(tile);if(prev?.key===key)return prev;
+ const paths=[],water=[],portals=[],at=(u,v)=>[tile.x+u,tile.y+v];
+ const rect=(u,v,w,h,z,color)=>paths.push({color,points:[[u,v,z],[u+w,v,z],[u+w,v+h,z],[u,v+h,z]]});
+ const band=(a,b,w,color,z)=>{
+  const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);if(!d)return;
+  const u=-dy*w/2/d,v=dx*w/2/d;
+  paths.push({color,points:[[a[0]+u,a[1]+v,z],[b[0]+u,b[1]+v,z],[b[0]-u,b[1]-v,z],[a[0]-u,a[1]-v,z]]});
+ };
+ if(loop.every(p=>p&&p.every(Number.isFinite))){
+  // Stop points are the four original closed park-walk corners.
+  for(const [color,w] of [['#93ad62',54],['#f4dbac',48],['#dbbd87',2]]){
+   for(let i=0;i<loop.length;i++)band(loop[i],loop[(i+1)%loop.length],w,color,.10);
+   for(const p of loop)paths.push({color,points:Array.from({length:24},(_,i)=>[p[0]+w/2*Math.cos(i*Math.PI/12),p[1]+w/2*Math.sin(i*Math.PI/12),.10])});
+  }
+  // The original four surface footpaths and short spur are not roads.
+  for(const [a,b,w] of [[[0,440],[174,440],49],[[840,440],[660,437],49],[[420,0],[420,190],49],[[420,720],[420,462],49],[[420,600],[300,637],36]])
+   band(at(...a),at(...b),w,'#f4dbac',.10);
+  // The existing little plank landing is decorative, not a new deck.
+  for(let i=0;i<9;i++){
+   rect(tile.x+476+i*12,tile.y+148,13,60,.11,'#935b39');
+   rect(tile.x+477+i*12,tile.y+150,11,54,.12,'#ce9760');
+  }
+  for(const v of [146,202])rect(tile.x+472,tile.y+v,116,6,.13,'#824631');
+ }
+ if(Array.isArray(tile.water)){
+  const [a,b,rx,ry]=tile.water;
+  for(const [offset,w,h,color] of [[0,rx+6,ry+6,'#8eae62'],[0,rx+3,ry+3,'#f4d894'],[0,rx,ry,'#579998'],[4,rx-3,ry-5,'#77babc']])
+   water.push({color,points:Array.from({length:96},(_,i)=>[tile.x+a+w*Math.cos(i*Math.PI/48),tile.y+b+offset+h*Math.sin(i*Math.PI/48),.35])});
+ }
+ // Adapt the transformed ground rectangles of the original underground
+ // entrance painter. Ignore its separate top-down billboard sign art.
+ let transform=[tile.x,tile.y,0],stack=[],color,shape=null,group;
+ const point=(u,v)=>[transform[0]+u*Math.cos(transform[2])-v*Math.sin(transform[2]),transform[1]+u*Math.sin(transform[2])+v*Math.cos(transform[2]),.39];
+ const paint=(u,v,w,h,r=0)=>{
+  if(!stack.length)return;
+  let points;
+  if(r){const a=Math.min(r,w/2,h/2);points=[];
+   for(const [x,y,start] of [[u+w-a,v+a,-Math.PI/2],[u+w-a,v+h-a,0],[u+a,v+h-a,Math.PI/2],[u+a,v+a,Math.PI]])
+    for(let i=0;i<=4;i++)points.push(point(x+a*Math.cos(start+i*Math.PI/8),y+a*Math.sin(start+i*Math.PI/8)));
+  }else points=[point(u,v),point(u+w,v),point(u+w,v+h),point(u,v+h)];
+  group.rows.push({color,points});const bounds=group.bounds;
+  for(const [x,y] of points){bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y)}
+ };
+ parkEntrances({
+  save(){if(!stack.length)portals.push(group={rows:[],bounds:[Infinity,Infinity,-Infinity,-Infinity]});stack.push([...transform])},
+  restore(){transform=stack.pop()},translate(u,v){const p=point(u,v);transform[0]=p[0];transform[1]=p[1]},rotate(a){transform[2]+=a},
+  set fillStyle(v){color=v},get fillStyle(){return color},fillRect(u,v,w,h){paint(u,v,w,h)},
+  beginPath(){shape=null},roundRect(...args){shape=args},fill(){if(shape)paint(...shape)},fillText(){}
+ });
+ const art={key,paths,water,portals};nativeParkCache.set(tile,art);return art;
 }
 
 // The street artwork already contains vertical projection. Undo it exactly
@@ -697,7 +757,21 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     }
    }
   }
+  function paintParkRows(rows){
+   for(const {color,points} of rows)face(points,color,null,true);
+  }
+  function parkPortalGround(tile){
+   for(const {rows,bounds:[l,t,r,b]} of nativeParkArtwork(tile).portals){
+    // Skipping a whole portal is conservative: its ground polygon lies
+    // inside the four corners, and all camera rejection planes are linear.
+    const camera=[[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>view(u,v,.39));
+    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+       camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))continue;
+    paintParkRows(rows);
+   }
+  }
   function streetGround(tile){
+   if(national&&tile.lake&&!tile.rebuild){paintParkRows(nativeParkArtwork(tile).paths);return}
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
     const patch=([x,y,width,depth],colour,z)=>{
@@ -964,7 +1038,12 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
-      face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
+      if(national&&tile.lake&&!tile.rebuild){
+       // Original physical ellipse (rx,ry), its dry rim and inner art.
+       // A denser visual contour still uses precisely the same radii.
+       paintParkRows(nativeParkArtwork(tile).water);
+       parkPortalGround(tile);
+      }else face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
      }
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
