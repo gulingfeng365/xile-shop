@@ -2952,6 +2952,25 @@ function visibleAmbientCrossing(u,v,x,y,cam,w,h,placeAt){
  if(roadPlace!=='road'&&roadPlace!=='zebra')return null;
  return {x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}
 }
+// Only the actual two-dimensional painted civilian vehicle hull may
+// be retained for the next ambient step, never a private owner or trip.
+function visibleNpcRoadBody(b,cam,x,y,w,h){
+ if(!b||![b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth,cam?.scale,cam?.pitch,cam?.a,cam?.sx,cam?.sy,x,y,w,h].every(Number.isFinite)||
+    cam.scale<=0||cam.pitch<=0)return false;
+ const c=Math.cos(cam.a),s=Math.sin(cam.a),dx=b.x-x,dy=b.y-y;
+ const sx=cam.sx+(dx*c-dy*s)*cam.scale,sy=cam.sy+(dx*s+dy*c)*cam.scale*cam.pitch;
+ const alongX=b.c*c-b.s*s,alongY=b.c*s+b.s*c;
+ const rx=(Math.abs(alongX)*b.halfLength+Math.abs(alongY)*b.halfWidth)*cam.scale;
+ const ry=(Math.abs(alongY)*b.halfLength+Math.abs(alongX)*b.halfWidth)*cam.scale*cam.pitch;
+ return sx+rx>0&&sx-rx<w&&sy+ry>0&&sy-ry<h
+}
+function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){
+ if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||
+    !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||
+    current.at<prior.at||current.clock<prior.clock||current.clock-prior.clock>30000)return [];
+ return prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&
+  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)
+}
 function sameCrossingScene(a,b,elapsed=0){
  // Opaque local scene affinity, not an identity or position snapshot.
  // A long interrupted frame needs a still-confirmed formal role scope.
@@ -2971,8 +2990,9 @@ function visibleGround(tile,cam,w,h,x,y){
  const dy=(a*Math.abs(s)+b*Math.abs(c))*cam.scale*cam.pitch+2;
  return !(px+dx<0||px-dx>w||py+dy<0||py-dy>h)
 }
-let walkingClockScale=1;
+let walkingClockScale=1,npcTrafficFrame=null;
 function draw(t){
+ const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
   if(roadsideChecks.size)expireRoadChecks(performance.now());
@@ -3083,6 +3103,10 @@ function draw(t){
   // Ambient road flow shares the official clock in authenticated 63-city views.
   // The loopback fixture and legacy world keep their separate existing clocks.
   const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
+  const npcRoadScene=footScene&&!indoor()&&!perspective&&!document.hidden&&Number.isFinite(roadTime)
+   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null,clock:roadTime,at:t}:null;
+  const priorNpcBodies=previousNpcRoadBodies(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route);
+  const nextNpcBodies=[];
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -3330,7 +3354,7 @@ function draw(t){
    }
    const combatSolids=[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered)
     .map(record=>localRoadBody({...record.spot,angle:record.spot.heading,style:cars[record.model][4],depotKey:record.key})).filter(Boolean);
-   const solid=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
+   const solid=[...obstacles,...crossers,...priorNpcBodies,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,busPhase,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
@@ -3977,6 +4001,14 @@ function draw(t){
   if(!indoor()&&npcStreetMobility)for(const npcCar of npcStreetMobility.cars){
    if(Math.abs(x-npcCar.x)>=1900||Math.abs(y-npcCar.y)>=1500)continue;
    if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;
+   if(npcRoadScene){
+    const body=localRoadBody({x:npcCar.x,y:npcCar.y,style:npcCar.shape||'sedan',
+     angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
+    if(visibleNpcRoadBody(body,cam,x,y,w,h)){
+     const tile=world.at(body.x,body.y);
+     if(tile&&!tile.rebuild)nextNpcBodies.push({body,tile})
+    }
+   }
    addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
    if(world63OwnerPlay&&Math.abs(npcCar.x-x)<=410&&Math.abs(npcCar.y-y)<=410){
     const body=localRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
@@ -4195,6 +4227,7 @@ function draw(t){
 
   if(!scene)armory.field.drawAir(ctx,combat.reduced);
   canvas.dataset.streetCases=scenes.length;
+  if(npcRoadScene)npcTrafficFrame={...npcRoadScene,bodies:nextNpcBodies};
   canvas.dataset.occluded=String(occluded);
 
   if(!indoor()&&nightMix>0){
