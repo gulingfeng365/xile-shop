@@ -41,7 +41,7 @@ try{
    await act('preparePickup',409,{scope:(await info(b)).scope});
    await act('preparePickup',409,{plate:peer.plate});
    const own=await info(a),other=await info(b);assert.equal(own.person.money,original.person.money);
-   assert.equal(other.person.caravan.vehicleInstanceId,peer.vehicleInstanceId??other.person.caravan.vehicleInstanceId);
+   assert.equal(other.person.caravan.plate,peer.plate);assert.notEqual(other.person.caravan.vehicleInstanceId,own.person.caravan.vehicleInstanceId);
    console.log('Actual map anchor + title: no individual grant; inexact policy, drain on fresh trip, other role or other car refused before writes');
  }
  let alreadySeated=false;if(operator==='legacyunsigned'){
@@ -80,7 +80,16 @@ const bad=await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUI
  else {
  await mf.dispose();mf=new Miniflare(opts);db=await mf.getD1Database('XILE_DB');grant={v:1,uid:a.id,cid:original.person.cid,generation:1,expiresAt:Date.now()+600000};
  const forward=await audit('forward-compatible restore, existing same-role scope only');assert.equal(forward.m.status,200);assert.deepEqual(forward.j.pose.point,at);await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUID()},409);await fresh({x:at[0],y:at[1]},false);const p2=await act('preparePickup');await fresh(q);await act('depart',200,{pickupId:p2.me.caravan.vehicleParking.pickup.id});const mine=(await info(a)).person;assert.equal(mine.money,original.person.money);assert.equal(mine.caravan.vehicleInstanceId,original.person.caravan.vehicleInstanceId);assert.equal(mine.caravan.vehicleParking.status,'driving');assert.deepEqual((await mapCall()).pose.point,at);console.log('forward-compatible restore no coordinate rewrite; original car available, original balance intact');}
- }else if(operator==='public'){const gate={v:2,mode:'native-licensed-driver-v1'},other=await info(b);const {ordinarySeatRecoveryAvailable}=await imp('development/map-versioning/rebuild/official/registered-park-handoff.mjs');assert.equal(ordinarySeatRecoveryAvailable({WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:JSON.stringify(gate)},b.id,other.person),true);motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next);await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUID()},409);assert.equal((await info(a)).person.money,original.person.money);console.log('Ordinary active signed driver may walk onward; an unrelated car/actor cannot use that saved ground or receive asset rights');}
+ }else if(operator==='public'){const gate={v:2,mode:'native-licensed-driver-v1'},other=await info(b);const {ordinarySeatRecoveryAvailable}=await imp('development/map-versioning/rebuild/official/registered-park-handoff.mjs');assert.equal(ordinarySeatRecoveryAvailable({WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:JSON.stringify(gate)},b.id,other.person),true);motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next);await call(a,{type:'returnCar',plate:me.plate,request:crypto.randomUUID()},409);assert.equal((await info(a)).person.money,original.person.money);const bm=()=>invoke({op:'map',user:b.id}),bp=(op,extra={},status=200)=>call(b,{type:'vehicleParking',op,scope:other.scope,plate:peer.plate,purchased:peer.purchased,request:crypto.randomUUID(),...extra},status);
+ const bf=async(pos,on)=>{motion+=10000;now+=300;return call(b,{room:'street',...pos,vehicle:on,style:on?'v-bean':'',driving:on,parkingDriving:on},200,'/presence')};
+ await bf(door,false);await wait(330);await bf(door,false);assert.deepEqual((await bm()).pose.point,old.point);
+ const admitted=await bp('preparePickup');await bf(p,true);await bp('depart',{pickupId:admitted.me.caravan.vehicleParking.pickup.id});await bf(p,true);
+ const stop={...p,x:p.x-16};for(let dx=2;dx<=16;dx+=2){await wait(140);await bf({...p,x:p.x-dx},true)}await wait(430);await bf(stop,true);
+ const ownExit=await bp('park');const otherFoot=ownExit.me.caravan.vehicleParking.footHead.position;
+ assert.deepEqual((await bm()).pose.point,otherFoot);assert.notDeepEqual(otherFoot,at);assert.deepEqual((await mapCall()).pose.point,next);
+ assert.equal((await info(b)).person.money,other.person.money);assert.equal((await info(b)).person.caravan.vehicleInstanceId,other.person.caravan.vehicleInstanceId);
+ assert.equal((await db.prepare('SELECT count(*) n FROM world63_formal_motion_heads').first()).n,0);
+ console.log('Two unrelated original paid vehicle owners, no individual enrollment: each genuine independent departure, observed motion and own side-door persisted, positions/ownership/balances separate, no new formal motion actors.');}
  else if(operator==='walk'||operator==='legacyunsigned'){motion+=1000;const next=[at[0]+2,at[1]];await mapCall({pin,action:'move',seq:old.seq+1,points:[next]});assert.deepEqual((await mapCall()).pose.point,next)}
  else{await fresh({x:at[0],y:at[1]},false);const again=await act('preparePickup');await fresh(q);await act('depart',200,{pickupId:again.me.caravan.vehicleParking.pickup.id});assert.equal((await info(a)).person.caravan.vehicleParking.status,'driving')}
  console.log('PASS Workerd/D1 real authenticated account drive, actual center lane side door, cold isolate, '+operator,at);}
