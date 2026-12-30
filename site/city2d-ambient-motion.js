@@ -1,4 +1,4 @@
-import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,vehicleFollowingGap,rollWheelSpin} from './city2d-traffic.js';
 import {sweptDriveGround,clearDriveHull,waterSweepClear,driveWater,waterHullClear} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
@@ -27,14 +27,34 @@ const radius=b=>b.halfLength+b.halfWidth;
 const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
 const overlap=(a,b)=>near(a,b)&&stationaryRoadOverlap(a,b);
 const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,other)??other;
+// The existing contact solver rejects bodies outside its conservative
+// radius envelope. A following envelope can shift its centre by at most
+// gap/2 and extend its half-length by gap/2, so a farther original body
+// cannot affect the same contact result. Keep order and all route/exit
+// guards; avoid allocating that provably irrelevant padded body.
+function mayContactSweep(from,to,other){
+ if(!other)return false;
+ if(!(Math.abs(other.c)<=1&&Math.abs(other.s)<=1&&from.halfLength>=0&&from.halfWidth>=0&&other.halfLength>=0&&other.halfWidth>=0))return true;
+ const reach=radius(from)+radius(other)+vehicleFollowingGap;
+ return !(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||
+  Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)
+}
+function mayRelativePass(from,to,{from:a,to:b}){
+ if(!a||!b)return false;
+ if(!(Math.abs(b.c)<=1&&Math.abs(b.s)<=1&&from.halfLength>=0&&from.halfWidth>=0&&a.halfLength>=0&&a.halfWidth>=0))return true;
+ // passing() uses otherFrom's unchanged radius and the otherTo centre;
+ // the following envelope can move only the latter by gap/2.
+ const reach=radius(from)+radius(a)+vehicleFollowingGap/2;
+ return !(Math.max(from.x,to.x)<Math.min(a.x,b.x)-reach||Math.min(from.x,to.x)>Math.max(a.x,b.x)+reach||
+  Math.max(from.y,to.y)<Math.min(a.y,b.y)-reach||Math.min(from.y,to.y)>Math.max(a.y,b.y)+reach)
+}
 // Along a taper, two headings differ until the rear axle has cleared
 // the split. Measure headway along the road rather than the yaw of a
 // long bus or the front car. Keep fully parallel lanes independent.
 export function taperConflict(b,q){
  if(!b?.route||!q?.route||b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
- const a=b.route[0],z=q.route[0];
- const civil=(prefix,route)=>prefix==='h'||prefix==='v'||/^a[0-9]+\/-?[0-9]+\/[0-9]+\/-?1$/.test(route);
- if(!civil(a,b.route)||!civil(z,q.route))return false;
+ // Test the identical physical lane envelope before classifying route
+ // strings. Most distant pairs cannot reach this predicate at all.
  // A turning vehicle keeps its original route ID. Once it aligns
  // with the receiving street, measure the taper on that street.
  const h=Math.abs(b.c)>Math.abs(b.s);
@@ -44,6 +64,9 @@ export function taperConflict(b,q){
     Math.max(Math.abs(b[yaw]),Math.abs(q[yaw]))<.045)return false;
  const along=(q[u]-b[u])*Math.sign(b[dir]);
  if(along<=0||along>b.halfLength+q.halfLength+65)return false;
+ const a=b.route[0],z=q.route[0];
+ const civil=(prefix,route)=>prefix==='h'||prefix==='v'||/^a[0-9]+\/-?[0-9]+\/[0-9]+\/-?1$/.test(route);
+ if(!civil(a,b.route)||!civil(z,q.route))return false;
  const extent=v=>Math.abs(v[dir])*v.halfLength+Math.abs(v[yaw])*v.halfWidth;
  return along<extent(q)+extent(b)+24
 }
@@ -1123,7 +1146,7 @@ export function createAmbientMotion(){
        solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
-       committed.some(q=>passing(wantedBody,wantedBody,q.from,neighbor(wantedBody,q.to))))continue;
+       committed.some(q=>mayRelativePass(wantedBody,wantedBody,q)&&passing(wantedBody,wantedBody,q.from,neighbor(wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
     output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
     nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:Math.max(130,ambientLimit(wanted,world))});continue
@@ -1169,11 +1192,12 @@ export function createAmbientMotion(){
     if(!ordinaryRebuildRoad(world,key,wanted.bus&&!backgroundBus(wanted),entry.body,b)||
        backgroundBus(wanted)&&!backgroundBusGround(world,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
-    const paddedObstacles=obstacles.map(o=>neighbor(b,o));
+    const paddedObstacles=[];
+    for(const o of obstacles)if(mayContactSweep(entry.body,b,o))paddedObstacles.push(neighbor(b,o));
     return avenueGrant(key,entry.body,b)&&expressGrant(key,entry.body,b)&&expressOpposingGrant(key,entry.body,b)&&coastGrant(key,entry.body,b)&&rebuiltGrant(key,current,entry.body,b,obstacles,committed)&&
      rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
-     !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
+     !committed.some(q=>mayRelativePass(entry.body,b,q)&&passing(entry.body,b,q.from,neighbor(b,q.to)));
    };
    // Leave a little bumper gap on contact. Bounded search with no tunneling
    // and collision consumers use precisely this accepted pose this frame.
