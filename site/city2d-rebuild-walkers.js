@@ -6,7 +6,7 @@ import {blockKey,metre} from './city2d-grid.js';
 import {DAY_SECONDS,clampWalkSpeed} from './city2d-npc-activity.js';
 import {contains} from './city2d-rebuild-block.js';
 import {clip} from './city2d-rebuild-physics.js';
-import {requirePin} from './city2d-map-contract.js';
+import {requirePin} from './city2d-map-contract.js?v=w63owner3-nation296';
 
 const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
 const hash=n=>Math.imul((n^(n>>>16))+17,2654435761)>>>0;
