@@ -780,8 +780,8 @@ export function automaticSocietyRefresh(data,{officialNational=false,readOnly=fa
 }
 export function createSocietyAutomaticRefreshTick({readInputs,sync,clearSyncAfterError}){
  return ()=>{
-  const {data,busy,...options}=readInputs();
-  if(busy)return; // do not clear a pending read recovery while a request is in flight
+  const {data,busy,overviewAuthRejected,overviewRecovery,...options}=readInputs();
+  if(busy||overviewAuthRejected||overviewRecovery&&options.hidden)return; // preserve a pending read recovery until foreground
   const action=automaticSocietyRefresh(data,options);
   if(options.syncAfterError)clearSyncAfterError();
   if(action==='pulse')return sync({type:'pulse'});
@@ -874,6 +874,29 @@ export function highwayBeginRequestId(command){
 }
 function societyCommandFailure(command,error,rejected=false){
  return command?.type==='legal'&&command.op==='call'||command?.type==='highwayJourney'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}
+}
+// Only ordinary read-only overview requests get this total deadline. The
+// same budget covers response headers and actual body decoding. Abort is
+// best effort; the independent race also releases a stuck client that does
+// not honor the signal. Never attach this deadline to a write or heartbeat.
+export const societyOverviewReadTimeoutMs=120_000;
+export function createSocietyOverviewDeadline({timeoutMs=societyOverviewReadTimeoutMs,schedule=setTimeout,unschedule=clearTimeout}={}){
+ const controller=new AbortController();let timer,terminal=null,finished=false,rejectDeadline;
+ const expired=new Promise((_,reject)=>{rejectDeadline=reject});expired.catch(()=>{});
+ function stop(name,message){
+  if(finished||terminal)return;
+  terminal=Object.assign(new Error(message),{name});unschedule(timer);controller.abort();rejectDeadline(terminal);
+ }
+ timer=schedule(()=>stop('SocietyOverviewTimeout','共享生活状态读取超时，等待重新同步。'),timeoutMs);
+ return {signal:controller.signal,wait(task){
+  if(terminal)return Promise.reject(terminal);
+  return Promise.race([Promise.resolve().then(()=>{if(terminal)throw terminal;return task()}),expired]);
+ },cancel:()=>stop('SocietyOverviewSuperseded','较早共享状态读取已失效。'),finish(){finished=true;unschedule(timer)}};
+}
+export function societyOverviewRoleKey(scope,snapshot){
+ const cid=snapshot?.me?.cid,generation=snapshot?.me?.generation??snapshot?.life?.generation;
+ return /^[a-f0-9]{64}$/.test(scope??'')&&snapshot?.visualReturnScope===scope&&typeof cid==='string'&&!!cid&&
+  Number.isSafeInteger(generation)&&generation>0?JSON.stringify([scope,cid,generation]):null;
 }
 // A malformed/redirected edge response is not a gameplay restriction.
 // Never log its body, URL, headers or credentials, and do not retry a write.
@@ -1877,6 +1900,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let lastVerifiedOverview=null;
  let bakeryReadRecord=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
+ let activeOverviewRead=null,overviewRecovery=false,overviewAuthRejected=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
@@ -1887,9 +1911,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false};
+ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false;activeOverviewRead?.cancel()};
  const readSceneOnWake=()=>{
-  if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
+  if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy&&!overviewAuthRejected)void sync()
  };
  document.addEventListener("visibilitychange",()=>{trafficFocusEpoch++});
  const resumeScene=()=>{if(!document.hidden){sceneAsleep=false;readSceneOnWake()}};
@@ -2188,7 +2212,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function observePersonalScope(next){
   const changed=next!==visualReturnScope;
-  if(changed)resetPersonalView();
+  if(changed){activeOverviewRead?.cancel();resetPersonalView()};
   visualReturnScope=next;
   if(changed&&world63OwnerPlay)window.dispatchEvent(new Event('xile-npc-communication-scope'))
  }
@@ -3905,9 +3929,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(command?.type==='stride'&&busy)return;
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;
   if(busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
-   return new Promise(resolve=>{commandQueue.push({command,resolve})});
+   // Preserve the original queued command itself, but do not let an old
+   // overview's queued click cross a later authenticated role boundary.
+   const overviewRole=world63OwnerPlay&&activeOverviewRead?{overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
+   return new Promise(resolve=>{commandQueue.push({command,resolve,...overviewRole})});
   }
   if(busy)return;
+  if(world63OwnerPlay&&overviewRecovery&&command){
+   if(['pulse','stride'].includes(command.type))return;
+   return societyCommandFailure(command,overviewAuthRejected?'原授权已失效，本次操作未提交。请重新登录或刷新整个页面。':'共享状态尚未重新核实，本次新操作未提交。请先刷新。',true);
+  }
   if(!command)overviewGrace.clear();
   const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?
    {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;
@@ -3915,6 +3946,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
+  const overviewRead=!command&&(world63OwnerPlay||world63ReadOnly)?createSocietyOverviewDeadline():null;
+  if(overviewRead)activeOverviewRead=overviewRead;
+  const captureReadIdentity=()=>JSON.stringify([visualReturnScope,data?.me?.cid,roleGeneration(data),sessionRejected]);
+  let issuedReadIdentity=overviewRead?captureReadIdentity():null,overviewStale=false;
+  const issuedReadTraffic=trafficFocusEpoch;
+  const readContextCurrent=()=>issuedSceneEpoch===sceneWakeEpoch&&issuedReadTraffic===trafficFocusEpoch&&
+   issuedInForeground===(!document.hidden&&!sceneAsleep)&&issuedReadIdentity===captureReadIdentity();
   if(!command&&issuedInForeground)sceneWakePending=false;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   const clinic=clinicFlight=world63OwnerPlay&&!world63ReadOnly&&(!command||command.type==='pulse')?
@@ -3928,21 +3966,37 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
+   const readStillCurrent=()=>!overviewRead||activeOverviewRead===overviewRead&&readContextCurrent();
+   const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
    if(command)volunteerPending.sent(command);
-   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+   const res=overviewRead?await overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
+    await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+   requireCurrentRead();
    if(!command){
     overviewStatus=res.status;
     if(qa5Overview){qa5Overview.httpStatus=Number.isInteger(res.status)&&res.status>=100&&res.status<=599?res.status:null;qa5Overview.stage='headers';qa5OverviewEmit(document,qa5Overview)}
+    if(overviewRead&&(res.status===401||res.status===403)){overviewAuthRejected=true;syncAfterError=false;if(world63OwnerPlay)overviewRecovery=true;rejectQueuedOverviewRoles(null,true);}
     if(res.status===401||res.status===403)mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
    }
    if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);clearCampusVocational();workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
-   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
+   // The original 401 header may itself revoke the old scope. Record that
+   // deliberate local change before checking that the body is still current.
+   if(overviewRead&&res.status===401)issuedReadIdentity=captureReadIdentity();
+   const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await readSocietyResponse(res,Boolean(command));
+   requireCurrentRead();responseDecoded=true;
    if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}
+   if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command){
     boardingIssue=departureIssue(res.status,result);admissionReceived=true;
     overviewScopeOutcome=overviewScopeReadState(overviewStatus,true,result.visualReturnScope,!!result.me);
     mapScopeReadState=observeMapScopeRead(overviewStatus,true,result.visualReturnScope,!!result.me);
+    if(res.ok&&mapScopeReadState!=='rejected')overviewAuthRejected=false;
+    if(world63OwnerPlay){
+     overviewRecovery=mapScopeReadState!=='confirmed';
+     if(overviewScopeOutcome==='confirmed')rejectQueuedOverviewRoles(societyOverviewRoleKey(result.visualReturnScope,result),overviewRecovery);
+     else if(overviewScopeOutcome==='unavailable'||overviewScopeOutcome==='rejected')rejectQueuedOverviewRoles(null,true);
+    }
    }
    if(!res.ok){
     if(command&&!heartbeat&&res.status<500)pending=null;
@@ -4046,12 +4100,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(clinic)clinic.accepted=command?effortClockAccepted:lastVerifiedOverview?.snapshot===result;
   return result
   }catch(e){
+   if(overviewRead&&!responseDecoded&&(e?.name==='SocietyOverviewSuperseded'||!readContextCurrent())){
+    overviewStale=true;if(world63OwnerPlay)overviewRecovery=true;
+    if(!document.hidden&&!sceneAsleep&&!overviewAuthRejected)syncAfterError=true;
+    return;
+   }
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
+    if(world63OwnerPlay)overviewRecovery=true;
     mapScopeReadState=observeMapScopeRead(overviewStatus,overviewScopeOutcome==='unavailable',null,false);
     // Reuse the existing six-second original GET recovery tick, never a
     // movement command or an extra busy-loop while the identity is unknown.
-    if(mapScopeReadState==='transient'&&!document.hidden)syncAfterError=true;
+    if(mapScopeReadState==='transient'&&!document.hidden&&!overviewAuthRejected)syncAfterError=true;
+    if(overviewAuthRejected){syncAfterError=false;rejectQueuedOverviewRoles(null,true)}
+    else if(mapScopeReadState==='unavailable'||mapScopeReadState==='rejected')rejectQueuedOverviewRoles(null,true);
     observePersonalScope(null);npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     if(occupationPacket){
@@ -4074,8 +4136,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
    return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
-   if(!command)visualReturnPending=false;
-   if(qa5Overview){
+   if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
+   if(!command&&!overviewStale)visualReturnPending=false;
+   if(qa5Overview&&!overviewStale){
     qa5Overview.stage=responseDecoded?'decoded':overviewStatus===null?'no-response':'response-invalid';
     qa5Overview.clockReady=!!sceneClock.ready();qa5Overview.clockAdmitted=!!effortClockAccepted;
     qa5Overview.foreground=!!issuedInForeground;qa5Overview.hidden=!!document.hidden;
@@ -4086,7 +4149,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
    if(command?.type!=='stride')flushPending();
-   readSceneOnWake();overviewGrace.flush()
+   readSceneOnWake();if(!overviewAuthRejected&&!overviewRecovery)overviewGrace.flush()
   }
  }
  function open(c,k,index,section=1,stand,outdoor=false,shopIntent=null){
@@ -4125,7 +4188,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const strideSync=createStrideSync({now:()=>performance.now(),uuid:()=>crypto.randomUUID(),
   send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
   hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
- const ownerEquipmentRead=createOwnerEquipmentRead({ready:()=>!busy&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),
+ const ownerEquipmentRead=createOwnerEquipmentRead({ready:()=>!busy&&!overviewAuthRejected&&!overviewRecovery&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),
   read:()=>sync()});
  function refreshOwnerEquipment(force=false){
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
@@ -4159,17 +4222,38 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   window.addEventListener('pagehide',armSceneWake);
   window.addEventListener('pageshow',event=>{if(event.persisted)resumeScene()})
  }
+ function rejectQueuedOverviewRoles(current,all=false){
+  for(let i=0;i<commandQueue.length;){
+   const row=commandQueue[i];
+   if(Object.hasOwn(row,'overviewRole')&&(all||!current||row.overviewRole!==current)){
+    commandQueue.splice(i,1);row.resolve(societyCommandFailure(row.command,'原排队操作的角色或授权已变化，未提交该操作。',true));
+   }else i++;
+  }
+ }
  function flushPending(){
-  if(busy||strideSync.pump(true))return;
-  if(commandQueue.length){const next=commandQueue.shift();next.resolve(sync(next.command));return}
+  // The ordinary GET must restore the original scope before pre-existing
+  // queued reads/writes or stride polling advance. No replay of an issued POST.
+  if(busy||overviewRecovery||overviewAuthRejected)return;
+  if(world63OwnerPlay)rejectQueuedOverviewRoles(societyOverviewRoleKey(visualReturnScope,data));
+  if(strideSync.pump(true))return;
+  while(commandQueue.length){
+   const next=commandQueue.shift();
+   // A previously issued, ambiguous write owns its original request body.
+   // A click queued behind this read must not replace or replay that body.
+   // Explicitly report it was not sent; the original user may reconcile.
+   if(Object.hasOwn(next,'overviewRole')&&pending){
+    next.resolve(societyCommandFailure(next.command,'此前操作回执尚未核实，本次排队操作未提交。请核对后手动确认。',true));continue;
+   }
+   next.resolve(sync(next.command));return;
+  }
   ownerEquipmentRead.pump();
  }
  sync();
  setInterval(createSocietyAutomaticRefreshTick({
-  readInputs:()=>({data,busy,officialNational:world63OwnerPlay,readOnly:world63ReadOnly,hidden:document.hidden,tramActive:!!data?.me?.tram&&cab.active(),dialogOpen:dialog.open,tab,focusInside:body.contains(document.activeElement),syncAfterError}),
+  readInputs:()=>({data,busy,officialNational:world63OwnerPlay,readOnly:world63ReadOnly,hidden:document.hidden,tramActive:!!data?.me?.tram&&cab.active(),dialogOpen:dialog.open,tab,focusInside:body.contains(document.activeElement),syncAfterError,overviewAuthRejected,overviewRecovery}),
   sync,clearSyncAfterError:()=>{syncAfterError=false}
  }),6000);
- setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
+ setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  function exert(running,immediate=false){
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
@@ -4217,7 +4301,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return {error:'当前正式建设订单未提交，请核对当前角色与地块。'};
   return sync(command);
  };
- return {developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>overviewAuthRejected||overviewRecovery?Promise.resolve(null):sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,mapScopeReadState:()=>mapScopeReadState,mapScopeReadEpoch:()=>observeMapScopeRead.epoch(),roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||
