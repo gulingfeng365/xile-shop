@@ -279,6 +279,9 @@ export async function prepareRebuildGame(binding) {
     });
     session.listen((type,reason)=>{
       if(type==='native-arrival-synced'){
+        // A startup handoff can finish outside the frame's retry callback.
+        // Retire its view as soon as the original owner accepts the arrival.
+        away=false;closeNativeArrivalUI();
         // The native renderer already shows the actual side door or
         // local walking tail. Do not reload a scene, clear the camera or
         // interrupt a user's still-held direction on the matching point.
@@ -723,12 +726,16 @@ export async function prepareRebuildGame(binding) {
        typeof session.recoverNativeArrival!=='function')return 'native-arrival-hold';
     const remembered=session.nativeArrivalNotice?.();
     if(!nativeArrivalUI){
-      if(!remembered&&away||remembered&&!Array.isArray(remembered.point))session.beginNativeArrival?.(p);
-      nativeArrivalUI={point:remembered?.point??[...p],busy:false,attempts:0,started:time,next:0,painted:false};
+      // On reload the camera may still be at the pre-drive checkpoint.
+      // An owner marker alone has no observed door point. Keep it unknown
+      // and let the existing owner read establish the actual position.
+      if(!remembered&&away)session.beginNativeArrival?.(p);
+      const point=remembered?remembered.point:[...p];
+      nativeArrivalUI={point,busy:false,attempts:0,started:time,next:0,painted:false};
     }
     const state=nativeArrivalUI;
     function paint(){
-      if(nativeArrivalUI!==state||performance.now()-state.started<1200)return;
+      if(nativeArrivalUI!==state||!session.nativeArrivalCanWalk?.()||performance.now()-state.started<1200)return;
       state.painted=true;readout.hidden=false;
       set(readout,'位置正在同步，仍可正常行走。');
     }

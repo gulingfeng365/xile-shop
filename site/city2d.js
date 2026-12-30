@@ -5886,10 +5886,15 @@ function reviewedMapIdentityReady(){
  return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
   society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';
 }
-// A previously painted same-role ordinary foot may still use the real
-// local physical ground during a temporary authentication/clock read.
-// This path never pumps arrivals, equipment, business or owner writes.
-function pendingLocalFootFrame(t){
+// Only the ordinary movement journal can keep an already verified room or
+// street visible while its receipt is pending. Never release a scene change.
+function pendingWalkVisible(session){
+ return session.canRecoverMovement()&&session.localMovementAllowed()&&
+  !session.nativeArrivalNotice()&&reviewedMapIdentityReady();
+}
+// Temporary identity/clock gaps may use a previously painted view only.
+// Initial admission comes from the regular frame after identity and clock.
+function pendingLocalFootFrame(t,scene=null){
  const session=rebuilt?.session;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
     document.hidden||!session.ready(x,y))return false;
@@ -5917,6 +5922,10 @@ function pendingLocalFootFrame(t){
  }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
+ if(!mapEntryPainted&&(
+    scene==='ordinary-sync-view'&&pendingWalkVisible(session)||
+    scene==='native-arrival-view'&&!session.fault()&&session.nativeArrivalCanWalk()&&reviewedMapIdentityReady()))
+  revealStreetView();
  lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
 }
 function reviewedScopeFrame(t){
@@ -5957,7 +5966,8 @@ function reviewedScopeFrame(t){
   const past=reviewedScopeWait;reviewedScopeWait=null;
   if(!past.localFoot)clearInput();last=t;
   const note=$('world63LoadingText');
-  if(past.owns&&!rebuilt.session.fault()&&note?.dataset.waiting==='scope-temporary'){
+  if(past.owns&&note?.dataset.waiting==='scope-temporary'&&
+     (!rebuilt.session.fault()||pendingWalkVisible(rebuilt.session))){
    delete note.dataset.waiting;
    $('world63Loading')?.setAttribute('hidden','');
    if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');
@@ -6095,13 +6105,16 @@ function frame(t){
    // Keep the same physical local view and movement. No automatic
    // boarding, business or arrival is dispatched while position is pending.
    paintReviewedLawHud();
-   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t))return;
+   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;
    if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
    last=t;pad();queueMainFrame();return;
   }
   if(scene){
    paintReviewedLawHud();
-   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
+   const session=rebuilt.session;
+   if(rebuilt.inside()&&(!session.fault()||
+      !mapEntryPainted&&!document.hidden&&canvas.dataset.mapScene==='floor'&&
+      session.scene()==='floor'&&session.floor()&&pendingWalkVisible(session)))revealStreetView();
    last=t;queueMainFrame();return;
   }
  }
