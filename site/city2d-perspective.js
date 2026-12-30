@@ -1416,6 +1416,22 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // painter; the actual material footprints and their boundary agree.
     paving(-104,43,208,5,'#ffedc9',.152);
    }
+   // The retained bus court already has a paved, physical departure
+   // lane. Match the original flat blockArt's two rounded footprints
+   // and four edge bars without introducing a vehicle, stop or right.
+   if(tile.busCourt){
+    const rounded=(x,y,w,h,color)=>{
+     const r=4,pts=[];
+     for(const [u,v,start] of [[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],
+         [x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])
+      for(let i=0;i<=4;i++)pts.push([tile.x+u+r*Math.cos(start+i*Math.PI/8),tile.y+v+r*Math.sin(start+i*Math.PI/8),.153]);
+     face(pts,color,null,true);
+    };
+    rounded(0,242,322,55,'#e3cfac');
+    rounded(0,296,365,73,'#55716c');
+    for(const y of [298,365])rectangle(tile.x+4,tile.y+y-1.5,308,3,'#f3dea0',.154);
+    for(const x of [30,290])rectangle(tile.x+x-1.5,tile.y+303,3,57,'#fff3ce',.154);
+   }
   }
   function nativeTramGround(tile){
    if(!hasNativeTramGround)return;
