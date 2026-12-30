@@ -89,20 +89,22 @@ test('one plain walk, same tab, authenticated scope and checkpoint only',()=>{
 test('a missing hall or expired cabin must never turn a room point into a national street pose',async()=>{
  const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
  const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
- const restore=source.slice(source.indexOf('function resumeWorkplace('),source.indexOf('function resumeStreetView('));
+ const start=source.indexOf('function resumeWorkplace('),end=source.indexOf('\nlet reviewedDriveBoot=',start);
+ assert.ok(start>=0&&end>start,'legacy indoor restore ends before reviewed vehicle initialization');
+ const restore=source.slice(start,end);
  const check=(locationId,extra={})=>{
   const saved={scene:'indoor',locationId,floor:1,x:420,y:220,...extra};
   const state={saved,national:true,world63OwnerPlay:true,schools:[],workplacePost:null,
    width:840,originY:j=>j*560,blocker:()=>true,byDoor:new Map(),builds:[],development:{},
    pedestrianRoadPlace:()=>null,workplaceDoorApproach:()=>null,x:7843240,y:8347160,world:{at:()=>({}),venues:new Map()},blockCoords:()=>null,
    walkable:x=>x>10000,destinations(){},refresh(){}};
-  runInNewContext(restore+'\nconst workplaceContinuity={restore:resumeWorkplace};applySavedPose(saved)',state);
-  return [state.x,state.y];
+  const restored=runInNewContext(restore+'\nconst workplaceContinuity={restore:resumeWorkplace};applySavedPose(saved)',state);
+  return {restored,point:[state.x,state.y]};
  };
  for(const id of ['metro-999999999999','train-old','missing-room']){
-  assert.deepEqual(check(id),[7843240,8347160]);
-  assert.deepEqual(check(id,{streetX:420,streetY:220}),[7843240,8347160]);
-  assert.deepEqual(check(id,{streetX:7893290,streetY:8346600}),[7893290,8346600]);
+  assert.deepEqual(check(id),{restored:false,point:[7843240,8347160]});
+  assert.deepEqual(check(id,{streetX:420,streetY:220}),{restored:false,point:[7843240,8347160]});
+  assert.deepEqual(check(id,{streetX:7893290,streetY:8346600}),{restored:true,point:[7893290,8346600]});
  }
 });
 
@@ -120,7 +122,7 @@ test('a confirmed pending rail arrival restores the destination hall before old 
  const me={cid:'role',generation:1,railHistory:[{id:'ride',generation:1,line:'G102',from:'west',to:'east',departedAt:1000,arrivedAt:150000}]};
  checkpointRailArrival(tab,scope,journey,me,line);
  let saved=first;
- const state={ruralTerrain:null,mapEntryPainted:false,visualScope:scope,lastSafeStreet:null,society:{visualReturnScope:()=>scope,tradeSnapshot:()=>({me})},
+ const state={rebuilt:null,ruralTerrain:null,mapEntryPainted:false,visualScope:scope,lastSafeStreet:null,society:{visualReturnScope:()=>scope,tradeSnapshot:()=>({me})},
   visualReturn:{observe:()=>first,pose:()=>saved,locked:()=>false},sessionStorage,
   world:{at:()=>({key:2,terminal:{name:'east'},stops:{'metro-2':[2000,3000]}})},
   transportStops:new Map([['east',{i:1,j:2}]]),transportLines:[line],width:1000,originY:j=>j*1000,
