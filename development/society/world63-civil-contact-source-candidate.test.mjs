@@ -8,13 +8,15 @@ import {createRegisteredParkingRegionCAS} from './world63-registered-presence-ca
 import {registeredParkingMotion} from './world63-vehicle-parking.mjs';
 import {collisionDurabilityLoss} from '../../site/city2d-vehicle-durability.js';
 import {civilRoadContactSourceAuthority as A,createCivilRoadContactSource} from './world63-civil-contact-source-candidate.mjs';
+import {createIsolatedCivilRoadCoordinator,isolatedCivilGate,isolatedCivilDbIdentity,isolatedCivilCoordinatorAuthority as C} from './world63-civil-contact-isolated-coordinator.mjs';
+import {existingWorld63} from './world63-boundary.mjs';
 const MAP=process.env.XILE_VERIFIED_GROUND_MAP,sha=b=>createHash('sha256').update(b).digest('hex');
 const schema=JSON.parse(readFileSync(new URL('./fixtures/world63-regional-r850-native-schema.json',import.meta.url),'utf8')),core=readFileSync(new URL('./fixtures/r860-registered-original-region-core.sql',import.meta.url),'utf8'),parkFence=readFileSync(new URL('./fixtures/r860-registered-original-parked-fence.sql',import.meta.url),'utf8');
 const point=[7888790,8452278],a={x:7888850,y:8452278,angle:Math.PI},b={x:7888825,y:8452278,angle:Math.PI};
 const door='xlb-yd-xl-xlc-main-0001-12u0',district='YD-XL-XLC-YX',driverUid='isolated-d',victimUid='isolated-v',release='a'.repeat(64),bundle='b'.repeat(64),epochId='national-initial-world.formal.v1',epochAt=1802479753842,worldMs=1805046630409,clockRevision=1;
 const url='https://city.invalid';
 function d1adapter(db){const stmt=(q,args=[])=>({q,args,bind:(...a)=>stmt(q,a),first:async()=>db.prepare(q).get(...args)??null,all:async()=>({results:db.prepare(q).all(...args)}),run:async()=>({success:true,meta:db.prepare(q).run(...args),results:[]})});return {prepare:q=>stmt(q),async batch(stmts){db.exec('BEGIN IMMEDIATE');try{const out=stmts.map(s=>/RETURNING\b/i.test(s.q)?{success:true,results:db.prepare(s.q).all(...s.args)}:{success:true,meta:db.prepare(s.q).run(...s.args),results:[]});db.exec('COMMIT');return out}catch(err){db.exec('ROLLBACK');throw err}}}}
-async function setup(){
+async function setup({coordinatorMode=false,variant='enabled'}={}){
  const manifestBytes=readFileSync(join(MAP,'manifest.json')),pin=JSON.parse(readFileSync(join(MAP,'pin.json')));assert.equal(sha(manifestBytes),'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27');assert.equal(sha(manifestBytes),pin.manifestDigest);
  const view=await openMapSnapshot({pin,read:path=>readFile(join(MAP,path)),limit:3,acceptCandidate:true});
  const lot=await view.locate(door,pin);assert.deepEqual(lot.point,[7888668,8452408]);assert.deepEqual(lot.sidewalk,[7888704,8452408]);
@@ -67,6 +69,57 @@ async function setup(){
  raw(point,beforeReal);
  const first=registeredParkingMotion(driver.caravan,driver,null,{...a,room:'street',vehicle:true,driving:true,style:'sedan',seen:beforeReal,worldMs},world);assert.ok(first);
  const writeMotion=async m=>cas.write(d1,driverUid,await d1.prepare(cas.snapshotSelect).bind(driverUid).first(),{room:'street',x:m.pose.x,y:m.pose.y,vehicle:1,seen:m.seen},{style:'sedan',angle:m.pose.angle,registeredMotion:m},'driver-alias');
+
+ if(coordinatorMode){
+  const scope={approvalId:'isolated-civil-fixture',driver:{uid:driverUid,cid:driver.cid,generation:1},
+   pedestrian:{uid:victimUid,cid:victim.cid,generation:1},epochId,epochAt,topologyHash:pin.manifestDigest,
+   releaseDigest:release,issuedRealMs:beforeReal-100,expiresRealMs:beforeReal+60000};
+  const coordinatorEnv={...env,SOCIETY:'sandbox',[isolatedCivilDbIdentity]:d1,WORLD63_CIVIL_CONTACT_ISOLATED:isolatedCivilGate,
+   WORLD63_CIVIL_CONTACT_ISOLATED_SCOPE:JSON.stringify(scope)};
+  if(variant==='off')delete coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED;
+  if(variant==='formal')coordinatorEnv[existingWorld63]=true;
+  if(variant==='unsandboxed')coordinatorEnv.SOCIETY='enabled';
+  if(variant==='wrong-db')coordinatorEnv.XILE_DB={...d1};
+  if(variant==='unmarked-db')delete coordinatorEnv[isolatedCivilDbIdentity];
+  if(variant==='expired'){scope.expiresRealMs=beforeReal-1;coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED_SCOPE=JSON.stringify(scope)}
+  if(variant==='wrong-character'){scope.pedestrian.cid='other-generation';coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED_SCOPE=JSON.stringify(scope)}
+  const counts={clock:0,baseline:0,wait:0,next:0,contactBatch:0};
+  // Preserve original owner transactions; count only a candidate batch
+  // whose first statement is the actual same original receipt INSERT.
+  const originalBatch=d1.batch.bind(d1);
+  d1.batch=async stmts=>{
+   const contact=stmts[0]?.q.startsWith('INSERT INTO society_receipts VALUES(')&&stmts[0].args[1]?.startsWith('civil-contact:');
+   if(contact)counts.contactBatch++;
+   if(contact&&variant==='unknown-before-commit')throw Error('isolated transport unavailable before transaction');
+   const res=await originalBatch(stmts);
+   if(contact&&variant==='unknown-after-commit')throw Error('isolated response interrupted after original transaction');
+   return res;
+  };
+  const coordinator=createIsolatedCivilRoadCoordinator({env:coordinatorEnv,isolatedDb:d1,world,pin,activeRelease:()=>release,
+   readOwnerClock:async()=>{counts.clock++;return {clock:clock(),realMs:motionMs===2000?beforeReal:afterReal}},
+   baselineOwnerActions:async c=>{
+    counts.baseline++;assert.equal(c.driverUid,driverUid);assert.equal(c.pedestrianUid,victimUid);
+    assert.equal(c.frame.motionMs,2000);assert.equal(c.frame.realMs,beforeReal);assert.deepEqual(c.clock,clock());
+    await writeMotion(first);return {pedestrianOwner:await open(env,bind)};
+   },
+   awaitNextOwnerFrame:async c=>{
+    counts.wait++;assert.equal(c.frame.motionMs,2000);
+    motionMs=variant==='late-frame'?2300:2200;now=worldMs+(motionMs-2000)*50;
+    if(variant==='revoked')delete coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED;
+    return true;
+   },
+   nextOwnerActions:async c=>{
+    counts.next++;assert.equal(c.frame.motionMs,2200);assert.equal(c.frame.realMs,afterReal);assert.deepEqual(c.clock,clock());
+    source={wrapAcceptedFootOwner:(owner,body)=>c.wrapFoot(owner,body)};
+    const response=await req({pin,seq:walk.pose.seq,action:'move',points:[point]});
+    assert.deepEqual(response.pose.point,point);assert.ok(footHandle?.evidence());raw(point,afterReal);
+    const next=registeredParkingMotion(driver.caravan,driver,first,{...b,room:'street',vehicle:true,driving:true,style:'sedan',seen:afterReal,worldMs:now},world);assert.ok(next&&next!==first);await writeMotion(next);
+    if(variant==='scope-changed'){scope.pedestrian.generation=2;coordinatorEnv.WORLD63_CIVIL_CONTACT_ISOLATED_SCOPE=JSON.stringify(scope)}
+    return {pedestrianOwner:await open(env,bind),footProof:variant==='cloned-proof'?{...footHandle.evidence()}:footHandle.evidence()};
+   }});
+  const inspect=()=>Object.fromEntries(['society_entities','society_presence','society_outfits','society_world','society_receipts','world63_map_journeys_v1'].map(n=>[n,db.prepare('SELECT * FROM '+n).all()]));
+  return {db,d1,coordinator,coordinatorEnv,counts,driver,victim,worldBody,inspect};
+ }
  await writeMotion(first);
  source=createCivilRoadContactSource({db:d1,world,pin,activeRelease:()=>release,readFrame:async()=>frame,admitPair:async(d,v)=>d===driverUid&&v===victimUid});
  const before=await source.capture(driverUid,ownerBefore,A);assert.ok(before,'actual previous signed private foot head and actual registered motion mark');
@@ -154,3 +207,61 @@ test('existing active regional lease remains exclusive to its original owner',{s
  await assert.rejects(()=>f.d1.batch(batch),/society_conflict/);assert.equal(JSON.stringify(f.inspect()),before);
 });
 
+
+function assertCivilOutcome(f){
+ const person=uid=>JSON.parse(f.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).body),d=person(driverUid),v=person(victimUid);
+ assert.equal(d.caravan.condition,51);assert.deepEqual(d.caravan.vehicleParking,f.driver.caravan.vehicleParking);
+ assert.equal(v.health,91);assert.equal(v.vitals.natural,0);assert.equal(v.vitals.armor.torso.durability,0);
+ assert.deepEqual(v.vitals.armor.head,f.victim.vitals.armor.head);assert.deepEqual(v.vitals.armor.legs,f.victim.vitals.armor.legs);
+ assert.equal(v.deceased,undefined);assert.equal(d.wallet,77);assert.equal(v.wallet,5);
+ assert.deepEqual(f.db.prepare('SELECT version,body FROM society_world').get(),Object.assign(Object.create(null),{version:2,body:f.worldBody}));
+ const receipts=f.db.prepare("SELECT actor,request_id,delta,world_ms FROM society_receipts WHERE request_id LIKE 'civil-contact:%'").all();
+ assert.equal(receipts.length,1);assert.equal(receipts[0].actor,driverUid);assert.equal(receipts[0].delta,0);assert.equal(receipts[0].world_ms,worldMs+10000);
+ return receipts[0];
+}
+function assertNoContact(f){
+ assert.equal(f.db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id LIKE 'civil-contact:%'").get().n,0);
+ const person=uid=>JSON.parse(f.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).body);
+ assert.deepEqual(person(driverUid),f.driver);assert.deepEqual(person(victimUid),f.victim);
+ assert.equal(f.db.prepare('SELECT version FROM society_world').get().version,1);
+ assert.equal(f.db.prepare('SELECT body FROM society_world').get().body,f.worldBody);
+}
+test('default-off private coordinator admits precisely both synthetic roles and same two existing owners, one atomic original contact',{skip:!MAP,timeout:60000},async t=>{
+ const f=await setup({coordinatorMode:true});t.after(()=>f.db.close());
+ const before=JSON.stringify(f.inspect());
+ assert.equal((await f.coordinator.run(Symbol('untrusted'))).reason,'owner-required');
+ assert.equal(JSON.stringify(f.inspect()),before);assert.deepEqual(f.counts,{clock:0,baseline:0,wait:0,next:0,contactBatch:0});
+ const pending=f.coordinator.run(C);assert.equal((await f.coordinator.run(C)).reason,'isolated-coordinator-busy');
+ const result=await pending;assert.ok(result.ok,JSON.stringify(result));
+ assert.equal(result.originalAtomicBatch,true);assert.equal(result.settlementChanged,false);assert.equal(result.formalProductionWrites,0);assert.equal(result.formalMutationEligible,false);assert.equal(f.counts.contactBatch,1);
+ assert.deepEqual(f.counts,{clock:2,baseline:1,wait:1,next:1,contactBatch:1});
+ const receipt=assertCivilOutcome(f);assert.equal(receipt.request_id,'civil-contact:'+result.eventId);
+ console.log(JSON.stringify({isolatedCoordinator:true,currentSignedRoad:point,originalRegisteredOwner:true,originalSignedFootOwner:true,sourceFrames:2,motionDeltaMs:200,originalReceipts:1,atomicBatches:1,vehicle:[93,51],victim:[98,91],walletChanged:false,settlementChanged:false,formalProductionWrites:0}));
+});
+test('coordinator default gate, original formal boundary, exact physical isolated binding and private scoped identities deny before any owner action',{skip:!MAP,timeout:60000},async t=>{
+ for(const variant of ['off','formal','unsandboxed','wrong-db','unmarked-db','expired','wrong-character']){
+  const f=await setup({coordinatorMode:true,variant});try{
+   const before=JSON.stringify(f.inspect()),result=await f.coordinator.run(C);assert.equal(result.ok,false,variant);
+   assert.equal(result.reason,variant==='wrong-character'?'original-frame-unavailable':'isolated-civil-contact-disabled',variant);
+   assert.deepEqual(f.counts,{clock:0,baseline:0,wait:0,next:0,contactBatch:0},variant);
+   assert.equal(JSON.stringify(f.inspect()),before,variant);assertNoContact(f);
+  }finally{f.db.close()}
+ }
+});
+test('coordinator revocation or noncontemporaneous second original frame, wrong scope and a cloned owner proof produce no civilian contact writes',{skip:!MAP,timeout:60000},async t=>{
+ for(const [variant,reason,next] of [['revoked','next-owner-frame-unavailable',0],['late-frame','noncontemporaneous-owner-frame',0],['scope-changed','original-next-owner-action-unconfirmed',1],['cloned-proof','ordinary-foot-action-unverified',1]]){
+  const f=await setup({coordinatorMode:true,variant});try{
+   const result=await f.coordinator.run(C);assert.equal(result.ok,false,variant);assert.equal(result.reason,reason,variant);
+   assert.equal(result.formalProductionWrites,0);assert.equal(f.counts.baseline,1);assert.equal(f.counts.next,next);assert.equal(f.counts.contactBatch,0);assertNoContact(f);
+  }finally{f.db.close()}
+ }
+});
+test('coordinator never retries unknown atomic outcome: no success when no original receipt, existing receipt confirms one post-commit interrupted response',{skip:!MAP,timeout:60000},async t=>{
+ for(const variant of ['unknown-before-commit','unknown-after-commit']){
+  const f=await setup({coordinatorMode:true,variant});try{
+   const result=await f.coordinator.run(C);assert.equal(f.counts.contactBatch,1);
+   if(variant==='unknown-before-commit'){assert.equal(result.ok,false);assert.equal(result.writes,null);assert.equal(result.receiptSaved,null);assertNoContact(f)}
+   else{assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.receiptConfirmed,true);assertCivilOutcome(f)}
+  }finally{f.db.close()}
+ }
+});
