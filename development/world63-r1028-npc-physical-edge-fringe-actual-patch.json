@@ -1,0 +1,51 @@
+{
+  "asset": "/city2d.js",
+  "old": "e3b26f15820884fb8a4215ab030bb65be6163971003dff1a62eaf74e5d89ca57",
+  "new": "b2caa062b3e9c5d3f51758f56c2fa91b6da1e65e5a64f3999d3e6ea5a01c9a4b",
+  "reverse": "e3b26f15820884fb8a4215ab030bb65be6163971003dff1a62eaf74e5d89ca57",
+  "counts": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "edits": [
+    [
+      "function previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){\n if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||\n    !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.clock<prior.clock||current.clock-prior.clock>30000)return [];\n return prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)\n}\n",
+      "// Keep the actual accepted native car's near-screen physical fringe\n// at the same 120 world-unit reach already used by ordinary road flow.\n// This is collision input only, never a painted identity, visual carry,\n// clock hold, interaction target or historical vehicle.\nfunction visibleNpcRoadFringeBody(body,cam,x,y,w,h){\n if(!cam||!Number.isFinite(cam.scale)||!Number.isFinite(cam.pitch)||cam.scale<=0||cam.pitch<=0)return false;\n const u=120*cam.scale,v=u*cam.pitch;\n return visibleNpcRoadBody(body,{...cam,sx:cam.sx+u,sy:cam.sy+v},x,y,w+2*u,h+2*v)\n}\nfunction previousNpcRoadBodies(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked){\n if(!prior||!current||!sameCrossingScene(prior,current,current.at-prior.at)||\n    !Array.isArray(prior.bodies)||![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.clock<prior.clock||current.clock-prior.clock>30000)return [];\n const fringe=!!current.scope&&Array.isArray(prior.fringeBodies)?prior.fringeBodies:[];\n const eligible=!!current.scope?visibleNpcRoadFringeBody:visibleNpcRoadBody;\n return prior.bodies.concat(fringe).filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  eligible(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body)\n}\n"
+    ],
+    [
+      "const nextNpcBodies=[],farNpcOccupiedBodies=[];",
+      "const nextNpcBodies=[],farNpcOccupiedBodies=[],nextNpcFringeBodies=[];"
+    ],
+    [
+      "    if(visibleNpcRoadBody(body,cam,x,y,w,h)){\n     const tile=world.at(body.x,body.y);\n     if(tile&&!tile.rebuild)nextNpcBodies.push({body,tile})\n    }",
+      "    const painted=visibleNpcRoadBody(body,cam,x,y,w,h);\n    const fringe=!painted&&!!npcRoadScene?.scope&&visibleNpcRoadFringeBody(body,cam,x,y,w,h);\n    if(painted||fringe){\n     const tile=world.at(body.x,body.y);\n     if(tile&&!tile.rebuild)(painted?nextNpcBodies:nextNpcFringeBodies).push({body,tile})\n    }"
+    ],
+    [
+      "if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies};",
+      "if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies};"
+    ]
+  ],
+  "seen": [
+    "e3b26f15820884fb8a4215ab030bb65be6163971003dff1a62eaf74e5d89ca57"
+  ],
+  "sourceParent": "09c1fb2a3ceecdaa2dbdffe86f3798b9dcbb55ac",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "fringeWorldUnits": 120,
+  "entryMoments": [
+    27400,
+    27700,
+    28000
+  ],
+  "oldVisibleContacts": [
+    40,
+    37,
+    34
+  ],
+  "newVisibleContacts": [
+    0,
+    0,
+    0
+  ]
+}
