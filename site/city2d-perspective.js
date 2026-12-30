@@ -329,10 +329,27 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     panel(0,1,0,6,'#996d53');
     const step=tall/storeys;
     const visible=Math.min(storeys,1+Math.ceil((eye+horizon*(q[2]+radius)/lens)/step));
+    // The original face cull's depth and horizontal frustum predicates
+    // do not depend on height. An entire window column outside the same
+    // plane cannot contribute a window, its lintel or its frame at any
+    // storey. Keep a conservative epsilon and the original pane calls
+    // for every other column; no detail/geometry/camera precision loss.
+    let first=0,last=columns;
+    if(columns>=8&&columns*visible>=20){
+     const outside=j=>{
+      const l=(j+.19)/columns,r=(j+.81)/columns,
+        p=view(...point(l,0)),q=view(...point(r,0)),eps=1e-5;
+      return p[2]<near-eps&&q[2]<near-eps||p[2]>1100+eps&&q[2]>1100+eps||
+        p[0]>(p[2]+8)*1.2+eps&&q[0]>(q[2]+8)*1.2+eps||
+        p[0]<-(p[2]+8)*1.2-eps&&q[0]<-(q[2]+8)*1.2-eps;
+     };
+     while(first<last&&outside(first))first++;
+     while(last>first&&outside(last-1))last--;
+    }
     for(let level=0;level<visible;level++){
      const bottom=step*level,lo=bottom+step*.24,hi=bottom+step*.75;
      panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
-     for(let j=0;j<columns;j++){
+     for(let j=first;j<last;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
       if(!level&&i===front&&l<.5+(opening/2+2)/length&&r>.5-(opening/2+2)/length)continue;
       panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
