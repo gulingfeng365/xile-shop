@@ -245,6 +245,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
  let lastActorX,lastActorY,painted=0;
+ let lastRequest,lastHeading,lightFrames=0;
  const turn=amount=>{heading+=amount};
  // First-person camera owns only its drag pointer; left-thumb walking
  // and any other contacts keep their independent input lifetimes.
@@ -268,11 +269,21 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
  function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
-  if(t-frame<24&&w)return;
+  // A 24ms minimum makes a 60Hz requestAnimationFrame render every
+  // other frame. Earn the faster cadence only on consecutive inexpensive
+  // moving street views; a delayed request or costly paint restores the
+  // original interval. This only schedules drawing, not world updates.
+  if(lastRequest!=null&&(t-lastRequest>22||t<lastRequest))lightFrames=0;
+  lastRequest=t;
+  const ordinaryStreet=room==='street'&&!item&&!aiming&&!shot&&!hit;
+  const moving=heading!==lastHeading||x!==lastActorX||y!==lastActorY;
+  if(!ordinaryStreet)lightFrames=0;
+  const fast=ordinaryStreet&&moving&&lightFrames>=6&&w*h*ratio*ratio<=800000;
+  if(t-frame<(fast?15.5:24)&&w)return;
   frame=t;
   const started=performance.now();
   const box=canvas.getBoundingClientRect();
-  if(box.width<1||box.height<1)return;
+  if(box.width<1||box.height<1){lightFrames=0;return;}
   const d=Math.min(1.5,devicePixelRatio||1);
   if(w!==box.width||h!==box.height||d!==ratio){
    w=box.width;h=box.height;ratio=d;
@@ -846,7 +857,10 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   canvas.dataset.reticle=String(!!aiming);
   canvas.dataset.flash=String(!!shot&&shot.age<225);
   canvas.dataset.paint=String(++painted);
-  canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
+  const paintMs=performance.now()-started;
+  lastHeading=heading;
+  lightFrames=ordinaryStreet&&paintMs<=2.5?Math.min(6,lightFrames+1):0;
+  canvas.dataset.paintMs=paintMs.toFixed(2);
  }
  return {frame:frameView,turn,heading:()=>heading,dispose(){
   if(drag!==null)finishDrag(drag,true);
