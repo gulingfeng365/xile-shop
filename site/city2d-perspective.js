@@ -4,7 +4,7 @@ import {metre,localLane,national} from './city2d-grid.js';
 import {preparePerspectiveStreetModels,queuePerspectiveStreetModels,localStreetVisual,perspectiveModelStyle,visiblePerspectiveModel,paintPerspectiveModelLabel} from './city2d-perspective-model-layer.js?v=sealed-street-perspective-v1';
 import {parkingDepth,walkLine} from './city2d-rebuild-block.js';
 import {storeyMetres,upperWidth} from './city2d-towers.js';
-import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,streetZebraOffset} from './city2d-streets.js';
+import {roadCenter,parkingBays,localFootwaySpan,countryClass,onRoad,layout,streetZebraOffset,junctionLights} from './city2d-streets.js';
 import {coastCrossingTile,paintCoastCrossings} from './city2d-coast-port-access.js';
 import {coastFerryStops,coastSea,paintCoastFerry} from './city2d-coast-ferry.js';
 import {section} from './city2d-corridors.js';
@@ -91,6 +91,42 @@ export function nativeParkArtwork(tile){
   beginPath(){shape=null},roundRect(...args){shape=args},fill(){if(shape)paint(...shape)},fillText(){}
  });
  const art={key,paths,water,portals};nativeParkCache.set(tile,art);return art;
+}
+
+// First-person uses the original junctionLights artwork positions, and
+// only phases supplied by the same live street rule as the overhead view.
+// A missing phase is not permission to run a second visual traffic clock.
+const nativeSignalCache=new WeakMap();
+export function nativeSignalArtwork(tile,lights){
+ if(!tile)return [];
+ const g=layout(tile);
+ if(!g.signal||tile.rebuild||tile.network?.closed||tile.network?.tunnel||
+    !Array.isArray(lights)||lights.length!==2||!lights.every(v=>Number.isInteger(v)&&v>=0&&v<=2))return [];
+ const key=[tile.x,tile.y,g.cx,g.cy,!!tile.fourLane,!!tile.network?.spine,...lights].join('/');
+ const old=nativeSignalCache.get(tile);if(old?.key===key)return old.posts;
+ const posts=[];let transform=[0,0],stack=[],group=null,color,shape=null;
+ const point=(x,y)=>[transform[0]+x,transform[1]+y];
+ const rect=(x,y,w,h)=>{if(group)group.rects.push({color,rect:[...point(x,y),w,h]})};
+ junctionLights({
+  save(){stack.push([...transform]);if(stack.length===2){group={rects:[],lenses:[]};posts.push(group)}},
+  restore(){transform=stack.pop();if(stack.length!==2)group=null},
+  translate(x,y){transform[0]+=x;transform[1]+=y},
+  set fillStyle(v){color=v},get fillStyle(){return color},
+  fillRect(...a){rect(...a)},beginPath(){shape=null},roundRect(x,y,w,h){shape={rect:[x,y,w,h]}},
+  arc(x,y,r){shape={circle:[x,y,r]}},
+  fill(){if(shape?.rect)rect(...shape.rect);else if(shape?.circle&&group){
+   const [x,y,r]=shape.circle;group.lenses.push({color,point:point(x,y),radius:r});
+  }}
+ },tile,undefined,lights);
+ const result=[];
+ for(const p of posts){
+  const base=p.rects.find(q=>q.color==='#495146'),pole=p.rects.find(q=>q.color==='#39473e'),head=p.rects.find(q=>q.color==='#273b34'),cap=p.rects.find(q=>q.color==='#4e6254');
+  if(!base||!pole||!head||!cap||p.lenses.length!==3)continue;
+  const x=base.rect[0]+5,y=base.rect[1]+3;
+  const axis=(x-tile.x-g.cx)*(y-tile.y-g.cy)>0?0:1;
+  result.push({x,y,axis,base,pole,head,cap,lenses:p.lenses});
+ }
+ nativeSignalCache.set(tile,{key,posts:result});return result;
 }
 
 // The street artwork already contains vertical projection. Undo it exactly
@@ -465,7 +501,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -668,6 +704,48 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    boxShape(x-1.7,y-1.7,13,3.4,3.4/rise,dark,null,top-3.4/rise);
    boxShape(x+4,y-2.5,16,5,5/rise,'#32443b',null,top-2/rise);
    boxShape(x+5,y-1.5,14,3,3/rise,night?'#ffd984':'#e8d7aa',null,top-6/rise);
+  }
+  // These are existing visual signal posts, not new street colliders.
+  // Each pair faces its original road axis; colors come only from the
+  // current shared rule snapshot (including its all-red wait state).
+  function junctionSignal(tile){
+   if(typeof signalAt!=='function')return;
+   const g=layout(tile);if(!g.signal||tile.rebuild||tile.network?.closed||tile.network?.tunnel)return;
+   const posts=nativeSignalArtwork(tile,signalAt(tile));
+   for(const p of posts){
+    const {x:u,y:v,axis,base,pole,head,cap}=p;
+    const camera=view(u,v,25/rise);
+    if(camera[2]<near-20||camera[2]>1000||Math.abs(camera[0])>(camera[2]+30)*1.2)continue;
+    // The whole original post fits inside this conservative bound.
+    // Reject only when every corner is outside one actual canvas plane;
+    // these linear tests also hold for a near-clipped housing silhouette.
+    const corners=[];
+    for(const a of [-8,8])for(const b of [-8,8])for(const z of [0,51/rise])corners.push(view(u+a,v+b,z));
+    const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+    if(corners.every(p=>p[2]<near)||corners.every(p=>p[0]>sideMax*p[2])||
+       corners.every(p=>p[0]<-sideMax*p[2])||corners.every(p=>p[1]>topMax*p[2])||
+       corners.every(p=>p[1]<-bottomMax*p[2]))continue;
+    boxShape(...base.rect,2/rise,base.color,null);
+    const pw=pole.rect[2],ph=(v-pole.rect[1])/rise;
+    boxShape(u-pw/2,v-pw/2,pw,pw,ph,pole.color,null);
+    const oriented=(part,depth)=>{
+     const width=part.rect[2],z=(v-part.rect[1]-part.rect[3])/rise,height=part.rect[3]/rise;
+     if(axis===0)boxShape(u-depth/2,v-width/2,depth,width,height,part.color,null,z);
+     else boxShape(u-width/2,v-depth/2,width,depth,height,part.color,null,z);
+    };
+    oriented(head,5);oriented(cap,5.5);
+    // Both ends of the same road share the same supplied phase; a
+    // cross-axis view sees the housing side, not an invented color.
+    const side=axis===0?Math.sign(x-u):Math.sign(y-v);if(!side)continue;
+    for(const l of p.lenses){
+     const z=(v-l.point[1])/rise,r=l.radius,points=[];
+     for(let i=0;i<16;i++){
+      const d=i*Math.PI/8,a=r*Math.cos(d),b=r/rise*Math.sin(d);
+      points.push(axis===0?[u+side*2.55,v+a,z+b]:[u+a,v+side*2.55,z+b]);
+     }
+     face(points,l.color);
+    }
+   }
   }
   // The retained four-lane road has a measured carriageway profile
   // (including its merge into a loaded two-lane tile). Use precisely the
@@ -1256,6 +1334,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
+     junctionSignal(tile);
      for(const [a,b,style] of tile.key?tile.trees:trees)if(!coastVisible||tile.rebuild||!coastSea(u+a,v+b))tree(u+a,v+b,style);
     }
    }
