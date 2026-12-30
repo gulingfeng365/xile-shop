@@ -94,6 +94,27 @@ export function createStreetTransmission(){
  }};
 }
 
+// The original highway driver owns legal movement, gate stops and fares.
+ // Adapt its longitudinal controls to the same stationary automatic gearbox
+ // used on ordinary streets. A deliberate toll retreat remains manual.
+export function highwayManualReason(trip){
+ if(!trip)return '';
+ if(trip.waitingGate||trip.failedGate||trip.etcPending||trip.manualGateEscape)return '收费口';
+ if(trip.pullOver)return '驶离';
+ if(trip.official&&trip.at<=(trip.entryAt??0)&&trip.speed===0)return '入口';
+ return ''
+}
+const highwayForward=new Set(['KeyW']),highwayBackward=new Set(['KeyS']),highwayNeutral=new Set();
+export function highwayTransmissionFrame(controller,{mode,trip,inputY,reverse,dt,brake=false,opposed=false}){
+ const gas=inputY<-.12,back=inputY>.26,reason=highwayManualReason(trip);
+ if(mode!=='auto'||reason){
+  controller.reset();return {gas,brake:brake||back,shiftTo:null,reason}
+ }
+ const keys=gas?highwayForward:back?highwayBackward:highwayNeutral;
+ const automatic=controller.frame({mode,enabled:true,keys,a:0,b:0,heading:0,reverse,speed:trip.speed,dt,brake:brake||opposed});
+ return {gas:automatic.input.strength>0,brake:automatic.input.brake,shiftTo:automatic.shiftTo,reason}
+}
+
 // The planar speed integrator grants a distance, not a longitudinal
 // coordinate plus a free lateral shift. Re-sample the existing lane assist
 // at a shorter input distance on a bend/taper; preserve its same road path.
