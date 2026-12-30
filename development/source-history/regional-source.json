@@ -1,0 +1,117 @@
+{
+  "baseline": "838dffeb129ac8d2254b0ced399dd3471b4eb03c",
+  "baselineTree": "a06b46cef117d1f59ba34629cfd05495796d1a8c",
+  "scope": "Source history only. No runtime, data, bindings or release changes. No claim of production acceptance.",
+  "sources": [
+    {
+      "pr": 349,
+      "head": "d8278d1f540ccc9ea87b51ba912bd9cdbf5dde3a",
+      "paths": [
+        "development/society/world63-commuter-feet.mjs",
+        "development/society/world63-commuter-feet.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-commuter-feet.mjs",
+        "development/society/world63-commuter-feet.test.mjs"
+      ],
+      "resolution": "Every changed path matched target ancestor e4695b7f81d09727de344caa4b0f8243310c5885. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 350,
+      "head": "a05964ee2246446433800733c97542898bf4796d",
+      "paths": [
+        "development/society/world63-lake-patrol-bus.integration.mjs",
+        "development/society/world63-lake-patrol.mjs",
+        "development/society/world63-lake-patrol.test.mjs",
+        "development/society/world63-lake-service.integration.mjs",
+        "development/society/world63-lake-service.mjs",
+        "development/society/world63-motion-host.mjs",
+        "development/society/world63-regional-lake-entry.mjs",
+        "development/society/world63-regional-lake-owner.mjs",
+        "development/society/world63-regional-lake-owner.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-lake-patrol.mjs"
+      ],
+      "resolution": "Every changed path matched target ancestor 3d9a1b632229d6be7aa7a22af59af954d775f2ac. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 351,
+      "head": "74af701e320aa062fe99b34d89937f8646276d4a",
+      "paths": [
+        "development/society/WORLD63_PRIVATE_CLIENT.md",
+        "development/society/world63-private-motion-client.test.mjs",
+        "site/city2d-confirmed-bus.js",
+        "tools/city2d-confirmed-bus.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/WORLD63_PRIVATE_CLIENT.md",
+        "development/society/world63-private-motion-client.test.mjs",
+        "site/city2d-confirmed-bus.js"
+      ],
+      "resolution": "Every changed path matched target ancestor 3d9a1b632229d6be7aa7a22af59af954d775f2ac. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 354,
+      "head": "6c3b6299ebc0c5cfa4dbf123cd2f007590aed2e0",
+      "paths": [
+        "development/society/WORLD63_PRIVATE_SCENE_SOURCE.md",
+        "development/society/world63-isolated-scene-registry.sql",
+        "development/society/world63-private-scene-source.mjs",
+        "development/society/world63-private-scene-source.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-private-scene-source.mjs"
+      ],
+      "resolution": "Every changed path matched target ancestor 49aa8d72b6cf5c5e22a3646d7115cf021fcecce9. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 359,
+      "head": "43a72aa9147254777fad0755978734059aab5afa",
+      "paths": [
+        "development/society/WORLD63_EXCLUSIVE_ISOLATED_OWNER.md",
+        "development/society/WORLD63_PRIVATE_SCENE_SOURCE.md",
+        "development/society/world63-exclusive-isolated-entry.mjs",
+        "development/society/world63-exclusive-isolated-motion.sql",
+        "development/society/world63-exclusive-isolated-owner.mjs",
+        "development/society/world63-exclusive-isolated-owner.test.mjs",
+        "development/society/world63-isolated-scene-registry.sql",
+        "development/society/world63-private-scene-source.mjs",
+        "development/society/world63-private-scene-source.test.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-exclusive-isolated-owner.mjs"
+      ],
+      "resolution": "Every changed path matched target ancestor a315fdabfeeee2d809045214f3f81a51d7721342. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 370,
+      "head": "32cae54189b5da408c7c2598c74ffe8ec693e857",
+      "paths": [
+        "development/society/world63-isolated-motion-gateway.test.mjs",
+        "site/city2d-isolated-lake-ui.js",
+        "site/city2d-private-motion-ui.js",
+        "site/city2d.js",
+        "tools/city2d-isolated-lake-ui.test.mjs"
+      ],
+      "conflicts": [
+        "site/city2d-isolated-lake-ui.js",
+        "site/city2d.js",
+        "tools/city2d-isolated-lake-ui.test.mjs"
+      ],
+      "resolution": "Every changed path matched target ancestor e97a78f49ec8c8aeaa80fa2d7498a5d463dd60a1. Preserve subsequent changes and the existing activation state."
+    },
+    {
+      "pr": 395,
+      "head": "54f094bd89fd1bcaf7b0c87feffae098264198ee",
+      "paths": [
+        "development/society/world63-independent-arrival-owner.mjs",
+        "development/society/world63-independent-autoarrival-owner.mjs",
+        "development/society/world63-independent-autoarrival-owner.test.mjs",
+        "development/society/world63-independent-autoboard-owner.mjs"
+      ],
+      "conflicts": [],
+      "resolution": "Three-way merge produces the identical target tree. No activation or runtime operation."
+    }
+  ]
+}
