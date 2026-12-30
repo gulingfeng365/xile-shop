@@ -83,3 +83,21 @@ node corridors/rural/time.mjs "$INPUT" "$WHOLE" "$WHOLE_SHA" "$WHOLE_TIMES"
 ```
 
 该版按每次上车截止后 1 毫秒起算，实查一小时内末班和下一班，报告每方向最低整班数和整班席位。假设车辆已经按表循环，初始上线需核实首批车辆各自所处的循环位置。
+
+## 限区车辆视窗
+
+在同一个已核验的地图版本下，以接驳时刻表的 `survey.json` 原始 SHA-256 生成独立只读视窗。视窗不改站牌、实体车辆、发车时刻、权限、车票或存档。与车表分开存放，按窗口锚点的清单摘要创建读取前缀。上线时需要在同一版本中核准时刻表和视窗两个锚点，提交方提供的键或摘要不能用于授权。
+
+```sh
+export CITY_NATIONAL=1
+node corridors/rural/window-build.mjs "$TABLE" "$SURVEY_SHA" "$WINDOW"
+node corridors/rural/window-build.mjs "$TABLE" "$SURVEY_SHA" "$WINDOW" --check
+sha256sum "$WINDOW/links-rural-window-pin.json"
+node corridors/rural/window-audit.mjs "$TABLE" "$SURVEY_SHA" "$WINDOW" "$WINDOW_PIN_SHA" "$REPORT"
+```
+
+复核当前匿名岗位情景与原半小时表差异，可在最后一条命令末尾追加 `"$BASE" "$BASE_SURVEY_SHA"`。客运模块须与运营版相同。单独工作树可用 `CORRIDOR_LINK_ROOT` 指定。独立检查会逐段核实分片内每个车体运动包络，逐车用实际调度、乘车轨迹和地面位置反查零半径即时窗口、240 米及未来 30 秒窗口，并复核表内全部车次差异。旧时刻表窗口不得跨车型、站台或班次改版复用。
+
+Worker 使用 `ruralWindow({pin,view,read,ruralTablePin,ruralWindowPin})`。未单独核定视窗时该函数返回 `null`。调用方为 `read(key)` 在 `links/rural-window/` 后添加 `v-<ruralWindowPin.digest>/`。只允许读取 `manifest.json` 和 `d-NNNN.json`。锚点的 `tableDigest` 必须精确等于 `ruralTablePin.digest`。请求 `await window.nearby(point,rangeM,motionMs,district,horizonMs)` 采用权威地面点、实际行政区和交通时钟，查询半径限 0 至 240 米，前视限 0 至 30,000 毫秒。结果按实体车去重，同一区内包含全部可能相交的区间和车辆。每个响应条目给出 `key,siteId,tag,vehicleIndex,vehicleId,service,services`。同一车可在一帧中涉及相邻多个区间。
+
+视窗为保守预筛，弯角和长直道边缘可能多返回车辆。客户端可见位置必须由服务端读取原始 `ruralDirectory.group(siteId)` 后核对车组、标签、车辆编号与车次，结合运动时间插值，按精确地面位置、距离与区界裁切。乘车仍在独立的站牌、车门、时钟和票务校验后受理。旧站口、时空包络或视窗结果都不可作为已到站证明。
