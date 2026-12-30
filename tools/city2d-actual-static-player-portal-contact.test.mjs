@@ -92,5 +92,5 @@ test('stationary projector does not alter nonordinary actor or another vehicle r
 
 test('no current civil portal solid retains exact original complete frame traces',{skip:!bytes},t=>{
  const scenes=[[tileAt(9405),805,'f72bc87343c1d8b4b100e59b0f4998afe7f1fa00acbfa78413396fe855e8143e'],[tileAt(9429),805,'99e1843bf964d306d015d92ed496ec12e72aab30b77a8140e931a6db77965d4d'],[tileAt(9456),805,'132878ae0de02d1231900713403781aff8ba177e81270bcf9b068bfaf1afd944'],[world.at(streetX(9404),streetY(11559)),483,'cf3b582820e039400cfff09912aa3690bf1106c73b34cdfcae140adedc65ffe5']];
- for(const [tile,expected,digest] of scenes){const run=solver(tile),hash=createHash('sha256');let total=0;for(let ms=0;ms<=16000;ms+=100){const out=run(ms,[],null);hash.update(JSON.stringify(out)+'\\n');total+=out.length}assert.equal(total,expected);assert.equal(hash.digest('hex'),digest);t.diagnostic(JSON.stringify({tile:[tile.x,tile.y],total,originalFrameFields:digest}));}
+ for(const [tile,expected,digest] of scenes){const run=solver(tile),hash=createHash('sha256');let total=0;for(let ms=0;ms<=16000;ms+=100){const out=run(ms,[],null);hash.update(JSON.stringify(out)+'\n');total+=out.length}assert.equal(total,expected);assert.equal(hash.digest('hex'),digest);t.diagnostic(JSON.stringify({tile:[tile.x,tile.y],total,originalFrameFields:digest}));}
 });
