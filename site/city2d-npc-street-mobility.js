@@ -1,7 +1,8 @@
 import {npcHousehold} from './city2d-vehicle-owner.js';
 // Street NPC cars and public-transit boarding. Cars stay at real bays and
 // never summon; players may take over a regular street car in person.
-import {parkingBays,layout,throughLane} from './city2d-streets.js';
+import {parkingBays,layout,throughLane,onRoad} from './city2d-streets.js';
+import {national} from './city2d-grid.js';
 import {rail,railClock,railY} from './city2d-corridors.js';
 import {models,transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
 import {catalog} from './city2d-catalog.js';
@@ -226,16 +227,43 @@ function laneBlocked(pose,occupied){
  });
 }
 
+// The retained national-map car animation can only link two actual
+// same-side, forward bays. Its existing straight lane/parking excursion is
+// not evidence for a U-turn, a cross-median trip, or a new parking space.
+const lawfulBayGeometry=new WeakMap();
+function lawfulBayTransfer(tile,start,end,look,geometry){
+ if(!start||!end||start.dir!==end.dir||Math.abs(start.dir)!==1||
+    start.y!==end.y||(end.x-start.x)*start.dir<2*look.halfLength+4)return false;
+ let cached=lawfulBayGeometry.get(tile);
+ if(!cached||cached.geometry!==geometry){cached={geometry,paths:new Map()};lawfulBayGeometry.set(tile,cached)}
+ const key=[start.x,start.y,start.dir,end.x,end.y,look.halfLength,look.halfWidth].join('/');
+ if(cached.paths.has(key))return cached.paths.get(key);
+ const save=value=>{cached.paths.set(key,value);return value};
+ const d=start.dir,lane=slot=>({x:slot.x,y:tile.y+throughLane(tile,slot.x-tile.x,d)});
+ const hull=(x,y)=>[-look.halfLength,0,look.halfLength].every(a=>
+  [-look.halfWidth,0,look.halfWidth].every(b=>onRoad(tile,x+a,y+b)));
+ const path=[start,lane(start),lane(end),end];
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));
+  for(let j=0;j<=n;j++)if(!hull(lerp(a.x,b.x,j/n),lerp(a.y,b.y,j/n)))return save(false);
+ }
+ return save(true)
+}
+function forwardBay(tile,slots,start,occupied,look,geometry){
+ return slots.map(slot=>bayWorld(tile,slot)).filter(end=>lawfulBayTransfer(tile,start,end,look,geometry)&&!bayTaken(end,occupied,look))
+  .sort((a,b)=>Math.abs(a.x-start.x)-Math.abs(b.x-start.x))[0]??null
+}
 function yieldDrive(tile,start,end,u,occupied){
+ const dir=end.x===start.x&&national?start.dir||1:end.x>=start.x?1:-1,laneDir=national?dir:1;
  let held=u;
  for(let step=0;step<12;step++){
   const x=lerp(start.x,end.x,held);
-  const laneY=tile.y+throughLane(tile,x-tile.x,1);
-  const pose={x,y:laneY,heading:end.x>=start.x?0:Math.PI};
+  const laneY=tile.y+throughLane(tile,x-tile.x,laneDir);
+  const pose={x,y:laneY,heading:dir>0?0:Math.PI};
   if(!laneBlocked(pose,occupied)&&!occupiedHit(pose,occupied,6))return {u:held,pose,yielding:held<u-0.001,holdBay:false};
   held=Math.max(0,held-0.08);
  }
- const startLane={x:start.x,y:tile.y+throughLane(tile,start.x-tile.x,1),heading:end.x>=start.x?0:Math.PI};
+ const startLane={x:start.x,y:tile.y+throughLane(tile,start.x-tile.x,laneDir),heading:dir>0?0:Math.PI};
  if(!laneBlocked(startLane,occupied)&&!occupiedHit(startLane,occupied,6))
   return {u:0,pose:startLane,yielding:true,holdBay:false};
  return {u:0,pose:{x:start.x,y:start.y,heading:start.heading??0},yielding:true,holdBay:true};
@@ -295,6 +323,10 @@ export function sampleNpcStreetMobility({
   const geometry=JSON.stringify([tile.x,tile.y,tile.dy,!!tile.fourLane,!!tile.busCourt,layout(tile),slots.map(q=>[q.x,q.y,q.dir,q.length])]);
   const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms);
   const previous=memory.prior;
+  // A four-lane/rural/otherwise absent parking bay is not a cold origin.
+  // Existing in-memory visual cars are handled below without relocating
+  // them; the old non-national compatibility scene keeps its own bays.
+  if(national&&!bays.length&&!previous)continue;
   const dt=previous?Math.min(500,ms-previous.at):0;
   const modelMs=previous?previous.modelMs+dt:ms;
   const cycle=carCycle(modelMs,seed);
@@ -309,12 +341,35 @@ export function sampleNpcStreetMobility({
    const preferred=held>=0?held:((seed+n)%slots.length+slots.length)%slots.length;
    return pickFreeBay(tile,slots,preferred,claimed,look);
   };
-  const bay=previous?.journey===journey?previous.bay:
+  let bay=previous?.journey===journey?previous.bay:
    previous?.journey===journey-1?previous.other:choose(journey);
   if(!bay)continue;
-  const other=previous?.journey===journey?previous.other:choose(journey+1)||bay;
+  // Cold admission may choose another *actual* free starting bay with
+  // a real forward exit. Never change a car's established visible bay.
+  if(national&&bays.length&&!previous&&!forwardBay(tile,slots,bay,claimed,look,geometry)){
+   const start=slots.map(slot=>bayWorld(tile,slot)).find(p=>!bayTaken(p,claimed,look)&&forwardBay(tile,slots,p,claimed,look,geometry));
+   if(start)bay=start;
+  }
+  const other=previous?.journey===journey?previous.other:
+   (national?forwardBay(tile,slots,bay,claimed,look,geometry):choose(journey+1))||bay;
   const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);
   const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);
+  if(national&&(!bays.length||!lawfulBayTransfer(tile,bay,other,look,geometry))&&!stolenIds.has(id)){
+   // Without a proven forward connection the actual parked car remains
+   // available at its established bay. Do not create a trip/driver or
+   // replace an existing crowd occupant. A formerly visible body is
+   // retained in place, never flashed onto a later arbitrary bay.
+   const car=previous?.car?{...previous.car,spin:0,yielding:!previous.car.selfParked}:
+    {...look,...bay,route:id,id,npcOwned:true,owner,ownerId,driverId:id,special:false,selfParked:true,driverInside:false};
+   if(!previous&&bayTaken(car,claimed,look))continue;
+   cars.push(car);claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
+   if(car.driverInside&&previous?.driver){
+    used.add(previous.driver.id);hidden.add(previous.driver.id)
+   }
+   memory.save({car:{...car},person:previous?.person??null,driver:previous?.driver??null,
+    inside:!!car.driverInside,phase:'parked',modelMs,journey,bay,other:bay});
+   continue;
+  }
   const driver=previous?.driver&&!used.has(previous.driver.id)?previous.driver:
    crowd.find(p=>p&&!p.child&&!p.modelOnly&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
    ||{id,name:'街坊司机',job:'司机',color:'#3d6b8a',dir:1,step:0};
@@ -387,6 +442,14 @@ export function sampleNpcStreetMobility({
   if(previous){
    const result=advanceLegacyCar(previous.car,car,claimed,look,dt);
    car=result.car;held=result.held;
+   if(held&&national&&!previous.person){
+    // The parked-only state did not board a driver. A failed next
+    // plan cannot materialise that occupant or move the actual bay.
+    const prior={...previous.car,spin:0,yielding:!previous.car.selfParked};
+    used.delete(driver.id);hidden.delete(driver.id);
+    cars.push(prior);claimed.push({...prior,halfLength:prior.halfLength,halfWidth:prior.halfWidth});
+    memory.save({...previous,car:prior});continue
+   }
    if(held){
     // Keep this driver tied to the same visual car while its phase waits.
     // A partial movement must not materialize a roadside driver.
