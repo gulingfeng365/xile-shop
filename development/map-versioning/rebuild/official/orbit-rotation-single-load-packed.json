@@ -1,0 +1,148 @@
+{
+  "sourceBase": "66b0d15f44487e02a0862ec98e04485d6310d440",
+  "scope": "Pure shared camera coordinate rotation extraction only; waypoint direction cue no longer imports a second full orbit renderer. Existing rotate export, rounding, projection, camera, bearing and gameplay unchanged. No shared city2d main or owner state changes.",
+  "source": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "ae9c7b402813750d9ae1fd1441919a75b71044dbe52bcf91c86c2cec829750d5",
+      "after": "b780e3dba90e74892a088acf5a4fe8ff7e48af91ea756af90fc850a4881131b8",
+      "reverse": "ae9c7b402813750d9ae1fd1441919a75b71044dbe52bcf91c86c2cec829750d5",
+      "beforeBytes": 1426,
+      "afterBytes": 1272,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js';",
+          "import {groundPitch,rotate} from './city2d-projection.js';"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-orbit.js",
+      "before": "e55e9590550e74fed980909bd7eb33b74e6c1087eafdea4292c5bf5b84f2fa8f",
+      "after": "5d9e688e7692ad3d679f6558d110c42ab201314ca39d143393222ad08a39ae5c",
+      "reverse": "e55e9590550e74fed980909bd7eb33b74e6c1087eafdea4292c5bf5b84f2fa8f",
+      "beforeBytes": 41392,
+      "afterBytes": 41292,
+      "edits": [
+        [
+          "import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';",
+          "import {upright as stand,groundPitch,orderScene,coversPerson,rotate} from './city2d-projection.js';"
+        ],
+        [
+          "export function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}",
+          "export {rotate};"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-projection.js",
+      "before": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "after": "1bc780d5ce90fe726a8603599d22306f5bcbbc6c54360dc2242adf6678cb7cae",
+      "reverse": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "beforeBytes": 6332,
+      "afterBytes": 6531,
+      "edits": [
+        [
+          "export const groundPitch=.62;",
+          "export const groundPitch=.62;\n// Shared pure screen rotation. Direction cues need no full orbit painter.\nexport function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ],
+  "active": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "after": "bff5d4faf7a24fff46cfc935befad99e6a64ff9f68d7acc525dc8d8f310f8f49",
+      "reverse": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "beforeBytes": 1453,
+      "afterBytes": 1294,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {groundPitch,rotate} from './city2d-projection.js?v=w63owner2-r149-pr71';"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-orbit.js",
+      "before": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+      "after": "c61c58f37b8d340d4edd068e550d360563ad6ce36546f557e39791801a681a56",
+      "reverse": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+      "beforeBytes": 41570,
+      "afterBytes": 41470,
+      "edits": [
+        [
+          "import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {upright as stand,groundPitch,orderScene,coversPerson,rotate} from './city2d-projection.js?v=w63owner2-r149-pr71';"
+        ],
+        [
+          "export function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}",
+          "export {rotate};"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-projection.js",
+      "before": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "after": "1bc780d5ce90fe726a8603599d22306f5bcbbc6c54360dc2242adf6678cb7cae",
+      "reverse": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "beforeBytes": 6332,
+      "afterBytes": 6531,
+      "edits": [
+        [
+          "export const groundPitch=.62;",
+          "export const groundPitch=.62;\n// Shared pure screen rotation. Direction cues need no full orbit painter.\nexport function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ],
+  "legacy": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "after": "bff5d4faf7a24fff46cfc935befad99e6a64ff9f68d7acc525dc8d8f310f8f49",
+      "reverse": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "beforeBytes": 1453,
+      "afterBytes": 1294,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {groundPitch,rotate} from './city2d-projection.js?v=w63owner2-r149-pr71';"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-orbit.js",
+      "before": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+      "after": "767348873cb61e73e890ac51355d0266dfe96c0edc23ca054ff396ecfb59c375",
+      "reverse": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+      "beforeBytes": 30143,
+      "afterBytes": 30043,
+      "edits": [
+        [
+          "import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {upright as stand,groundPitch,orderScene,coversPerson,rotate} from './city2d-projection.js?v=w63owner2-r149-pr71';"
+        ],
+        [
+          "export function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}",
+          "export {rotate};"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-projection.js",
+      "before": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "after": "569ef305b88ffcfca1e3b076b07270b6bb3cd9eaaf9c42a9437a23e38501ee16",
+      "reverse": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "beforeBytes": 4623,
+      "afterBytes": 4822,
+      "edits": [
+        [
+          "export const groundPitch=.62;",
+          "export const groundPitch=.62;\n// Shared pure screen rotation. Direction cues need no full orbit painter.\nexport function rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ]
+}

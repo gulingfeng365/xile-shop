@@ -1,6 +1,11 @@
 // Orthographic street camera. The horizontal plane is foreshortened;
 // vertical brushwork is measured in the same pixels as the Ginkgo facades.
 export const groundPitch=.62;
+// Shared pure screen rotation. Direction cues need no full orbit painter.
+export function rotate(x,y,a){
+ const c=Math.cos(a),s=Math.sin(a);
+ return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
+}
 export const drivingLookTarget=(heading,speed)=>[Math.cos(heading)*speed*.15,Math.sin(heading)*speed*.1];
 
 // Only the cosmetic street camera look-ahead eases. The caller still draws
