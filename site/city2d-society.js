@@ -303,7 +303,7 @@ function sceneCompaniesFromCrew(firms){
 }
 import {describe} from './city2d-sport.js?v=w63owner2-r149-pr71';
 import {challenges,createEffortDisplay} from './city2d-body.js?v=w63owner2-r149-pr71';
-import {incidentDialog} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-hospital-clock-r1056';
+import {incidentDialog} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-hospital-clock-r1056-custody-clock-r1060';
 import {groups} from './city2d-catalog.js?v=w63owner2-r149-pr71';
 import {automobile} from './city2d-vehicles.js?v=w63owner2-r149-pr71';
 import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan as legacyYuan,parseFleetPlate} from './city2d-fleet.js?v=w63owner2-r149-pr71';
@@ -914,6 +914,32 @@ export async function readSocietyResponse(response,command=false){
 }
 
 
+// The two ordinary, own-role delivery/outing cards use confirmed elapsed
+// game time only. This is an estimate, never a receipt, permission or action.
+function ordinaryTravelDuration(seconds){
+ const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),rest=seconds%60;
+ return (hours?hours+' 小时 ':'')+(hours||minutes?minutes+' 分 ':'')+rest+' 秒'
+}
+export function ordinaryTravelEtaText(snapshot,kind,{official=false,scope=null,confirmed=false}={}){
+ const me=snapshot?.me,receipt=kind==='receipt';
+ if(!receipt&&kind!=='outing')return '世界时钟待核实';
+ const prefix=receipt?'车队在途 · ':'';
+ const waiting=prefix+'世界时钟待核实';
+ if(!me||official&&(!confirmed||snapshot.preview!==false||
+    !/^[a-f0-9]{64}$/.test(scope??'')||snapshot.visualReturnScope!==scope||
+    typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(me.generation??snapshot.life?.generation)||
+    (me.generation??snapshot.life?.generation)<1||snapshot.life?.generation!=null&&snapshot.life.generation!==(me.generation??snapshot.life?.generation)))
+  return waiting;
+ const due=receipt?me.ride?.due:me.outing?.until;
+ const clock=readPublicClock(snapshot?.trafficClock);
+ if(!Number.isSafeInteger(due)||due<0||!clock||typeof snapshot.paused!=='boolean'||
+    snapshot.paused!==clock.paused||!Number.isSafeInteger(snapshot.now)||snapshot.now<0||snapshot.now>clock.worldMs)return waiting;
+ const rest=Math.max(0,due-clock.worldMs);
+ if(clock.paused)return prefix+'世界时间已暂停 · '+(rest?'剩余 '+ordinaryTravelDuration(Math.ceil(rest/1000))+'（游戏时间）':'等待正式状态确认');
+ if(!rest)return prefix+(receipt?'已到预计签收时点，等待正式签收':'已到同行截止时点，等待正式状态更新');
+ const text=ordinaryTravelDuration(Math.ceil(rest/(clock.rate*1000)));
+ return prefix+(receipt?'预计 '+text+' 后签收':'约还剩 '+text)+'（按当前已核时钟）';
+}
 // Use the clock from the same society response as its exertion record.
 // A missing or rejected packet must not inherit an old/default 50× rate.
 function strideClockAnchor(snapshot,clockAccepted){
@@ -2866,7 +2892,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
    }else{
-    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
+    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':ordinaryTravelEtaText(data,'receipt',{official:world63OwnerPlay||world63ReadOnly,scope:visualReturnScope,
+     confirmed:mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&
+      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&enterpriseClockAccepted}));
     button(row,'前往收货单位',()=>visit(car.city,ride.destination%12));
     if(ride.received)action(row,'收取运费 '+ride.escrow,'claimRide');
     else action(row,'将订单和运费转给货运站','abandonRide')
@@ -2921,7 +2949,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if((tab===3||tab===7)&&me.outing){
    const q=me.outing;
-   const walk=card('与'+q.name+'同行','约好在'+q.destination+'见面 · 还剩 '+Math.max(0,Math.ceil((q.until-data.now)/50000))+' 秒');
+   const walk=card('与'+q.name+'同行','约好在'+q.destination+'见面 · '+ordinaryTravelEtaText(data,'outing',{official:world63OwnerPlay||world63ReadOnly,scope:visualReturnScope,
+     confirmed:mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&
+      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&enterpriseClockAccepted}));
    button(walk,'继续跟上',()=>{dialog.close();resumeOuting(q.id)});
    action(walk,'提前道别','outing',{op:'leave',resident:q.id})
   }
