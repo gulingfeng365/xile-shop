@@ -645,8 +645,7 @@ export function currentClinicCare(snapshot,city,args){
  const me=snapshot.me,firm=snapshot.firms?.[args.firm],bank=snapshot.account;
  if(!me||me.incident||me.suspended||me.deceased||me.lifeStatus==='deceased'||!firm||firm.city!==city||firm.sector!==4||
     firm.open!==true||firm.sealed||!Number.isSafeInteger(firm.stock)||firm.stock<1||!Number.isSafeInteger(firm.cash)||firm.cash>Number.MAX_SAFE_INTEGER-12)return false;
- if(!Number.isSafeInteger(me.health)||me.health<1||me.health>100||!Number.isSafeInteger(me.energy)||me.energy<0||me.energy>100||
-    !(me.energy<=60||me.health<100||snapshot.life?.meters?.length))return false;
+ if(!ordinaryClinicCareNeeded(snapshot))return false;
  return !!bank&&(bank.frozen===false||bank.frozen===0)&&Number.isSafeInteger(bank.deposit)&&bank.deposit>=12;
 }
 // Verify only the original completed-shift wage. No new salary, elapsed time,
@@ -1646,6 +1645,30 @@ export function registeredVehicleReleaseReason(snapshot,command,localReleaseBloc
   return '车辆停车位置门禁需要更新，请刷新页面后再办理还车或转让。当前未提交交易。';
  return null;
 }
+// The authenticated clinic owner treats only an absent legacy health field as 100.
+// Require its own accepted scene projection before mirroring that absence in a button.
+export function ordinaryClinicHealth(me){
+ const hp=me?.health;
+ if(Number.isSafeInteger(hp)&&hp>=0&&hp<=100)return hp;
+ return me&&hp===undefined&&me.sceneCondition?.health?.max===100&&me.sceneCondition.health.value===100?100:null;
+}
+export function ordinaryClinicCareNeeded(snapshot){
+ const me=snapshot?.me,hp=ordinaryClinicHealth(me);
+ return hp!==null&&hp>0&&Number.isSafeInteger(me.energy)&&me.energy>=0&&me.energy<=100&&
+  (me.energy<=60||hp<100||!!snapshot.life?.meters?.length);
+}
+// The server already redacts and generation-filters its person's 12 retained
+// receipts in newest-first order. Select this actual hospital, not the global first row.
+export function latestOwnClinicCare(snapshot,city){
+ if(snapshot?.preview!==false||!Number.isSafeInteger(city)||city<0||!Array.isArray(snapshot.me?.formalClinicReceipts))return null;
+ const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+ return snapshot.me.formalClinicReceipts.slice(0,12).find(r=>r?.schema==='world63-formal-clinic-receipt-v1'&&r.formal===true&&
+  r.firmId===city*12+4&&r.city===city&&r.careKind==='existing-hospital-care'&&r.settlement==='existing-society-receipt'&&
+  r.hospitalPresenceVerified===true&&r.currency==='联邦币'&&r.amount===12&&r.stockUsed===1&&
+  integer(r.healthBefore,1,100)&&integer(r.healthAfter,r.healthBefore,100)&&
+  integer(r.energyBefore,0,100)&&integer(r.energyAfter,r.energyBefore,100))??null;
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt,localReleaseBlocked){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -2235,7 +2258,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
-  body.querySelector('[data-personal-journal]')?.remove()
+  body.querySelector('[data-personal-journal]')?.remove();
+  body.querySelector('[data-clinic-care-receipt]')?.remove()
  }
  function observePersonalScope(next){
   const changed=next!==visualReturnScope;
@@ -3420,7 +3444,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
    if(careStatus)el(row,'p',careStatus.note);
-   clinicCareAction(row,'医院护理 12',!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length));
+   clinicCareAction(row,'医院护理 12',!!careStatus?.blocked||(world63OwnerPlay&&data.preview===false?!ordinaryClinicCareNeeded(data):((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length)));
    if(world63OwnerPlay){
     const sanitation=data.firms[city*12+4]?.formalSanitation;
     if(sanitation?.formal===true){
@@ -3434,9 +3458,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(world63OwnerPlay){
     el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
-    const lastCare=me.formalClinicReceipts?.[0];
-    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
-     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+    const lastCare=journalIdentity()?latestOwnClinicCare(data,city):null;
+    if(lastCare){
+     const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+     item.dataset.clinicCareReceipt='';
+    }
    }
    const studyPrice=data.districts[city].schoolUntil>data.tick?12:24;
    const studyBlocked=!me.xp[me.firm]||me.training?.[me.firm]===1;
