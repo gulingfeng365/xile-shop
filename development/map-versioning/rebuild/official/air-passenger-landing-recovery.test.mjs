@@ -33,18 +33,19 @@ async function setup(t,error,kind='passenger'){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,override=null;
+ let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,override=null,passiveHook=null,groundStatus=null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='air'&&body?.id==='ack';
-  if(action==='pose'&&!body)allPoseReads++;
+  if(action==='pose'&&!body){allPoseReads++;if(groundStatus){const status=groundStatus;groundStatus=null;return new Response(null,{status})}}
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
     if(error==='uncommitted'||error==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}
     if(error==='other-tab'){const actual=await call(action,body,Object.fromEntries(new Headers(options.headers)));assert.ok((await actual.json()).settled);lost=true;return call(action,body,Object.fromEntries(new Headers(options.headers)))}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='air'&&!body&&passiveHook){const hook=passiveHook;passiveHook=null;await hook(await r.clone().json())}
   if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
-  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received','competing-passive','competing-restart','idle-roundtrip'].includes(error))return new Response(null,{status:503})}
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(!['normal','first-read-503','dual-read-ack-received','competing-passive','competing-restart','idle-roundtrip','outside-boundary-stale','outside-boundary-normal'].includes(error))return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error.startsWith('dual-read-')&&reads<=2)return new Response(null,{status:503});
     if(override)return override(r);
@@ -73,14 +74,14 @@ async function setup(t,error,kind='passenger'){
  let destination=airport;
  if(kind.startsWith('terminal')){
    if(['competing-restart','competing-same-visit'].includes(error)){earlier=session;session=await openRebuildSession(binding)}
-   await choose('exit');await at(clock.motionMs+state.pose.remainingMs);
+   await choose('exit');if(error.startsWith('outside-boundary'))earlier=await openRebuildSession(binding);await at(clock.motionMs+state.pose.remainingMs);
  }else{
    await choose('flight-list');const run=state.departures.find(q=>q.run.to===airports[1].id)?.run;assert.ok(run,'real signed destination airport is on the original offered roster');
    await choose('select-flight',q=>q.runId===run.runId);
    const {transfer}=state.connection;await choose('to-apron');await at(Math.max(transfer.endMs,run.boardOpenMs));
    assert.equal(state.pose.phase,'gate-open');
    await choose('admit');assert.equal(state.itinerary.seat,1);
-   if(['competing-passive','competing-restart'].includes(error)){earlier=session;session=await openRebuildSession(binding)}
+   if(['competing-passive','competing-restart'].includes(error)||error.startsWith('outside-boundary')){earlier=session;session=await openRebuildSession(binding)}
    const ticket=db.prepare('SELECT * FROM world63_transit_tickets_v1').get();assert.ok(ticket.paid>0);assert.equal(ticket.run,run.runId);
    destination=airAirport(run.to);
    const plan=airJourney(state.itinerary);await at(plan.returning.endMs+15000);
@@ -89,7 +90,7 @@ async function setup(t,error,kind='passenger'){
  assert.equal(session.journey('air').pose.stage,'outside');assert.deepEqual(before.air.pose.point,destination.point);
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n,balance=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit;
- return {session,earlier,before,db,actual,receipts,balance,destination,advance,clock,setOverride:value=>override=value,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
+ return {session,earlier,before,db,actual,receipts,balance,destination,advance,clock,setOverride:value=>override=value,setPassiveHook:value=>passiveHook=value,setGroundStatus:value=>groundStatus=value,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads};
 }
 for(const [kind,error] of [['terminal','lost'],['terminal-near','lost'],['passenger','normal'],['passenger','lost'],['passenger','stale-first'],['passenger','first-read-503'],['passenger','other-tab']])
 test('original civilian '+kind+' airport exit '+error+' restores the authoritative door once',async t=>{
@@ -226,4 +227,44 @@ test('actual direct walking owner journey-active civilian airport rejection must
  assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
  session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
  const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.air.pose);
+});
+
+for(const kind of ['passenger','terminal-near'])test('actual civilian '+kind+' delayed first same-seq outside boundary cannot revive another page completed journey',async t=>{
+ const {session,earlier,before,db,actual,balance,destination,advance,clock,counts,allPoseReads,setPassiveHook}=await setup(t,'outside-boundary-stale',kind);
+ const old=earlier.journey('air'),events=[];earlier.listen((...e)=>events.push(e));
+ assert.notEqual(old.pose.stage,'outside');assert.equal(old.seq,before.air.seq);
+ setPassiveHook(async stale=>{
+  assert.equal(stale.pose.stage,'outside');assert.equal(stale.seq,old.seq);
+  assert.ok((await session.travel('air',{id:'ack'}))?.settled);
+  const arrival=(await actual()).pose;assert.deepEqual(arrival.point,destination.point);assert.equal(arrival.seq,before.pose.seq+1);
+  const ground=session.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>arrival.point.map((n,i)=>n+d[i])).find(p=>ground.clear(arrival.point,p));
+  assert.ok(next);advance(clock.motionMs+1000);session.mark(next);assert.ok(await session.flush());
+ });
+ assert.equal(await earlier.travel('air'),null);
+ assert.deepEqual(earlier.journey('air'),old);assert.deepEqual(earlier.saved(),before.pose);
+ assert.equal(earlier.scene(),'air');assert.ok(earlier.fault());assert.ok(earlier.locked());assert.deepEqual(events,[]);
+ assert.equal(await earlier.travel('air',{id:'ack'}),null);assert.equal(counts().acks,1);
+ const after=await actual();assert.equal(after.air.pose,null);assert.equal(after.pose.seq,before.pose.seq+2);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
+ const rebound=await openRebuildSession(binding);assert.equal(rebound.scene(),'street');assert.deepEqual(rebound.street(),after.pose.point);
+});
+for(const kind of ['passenger','terminal-near'])test('actual civilian '+kind+' first same-seq outside checks the legal current ground once',async t=>{
+ const {earlier,before,actual,allPoseReads,counts}=await setup(t,'outside-boundary-normal',kind);
+ const old=earlier.journey('air'),reads=allPoseReads();assert.notEqual(old.pose.stage,'outside');assert.equal(old.seq,before.air.seq);
+ assert.ok((await earlier.travel('air'))?.ok);assert.equal(earlier.journey('air').pose.stage,'outside');assert.equal(earlier.fault(),null);
+ assert.equal(allPoseReads(),reads+1);assert.ok((await earlier.travel('air'))?.ok);assert.equal(allPoseReads(),reads+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);assert.equal(counts().acks,0);
+});
+
+for(const status of [503,403])test('actual civilian first outside ground read '+status+' cannot enable a stale ACK',async t=>{
+ const {earlier,before,actual,allPoseReads,counts,setGroundStatus}=await setup(t,'outside-boundary-normal','terminal-near');
+ const old=earlier.journey('air'),reads=allPoseReads();
+ setGroundStatus(status);assert.equal(await earlier.travel('air'),null);
+ assert.deepEqual(earlier.journey('air'),old);assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.scene(),'air');
+ assert.equal(!!earlier.fault(),status===403);assert.equal(!!earlier.locked(),status===403);
+ assert.equal(allPoseReads(),reads+1);
+ const retry=await earlier.travel('air');
+ if(status===503){assert.ok(retry?.ok);assert.equal(retry.pose.stage,'outside');assert.equal(allPoseReads(),reads+2)}
+ else{assert.equal(retry,null);assert.equal(allPoseReads(),reads+1)}
+ assert.deepEqual((await actual()).pose,before.pose);assert.equal(counts().acks,0);
 });

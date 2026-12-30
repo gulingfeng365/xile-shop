@@ -1098,16 +1098,24 @@ export async function openRebuildSession(binding) {
         if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){
           const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;
           if(!civilian(response))return changed();
-          // Ordinary time-projected updates retain the same sequence and
-          // cost no second request. An independently advanced sequence
-          // may be a different visit even at the exact same airport.
-          if(response.seq>last.seq){
+          // Ordinary time-projected updates retain the same sequence.
+          // The first outside frame is exceptional: it authorizes ACK,
+          // even without a sequence advance. A delayed independent GET
+          // can otherwise revive a visit another page already completed.
+          const firstOutside=civilianAirExit(response)&&last.pose.stage!=='outside';
+          if(response.seq>last.seq||firstOutside){
+            let snapshot;
+            try{snapshot=await exchange('pose')}catch(e){
+              if(firstOutside&&(e?.status>=500||e instanceof TypeError))return null;
+              return changed()
+            }
             try{
-              const snapshot=await exchange('pose'),p=verified(snapshot),air=snapshot.air;
+              const p=verified(snapshot),air=snapshot.air;
               if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||
                  inTransit(snapshot.link)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||
                  !air?.ok||air.held&&!air.pose||!civilian(air)||air.seq!==response.seq||
-                 !Number.isSafeInteger(air.nowMs)||air.nowMs<last.nowMs||
+                 !Number.isSafeInteger(air.nowMs)||air.nowMs<response.nowMs||
+                 firstOutside&&(!civilianAirExit(air)||!same(air.pose.point,response.pose.point))||
                  !['kind','from','stage','role','runId','at','seat','transferAt','revision'].every(k=>air.itinerary[k]===response.itinerary[k]))
                 return changed();
               expectRevision(air.pin,pin);transfers.air=air;guide=snapshot.guide??null;return air
