@@ -1,0 +1,24 @@
+{
+  "baseline": "57645822ced062c891f159b91926865641a160ab",
+  "scope": "Bound the initial game module import on the ordinary signed map, retry a failed download once on the same revision before preparation, and distinguish initial read phases. No command retry, authority or pose changes.",
+  "version": "ae60d278-e54a-4f68-a030-46b300a53457",
+  "deployment": "f36923f8-ad13-4474-8d40-07f53f5037d4",
+  "baseTree": "d90d1b1f85a297dfde6a76d52de7c1ecb38288b51812f6f48c88d189115d7531",
+  "oldEntry": "26e7e6a1f30b077c2e8d9b564a7224785088b62fe3014ea66975daac803af6c5",
+  "entrySha256": "508bac465c0b4d662f0c6f207c799b0fdd9077bb3187a13c3e958b9b7501ab30",
+  "releaseDigest": "76bb340a7309d42e88633cbd4a37f79735852de427933e34f853f47af94062d2",
+  "modules": 71,
+  "tree": "1828705665b29deaef743bfff975137eaa10a589a2a9523539544810ccf1f3f8",
+  "retained": "19e07f6f33ddfe4daedae369fd8373063cfcfc10d9c3dd9ac79c9ed68e493f5d",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "46f0790a38ca91b223574453c46eaf2f489f748a30f5c11771b2a0484059df68",
+  "assets": 177,
+  "rollback": "ae60d278-e54a-4f68-a030-46b300a53457",
+  "updated": {
+    "/city2d.js": {
+      "before": "425e972fd43083c55ef8640f6e0f1e65126a10241ed35c7c86d77cd6a9ddb0a7",
+      "after": "49af19091757f098082bb77a6614a3bb3c077280f7494820ad0b0a96a8916b05"
+    }
+  }
+}

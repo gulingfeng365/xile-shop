@@ -347,7 +347,7 @@ test('reverse mixed cache fails closed at the existing reviewed loading screen b
  const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const actual=city.slice(city.indexOf('async function loadRebuild(){'),city.indexOf('const rebuilt=rebuildBinding?'));
  const note={textContent:''};
- const load=new Function('societyModule','document',actual+';return loadRebuild')({}, {getElementById:()=>note});
+ const load=new Function('societyModule','document','qa5StartupPhase',actual+';return loadRebuild')({}, {getElementById:()=>note},phase=>assert.equal(phase,'map-module-incompatible'));
  await assert.rejects(load(),/registered vehicle release gate not loaded/);
  assert.match(note.textContent,/请刷新页面/);
  assert.match(note.textContent,/原存档及车辆记录均保留/);
@@ -380,4 +380,21 @@ test('native travel host holds an old session only when a distinct native exit a
  const helper=src.slice(src.indexOf('  function holdOwnerFrame('),src.indexOf('  function frame(options)'));
  const faultView=new Function(`const context={},session={fault:()=> '请重新连接'},readout={hidden:true,textContent:''},set=(el,m)=>el.textContent=m,population={suspend(){}},retailModels={clear(){}};${helper};const result=(()=>{${faultFrame}})();return {result,readout};`)();
  assert.equal(faultView.result,true);assert.equal(faultView.readout.hidden,false);assert.equal(faultView.readout.textContent,'请重新连接');
+});
+
+test('entry retries only the pinned map import and prepares the session once outside its deadline',()=>{
+ const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const helper=city.slice(city.indexOf('async function loadMapModule('),city.indexOf('async function loadRebuild('));
+ const boot=city.slice(city.indexOf('async function loadRebuild('),city.indexOf('const rebuilt=rebuildBinding?'));
+ const urls=[...helper.matchAll(/import\('([^']+)'\)/g)].map(m=>m[1]);
+ assert.equal(urls.length,2);
+ assert.ok(urls[0].startsWith('./city2d-rebuild-game.js?v='));
+ assert.equal(urls[1],urls[0]+'&retry=1');
+ assert.match(helper,/expired\|\|!\(error instanceof TypeError\)/);
+ assert.match(helper,/map-module-timeout/);
+ assert.match(helper,/finally\{clearTimeout\(deadline\);clearTimeout\(delay\)/);
+ assert.doesNotMatch(helper,/prepareRebuildGame|fetch\(|sessionStorage|localStorage/);
+ assert.equal(boot.match(/await prepareRebuildGame\(binding\)/g)?.length,1);
+ assert.ok(boot.indexOf('registeredVehicleReleaseReason')<boot.indexOf('await loadMapModule(note)'));
+ assert.ok(boot.indexOf('await loadMapModule(note)')<boot.indexOf('await prepareRebuildGame(binding)'));
 });
