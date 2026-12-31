@@ -1,0 +1,78 @@
+{
+  "baseline": "56b101e493e59b7db78dc77e21824bbe65fd7572",
+  "scope": "World 1160. Only the formal ephemeral presence leave check in worker.js and its /city2d-online.js client. Missing or superseded receipts never clear newer presence. No change to persisted positions, assets, role, ledger, vehicle ownership or bindings.",
+  "version": "39eb680c-a115-48b8-b903-d4612bacc82f",
+  "deployment": "79645243-8ebf-4f20-a8d5-de62998e8253",
+  "baseTree": "b675eee16702e14b5ece9fa6293ad6cc98970a39122105cd82a66abda84603d3",
+  "oldEntry": "2fc63eadf44804dded9464a7bccc23c513394b2674b32c320e7085c27d3badfa",
+  "entrySha256": "2b2b919da55ae6428db19c90af714ec0a1830a570bb949a92ebc1d49bdffd867",
+  "releaseDigest": "cb560ba2db93d6b5f9ed3b9e61cc412cc5b31140517a2bccc34014160cebc30e",
+  "modules": 71,
+  "tree": "36158043a9869961bedc092f73765b7f05da9ffb6e6b3d339aad6eb24a46e940",
+  "retained": "aab327a396a1d84d495f7c9cc32a510e830bc14548e332052f87a474532aa7d5",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "workerHash": "a99fafc8fabee8511a3e5e9d15242c80abf4400a88ae79eb908bbb7da084cd47",
+  "unchanged": "07d1594da2430d1e26f926a8ce4b52f0f458991c12aab45b57a3d03d4d262c39",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "39eb680c-a115-48b8-b903-d4612bacc82f",
+  "updated": {
+    "/city2d-online.js": {
+      "before": "0512b3f22ba5ee4f486d1fb7634ea5b04fce35f62d06f577577dfa2ff261d448",
+      "after": "a5c407d1b2b82410e838d384e70fc2eb7354a35950d337bf3d7fc9213baa06de"
+    }
+  },
+  "edits": {
+    "client": {
+      "before": "0512b3f22ba5ee4f486d1fb7634ea5b04fce35f62d06f577577dfa2ff261d448",
+      "after": "a5c407d1b2b82410e838d384e70fc2eb7354a35950d337bf3d7fc9213baa06de",
+      "edits": [
+        [
+          " let chain=Promise.resolve(),scheduled=null,leaveRequested=false,lastWalkingSync=0,lastWalkingVehicle=true;\n function diagnostic(state,http){\n",
+          " let chain=Promise.resolve(),scheduled=null,leaveRequested=false,lastWalkingSync=0,lastWalkingVehicle=true;\n // The last successful heartbeat belongs to this document only. A late\n // keepalive must not withdraw the next document's presence.\n let leaveReceipt=null;\n function releasePresence(){\n  const receipt=leaveReceipt;\n  leaveReceipt=null;\n  if(!receipt||receipt.scope!==currentScope())return;\n  void request({leave:true,leaveIf:receipt.leaveIf},true).catch(()=>{});\n }\n function diagnostic(state,http){\n"
+        ],
+        [
+          "  sequence++;active=false;signals=[];legal=[];legalStage=undefined;notifyCourt(false);\n  if(unloading){request({leave:true},true).catch(()=>{});return}\n  leaveRequested=true;void refresh();\n }\n async function drainLeave(){\n  while(leaveRequested){leaveRequested=false;try{await request({leave:true},true)}catch{}}\n }\n async function refreshOnce(){\n  if(leaveRequested)await drainLeave();\n  if(document.hidden){cropFrame=null;leave('hidden');return false}\n",
+          "  sequence++;active=false;signals=[];legal=[];legalStage=undefined;notifyCourt(false);\n  if(unloading){releasePresence();return}\n  leaveRequested=true;void refresh();\n }\n function drainLeave(){\n  leaveRequested=false;releasePresence()\n }\n async function refreshOnce(){\n  if(leaveRequested)drainLeave();\n  if(document.hidden){cropFrame=null;leave('hidden');return false}\n"
+        ],
+        [
+          "   const result=await response.json();\n   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}\n",
+          "   const result=await response.json();\n   // A response completing just after visibilitychange can retire its\n   // own sample. It never becomes a fresh position or a peer frame.\n   if(currentScope()===scope&&(ticket===sequence||leaveRequested&&ticket+1===sequence)){\n    leaveReceipt=typeof result.leaveIf==='string'&&/^[0-9a-f]{64}$/.test(result.leaveIf)&&!result.paused?\n     {scope,leaveIf:result.leaveIf}:null;\n   }\n   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}\n"
+        ]
+      ]
+    },
+    "worker": {
+      "before": "35bcbb2675230690312a614a1f541e5ee4307d6124aaf53d963302659debb64f",
+      "ownerBefore": "3d2389e87cd8044a0b86f93460554ef96a4a9b42dd7c1c9cb14aa986964b96ca",
+      "ownerAfter": "f089723490ded08a8b4bb715f07c6e6a0a9348e1054a4ded587365b9fd2d7fff",
+      "edits": [
+        [
+          " (SELECT json_object('id',request_id,'worldMs',world_ms) FROM society_receipts WHERE actor='' AND delta=0 AND command='initial-national-world' AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) deskEpoch,\n q.seen,q.room registeredPriorRoom,q.x registeredPriorX,q.y registeredPriorY,q.vehicle registeredPriorVehicle,\n o.detail registeredPriorOutfit,json_extract(o.detail,'$.registeredMotion') registeredMotion\n",
+          " (SELECT json_object('id',request_id,'worldMs',world_ms) FROM society_receipts WHERE actor='' AND delta=0 AND command='initial-national-world' AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) deskEpoch,\n q.alias registeredAlias,q.seen,q.room registeredPriorRoom,q.x registeredPriorX,q.y registeredPriorY,q.vehicle registeredPriorVehicle,\n o.detail registeredPriorOutfit,json_extract(o.detail,'$.registeredMotion') registeredMotion\n"
+        ],
+        [
+          " LEFT JOIN society_presence q ON q.actor=u.actor LEFT JOIN society_outfits o ON o.actor=u.actor`;\n async function leave(db,actor){\n  const c=await db.prepare(snapshotSelect).bind(actor).first();\n  if(!engaged(c))return db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(actor).run();\n  if(c.seen==null||c.seen===0)return null;\n  let g=snapshotFence(actor,c);const prior=parse(c.registeredMotion),plan=prior?{epoch:g.epoch,bounds:bound(prior.pose,null)}:null;\n  if(plan)g=combine(g,regionFence(plan.epoch,plan.bounds));\n",
+          " LEFT JOIN society_presence q ON q.actor=u.actor LEFT JOIN society_outfits o ON o.actor=u.actor`;\n // An opaque comparison value, never a login, position or movement grant.\n // Bind the actual persisted frame rather than relying on a millisecond alone.\n async function leaveReceipt(actor,c,alias,frame){\n  const ep=epoch(c?.deskEpoch);\n  if(!ep||!txt(c.cid)||!txt(alias)||!N(frame?.seen)||!frame.seen)return null;\n  const bytes=new TextEncoder().encode(JSON.stringify(['presence-leave-v1',actor,c.cid,c.generation??null,\n   ep.id,ep.worldMs,alias,frame.seen,frame.room,frame.x,frame.y,frame.vehicle]));\n  const digest=await crypto.subtle.digest('SHA-256',bytes);\n  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');\n }\n async function leave(db,actor,leaveIf){\n  // Old tabs have no comparison value. Let their short display timeout\n  // elapse rather than clearing a newer tab's sample on their behalf.\n  if(!txt(leaveIf)||!/^[a-f0-9]{64}$/.test(leaveIf))return null;\n  const c=await db.prepare(snapshotSelect).bind(actor).first();\n  if(!N(c?.seen)||!c.seen||!txt(c.registeredAlias))return null;\n  // A receipt is only a veto. The authenticated actor and all physical\n  // data come from the original server snapshot, never the request.\n  if(leaveIf!==await leaveReceipt(actor,c,c.registeredAlias,{seen:c.seen,room:c.registeredPriorRoom,\n    x:c.registeredPriorX,y:c.registeredPriorY,vehicle:c.registeredPriorVehicle}))return null;\n  const priorFence=snapshotFence(actor,c);\n  let g=combine(priorFence,{sql:'alias=?',bind:[c.registeredAlias]});\n  if(!engaged(c)){\n   // A new heartbeat or a transition to driving can race the first read.\n   // A newer presence wins without invalidating its regional observations.\n   return db.prepare('UPDATE society_presence SET seen=0 WHERE actor=? AND '+g.sql).bind(actor,...g.bind).run();\n  }\n  const prior=parse(c.registeredMotion),plan=prior?{epoch:priorFence.epoch,bounds:bound(prior.pose,null)}:null;\n  if(plan)g=combine(g,regionFence(plan.epoch,plan.bounds));\n"
+        ],
+        [
+          " }\n return {engaged,write,leave,parkingCommit,regionWrites,combine,snapshotSelect};\n}",
+          " }\n return {engaged,write,leave,leaveReceipt,parkingCommit,regionWrites,combine,snapshotSelect};\n}"
+        ],
+        [
+          "try{await _xlRegisteredParkingCAS.leave(e,t)}catch(err)",
+          "try{const result=await _xlRegisteredParkingCAS.leave(e,t,n.leaveIf);if(n.leaveIf!==void 0)return{nearby:[],leaveOutcome:result?.meta?.changes===1?\"left\":\"superseded\"}}catch(err)"
+        ],
+        [
+          "return{ticket:g,trafficOrders:I,alias:h.alias,socialAt:B?.at",
+          "return{ticket:g,trafficOrders:I,alias:h.alias,...(xileFormalParking?{leaveIf:await _xlRegisteredParkingCAS.leaveReceipt(t,c,h.alias,{room:s,x:a,y:A,vehicle:Number(d),seen:r})}:{}),socialAt:B?.at"
+        ]
+      ]
+    }
+  }
+}
