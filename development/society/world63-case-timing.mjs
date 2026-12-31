@@ -11,7 +11,9 @@ export function bindCaseTiming(state,clock,cooperating){
     ![1.5,50].includes(clock.rate)||!Number.isSafeInteger(clock.motionMs)||clock.motionMs<0||
     !Number.isSafeInteger(clock.revision)||clock.revision<0||!Number.isSafeInteger(clock.worldMs)||
     clock.worldMs<state.now)return;
- contexts.set(state,{at:clock.worldMs,second:clock.rate*1000,cooperating,people:new Set(Object.values(state.people))});
+ const people=new Set(Object.values(state.people));
+ const before=clock.rate===1.5?new Map(Array.from(people,p=>[p,p?.combatInjuredAt])):null;
+ contexts.set(state,{at:clock.worldMs,second:clock.rate*1000,cooperating,people,before});
 }
 export function caseSecond(state,person,legacy){
  const sample=contexts.get(state);
@@ -29,4 +31,19 @@ export function finishDispatch(state,actor,previous){
  if(!c||c===previous||c.stage!=='dispatch'||c.arrival!==state.now+150000||
     c.offences?.at(-1)?.at!==state.now)return;
  c.arrival=state.now+3*caseSecond(state,actor,50000);
+}
+
+// Some formal hits originate in separately bundled surface resolvers.
+// At the commit boundary normalize only a fresh ten-second player timer.
+// Existing deadlines and earlier ticks must round-trip unchanged.
+export function finishPlayerInjuries(state){
+ const sample=contexts.get(state);
+ if(!sample?.before||sample.at!==state.now)return;
+ for(const [player,previous] of sample.before){
+  if(!player||previous===state.now||player.combatInjuredAt!==state.now||
+     player.combatRecoverAt!==state.now+500000)continue;
+  player.combatRecoverAt=state.now+10*sample.second;
+  if(player.combatKnockdown?.until===state.now+500000)
+   player.combatKnockdown.until=player.combatRecoverAt;
+ }
 }

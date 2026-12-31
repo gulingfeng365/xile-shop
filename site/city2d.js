@@ -2065,6 +2065,7 @@ const impactTracker=createImpactTracker();
 const impactActors=new Map();
 const impactOffsets=new Map();
 const streetImpactContinuity=createStreetImpactContinuity();
+let injuryReadAfter=0,injuryReadCount=0,injuryReadKey=null;
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const stolenNpcCars=new Set();
 const robberyMemory=createRobberyMemory();
@@ -4884,20 +4885,38 @@ function draw(t){
   }
   armory.finishFrame(canvas);
   const hurt=playerImpact||data?.me;
-  if(hurt&&((hurt.health??100)<100||hurt.combatKnockdown||combat.hits.get(online?.alias())?.damage||playerImpact)){
+  if(hurt&&((hurt.health??100)<100||hurt.combatKnockdown||hurt.combatRecoverAt>0||(ownHit?.damage&&ownHit.age<650)||playerImpact)){
    const flash=$('playerHitFlash');
    if(flash){
     flash.hidden=false;
     flash.dataset.level=(hurt.health??100)<=40||hurt.combatKnockdown?'heavy':'light';
-    // Local impacts expire on the same monotonic clock as recoverStreetImpacts.
-    const remainingMs=playerImpact?hurt.combatRecoverAt-performance.now():
-     (hurt.combatRecoverAt-(data?.now||0))/50;
+    // Local vehicle hits use performance time. Formal injuries use the
+    // verified scene sample, never the age of the last persisted world tick.
+    const current=performance.now(),due=hurt.combatRecoverAt??hurt.combatKnockdown?.until;
+    const clock=!playerImpact&&world63OwnerPlay?society?.caseClock():null;
+    const timed=Number.isSafeInteger(due)&&due>0&&(playerImpact||!hurt.incident&&
+     (hurt.combatInjuredAt==null||Number.isSafeInteger(hurt.combatInjuredAt)&&
+      hurt.combatInjuredAt>=0&&hurt.combatInjuredAt<=due));
+    const readKey=timed&&clock?society.visualReturnScope()+'@'+due:null;
+    if(readKey&&readKey!==injuryReadKey){
+     injuryReadKey=readKey;injuryReadCount=0;injuryReadAfter=0;
+    }
+    const remainingMs=playerImpact?due-current:!world63OwnerPlay?(due-data.now)/50:
+     timed&&clock&&!clock.paused&&clock.rate>0?(due-clock.world)/clock.rate:NaN;
     const remain=Number.isFinite(remainingMs)?Math.max(0,Math.ceil(remainingMs/1000)):0;
     const injury=playerImpact?hurt.injury:hurt.sceneCondition?.injury;
-    const caption=(hurt.combatKnockdown?'倒地':injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
+    const caption=hurt.combatKnockdown?'倒地':injury==='major'?'重伤':injury==='minor'?'轻伤':'';
     const bar=$('world63Condition');
-    const duplicate=!remain&&!hurt.combatKnockdown&&bar&&!bar.hidden&&bar.textContent.includes(caption);
-    const line=duplicate?'':caption;
+    const duplicate=!playerImpact&&caption&&bar&&!bar.hidden&&bar.textContent.includes(caption);
+    const duration=remain>=60?Math.floor(remain/60)+'分'+String(remain%60).padStart(2,'0')+'秒':remain+'秒';
+    const detail=remain?duration+'后恢复':timed&&clock?.paused?'恢复暂停':
+     readKey&&remainingMs<=0?(injuryReadCount<2?'正在确认恢复':''):'';
+    const line=[duplicate?'':caption,detail].filter(Boolean).join(' · ');
+    if(readKey&&injuryReadCount<2&&!clock.paused&&remainingMs<=0&&current>=injuryReadAfter&&
+       society.developmentOrderReady()&&society.tradeSnapshot()===data){
+     injuryReadCount++;injuryReadAfter=current+5000;
+     void society.compete()?.catch(()=>{});
+    }
     if(flash.textContent!==line)flash.textContent=line;
    }
   }else if($('playerHitFlash'))$('playerHitFlash').hidden=true;

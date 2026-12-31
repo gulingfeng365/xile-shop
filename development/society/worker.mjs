@@ -1,3 +1,4 @@
+import {bindCaseTiming,finishDispatch,finishPlayerInjuries} from './world63-case-timing.mjs';
 import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
@@ -366,6 +367,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
    if(posted&&env[existingWorld63]===true)finishDispatch(s,s.people[user],priorCase);
+   if(env[existingWorld63]===true)finishPlayerInjuries(s);
    try{
     await db.batch([
      ...(posted&&parkingFence&&stagedParkFoot?[stagedParkFoot]:[]),
