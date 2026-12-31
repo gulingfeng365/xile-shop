@@ -30,8 +30,12 @@ export async function verifyStreetDetail(page,context){
  try{
   await tel.waitForURL(origin+'/telecom#telecom-calls-title');
   await tel.locator('#telecom-content:visible').waitFor({timeout:16000});
+  // Accounts without an in-game identity are shown the prerequisite first.
+  const prereq=tel.getByText('先申领身份证',{exact:true}).first();
+  const apply=tel.locator('#telecom-apply-sim:enabled');
+  await tel.locator('#telecom-dial-to:visible').or(apply).or(prereq).first().waitFor({timeout:12000});
   const dial=await tel.locator('#telecom-dial-to').isVisible();
-  const sim=await tel.getByText(/办理 SIM|申请 SIM|办理手机卡|申领 SIM|开通 SIM/).first().isVisible();
+  const sim=await apply.isVisible()||await prereq.isVisible()&&await tel.locator('#telecom-apply-sim').isDisabled();
   assert.ok(dial||sim,'no visible dial or SIM guidance');
   return {results,phone:{dial,sim,standalone:tel.frames().length===1}};
  }finally{await tel.close();await page.bringToFront();await page.locator('#streetPhoneDialog form button').first().tap()}
