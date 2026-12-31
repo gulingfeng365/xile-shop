@@ -4550,6 +4550,24 @@ function applySavedPose(saved){
  return true;
 }
 const coordStreet=(a,b)=>Number.isFinite(a)&&Number.isFinite(b);
+// When this browser has lost its visual checkpoint, a recent authenticated
+// hall heartbeat can recover the view. No journey or action is recreated.
+function ordinaryHallHint(packet,scope){
+ const spot=packet?.ordinaryIndoorReturn,me=packet?.me;
+ if(!world63OwnerPlay||!spot||!scope||packet.visualReturnScope!==scope||
+    packet.readOnly!==true||packet.preview!==false||packet.paused!==false||
+    !me||me.suspended||me.deceased||me.lifeStatus==='deceased'||me.highwayJourney||me.busRide||me.ride||me.railJourney||
+    me.flight||me.coastRide||me.serverDrive||
+    me.metro2Journey||me.incident||me.tram||inCustody(me.armory?.case)||
+    me.caravan?.vehicleParking?.status==='driving'||society.sessionRejected()||
+    !Number.isSafeInteger(spot.x)||!Number.isSafeInteger(spot.y)||typeof spot.room!=='string')return null;
+ const match=/^(metro-(0|[1-9][0-9]{0,8})):1$/.exec(spot.room);
+ if(!match||blocker(spot.room,spot.x,spot.y,world,true))return null;
+ const key=Number(match[2]),cell=key&&blockCoords(key);
+ if(key&&!cell)return null;
+ return {locationId:match[1],x:spot.x,y:spot.y,scene:'indoor',floor:1,
+  regionX:cell?cell.i*width+width/2:coreX,regionY:cell?originY(cell.j)+height/2:coreY};
+}
 function resumeStreetView(){
  ruralResumeWaiting=false;
  if(!visualReturn||!world)return true;
@@ -4576,6 +4594,17 @@ function resumeStreetView(){
      applySavedPose({scene:'indoor',locationId:id,floor:1,x:420,y:470})){
    if(savedRailArrivalPose(id))clearPendingRailArrival(()=>sessionStorage);
    return true;
+  }
+  // Never replace a newer local exit, an in-progress walk, a bus seat
+  // or a pending official arrival with a stationary server sample.
+  const hall=!saved&&!candidate&&!arrival&&!trainRide&&!roadTrip&&!streetTramRide&&
+   !autoTrip&&!busWait&&!path.length&&!nav&&!walkingMarch&&!waypoint&&
+   !streetMovementInput(stick,down).some(Boolean)&&ordinaryHallHint(packet,scope);
+  if(hall){
+   if(ruralTerrain&&!ruralRegionReady(hall.regionX,hall.regionY)){
+    ruralResumeWaiting=true;return false
+   }
+   if(applySavedPose(hall)){visualReturn.rememberPose(currentPose(),true);return true}
   }
  }
  if(!mapEntryPainted&&stableStreetView(society.tradeSnapshot())){

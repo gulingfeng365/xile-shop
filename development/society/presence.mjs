@@ -4,6 +4,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {waterSweepClear} from '../../site/city2d-drive-ground.js';
+import {markHall,writeHallPresence} from './world63-hall-return.mjs';
 import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
 import {registeredParkingMotion} from './world63-vehicle-parking.mjs';
 let motorWaterMap;
@@ -45,7 +46,7 @@ export function walkingPresenceSince(now=Date.now()){
 
 // Positions are ephemeral visual hints, never authority for money or roles.
 // The same formal map water contract is used by local driving and presence.
-export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false){
+export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false,hallSession=null){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
   return {nearby:[]}
@@ -98,6 +99,11 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   if(motion)detail.registeredMotion=motion;
  }
  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
+ const hallSample=formalParking&&hallSession&&!street&&room.startsWith('metro-');
+ if(hallSample){
+  const hall=await markHall(db,user,own?.cid,a,stamp,hallSession);
+  if(hall)detail._ordinaryHall=hall;
+ }
  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
  if(!vehicle)detail.avatar=playerProfile(user,JSON.parse(own?.avatar||'null'),own?.generation,worldMs);
  // This server sample starts a new interval after an explicit departure
@@ -105,13 +111,19 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  if(Number.isSafeInteger(worldMs))detail.onlineSince=own?.seen>0&&stamp-own.seen<5000?
   own.onlineSince??worldMs:worldMs;
  if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
- const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
-   ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
-   vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
-   .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp).first();
- await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
-   ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
-   .bind(user,JSON.stringify(detail)).run();
+ let row;
+ if(hallSample){
+  row=await writeHallPresence(db,user,{room,x,y},stamp,own?.seen,detail);
+  if(!row)return {nearby:[]};
+ }else{
+  row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
+    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
+    vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
+    .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp).first();
+  await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
+    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
+    .bind(user,JSON.stringify(detail)).run();
+ }
  let ticket;
  if(crossing){
   const {results:peers}=await db.prepare(`SELECT p.x,p.y,o.detail FROM society_presence p
@@ -143,7 +155,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
  const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
  return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
-  const {onlineSince,drive,registeredMotion,_deskPresenceProof,policeTrace,...appearance}=JSON.parse(detail||'{}');
+  const {onlineSince,drive,registeredMotion,_ordinaryHall,_deskPresenceProof,policeTrace,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
   if(leisure&&!p.vehicle){
    const session=JSON.parse(leisure);
