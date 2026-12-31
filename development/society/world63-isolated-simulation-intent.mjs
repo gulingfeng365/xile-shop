@@ -13,6 +13,11 @@ const commandOk=c=>c&&['steer','hold','help','disconnect'].includes(c.action)&&
  (c.action==='steer'?['north','south','east','west'].includes(c.direction):c.direction==='none')&&nat(c.footSeq);
 const args=s=>[s.domain,s.uid,s.cid,s.generation,s.epoch,s.revision,s.session,s.run];
 const key='domain=? AND uid=? AND cid=? AND generation=? AND epoch=? AND revision=? AND session_hash=? AND run_id=?';
+// Admission and cross-mode exclusion must agree even while an old foot still exists.
+const currentEpoch=`m.world_epoch=(SELECT request_id||':'||world_ms FROM society_receipts
+  WHERE actor='' AND delta=0 AND command='initial-national-world' AND
+   ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
+  ORDER BY version DESC LIMIT 1)`;
 const proof=`
  SELECT 1 FROM isolated_motion_identity i
  JOIN society_world w ON w.singleton=1 AND json_extract(w.body,'$.format')=2
@@ -24,10 +29,7 @@ const proof=`
   AND g.cid=i.cid AND g.generation=i.generation AND g.session_hash=s.token_hash
   AND g.consumed_ms IS NOT NULL AND g.revoked_ms IS NULL AND g.session_expires_ms>${wall})
  AND m.world_epoch=? AND m.revision=? AND m.lease IS NULL AND m.seq>=?
- AND m.world_epoch=(SELECT request_id||':'||world_ms FROM society_receipts
-  WHERE actor='' AND delta=0 AND command='initial-national-world' AND
-   ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
-  ORDER BY version DESC LIMIT 1)
+ AND ${currentEpoch}
  AND json_extract(p.body,'$.cid')=i.cid AND COALESCE(json_extract(p.body,'$.generation'),1)=i.generation
  AND COALESCE(json_type(p.body,'$.deceased'),'null')<>'true'
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
@@ -53,10 +55,7 @@ const activeIntentSQL=`
  WHERE c.singleton=1 AND c.domain=? AND c.action<>'disconnect' AND c.expires_ms>${wall}
  AND g.consumed_ms IS NOT NULL AND g.revoked_ms IS NULL AND g.session_expires_ms>${wall}
  AND m.lease IS NULL AND m.seq>=c.foot_seq
- AND m.world_epoch=(SELECT request_id||':'||world_ms FROM society_receipts
-  WHERE actor='' AND delta=0 AND command='initial-national-world' AND
-   ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
-  ORDER BY version DESC LIMIT 1)
+ AND ${currentEpoch}
  AND json_extract(p.body,'$.cid')=c.cid AND COALESCE(json_extract(p.body,'$.generation'),1)=c.generation
  AND EXISTS(SELECT 1 FROM isolated_bootstrap_marker WHERE singleton=1 AND scope='simulation:'||i.domain)`;
 export function otherMotionIntentFence(env){
@@ -108,7 +107,9 @@ export function isolatedSimulationIntent(db,env){
        OR NOT EXISTS(SELECT 1 FROM sessions prior JOIN isolated_login_grants g ON g.session_hash=prior.token_hash
         WHERE prior.token_hash=isolated_simulation_intent.session_hash AND prior.user_id=isolated_simulation_intent.uid
         AND prior.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND g.revoked_ms IS NULL
-        AND g.session_expires_ms>excluded.opened_ms))
+        AND g.domain=isolated_simulation_intent.domain AND g.uid=isolated_simulation_intent.uid
+        AND g.cid=isolated_simulation_intent.cid AND g.generation=isolated_simulation_intent.generation
+        AND g.consumed_ms IS NOT NULL AND g.session_expires_ms>excluded.opened_ms))
      RETURNING command_revision,issued_ms,expires_ms`).bind(...args(s),c.action,c.direction,c.footSeq,lifetime,...proofArgs(s,c.footSeq)).first()??null}
    catch{return null}
   },
