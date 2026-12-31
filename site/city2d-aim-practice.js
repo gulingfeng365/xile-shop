@@ -148,7 +148,7 @@ export function openAimPractice(){
   if(!e.repeat&&!gesture&&!taps.pressed())start('J')
  });
  on(window,'keyup',e=>{if(e.code==='KeyJ'&&source==='J')stop()});
- on(window,'blur',clear);
+ window.addEventListener('blur',clear,{signal:events.signal});
  on(document,'visibilitychange',()=>{
   clear();
   if(document.hidden){cancelAnimationFrame(raf);raf=null}
