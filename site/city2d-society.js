@@ -2089,10 +2089,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const peerMarketCheckout=createCityShopCheckout({current:peerMarketViewCurrent,isBusy:()=>busy||commandQueue.length>0,
   validate:currentPeerMarketAction,label:'玩家挂单操作',details:'原挂单、报价、议价、背包或账户状态',
   verifyDetails:'本人原挂单、议价、背包及银行余额',commandFor:(_ticket,args)=>args,
-  send:command=>sync(command),refresh:()=>sync(),
-  confirmed:(ticket,reply)=>mapScopeReadState==='confirmed'&&reply?.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
+  send:async command=>{
+   const ticket=volunteerScope();
+   const receipt=await sync(command);
+   // The original successful POST can omit the overview-only scope. A
+   // scoped GET must confirm this same role. Never copy a scope onto a
+   // receipt, submit twice or treat an uncertain POST as successful.
+   if(!receipt?.me||receipt!==data||receipt.preview!==false||receipt.visualReturnScope!=null||
+      !volunteerCurrent(ticket)||tab!==5||visualReturnPending||sceneWakePending||sceneAsleep||
+      busy||commandQueue.length)return receipt;
+   return sync();
+  },refresh:()=>sync(),
+  confirmed:(ticket,reply)=>cityShopRoleCurrent(ticket)&&reply?.preview===false&&reply.me&&data===reply&&reply.visualReturnScope===ticket.scope&&
    reply.me.cid===ticket.cid&&roleGeneration(reply)===ticket.generation,
-  changed:ticket=>{if(cityShopRoleCurrent(ticket)&&tab===5)render()},
+  // The GET may have switched roles while this checkout held the busy
+  // flag. Redraw only the current view; feedback stays with its initiator.
+  changed:()=>{if(tab===5&&data?.preview===false&&cityShopRoleCurrent(volunteerScope()))render()},
   feedback:(ticket,text)=>{if(cityShopRoleCurrent(ticket)&&tab===5)notice.textContent=text}
  });
  const homeMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&
@@ -3630,7 +3642,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const peerPhase=formalPeerMarket?peerMarketCheckout.phase(peerMarketTicket):'ready';
    if(formalPeerMarket&&peerPhase==='verify'){
     el(row,'p','上一笔玩家挂单操作结果未确认，请先只读核对本人原挂单、议价、背包和银行余额。');
-    button(row,'只读刷新玩家挂单账目',()=>peerMarketCheckout.verify(peerMarketTicket),busy||!peerMarketViewCurrent(peerMarketTicket));
+    button(row,'只读刷新玩家挂单账目',()=>peerMarketCheckout.verify(peerMarketTicket),!peerMarketViewCurrent(peerMarketTicket));
    }else if(formalPeerMarket&&peerPhase==='busy')el(row,'p','上一笔玩家挂单操作正在核对，暂不重复提交。');
    const peerAction=(parent,label,command,stillShown)=>{
     const ticket={...peerMarketTicket,anchor:parent};

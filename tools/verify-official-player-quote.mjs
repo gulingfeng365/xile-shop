@@ -15,6 +15,7 @@ export function officialListingDesk(page,{dedicated=false}={}){
   const d=await response.json();
   check(d.preview===false&&d.me?.cid&&Number.isSafeInteger(d.me.generation)&&Array.isArray(d.offers)&&
    Number.isSafeInteger(d.account?.deposit)&&d.account.deposit>=0,'formal overview');
+  check(/^[a-f0-9]{64}$/.test(d.visualReturnScope),'scoped overview');
   const key=JSON.stringify([d.me.cid,d.me.generation,d.visualReturnScope]);
   if(identity===null)identity=key;
   check(key===identity,'role changed');
@@ -43,13 +44,37 @@ export function officialListingDesk(page,{dedicated=false}={}){
   check(await card.count()===1,'unique visible listing');
   if(input)await card.getByLabel(input,{exact:true}).fill(String(amount));
   const start=posts;
-  const [response]=await Promise.all([
-   page.waitForResponse(r=>market(r)&&r.request().method()==='POST'&&r.request().postDataJSON()?.type===command.type,{timeout:16000}),
-   button(label,card).click({timeout:12000})
-  ]);
-  const body=response.request().postDataJSON();
-  check(posts===start+1&&Object.keys(command).every(k=>command[k]===body[k]),'single exact command');
-  return read(response);
+  let commandReceived=false,followup=null;
+  const capture=r=>{
+   if(commandReceived&&!followup&&market(r)&&r.method()==='GET'&&new URL(r.url()).searchParams.has('crew'))followup=r;
+  };
+  page.on('request',capture);
+  try{
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>{
+     if(!market(r)||r.request().method()!=='POST'||r.request().postDataJSON()?.type!==command.type)return false;
+     commandReceived=true;
+     return true;
+    },{timeout:16000}),
+    button(label,card).click({timeout:12000})
+   ]);
+   const body=response.request().postDataJSON();
+   check(posts===start+1&&Object.keys(command).every(k=>command[k]===body[k]),'single exact command');
+   const d=await response.json();
+   if(d.visualReturnScope!=null)return read(response);
+   const [cid,generation]=JSON.parse(identity);
+   check(response.ok()&&d.preview===false&&d.me?.cid===cid&&d.me.generation===generation,'original receipt');
+   const end=Date.now()+3500;
+   while(!followup&&Date.now()<end)await new Promise(resolve=>setTimeout(resolve,40));
+   check(followup&&posts===start+1,'prompt automatic read, no resubmit');
+   const overview=await followup.response();
+   check(overview,'read response');
+   const snapshot=await read(overview);
+   await panel.getByText(/上一笔玩家挂单操作|只读刷新玩家挂单账目/).first().waitFor({state:'hidden',timeout:6000});
+   check(posts===start+1,'no duplicate');
+   return snapshot;
+  }finally{page.off('request',capture)}
+
  }
  return {refresh,act,posts:()=>posts};
 }

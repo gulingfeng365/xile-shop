@@ -39,8 +39,9 @@ function panel(initial,{send,read,src=source,loss=false}={}){
  const calls=[],reads=[];
  const roleGeneration=q=>q?.me?.generation;
  const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene:1,traffic:1});
- const cityShopRoleCurrent=t=>t.scope===visualReturnScope&&data.visualReturnScope===t.scope&&t.cid===data.me.cid&&t.generation===roleGeneration(data)&&dialog.open&&!document.hidden;
- const sync=async args=>{if(args){calls.push(args);const result=await send(data.me.cid,args);if(currentLoss){currentLoss=false;throw Error('isolated response loss after real original commit');}data=result;return result;}reads.push('GET');data=await read(data.me.cid);return data;};
+ const volunteerCurrent=t=>t.scope===visualReturnScope&&t.cid===data.me.cid&&t.generation===roleGeneration(data)&&dialog.open&&!document.hidden;
+ const cityShopRoleCurrent=t=>volunteerCurrent(t)&&data.visualReturnScope===t.scope;
+ const sync=async args=>{if(args){calls.push(args);const result=await send(data.me.cid,args);if(currentLoss){currentLoss=false;throw Error('isolated response loss after real original commit');}data=result;return result;}reads.push('GET');data=await read(data.me.cid);visualReturnScope=data.visualReturnScope;render();return data;};
  const node=(tag,text)=>({tag,text,isConnected:true,children:[],value:'',get valueAsNumber(){return Number(this.value)},reportValidity(){const n=Number(this.value);return Number.isSafeInteger(n)&&n>=1&&(!this.max||n<=this.max)},setAttribute(k,v){this[k]=v;}});
  const el=(parent,tag,text)=>{const item=node(tag,text);parent.children.push(item);return item;};
  const card=(title,description)=>{const item=node('card',title);item.description=description;cards.push(item);return item;};
@@ -135,4 +136,35 @@ test('a removed or disabled button cannot submit from an attached card, even wit
  assert.throws(()=>buyer.call('买下'),/missing/);
  snapshot.offers.pop();buyer.render();await buyer.call('买下').callback();
  assert.equal(buyer.calls.length,1);
+});
+
+test('official POST without overview scope requires a same-role GET and no second command',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ }});
+ await seller.call('撤单').callback();
+ assert.equal(seller.calls.length,1);assert.deepEqual(seller.reads,['GET']);
+ assert.equal(seller.phase(),'ready');assert.equal(seller.view().me.bag[6],1);
+});
+test('an unscoped reply cannot adopt another role or bypass a failed follow-up read',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ },read:async()=>{throw Error('overview unavailable')}});
+ await seller.call('撤单').callback();
+ assert.equal(seller.calls.length,1);assert.deepEqual(seller.reads,['GET']);assert.equal(seller.phase(),'verify');
+ seller.scope(await f.read('S'));seller.busy(true);seller.render();seller.busy(false);
+ assert.equal(seller.call('只读刷新玩家挂单账目').disabled,false);
+ assert.equal(seller.calls.length,1);
+});
+test('a new role on the confirmation GET gets its own controls without adopting the previous receipt',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ },read:()=>f.read('A')});
+ await seller.call('撤单').callback();
+ assert.equal(seller.view().me.cid,ids.A.cid);assert.equal(seller.calls.length,1);
+ assert.equal(seller.phase(),'ready');assert.equal(seller.notice.textContent,undefined);
+ seller.scope(await f.read('S'));assert.equal(seller.phase(),'verify');
 });
