@@ -1,15 +1,15 @@
 import {seats as districtSeats} from './city2d-nation-data.js';
 import {national} from './city2d-grid.js';
 import {stacks,libraryFloor,libraryTable,paintLibraryReadingBook} from './city2d-reading.js';
-import {proportions} from './city2d-avatar.js';
+import {proportions,crown} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {furniture,shelves,trees,southFronts,parkLakeSurface,streetBench} from './city2d-geometry.js';
 export {furniture,shelves,trees};
-import {upright as stand} from './city2d-projection.js';
+import {upright as stand,modelStreetFacing} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
-import {boulevard,trackScene} from './city2d-boulevard.js';
+import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {streetSurface,junctionLights} from './city2d-streets.js';
 import {automobile,transitVehicle,tramSet} from './city2d-vehicles.js';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
@@ -202,11 +202,29 @@ export function cityBackdrops(){
  let street,store;
  return {street:()=>street??=background(false),store:()=>store??=background(true)};
 }
+// Local deterministic artwork and actual archived-model projections
+// have distinct sources. This tiny label is ONLY for the former: never
+// label a player, a registered resident or an owner-read sealed model.
+export const isLocalStreetArtworkModel=p=>p?.activitySource==='rebuild-ambient-model-v1'&&
+  p.modelOnly===true&&p.formalPresence===false&&p.actualDuty===false;
+export function paintLocalStreetArtworkBadge(ctx,x,y,p){
+  if(!isLocalStreetArtworkModel(p))return false;
+  ctx.save();try{
+    ctx.translate(x,y);stand(ctx);
+    ctx.globalAlpha*=.84;ctx.font='bold 9px "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    ctx.lineWidth=2;ctx.strokeStyle='#fff8e5';ctx.fillStyle='#32665b';
+    const at=-crown(p.avatar,p.hat)-5;
+    ctx.strokeText('街区模型',0,at);ctx.fillText('街区模型',0,at);
+  }finally{ctx.restore()}
+  return true;
+}
 export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
   // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
   // from sole to crown, slightly taller than a sedan's roof above its axles.
   stand(c);
+  dir=modelStreetFacing(style,c.orbit,dir);
   const q=style?.avatar,model=q&&proportions(q);
   const size=model?.size??(style?.child?.66:.76),width=model?.width??1;
   const head=model?.head??1,shoulder=model?.shoulders??1,legs=model?.legs??1;
@@ -951,6 +969,7 @@ export function blockArt(block,flat=false,resolution=2,stage=null){
   const b=document.createElement('canvas'),{dy}=block;
   b.fieldPhase=stage;
   b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
+  if(block.rebuild){block.rebuild.paint(c,flat);return b}
   if(flat&&!block.key){outside(true);return b}
   if(block.avenue){
    boulevard(c,block,flat);roadDetails(c,block);
@@ -1143,6 +1162,7 @@ function landmark({u,v,name},zone){
   planter(-95,0,54);planter(41,0,54);c.restore()
 }
 export function animateBlock(ctx,tile,t,direction,actors,lights){
+  if(tile.rebuild)return;
   c=ctx;
   if(tile.avenue){c.save();trackScene(c,tile,t,direction,actors,lights);c.restore();return}
   junctionLights(c,tile,t,lights);

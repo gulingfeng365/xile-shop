@@ -1,5 +1,6 @@
 import {address,frontage,industries,isMarketStock,towns} from './city2d-jobs.js';
 import {readPublicClock} from './city2d-world-calendar.js';
+import {localDay} from './city2d-leisure.js';
 
 export function shopDoorNotice(lot,id,firms){
  if(!lot||lot.plotId!==id||lot.site||lot.use!=='retail'||!isMarketStock(lot.sector)||
@@ -34,10 +35,49 @@ export function similarShopDestinations(source,firms,{x,y,locate}){
   seen.add(entry.id);
   const destination=locate(entry);
   const shop=shopDoorNotice(destination?.lot,entry.id,firms);
-  if(!shop?.open||!(shop.stock>0)||!destination?.point?.slice(0,2).every(Number.isFinite))return [];
+  if(!shop?.open||destination?.lot?.closed===true||!(shop.stock>0)||!destination?.point?.slice(0,2).every(Number.isFinite))return [];
   const [u,v]=destination.point,distance=Math.hypot(x-u,y-v);
   return [{...shop,x:u,y:v,distance}];
  }).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+}
+
+// Keep the original three nearest actual doors, plus one verified cheapest
+// if it falls outside those three. Unknown quotes are never lowest. This
+// remains the existing nearby, same-product, current-stock physical scope;
+// no route is calculated until the player explicitly chooses a door.
+export function nearbyShopChoices(source,firms,{x,y,locate,walkable}){
+ if(!source||!Number.isSafeInteger(source.city)||!towns[source.city]||!isMarketStock(source.sector)||
+    typeof walkable!=='function')return [];
+ const eligible=similarShopDestinations(source,firms,{x,y,locate})
+  .filter(q=>q.distance<=4800&&walkable(q.x,q.y));
+ const quoted=eligible.filter(q=>Number.isSafeInteger(q.price)&&q.price>0);
+ const lowest=quoted.reduce((best,q)=>best===null||q.price<best?q.price:best,null);
+ const best=lowest===null?null:quoted.find(q=>q.price===lowest);
+ const chosen=eligible.slice(0,3);
+ if(best&&!chosen.some(q=>q.id===best.id))chosen.push(best);
+ const doorCounts=new Map();
+ for(const q of eligible)doorCounts.set(q.index,(doorCounts.get(q.index)??0)+1);
+ return chosen.map(q=>({...q,lowestKnown:lowest!==null&&q.price===lowest,
+  sharedInventory:doorCounts.get(q.index)>1}));
+}
+
+// Existing original developer order only: no rental, land title or licence.
+// The authoritative original owner still checks the board, construction
+// phase, available contractors, inventory and bank receipt.
+export function currentOriginalDevelopmentOrder(snapshot,site,args,plans){
+ if(snapshot?.preview!==false||snapshot.paused!==false||!snapshot.me||snapshot.me.suspended||snapshot.me.incident||
+    !site||!args||args.type!=='develop'||args.id!==site.id||!Array.isArray(plans)||
+    (snapshot.development!==undefined&&(!snapshot.development||typeof snapshot.development!=='object'||Array.isArray(snapshot.development)))||
+    snapshot.account?.frozen||!Number.isSafeInteger(snapshot.account?.deposit)||snapshot.account.deposit<0)return false;
+ // The original initial world omits the optional development collection.
+ // Its exact registered byDoor site still has the original initial phase;
+ // malformed present records remain unavailable. The guarded current
+ // original board and server CAS must also agree before any submission.
+ const phase=snapshot.development?.[site.id]?.phase??site.phase;
+ if(phase!==args.phase)return false;
+ if(args.kind===-1)return phase==='derelict'&&snapshot.account.deposit>=60;
+ const plan=Number.isSafeInteger(args.kind)&&plans[args.kind];
+ return phase==='vacant'&&!!plan&&Number.isSafeInteger(plan.cost)&&plan.cost>0&&snapshot.account.deposit>=plan.cost;
 }
 
 // National service licences. Sector indexes point into the existing suppliers.
@@ -51,6 +91,34 @@ export const orderCost=48,openingCapital=120;
 const restockQuantity=6;
 const restockStockLimit=18;
 
+// The existing service is an immediate in-world benefit, not a stored
+// meal/medical item, room title or tuition entitlement. Only show a known
+// original refusal from this actor's current authorized read. The original
+// world owner still decides and applies any purchase.
+export function licensedServiceAvailability(snapshot,kind){
+ const me=snapshot?.me;
+ if(snapshot?.preview!==false||!me)return {blocked:false,note:''};
+ if(kind===0||kind===1){
+  if(Number.isFinite(me.energy))return {blocked:me.energy>=100,note:me.energy>=100?'当前体力已满，暂不能购买此即时体力恢复服务。':''};
+  return {blocked:false,note:'本人当前体力待核实；服务仍以原柜台审核为准。'};
+ }
+ if(kind===2){
+  if(Number.isFinite(me.health))return {blocked:me.health>=100,note:me.health>=100?'当前健康已满，暂时无需康复服务。':''};
+  return {blocked:false,note:'本人当前健康状态待核实；服务仍以原柜台审核为准。'};
+ }
+ if(kind===3){
+  const clock=readPublicClock(snapshot.trafficClock),day=me.tuitionDay;
+  // Only the same original accumulated world-time day is meaningful. A
+  // displayed calendar, local wall clock or unverified legacy date cannot
+  // establish this daily limit.
+  if(!clock||!Number.isSafeInteger(snapshot.now)||snapshot.now<0||clock.worldMs<snapshot.now||!Number.isSafeInteger(day)||day<0){
+   return {blocked:false,note:'本日补习记录待核实；每日一次仍以原柜台审核为准。'};
+  }
+  const blocked=day===localDay(clock.worldMs);
+  return {blocked,note:blocked?'已完成本游戏日的补习，每日可办理一次。':''};
+ }
+ return {blocked:false,note:''};
+}
 function retailStockNotice(shop){
  if(!Number.isSafeInteger(shop.stock)||shop.stock<0)return '库存待核实，请刷新账目。';
  if(shop.stock===0)return shop.open?'当前已售罄。':'库存为 0 份。';
@@ -103,25 +171,95 @@ export function deliveryRemainingText(delivery,state,at=performance.now()){
  return '预计剩余 '+Math.ceil(remaining/(1000*clock.rate))+' 秒（现实时间）';
 }
 
-export function shopCounter({id,kind,society,button,title,body,actions,modal}){
+// A formal licensed counter is bound to the role and room at opening.
+// Temporary loss may hide the prior role's readout but cannot assign it to a
+// different role. A genuine rejection or role/room change is permanent for
+// this view; a later opening needs its own current proof.
+const validCounterScope=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+function counterIdentity(snapshot,scope){
+ const me=snapshot?.me,generation=me?.generation??snapshot?.life?.generation;
+ if(snapshot?.preview!==false||snapshot.visualReturnScope!==scope||!validCounterScope(scope)||
+    typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1)return null;
+ return JSON.stringify([scope,me.cid,generation]);
+}
+export function createLicensedShopViewGuard({read,at}){
+ const first=read(),key=at()&&!first?.rejected&&!first?.hidden&&first?.state==='confirmed'?
+  counterIdentity(first.snapshot,first.scope):null;
+ const scope=key?first.scope:null;
+ let denied=!key;
+ function inspect(){
+  if(denied||!at()){denied=true;return {status:'denied',snapshot:null}}
+  const q=read(),identity=counterIdentity(q?.snapshot,q?.scope);
+  if(!q||q.rejected||q.state==='rejected'||q.state==='unavailable'||
+     validCounterScope(q.scope)&&q.scope!==scope||q.state==='confirmed'&&identity&&identity!==key){
+   denied=true;return {status:'denied',snapshot:null}
+  }
+  if(q.hidden||q.state!=='confirmed'||identity!==key)return {status:'wait',snapshot:null};
+  return {status:'ready',snapshot:q.snapshot};
+ }
+ return {key,status:()=>inspect().status,snapshot:()=>inspect().snapshot,
+  accepts:snapshot=>inspect().status==='ready'&&counterIdentity(snapshot,scope)===key};
+}
+
+// Keep any uncertain paid receipt confined to its original role, even when
+// another role opens this same reused modal. No automatic repeat/new charge.
+const counterFlights=new WeakMap(),counterNeedsRead=new WeakMap();
+const needsCounterRead=(modal,key)=>counterNeedsRead.get(modal)?.has(key)===true;
+function setCounterRead(modal,key,needed){
+ let roles=counterNeedsRead.get(modal);
+ if(needed){if(!roles){roles=new Set();counterNeedsRead.set(modal,roles)}roles.add(key)}
+ else if(roles){roles.delete(key);if(!roles.size)counterNeedsRead.delete(modal)}
+}
+export function shopCounter({id,kind,society,button,title,body,actions,modal,viewGuard,invalidView}){
  const licence=licences[kind];
  const foodShop=licence.office==='market';
  let staffingExpanded=false,deliveryTimer=null;
- const marker=Symbol('delivery-time');
+ const marker=Symbol('delivery-time'),key=viewGuard?.key??'legacy-counter';
+ function hide(state){
+  clearInterval(deliveryTimer);deliveryTimer=null;
+  const flight=counterFlights.get(modal);
+  if(flight?.key===key&&flight.op)setCounterRead(modal,key,true);
+  if(modal.open){actions.replaceChildren();title.textContent='营业执照与柜台';body.textContent='身份或位置待核实，账目已隐藏。';invalidView?.(state)}
+ }
+ function viewReady(){
+  const state=viewGuard?.status()??'ready';
+  if(state!=='ready'){hide(state);return false}
+  return true;
+ }
  function show(data,notice=''){
   clearInterval(deliveryTimer);deliveryTimer=null;
+  if(!viewReady())return;
+  if(viewGuard&&!viewGuard.accepts(data)){hide('wait');return}
   if(!data)return;
   let delivery=null;
-  const shop=data.enterprises?.[id];
-  const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
+  const shop=data.enterprises?.[id],readOnly=counterFlights.has(modal)||needsCounterRead(modal,key);
+  const text=[notice,readOnly?'本柜台操作尚待账目核验；请先只读刷新，不会自动重试原操作。':'',
+    '个人存款 '+(data.account?.deposit??'—')+' 元'];
   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
   actions.replaceChildren();
   function add(label,op,price){
+   if(op&&readOnly)return;
    const b=button(label,async()=>{
+    if(!modal.open||!actions.contains(b)||!viewReady()||counterFlights.has(modal)||
+       op&&needsCounterRead(modal,key))return;
+    if(op==='buy'){
+     const latest=society.tradeSnapshot();
+     if((!viewGuard||viewGuard.accepts(latest))&&latest?.enterprises?.[id]?.kind===kind&&licensedServiceAvailability(latest,kind).blocked){
+      show(latest);return;
+     }
+    }
+    const flight={key,op};counterFlights.set(modal,flight);
     for(const child of actions.children)child.disabled=true;
-    const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
-    if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    let reply;
+    try{reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined)}
+    catch{reply=null}
+    finally{if(counterFlights.get(modal)===flight)counterFlights.delete(modal)}
+    const accepted=!!reply?.me&&(!viewGuard||viewGuard.accepts(reply));
+    if(op&&!accepted)setCounterRead(modal,key,true);
+    if(!op&&accepted)setCounterRead(modal,key,false);
+    if(!modal.open||!actions.contains(b)||!viewReady())return;
+    const uncertain=op&&!accepted?'操作结果未确认，请只读刷新核对原账目。':'';
+    show(accepted?reply:data,[reply?.error,uncertain||(!accepted?'账目同步未确认，请稍后刷新':op?reply.me?.history?.[0]??'账目已同步，请核对结果。':'已刷新')].filter(Boolean).join(' '))
    });
    actions.append(b)
   }
@@ -134,7 +272,11 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(foodShop)text.push(retailStockNotice(shop));
    const foodQuoteKnown=Number.isSafeInteger(shop.price)&&shop.price>=1&&shop.price<=200;
    if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');
-   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock)){
+    const service=shop.kind===kind?licensedServiceAvailability(data,kind):{blocked:false,note:''};
+    if(service.note)text.push(service.note);
+    if(!service.blocked)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   }
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     const books=shop.pnl;
@@ -142,9 +284,11 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     const review=shopStaffingReviewLines(shop.staffingReview);
     if(review.length){
      if(staffingExpanded)text.push(...review);
-     actions.append(button(staffingExpanded?'收起用工建议':'查看用工建议（只读）',()=>{
+     const reviewButton=button(staffingExpanded?'收起用工建议':'查看用工建议（只读）',()=>{
+      if(!modal.open||!actions.contains(reviewButton)||!viewReady()||counterFlights.has(modal))return;
       staffingExpanded=!staffingExpanded;show(data,notice)
-     }))
+     });
+     actions.append(reviewButton)
     }
     if(Number.isFinite(shop.complaintIndex))text.push('公众投诉指数 '+shop.complaintIndex+(shop.protest?.triggered?' · 总部外出现'+shop.protest.tierName:''));
     if(shop.pendingPrice)text.push('待审批报价 '+shop.pendingPrice.price+' 元');
@@ -163,9 +307,10 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.pendingPrice){
      add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
      add('撤回调价提案','rejectPrice')
-    }else{
-     if(shop.price>1)add('提案降价至 '+(shop.price-2)+' 元','proposePrice',shop.price-2);
-     if(shop.price<200)add('提案提价至 '+(shop.price+2)+' 元','proposePrice',shop.price+2)
+    }else if(Number.isSafeInteger(shop.price)&&shop.price>=1&&shop.price<=200){
+     const lower=Math.max(1,shop.price-2),higher=Math.min(200,shop.price+2);
+     if(lower<shop.price)add('提案降价至 '+lower+' 元','proposePrice',lower);
+     if(higher>shop.price)add('提案提价至 '+higher+' 元','proposePrice',higher)
     }
     add('发放工资 12 元','payWages');
     add('追加 60 元','deposit');
@@ -182,6 +327,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   const sameDelivery=d=>d&&d.due===delivery.due&&d.source===delivery.source&&d.carrier===delivery.carrier&&d.km===delivery.km;
   const update=()=>{
    if(!modal.open||!node.isConnected){clearInterval(deliveryTimer);deliveryTimer=null;return}
+   if(!viewReady())return;
    const latest=society.tradeSnapshot()?.enterprises?.[id];
    const prefix=delivery.source+' → '+delivery.carrier+' · '+delivery.km+' km · ';
    if(latest&&(!latest.mine||!sameDelivery(latest.delivery))){node.textContent=prefix+'服务器账目已更新，请刷新账目';return}
@@ -193,6 +339,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   update();if(node.isConnected&&modal.open)deliveryTimer=setInterval(update,500)
  }
  show(society.tradeSnapshot())
+ return {recheck:viewReady};
 }
 
 // Public exhibit lighting for one existing ground-floor mall, never a shop,

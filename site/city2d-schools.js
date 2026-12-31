@@ -44,18 +44,25 @@ export function requirements(f,role,p){
  return {civil,questions:threshold?threshold+1:0,pass,bonus,specialty,practice,threshold}
 }
 
-export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person,setPerson}){
+export function schoolPanel({el,body,button,action,card,data,city,travel,travelSchool,dialog,show,person,setPerson}){
  const students=data.me.students||{},student=students[person];
  const box=card('学籍与升学','本人和孩子分别记录成绩。到校上课或在家复习，课程结束后参加考试。');
  for(const [id,label] of [['self','本人'],['child','孩子']]){
   button(box,(person===id?'✓ ':'')+label,()=>{setPerson(id);show(11)})
  }
  const doIt=(host,label,op,params={})=>action(host,label,'school',{op,person,...params});
+ const visitSchool=(host,label,target,enrolled)=>{
+  const control=button(host,label,()=>{
+   if(typeof travelSchool==='function')return travelSchool(target,enrolled,control);
+   dialog.close();travel(target)
+  });
+  return control
+ };
  if(student){
   const school=schools[student.school];
   const r=card(school.name+' · '+school.rank,stages[school.stage]+' · 学习质量 '+school.quality+' · 掌握度 '+student.mastery+' / 100');
   if(!student.finished){
-   button(r,'前往学校',()=>{dialog.close();travel(school)});
+   visitSchool(r,'前往学校',school,true);
    if(!student.graduated)el(r,'small',student.reading?'上次阅读 · 《'+student.reading.title+'》':'学校三楼图书馆每天可做一篇笔记，本校阅读另加 2 点掌握度。');
    if(!student.graduated)doIt(r,person==='child'?'陪孩子上课':'到校上课','attend');
    if(school.track!=null&&!student.graduated&&!student.question){
@@ -99,7 +106,7 @@ export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,
  for(const q of schools.filter(q=>q.city===city&&q.stage===stage)){
   const r=card(q.name+' · '+q.rank,'学习质量 '+q.quality+' · '+(stage?'录取线 '+q.cut+' 分':'小学可直接登记入学'));
   if(q.track!=null)el(r,'p',tracks[q.track].name+' · '+tracks[q.track].subjects.map(n=>subjects[n]).join('、'));
-  button(r,'查看校址',()=>{dialog.close();travel(q)});
+  visitSchool(r,'查看校址',q,false);
   doIt(r,stage?'报考'+stages[stage]:'登记入学',stage?'exam':'enroll',{target:q.index})
  }
 }

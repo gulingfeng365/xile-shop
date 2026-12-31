@@ -1,0 +1,249 @@
+{
+  "source": "d46186d0bea463c9c0e9b1bad587645fef81b84f",
+  "packedOwner": "worker.js nested public gzip asset /city2d-formal-encounter.js, not prior map-entry patched table. Preserve actual newer 37KB client including observed readback; don't overwrite from repository source.",
+  "asset": {
+    "path": "/city2d-formal-encounter.js",
+    "before": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+    "after": "1196fee8b48eb3db1d358e38b2858bdeb778feb53c4905695cd18afd1cbc604e",
+    "reverse": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+    "bytes": [
+      37277,
+      39316
+    ],
+    "exact": true,
+    "checks": [
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      }
+    ],
+    "patches": [
+      {
+        "old": "const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);",
+        "replacement": "const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);\n // A sole already-confirmed nearby resident is visible even before the\n // user chooses an interaction target. Drawing never selects or acts on it.\n function visibleConfirmedNeighbor(near,target,p){\n  if(!Array.isArray(near)||!point(p?.position))return null;\n  const current=near.filter(q=>q?.formalPresence===true&&q.source==='formal-motion-owner'&&\n   Number.isSafeInteger(q.ordinal)&&q.ordinal>0&&point(q.position)&&\n   Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1])<=1500);\n  const selected=target==null?null:current.find(q=>q.ordinal===target);\n  return selected??(current.length===1?current[0]:null);\n }"
+      },
+      {
+        "old": "const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,",
+        "replacement": "const preferred=visibleConfirmedNeighbor(near,target,p);paint(canvas,"
+      },
+      {
+        "old": "const preferred=target==null?null:(state?.npcs??[]).find(x=>x.ordinal===target);paint(canvas,",
+        "replacement": "const preferred=visibleConfirmedNeighbor(state?.npcs??[],target,p);paint(canvas,"
+      },
+      {
+        "old": " let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;",
+        "replacement": " let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;\n let displayScope=null,scopeEpoch=0;"
+      },
+      {
+        "old": "function render(v=state){showDiagnostic();displayReadProbe();state=v;",
+        "replacement": "function render(v=state){showDiagnostic();displayReadProbe();if(!S(checked)||checked!==scope()||displayScope!==checked)v=null;state=v;"
+      },
+      {
+        "old": "function repaintObserved(){const p=state?.position;",
+        "replacement": "function repaintObserved(){if(!approved||!S(checked)||checked!==scope()||displayScope!==checked){paint(canvas,null);return}const p=state?.position;"
+      },
+      {
+        "old": " async function check(){\n  const value=scope();",
+        "replacement": " // A pending authorization read must not keep the previous role's\n // canvas, selection, coordinates or observation alive. Clear BEFORE\n // starting the new read, including empty scope and A → B → A transitions.\n function retireForeignScene(value){\n  const next=S(value)?value:null;\n  if(next===displayScope)return;\n  displayScope=next;scopeEpoch++;probe=null;checked=null;\n  clearHeld();cancelReadback();confirmedAction=null;readbackNeeded=false;\n  state=null;target=null;pending=null;completedRequest=null;approved=authorized=false;\n  entry.hidden=true;entry.dataset.formalEncounterReady='no';\n  if(observeRequested)stopObservation('scope');\n  render(null);\n }\n async function check(){\n  const value=scope();retireForeignScene(value);"
+      },
+      {
+        "old": "  probe=value;const result=await load();if(scope()===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}probe=null;displayReadProbe();",
+        "replacement": "  const ticket=scopeEpoch;probe=value;const result=await load();if(ticket===scopeEpoch&&scope()===value&&displayScope===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}if(ticket===scopeEpoch&&probe===value){probe=null;displayReadProbe();}"
+      },
+      {
+        "old": "actionScope=checked;const runningScope=actionScope;busy=true;",
+        "replacement": "actionScope=checked;const runningScope=actionScope,actionEpoch=scopeEpoch;busy=true;"
+      },
+      {
+        "old": "if(scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应到达时身份已变化，未使用旧响应。需原身份只读核对。');",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应到达时身份已变化，未使用旧响应。需原身份只读核对。');"
+      },
+      {
+        "old": "if(scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应读取期间身份变化；未采用旧响应。');",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应读取期间身份变化；未采用旧响应。');"
+      },
+      {
+        "old": "if(scope()===runningScope&&checked===runningScope)pending=body;",
+        "replacement": "if(actionEpoch===scopeEpoch&&scope()===runningScope&&checked===runningScope)pending=body;"
+      },
+      {
+        "old": "state=null;target=null;pending=null;completedRequest=null;approved=authorized=false;\n  entry.hidden=true;entry.dataset.formalEncounterReady='no';",
+        "replacement": "state=null;target=null;pending=null;completedRequest=null;approved=authorized=false;\n  notice.textContent='';postEvidence.textContent='';\n  entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';entry.dataset.formalEncounterReady='no';"
+      },
+      {
+        "old": "clearHeld();cancelReadback();confirmedAction=null;readbackNeeded=false;\n  state=null;target=null;",
+        "replacement": "clearHeld();cancelReadback();confirmedAction=null;readbackNeeded=false;\n  lastExplicitOperation=null;readProbeState=null;qualifiedReadScope=null;\n  state=null;target=null;"
+      },
+      {
+        "old": "diagnosticRetry.onclick=async()=>{const value=scope();if(!S(value)||value!==diagnosticScope||busy||authorized||!diagnosticLast)return;const result=await load();if(scope()!==value)return;checked=value;present(result);markDiagnostic(value,",
+        "replacement": "diagnosticRetry.onclick=async()=>{const value=scope(),ticket=scopeEpoch;if(!S(value)||value!==displayScope||value!==diagnosticScope||busy||authorized||!diagnosticLast)return;const result=await load();if(ticket!==scopeEpoch||scope()!==value||displayScope!==value)return;checked=value;present(result);markDiagnostic(value,"
+      },
+      {
+        "old": "readProbeRetry.onclick=async()=>{const value=scope();if(!readContextCurrent(value)||readProbeState?.scope!==value||readProbeUsed.has(value)||probe||busy||readbackPending||dialog.open||diagnosticLast&&diagnosticScope===value)return;\n  readProbeUsed.add(value);probe=value;transientRetries=1;recheckAt=0;displayReadProbe();\n  try{const result=await load();if(scope()!==value||!readContextCurrent(value))return;checked=value;present(result)}finally{if(probe===value)probe=null;displayReadProbe()}",
+        "replacement": "readProbeRetry.onclick=async()=>{const value=scope(),ticket=scopeEpoch;if(value!==displayScope||!readContextCurrent(value)||readProbeState?.scope!==value||readProbeUsed.has(value)||probe||busy||readbackPending||dialog.open||diagnosticLast&&diagnosticScope===value)return;\n  readProbeUsed.add(value);probe=value;transientRetries=1;recheckAt=0;displayReadProbe();\n  try{const result=await load();if(ticket!==scopeEpoch||displayScope!==value||scope()!==value||!readContextCurrent(value))return;checked=value;present(result)}finally{if(ticket===scopeEpoch&&probe===value)probe=null;if(ticket===scopeEpoch)displayReadProbe()}"
+      },
+      {
+        "old": "if(my!==readbackRun||scope()!==value||checked!==value){if(scope()!==value)markDiagnostic(value,'readback-scope-changed','当前角色核对期间发生身份变化；没有重复操作。');return false;}",
+        "replacement": "if(my!==readbackRun||scope()!==value||checked!==value||displayScope!==value)return false;"
+      },
+      {
+        "old": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应到达时身份已变化，未使用旧响应。需原身份只读核对。');return null}if(r.type",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;if(r.type"
+      },
+      {
+        "old": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope){markDiagnostic(runningScope,'post-scope-changed','正式动作响应读取期间身份变化；未采用旧响应。');return null}\n   const safeCode",
+        "replacement": "if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;\n   const safeCode"
+      },
+      {
+        "old": "}catch{markDiagnostic(runningScope,'post-transport-failed','网络或浏览器中断，动作未确认；请先只读核对。');if(actionEpoch===scopeEpoch&&scope()===runningScope&&checked===runningScope)pending=body;",
+        "replacement": "}catch{if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;markDiagnostic(runningScope,'post-transport-failed','网络或浏览器中断，动作未确认；请先只读核对。');pending=body;"
+      },
+      {
+        "old": "pending=r.status>=500||r.status===202?body:null;busy=false;render();await refreshState();\n    if(ok)",
+        "replacement": "pending=r.status>=500||r.status===202?body:null;busy=false;render();await refreshState();\n    if(actionEpoch!==scopeEpoch||scope()!==runningScope||checked!==runningScope)return null;\n    if(ok)"
+      },
+      {
+        "old": "const h=state?.position;if(!h)return;\n  let v=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:d},false,false);\n  if(v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'},false,false);}\n }\n async function cycle(d){if(held!==d||!dialog.open||doc.hidden)return;await walk(d);if(held===d&&timer===null&&dialog.open&&!doc.hidden)timer=setTimeout(()=>{timer=null;void cycle(d)},350)}",
+        "replacement": "const h=state?.position,ticket=scopeEpoch,walkingScope=checked;if(!h)return;\n  let v=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:d},false,false);\n  if(ticket===scopeEpoch&&scope()===walkingScope&&checked===walkingScope&&v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;if(k)await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'},false,false);}\n }\n async function cycle(d){const ticket=scopeEpoch;if(held!==d||!dialog.open||doc.hidden)return;await walk(d);if(ticket===scopeEpoch&&held===d&&timer===null&&dialog.open&&!doc.hidden)timer=setTimeout(()=>{timer=null;void cycle(d)},350)}"
+      },
+      {
+        "old": "let displayScope=null,scopeEpoch=0;",
+        "replacement": "let displayScope=null,scopeEpoch=0,actionRun=0;"
+      },
+      {
+        "old": "actionEpoch=scopeEpoch;busy=true;",
+        "replacement": "actionEpoch=scopeEpoch,myAction=++actionRun;busy=true;"
+      },
+      {
+        "old": "finally{busy=false;actionScope=null;render()}",
+        "replacement": "finally{if(myAction===actionRun){busy=false;actionScope=null;render()}}"
+      }
+    ]
+  },
+  "isolatedBrowser": {
+    "browser": "Chromium 158.0.8127.0",
+    "desktop1280x800": [
+      0,
+      90
+    ],
+    "mobile390x844": [
+      0,
+      90
+    ],
+    "sameGetCount": [
+      7,
+      7
+    ],
+    "posts": 0,
+    "explicitSelectionPreserved": true,
+    "anonymousAmbiguousOutsideDeniedNotAutoDrawn": true,
+    "source": "synthetic existing approved endpoint response semantics, not official account acceptance or actual NPC count",
+    "scopeFence": {
+      "viewport": "412x915",
+      "priorScopePendingBeforeCandidate": 0,
+      "initialCandidateBeforeScopeFix": 90,
+      "finalCandidateDuringDifferentScopePending": 0,
+      "finalAfterDenial": 0,
+      "posts": 0,
+      "notes": "Independent reproduced first draft leak; latest candidate synchronously retires old state before read and fences async old GET/POST by scope epoch, including potential A-B-A. No additional request, no write."
+    },
+    "finalScopeSwitch412": "Chromium158 412x915 baseline/candidate pending A->B 0 pixels, after403 0; baseline unselected0/candidate90; original select works and multiple/anonymous/outside/denial remain no auto display; 7GET zeroPOST. Independent reviewer also ran A->B->A two delayed GET responses and late explicitly clicked greeting POST success: new A/B scene and selection intact, no automatic action, new sole A90px. Manual read-only retry epoch guards inspected; review approved final 1196fee8… only."
+  },
+  "scopeFence": "Immediate prior-scope canvas, identity and text retirement; monotone local scope epoch fences all main, manual, readback and post async responses, old hold/cycle, and post cleanup cannot clear new action"
+}

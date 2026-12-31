@@ -1,0 +1,91 @@
+{
+  "base": "R1087 exact legacy; source e409c9b1e8389842c2541c11a403773d658281c5",
+  "scope": "Only retained legacy ordinary civilian road contact with long passenger buses. Reuses same active mature minimum-contact-face algorithm and identical actual SAT helpers; noncivil, other actors, original level and bus owner permissions untouched. No active host or source runtime modifications.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "25471da1fe11dd51bf5e601536ad9ee72ecbc5d8fd1a8677e6cefb24e15a69e7",
+      "after": "1068a30c056c9bdf66737e3a11e2f1b80c39c28d308cd93044bcfd0d173c53cf",
+      "matches": [
+        1,
+        1
+      ],
+      "inverse": true,
+      "patch": [
+        "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+        "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1-quiet-queue-cue-v1-ordinary-coach-separation-v1",
+        1
+      ],
+      "bytes": 683752,
+      "path": "/city2d.js",
+      "patches": [
+        {
+          "before": " return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)",
+          "after": " const ordinaryCoachSeparation=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true,ordinaryCoachSeparation})||roadVehicleContact(roadWalkers,from,to)",
+          "count": 1
+        },
+        {
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1-quiet-queue-cue-v1-ordinary-coach-separation-v1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "a345eae02f95a7ffde4d179d8098ddf280dff7d54d8e52ef3ac8fb66ea45928b",
+      "after": "530e9cd634b5c0e49ed054bdf42a011c9d0a281609db5ba3d0b821e794f2efde",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "patch": null,
+      "bytes": 51983,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": "export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false}={}){\n if(!from||!to)return null;\n if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;\n const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);\n for(const other of bodies){\n  if(!other||(ignoreSelfParked&&other.selfParked)||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;\n  const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;\n  if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||\n     Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;\n  const oldDepth=depth(from,other);\n  if(oldDepth>=-eps){\n   // If a scene update already overlapped two bodies, the player may make a\n   // strictly separating move. This never permits crossing through a body.\n   const newDepth=depth(to,other);\n   if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;\n   if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;\n   if(Math.abs(rotation)<eps){\n    // A narrow other body can keep the shortest overlap unchanged for\n    // several backing frames. Permit monotone separation on all axes,\n    // but still forbid crossing the centre or pushing further in.\n    let outward=false,nonClosing=true;\n    for(const [u,v] of contactAxes(from,other)){\n     const a=(from.x-other.x)*u+(from.y-other.y)*v,b=(to.x-other.x)*u+(to.y-other.y)*v;\n     if(Math.abs(b)<Math.abs(a)-eps||Math.abs(a)>eps&&a*b<0){nonClosing=false;break}\n     if(Math.abs(b)>Math.abs(a)+eps)outward=true;\n    }\n    if(nonClosing&&outward)continue;\n   }\n   return other\n  }\n  if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}\n  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other\n }\n return null\n}",
+          "after": "export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false,ordinaryCoachSeparation=false}={}){\n if(!from||!to)return null;\n if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;\n const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);\n for(const other of bodies){\n  if(!other||(ignoreSelfParked&&other.selfParked)||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;\n  const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;\n  if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||\n     Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;\n  const oldDepth=depth(from,other);\n  if(oldDepth>=-eps){\n   // If a scene update already overlapped two bodies, the player may make a\n   // strictly separating move. This never permits crossing through a body.\n   const newDepth=depth(to,other);\n   if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;\n   const ordinaryCoach=other.kind==='bus'&&other.halfLength>=90&&\n    (ordinaryCoachSeparation||from.kind==='car'&&/^[hva][0-9]/.test(from.route??''));\n   if(ordinaryCoach){\n    // Moving away from the centre of a long coach can still cut all the\n    // way through its side. Escape via an initially shallow contact face;\n    // its projected gap must open monotonically even during a steering step.\n    if(newDepth<oldDepth-eps){\n     const dx=to.x-from.x,dy=to.y-from.y;\n     const swing=Math.abs(rotation)*Math.hypot(from.halfLength,from.halfWidth);\n     if(contactAxes(from,other).some(([u,v])=>{\n      const a=(from.x-other.x)*u+(from.y-other.y)*v,move=dx*u+dy*v;\n      const overlap=projectedHalf(from,u,v)+projectedHalf(other,u,v)-Math.abs(a);\n      return overlap<=oldDepth+eps&&(Math.abs(a)<=eps||a*move>0)&&Math.abs(move)>swing+eps;\n     }))continue;\n    }\n   }else if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;\n   if(Math.abs(rotation)<eps){\n    // A narrow other body can keep the shortest overlap unchanged for\n    // several backing frames. Permit monotone separation on all axes,\n    // but still forbid crossing the centre or pushing further in.\n    let outward=false,nonClosing=true;\n    for(const [u,v] of contactAxes(from,other)){\n     const a=(from.x-other.x)*u+(from.y-other.y)*v,b=(to.x-other.x)*u+(to.y-other.y)*v;\n     if(Math.abs(b)<Math.abs(a)-eps||Math.abs(a)>eps&&a*b<0){nonClosing=false;break}\n     if(Math.abs(b)>Math.abs(a)+eps)outward=true;\n    }\n    if(nonClosing&&outward)continue;\n   }\n   return other\n  }\n  if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}\n  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other\n }\n return null\n}",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "unchangedActive": [
+    {
+      "n": "city2d.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "b684f86c17069cb715a5e863456290c889445978bf29e5c34ab6c5199e8ddf08",
+      "unchanged": true,
+      "path": "/city2d.js"
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "998f52f0d9fb7e3dedc2d539b0b4cc14ed194f0dc6b102ef0786e7fe96794c02",
+      "unchanged": true,
+      "path": "/city2d-traffic.js"
+    }
+  ],
+  "legacyTraffic": [
+    [
+      "export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false}={}){\n if(!from||!to)return null;\n if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;\n const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);\n for(const other of bodies){\n  if(!other||(ignoreSelfParked&&other.selfParked)||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;\n  const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;\n  if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||\n     Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;\n  const oldDepth=depth(from,other);\n  if(oldDepth>=-eps){\n   // If a scene update already overlapped two bodies, the player may make a\n   // strictly separating move. This never permits crossing through a body.\n   const newDepth=depth(to,other);\n   if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;\n   if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;\n   if(Math.abs(rotation)<eps){\n    // A narrow other body can keep the shortest overlap unchanged for\n    // several backing frames. Permit monotone separation on all axes,\n    // but still forbid crossing the centre or pushing further in.\n    let outward=false,nonClosing=true;\n    for(const [u,v] of contactAxes(from,other)){\n     const a=(from.x-other.x)*u+(from.y-other.y)*v,b=(to.x-other.x)*u+(to.y-other.y)*v;\n     if(Math.abs(b)<Math.abs(a)-eps||Math.abs(a)>eps&&a*b<0){nonClosing=false;break}\n     if(Math.abs(b)>Math.abs(a)+eps)outward=true;\n    }\n    if(nonClosing&&outward)continue;\n   }\n   return other\n  }\n  if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}\n  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other\n }\n return null\n}",
+      "export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false,ordinaryCoachSeparation=false}={}){\n if(!from||!to)return null;\n if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;\n const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);\n for(const other of bodies){\n  if(!other||(ignoreSelfParked&&other.selfParked)||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;\n  const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;\n  if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||\n     Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;\n  const oldDepth=depth(from,other);\n  if(oldDepth>=-eps){\n   // If a scene update already overlapped two bodies, the player may make a\n   // strictly separating move. This never permits crossing through a body.\n   const newDepth=depth(to,other);\n   if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;\n   const ordinaryCoach=other.kind==='bus'&&other.halfLength>=90&&\n    (ordinaryCoachSeparation||from.kind==='car'&&/^[hva][0-9]/.test(from.route??''));\n   if(ordinaryCoach){\n    // Moving away from the centre of a long coach can still cut all the\n    // way through its side. Escape via an initially shallow contact face;\n    // its projected gap must open monotonically even during a steering step.\n    if(newDepth<oldDepth-eps){\n     const dx=to.x-from.x,dy=to.y-from.y;\n     const swing=Math.abs(rotation)*Math.hypot(from.halfLength,from.halfWidth);\n     if(contactAxes(from,other).some(([u,v])=>{\n      const a=(from.x-other.x)*u+(from.y-other.y)*v,move=dx*u+dy*v;\n      const overlap=projectedHalf(from,u,v)+projectedHalf(other,u,v)-Math.abs(a);\n      return overlap<=oldDepth+eps&&(Math.abs(a)<=eps||a*move>0)&&Math.abs(move)>swing+eps;\n     }))continue;\n    }\n   }else if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;\n   if(Math.abs(rotation)<eps){\n    // A narrow other body can keep the shortest overlap unchanged for\n    // several backing frames. Permit monotone separation on all axes,\n    // but still forbid crossing the centre or pushing further in.\n    let outward=false,nonClosing=true;\n    for(const [u,v] of contactAxes(from,other)){\n     const a=(from.x-other.x)*u+(from.y-other.y)*v,b=(to.x-other.x)*u+(to.y-other.y)*v;\n     if(Math.abs(b)<Math.abs(a)-eps||Math.abs(a)>eps&&a*b<0){nonClosing=false;break}\n     if(Math.abs(b)>Math.abs(a)+eps)outward=true;\n    }\n    if(nonClosing&&outward)continue;\n   }\n   return other\n  }\n  if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}\n  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other\n }\n return null\n}",
+      1
+    ]
+  ],
+  "legacyHost": [
+    [
+      " return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)",
+      " const ordinaryCoachSeparation=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true,ordinaryCoachSeparation})||roadVehicleContact(roadWalkers,from,to)",
+      1
+    ]
+  ],
+  "helpers": "const eps=1e-7;\nfunction contactAxes(a,b){return [[a.c,a.s],[-a.s,a.c],[b.c,b.s],[-b.s,b.c]]}\nfunction projectedHalf(a,u,v){\n return a.halfLength*Math.abs(a.c*u+a.s*v)+a.halfWidth*Math.abs(a.c*v-a.s*u)\n}\nfunction depth(a,b){\n let d=Infinity;\n for(const [u,v] of contactAxes(a,b)){\n  d=Math.min(d,projectedHalf(a,u,v)+projectedHalf(b,u,v)-Math.abs((a.x-b.x)*u+(a.y-b.y)*v));\n }\n return d\n}\nfunction sweep(from,to,other,axes=to,padding=0){\n let enter=0,exit=1;\n const dx=to.x-from.x,dy=to.y-from.y;\n for(const [u,v] of contactAxes(axes,other)){\n  const limit=projectedHalf(axes,u,v)+projectedHalf(other,u,v)+padding;\n  const start=(from.x-other.x)*u+(from.y-other.y)*v,delta=dx*u+dy*v;\n  if(Math.abs(delta)<eps){if(Math.abs(start)>limit+eps)return false;continue}\n  const a=(-limit-start)/delta,b=(limit-start)/delta;\n  enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));\n  if(enter>exit+eps)return false\n }\n return enter<=exit+eps\n}\nfunction rotatingPose(from,to,f,rotation){\n const angle=Math.atan2(from.s,from.c)+rotation*f;\n return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}\n}\nfunction turningContact(from,to,other,rotation,radius,remaining=18){\n const mid=rotatingPose(from,to,.5,rotation);\n const pad=radius*Math.abs(rotation)*.5;\n if(!sweep(from,to,other,mid,pad))return false;\n if(depth(mid,other)>=-eps||pad<.001||!remaining)return true;\n return turningContact(from,mid,other,rotation*.5,radius,remaining-1)||\n  turningContact(mid,to,other,rotation*.5,radius,remaining-1)\n}"
+}

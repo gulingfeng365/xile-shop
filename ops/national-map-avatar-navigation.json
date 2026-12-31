@@ -1,0 +1,71 @@
+{
+  "schema": "xile-avatar-map-navigation-exact-delta-v1",
+  "status": "candidate",
+  "sourceBase": "5f9f384d456f6209ac081ee97782fea7fcf826c9",
+  "scope": "只改官网角色工坊无参数完整 HTML GET 的四条游戏地图链接。角色编辑器、工作室外观资源、现有角色数据 API、保存行为和认证经原模块及绑定继续处理。",
+  "provider": {
+    "name": "xile-character-studio-v2",
+    "module": "worker.mjs",
+    "version": "ace95b5f-d85b-4574-9508-1264472839b3",
+    "deployment": "0f0e62c4-5ecd-49c5-9f96-dfba7cede7ba",
+    "beforeSha256": "791ba7ca189ba94a4934ab67a19f315942b2da4fb46b74c99d3ed66241c77b02",
+    "beforeBytes": 1845,
+    "routes": [
+      "xn--fjqs1p.shop/api/avatar-appearance*",
+      "xn--fjqs1p.shop/avatar",
+      "xn--fjqs1p.shop/character-studio/*"
+    ],
+    "retainedModules": [
+      {
+        "name": "api.mjs",
+        "sha256": "4bb9f27249add0762b5e95f38d18c97d31670a69dc039ab13fc4c46188090b48"
+      },
+      {
+        "name": "model.mjs",
+        "sha256": "58510079b1d41f9db89ce6f830ba5a60063f693e7a973c47ee3d7019ba862c65"
+      },
+      {
+        "name": "worker-assets.mjs",
+        "sha256": "2d29eeac384a40ca0b34b2710a7c603875bda1da36ce416621380904cc5a02b0"
+      }
+    ],
+    "edits": [
+      {
+        "before": "    .on('header.av-title',{element(e){e.after(shell,{html:true});}})\n    .transform(original);\n   return new Response(html.body,{status:original.status,headers});",
+        "after": "    .on('header.av-title',{element(e){e.after(shell,{html:true});}});\n   if(original.status===200&&!new URL(request.url).search&&!request.headers.has('Range')){\n    const mapLink={element(e){e.setAttribute('href','/open-world');}};\n    html.on('header.xile-nav nav > a[href=\"/\"]',mapLink)\n     .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n     .on('.av-breadcrumb a[href=\"/\"]',mapLink)\n     .on('.av-links a[href=\"/explore\"]',mapLink);\n   }\n   return new Response(html.transform(original).body,{status:original.status,headers});"
+      }
+    ],
+    "afterSha256": "2e27116bf5984bfc84a4d82a4fcdbdd5ee528089531c6a2cdc9baff8e61bde22",
+    "afterBytes": 2315,
+    "patchBytes": 50027,
+    "reverseSha256": "791ba7ca189ba94a4934ab67a19f315942b2da4fb46b74c99d3ed66241c77b02",
+    "compatibilityDate": "2026-12-15",
+    "compatibilityFlags": [],
+    "retainedModuleCount": 3,
+    "bindingCount": 2,
+    "workerAssets": false,
+    "trafficPercentage": 100
+  },
+  "selectors": [
+    "header.xile-nav nav > a[href=\"/\"]",
+    "header.xile-nav .xile-nav-more a[href=\"/explore\"]",
+    ".av-breadcrumb a[href=\"/\"]",
+    ".av-links a[href=\"/explore\"]"
+  ],
+  "officialEvidence": {
+    "publicUrl": "https://xn--fjqs1p.shop/avatar",
+    "beforeSha256": "8ab0193c9bfa6b863a995ba9f156b764e2f40cb1424d05631a5e65b82b6cbaaf",
+    "originalProviderHeader": "appearance-and-stats-v2",
+    "olderPagesAvatarSha256": "b6b4b4bf4b31d24acca1f74544fd9d86759581d2792fde82fe934a43daea3be0",
+    "staticVerification": "正式 /avatar 命中角色工坊 Worker，四条旧 href 已读回。候选仅已有 HTMLRewriter 的一处精确锚点，上一版整个主模块能逐字节逆回。三份其他模块各自摘要精确，其中含 API、角色模型和工作室资源。绑定和值从上一版本继承，验证记录仅列数量。"
+  },
+  "postRelease": [
+    "读取正式公开 /avatar 四条地图链接、原工作室标题、原页头标记和工作室样式脚本验证码。",
+    "正式真实点击地图链接进入同源 /open-world；原角色控件和返回家屋仍可见。按获准测试账号核查角色读取且不开启保存操作。",
+    "核对查询、HEAD 和 Range 保持原路由及表现，工作室静态资源和角色 API 路由保留。"
+  ],
+  "rollback": {
+    "workerVersion": "ace95b5f-d85b-4574-9508-1264472839b3",
+    "trafficPercentage": 100
+  }
+}

@@ -1,5 +1,6 @@
 // Bloodless combat presentation: muzzle flash, smoke, bouncing casings,
-// tracers, impact sparks and non-building-destroying explosions.
+// tracers, impact sparks and reversible ground and facade effects.
+import {spentCases,bursts} from './city2d-rebuild-impact-art.js';
 export const CASING_POOL_CAP=48;
 export const EXPLOSION_POOL_CAP=8;
 export const SMOKE_POOL_CAP=36;
@@ -104,115 +105,31 @@ export function createSmokePool(cap=SMOKE_POOL_CAP){
  };
 }
 
-export function createCasingPool(cap=CASING_POOL_CAP){
- const items=[];
- return {
-  cap,
-  items,
-  spawn(shot){
-   if(items.length>=cap)items.shift();
-   const dir=Math.atan2(shot.dy||0,shot.dx||1);
-   const side=shot.side??1;
-   const seed=typeof shot.key==='string'?shot.key.length:3;
-   items.push({
-    x:shot.x,y:shot.y,z:14,
-    vx:Math.cos(dir+Math.PI/2)*(52+(seed%7)*3)*side,
-    vy:Math.sin(dir+Math.PI/2)*(52+(seed%5)*3)*side,
-    vz:58+(seed%6)*3,
-    spin:(seed%10)/10*Math.PI,vr:10+(seed%4),
-    color:shot.color||'#d4a24a',age:0,ground:false,bounces:0,life:1800
-   });
-   return items[items.length-1];
-  },
-  step(dt){
-   const t=Math.max(0,Math.min(.08,dt||0));
-   for(const c of items){
-    c.age+=t*1000;
-    if(!c.ground){
-     c.vz-=210*t;c.x+=c.vx*t;c.y+=c.vy*t;c.z+=c.vz*t;c.spin+=c.vr*t;
-     if(c.z<=0){
-      c.z=0;c.bounces=(c.bounces||0)+1;c.vz*=-.42;c.vx*=.62;c.vy*=.62;c.vr*=.5;
-      if(c.bounces>=3||Math.abs(c.vz)<14){c.ground=true;c.vz=0}
-     }
-    }
-   }
-   for(let i=items.length-1;i>=0;i--)if(items[i].age>=items[i].life)items.splice(i,1);
-   return items;
-  },
-  draw(ctx){
-   for(const c of items){
-    const fade=c.age>c.life-320?(c.life-c.age)/320:1;
-    ctx.save();ctx.translate(c.x,c.y-c.z*.42);ctx.rotate(c.spin);ctx.globalAlpha=Math.max(0,fade);
-    ctx.fillStyle='#3a2a12';ctx.fillRect(-2.25,-0.9,4.5,1.8);
-    ctx.fillStyle=c.color;ctx.fillRect(-1.95,-0.72,3.9,1.44);
-    ctx.fillStyle='#fff4c4';ctx.fillRect(-1.95,-0.72,1.15,1.44);
-    ctx.fillStyle='#fffbe8';ctx.fillRect(-0.45,-0.42,1.4,0.38);
-    ctx.restore();
-   }
-  }
- };
-}
-
-export function createExplosionPool(cap=EXPLOSION_POOL_CAP){
- const items=[];
- return {
-  cap,items,
-  spawn(blast){
-   if(items.length>=cap)items.shift();
-   items.push({x:blast.x,y:blast.y,age:0,life:900,radius:blast.radius||46,buildingsIntact:true,kind:blast.kind||'explosive'});
-   return items[items.length-1];
-  },
-  step(dt){
-   const ms=Math.max(0,dt||0)*1000;
-   for(const e of items)e.age+=ms;
-   for(let i=items.length-1;i>=0;i--)if(items[i].age>=items[i].life)items.splice(i,1);
-   return items;
-  },
-  draw(ctx){
-   for(const e of items){
-    const p=Math.min(1,e.age/e.life);
-    ctx.save();ctx.translate(e.x,e.y);
-    ctx.globalAlpha=1-p;
-    const core=ctx.createRadialGradient(0,0,0,0,0,10+p*18);
-    core.addColorStop(0,e.kind==='flashbang'?'#ffffff':'#fff7d2');
-    core.addColorStop(.4,e.kind==='smoke'?'#cfd6d2':'#ff9a32');
-    core.addColorStop(1,'#ff9a3200');
-    ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,12+p*20,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#ffe7a3';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(0,0,8+p*e.radius,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle=e.kind==='smoke'?'#c5cdc8aa':'#5b5348aa';
-    for(let i=0;i<5;i++){
-     const a=i*1.3+p;ctx.beginPath();ctx.ellipse(Math.cos(a)*p*16,-8-p*18-i*2,8+p*10,5+p*6,a,0,Math.PI*2);ctx.fill();
-    }
-    ctx.globalAlpha=(1-p)*.55;ctx.fillStyle='#ffe08a';
-    for(let i=0;i<7;i++){
-     const a=i*.9+p*2;ctx.fillRect(Math.cos(a)*(8+p*22)-1,Math.sin(a)*(6+p*14)-1,2.4,2.4);
-    }
-    ctx.globalAlpha=(1-p)*.35;ctx.fillStyle='#3a2a1c';
-    ctx.beginPath();ctx.ellipse(0,4,10+p*14,4+p*5,0,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-   }
-  }
- };
-}
+export function createCasingPool(cap=CASING_POOL_CAP){return spentCases(cap)}
+export function createExplosionPool(cap=EXPLOSION_POOL_CAP){return bursts(cap)}
 
 export function drawTracer(ctx,shot,age){
  if(!shot||age<0||age>TRACER_MS)return false;
- const pellets=Math.max(1,shot.pellets||1);
- const fade=age<150?1:1-(age-150)/Math.max(1,TRACER_MS-150);
- const travel=Math.min(1,.18+age/90);
- ctx.save();ctx.globalAlpha=Math.max(0,fade);ctx.lineCap='round';ctx.lineJoin='round';
+ const pellets=Math.min(10,Math.max(1,shot.pellets||1));
+ const life=shot.duration||78;
+ const progress=Math.min(1,age/life);
+ const from=Math.max(0,(age-(shot.heavy?44:38))/life);
+ if(from>=1)return false;
+ const fade=age<=life?1:Math.max(0,1-(age-life)/40);
+ ctx.save();ctx.globalAlpha*=fade;ctx.lineCap='round';ctx.lineJoin='round';
+ const r=Math.max(1,Math.hypot(shot.dx,shot.dy));
+ const size=shot.airgun?.55:shot.heavy?1.85:1;
  for(let i=0;i<pellets;i++){
-  const spread=pellets===1?0:(i-(pellets-1)/2)*3.2;
-  const x0=shot.x,y0=shot.y,x1=shot.x+shot.dx,y1=shot.y+shot.dy+spread;
-  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);
-  ctx.strokeStyle=shot.airgun?'#d7e7c8aa':'#ff9a2ecc';ctx.lineWidth=shot.airgun?3.4:14;ctx.stroke();
-  ctx.strokeStyle=shot.airgun?'#f4ffe8':'#ffe7a0';ctx.lineWidth=shot.airgun?1.8:7;ctx.stroke();
-  ctx.strokeStyle='#fffef6';ctx.lineWidth=shot.airgun?1:3.2;ctx.stroke();
-  const tipX=x0+(x1-x0)*travel,tipY=y0+(y1-y0)*travel;
-  ctx.fillStyle='#fffdf2';
-  ctx.beginPath();ctx.arc(tipX,tipY,shot.airgun?3.2:8.5,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffd56a';
-  ctx.beginPath();ctx.arc(tipX,tipY,shot.airgun?1.8:4.6,0,Math.PI*2);ctx.fill();
+  const spread=(i-(pellets-1)/2)*2.28;
+  const dx=shot.dx-shot.dy/r*spread,dy=shot.dy+shot.dx/r*spread;
+  const u=shot.x+dx*progress,v=shot.y+dy*progress;
+  ctx.beginPath();ctx.moveTo(shot.x+dx*from,shot.y+dy*from);ctx.lineTo(u,v);
+  ctx.strokeStyle=shot.airgun?'#d7e7c864':'#ff9a2e88';ctx.lineWidth=size*4;ctx.stroke();
+  ctx.strokeStyle=shot.airgun?'#f4ffe8':'#fff5c0';ctx.lineWidth=size*1.3;ctx.stroke();
+  if(age<=life){
+   ctx.fillStyle='#fffdf2';
+   ctx.beginPath();ctx.arc(u,v,size*1.6,0,Math.PI*2);ctx.fill();
+  }
  }
  ctx.restore();
  return true;
@@ -305,9 +222,10 @@ export function drawFloatingCombatText(ctx,text,age){
 export function drawThrowArc(ctx,shot,age){
  if(!shot||age<0||age>700)return;
  const t=Math.min(1,age/520);
- const x=shot.x+(shot.dx||0)*t,y=shot.y+(shot.dy||0)*t-Math.sin(t*Math.PI)*28;
+ const a=ctx.orbit||0,h=(15*(1-t)+Math.sin(t*Math.PI)*28)/(a&&!ctx.flatOrbit?.62:1);
+ const x=shot.x+(shot.dx||0)*t-Math.sin(a)*h,y=shot.y+(shot.dy||0)*t-Math.cos(a)*h;
  ctx.save();
- ctx.fillStyle=shot.kind==='incendiary'?'#d4652a':shot.kind==='smoke'?'#9aa39c':'#3f4a38';
+ ctx.fillStyle=shot.item?.model==='molotov'?'#d4652a':shot.item?.model==='smoke'?'#9aa39c':'#3f4a38';
  ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#1b2118';ctx.lineWidth=1.2;ctx.stroke();
  ctx.restore();

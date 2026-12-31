@@ -1,3 +1,4 @@
+import {hasCoastPilot} from './world63-coast-pilot-gate.mjs';
 import {municipalView} from './world63-municipal-formal.mjs';
 import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
@@ -164,6 +165,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
  const player=state.people[user];
+ if(ownerVisualReturn&&env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE&&projected.me&&(await import('../map-versioning/rebuild/official/registered-park-handoff.mjs')).ordinarySeatRecoveryAvailable(env,user,player))projected.me.ordinarySeatRecovery=true;
  if(ownerVisualReturn&&player.caravan?.vehicleParking?.status==='driving'){
   // Read only the authenticated actor's existing driving receipt; do not expose it.
   // A just-committed departure can resume from its true persisted anchor even
@@ -201,20 +203,6 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  {headers})
 }
 
-// This authorizes only a free, local-view ferry pilot. It grants no new
-// action permissions and never provisions an actor or a bank account.
-async function hasCoastPilot(env,user,clock){
- if(env.WORLD63_COAST_PILOT!=='authorized-north-coast-v1')return false;
- const publicFree=env.WORLD63_COAST_PILOT_AUDIENCE==='public-free-pilot-v1';
- if(!publicFree&&!(typeof env.WORLD63_COAST_PILOT_UID==='string'&&env.WORLD63_COAST_PILOT_UID===user))return false;
- try{
-  const actor=await env.XILE_DB.prepare(`SELECT 1 AS enrolled FROM society_entities e
-    JOIN society_world w ON w.singleton=1 AND w.version>0
-    WHERE e.kind='people' AND e.entity_id=? AND json_extract(w.body,'$.now')<=?`)
-   .bind(user,clock.worldMs).first();
-  return actor?.enrolled===1
- }catch{return false}
-}
 
 export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
  const assets=new Map(Object.entries(files));

@@ -1,0 +1,3168 @@
+{
+  "sourceCatalogue": {
+    "owner": "B-local-bus-source",
+    "scope": "existing-original-authored-local-bus-marker-all-routes",
+    "sourceCommit": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "records": [
+      {
+        "id": "stop118799325",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            1292194,
+            4106529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop118799329",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            1295571,
+            4106529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop118799337",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            1302296,
+            4106529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop118799341",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            1305632,
+            4106529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop120785142",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7224300,
+            4174929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop120826798",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7222620,
+            4176369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop121788215",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9980337,
+            4209489
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop121871535",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9983684,
+            4212369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop130959429",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            15401700,
+            4526289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop131042749",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            15405060,
+            4529169
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop136630846",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2885680,
+            4722849
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop136630850",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2889002,
+            4722849
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop141141484",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12607860,
+            4878369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop141224804",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12611197,
+            4881249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop141678328",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8651460,
+            4897089
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop141719984",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8649780,
+            4898529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop142236636",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5228428,
+            4916529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop142236640",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5231820,
+            4916529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop155411090",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14070300,
+            5371569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop155494410",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14073643,
+            5374449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop160523182",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4123020,
+            5548689
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop160564838",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4121340,
+            5550129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop164067920",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7321740,
+            5671089
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop164151240",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7325085,
+            5673969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop172193763",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9449460,
+            5951889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop172339555",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9440208,
+            5956929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop179434210",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2691649,
+            6202449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop179434214",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2695019,
+            6202449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop185560579",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4911737,
+            6414129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop185560583",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-QL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4915082,
+            6414129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop189508939",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14722122,
+            6550209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop189654747",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14726340,
+            6555249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop222661817",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8934512,
+            7696449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop222703473",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8932814,
+            7697889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop226304575",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6988208,
+            7822449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop226304579",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6991620,
+            7822449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop226304587",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6998340,
+            7822449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop226304591",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7001646,
+            7822449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop227728266",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13136204,
+            7871409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop227874074",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13140362,
+            7876449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop229808472",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10873260,
+            7943409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop229891792",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10876620,
+            7946289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop236505481",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2532862,
+            8175249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop236505485",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2536202,
+            8175249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop236505493",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2542954,
+            8175249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop236505497",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2546319,
+            8175249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241385845",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7890420,
+            8343729
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241469164",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7892940,
+            8346609
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906576",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7895460,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906580",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7898818,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906584",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906636",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7945860,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906640",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7949210,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906644",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7952580,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989892",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7895445,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989896",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7898820,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989900",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989952",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7945860,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989956",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7949211,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989960",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7952580,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073212",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7898817,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073216",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073268",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7945847,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073272",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7949220,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073276",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7952567,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242111398",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4982291,
+            8368769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242111402",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4985700,
+            8368769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242111410",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4992394,
+            8368769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242111414",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4995780,
+            8368769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop248160110",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11956020,
+            8577569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop248243430",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11959322,
+            8580449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop260925422",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9549420,
+            9018929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop260967078",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9547738,
+            9020369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop261397454",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3640020,
+            9035489
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop261397466",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3650100,
+            9035489
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop261480774",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3643355,
+            9038369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop261480786",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3653437,
+            9038369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop264546223",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6655574,
+            9144209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop264546227",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6658962,
+            9144209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop264546235",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6665693,
+            9144209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop264546239",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6669009,
+            9144209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop273629719",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8379300,
+            9458129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop273713039",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8382642,
+            9461009
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop280298301",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11152951,
+            9688529
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop280339957",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11151268,
+            9689969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop280862798",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12928717,
+            9707969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop280862802",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12932042,
+            9707969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop286453738",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2797475,
+            9901649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop286453742",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2800854,
+            9901649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop286453750",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2807573,
+            9901649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop286453754",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2810915,
+            9901649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop291975486",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4530420,
+            10092449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop292058806",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-SY-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4533774,
+            10095329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop307870723",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6806798,
+            10641809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop307870727",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6810180,
+            10641809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop31157383",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6743796,
+            1076769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop31157387",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6747180,
+            1076769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop318066559",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            15588997,
+            10993889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop318066563",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            15592375,
+            10993889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop323167315",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13615847,
+            11170289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop323167319",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13619162,
+            11170289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop325093941",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4820220,
+            11237249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop325093953",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4830300,
+            11237249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop325177261",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4823574,
+            11240129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop325177273",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4833660,
+            11240129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop332826706",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9193254,
+            11504369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop332826710",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9196562,
+            11504369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop333343613",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5986113,
+            11522369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop333343617",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5989442,
+            11522369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop335890855",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11113487,
+            11610209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop335890859",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11116851,
+            11610209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop349381520",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5630820,
+            12076769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop349381524",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5634180,
+            12076769
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop350685528",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            16223190,
+            12121409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop350685532",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            16226522,
+            12121409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop354661868",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14544060,
+            12258929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop354745184",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14544058,
+            12261809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop358819074",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7325069,
+            12402929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop358819078",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL2-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7328460,
+            12402929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop370028411",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10126442,
+            12790289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop370028415",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10129847,
+            12790289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop382274123",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8664875,
+            13213649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop382274127",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            8668235,
+            13213649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop387320304",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13337820,
+            13387889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop387361960",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13336140,
+            13389329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop39300054",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5510642,
+            1358289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop39300058",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            5514060,
+            1358289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop394507814",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14601983,
+            13636289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop394507818",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JC-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14605360,
+            13636289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop398565757",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11483921,
+            13776689
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop398565761",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-FY-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            11487242,
+            13776689
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop52544907",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3502251,
+            1816209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop52544911",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3505620,
+            1816209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop55549615",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7981129,
+            1919889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop55591271",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7979448,
+            1921329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop57097380",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13373100,
+            1973169
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop57139036",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13371420,
+            1974609
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop59635351",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10712820,
+            2061009
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop59677007",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10711140,
+            2062449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop65760650",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12034132,
+            2272689
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop65802306",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12032458,
+            2274129
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop68855599",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4833622,
+            2379969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop68855603",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4837020,
+            2379969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop68855611",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4843709,
+            2379969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop68855615",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            4847085,
+            2379969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop69325450",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14588580,
+            2395809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop69367106",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14586900,
+            2397249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop71398927",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6673241,
+            2467809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop71398931",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            6676562,
+            2467809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop77018772",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3325845,
+            2662209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop77018776",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-02-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            3329162,
+            2662209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop83043653",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7777860,
+            2870289
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop83126973",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-HT-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7781194,
+            2873169
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop88721901",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            999859,
+            3066849
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop88721905",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            1003202,
+            3066849
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop90202045",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2079300,
+            3117969
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop90243701",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YJ-01-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            2077619,
+            3119409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop95315595",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10853100,
+            3294369
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop95357251",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-06-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            10851420,
+            3295809
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop96338608",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12862380,
+            3329649
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop96380264",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-CG-05-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            12860700,
+            3331089
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      }
+    ]
+  },
+  "missingMarkerCatalogue": {
+    "owner": "B-local-bus-source",
+    "scope": "existing-original-authored-local-bus-marker-A-archive-gap-only",
+    "sourceCommit": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "records": [
+      {
+        "id": "stop172193763",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9449460,
+            5951889
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop172339555",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-YL-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            9440208,
+            5956929
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop189508939",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14722122,
+            6550209
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop189654747",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-BC-04-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            14726340,
+            6555249
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop227728266",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13136204,
+            7871409
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop227874074",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-JH-03-D01"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            13140362,
+            7876449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241385845",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7890420,
+            8343729
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906576",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7895460,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906580",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7898818,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241906584",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8361569
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989892",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7895445,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop241989900",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8364449
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073212",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7898817,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      },
+      {
+        "id": "stop242073216",
+        "kind": "bus-stop",
+        "category": "bus",
+        "districtIds": [
+          "YD-XL-XLC-YX"
+        ],
+        "geometry": {
+          "type": "Point",
+          "frame": "world-units",
+          "coordinates": [
+            7902180,
+            8367329
+          ]
+        },
+        "districtCoverage": "mapped-district",
+        "evidenceStatus": "source-map-marker"
+      }
+    ]
+  }
+}

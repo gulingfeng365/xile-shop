@@ -1,0 +1,38 @@
+{
+  "purpose": "Source reconciliation only; both actual public runtime entries already include this exact original lawful signed-map pedestrian retreat. No deployment required.",
+  "originalPr": 1601,
+  "originalHead": "07673148a76c38d39072d02deb0a88be940fecf4",
+  "archivePr": 1604,
+  "archiveCommit": "2ec9093980f31afd3deac81277a5b91272df0051",
+  "archiveProof": "development/release-envelopes/r890-bus-zebra-lifecycle/proof.json",
+  "currentSource": "e2dd39fb8f4def287072c08e5db02c49645df991",
+  "source": {
+    "path": "site/city2d.js",
+    "old": "9d2354ad9c235e2057a39e9db66a29b527458e04d9c8b3fdc982cfc0ae3d67c7",
+    "next": "8c262f6f2a8179f75dc4969fc441e7c816636a2986759aca38503bddf913a4c2",
+    "undo": "9d2354ad9c235e2057a39e9db66a29b527458e04d9c8b3fdc982cfc0ae3d67c7",
+    "exact": true
+  },
+  "anchor": {
+    "before": "  const curb=target.station?.point;\n  if(surveyed||!curb?.exactBusPoint||remaining>1350||autoTrip?.state!=='approach'||",
+    "after": "  const curb=target.station?.point;\n  // A long, verified bus approach can be interrupted on the actual zebra.\n  // Only retreat to the existing connected pavement when the original\n  // forward proof is blocked by a real vehicle and no next chunk exists.\n  // The exact boarding target and its proof cursor remain unchanged.\n  if(world63OwnerPlay&&!surveyed&&exactBusPoint&&curb?.exactBusPoint===true&&curb.walkingProof===proof&&remaining>1350&&\n     autoTrip?.state==='approach'&&autoTrip.leg?.from===target.name&&curb.x===target.x&&curb.y===target.y&&\n     autoTrip.scope&&autoTrip.scope===society?.visualReturnScope()&&!society.sessionRejected()&&roadPlace(...from)==='zebra'&&\n     proof.points?.at(-1)?.[0]===target.x&&proof.points.at(-1)[1]===target.y){\n   const forward=proof.points[proof.rejoinGoal??proof.cursor??0];\n   if(forward&&forward.every(Number.isFinite)&&groundPassable(x,y,...forward)&&pedestrianVehicleBlocked(roadBodies,x,y,...forward)){\n    const clear=(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v);\n    const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,edgePassable:clear});\n    if(exit&&!exit.waiting&&exit.point&&roadPlace(...exit.point)==null&&\n       (exit.point[0]-x)*(forward[0]-x)+(exit.point[1]-y)*(forward[1]-y)<0){\n     const retreat=exit.approach?[exit.approach,exit.point]:[exit.point];\n     if(retreat.every((p,i)=>clear(...(i?retreat[i-1]:from),...p))){\n      nav='';curbEgressPath=path=retreat;refresh();return path\n     }\n    }\n   }\n  }\n  if(surveyed||!curb?.exactBusPoint||remaining>1350||autoTrip?.state!=='approach'||",
+    "oldSha": "85db2d71402d8715ac21fadd698b32d03f6bce831cd939173584f35b81672f72",
+    "newSha": "c47d2953a003046a52ce00d7d52846b37bb85681422b4343f42094ac85e56e87",
+    "length": 1632,
+    "count": 1
+  },
+  "actualPublic": {
+    "anchorSha": "c47d2953a003046a52ce00d7d52846b37bb85681422b4343f42094ac85e56e87",
+    "afterLength": 1632,
+    "active": {
+      "sha": "cd8e57cd9d360b137f06ee7e13189753c6a6b967db3325b633b3333f3adf7ad0",
+      "old": 0,
+      "new": 1
+    },
+    "legacy": {
+      "sha": "0748c688afcfb26d35e31b394f0233dc96da8ffc9a3c20ea05da62d75462d884",
+      "old": 0,
+      "new": 1
+    }
+  }
+}

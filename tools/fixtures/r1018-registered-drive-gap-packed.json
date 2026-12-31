@@ -1,0 +1,44 @@
+{
+  "source": "f3d861c29f850c747763c5a0d3fb60038dbeab6a",
+  "entry": "406b0b6bd3983b89d7d0778abea77268df7fc0c541c73483fbc699204f246bca",
+  "worker": "b49e9867a4e01ca90366271f2e4c29452489a88bec52485c795f8bb0ffea2750",
+  "out": {
+    "/city2d.js": {
+      "sourceModule": "world63-map296-entry.mjs",
+      "targetModule": "world63-map296-entry.mjs",
+      "base": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "newHash": "8821890bda91798c984e91fc538a77d5e5968dd1e396423f4e2e2df12437c674",
+      "reverse": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "/city2d-online.js": {
+      "sourceModule": "worker.js",
+      "targetModule": "world63-map296-entry.mjs",
+      "base": "01db9276a3a71a5d279c036c1504926ac96e2af80e2ed567dd5c964a0dcd9c76",
+      "newHash": "0512b3f22ba5ee4f486d1fb7634ea5b04fce35f62d06f577577dfa2ff261d448",
+      "reverse": "01db9276a3a71a5d279c036c1504926ac96e2af80e2ed567dd5c964a0dcd9c76",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "notes": "Only current map entry opt.patched overlays existing authorized public online JS; original worker remains byte-identical. No formal owner, physical database, new fields, role or deployment operation."
+}

@@ -1,0 +1,120 @@
+{
+  "base": "R1079",
+  "scope": "Civilian joystick ordinary street/highway only; current signed map and legitimate legacy entry; no maps/auth/economy changes. Source site/city2d.js mirrors active host.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "before": "335cbf724fc2f6c1b2721737589ff061893fb1875baf4f8739c7a5f9f891ec0e",
+      "after": "4567472f46d4464e65f600350e05077b9eabac7af6d39d2c31c1f7401fc2a6b2",
+      "matches": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "inverse": true,
+      "path": "/city2d.js",
+      "member": "world63-map296-entry.mjs",
+      "patches": [
+        {
+          "before": "  const [inputX,inputY]=streetMovementInput(stick,down);\n  if(roadTrip&&car){",
+          "after": "  const [inputX,inputY]=streetMovementInput(stick,down);\n  const civilController=car&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n  // A real ordinary-car joystick gesture always owns automatic D/R;\n  // the stored selector is a keyboard preference, not a touch lockout.\n  const joystickAuto=civilController&&stickPointer!==null&&Boolean(stick[0]||stick[1]);\n  if(roadTrip&&car){"
+        },
+        {
+          "before": "    let control=world63OwnerPlay?streetInput(down,a,b):null;\n    if(world63OwnerPlay){\n     const civilController=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n     const automatic=streetTransmission.frame({mode:transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n     control=automatic.input;\n     if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();\n    }\n",
+          "after": "    let control=world63OwnerPlay||joystickAuto?streetInput(down,a,b):null;\n    if(world63OwnerPlay||joystickAuto){\n     const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n     control=automatic.input;\n     if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();\n    }else streetTransmission.reset();\n"
+        },
+        {
+          "before": "   let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};\n   if(world63OwnerPlay){\n    const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));\n    control=highwayTransmissionFrame(streetTransmission,{mode:transmissionMode,trip,inputY,reverse,dt,brake:explicitBrake,opposed});\n    setHighwayTransmissionReason(control.reason);\n    if(control.shiftTo!==null&&control.shiftTo!==reverse)toggleReverse();\n   }\n",
+          "after": "   let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};\n   if(world63OwnerPlay||joystickAuto){\n    const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));\n    control=highwayTransmissionFrame(streetTransmission,{mode:joystickAuto?'auto':transmissionMode,trip,inputY,reverse,dt,brake:explicitBrake,opposed});\n    setHighwayTransmissionReason(control.reason);\n    if(control.shiftTo!==null&&control.shiftTo!==reverse)toggleReverse();\n   }\n"
+        },
+        {
+          "before": "function syncTransmissionMode(reason=roadTransmissionReason){\n if(!transmissionButton)return;\n roadTransmissionReason=reason;\n const automatic=transmissionMode==='auto',restricted=!!reason&&world63OwnerPlay;\n transmissionButton.hidden=!world63OwnerPlay;transmissionButton.disabled=restricted;\n transmissionButton.textContent=restricted?reason+'手动':automatic?'自动挡':'手动挡';\n transmissionButton.setAttribute('aria-pressed',String(automatic&&!restricted));\n const preference=automatic?'自动挡':'手动挡';\n transmissionButton.setAttribute('aria-label',restricted?reason+'暂用手动挡，驶离后恢复'+preference:automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');\n transmissionButton.title=restricted?reason+'保持原有挡位，向上加速、向下制动；驶离后恢复'+preference:automatic?'街道和正常城际道路：向前行驶，向后停车再倒车；空格只刹车。':'W加速，S/空格刹车，R或挡位按钮换向。';\n}\nfunction setHighwayTransmissionReason(reason){if(reason!==roadTransmissionReason)syncTransmissionMode(reason)}\nif(transmissionButton)transmissionButton.onclick=()=>{\n if(!car||!world63OwnerPlay||roadTransmissionReason)return;\n transmissionMode=transmissionMode==='auto'?'manual':'auto';\n saveTransmissionPreference(transmissionStorage,transmissionMode);\n streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();\n tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换手动挡；使用 R 或挡位按钮换向。')\n};\n",
+          "after": "function syncTransmissionMode(reason=roadTransmissionReason){\n if(!transmissionButton)return;\n roadTransmissionReason=reason;\n const automatic=transmissionMode==='auto',restricted=!!reason&&world63OwnerPlay;\n transmissionButton.hidden=!world63OwnerPlay;transmissionButton.disabled=restricted;\n transmissionButton.textContent=restricted?reason+'手动':automatic?'自动挡':'键盘手动';\n transmissionButton.setAttribute('aria-pressed',String(automatic&&!restricted));\n const preference=automatic?'自动挡':'手动挡';\n transmissionButton.setAttribute('aria-label',restricted?reason+'暂用手动挡，驶离后恢复'+preference:automatic?'摇杆自动；键盘自动挡，点击仅切换键盘手动挡':'摇杆自动；键盘手动挡，点击恢复键盘自动挡');\n transmissionButton.title=restricted?reason+'保持原有挡位，向上加速、向下制动；驶离后恢复'+preference:automatic?'摇杆上推前进、下拉停稳后倒车，无需切换档位；W/S也自动换向，空格只刹车。':'摇杆仍自动；键盘W加速，S/空格刹车，R或挡位按钮换向。';\n}\nfunction setHighwayTransmissionReason(reason){if(reason!==roadTransmissionReason)syncTransmissionMode(reason)}\nif(transmissionButton)transmissionButton.onclick=()=>{\n if(!car||!world63OwnerPlay||roadTransmissionReason)return;\n transmissionMode=transmissionMode==='auto'?'manual':'auto';\n saveTransmissionPreference(transmissionStorage,transmissionMode);\n streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();\n tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换键盘手动挡；摇杆仍自动前后行驶。')\n};\n"
+        },
+        {
+          "before": " · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。",
+          "after": " · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。"
+        },
+        {
+          "before": " · 方向键或摇杆驾驶。",
+          "after": " · 摇杆上推前进、下拉停稳后倒车。"
+        }
+      ]
+    },
+    {
+      "n": "city2d.js",
+      "before": "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c",
+      "after": "0ba2ac74a6a436578f94afd27f9b76fcbb542d49dbf295356673a1a90caba0c6",
+      "matches": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "inverse": true,
+      "bytes": 683045,
+      "path": "/city2d.js",
+      "member": "worker.js",
+      "patches": [
+        {
+          "before": "  const [inputX,inputY]=streetMovementInput(stick,down);\n  if(roadTrip&&car){",
+          "after": "  const [inputX,inputY]=streetMovementInput(stick,down);\n  const civilController=car&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n  // A real ordinary-car joystick gesture always owns automatic D/R;\n  // the stored selector is a keyboard preference, not a touch lockout.\n  const joystickAuto=civilController&&stickPointer!==null&&Boolean(stick[0]||stick[1]);\n  if(roadTrip&&car){"
+        },
+        {
+          "before": "    let control=world63OwnerPlay?streetInput(down,a,b):null;\n    if(world63OwnerPlay){\n     const automatic=streetTransmission.frame({mode:transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n     control=automatic.input;\n     if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();\n    }\n",
+          "after": "    let control=world63OwnerPlay||joystickAuto?streetInput(down,a,b):null;\n    if(world63OwnerPlay||joystickAuto){\n     const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,\n      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,\n      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});\n     control=automatic.input;\n     if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();\n    }else streetTransmission.reset();\n"
+        },
+        {
+          "before": "   const braking=brakePointer!==null||down.has('Space')||inputY>.26||performance.now()<brakeUntil;\n   const trip=roadTrip;\n   if(roadPosting)return;\n   const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);\n",
+          "after": "   const explicitBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;\n   const trip=roadTrip;\n   if(roadPosting){streetTransmission.reset();return}\n   let control={gas:inputY<-.12,brake:explicitBrake||inputY>.26};\n   if(joystickAuto){\n    const opposed=(down.has('ArrowUp')||down.has('KeyW'))&&(down.has('ArrowDown')||down.has('KeyS'));\n    control=highwayTransmissionFrame(streetTransmission,{mode:'auto',trip,inputY,reverse,dt,brake:explicitBrake,opposed});\n    if(control.shiftTo!==null&&control.shiftTo!==reverse)toggleReverse();\n   }else streetTransmission.reset();\n   const step=driveRoad(trip,dt,control.gas,clamp(inputX,-1,1),control.brake,reverse,top,accel);\n"
+        },
+        {
+          "before": "function toggleReverse(){\n if(!car)return;\n if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}\n if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}\n streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;\n $('reverse').setAttribute('aria-pressed',String(reverse));\n $('reverse').textContent=reverse?'前进挡':'倒挡';\n tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')\n}\n",
+          "after": "function toggleReverse(){\n if(!car)return;\n if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}\n if(roadTrip){\n  roadTrip.speed=0;roadTrip.cruise=false;\n  if(reverse)delete roadTrip.manualGateEscape;\n  else if(roadTrip.waitingGate||roadTrip.failedGate||roadTrip.etcPending)roadTrip.manualGateEscape=true;\n }\n streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;\n $('reverse').setAttribute('aria-pressed',String(reverse));\n $('reverse').textContent=reverse?'前进挡':'倒挡';\n tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')\n}\n"
+        },
+        {
+          "before": "const transmissionStorage=(()=>{try{return window.localStorage}catch{return null}})();\nconst streetTransmission=createStreetTransmission();\nlet transmissionMode=transmissionPreference(transmissionStorage);\nconst transmissionButton=$('transmissionMode');\nfunction syncTransmissionMode(){\n if(!transmissionButton)return;\n const automatic=transmissionMode==='auto';\n transmissionButton.hidden=!world63OwnerPlay;\n transmissionButton.textContent=automatic?'自动挡':'手动挡';\n transmissionButton.setAttribute('aria-pressed',String(automatic));\n transmissionButton.setAttribute('aria-label',automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');\n transmissionButton.title=automatic?'街道：W前进，S停车后倒车；空格只刹车。高速/收费口仍用现有挡位控制。':'W加速，S/空格刹车，R或挡位按钮换向。';\n}\nif(transmissionButton)transmissionButton.onclick=()=>{\n if(!car||!world63OwnerPlay)return;\n transmissionMode=transmissionMode==='auto'?'manual':'auto';\n saveTransmissionPreference(transmissionStorage,transmissionMode);\n streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();\n tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换手动挡；使用 R 或挡位按钮换向。')\n};\naddEventListener('blur',()=>{streetTransmission.reset();streetControlBrake=false});\ndocument.addEventListener('visibilitychange',()=>{streetTransmission.reset();streetControlBrake=false});\nsyncTransmissionMode();\n",
+          "after": "const transmissionStorage=(()=>{try{return window.localStorage}catch{return null}})();\nconst streetTransmission=createStreetTransmission();\nlet transmissionMode=transmissionPreference(transmissionStorage);\nconst transmissionButton=$('transmissionMode');\nfunction syncTransmissionMode(){\n if(!transmissionButton)return;\n const automatic=transmissionMode==='auto';\n transmissionButton.hidden=!world63OwnerPlay;\n transmissionButton.textContent=automatic?'自动挡':'键盘手动';\n transmissionButton.setAttribute('aria-pressed',String(automatic));\n transmissionButton.setAttribute('aria-label',automatic?'摇杆自动；键盘自动挡，点击仅切换键盘手动挡':'摇杆自动；键盘手动挡，点击恢复键盘自动挡');\n transmissionButton.title=automatic?'普通街道和城际道路：摇杆上推前进、下拉停稳后倒车；收费口保留原控制。':'摇杆仍自动；键盘W加速，S/空格刹车，R或挡位按钮换向。';\n}\nif(transmissionButton)transmissionButton.onclick=()=>{\n if(!car||!world63OwnerPlay)return;\n transmissionMode=transmissionMode==='auto'?'manual':'auto';\n saveTransmissionPreference(transmissionStorage,transmissionMode);\n streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();\n tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换键盘手动挡；摇杆仍自动前后行驶。')\n};\naddEventListener('blur',()=>{streetTransmission.reset();streetControlBrake=false});\ndocument.addEventListener('visibilitychange',()=>{streetTransmission.reset();streetControlBrake=false});\nsyncTransmissionMode();\n"
+        },
+        {
+          "before": "import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r834-user-ui-e8005066b65e-r838-lane-distance-r838-safe-three-v1';",
+          "after": "import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r834-user-ui-e8005066b65e-r838-lane-distance-r838-safe-three-v1-joystick-always-auto-v1';"
+        },
+        {
+          "before": " · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。",
+          "after": " · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。"
+        },
+        {
+          "before": " · 方向键或摇杆驾驶。",
+          "after": " · 摇杆上推前进、下拉停稳后倒车。"
+        }
+      ]
+    },
+    {
+      "n": "city2d-steering.js",
+      "before": "7b1be4a644e1bcbc636f6668fd86b95d0156e72e17b0b3221e93433cd3971e5c",
+      "after": "a1e4718bde2a6a66f53870ce4873447a10386fcbb225ab12dfd151699492ac43",
+      "matches": [
+        1
+      ],
+      "inverse": true,
+      "bytes": 7952,
+      "path": "/city2d-steering.js",
+      "member": "worker.js",
+      "patches": [
+        {
+          "before": "export function createStreetTransmission(){\n let pending=null,still=0;\n const reset=()=>{pending=null;still=0};\n return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false}){\n  const prior=streetInput(keys,a,b);\n  if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}\n  const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;\n  const strength=manualSteering?Number(f||r):clamp(Math.hypot(a,b),0,1);\n  const angle=manualSteering||strength<.12?null:Math.atan2(b,a);\n  let desired=null;\n  if(!brake&&!keys.has('Space')&&!(f&&r)){\n   if(f||r)desired=r;\n   else if(angle!==null){\n    const delta=Math.abs(wrap(angle-heading));\n    // Hysteresis near sideways input; only a clearly backward screen\n    // direction selects R, and R remains selected through a small bend.\n    desired=delta>(reverse?Math.PI*.55:Math.PI*.75);\n   }\n  }\n  const hold=()=>({...prior,strength:0,target:null,brake:true});\n  if(brake||keys.has('Space')||f&&r){reset();return {input:hold(),shiftTo:null}}\n  if(desired===null){reset();return {input:{...prior,strength:0,target:null,brake:false},shiftTo:null}}\n  if(desired!==reverse){\n   if(speed>0){reset();return {input:hold(),shiftTo:null}}\n   if(pending!==desired){pending=desired;still=0}\n   still+=Math.max(0,Math.min(dt,.1));\n   if(still<.28)return {input:hold(),shiftTo:null};\n   reset();return {input:hold(),shiftTo:desired}\n  }\n  reset();\n  const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));\n  return {input:{direct:manualSteering,steer:prior.steer,brake:false,strength,target},shiftTo:null}\n }};\n}\n\n",
+          "after": "export function createStreetTransmission(){\n let pending=null,still=0;\n const reset=()=>{pending=null;still=0};\n return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null}){\n  const prior=streetInput(keys,a,b);\n  if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}\n  const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;\n  // Automatic street driving takes direction intent from the actual\n  // longitudinal controller axis, not the rotated camera/world heading.\n  // Legacy callers without raw axes keep their original geometric policy.\n  const screen=Number.isFinite(inputX)&&Number.isFinite(inputY);\n  const direct=manualSteering||screen;\n  const steer=manualSteering?prior.steer:screen?clamp(inputX,-1,1):prior.steer;\n  const strength=manualSteering?Number(f||r):screen?clamp(Math.abs(inputY),0,1):clamp(Math.hypot(a,b),0,1);\n  const angle=direct||strength<.12?null:Math.atan2(b,a);\n  const opposed=f&&r||screen&&(f||keys.has('ArrowUp'))&&(r||keys.has('ArrowDown'));\n  let desired=null;\n  if(!brake&&!keys.has('Space')&&!opposed){\n   if(f||r)desired=r;\n   else if(screen){\n    if(strength>=.12)desired=inputY>0;\n   }else if(angle!==null){\n    const delta=Math.abs(wrap(angle-heading));\n    // Older direct-coordinate callers retain the geometric hysteresis.\n    desired=delta>(reverse?Math.PI*.55:Math.PI*.75);\n   }\n  }\n  const hold=()=>({...prior,direct,steer,strength:0,target:null,brake:true});\n  if(brake||keys.has('Space')||opposed){reset();return {input:hold(),shiftTo:null}}\n  if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false},shiftTo:null}}\n  if(desired!==reverse){\n   if(speed>0){reset();return {input:hold(),shiftTo:null}}\n   if(pending!==desired){pending=desired;still=0}\n   still+=Math.max(0,Math.min(dt,.1));\n   if(still<.28)return {input:hold(),shiftTo:null};\n   reset();return {input:hold(),shiftTo:desired}\n  }\n  reset();\n  const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));\n  return {input:{direct,steer,brake:false,strength,target},shiftTo:null}\n }};\n}\n\n// The original highway driver owns legal movement, gate stops and fares.\n // Adapt its longitudinal controls to the same stationary automatic gearbox\n // used on ordinary streets. A deliberate toll retreat remains manual.\nexport function highwayManualReason(trip){\n if(!trip)return '';\n if(trip.waitingGate||trip.failedGate||trip.etcPending||trip.manualGateEscape)return '收费口';\n if(trip.pullOver)return '驶离';\n if(trip.official&&trip.at<=(trip.entryAt??0)&&trip.speed===0)return '入口';\n return ''\n}\nconst highwayForward=new Set(['KeyW']),highwayBackward=new Set(['KeyS']),highwayNeutral=new Set();\nexport function highwayTransmissionFrame(controller,{mode,trip,inputY,reverse,dt,brake=false,opposed=false}){\n const gas=inputY<-.12,back=inputY>.26,reason=highwayManualReason(trip);\n if(mode!=='auto'||reason){\n  controller.reset();return {gas,brake:brake||back,shiftTo:null,reason}\n }\n const keys=gas?highwayForward:back?highwayBackward:highwayNeutral;\n const automatic=controller.frame({mode,enabled:true,keys,a:0,b:0,heading:0,reverse,speed:trip.speed,dt,brake:brake||opposed});\n return {gas:automatic.input.strength>0,brake:automatic.input.brake,shiftTo:automatic.shiftTo,reason}\n}\n\n"
+        }
+      ]
+    }
+  ],
+  "unchangedActiveSteering": "11135ab32ca6f41bc98d9758ab8e647a9e182d9b"
+}

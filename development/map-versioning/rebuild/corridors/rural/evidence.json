@@ -1,0 +1,16 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "od": "28c9bc143281286af20c20ba9da6a97f589e0d3917284fa0717ee4c4a8ed73fa",
+  "history": "64e90e4ff8ba82efc86a1200d765498b6f524ef2daed5b5e259214c2ec47f70d",
+  "round": "09103690a259127f00364bc4a9a1bf06ea18fb043f3679feb8ed8f0fa53b7fd8",
+  "links": "9fa192572217ac8d15ba98878fdd58e6217d811fc110f1b911245a6dfef1aeac",
+  "access": "85bc5cf4f036d52ebacf57f990e6d81f7af4a809897ee464ae8cc1ff390fc65c"
+}

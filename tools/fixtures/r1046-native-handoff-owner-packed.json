@@ -1,0 +1,62 @@
+{
+  "source": "0bf412fd291dfc25adfb59bf6c59ac52e91a8017",
+  "release": "R1046",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-park-exact-owner-v1'",
+        "-park-exact-owner-v1-native-handoff-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-park-exact-owner-v1'",
+        "-park-exact-owner-v1-native-handoff-owner-v1'"
+      ],
+      [
+        "        away=false;\n        if(distance(p,session.street())>.01){\n          void session.transition('handoff',{});\n          return true;\n        }\n      }",
+        "        if(distance(p,session.street())>.01){\n          if(session.nativeHandoffGuard!==1){\n            return holdOwnerFrame('原交通到达位置核对功能需更新，请刷新并重新连接。')\n          }\n          away=false;\n          void session.transition('handoff',{});\n          return true;\n        }\n        away=false;\n      }"
+      ],
+      [
+        "  function frame(options) {",
+        "  function holdOwnerFrame(message){\n    if(typeof context.halt==='function')context.halt(message);\n    // The old host has no halt hook. Keep this frame suspended and show\n    // the same existing information output, without a repeated toast.\n    else if(readout){readout.hidden=false;set(readout,message)}\n    return true\n  }\n  function frame(options) {"
+      ],
+      [
+        "if(session.fault()) {population.suspend();retailModels.clear();context.halt(session.fault());return true}",
+        "if(session.fault()) {population.suspend();retailModels.clear();return holdOwnerFrame(session.fault())}"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "  async function transition(action,fields) {\n    if(locked||fault||riding()||metro.pending())return false;\n    locked=true;",
+        "  async function transition(action,fields) {\n    if(locked||fault||riding()||metro.pending())return false;\n    if(action==='handoff'){\n      // The legacy native-trip exit knows no authoritative endpoint. Its\n      // local vehicle/body point is not a ground receipt. Reuse the same\n      // original one-shot parking-marker owner as the explicit park path.\n      try{\n        if(fields&&Object.keys(fields).length===0&&await confirmRegisteredPark()){\n          onChange('scene');return true\n        }\n      }catch{}\n      fault=fault||'原交通到达位置尚未核实，已保留确认位置，请重新连接。';\n      return false\n    }\n    locked=true;"
+      ],
+      [
+        "confirmRegisteredPark,canRecoverMovement,",
+        "confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "6667a99b7a5ab73f82cdb1a703ae778c00a80811cae2c8895a8f15e1edac54e6",
+      "new": "225fbbce6657a06790f443cd6e2a6b40cb5424ce0c8e72f4f5231729bbee206b",
+      "anchors": 1,
+      "reverse": "6667a99b7a5ab73f82cdb1a703ae778c00a80811cae2c8895a8f15e1edac54e6"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "b65596404420b68c5096538140dc5b1afafbad93862e04bed87939f2bd6050eb",
+      "new": "83dd1ce66485c6f2f70f416bb036c72506be7873b65ff51b3bf204369a565844",
+      "anchors": 4,
+      "reverse": "b65596404420b68c5096538140dc5b1afafbad93862e04bed87939f2bd6050eb"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "ffda653f134f177795ecd2a82d1ae4736c6298c7e9292e33fdaabb21e1a7e421",
+      "new": "a14a6e0e88224563249a2af7ee88d81aa5ef87bd2fa990a77b061339414d2d6f",
+      "anchors": 2,
+      "reverse": "ffda653f134f177795ecd2a82d1ae4736c6298c7e9292e33fdaabb21e1a7e421"
+    }
+  },
+  "note": "Revised #1977 supersedes old head. Seven exact unique reversible static anchors; R1046 actual context has halt:holdRebuildFrame. Missing old halt fallback shows original readout, returns true and never retries. Real original extracted old host error context.halt is not a function reproduced then new mix/fault both pass. No changed business (readArrival only real registered parking); original five other transport untouched and tested."
+}

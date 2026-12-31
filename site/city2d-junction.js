@@ -1,21 +1,26 @@
 // Street time is wall milliseconds. Evidence and orders use shared world milliseconds.
-import {rail,express} from './city2d-corridors.js';
-import {layout,signalPhase,roadSignalGround} from './city2d-streets.js';
+import {rail,express,section} from './city2d-corridors.js';
+import {layout,signalPhase,roadSignalGround,avenueFixtureClear,onRoad} from './city2d-streets.js';
 import {assemblyBounds} from './city2d-associations.js';
 
 export const directions=['向东','向南','向西','向北'];
 // Every street junction has a stable installation, including unlit
 // crossings. A grade-separated road has cameras but no red-light offence.
 export function installation(tile){
- if(!tile||tile.lake)return;
+ if(!tile||tile.lake||tile.rebuild)return;
  const geometry=layout(tile),{signal}=geometry;
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
- return {key:tile.x+'-'+tile.y,...roadSignalGround(tile,geometry),
+ const node={key:tile.x+'-'+tile.y,...roadSignalGround(tile,geometry),
   widths:tile.fourLane?[144,144]:tile.busCourt?[162,72]:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
   signal:!tile.network?.tunnel&&!tile.network?.closed&&!!(avenue||signal),
   road:{x:tile.x,y:tile.y,roadTier:tile.roadTier,area:tile.area,dy:tile.dy||0,bend:tile.place?.bend||0,city:avenue?.city??tile.place?.city??0,
-   spine,name:tile.network?.spine?.name,number:tile.network?.spine?.number,edge:tile.network?.edge||0,avenue:avenue?{tram:!!avenue.tram,city:avenue.city,edge:avenue.edge,bridge:avenue.bridge,station:!!avenue.station}:null}}
+   spine,name:tile.network?.spine?.name,number:tile.network?.spine?.number,edge:tile.network?.edge||0,avenue:avenue?{tram:!!avenue.tram,city:avenue.city,edge:avenue.edge,bridge:avenue.bridge,station:!!avenue.station}:null}};
+ if(avenue?.edge&&node.signal&&!tile.harbor&&!tile.water&&!tile.place?.canal&&!tile.portBasin){
+  const mounts=terminalCameraMounts(tile,node);
+  if(mounts.some(Boolean))node.cameraMounts=mounts
+ }
+ return node
 }
 export function crossing(tile){
  const node=installation(tile);
@@ -31,7 +36,36 @@ export function cameraAt(node,dir){
  const side=node.widths[axis]+18;
  const ahead=Math.max(node.widths[1-axis]+13,node.bars[axis]-43);
  const dx=axis?-side:-ahead,dy=axis?-ahead:side;
- return {id:node.key+'-'+dir,x:node.x+d*dx,y:node.y+d*dy,dir}
+ const mount=node.cameraMounts?.[dir];
+ return {id:node.key+'-'+dir,x:mount?.[0]??node.x+d*dx,y:mount?.[1]??node.y+d*dy,dir}
+}
+// Keep the same existing inspection direction/ID while finding a real
+// ground mount outside the swept long-vehicle body and walking band.
+// Persist just the selected public fixture coordinates on the same node;
+// historical nodes without the optional positions keep their old camera ID.
+const terminalCameraCache=new WeakMap();
+const terminalCameraOffsets=(()=>{
+ const offsets=[];
+ for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);
+ return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));
+})();
+function terminalCameraMounts(tile,node){
+ const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];
+ const cached=terminalCameraCache.get(tile);
+ if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;
+ const mounts=directions.map((_,dir)=>{
+  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);
+  if(avenueFixtureClear(road,x,y-1,9,8))return null;
+  for(const [dx,dy] of terminalCameraOffsets){
+   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);
+   if(u<14||u>826||v<14||v>548+(tile.dy||0)||
+      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||
+      !avenueFixtureClear(road,u,v-1,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;
+   return [tile.x+u,tile.y+v]
+  }
+  return null
+ });
+ terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts
 }
 // Ground plate only. The high camera, bracket and pole silhouette don't
 // enlarge a road-level obstacle; paint and collision share these dimensions.

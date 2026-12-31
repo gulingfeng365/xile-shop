@@ -1,0 +1,14 @@
+{
+  "revision": "xl-map-02-abaac880d253f4eb34be3271",
+  "fixture": true,
+  "districts": 296,
+  "routed": 1184,
+  "unreachable": 0,
+  "segments": 7185,
+  "approaches": 1184,
+  "arrivals": 1184,
+  "entries": 1184,
+  "exits": 1184,
+  "units": 296,
+  "rejected": 1184
+}

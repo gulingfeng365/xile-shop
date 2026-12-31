@@ -1,0 +1,24 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "mode": "all",
+  "stats": {
+    "assignments": 52241,
+    "routes": 1182,
+    "replayedHomes": 52241,
+    "existing": 618,
+    "added": 0,
+    "corrected": 0,
+    "directions": 104482,
+    "passages": 24,
+    "maxAccessM": 799.966574804085,
+    "maxWaitMs": 227455
+  }
+}

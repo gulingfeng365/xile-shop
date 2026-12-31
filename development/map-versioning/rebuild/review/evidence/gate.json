@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "reason": "live-head-unconfirmed",
+  "attempted": false,
+  "confirmed": false,
+  "releaseApproved": false,
+  "authorizesWrite": false
+}

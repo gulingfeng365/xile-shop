@@ -1,0 +1,44 @@
+{
+  "sourceFCommit": "ee5099171815d408b6ce90563f81b5f26bcfad7b",
+  "aPin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044"
+  },
+  "districtId": "YD-QL-01-D01",
+  "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6",
+  "layerDigest": "3a4bd27d1a2ee7e7dafe65fe1b0cf6cce2793260afaae5eb0efca92fbe2fb85f",
+  "sourceDigest": "241b955e7e8f4be10991ab2107bd7bafa81a524e9596377f9380308e83599cf5",
+  "sourceBlock": {
+    "blockKey": 160502353,
+    "geometryDigest": "6e6fa1085279168a6c06501d762af34d74191bb3ffc1fb3bf080b7b030ca26ef"
+  },
+  "oneObject": {
+    "id": "xl-map-f/YD-QL-01-D01/160502353/paving/horizontal-negative-192",
+    "kind": "paving-visual-only",
+    "blockKey": 160502353,
+    "geometryDigest": "6e6fa1085279168a6c06501d762af34d74191bb3ffc1fb3bf080b7b030ca26ef",
+    "localBounds": [
+      192,
+      276.17487385261455,
+      48,
+      12
+    ],
+    "physicalOccupancyChanged": false,
+    "paintAreaM2": 1
+  },
+  "style": {
+    "role": "old-centre-mixed-use",
+    "facadePalette": [
+      "#9b7960",
+      "#e4dac7",
+      "#65706b"
+    ],
+    "surfacePalette": "#8e938c",
+    "pavingColor": "#517d65"
+  },
+  "geometryChanged": false,
+  "rightsChanged": false,
+  "activationEligible": false,
+  "previousLayerDigest": "e4a80093563a63fd1ea4e59b3d90f663bb2eab59722dd8135cd92ee2eda64443",
+  "revision": 2
+}

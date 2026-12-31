@@ -1,0 +1,346 @@
+{
+  "format": "xl-map-official-receipt-v2",
+  "scope": "metro directory, rail, tram and air visits",
+  "pr": 1651,
+  "source": "091e28b1b0557c3d27ce058876f33fd0afb9739a",
+  "at": "2026-12-29T18:48:52.639675Z",
+  "official": "a8ff47b1-7bcf-4ec8-ab99-c36b85a45044",
+  "rollBack": "99d6a7ce-08ee-422e-adbb-3fe7eecfa570",
+  "deployment": "90bf24ef-1bde-4847-8637-01cdd52674f4",
+  "percentage": 100,
+  "coordinated": [
+    8196167237,
+    8196253807
+  ],
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "modules": 69,
+  "retainedTree": "f3060ae868a752abf8ce95edacf89a23532a8deeb6f2a06b39c80cdb147846a9",
+  "tree": "c8b1f6ce5b716324065f1b6f53af49a1fefbead82fbf2ca96374ebde66222404",
+  "total": 35070106,
+  "checks": {
+    "base": true,
+    "script": true,
+    "modules": true,
+    "full": true,
+    "runtime": true,
+    "release": true,
+    "handoff": true,
+    "wrapper": true,
+    "browser": true,
+    "top": true,
+    "bytes": true,
+    "active": true
+  },
+  "flags": {
+    "oldOrNew": true,
+    "top": true,
+    "version": true,
+    "commit": true,
+    "reviewed": true,
+    "runtime": true,
+    "allBindings": true,
+    "mapBinding": true,
+    "workerFirst": true,
+    "handlers": true,
+    "firstParty": true,
+    "schema": true,
+    "zeroSchedules": true
+  },
+  "bindings": 89,
+  "static": {
+    "count": 369,
+    "digest": "1da327c9d982020c38cb95b4837eb77d1d2238c843482598fc102d3907a3455a",
+    "issues": 0,
+    "totals": {
+      "scripts": 365,
+      "edges": 1193,
+      "dynamic": 27,
+      "strings": 0,
+      "absolutes": 1,
+      "unversioned": 0
+    }
+  },
+  "anonymous": {
+    "checks": 25,
+    "files": [
+      {
+        "file": "/city2d-rebuild-air-airfield.js",
+        "digest": "07fdc79f177728575713f03053b6931da8315908a757f5b3d26912e682818274",
+        "bytes": 3420
+      },
+      {
+        "file": "/city2d-rebuild-air-airport.js",
+        "digest": "755bea8cf753961f15b43cc4ffcd90ddab38618bbe30a1c3275cf1e6c0b1e9ed",
+        "bytes": 2923
+      },
+      {
+        "file": "/city2d-rebuild-air-art.js",
+        "digest": "1f7ab4c64de3ffbb3b06d31aabafc65dbb252ad78201009952f855d6c5491cf9",
+        "bytes": 5995
+      },
+      {
+        "file": "/city2d-rebuild-air-carriage.js",
+        "digest": "374455b2cabb5d5e2c05bb605c2a5ba38d61c33512c1e17502b620f320299319",
+        "bytes": 7840
+      },
+      {
+        "file": "/city2d-rebuild-air-chart.js",
+        "digest": "58425134de9ffb21c453d71ca95b4c5de279ca5efd4ba9a87a41f1c87d502b15",
+        "bytes": 4830
+      },
+      {
+        "file": "/city2d-rebuild-air-cockpit.js",
+        "digest": "c6a65fe5ba3c769cf19bd39b35965c883e98a3a025582d379e5f3c74077ab054",
+        "bytes": 9046
+      },
+      {
+        "file": "/city2d-rebuild-air-connection.js",
+        "digest": "b88be96457261cd027f7af8e9a8597dc9725666b705eb5bed6dbb61ae905afbf",
+        "bytes": 3078
+      },
+      {
+        "file": "/city2d-rebuild-air-course.js",
+        "digest": "da6969f37b465fd6a8c77c957032ede856e721c5329ad6c0292858550edcea3c",
+        "bytes": 4505
+      },
+      {
+        "file": "/city2d-rebuild-air-crew-view.js",
+        "digest": "c5af1e697062f1fb4b3796f5bf193a572c760263942f83e3b4a4388af32aac4d",
+        "bytes": 6033
+      },
+      {
+        "file": "/city2d-rebuild-air-dispatch.js",
+        "digest": "5345d398d5ff82eb5b271e4a45457fc54f2d42d2b828c8b82be332051888dec3",
+        "bytes": 4532
+      },
+      {
+        "file": "/city2d-rebuild-air-docks.js",
+        "digest": "5aea2ae4f627f69dfcccff609f896d0c098a784892cd67ee05e35982a8330f9b",
+        "bytes": 6294
+      },
+      {
+        "file": "/city2d-rebuild-air-express.js",
+        "digest": "9ab930429c26bd0eb7dc24ff8545c1d0f7522d14abad9d94c371f31ad5fc2e0b",
+        "bytes": 8351
+      },
+      {
+        "file": "/city2d-rebuild-air-flight.js",
+        "digest": "db2ceeaba7aeac637b3cd48d3571935be403ba585412c89d9f9c4f7aff633f68",
+        "bytes": 8858
+      },
+      {
+        "file": "/city2d-rebuild-air-game.js",
+        "digest": "2b88f7634c8b968232cb04ea45f9aa712a7f187026ee8fa869ea52a44067f918",
+        "bytes": 8224
+      },
+      {
+        "file": "/city2d-rebuild-air-grid.js",
+        "digest": "dd23566186b384fe79f4434d8d3a697059b5360d39fac2477b5d19acf4affa60",
+        "bytes": 43122
+      },
+      {
+        "file": "/city2d-rebuild-air-hall.js",
+        "digest": "b62e766d52ee0402d0be2278f41018d7a46f18953cb5ac7d8ee299c1dc730941",
+        "bytes": 5757
+      },
+      {
+        "file": "/city2d-rebuild-air-jet-art.js",
+        "digest": "488fc58df0e4df8ecf5ddd3f6a146032072e8874f75ccd4766250c43bc49ca0c",
+        "bytes": 3775
+      },
+      {
+        "file": "/city2d-rebuild-air-jet.js",
+        "digest": "e07eb52e50c43f2815b7b0d7df452a12f1ce44f3ddca043adaa749f230455db8",
+        "bytes": 5431
+      },
+      {
+        "file": "/city2d-rebuild-air-journey.js",
+        "digest": "3386defee8794e7829f0f85cab95c53b33abd685c0bb0be6e9fe8b7e224628b2",
+        "bytes": 3650
+      },
+      {
+        "file": "/city2d-rebuild-air-kinematics.js",
+        "digest": "342d1458e965e3a83d4b6ab28d1b3ad51f0a69648efafa858803807c5df397a4",
+        "bytes": 1901
+      },
+      {
+        "file": "/city2d-rebuild-air-place.js",
+        "digest": "4287b0b6b1e3818639e58361b101e6013c812f21b6fae4e7b0c6fd8d9645a8a3",
+        "bytes": 509
+      },
+      {
+        "file": "/city2d-rebuild-air-plane.js",
+        "digest": "ac539b62698a0f13a1ebb6c7d284c971201c3cbf55ec099f9cfa1429b8faf696",
+        "bytes": 5587
+      },
+      {
+        "file": "/city2d-rebuild-air-practice.js",
+        "digest": "1ea5659874d6db8bad7d7cf87b6087e7618cccddd8fce05ef6fe4c1d6cb8cc28",
+        "bytes": 7030
+      },
+      {
+        "file": "/city2d-rebuild-air-roof.js",
+        "digest": "1cba3055b314b135c3f5168f5a65e05d6e31790a4a1071e38953b84316fb8112",
+        "bytes": 4578
+      },
+      {
+        "file": "/city2d-rebuild-air-rotations.js",
+        "digest": "8589de9c6fe1393a34781d08064ad622d1fa782daf2a7336e368c5a9e5e35070",
+        "bytes": 1906
+      },
+      {
+        "file": "/city2d-rebuild-air-space.js",
+        "digest": "04633f118ef45588dcfa9f5868bacf055b77ef82f71ec9a564512982599f926b",
+        "bytes": 4386
+      },
+      {
+        "file": "/city2d-rebuild-air-terminal-view.js",
+        "digest": "243e4160ff477e3a26906946cef5855e97484f36c378bc8ea52dba5f61eb3c62",
+        "bytes": 4296
+      },
+      {
+        "file": "/city2d-rebuild-air-terminal.js",
+        "digest": "ca5aa130028d02e63af9923d248fe09146ed779aa6bbbf7134703f3f5a651a53",
+        "bytes": 1910
+      },
+      {
+        "file": "/city2d-rebuild-air-trip.js",
+        "digest": "63b762e13beeadb84cffcaddd5be7258a13f28d50c2d83952ee771f169150cf0",
+        "bytes": 3663
+      },
+      {
+        "file": "/city2d-rebuild-air-ui.css",
+        "digest": "43e06e57fa937c03f11af293bc08cdf074c962b214a709f66e47d9769d1ba485",
+        "bytes": 6854
+      },
+      {
+        "file": "/city2d-rebuild-air-ui.js",
+        "digest": "b7457f086b8673dbf995c5639bda0055727977be00ad4a32352ee94140c0f9c6",
+        "bytes": 14308
+      },
+      {
+        "file": "/city2d-rebuild-air-view.js",
+        "digest": "e4a1a5ce0c44c1194a57a8b61a160ef7b5f0bb3e80bb189f0d68ff82819f6150",
+        "bytes": 11749
+      },
+      {
+        "file": "/city2d-rebuild-game.js",
+        "digest": "81ab2bddea17f365fd74969b5f407ad535b802b32e0d74696c292b31aff5387e",
+        "bytes": 27196
+      },
+      {
+        "file": "/city2d-rebuild-ground.js",
+        "digest": "e43a32194087f2a32845f6eb47d6c565f1a4fe76b413d1edfe2ab821f526128d",
+        "bytes": 9798
+      },
+      {
+        "file": "/city2d-rebuild-link-bus.js",
+        "digest": "2ea2daedc5c701071c3f3a3fa36aa601caf36976a007f4f30d226a120f511d1c",
+        "bytes": 8197
+      },
+      {
+        "file": "/city2d-rebuild-link-game.js",
+        "digest": "b3c13b136825a6143b5c3833da984037b7541af18a2a0f397bf4b3eb5f37017c",
+        "bytes": 19991
+      },
+      {
+        "file": "/city2d-rebuild-link-ground.js",
+        "digest": "0abceece8dbb24bedcff165fed69b4182a2f13f6b9f322f16952044facac7dfb",
+        "bytes": 4752
+      },
+      {
+        "file": "/city2d-rebuild-link-guide.js",
+        "digest": "8eb5cea985a28fcd94593121fdaa6bda85f93ccc1103aeefbec316aeb968eb19",
+        "bytes": 4764
+      },
+      {
+        "file": "/city2d-rebuild-link-intent.js",
+        "digest": "8a1facc1d932ec02ea6ddcc9e6e74857fc30011b7f07919e94a79f33d16326d4",
+        "bytes": 2495
+      },
+      {
+        "file": "/city2d-rebuild-link-legacy.js",
+        "digest": "d6b1228c598d47757349388b32136bc0e8c7c0aed08f7dde332b461e40927ac9",
+        "bytes": 2336
+      },
+      {
+        "file": "/city2d-rebuild-link-motion.js",
+        "digest": "cecb6c07e34b06ea1464c5d5942bf18081a1943cae9f18887634ca4b26ca08a9",
+        "bytes": 2069
+      },
+      {
+        "file": "/city2d-rebuild-link-plan.js",
+        "digest": "e288d194f899ecea8ff693064a27d572308700bbc1d0c758a5c06a97e113daee",
+        "bytes": 12683
+      },
+      {
+        "file": "/city2d-rebuild-link-rail.js",
+        "digest": "d604e069a9f17c88f9869cb39138802cbbcd985b2158e4837a75fcb6a46d58d8",
+        "bytes": 6099
+      },
+      {
+        "file": "/city2d-rebuild-link-tram.js",
+        "digest": "80a360e634375f1d747998d10288c67c00ac4c774091410d89427b253aeca2c5",
+        "bytes": 8724
+      },
+      {
+        "file": "/city2d-rebuild-link-view.js",
+        "digest": "d8c7757ab3c71924eab4f3683ab92d536fb5278e8197ae943972e9cf4bf7c58c",
+        "bytes": 20525
+      },
+      {
+        "file": "/city2d-rebuild-link-visit.js",
+        "digest": "3423844db754b3d99cbf3e0daf135feca4e62790939c8ec954c9b3cceb2bb1d8",
+        "bytes": 5525
+      },
+      {
+        "file": "/city2d-rebuild-metro-atlas.js",
+        "digest": "9bc3d8dce2583db61c07f72bc5b209229784c68d93c7f14df3ddbe818cc0cd7e",
+        "bytes": 11070
+      },
+      {
+        "file": "/city2d-rebuild-metro-book.js",
+        "digest": "b3c16ed7e1f74118329494cda88b50912b3228cf07a70ab7fc7353039d8055e8",
+        "bytes": 3844
+      },
+      {
+        "file": "/city2d-rebuild-session.js",
+        "digest": "d4932745d01280589bfc267c150db0366ee41abe7c8a0016006d9d5500448e2e",
+        "bytes": 13922
+      },
+      {
+        "file": "/city2d-rebuild-world.js",
+        "digest": "a588504f1b2184390c95bc0713ee41d94144228ccafff2ed5cef15a8431d2af4",
+        "bytes": 12836
+      },
+      {
+        "file": "/city2d-rebuild.css",
+        "digest": "714db70357c4d5f110b0b39a7d61126bbfa7123d6d4fc048233ebdc7e1c90458",
+        "bytes": 21476
+      },
+      {
+        "file": "/city2d.js",
+        "digest": "5cd5c589cbf36bb292d3dea1fe73fc0deaa0741502e8ee9ac51ebe18c2a4f0e1",
+        "bytes": 729686
+      }
+    ]
+  },
+  "signedInLive": false,
+  "review": {
+    "directoryStations": 13110,
+    "mouths": 13889,
+    "transfers": 676,
+    "isolatedTests": 10,
+    "verifiedPublicAssets": 369,
+    "isolatedMobileReplay": true,
+    "commercial": false
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "cap": 800,
+  "stats": {
+    "rural": {
+      "places": 5477,
+      "homes": 421550,
+      "units": 449987,
+      "walk": 100,
+      "rail": 421450,
+      "transfer": 101,
+      "passage": 535,
+      "retained": 258,
+      "pending": 0,
+      "maxWalkM": 768.405,
+      "maxEntryM": 740.583,
+      "maxExitM": 169.688,
+      "maxChangeM": 124.875
+    },
+    "over": {
+      "places": 230,
+      "homes": 49106,
+      "units": 202804,
+      "walk": 0,
+      "rail": 49106,
+      "transfer": 0,
+      "passage": 0,
+      "retained": 142,
+      "pending": 0,
+      "maxWalkM": 0,
+      "maxEntryM": 799.967,
+      "maxExitM": 573.43,
+      "maxChangeM": 0
+    },
+    "unresolved": {
+      "places": 366,
+      "homes": 30000,
+      "units": 40822,
+      "walk": 26038,
+      "rail": 3962,
+      "transfer": 0,
+      "passage": 10846,
+      "retained": 301,
+      "pending": 0,
+      "maxWalkM": 799.949,
+      "maxEntryM": 796.875,
+      "maxExitM": 139.625,
+      "maxChangeM": 0
+    }
+  },
+  "exposure": {
+    "excludedDoors": 52,
+    "homes": 11755,
+    "assigned": 324,
+    "rural": 7,
+    "walk": 11424,
+    "maxWalkM": 799.343
+  }
+}

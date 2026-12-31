@@ -7,6 +7,7 @@ const {activeHousing,matchesHomeAddress}=await import('../../site/city2d-housing
 const {shiftMs}=await import('../../site/city2d-jobs.js');
 const {homeLeaseTiming,homeLeaseTimingText}=await import('../../site/city2d-world-calendar.js');
 const {create,act}=await import('./model.mjs');
+const {homeMarketViewSignature,homeSaleAvailability,homeSaleAvailabilityText}=await import('../../site/city2d-society.js');
 const {guest,sandbox}=await import('./preview.mjs');
 const {writeState}=await import('./storage.mjs');
 const {world63CutoverRouter}=await import('./world63-cutover-router.mjs');
@@ -26,12 +27,12 @@ const bindingAt=({data,id})=>Function('world63OwnerPlay','indoor','floor','inSto
   homeLeaseTiming,wards,apartment,()=>id,()=>id+':1',activeHousing,matchesHomeAddress);
 const quoteBlock=from(ui,'   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;','    const rent=card(');
 // 现有房源卡会再追加门牌、报价和确认区域。只读取它呈现的租期行。
-const shownLease=Function('env','const {data,me,homeLeaseTiming,homeLeaseTimingText,apartment,wards,card,el,action,button}=env;'+
- 'const world63OwnerPlay=true,document={hidden:false},visualReturnScope=data.visualReturnScope,city=0,cityNames=["喜乐城"],work=null,row={};let currentListing;'+
+const shownLease=Function('env','const {data,me,homeLeaseTiming,homeLeaseTimingText,apartment,wards,card,el,action,button,homeMarketViewSignature,homeSaleAvailability,homeSaleAvailabilityText}=env;'+
+ 'const world63OwnerPlay=true,document={hidden:false},visualReturnScope=data.visualReturnScope,city=0,cityNames=["喜乐城"],work=null,row={};let currentListing;const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation}),homeMarketCheckout={phase:()=>"ready"};const roomInfo=()=>{},homeReturnButton=host=>button(host,"回公寓");'+
  quoteBlock+'}');
 function marketView(data){
  const lines=[],buttons=[],node=()=>({append(){},replaceChildren(){},setAttribute(){}});
- shownLease({data,me:data.me,homeLeaseTiming,homeLeaseTimingText,apartment,wards,button:(_,label)=>{buttons.push(label);return node()},action:(_,label)=>{buttons.push(label);return node()},
+ shownLease({data,me:data.me,homeLeaseTiming,homeLeaseTimingText,homeMarketViewSignature,homeSaleAvailability,homeSaleAvailabilityText,apartment,wards,button:(_,label)=>{buttons.push(label);return node()},action:(_,label)=>{buttons.push(label);return node()},
   card:(_,text)=>{lines.push(text);return node()},
   el:(_,tag,text)=>{if(tag==='p'||tag==='small')lines.push(text);return node()}
  });
@@ -103,7 +104,7 @@ test('official lease display, editor and service share the exact resumed-clock b
  assert.deepEqual(marketView({...near,preview:true,trafficClock:undefined}).buttons,['回公寓','休息']);
  assert.deepEqual(marketView({...expired,preview:true}).buttons,['回公寓','休息']);
  assert.deepEqual(marketView({...near,homeMarket:{...near.homeMarket,sale:{unit:0,price:90,serial:1}}}).buttons,
-  ['回公寓','休息','售回 90 元']);
+  ['回公寓','休息','售回 90 联邦币']);
  t.diagnostic(JSON.stringify({near:quote(near),expired:quote(expired),hiddenStaleControls:true,readTablesUnchanged:4}));
  assert.equal(bindingAt({data:expired,id}),null);
  assert.equal(homeLeaseTiming({...expired,trafficClock:undefined}),null);

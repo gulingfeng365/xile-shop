@@ -1,0 +1,223 @@
+{
+  "base": "a345c025011a2be6c5f8618bd0af57c6bfe513d1",
+  "official": "R1033",
+  "files": {
+    "site/city2d.js": {
+      "oldGitBlob": "c1bbd3fecd6c04ddbecad5c4f6fc50d69b68e9b7",
+      "newGitBlob": "e1cdffad00f720377ac851ad5a4b0833d055a2be",
+      "oldActualRawSHA256": "71b620e0595f8ee471d69b117f897b5cc51885a9c3e74322799382b0c321d3f4",
+      "newActualRawSHA256": "69074861832d13bd7f1ef2316409b8e4009eceb5e40be8f92db35a688a876043",
+      "hunks": [
+        [
+          "  const civilEyeExtras=[];",
+          "  const civilEyeExtras=[];\n  // Distant current traffic is a view-only projection, not another road body.\n  const civilEyeAmbient=[];"
+        ],
+        [
+          "    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{\n     if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}\n     drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});\n     if(visualOnly)ctx.restore()\n    }});",
+          "    // Keep the original 410-unit interaction envelope, but an actual\n    // painted ordinary vehicle may fit the eye frustum well beyond it.\n    // Never promote a held/historical visual or an uncertain source clock.\n    const farAmbientEye=world63OwnerPlay&&!!perspective&&!drawingLandscape&&!visualOnly&&\n     !v.visualOnly&&!v.historical&&!v.held&&Number.isFinite(v.bus&&localBuses.includes(v)?busPhase:ambientTime)&&\n     (Math.abs(v.x-x)>410||Math.abs(v.y-y)>410);\n    let ambientEyeAdded=false;\n    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{\n     if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}\n     drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});\n     if(visualOnly)ctx.restore();\n     if(farAmbientEye&&!ambientEyeAdded){\n      ambientEyeAdded=true;\n      const shape=v.shape??v.style;\n      if(v.bus||(!v.special&&!isSpecialStreetShape(shape)&&perspective?.civilRoadStyle?.(shape))){\n       const body=localRoadBody(v);\n       if(body?.level==='surface'){\n        const {x,y,c,s,halfLength,halfWidth,level}=body;\n        // Only current anonymous physical appearance; do not copy route,\n        // occupancy, identity, authorization or other business fields.\n        civilEyeAmbient.push({x,y,c,s,halfLength,halfWidth,level,shape,bus:!!v.bus,color:v.color,\n         brake:!!v.brake,special:!!v.bus,npcOwned:!!v.npcOwned})\n       }\n      }\n     }\n    }});"
+        ],
+        [
+          "civilRoadVehicles:visibleRoadScenes,civilRoadLowBeam:",
+          "civilRoadVehicles:visibleRoadScenes.concat(civilEyeAmbient),civilRoadLowBeam:"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "unchanged": [
+    "renderer",
+    "runtime",
+    "existing civilEyeExtras (including #1948 distant NPC)",
+    "roadBodies",
+    "visibleRoadScenes",
+    "source/traffic clocks/ownership/permissions",
+    "all other static assets"
+  ],
+  "fixture": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "viewport": "390x844 DPR1.5, existing permitted zoom.68, original current camera and 2D fringe cull",
+    "actors": [
+      {
+        "i": 9337,
+        "j": 11592,
+        "t": 1000,
+        "p": [
+          7843802.492994944,
+          8346216
+        ],
+        "h": 1.5707963267948966,
+        "route": "h11592/9337/1",
+        "bus": false,
+        "distance": 500,
+        "originalOverheadAlpha": 4747,
+        "newEyePixels": 2972
+      },
+      {
+        "i": 9343,
+        "j": 11585,
+        "t": 7000,
+        "p": [
+          7848765.295222948,
+          8342104
+        ],
+        "h": -1.7681918866447774,
+        "route": "h11585/9345/-1",
+        "bus": true,
+        "distance": 509.90195135927854,
+        "originalOverheadAlpha": 23579,
+        "newEyePixels": 20313
+      }
+    ],
+    "sourceType": "Exact current original flows and createAmbientMotion, generic original painted bus not proof of formal passenger seat or ticket.",
+    "wall": [
+      7843592.492994944,
+      8347156
+    ],
+    "boundary": "400/420 only near physical list, far visual-only 1, same exact civilRoadArtwork for daytime and night low-beam; actual draw only, duplicate draw idempotent; true underpass and full wall and rear view zero."
+  },
+  "tests": {
+    "results": "4/4 signed actual new tests and 3/3 affected prior source/privacy contracts, no skip",
+    "scope": "Current actual traffic e9c75ccf8bb9bc88bc8a4e19b565d1f3e4599fd2 and motion84c792dceb2d4e86bdfbcdc79f9bec953760d9b5 unchanged from R1031 through R1033; relevant host snippets exact across R1032/R1033. Unrelated #1948 regression not repeated. No official account or passenger ride test.",
+    "timing": "24 pair actual local Canvas frames each, median/p95 ms; shared runner noise, no general FPS claim"
+  },
+  "rawTiming": [
+    {
+      "i": 9337,
+      "j": 11592,
+      "bus": false,
+      "before": [
+        15.939449999999852,
+        89.34745199999998
+      ],
+      "after": [
+        21.22123300000021,
+        91.49662399999943
+      ],
+      "medianDelta": 1.9163840000001073,
+      "changed": 2972,
+      "alpha": 4747,
+      "rawOld": [
+        18.2657650000001,
+        14.23591900000065,
+        11.966201000000183,
+        26.936780999999428,
+        9.439119000000574,
+        11.607946000000084,
+        11.383445000000393,
+        11.27322600000025,
+        13.54591100000016,
+        24.16439999999966,
+        12.43028299999969,
+        13.503030999999282,
+        11.102394999999888,
+        65.00609200000054,
+        25.863328999999794,
+        89.34745199999998,
+        27.516531000000214,
+        197.06861599999957,
+        76.20615299999918,
+        17.370492999998532,
+        11.534347999999227,
+        15.939449999999852,
+        16.03835799999979,
+        11.747929999999542
+      ],
+      "rawNew": [
+        60.28511500000059,
+        24.38753799999995,
+        11.400195000000167,
+        10.910364999999729,
+        16.779692000000068,
+        33.57714599999963,
+        9.813172000000122,
+        11.732731999999487,
+        25.176641000000018,
+        23.67105900000024,
+        14.914695000000393,
+        13.581938999999693,
+        13.018778999999995,
+        18.193890999999894,
+        21.22123300000021,
+        118.16350799999964,
+        31.161473999999544,
+        27.55913999999939,
+        62.80816899999991,
+        18.032938000000286,
+        91.49662399999943,
+        22.44594799999868,
+        15.030432999999903,
+        17.41233999999895
+      ]
+    },
+    {
+      "i": 9343,
+      "j": 11585,
+      "bus": true,
+      "before": [
+        4.27877400000034,
+        23.520276999999624
+      ],
+      "after": [
+        5.003198000000339,
+        13.200921999999991
+      ],
+      "medianDelta": 0.497455999999147,
+      "changed": 20313,
+      "alpha": 23579,
+      "rawOld": [
+        10.590604000000894,
+        4.294646000000284,
+        28.561584999999468,
+        4.48729800000001,
+        3.6734570000007807,
+        4.174479000001156,
+        4.1631280000001425,
+        3.547179999999571,
+        3.979112000000896,
+        5.304143999999724,
+        4.27877400000034,
+        3.832888000000821,
+        4.992847999999867,
+        4.008386999999857,
+        2.603114999999889,
+        2.5658149999999296,
+        3.4764669999985927,
+        4.362602999999581,
+        3.6863519999988057,
+        4.228870999999344,
+        5.399363000000449,
+        23.520276999999624,
+        12.476088999999774,
+        4.726497999999992
+      ],
+      "rawNew": [
+        6.393480999999156,
+        6.313763000000108,
+        4.950418000000354,
+        4.785739000000831,
+        5.075071999999636,
+        3.9090400000004593,
+        4.6605839999992895,
+        5.512925999999425,
+        5.702761999998984,
+        4.721408999999767,
+        4.377991999999722,
+        3.9653459999990446,
+        5.003198000000339,
+        4.48797900000136,
+        13.890779999999722,
+        2.8570120000003953,
+        7.315445000000182,
+        5.57249899999988,
+        4.498128000001088,
+        4.943546000000424,
+        4.748418999999558,
+        7.666554999999789,
+        13.200921999999991,
+        7.847756000001027
+      ]
+    }
+  ]
+}

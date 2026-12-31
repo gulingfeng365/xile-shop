@@ -1,0 +1,46 @@
+{
+  "source": "1605a6b208b88838023cf352acaf58f891afb170",
+  "release": "R1047",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-native-handoff-owner-v1'",
+        "-native-handoff-owner-v1-rail-passive-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-native-handoff-owner-v1'",
+        "-native-handoff-owner-v1-rail-passive-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "['bus','tram','ferry'].includes(r.model?.leg?.mode)",
+        "['bus','tram','ferry','rail','hsr'].includes(r.model?.leg?.mode)"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "7a6cbdf5de6f771c097067353aca18a92321a3fa010b55fe47f39c823849ff6b",
+      "new": "35f3b704e1602d3152e96fa5657f2e5b3bb3f52012f1a795ada33b86cfc3f4e0",
+      "anchors": 1,
+      "reverse": "7a6cbdf5de6f771c097067353aca18a92321a3fa010b55fe47f39c823849ff6b"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "83dd1ce66485c6f2f70f416bb036c72506be7873b65ff51b3bf204369a565844",
+      "new": "7ae72913ccdf8ebbdd15d892e25aa36ace99b90a4a6bd86e70c59dabca88d92a",
+      "anchors": 1,
+      "reverse": "83dd1ce66485c6f2f70f416bb036c72506be7873b65ff51b3bf204369a565844"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "a14a6e0e88224563249a2af7ee88d81aa5ef87bd2fa990a77b061339414d2d6f",
+      "new": "dc780d0e2fe7f0dd0e0b4b36138a08e00eb4a505ce42fc0dac87f17c77c95a0c",
+      "anchors": 1,
+      "reverse": "a14a6e0e88224563249a2af7ee88d81aa5ef87bd2fa990a77b061339414d2d6f"
+    }
+  },
+  "note": "Three unique reversible exact anchors. New nonlegacy original passenger rail and hsr use the existing verified visit/receipt owner guard; no legacy bridge, railway rules, timing, fare or permission change. Original SQLite map signed 4 old failures and 10/10 regression. Full native K102 destination required D05 from the already committed rail-map: c7fc4ddb17d42b4e57d09074f9a8211249406d8236e264ffaaab541dbd21e402, 282222 bytes, no fixture changes."
+}

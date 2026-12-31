@@ -1,0 +1,471 @@
+{
+  "format": "xl-map-02-official-release-v1",
+  "observedAt": "2026-12-29T16:36:04.465978Z",
+  "scope": "https://xn--fjqs1p.shop/open-world",
+  "worker": "xile-world63-official",
+  "version": "cabd0776-1ac1-49d2-a705-3f3dedc68c1f",
+  "deployment": "3ca81c1e-a059-4103-a0ed-1de7d40c3f8c",
+  "percentage": 100,
+  "predecessor": {
+    "version": "72945253-458d-4673-8358-5e9e29a28385",
+    "deployment": "19fe01eb-055c-4f75-b5ef-31ba55dd0083"
+  },
+  "git": {
+    "base": "09553a6085e432d79b030109a50bed4f22486854",
+    "source": "d541b00ea6b82ee3674abfa3c93d822cc200ced8",
+    "pr": 1651,
+    "run": 52559842617,
+    "conclusion": "success"
+  },
+  "handoff": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8192525936",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "bundleDigest": "9f566aefaa78049b905c313a62de51735b907898a0be790d429f9390bef51bb7",
+  "releaseDigest": "33323811228c4ca34a0538ac0214b828ca40f1f23ee93da85a5f58995e1d52a4",
+  "sourceTree": "30e831a674ea4de22c5d9c65ce529b99b52733acc2c558a9d4d911d4611ddf79",
+  "scriptBytes": 34222326,
+  "modules": 69,
+  "retainedModules": 67,
+  "checks": {
+    "base": true,
+    "script": true,
+    "modules": true,
+    "full": true,
+    "runtime": true,
+    "release": true,
+    "handoff": true,
+    "raw": true,
+    "wrapper": true,
+    "browser": true,
+    "top": true,
+    "bytes": true
+  },
+  "guard": {
+    "oldOrNew": true,
+    "top": true,
+    "version": true,
+    "commit": true,
+    "reviewed": true,
+    "runtime": true,
+    "allBindings": true,
+    "mapBinding": true,
+    "workerFirst": true,
+    "handlers": true,
+    "firstParty": true,
+    "schema": true,
+    "zeroSchedules": true
+  },
+  "route": {
+    "pattern": "https://xn--fjqs1p.shop/world63-map/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/*",
+    "unchanged": 194,
+    "added": 1
+  },
+  "bindings": {
+    "retained": 89,
+    "added": 0,
+    "workerFirst": true,
+    "rawPublicAccess": false,
+    "objects": 298,
+    "bytes": 95512692
+  },
+  "storage": {
+    "journeys": "world63_map_journeys_v1",
+    "schemaVerified": true,
+    "schemaChanges": 0,
+    "oldSaveReset": false,
+    "preSwitch": {
+      "total": 0,
+      "active": 0,
+      "guides": 0,
+      "inconsistent": 0,
+      "affectedActive": 0,
+      "affectedGuides": 0,
+      "written": 0
+    }
+  },
+  "browserGraph": {
+    "scripts": 307,
+    "edges": 954,
+    "dynamic": 27,
+    "strings": 0,
+    "absolutes": 1,
+    "unversioned": 0,
+    "missing": 0,
+    "versionedRenderer": true,
+    "originalAssets": 271,
+    "changed": 11,
+    "added": 40
+  },
+  "publicChecks": {
+    "scope": "Anonymous HTTPS, page Accept text/html. Default curl Accept */* on /open-world returned 401. No credentials, redirects or player actions.",
+    "observed": [
+      {
+        "tag": "entry",
+        "status": 303,
+        "bytes": 0
+      },
+      {
+        "tag": "manifest",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "district",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "directory",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "pose",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "metro",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "search",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "guide",
+        "status": 401,
+        "bytes": 0
+      },
+      {
+        "tag": "unknown",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "tag": "sealed",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "tag": "main",
+        "status": 200,
+        "bytes": 728204
+      },
+      {
+        "tag": "style",
+        "status": 200,
+        "bytes": 102949
+      },
+      {
+        "tag": "buildStyle",
+        "status": 200,
+        "bytes": 3060
+      },
+      {
+        "tag": "art",
+        "status": 200,
+        "bytes": 75590
+      },
+      {
+        "tag": "program",
+        "status": 200,
+        "bytes": 23950
+      },
+      {
+        "tag": "journey",
+        "status": 200,
+        "bytes": 9501
+      },
+      {
+        "tag": "layout",
+        "status": 200,
+        "bytes": 10674
+      },
+      {
+        "tag": "core",
+        "status": 200,
+        "bytes": 380374
+      },
+      {
+        "tag": "deniedHTML",
+        "status": 404,
+        "bytes": 12
+      }
+    ],
+    "sha256": [
+      {
+        "file": "/city2d-art.js",
+        "digest": "e77b48412a4feacb0a108e484347b1bbc5cf6e151f29d749be853c703c16eead",
+        "bytes": 75590
+      },
+      {
+        "file": "/city2d-crowd.js",
+        "digest": "bf7f30fb52d6f2d58e46869092fd9c5111d35c4a47bff56a7a881d66a9230727",
+        "bytes": 29316
+      },
+      {
+        "file": "/city2d-junction.js",
+        "digest": "c9b8f3c723c029ccc730400572f2aa8e809cea1917d0976b01efdf4a1ec7c5d1",
+        "bytes": 4972
+      },
+      {
+        "file": "/city2d-map-contract.js",
+        "digest": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+        "bytes": 8404
+      },
+      {
+        "file": "/city2d-map-reader.js",
+        "digest": "e3f4df449f346c6f6c7df0b9a90f89a0c8edb4e3bd73bed1282b0dc02b617494",
+        "bytes": 10322
+      },
+      {
+        "file": "/city2d-map-updates.js",
+        "digest": "b482edaf9de7d039c614439cb065e922aebdf75c0c5f2947068fa8caaf4241dc",
+        "bytes": 6277
+      },
+      {
+        "file": "/city2d-orbit.js",
+        "digest": "dcc211e90db35b2b6d217a00b99a7790ee900ef0d2b45ed9911e5e414db135cc",
+        "bytes": 41278
+      },
+      {
+        "file": "/city2d-perspective.js",
+        "digest": "69b7dfe3e81b7807311a8fab743e737526205e09eaebd71ec713ce0e2bda2acd",
+        "bytes": 17425
+      },
+      {
+        "file": "/city2d-rebuild-activity.js",
+        "digest": "f1947c6de82bbc24454f7eab8fca8bcacc6dc6ae968deb7659c5a7f4f398b53c",
+        "bytes": 14077
+      },
+      {
+        "file": "/city2d-rebuild-area.js",
+        "digest": "0106159bb2da9ae01805219fc3b71632aa29c4a8d307dbecaa0e3d9f5715859e",
+        "bytes": 2898
+      },
+      {
+        "file": "/city2d-rebuild-block.js",
+        "digest": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+        "bytes": 5636
+      },
+      {
+        "file": "/city2d-rebuild-compat.js",
+        "digest": "af5f3459e0e0b926640e58084b8459f69e7f8cdd747a7021d4e32f054ce51100",
+        "bytes": 20970
+      },
+      {
+        "file": "/city2d-rebuild-counter.js",
+        "digest": "63851a7623ff165d8fc0179d51e813d6035c7c072bce6cda0a6f33b1a97903e4",
+        "bytes": 12755
+      },
+      {
+        "file": "/city2d-rebuild-district.js",
+        "digest": "57c6f059ee5fbfb3f602c1558c9e859743933ff82ea6377eb61e0cc7cf773587",
+        "bytes": 8730
+      },
+      {
+        "file": "/city2d-rebuild-exterior.js",
+        "digest": "f1fe0c57659158eeae57b7cd3b5c56e339ff5e06244ae989131a822bef66a703",
+        "bytes": 20492
+      },
+      {
+        "file": "/city2d-rebuild-floor.js",
+        "digest": "97822b98a0348d91be5d2e1dd7d4f400c9d756fea9b3bce596e01ea5e78e54df",
+        "bytes": 11066
+      },
+      {
+        "file": "/city2d-rebuild-game.js",
+        "digest": "cac17af38198b7ccdf45bf5e1dfcad1203c7ffa7b4a370f0a0cce76b3aae7a03",
+        "bytes": 23950
+      },
+      {
+        "file": "/city2d-rebuild-ground.js",
+        "digest": "c2f986a53abc8fed0d955fcf1cf7728300d5400500b14fd0a35193b50d9600a1",
+        "bytes": 8257
+      },
+      {
+        "file": "/city2d-rebuild-guide.js",
+        "digest": "228af1407709f11848000f079626d97f864cc6dbf56b32c321d6eebea0382c2f",
+        "bytes": 12116
+      },
+      {
+        "file": "/city2d-rebuild-housing.js",
+        "digest": "d580cf36ef1f8a1bdbd85497a1a2654a553f96bcafebed2565af7fe84abd729d",
+        "bytes": 7242
+      },
+      {
+        "file": "/city2d-rebuild-interior.js",
+        "digest": "7219314ebda9d74df6d0142805c0ea62ecab265e19e0f237f5fb17d9c3279343",
+        "bytes": 15241
+      },
+      {
+        "file": "/city2d-rebuild-interior3d.js",
+        "digest": "b434c20af6ae3a997be593693d92dd6fd7b6f7d5477844d0d76555102b5edd01",
+        "bytes": 16812
+      },
+      {
+        "file": "/city2d-rebuild-itinerary.js",
+        "digest": "2a21758efe99287c0bba9ea18b717dca91117bd62c6f641b920a5111955094d8",
+        "bytes": 14098
+      },
+      {
+        "file": "/city2d-rebuild-line-panel.js",
+        "digest": "a72ff9b595a7e0f242a69f517d9583991bf7dfe4c86624f0f0a5523090f2e5d6",
+        "bytes": 12095
+      },
+      {
+        "file": "/city2d-rebuild-links.js",
+        "digest": "ab5ecb787887583286ddda6d1c6264d4ba2ddc7c44ec9a145270931d3a315ec8",
+        "bytes": 9283
+      },
+      {
+        "file": "/city2d-rebuild-metro-city.js",
+        "digest": "c5593ba9fbd286fed3d0564b5830326361455275ee2ceff1482944fb3d15a695",
+        "bytes": 4151
+      },
+      {
+        "file": "/city2d-rebuild-metro-session.js",
+        "digest": "fdb106a51d63d437ad4fc7df6168834208805fdcc9db5ef8343afc76c2ef40fb",
+        "bytes": 9659
+      },
+      {
+        "file": "/city2d-rebuild-metro-trip.js",
+        "digest": "c98819061f544cab677fbf1e5a9871450cdcf242603a5db400e4ae004ba50bcf",
+        "bytes": 9501
+      },
+      {
+        "file": "/city2d-rebuild-metro-view.js",
+        "digest": "1654a2cd843614657a981bb542766211ab29be142d62d7af424851052453399d",
+        "bytes": 30086
+      },
+      {
+        "file": "/city2d-rebuild-metro.js",
+        "digest": "8df62581ddb612b2007a31b61df207ac0c72e4c545e48d97be0d74957f545f09",
+        "bytes": 37601
+      },
+      {
+        "file": "/city2d-rebuild-native.js",
+        "digest": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e",
+        "bytes": 4851
+      },
+      {
+        "file": "/city2d-rebuild-passage-trip.js",
+        "digest": "2757d5e4d11014482d064ce79f29051659c11a50edb120687b23ed8ed728395e",
+        "bytes": 4168
+      },
+      {
+        "file": "/city2d-rebuild-passage.js",
+        "digest": "072718f15acc34843076dbc2bd3fe60d5a38bf22229f215e57ccbbb4aa6444c7",
+        "bytes": 1944
+      },
+      {
+        "file": "/city2d-rebuild-physics.js",
+        "digest": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+        "bytes": 3616
+      },
+      {
+        "file": "/city2d-rebuild-services.js",
+        "digest": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+        "bytes": 19269
+      },
+      {
+        "file": "/city2d-rebuild-session.js",
+        "digest": "a7b298f1e282c3d1145ef10041a1f4ee2e75feff977f2d94f833cab44e823286",
+        "bytes": 11879
+      },
+      {
+        "file": "/city2d-rebuild-streets.js",
+        "digest": "ceec8b56e9d7cdb0e419e3a4d4b9cce183a077429a8755a740ec0cc0543de3c7",
+        "bytes": 15105
+      },
+      {
+        "file": "/city2d-rebuild-transit-station.js",
+        "digest": "f6df4afa416ffb23d09acb66aa5fc69337a2675e0dcf2ea2af75c4817c29e063",
+        "bytes": 4776
+      },
+      {
+        "file": "/city2d-rebuild-transit.js",
+        "digest": "cc7a65feab3df00f0a116f9743e0c186260a0bb6fcacc451f7dc09cbbbdd14ba",
+        "bytes": 19704
+      },
+      {
+        "file": "/city2d-rebuild-walkers.js",
+        "digest": "9fca4ea3a874977dafa2ec4b869afb996299d1ed6562928f6fe2327bf60159d7",
+        "bytes": 6534
+      },
+      {
+        "file": "/city2d-rebuild-world.js",
+        "digest": "88cf36ba781fd4ec44e836191ff408977371f33a4422d08cfa862881757d8319",
+        "bytes": 12780
+      },
+      {
+        "file": "/city2d-rebuild-yard.js",
+        "digest": "a475662986ca54a77419d589337a5eda78dd45863f06654775e2d49f61c6b002",
+        "bytes": 11748
+      },
+      {
+        "file": "/city2d-rebuild.css",
+        "digest": "29de5120455747f90828c9e8ee64d8f18260f3f4bccee0c9cf4bfd8e78268563",
+        "bytes": 8730
+      },
+      {
+        "file": "/city2d-residential-units.js",
+        "digest": "74d920abea4e8b9d13097612ca7595d921f1bd6d28ff22671589e2e80bcae86f",
+        "bytes": 1699
+      },
+      {
+        "file": "/city2d-rural-district-shard-loader.js",
+        "digest": "22200a4ba19f706810b6d45e7e13b228bcd727ad37ffa9ac5353cf006ec3dba6",
+        "bytes": 4535
+      },
+      {
+        "file": "/city2d-rural-shard-index.js",
+        "digest": "68f9baa8c10f0d3f9c0372eb90cc460785828ab7b31bca4b43c4386811c4e39f",
+        "bytes": 11750
+      },
+      {
+        "file": "/city2d-streets.js",
+        "digest": "ab3a98a26e88e4cf5758cb31ef6b40df50f6811042df83f51d6a3bd839d95cd2",
+        "bytes": 38241
+      },
+      {
+        "file": "/city2d-traffic.js",
+        "digest": "6e81efffc0e0dc27858b49548dbd54123a5c04016f3e80ad3727386c41e4c267",
+        "bytes": 49458
+      },
+      {
+        "file": "/city2d.js",
+        "digest": "f496a86e6c9b0731bb1f17b91af212cbb5c4f7a1e6cfd0cc83348416cb960409",
+        "bytes": 728204
+      },
+      {
+        "file": "/three-walk/vendor/three.core.min.js",
+        "digest": "79f2b4f58d3e99a9948a4d3b7f6d5c2daf705bdefe9fb82ebec715623966551c",
+        "bytes": 380374
+      },
+      {
+        "file": "/three-walk/vendor/three.module.min.js",
+        "digest": "06552c54e4071fbc7305117aafe6765d92c5d2a2a83507d4f05b9bf4f3d4d463",
+        "bytes": 338836
+      }
+    ]
+  },
+  "verifiedOffline": {
+    "core": 95,
+    "shared": 230,
+    "additional": 8,
+    "sharedScope": "regression.json, original national map, same client and server source",
+    "isolatedTransfer": "official-transfer.json"
+  },
+  "authenticatedSiteAcceptance": false
+}

@@ -3,6 +3,7 @@ import {upright as stand,groundPitch,heightFactor} from './city2d-projection.js'
 import {catalog,busBodies} from './city2d-catalog.js';
 import {publishedVehiclePlate} from './city2d-depot-title.js';
 import {equipment} from './city2d-coachwork.js';
+import {vehicleIllustration,drawArmoredBody} from './city2d-rebuild-armor-art.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
 // Only the ground plane yaws. Z remains vertical at every heading.
 const tau=Math.PI*2,ink='#263e3c',rubber='#292f32',ivory='#fff4d1';
@@ -207,6 +208,12 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  const spec=catalog[style],axles=spec?.axles===3?[rear,rear+2*r+2,front]:[rear,front];
  const p=shell(ctx,x,y,angle,movement.pitch);
  const {face,stroke,ring,band,side,end,visibleSide,visibleEnd}=p;
+ const armored=vehicleIllustration(style);
+ if(armored){
+  drawArmoredBody(p,armored,models[style],angle,color,brake,movement);
+  if(movement.plate)paintVehiclePlate(ctx,p,end,l,w,h,movement.plate);
+  ctx.restore();return;
+ }
  const dark=tint(color,-.34),rim=tint(color,-.12),lit=tint(color,.24),shine=tint(color,.49);
  const finish=movement.livery||0;
  const contrast=finish%2?ivory:'#2c3439';

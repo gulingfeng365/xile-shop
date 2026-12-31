@@ -54,7 +54,9 @@ test('seized firearms stay confiscated and cannot be freely re-issued',()=>{
  command(s,'owner','issue',{model:'ak47'});
  assert.ok(s.people.owner.armory.items.ak47);
  command(s,'owner','equip',{model:'ak47'});
- command(s,'owner','fire',{dx:2,dy:63,model:'ak47'},place,[{actor:'target',alias:'public-target',x:161,y:243}]);
+ // Exercise seizure after an actual hit. The old target is behind a wall.
+ command(s,'owner','fire',{dx:2,dy:63,model:'ak47'},place,[{actor:'target',alias:'public-target',x:place.x+1,y:place.y+17}]);
+ assert.equal(s.armorySignals.at(-1).impact.kind,'player');
  const file=s.people.owner.armory.case;
  advance(s,file.arrival+seconds*4);
  command(s,'owner','surrender');

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全国临时候选地图控制台</title><link rel="stylesheet" href="/console.css"></head>
+<body>
+<h1>全国临时候选地图控制台</h1>
+<p>仅本机候选，非正式站点。无正式激活、权属、拆建或发布权限。历史版本只读。</p>
+<label>本地会话令牌 <input id="token" type="password" autocomplete="off"></label>
+<button id="connect">连接 / 刷新读取</button>
+<p id="status" role="status" aria-live="polite">未连接</p>
+<section>
+<h2>版本与行政区</h2>
+<label>版本 <select id="version"></select></label><button id="versionSelect">选择版本</button>
+<label>搜索区/市/州ID <input id="districtFilter"></label>
+<label>行政区 <select id="district"></select></label><button id="districtSelect">选择区</button>
+<p id="districtCount"></p>
+<details open><summary>按需原行政分片与目的地区加载（不证明导航）</summary>
+<label>可选目的地区 <select id="shardDestination" disabled><option value="">无</option></select></label>
+<button id="shardLoad" disabled>按需读取选中区及原依赖</button><button id="shardClear" disabled>清除分片显示与候选读取范围</button>
+<p id="shardStatus" role="status" aria-live="polite">尚未读取。</p><pre id="shardLayerPin" aria-label="原source、公共目录、隔离对象与候选指针分列"></pre><ul id="shardRows" aria-label="已按原摘要验证的分片"></ul>
+<p>按选定版本读取原tile与行政边依赖；目的地区仅供原分片加载，实际路线、可通行性和正式地图未知。缓存每次重新授权。</p></details>
+</section>
+<section>
+<h2>原公开对象</h2>
+<details open><summary>全国只读空间审查图（原source，不是正式地图编辑）</summary>
+<button id="spatialIndex">读取全国296区空间索引</button><p id="spatialIndexSummary"></p>
+<label>地图原对象类别 <select id="spatialKind"><option>development-site</option><option>building</option><option>road-segment</option><option>public-entrance</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option></select></label>
+<label>每页对象上限 <input id="spatialLimit" type="number" min="1" max="100" value="50"></label>
+<button id="spatialLoad">查看选中区原地图</button><button id="spatialNext">下一页原地图对象</button>
+<p id="spatialMeta"></p>
+<div id="spatialExactControls" aria-label="本页精确原对象选择">
+<label>本页原ID筛选 <input id="spatialFilter" type="search" autocomplete="off" placeholder="输入完整原ID或部分ID" aria-describedby="spatialChoiceInfo"></label>
+<label>本页原对象 <select id="spatialChoice" aria-describedby="spatialChoiceInfo" disabled><option value="">先读取原对象页</option></select></label>
+<button id="spatialChoose" disabled>精确选中本页原对象</button>
+<p id="spatialChoiceInfo" role="status" aria-live="polite">尚未读取原对象页；不查询未读页。</p>
+</div>
+<button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
+<p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
+<pre id="spatialObject"></pre>
+<h3>B 原门人行静态证据（不是导航）</h3>
+<button id="footwayUseSelected" disabled>采用本页已选原公开门</button><label>原门 ID <input id="footwayDoor" readonly></label>
+<label>原样本模式 <select id="footwayMode" disabled><option>near</option><option>distant</option><option>vertical</option><option>surviving-subrun</option><option>F29</option></select></label>
+<label>原轴 <select id="footwayAxis" disabled><option>horizontal</option><option>vertical</option></select></label><label>原侧 <select id="footwaySide" disabled><option value="-1">-1</option><option value="1">1</option></select></label>
+<label>原区间起 <input id="footwayFrom" type="number" min="0" max="840" step="any" disabled></label><label>原区间止 <input id="footwayTo" type="number" min="0" max="840" step="any" disabled></label>
+<button id="footwayDistrict" disabled>区级原样本状态</button><button id="footwayRead" disabled>查询精确原门/原区间</button>
+<p id="footwayStatus" role="status" aria-live="polite">先读取当前层分片及原公开门页面。</p>
+<dl id="footwayEvidence"><dt>原单点证据</dt><dd id="footwayPoint">未知</dd><dt>原连续人行区间</dt><dd id="footwayRun">未知</dd><dt>原完整区间缺口 / 独立子段</dt><dd id="footwayGap">未知</dd><dt>候选标线视觉审查</dt><dd id="footwayVisual">未读取；非导航</dd></dl>
+<pre id="footwayDetail"></pre><p>原单点与连续区间独立；不拼接子段，不以候选标线推出通行、路线、到场或实际时间。没有原证据即未知。</p>
+<h3>公共建筑与楼层面积证据（原占地、原楼层未知、各owner候选分开）</h3>
+<button id="areaIndex">读取全国296区公开面积索引</button><p id="areaIndexMeta"></p><pre id="areaIndexDetail"></pre>
+<label>原公开building ID <input id="areaBuildingId" autocomplete="off" placeholder="仅当前区已有原建筑"></label><button id="areaUseSelected">采用图上选中原建筑</button><button id="areaSummary">读取原建筑面积参考摘要</button>
+<p id="areaSummaryMeta"></p><div id="areaComparisonCards" aria-label="独立互斥候选面积参考"></div><pre id="areaVariantRows"></pre>
+<label>按需原owner参考楼层 <select id="areaFloor" disabled></select></label><button id="areaReadFloor" disabled>读取所选楼面摘要与公共外廓</button>
+<p id="areaFloorMeta"></p><svg id="areaFloorGraph" role="group" aria-label="公开候选楼面外廓与空洞，不含房间" viewBox="0 0 1 1"></svg>
+<pre id="areaFloorDetail"></pre>
+<p>原占地不是楼面；候选净参考、功能房、公共、设备、交通子集、空洞各列独立。未知不填零。无实际住房/产权/商业可用面积审批。</p>
+<h3>原/新公开候选精确叠层（未放置，非正式）</h3>
+<label>绑定SHA <input id="overlayBinding"></label><label>原对象类别 <select id="overlayKind"><option>building</option><option>development-site</option></select></label>
+<label>原公开对象ID <input id="overlayId"></label><button id="overlayBound">读取已绑定原/新候选</button>
+<button id="overlaySummary">原C区级缺口汇总（不含私室/原编号）</button><button id="overlayOwnerList">读取原owner未放置候选</button>
+<label>原owner候选 <select id="overlayOwnerId"></select></label><button id="overlayOwner">读取原组件/外廓备选</button>
+<button id="overlayBase">只看原几何</button><button id="overlayCandidate">只看候选</button><button id="overlayBoth">原/新叠加</button><button id="overlayWithdraw">撤回显示（不删候选记录）</button>
+<p id="overlayMeta"></p><p>蓝色为原公开矩形；橙色虚线为未放置候选外廓或原owner组件；绿点为已核原公开门。组件不代表已核合法地块并集。</p><svg id="overlayGraph" role="group" aria-label="原公开对象与未放置候选叠层" viewBox="0 0 1 1"></svg>
+<pre id="overlayDetail"></pre>
+</details>
+<label>类别 <select id="kind"><option>development-site</option><option>building</option><option>public-entrance</option><option>road-segment</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option><option>admin-district</option></select></label>
+<button id="listObjects">按区读取</button><button id="nextPage">下一页</button>
+<label>已有对象 <select id="object"></select></label><button id="objectSelect">查看原ID/几何</button>
+<pre id="source"></pre>
+</section>
+<section>
+<h2>原owner候选（B/C/D/F）</h2>
+<button id="listReviews">只读 B 路线与 E 容量证据</button>
+<label>原证据引用 <select id="ownerReviewLink"></select></label><button id="readReview">读取原owner证据</button>
+<pre id="ownerReview"></pre>
+<button id="listCandidates">读取区/对象候选目录</button>
+<label>候选 <select id="candidate"></select></label>
+<label>唯一请求ID <input id="requestId" value=""></label>
+<button id="plan">生成计划</button><button id="validate">验证</button>
+<label><input type="checkbox" id="confirm">我明确确认仅在本机临时暂存候选，不正式激活。</label>
+<button id="stage">确认暂存</button><button id="retry">重试同一请求</button><button id="cancel">取消当前选择（不删除已暂存记录）</button>
+<pre id="candidatePlan"></pre>
+</section>
+<section>
+<h2>只读旧/新候选、归档与原回退引用</h2>
+<button id="prepareBinding">准备公共候选版本引用（未绑定）</button>
+<label>绑定证据摘要 <input id="bindingDigest"></label>
+<label><input type="checkbox" id="confirmBinding">我明确确认仅推进临时候选公共目录引用，不发布正式地图。</label>
+<button id="commitBinding">确认候选引用 / 同摘要恢复</button>
+<button id="readBinding">只读绑定记录</button>
+<label>候选归档区 <input id="bindingDistrict"></label>
+<label>档案版本 <select id="bindingSide"><option value="candidate">新候选</option><option value="base">原引用</option></select></label>
+<button id="bindingPage">查看精确区页</button><button id="bindingReviews">原 B/E 证据目录（按此版本）</button>
+<label>原owner证据摘要引用 <select id="bindingOwnerLink"></select></label><button id="bindingReviewRead">读取原owner证据</button>
+<button id="bindingRollback">原候选回退引用（不执行）</button>
+<pre id="bindingReview"></pre>
+<label>快照摘要 <input id="snapshot"></label><button id="snapshotDistrict">按当前区查看</button>
+<label>原对象/候选对象ID <input id="snapshotId"></label><button id="snapshotObject">按摘要查看</button>
+<label>原stage ID <input id="stageId"></label><button id="archive">归档</button><button id="rollback">原回退引用（不执行）</button>
+<pre id="review"></pre>
+</section>
+<section>
+<h2>正式激活前原权威交接报告（只读）</h2><p>仅核对候选与原持有方回执；未知即阻塞。本站不执行正式激活或本地签署。</p>
+<h3>本机候选披露边界（仅聚合，不公开原始记录）</h3>
+<label>预核用途 <select id="disclosureAction"><option value="local-review">本机聚合审查</option><option value="external-export">外部披露预检（不执行）</option><option value="formal-release">正式发布预检（不执行）</option></select></label>
+<button id="disclosurePreflight" disabled>核对当前选定档案披露边界</button><pre id="disclosureView"></pre>
+<button id="handoffPointer">读取当前候选指针</button>
+<label>独立生命周期 pin <input id="handoffPin"></label>
+<label>原对象 stage ID <input id="handoffStage"></label>
+<label>物理候选绑定摘要（视觉候选可空） <input id="handoffBinding"></label>
+<label>上一次报告摘要（可空） <input id="handoffPrevious"></label>
+<button id="handoffReport">重新核对原权威与阻塞项</button><button id="handoffExport">下载本机报告（受限档案仅聚合，非外发）</button>
+<pre id="handoffView"></pre>
+<h3>候选交接包（本地历史证据，不是签名）</h3>
+<button id="packageCreate">保存精确已核对的本机候选交接包</button>
+<label>交接包 SHA <input id="packageDigest"></label><label>显示筛选 <select id="packageFilter"><option value="all">全部</option><option value="blocked">全部未获正式验收</option><option value="candidate-only">仅候选证据</option><option value="formal-verified">原正式验收回执已核</option><option value="prior">旧候选研究证据</option></select></label>
+<button id="packageRead">只读核对交接包</button>
+<p id="packageSummary"></p><table id="packageTable"><thead><tr><th>原持有方</th><th>状态</th><th>原证据与阻塞原因</th></tr></thead><tbody id="packageRows"></tbody></table>
+<p id="packagePublisherSummary"></p><ul id="packageBlockers"></ul><pre id="packagePublisher"></pre><details><summary>历史签署66路径清单（当期pin待原发布方提供）</summary><ul id="packageInventory"></ul></details>
+<label>之前的交接包 SHA <input id="packagePrevious"></label><button id="packageCompare">比较旧/新原回执与阻塞</button>
+<p id="packageDiffSummary"></p><pre id="packageDiff"></pre><button id="packageExport">下载本机历史交接包（受限档案仅聚合）</button>
+</section>
+<script type="module" src="/client.mjs"></script>
+</body></html>

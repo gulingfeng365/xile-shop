@@ -1,0 +1,365 @@
+{
+  "base": "7ba3b7c5375f9754a486f6b43efd3b02d96e5ec1",
+  "official": "R1031",
+  "files": {
+    "site/city2d.js": {
+      "oldGitBlob": "38e95338e406d31a54c80f35706b4b06361aec4d",
+      "newGitBlob": "63f0abc37221e7c9c0c37b40759ab9ef07c9f2aa",
+      "oldActualRawSHA256": "afe47f43e1f2f36bee32e2aac80f736d61125bc2d53ae640f78dee99beca7782",
+      "newActualRawSHA256": "0104de831f3abb9a638df7c49e7b7a9327ff3ce50cd1338bad2db382c62da008",
+      "hunks": [
+        [
+          "const appendCivilEye=(body,shape,color,brake)=>{\n   if(!body||body.level!=='surface'||!perspective?.civilRoadStyle?.(shape))return;\n   const {x,y,c,s,halfLength,halfWidth,level}=body;\n   civilEyeExtras.push({x,y,c,s,halfLength,halfWidth,level,shape,color,brake:!!brake})\n  };",
+          "const appendCivilEye=(body,shape,color,brake,npcOwned=false)=>{\n   if(!body||body.level!=='surface'||!perspective?.civilRoadStyle?.(shape))return;\n   const {x,y,c,s,halfLength,halfWidth,level}=body;\n   civilEyeExtras.push({x,y,c,s,halfLength,halfWidth,level,shape,color,brake:!!brake,...(npcOwned?{npcOwned:true}:{})})\n  };"
+        ],
+        [
+          "   actors.push({x:npcCar.x,y:npcCar.y,draw:()=>{\n    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,npcCar.color||'#c45b3a',false,npcCar.shape||'sedan',{spin:(npcCar.spin||0),livery:npcCar.livery||0});\n   }});",
+          "   // The 410-unit list above remains the original interaction/collision\n   // envelope. The exact same already-painted ordinary NPC may be visible\n   // further away in the eye camera. Keep that appearance anonymous and\n   // frame-local, leaving actor generation, authority and road bodies alone.\n   const farEye=world63OwnerPlay&&!!perspective&&!drawingLandscape&&Number.isFinite(roadTime)&&\n    npcCar.npcOwned===true&&npcCar.special!==true&&!npcCar.visualOnly&&!npcCar.historical&&!npcCar.held&&\n    (Math.abs(npcCar.x-x)>410||Math.abs(npcCar.y-y)>410);\n   let eyeAdded=false;\n   actors.push({x:npcCar.x,y:npcCar.y,draw:()=>{\n    const shape=npcCar.shape||'sedan',color=npcCar.color||'#c45b3a';\n    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,color,false,shape,{spin:(npcCar.spin||0),livery:npcCar.livery||0});\n    if(farEye&&!eyeAdded){\n     eyeAdded=true;\n     appendCivilEye(localRoadBody({...npcCar,style:shape,angle:npcCar.heading}),shape,color,false,true)\n    }\n   }});"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "unchanged": [
+    "site/city2d-perspective.js",
+    "site/city2d-npc-street-mobility.js",
+    "all server runtime",
+    "route/authority/collision/interaction envelope +/-410"
+  ],
+  "fixture": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "actualPublicOriginalRetainedTiles": 567,
+    "sourceType": "original deterministic ordinary native NPC mobility actor (not actual player/NPC formal account); existing true native parking bays, no identity creation/data access",
+    "oldEyeSource": "original +/-410 excludes actual far 600; candidate only existing actor.draw callback",
+    "cases": [
+      [
+        9336,
+        11593,
+        [
+          7842422.5,
+          8347326
+        ],
+        0,
+        true
+      ],
+      [
+        9337,
+        11592,
+        [
+          7843741,
+          8346166
+        ],
+        1.5707963267948966,
+        true
+      ],
+      [
+        9337,
+        11594,
+        [
+          7843797.2545,
+          8348596
+        ],
+        -1.5707963267948966,
+        false
+      ],
+      [
+        9337,
+        11595,
+        [
+          7843751.12095,
+          8348116
+        ],
+        1.5707963267948966,
+        false
+      ]
+    ],
+    "visibility": "absolute 600 world units =25m, legal original view; actual full wall same original car p[7843081,8347426] 0 difference; reverse view and actual underpass rejected; actual eight movement clock frames same original source with position change; source absent next normal rendered frame returns baseline exactly; no permission/identity or physical range enlargement.",
+    "boundary": "Original near/far artwork equal, near only one, far only one, no actual draw 0 and duplicate draw still 1. Missing clock, historical/held/visual-only/unsupported/special/non-NPC and no source rejected."
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test tools/perspective-current-far-npc-cars.test.mjs",
+    "result": "4/4, 0skip actual signed geometry and local Canvas",
+    "localNotes": "Test used exact R1028 mobility b578c259bc290582d78dfed65cd59617f35874b2 and exact current renderer c94d852fb06e9cc2c4de554bccc1f5f73d276b78 (local module import path redirected to identical station candidate). Vehicle art source current exact blob4993ebf3676ad106374827def45fb279ee3ee2d0; local footprint function same 404 source bytes. Relevant current R1031 city snippets match tested R1029 exact; other drift not retested. No official account test.",
+    "timing": "Paired 24 real narrow 390x844 DPR1.5 Canvas paint frames each, old/new same actual source and pose, only expected additional vehicle drawn. Actual local CPU wall costs ms median/p95; not server CPU/global FPS, noisy shared runner."
+  },
+  "rawTiming": [
+    {
+      "tile": [
+        9336,
+        11593
+      ],
+      "old": [
+        15.07278900000074,
+        29.864810999999463
+      ],
+      "new": [
+        20.730326000000787,
+        40.86482200000046
+      ],
+      "changed": 822,
+      "overheadAlpha": 3085,
+      "medianDelta": 2.7867300000007162,
+      "rawOld": [
+        13.564044999999169,
+        28.805208000000675,
+        49.034302000000025,
+        11.615007999999762,
+        11.921924999999646,
+        13.054694000000381,
+        20.069815000000744,
+        10.874807000000146,
+        10.399201999999605,
+        18.92443600000024,
+        13.530062000000726,
+        10.257455999999365,
+        11.188947000000553,
+        10.509409000000232,
+        9.999681000000237,
+        16.837327000000187,
+        29.864810999999463,
+        14.652729000000363,
+        17.240936000000147,
+        23.561189000000013,
+        24.887312999999267,
+        29.66506600000048,
+        24.453937000000224,
+        15.07278900000074
+      ],
+      "rawNew": [
+        21.325866000000133,
+        28.06344100000024,
+        20.730326000000787,
+        14.702221999999892,
+        14.708655000000363,
+        12.143051000000014,
+        20.376823000000513,
+        11.230925000000752,
+        25.146069000000352,
+        25.871531999999206,
+        12.630307000000357,
+        13.505321999999978,
+        14.360360000000583,
+        11.751624000000447,
+        11.27218399999947,
+        10.98974200000066,
+        40.86482200000046,
+        11.560265000000072,
+        30.309666999999536,
+        23.41053499999998,
+        35.346857999999884,
+        31.762056999999913,
+        28.55317400000058,
+        41.12747799999943
+      ]
+    },
+    {
+      "tile": [
+        9337,
+        11592
+      ],
+      "old": [
+        13.47682899999927,
+        207.16661600000043
+      ],
+      "new": [
+        14.525508999999147,
+        48.83323400000063
+      ],
+      "changed": 2055,
+      "overheadAlpha": 4433,
+      "medianDelta": 0.7177279999996244,
+      "rawOld": [
+        25.339171999999962,
+        13.264768999999433,
+        11.553221000000121,
+        10.427875999999742,
+        11.601932999999917,
+        10.03016899999966,
+        10.731165999999575,
+        10.169410000000425,
+        11.064103000000614,
+        23.004031000000396,
+        11.639734000000317,
+        15.98499499999889,
+        9.993528999999398,
+        488.0349699999988,
+        207.16661600000043,
+        25.150155999999697,
+        29.957736000000295,
+        13.47682899999927,
+        16.747597000001406,
+        15.973752999998396,
+        12.993350000000646,
+        20.118266000001313,
+        12.030840000001263,
+        17.761774999999034
+      ],
+      "rawNew": [
+        48.83323400000063,
+        19.498569999999745,
+        11.51118200000019,
+        11.264197999998942,
+        10.188586000000214,
+        13.116570999998657,
+        14.898590999999215,
+        17.675792,
+        11.576976000000286,
+        11.080594000000929,
+        15.331125000000611,
+        19.3252250000005,
+        12.342816000000312,
+        34.55064399999901,
+        64.58211699999993,
+        27.453637000000526,
+        30.67546399999992,
+        14.16378000000077,
+        10.366942000000563,
+        14.525508999999147,
+        11.44345500000054,
+        13.015440999999555,
+        13.699156000000585,
+        18.42683500000021
+      ]
+    },
+    {
+      "tile": [
+        9337,
+        11594
+      ],
+      "old": [
+        9.9765869999992,
+        43.98156300000119
+      ],
+      "new": [
+        11.175481999998738,
+        28.61306599999989
+      ],
+      "changed": 1297,
+      "overheadAlpha": 3562,
+      "medianDelta": 0.7775810000002821,
+      "rawOld": [
+        24.113977999999406,
+        18.422567999999956,
+        9.372612000001027,
+        10.814604000001054,
+        13.146117000000231,
+        69.65067699999963,
+        43.98156300000119,
+        18.496987000000445,
+        9.403339999998934,
+        8.6790689999998,
+        8.34833499999877,
+        10.772062999998525,
+        10.828448999998727,
+        9.9765869999992,
+        11.7693390000004,
+        8.407236000000921,
+        8.646537000000535,
+        9.974492999999711,
+        7.880907000000661,
+        7.955829000000449,
+        8.834450000000288,
+        9.606902999999875,
+        8.721047000000908,
+        23.068873000000167
+      ],
+      "rawNew": [
+        26.14784200000031,
+        35.39611100000002,
+        9.017934999999852,
+        8.925040000000081,
+        20.905346000001373,
+        28.61306599999989,
+        8.490802999998778,
+        13.370409999999538,
+        14.401566999998977,
+        9.456650000000081,
+        10.412497000001167,
+        8.81674700000076,
+        9.3033319999995,
+        9.308682000000772,
+        11.175481999998738,
+        11.54376400000001,
+        10.200799000000188,
+        12.43022099999871,
+        11.766241999999693,
+        9.648290999999517,
+        7.892319000000498,
+        8.509608999998818,
+        16.39669899999899,
+        18.602907000000414
+      ]
+    },
+    {
+      "tile": [
+        9337,
+        11595
+      ],
+      "old": [
+        11.240223999999216,
+        64.52690000000075
+      ],
+      "new": [
+        10.409781999998813,
+        22.624637000000803
+      ],
+      "changed": 2166,
+      "overheadAlpha": 4526,
+      "medianDelta": 1.0411389999990206,
+      "rawOld": [
+        15.542091999999684,
+        12.111872000001313,
+        20.201371999999537,
+        16.5231160000003,
+        15.728951999999481,
+        5.239440999999715,
+        11.479311999999481,
+        10.730805999999575,
+        6.880345999999918,
+        10.77218399999947,
+        11.240223999999216,
+        8.408047999999326,
+        23.87651199999891,
+        4.9032289999995555,
+        72.76357199999984,
+        15.745194999999512,
+        64.52690000000075,
+        12.74143499999991,
+        9.289416999999958,
+        5.295476000001145,
+        5.5679479999998875,
+        5.875157000000399,
+        5.341993000000002,
+        5.6084039999987
+      ],
+      "rawNew": [
+        16.894995000000563,
+        21.33159700000033,
+        21.8023119999998,
+        15.372901999999158,
+        6.960477000000537,
+        8.383593000000474,
+        5.977779000000737,
+        10.083246999998664,
+        9.582605999999942,
+        12.638732999999775,
+        10.994892000000618,
+        8.91133500000069,
+        10.453314000000319,
+        10.409781999998813,
+        186.00238399999944,
+        22.624637000000803,
+        15.56087800000023,
+        19.992889999999534,
+        6.1846370000002935,
+        7.9683509999995294,
+        6.550374999998894,
+        5.792391000000862,
+        6.383131999999023,
+        6.1749499999987165
+      ]
+    }
+  ]
+}

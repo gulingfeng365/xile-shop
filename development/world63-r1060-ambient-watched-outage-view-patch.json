@@ -1,0 +1,76 @@
+{
+  "base": "c0b963a3c9f88d53acb4ddac6676ec721790e77c",
+  "release": "R1060",
+  "scope": "only already initialized actual viewport history during unavailable road clock; no authority, road permission, entity pose, creation of formal transport/vehicles, collision or storage changes; cold start remains cold",
+  "fixtureSha256": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "files": [
+    {
+      "path": "site/city2d-ambient-motion.js",
+      "sourceOldGitBlob": "d94b3e7d0eb21ee24e1db28820d80c1c90c2bdd7",
+      "sourceNewGitBlob": "316d016821d5031b516b18634bfe565de9e2fb1f",
+      "sourceOldSha256": "22e8d8ec25f1e49ffb54bf752e73c4936f168e30fd9247e250a4b65c544cd236",
+      "sourceNewSha256": "ffd693a5c1b554d102bc13d3e031ff7c0c987ecad9977652d25738bb9f75abf8",
+      "actualOldSha256": "5c4c94bdc060ba55a4a27caa57183dcc914e929a17d1e09d18c927272bf12dea",
+      "actualNewSha256": "release owner to verify one unique anchor and inverse",
+      "edits": [
+        {
+          "before": "   lastTime=null;\n   const frozen=[];",
+          "after": "   lastTime=null;\n   // A loaded view can move or resize while the road clock is unavailable.\n   // Carry its last actually displayed bounds into recovery, but do not\n   // turn a first-ever cold view into an already exposed street.\n   if(lastView&&viewport&&[viewport.left,viewport.right,viewport.top,viewport.bottom].every(Number.isFinite)&&viewport.left<viewport.right&&viewport.top<viewport.bottom)\n    lastView={left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};\n   const frozen=[];"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d.js",
+      "sourceOldGitBlob": "2939d64d74d9b11e8d388f417470ff27cab8f851",
+      "sourceNewGitBlob": "f964cdc05984b722fccd3ed4977acbb9f6ac5e12",
+      "sourceOldSha256": "ff97bbfd773dbc07b9fc459ca2c0b63e397dfb890d43345e7ee23e0d4651ac34",
+      "sourceNewSha256": "4992b7c877389a35292123309a08caa0c3ba9e42da87f9024640e14ae6743f62",
+      "actualOldSha256": "445b805766f2e10ded490ee39471b0cabf99d69a0c6a4d889f281bb274448d29",
+      "actualNewSha256": "two adjacent existing import URLs get identical appended -watched-outage-view-v1; preserve actual existing query; release owner verify",
+      "edits": [
+        {
+          "before": "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1';",
+          "after": "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1';\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1';"
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "oldWatchedRecoveryCases": 6,
+    "oldWholeCarsAppeared": 9,
+    "candidateWholeCarsAppeared": 0,
+    "candidatePassed": 8,
+    "candidateFailed": 0,
+    "candidateSkipped": 0,
+    "actualCases": [
+      "move north at 580",
+      "move south at 580",
+      "move north at 250 retaining actual car",
+      "move south at 250 retaining actual car",
+      "zoom at 1750",
+      "zoom at 2000"
+    ],
+    "missingClockFramesEach": 24,
+    "continuousRecoveryFramesEach": 80,
+    "alreadyVisibleFrozenCars": 2,
+    "alreadyVisibleSamePoseAndThenMove": 2,
+    "actualEntries": 15,
+    "actualExits": 7,
+    "continuousSameIdMovementSteps": 4606,
+    "wholeCarSpawnsAfterRecovery": 0,
+    "wholeCarRemovedInside": 0,
+    "initialColdControl": {
+      "originalCars": 2,
+      "entries": 3,
+      "exits": 3
+    },
+    "noOutage": {
+      "frames": 41,
+      "actorSamples": 503,
+      "unchangedFullFieldDigest": "e09ecfdf0881a5ae8ddc88f414828a11dd3b878f9eb250fa98d76d18cd44ac2d"
+    },
+    "commands": [
+      "CITY_NATIONAL=1 XILE_ACTUAL_YX_DISTRICT=/absolute/signed-YD-XL-XLC-YX.json node --test tools/city2d-actual-ambient-outage-view.test.mjs"
+    ]
+  }
+}

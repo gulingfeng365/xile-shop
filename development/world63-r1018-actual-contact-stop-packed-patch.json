@@ -1,0 +1,80 @@
+{
+  "version": "R1018",
+  "source": "f3d861c29f850c747763c5a0d3fb60038dbeab6a",
+  "scope": "Read-only exact owner-browser module old/new/rollback patch; ordinary local collision feedback only",
+  "assets": [
+    {
+      "asset": "/city2d.js",
+      "old": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "new": "f79bd58b42d87af1958682171a45be5adf3831e1f4d51d233715c4e2981ff36c",
+      "reverse": "3de4a019cb553455004e3ab2497eea5d4bde27619a6a0cf22fc4655218e9aaee",
+      "bytes": [
+        825159,
+        825232
+      ],
+      "counts": [
+        1,
+        1,
+        1
+      ],
+      "edits": [
+        [
+          "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';",
+          "import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1';"
+        ],
+        [
+          "import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2';",
+          "import * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1';"
+        ],
+        [
+          "closurePermit:closureFrame.permit,",
+          "closurePermit:closureFrame.permit,contactStop:forcedStop,"
+        ]
+      ]
+    },
+    {
+      "asset": "/city2d-ambient-motion.js",
+      "old": "f80f5d69a805a59a011cafcfaddf1cd39afbe7f56dee0109f5a424bda122b9ca",
+      "new": "69ed351b61dff8669af69b1e5d592a55fe9312fd516cf86f71f00824bd9bf1e9",
+      "reverse": "f80f5d69a805a59a011cafcfaddf1cd39afbe7f56dee0109f5a424bda122b9ca",
+      "bytes": [
+        74632,
+        75786
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "edits": [
+        [
+          "resumeGround=null,closurePermit=()=>true}={})=>{",
+          "resumeGround=null,closurePermit=()=>true,contactStop=null}={})=>{"
+        ],
+        [
+          "if(visible(car,body))frozen.push({...car,stopped:true,brake:true});",
+          "if(visible(car,body))frozen.push({...car,stopped:true,brake:true,...(key===contactStop?{hazard:true}:{})});"
+        ],
+        [
+          "   if(!wanted.route){output.push(wanted);continue}\n   // Clearance extrapolates",
+          "   if(!wanted.route){output.push(wanted);continue}\n   // A local contact is evidence of a body already rendered, not a\n   // permit to materialise a new ordinary vehicle on a cold/resynced pane.\n   if(wanted.route===contactStop&&persistentStreet(wanted)&&!previous.has(wanted.route))continue;\n   // Clearance extrapolates"
+        ],
+        [
+          "  // Continue a delayed street queue after its last timetable sample.",
+          "  // The upstream analytic slot may already be far beyond the actual\n  // body which just made local contact. Retain the last accepted object\n  // at its true position for the existing presentation stop interval.\n  const contacted=previous.get(contactStop);\n  if(contacted&&persistentStreet(contacted.car))pending.set(contactStop,contacted.car);\n  // Continue a delayed street queue after its last timetable sample."
+        ],
+        [
+          "   const {car,body}=entry;\n   const turn=car.parkTurn||parkApproach",
+          "   const {car,body}=entry;\n   if(key===contactStop&&persistentStreet(car))continue;\n   const turn=car.parkTurn||parkApproach"
+        ],
+        [
+          "   const entry=previous.get(key),current=entry?.car;\n   const wantedBody=bodyAt(wanted);",
+          "   const entry=previous.get(key),current=entry?.car;\n   if(entry&&key===contactStop&&persistentStreet(current)){\n    // Do not move toward the upstream frozen target, replace an owner,\n    // or let surrounding bodies ignore the car at its actual position.\n    unmoved.delete(key);\n    const car={...current,stopped:true,brake:true,hazard:true};\n    output.push(car);committed.push({from:entry.body,to:entry.body});\n    nextFrame.set(key,{...entry,car,held:true,heldSince:now,speed:0});\n    continue\n   }\n   const wantedBody=bodyAt(wanted);"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "asset": "/city2d-rebuild-interior3d.js",
+  "beforeSHA": "12f6e711001990cb2c5675c16030eecd721846f820f0047b76960d234c1370e1",
+  "changes": [
+    {
+      "before": "import {isRetailStore} from './city2d-rebuild-services.js';",
+      "after": "import {isRetailStore} from './city2d-rebuild-services.js?v=w63owner3-nation296';"
+    },
+    {
+      "before": "import {floorClear} from './city2d-rebuild-physics.js';",
+      "after": "import {floorClear} from './city2d-rebuild-physics.js?v=w63owner3-nation296';"
+    }
+  ],
+  "publicModules": {
+    "city2d-rebuild-services.js": {
+      "sha": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+      "bytes": 19269
+    },
+    "city2d-rebuild-physics.js": {
+      "sha": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+      "bytes": 3616
+    }
+  },
+  "publicGET": "403 both query spellings; no bypass; actual packaged artifacts from authorized Cloudflare read-only",
+  "afterSHA": "f08692f057221375e0d73e50a98efa91734257efc5e6fc0e5ae4529325eac576",
+  "base": "c6b7ed5b0114e41096c132f0015ca02f2dcc0b4c",
+  "isolatedBrowser": {
+    "status": "isolated actual public asset browser imports/floor paths/Three scene graph, not official website QA",
+    "signedManifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+    "districtDigest": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+    "results": [
+      {
+        "mode": "old",
+        "requests": {
+          "city2d-rebuild-services.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296",
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js"
+          ],
+          "city2d-rebuild-physics.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-physics.js?v=w63owner3-nation296",
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-physics.js"
+          ]
+        },
+        "decodedBytes": 45770,
+        "serviceSpecs": 69,
+        "floors": 284,
+        "doors": 1730,
+        "scenes": 2,
+        "equivalent": true,
+        "oldMixedSafe": false
+      },
+      {
+        "mode": "new",
+        "requests": {
+          "city2d-rebuild-services.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296"
+          ],
+          "city2d-rebuild-physics.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-physics.js?v=w63owner3-nation296"
+          ]
+        },
+        "decodedBytes": 22885,
+        "serviceSpecs": 69,
+        "floors": 284,
+        "doors": 1730,
+        "scenes": 2,
+        "equivalent": true,
+        "oldMixedSafe": false
+      },
+      {
+        "mode": "mixed",
+        "requests": {
+          "city2d-rebuild-services.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js?v=w63owner3-nation296",
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-services.js"
+          ],
+          "city2d-rebuild-physics.js": [
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-physics.js?v=w63owner3-nation296",
+            "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-rebuild-physics.js"
+          ]
+        },
+        "decodedBytes": 45770,
+        "serviceSpecs": 69,
+        "floors": 284,
+        "doors": 1730,
+        "scenes": 2,
+        "equivalent": true,
+        "oldMixedSafe": true
+      }
+    ]
+  }
+}

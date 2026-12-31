@@ -12,6 +12,10 @@ let map,registeredDepotChooser=chooseRegisteredDepotBay;
 // Packed production binds the same currently published authoritative depot chooser.
 export function bindRegisteredDepotChooser(chooser){if(typeof chooser!=='function')throw TypeError('registered depot chooser');registeredDepotChooser=chooser}
 const realMap=()=>map??=expand(region(simulate(0)),0,()=>{});
+// Read-only original vehicle geometry for native position observations.
+export function nativePositionGeometry(world=realMap()){
+ return {fleet,specialPermit,models,vehicleDoor,clearDriveHull,sweptDriveGround,world};
+}
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const finite=n=>Number.isFinite(n),angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b)=>Math.abs(angle(a-b));
 const pose=q=>q&&Number.isSafeInteger(q.x)&&Number.isSafeInteger(q.y)&&finite(q.angle)?{x:q.x,y:q.y,angle:angle(q.angle)}:null;
@@ -23,7 +27,7 @@ function eligible(car,now){
 }
 function record(car){
  const q=car?.vehicleParking;
- return q&&['parked','driving'].includes(q.status)&&natural(q.revision)&&q.revision>0&&natural(q.at)&&pose(q.pose)?q:null
+ return q&&['parked','stopped','driving'].includes(q.status)&&natural(q.revision)&&q.revision>0&&natural(q.at)&&pose(q.pose)?q:null
 }
 function titleIdentity(car,identity){return [typeof identity?.cid==='string'?identity.cid:null,identity?.generation??1,car.vehicleInstanceId??null,car.plate,car.purchased,car.model,car.city]}
 export function parkingMotionKey(car,identity){
@@ -32,13 +36,13 @@ export function parkingMotionKey(car,identity){
  return JSON.stringify([...titleIdentity(car,identity),q.revision])
 }
 function dryHull(world,car,p){const dim=models[style(car)];return !!(p&&dim&&world.at(p.x,p.y)&&clearDriveHull(world,dim,p.x,p.y,p.angle))}
-function doorAt(world,car,p,exiting=false){
+function doorAt(world,car,p,exiting=false,open=()=>true){
  const dim=models[style(car)];
  // Check each exit at the rounded point persisted in the pedestrian head.
  // Otherwise a nearer road-side door can mask a walkable opposite shoulder.
  return p&&dim&&pickupDoorPoint({x:p.x,y:p.y,heading:p.angle},p.x,p.y,{
   halfWidth:dim[1],walkable:(x,y)=>!blocker('street',x,y,world,true)&&
-   (!exiting||parkingFootLegal(world,[Math.round(x),Math.round(y)])),
+   (!exiting||parkingFootLegal(world,[Math.round(x),Math.round(y)],exiting==='roadside'))&&open(x,y),
   clear:(x,y,a)=>clearDriveHull(world,dim,x,y,a)})
 }
 function initialAnchor(world,car){
@@ -47,7 +51,7 @@ function initialAnchor(world,car){
 }
 function actualAnchor(world,car){
  const q=record(car);
- if(q?.status==='parked')return pose(q.pose);
+ if(q?.status==='parked'||q?.status==='stopped')return pose(q.pose);
  if(car?.vehicleParking&&!q)return null; // malformed stored record never becomes a new default
  if(q)return null;
  return initialAnchor(world,car)
@@ -89,23 +93,23 @@ function trustedDeparture(car,identity,previous){
  return previous==null||retiredSameTitleMotion(car,identity,previous)?pose(q.pose):null
 }
 function sameProof(a,b){
- return !!a&&!!b&&['uid','actorCid','actorGeneration','epochId','epochAt','topologyHash','receiptRevision','receiptId'].every(k=>a[k]===b[k])&&Array.isArray(a.position)&&Array.isArray(b.position)&&a.position[0]===b.position[0]&&a.position[1]===b.position[1]
+ return !!a&&!!b&&['source','uid','actorCid','actorGeneration','epochId','epochAt','topologyHash','receiptRevision','receiptId'].every(k=>a[k]===b[k])&&Array.isArray(a.position)&&Array.isArray(b.position)&&a.position[0]===b.position[0]&&a.position[1]===b.position[1]
 }
 const proofRef=q=>q&&{source:q.source,epochId:q.epochId,epochAt:q.epochAt,receiptId:q.receiptId,receiptRevision:q.receiptRevision};
 const sameProofRef=(a,b)=>!!a&&!!b&&['source','epochId','epochAt','receiptId','receiptRevision'].every(k=>a[k]===b[k]);
 function parkingFootHead(car,identity){
  const q=record(car),h=q?.footHead;
- if(q?.status!=='parked'||!h||h.title!==JSON.stringify(titleIdentity(car,identity))||h.parkingRevision!==q.revision||!natural(h.seq)||!natural(h.realMs)||!Array.isArray(h.position)||h.position.length!==2||!h.position.every(Number.isSafeInteger)||typeof h.receiptId!=='string'||!h.receiptId)return null;
+ if(!['parked','stopped'].includes(q?.status)||!h||h.title!==JSON.stringify(titleIdentity(car,identity))||h.parkingRevision!==q.revision||!natural(h.seq)||!natural(h.realMs)||!Array.isArray(h.position)||h.position.length!==2||!h.position.every(Number.isSafeInteger)||typeof h.receiptId!=='string'||!h.receiptId)return null;
  return h
 }
-function parkingFootLegal(world,point){
+function parkingFootLegal(world,point,ordinaryRoad=false){
  const t=world.at(...point);
- return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!blocker('street',...point,world,true)&&pedestrianRoadPlace(t,...point)!=='road'
+ return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!blocker('street',...point,world,true)&&(ordinaryRoad||pedestrianRoadPlace(t,...point)!=='road')
 }
-function parkingFootSegment(world,from,to){
- if(!parkingFootLegal(world,from)||!parkingFootLegal(world,to))return false;
+function parkingFootSegment(world,from,to,ordinaryRoad=false){
+ if(!parkingFootLegal(world,from,ordinaryRoad)||!parkingFootLegal(world,to,ordinaryRoad))return false;
  const n=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/2));
- for(let i=1;i<n;i++)if(!parkingFootLegal(world,[Math.round(from[0]+(to[0]-from[0])*i/n),Math.round(from[1]+(to[1]-from[1])*i/n)]))return false;
+ for(let i=1;i<n;i++)if(!parkingFootLegal(world,[Math.round(from[0]+(to[0]-from[0])*i/n),Math.round(from[1]+(to[1]-from[1])*i/n)],ordinaryRoad))return false;
  return true
 }
 function ownParkingFootProof(car,id,identity,spot){
@@ -113,13 +117,13 @@ function ownParkingFootProof(car,id,identity,spot){
  return {source:'server-owned-parking-foot',uid:id,actorCid:identity.cid,actorGeneration:identity.generation,position:h.position.slice(),room:'street',epochId:h.epochId,epochAt:h.epochAt,topologyHash:h.topologyHash,receiptRevision:h.seq,receiptId:h.receiptId}
 }
 function footAtDoor(world,car,id,identity,anchor,spot,preview=false){
- const local=ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
- if(!q||!local&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(Number.isSafeInteger)||!dim||!anchor)return null;
+ const mapped=spot?.footAuthority?.source==='server-owned-reviewed-map-foot',local=mapped?null:ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
+ if(!q||!local&&!mapped&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(mapped?Number.isFinite:Number.isSafeInteger)||!dim||!anchor)return null;
  const [x,y]=q.position;
  if(!vehicleDoor({x:anchor.x,y:anchor.y,heading:anchor.angle},x,y,{halfWidth:dim[1],walkable:(u,v)=>!blocker('street',u,v,world,true),clear:(u,v,a)=>clearDriveHull(world,dim,u,v,a)}))return null;
  // The raw feed is only an additional compatibility check, never the proof.
  if(!preview&&(spot.room!=='street'||!!spot.vehicle||!natural(spot.seen)||Math.hypot(spot.x-x,spot.y-y)>8))return null;
- return {source:local?'server-owned-parking-foot':'server-owned-motion-receipt',uid:q.uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,position:q.position.slice(),receiptRevision:q.receiptRevision,receiptId:q.receiptId}
+ return {source:local?'server-owned-parking-foot':mapped?'server-owned-reviewed-map-foot':'server-owned-motion-receipt',uid:q.uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,position:q.position.slice(),receiptRevision:q.receiptRevision,receiptId:q.receiptId}
 }
 
 // Position hints become a server-owned parking continuity record only from a
@@ -151,7 +155,7 @@ function footprintOverlap(a,m,b,n){
 }
 export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const car=p.caravan,model=fleet[car?.model],identity={cid:p.cid,generation:p.generation??1};
- check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq'].includes(k))&&['preparePickup','depart','park','footStep','startArrivalFoot'].includes(a.op),'停车命令必须使用真实车辆位置');
+ check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq','resumeSeated'].includes(k))&&(!Object.hasOwn(a,'resumeSeated')||a.op==='preparePickup'&&a.resumeSeated===true)&&['preparePickup','depart','park','footStep','startArrivalFoot'].includes(a.op),'停车命令必须使用真实车辆位置');
  check(eligible(car,s.now)&&model&&car.plate===a.plate&&car.purchased===a.purchased&&permitted(car.model,p,s.firms[p.firm])&&!p.ride&&!p.highwayJourney&&!p.railJourney&&!p.metro2Journey&&!p.tram,'当前登记车或驾驶资格已变更');
  const point=pose(spot),prior=record(car),motion=previousMotion(car,identity,spot?.registeredMotion);
  if(a.op==='startArrivalFoot'){
@@ -171,7 +175,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
   const elapsed=spot.serverNow-h.realMs,hold=a.direction==='hold';
   check(hold||elapsed>=100&&elapsed<=2000,'请先在原正式步行点停稳同步');
   const speed=footGait({formal:true,outside:true}).walking,d=hold?0:Math.floor(speed*elapsed/1000),to=[h.position[0]+direction[0]*d,h.position[1]+direction[1]*d];
-  check(parkingFootSegment(world,h.position,to),'停车步行前方没有可通行道路');
+  check(parkingFootSegment(world,h.position,to,prior?.status==='stopped'&&prior.kind==='roadside-stop'&&prior.key===null&&prior.lastPickupProof?.mapDeparture?.signedOrdinaryDriver===true),'停车步行前方没有可通行道路');
   const {pickup,...saved}=prior;
   car.vehicleParking={...saved,footHead:{...h,position:to,seq:h.seq+1,realMs:spot.serverNow,receiptId:a.request}};
   return '已保存真实停车步行位置'
@@ -180,7 +184,15 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
   check(!a.pickupId&&natural(spot?.serverNow),'服务器提车时钟尚未核验');
   const anchor=prior?.status==='driving'?verifiedParkingResume(car,identity,spot?.registeredMotion,world):actualAnchor(world,car);
   check(anchor&&dryHull(world,car,anchor)&&doorAt(world,car,anchor),'登记车辆当前位置尚未核验');
-  const proof=footAtDoor(world,car,id,identity,anchor,spot);
+  const seated=a.resumeSeated===true;
+  if(seated)check(spot.allowSeatedAnchor===true&&spot.footAuthority?.source==='server-owned-reviewed-map-foot'&&
+    (!prior||prior.status==='parked'||prior.status==='stopped')&&spot.room==='street'&&!!spot.vehicle&&spot.style===style(car)&&
+    natural(spot.seen)&&Math.max(0,spot.serverNow-spot.seen)<=5000&&same(point,anchor)&&!spot.registeredMotion,
+    '原车辆尚未在本人原核实车位取得新的驾驶起点，未移动角色或车辆');
+  // Prospective only: the old trip is not reconstructed. The signed original
+  // foot is physically at this exact titled vehicle door. Fresh authenticated
+  // seat presence must be at its actually stored anchor, not a remote hint.
+  const proof=footAtDoor(world,car,id,identity,anchor,spot,seated);
   check(proof,'当前没有权威步行到门记录，仍可沿用原普通驾驶，正式位置暂不支持持久化');
   check(!sameProofRef(prior?.lastPickupProof,proofRef(proof)),'该权威到门收据已使用，请重新取得当前位置收据');
   if(prior?.pickup&&sameProof(prior.pickup.proof,proof)){
@@ -195,7 +207,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const dims=models[style(car)];
  const vacant=()=>{
   for(const [otherId,other] of Object.entries(s.people)){
-   const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||q?.status!=='parked'||!d)continue;
+   const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||!['parked','stopped'].includes(q?.status)||!d)continue;
    check(!footprintOverlap(point,dims,q.pose,d),'该车位已被其他登记车辆使用')
   }
   for(const other of peers??[]){const pointB=pose(other),dim=models[other.style];if(pointB&&dim)check(!footprintOverlap(point,dims,pointB,dim),'该车位有其他实际车辆，请勿上车或停放')}
@@ -212,11 +224,24 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  }
  check(!a.pickupId&&prior?.status==='driving'&&motion&&motion.seen===spot.seen&&same(point,motion.pose,1)&&natural(motion.stationarySince)&&motion.seen-motion.stationarySince>=250,'请在连续核验的位置实际停稳后，再保存停车');
  const parking=legalRegisteredPark(world,car,point);
- check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
+ const incidental=!parking&&spot?.allowRoadsideExit===true;
+ check(parking||incidental,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
  vacant();
- const exit=doorAt(world,car,point,true);
- check(exit&&spot?.parkingContext&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)])&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
+ // Prefer a real shoulder. If neither door has one, road classification
+ // alone cannot invalidate an actually reachable, dry and unobstructed door.
+ const clearDoor=(x,y)=>{
+  if(!incidental)return true;
+  const overlaps=(p,d)=>p&&d&&footprintOverlap({x,y,angle:0},[2,2],p,d);
+  for(const [otherId,other] of Object.entries(s.people)){
+   if(otherId===id)continue;
+   const c=other.caravan,q=record(c);
+   if(['parked','stopped'].includes(q?.status)&&overlaps(q.pose,models[style(c)]))return false;
+  }
+  return !(peers??[]).some(other=>overlaps(pose(other),models[other.style]));
+ };
+ const exit=doorAt(world,car,point,true,clearDoor)??(incidental?doorAt(world,car,point,'roadside',clearDoor):null);
+ check(exit&&spot?.parkingContext&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)],incidental)&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
  const revision=prior.revision+1;
- car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};
- return '已保存实际登记车辆停车位置；刷新后仍从原车位提车'
+ car.vehicleParking={status:incidental?'stopped':'parked',pose:point,kind:incidental?'roadside-stop':parking.kind,key:incidental?null:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};
+ return incidental?'已保存临停位置和真实车门。不占正式车位，不代表此处允许停车。':'已保存实际登记车辆停车位置；刷新后仍从原车位提车'
 }

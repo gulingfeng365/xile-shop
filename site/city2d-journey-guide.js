@@ -2,7 +2,7 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 
 // Temporary sheets don't replace a physical route. The custody/incident
 // and vehicle checks remain in canWalk and continue to stop unsafe motion.
-const walkingOverlayIds=['photo','placeNote','npcTalk','transport','travel'];
+const walkingOverlayIds=['photo','placeNote','npcTalk','transport','travel','society','autoTripApproval','xlCityGuide'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog','armory'].some(id=>lookup(id)?.open);
@@ -14,7 +14,7 @@ export function pocketFootRoute(lookup,marker){
  return marker.mode==='步行'||!!marker.station&&['公交','地铁'].includes(marker.mode);
 }
 export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false,allowPocketFoot=false)=>
- (!!hidden&&allowHidden!==true)||(!allowPocketFoot&&!!lookup('armory')?.open)||
+ (!!hidden&&allowHidden!==true)||(!allowPocketFoot&&pocketModalOpen(lookup))||
  walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,

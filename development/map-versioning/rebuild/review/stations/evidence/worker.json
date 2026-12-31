@@ -1,0 +1,32 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "bundleDigest": "9f566aefaa78049b905c313a62de51735b907898a0be790d429f9390bef51bb7",
+  "mapDigest": "645c2acbe7aa50e2aab12b6805c4d38784a877642316f9931bba300ee8c37850",
+  "districts": 296,
+  "mapFiles": 298,
+  "mapBytes": 95512692,
+  "browser": {
+    "builderDigest": "ba0e2863dfb7900b0784b91bfbf96440660e42247552f2edc46fda3a5047df2c",
+    "count": 306,
+    "assetTreeDigest": "52d64351fd99aae51131d47541bf0d25feeb64351ab0d0c4245414871c05bed8",
+    "prefix": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/",
+    "links": [
+      "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.css?v=w63owner3-nation296",
+      "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d-build.css?v=w63owner3-nation296",
+      "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296"
+    ],
+    "references": 299,
+    "digest": "d40dbd8f1ad7b2566fc42237510ab482b10cc67e9c0ad07a30c1fb955b4dd258",
+    "bytes": 3038782
+  },
+  "releaseApproved": false,
+  "authorizesWrite": false
+}

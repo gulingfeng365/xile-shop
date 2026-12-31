@@ -1,0 +1,187 @@
+{
+  "basis": "R1065; 30fcd6804e27c9c91fe10dc3784939a228e41e1a",
+  "scope": "civilian metro single alight intent and read-only verification",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-metro-session.js",
+      "old": "aa91a1742a1ab9affd0fe549295dc902b1f9f632644d0add0ee40acf7a61a3ff",
+      "next": "27b9edb95b962b076112c16ee00b4202280bbc320d6a32b1209405663f3948d4",
+      "anchors": 9,
+      "inverse": "aa91a1742a1ab9affd0fe549295dc902b1f9f632644d0add0ee40acf7a61a3ff",
+      "patches": [
+        [
+          "  let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;",
+          "  let inflight=null,passiveRead=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;"
+        ],
+        [
+          "  async function accept(raw,write) {\n    if (raw?.ok!==true)",
+          "  async function accept(raw,write,stillCurrent=()=>true) {\n    if(!stillCurrent())return false;\n    if (raw?.ok!==true)"
+        ],
+        [
+          "      if(!await verifyActiveGround(reply)){\n        groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n      }",
+          "      const verified=await verifyActiveGround(reply);\n      if(!stillCurrent())return false;\n      if(!verified){\n        groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n      }"
+        ],
+        [
+          "      visit=await resumeMetroVisit({metro,saved,avatar,shirt});\n      const p=visit?.pose();",
+          "      visit=await resumeMetroVisit({metro,saved,avatar,shirt});\n      if(!stillCurrent())return false;\n      const p=visit?.pose();"
+        ],
+        [
+          "    check();\n    anchor={...value,receivedAt,server:freeze(reply.clock)};",
+          "    if(!stillCurrent())return false;\n    check();\n    anchor={...value,receivedAt,server:freeze(reply.clock)};"
+        ],
+        [
+          "  async function exchange(request,refreshDenied=true) {\n    try {\n      check();\n      lastRead=now();\n      const raw=request?await act({...request,seq}):await read();\n      const ok=await accept(raw,!!request);",
+          "  async function exchange(request,refreshDenied=true,readState=null) {\n    const stillCurrent=()=>!readState?.cancelled;\n    try {\n      check();\n      lastRead=now();\n      const raw=request?await act({...request,seq}):await read(readState?.controller.signal);\n      if(!stillCurrent())return false;\n      const ok=await accept(raw,!!request,stillCurrent);\n      if(!stillCurrent())return false;"
+        ],
+        [
+          "    } catch(e) { error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }\n  }\n  function send(request,refreshDenied=true) {\n    if(groundConflict)return Promise.resolve(false);\n    if (inflight) return request?Promise.resolve(false):inflight;\n    inflight=exchange(request,refreshDenied).finally(()=>{inflight=null;});\n    return inflight;\n  }",
+          "    } catch(e) { if(stillCurrent())error=[401,403].includes(e?.status)?'identity-unavailable':'unavailable';return false; }\n  }\n  function send(request,refreshDenied=true) {\n    if(groundConflict)return Promise.resolve(false);\n    if (inflight) return request?Promise.resolve(false):inflight;\n    const readState=request?null:{controller:new AbortController(),cancelled:false};\n    passiveRead=readState;\n    const work=exchange(request,refreshDenied,readState).finally(()=>{\n      if(inflight===work){inflight=null;passiveRead=null}\n    });\n    inflight=work;return work;\n  }\n  function canAlightIntent(){\n    const age=anchor?now()-anchor.receivedAt:Infinity;\n    return !groundConflict&&!expired&&age>=0&&age<holdMs&&(!inflight||!!passiveRead)&&\n      !!mirror?.actions().some(q=>q.id==='alight'&&!q.disabled);\n  }\n  function cancelPassiveReadForAlight(){\n    const state=passiveRead;\n    if(!state)return;\n    // A user action is not an automatic retry. Detach only the old read;\n    // even a transport that ignores abort cannot accept its stale reply.\n    state.cancelled=true;passiveRead=null;inflight=null;state.controller.abort();\n  }"
+        ],
+        [
+          "        const out={...q,disabled:q.disabled||!!inflight||expired||groundConflict};",
+          "        const out={...q,disabled:q.disabled||!!inflight&&!(q.id==='alight'&&canAlightIntent())||expired||groundConflict};"
+        ],
+        [
+          "    enterOwned:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId},false),",
+          "    enterOwned:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId},false),\n    // Re-check the original live door, then give this one deliberate\n    // action priority over a passive read. No timer or retry submits it.\n    canAlightIntent,\n    alightOwned:async()=>{\n      if(!canAlightIntent()){error='alight-not-sent';return false}\n      cancelPassiveReadForAlight();\n      return send({id:'alight'},false);\n    },"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-session.js",
+      "old": "7b1e284653547053c0e7a3c45d176a45186096ffecafa6d0b0aebd3d8a76ca4c",
+      "next": "d1fee6fca594e853b86c3563172c63b5a38ccde1b35edfdbf32ddc3e52006ab8",
+      "anchors": 9,
+      "inverse": "7b1e284653547053c0e7a3c45d176a45186096ffecafa6d0b0aebd3d8a76ca4c",
+      "patches": [
+        [
+          "import {createMetroSession} from './city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1';",
+          "import {createMetroSession} from './city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1';"
+        ],
+        [
+          "export async function openRebuildSession(binding) {",
+          "const metroAlightProofKeys=['lineId','vehicleId','runId','from','to','departMs','arriveMs','direction',\n  'boardedMs','revision','manifestDigest','ticketId','seatId'];\nconst sameMetroAlightProof=(a,b)=>!!a&&!!b&&metroAlightProofKeys.every(k=>a[k]!==undefined&&a[k]===b[k]);\nconst metroAlightTransient=e=>e instanceof TypeError||[408,429,502,503,504].includes(e?.status);\nfunction metroAlightReceiptState(before,seq,ride,snapshot,verify){\n  if(before?.scene!=='street'||!Number.isSafeInteger(seq)||ride?.stage!=='ride'||\n     ride.proof?.status!=='riding'||!sameMetroAlightProof(ride.proof,ride.trip))\n    throw Error('unverified original alight');\n  const j=snapshot?.journey;\n  if(!snapshot?.ok||!j?.ok)throw Error('unconfirmed metro alight owner');\n  const p=verify(snapshot);\n  expectRevision(j.pin,before.pin);\n  if(!snapshot.ok||!j?.ok||j.settled||p.scene!=='street'||p.seq!==before.seq||\n     !same(p.point,before.point)||snapshot.parkArrivalPending===true||\n     snapshot.air?.held||snapshot.air?.pose||snapshot.link?.held||snapshot.link?.pose)\n    throw Error('unconfirmed metro alight ground');\n  const q=j.pose,proof=q?.proof;\n  if(j.seq===seq+1&&q?.stage==='platform'&&q.lineId===ride.lineId&&q.stationId===ride.trip.to&&\n     j.saved?.stage==='platform'&&proof?.status==='alighted'&&sameMetroAlightProof(proof,ride.proof)&&\n     Number.isSafeInteger(proof.arrivedMs)&&proof.arrivedMs>=ride.trip.arriveMs)\n    return 'arrived';\n  if(j.seq===seq&&q?.stage==='ride'&&q.lineId===ride.lineId&&proof?.status==='riding'&&\n     sameMetroAlightProof(proof,ride.proof)&&sameMetroAlightProof(q.trip,ride.trip))\n    return 'waiting';\n  throw Error('metro alight owner changed');\n}\nasync function readMetroAlightReceipt(before,seq,ride,read,verify,pause=()=>new Promise(r=>setTimeout(r,300))){\n  for(let attempt=0;attempt<2;attempt++){\n    let snapshot;\n    try{snapshot=await read()}catch(e){\n      if(attempt===0&&metroAlightTransient(e)){await pause();continue}\n      throw e\n    }\n    const state=metroAlightReceiptState(before,seq,ride,snapshot,verify);\n    if(state==='waiting'&&attempt===0){await pause();continue}\n    return {state,snapshot}\n  }\n  throw Error('unconfirmed metro alight receipt')\n}\n\nexport async function openRebuildSession(binding) {"
+        ],
+        [
+          "  // Restore the ground foot and any journey from the same committed",
+          "  // A single civilian alight may have committed even when its transport\n  // response stalls. Bound just that request and its read-only verification.\n  // A timeout is unknown, not permission to send another action.\n  async function metroAlightExchange(path,request=null){\n    const controller=new AbortController();\n    let timer;\n    const deadline=new Promise((_,reject)=>{\n      timer=setTimeout(()=>{\n        reject(Object.assign(Error('metro alight transport timed out'),{status:504}));\n        controller.abort()\n      },8000);\n    });\n    try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}\n    finally{clearTimeout(timer)}\n  }\n  // Restore the ground foot and any journey from the same committed"
+        ],
+        [
+          "linkLandingFault=null,metroLandingFault=null,airLandingFault=null,buildingFault=null",
+          "linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null"
+        ],
+        [
+          "      read:()=>{const value=first;first=null;return value??exchange('metro')},\n      act:request=>exchange('metro',request),",
+          "      read:signal=>{const value=first;first=null;return value??exchange('metro',null,false,signal)},\n      act:request=>request.id==='alight'?metroAlightExchange('metro',request):exchange('metro',request),"
+        ],
+        [
+          "  async function transition(action,fields) {\n    if(locked||fault||riding()||metro.pending())return false;",
+          "  async function transition(action,fields) {\n    if(locked||fault||riding())return false;\n    const alight=action==='ride'&&fields?.id==='alight';\n    if(metro.pending()&&!(alight&&metro.canAlightIntent?.())){\n      if(alight)metroRideNotice='正在核对原车次；本次下车未提交。请在原目的站车门仍开启时再操作。';\n      return false\n    }\n    // Bind the actual clicked ride and ground before the awaited flush.\n    // A late passive read cannot retarget this gesture to another ride.\n    const alightIntent=alight?{before:saved,owner:metro,seq:metro.sequence(),ride:metro.pose()}:null;"
+        ],
+        [
+          "      if(action==='ride'){\n        const ok=await metro.act(fields.id,fields.approval);",
+          "      if(action==='ride'){\n        metroRideNotice=null;\n        if(alightIntent)return await transitionMetroAlight(alightIntent);\n        const ok=await metro.act(fields.id,fields.approval);"
+        ],
+        [
+          "  const canRecoverMetroLanding=()=>!!fault&&!!metroLandingFault;",
+          "  async function installMetroAlight(snapshot,before,owner,stillCurrent=()=>true){\n    const prepared=await prepareMetro(snapshot.journey);\n    if(!stillCurrent()||saved!==before||metro!==owner)return false;\n    if(prepared.metro.sequence()!==snapshot.journey.seq||prepared.metro.pose()?.stage!=='platform'||\n       prepared.metro.pose()?.stationId!==snapshot.journey.pose.stationId)throw Error('unverified alight platform');\n    installMetro(prepared);guide=snapshot.guide??null;\n    metroAlightFault=null;metroRideNotice=null;fault=null;onChange('train');return true\n  }\n  async function transitionMetroAlight({before,owner,seq,ride}){\n    const current=owner.pose();\n    if(saved!==before||metro!==owner||owner.sequence()!==seq||ride?.stage!=='ride'||ride.status!=='ready-to-alight'||\n       current?.stage!=='ride'||current.status!=='ready-to-alight'||current.atStop!==ride.atStop||\n       !sameMetroAlightProof(current.proof,ride.proof)||!owner.actions().some(a=>a.id==='alight'&&!a.disabled)){\n      metroRideNotice='车门状态已经变化。本次未下车，请在原目的站车门开启时再操作。';return false\n    }\n    if(typeof owner.alightOwned!=='function'||typeof owner.canAlightIntent!=='function'){\n      fault=metroRideNotice='地铁下车核对功能需更新，请刷新并重新连接。';return false\n    }\n    const ok=await owner.alightOwned(),error=owner.lastError();\n    if(ok){onChange('train');return true}\n    if(error==='alight-not-sent'){\n      metroRideNotice='车门状态已经变化。本次下车未提交，请在原目的站车门开启时再操作。';return false\n    }\n    if(error==='action-unavailable'||error==='paused'){\n      // A definitive business refusal is not an unknown write. Keep\n      // the same actual vehicle; show exactly why no arrival was claimed.\n      metroRideNotice=error==='paused'?'游戏交通时钟暂停，本次下车未获准。':\n        '本次下车未获准：原服务器车门窗口或下车条件已变化。仍在原列车，请在目的站车门开启时再操作。';\n      try{\n        const snapshot=await metroAlightExchange('pose');\n        if(metroAlightReceiptState(before,seq,ride,snapshot,verified)!=='waiting')\n          throw Error('metro alight owner changed');\n        const prepared=await prepareMetro(snapshot.journey);\n        if(saved===before&&metro===owner){installMetro(prepared);guide=snapshot.guide??null}\n      }catch(e){if(!metroAlightTransient(e))fault='原地铁行程已变化，请重新连接核对当前位置。'}\n      return false\n    }\n    if(error!=='unavailable'&&error!=='stale-response'){\n      fault=metroRideNotice='原下车状态未获合法确认，请重新连接核对行程。';return false\n    }\n    try{\n      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),verified);\n      if(state==='arrived')return await installMetroAlight(snapshot,before,owner);\n      metroAlightFault={before,seq,ride,owner}\n    }catch(e){if(metroAlightTransient(e))metroAlightFault={before,seq,ride,owner}}\n    fault=metroRideNotice=metroAlightFault?'原下车回执仍待核实，已保留原列车。请核对下车回执，不会重复提交。':\n      '原下车状态未获合法确认，请重新连接核对行程。';\n    return false\n  }\n  const canRecoverMetroAlight=()=>!!fault&&!!metroAlightFault;\n  async function recoverMetroAlightFault(stillCurrent=()=>true){\n    if(!canRecoverMetroAlight()||locked||sending||!stillCurrent())return false;\n    locked=true;\n    const candidate=metroAlightFault,{before,seq,ride,owner}=candidate;\n    const current=()=>stillCurrent()&&metroAlightFault===candidate&&saved===before&&metro===owner;\n    try{\n      if(!current()||floor||riding())throw Error('original alight no longer current');\n      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>{\n        if(!current())throw Error('alight verification no longer current');\n        return metroAlightExchange('pose')\n      },verified);\n      if(!current()||state==='waiting')return false;\n      return await installMetroAlight(snapshot,before,owner,current)\n    }catch(e){\n      if(stillCurrent()&&!metroAlightTransient(e)){\n        metroAlightFault=null;fault='原下车状态尚未核实，请重新连接，原行程已保留。'\n      }\n      return false\n    }finally{locked=false}\n  }\n  const canRecoverMetroLanding=()=>!!fault&&!!metroLandingFault;"
+        ],
+        [
+          "canRecoverMetroLanding,recoverMetroLandingFault,canRecoverAirLanding",
+          "canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-game.js",
+      "old": "eaee4c304b7629efb39bb2a1c1af731d9961775c94f7b075e8f9207bc277aeb1",
+      "next": "87f6ee57415165c24426bbec9af0a3d9b9f31ca833bdbfa5179e9027e13e0d88",
+      "anchors": 11,
+      "inverse": "eaee4c304b7629efb39bb2a1c1af731d9961775c94f7b075e8f9207bc277aeb1",
+      "patches": [
+        [
+          "import {openRebuildSession} from './city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057';",
+          "import {openRebuildSession} from './city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1';"
+        ],
+        [
+          "  const metroControlCurrent=view=>!!view&&session.metro()===view.owner&&!session.locked()&&!view.owner.pending()&&\n    metroControlKey(view.owner,view.owner.pose())===view.key;",
+          "  const metroControlCurrent=(view,id=null)=>!!view&&session.metro()===view.owner&&!session.locked()&&\n    (!view.owner.pending()||id==='alight'&&view.owner.canAlightIntent?.())&&\n    metroControlKey(view.owner,view.owner.pose())===view.key;\n  const staleAlightNotice=()=>context.tell('原车门或行程状态已变化，本次下车未提交。请在原目的站车门开启时再操作。');"
+        ],
+        [
+          "if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view)||offerOf(view,el)!==renderedOffer(view,el))return;",
+          "if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view,el.dataset.mapAction)||offerOf(view,el)!==renderedOffer(view,el))return;"
+        ],
+        [
+          "view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){\n        e.preventDefault();e.stopImmediatePropagation()",
+          "view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view,el.dataset.mapAction)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){\n        e.preventDefault();e.stopImmediatePropagation();\n        if(el?.dataset.mapAction==='alight'||press?.el?.dataset.mapAction==='alight')staleAlightNotice()"
+        ],
+        [
+          "      if(!metroControlCurrent(view)||metroRendered?.owner!==owner||metroRendered.key!==key)return;",
+          "      if(!metroControlCurrent(view,id)||metroRendered?.owner!==owner||metroRendered.key!==key){\n        if(id==='alight')staleAlightNotice();return\n      }"
+        ],
+        [
+          "    if(!await session.transition('ride',{id,approval}))\n      context.tell(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。');",
+          "    if(!await session.transition('ride',{id,approval}))\n      context.tell((id==='alight'&&session.metroRideNotice?.())||(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。'));"
+        ],
+        [
+          "  function interact(id){\n    if(session.locked()||session.metro().pending()||['air','link'].includes(current()))return true;",
+          "  function interact(id){\n    if(session.locked()||['air','link'].includes(current()))return true;\n    const metro=session.metro(),pending=metro.pending();\n    if(pending&&!metro.canAlightIntent?.()){\n      if(metro.pose()?.stage==='ride'&&metro.pose()?.status==='ready-to-alight')staleAlightNotice();\n      return true\n    }"
+        ],
+        [
+          "    if(session.metro().pose()){\n      const primary=primaryMetro(session.metro().actions());\n      if(primary&&!primary.disabled)void act(primary.id);",
+          "    if(metro.pose()){\n      const primary=primaryMetro(metro.actions());\n      if(primary&&!primary.disabled&&(!pending||primary.id==='alight'))void act(primary.id);"
+        ],
+        [
+          "    const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):",
+          "    const rideNotice=p.stage==='ride'&&session.metroRideNotice?.();\n    const message=rideNotice||(p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):"
+        ],
+        [
+          "      '选好下车站后候车，或从本站出站。';\n    if(travelNotice!==message)",
+          "      '选好下车站后候车，或从本站出站。');\n    if(travelNotice!==message)"
+        ],
+        [
+          "    readout.hidden=!p.blocked;\n    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');",
+          "    readout.hidden=!p.blocked&&!rideNotice;\n    if(rideNotice)set(readout,rideNotice);\n    else if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "old": "f6c344cfc1f6195a365bb007cb89920149d1d10c6ec7caf6a26c28e85afda107",
+      "next": "e45b08eec986c1514f7f49c6ca4970d34d88e0f5a39acded109eed67acf46524",
+      "anchors": 7,
+      "inverse": "f6c344cfc1f6195a365bb007cb89920149d1d10c6ec7caf6a26c28e85afda107",
+      "patches": [
+        [
+          "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1');",
+          "  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1');"
+        ],
+        [
+          " const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();\n const transitLanding=linkLanding||metroLanding||airLanding;\n const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();",
+          " const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),metroAlight=!!session?.canRecoverMetroAlight?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();\n const transitLanding=linkLanding||metroLanding||airLanding;\n const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();"
+        ],
+        [
+          "  if(!transitLanding&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){",
+          "  if(!transitLanding&&!metroAlight&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){"
+        ],
+        [
+          "  const record={scope:session.scope,intent,control:button(airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{",
+          "  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{"
+        ],
+        [
+          "   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      !canRecover()||record.control.disabled)return;",
+          "   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;"
+        ],
+        [
+          "   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope;\n   const recovered=linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);",
+          "   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope&&(!metroAlight||rebuilt?.session===session);\n   const recovered=metroAlight?await session.recoverMetroAlightFault(current):linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);"
+        ],
+        [
+          "   if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}",
+          "   if(metroAlight){tell('已核实原下车回执，已到原目的站站台，可以继续。');return}\n   if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}"
+        ]
+      ]
+    }
+  ],
+  "test": "Real signed North68→North05 train13 SQLite: normal, missed opening, committed/lost ACK, late commit/double click/double read; passive 19.6s read race with stale old response 0→1 POST, original confirmed destination. 5/5."
+}

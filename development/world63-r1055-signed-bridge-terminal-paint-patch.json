@@ -1,0 +1,66 @@
+{
+  "base": "855c7dfc71fde93ce8c5163f4b1d073176fb806b",
+  "baselineRelease": "R1055",
+  "scope": "overhead Canvas rendering only; no formal signed geometry, topology, route, collision, economy, asset or clock mutation",
+  "fixtureSha256": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "files": [
+    {
+      "path": "site/city2d-rebuild-exterior.js",
+      "sourceOldGitBlob": "0cf087c2390ca28cdf5ece65a4aecdc0dfe5ad29",
+      "sourceNewGitBlob": "749a906f60cca29be803adbb80c81d66bb60230a",
+      "sourceOldSha256": "f44a52eb56646003ce9f86cace42c31d14589a39e5a9c5b85a826264d3864800",
+      "sourceNewSha256": "583262602de1e14fef1e6fa1af3035c760102aa91f5e54cbaafac6815259d484",
+      "actualBeforeAfter": "Release owner must independently match actual packed bytes and all five unique forward/inverse anchors; no packed deployment performed.",
+      "edits": [
+        {
+          "before": "j={p,axes:0,arms:new Set()}",
+          "after": "j={p,axes:0,arms:new Set(),bridge:false}"
+        },
+        {
+          "before": "      j.axes|=vertical?2:1;\n      const q=p===a?b:a;",
+          "after": "      j.axes|=vertical?2:1;\n      // Explicit surveyed bridge deck extends beyond its end centre.\n      // Retain this provenance; no terminal arm is inferred from texture.\n      j.bridge||=!!s.bridge;\n      const q=p===a?b:a;"
+        },
+        {
+          "before": "  // Extend a corner only where both axes actually meet. A missing arm of a\n  // T or an omitted street through a merged block never gets asphalt.\n  for(const {p,axes} of joints.values())if(axes===3) {",
+          "after": "  // Extend a corner where both axes actually meet. A single true bridge\n  // arm also owns its one-lane-half end cap: the signed deck already\n  // extends past that endpoint, as do the road classifier and eye view.\n  // Do not extend a missing arm beyond that original cap or create a lane.\n  for(const {p,axes,arms,bridge} of joints.values())if(axes===3||bridge&&arms.size===1&&overlaps(bounds,[p[0]-lane,p[1]-lane,lane*2,lane*2])) {"
+        },
+        {
+          "before": "function roads(c,segments,local) {",
+          "after": "function roads(c,segments,local,bounds) {"
+        },
+        {
+          "before": "    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local);",
+          "after": "    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local,bounds);"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "oldActualSignedCapPaint": {
+      "failed": 4,
+      "painted": 0,
+      "expected": 72
+    },
+    "candidate": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "painted": 72,
+      "expected": 72
+    },
+    "otherEnds": 20,
+    "originalDirectionSamples": 64,
+    "actualDrawOperations": {
+      "baseline": 45243,
+      "candidate": 45247,
+      "onlyNewCaps": 4,
+      "unchangedAllOtherOperations": true
+    },
+    "noThroughRoadAdded": true,
+    "zeroWetSolidOverlap": true,
+    "commands": [
+      "CITY_NATIONAL=1 XILE_ACTUAL_YX_DISTRICT=/absolute/signed-YD-XL-XLC-YX.json node --test tools/city2d-actual-bridge-end-cap.test.mjs",
+      "For full 6/6 set XILE_BRIDGE_EXTERIOR_BASE to exact old exterior source in an isolated site/ dependency tree; SHA verified in test."
+    ]
+  }
+}

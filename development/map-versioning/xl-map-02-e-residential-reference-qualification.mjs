@@ -1,0 +1,72 @@
+// C original floor/roof/loft classifications and independent new-house
+// mathematical reference eligibility are not new housing supply.
+import {createHash} from 'node:crypto';
+import {territories} from '../../site/city2d-territories.js';
+const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),nat=x=>Number.isSafeInteger(x)&&x>=0;
+const geo=new Map(territories.map(t=>[t.id,t])),districts=territories.filter(t=>t.tier==='district'),anc=id=>[id,geo.get(id)?.parentId,geo.get(geo.get(id)?.parentId)?.parentId,'YD'];
+const loftFields=['historicalDeficientBuildings','sourceBuildingsVerified','sourceBuildingsUnknown','sourceDeficientFloors','sourceAddressCount','towerSourceBuildings','lowDwellingStoreyBuildings','midDwellingStoreyBuildings','highDwellingStoreyBuildings','sourceMapLevelFieldDiffersFromDwellingCount','actualStoryClearHeightVerifiedBuildings','mathematicalFitFloors','checkedTemplateDoesNotFitFloors','unknownSourceFloors','additionalStoryOldDeficitResolvedFloors'];
+const roofFields=['sourceBuildings','sourceUnknown','lowPhysicalLevels1To3','midPhysicalLevels4To6','highPhysicalLevels7Plus','towerSourceBuildings','sourcePhysicalLevels','sourceDwellingFloors','sourceLobbyFloors','sourcePropertyDutyFloors','sourceSkyGardenFloors','sourceRoofGardenFloors','sourceUseUnknownFloors'];
+const newFields=['reviewedCandidatePlacements','candidateBuildings','candidateNewUnitIds','candidateResidentialUnits','candidateBeds','candidateGrossM2'];
+const auth={actualAvailable:null,actualOccupants:null,actualTenure:null,actualNewAddresses:null,actualRoofUsableM2:null,actualStoryClearHeightM:null,actualStructureVerified:null,actualFireEgressVerified:null,actualElevatorVerified:null,actualHeightApproval:null,formalWriteAuthorized:false,activationEligible:false};
+export function createResidentialReferenceQualificationContext({revision,historyManifestDigest,readQueueRef,verifyLoftClassification,verifyRoofClassification,verifyClearQualification,verifyNewHousingImpact}={}){
+ if(!revision||!hex(historyManifestDigest)||[readQueueRef,verifyLoftClassification,verifyRoofClassification,verifyClearQualification,verifyNewHousingImpact].some(f=>typeof f!=='function'))throw Error('C source owner verifiers required');
+ let rows=new Map(),pin=null,profiles=null;const groups=new Map(),cache=new Map();
+ for(const d of districts)for(const id of anc(d.id)){if(!groups.has(id))groups.set(id,[]);groups.get(id).push(d.id)}
+ const api=Object.freeze({
+  refresh({loft,roof,qualification,newHousing,expectedLoftDigest,expectedRoofDigest,expectedQualificationDigest,expectedNewHousingDigest}){
+   const digestBody=(v,k)=>{const {[k]:digest,...body}=v??{};return hex(digest)&&h(body)===digest};
+   if(!digestBody(loft,'classificationDigest')||loft.classificationDigest!==expectedLoftDigest||loft.scope!=='original-deficit-loft-source-classification-v1'||loft.sourceHistoryManifestDigest!==historyManifestDigest||loft.sourcePins?.mapRevision!==revision||loft.districts?.length!==296||loft.actualAvailable!==null||loft.actualStoryClearHeightM!==null||loft.formalWriteAuthorized!==false||verifyLoftClassification(loft,expectedLoftDigest)!==true)throw Error('C loft source pin mismatch');
+   if(!digestBody(roof,'classificationDigest')||roof.classificationDigest!==expectedRoofDigest||roof.scope!=='original-roof-and-mixed-floor-source-classes-v1'||roof.historyManifestDigest!==historyManifestDigest||roof.sourcePins?.mapRevision!==revision||roof.districts?.length!==296||roof.actualRoofUsableM2!==null||roof.formalWriteAuthorized!==false||verifyRoofClassification(roof,expectedRoofDigest)!==true)throw Error('C roof source pin mismatch');
+   if(!digestBody(qualification,'summaryDigest')||qualification.summaryDigest!==expectedQualificationDigest||qualification.scope!=='all-new-housing-reference-profile-clear-qualifications-v1'||qualification.profiles?.length!==8||qualification.actualAvailable!==null||qualification.actualUsableM2!==null||qualification.formalWriteAuthorized!==false||verifyClearQualification(qualification,expectedQualificationDigest)!==true)throw Error('C clear qualification source mismatch');
+   if(!digestBody(newHousing,'exportDigest')||newHousing.exportDigest!==expectedNewHousingDigest||newHousing.scope!=='new-housing-impact-export-v1'&&newHousing.scope!=='new-residential-candidate-impact-export-v1'||newHousing.sourcePins?.mapRevision!==revision||newHousing.scenarioMode!=='current-authoritative-candidate-review'||newHousing.rows?.length!==296||newHousing.actualAvailable!==null||newHousing.formalWriteAuthorized!==false||verifyNewHousingImpact(newHousing,expectedNewHousingDigest)!==true)throw Error('C new housing impact mismatch');
+   const nextProfiles=qualification.profiles.map(p=>{
+    if(p.actualAvailable!==null||p.actualUsableM2!==null||p.policy?.policyIsLegalStandard!==false||p.formalWriteAuthorized!==false||p.mayActivate!==false||p.mayRegister!==false)throw Error('invalid C reference profile qualification scope');
+    return {profile:p.profile,designDigest:p.designDigest,qualificationDigest:p.qualificationDigest,historicalReferenceHouseholds:p.historicalReferenceHouseholds,historicalReferenceBedPlaces:p.historicalReferenceBedPlaces,qualifiedReferenceHouseholds:p.qualifiedReferenceHouseholds,qualifiedReferenceBedPlaces:p.qualifiedReferenceBedPlaces,shortfallReferenceHouseholds:p.shortfallReferenceHouseholds,unknownReferenceHouseholds:p.unknownReferenceHouseholds,completeReferenceQualification:p.completeReferenceQualification,allConfiguredReferenceHouseholdsQualified:p.allConfiguredReferenceHouseholdsQualified,policy:{singleHouseholdMinimumClearM2:p.policy.singleHouseholdMinimumClearM2,additionalBedClearM2:p.policy.additionalBedClearM2,policyIsLegalStandard:false},actualAvailable:null,actualUsableM2:null};
+   });
+   if(new Set(nextProfiles.map(p=>p.profile)).size!==8)throw Error('duplicate profile');
+   const roofById=new Map(roof.districts.map(r=>[r.district,r])),newById=new Map(newHousing.rows.map(r=>[r.districtId,r])),next=new Map(),changed=[],touched=new Set();
+   for(const l of loft.districts){
+    const id=l.district,r=roofById.get(id),n=newById.get(id),historical=readQueueRef(id);
+    if(geo.get(id)?.tier!=='district'||next.has(id)||!r||!n||!historical||historical.queueDigest!==l.sourceHistoryQueueDigest||historical.queueDigest!==r.historyQueueDigest||l.historicalDeficientBuildings!==historical.counts.sourceDeficientBuildings||l.sourceDeficientFloors!==historical.counts.sourceDeficientFloors||r.sourceDwellingFloors!==l.sourceDeficientFloors||loftFields.some(k=>!nat(l[k]))||roofFields.some(k=>!nat(r[k]))||l.sourceBuildingsVerified+l.sourceBuildingsUnknown!==l.historicalDeficientBuildings||l.mathematicalFitFloors+l.checkedTemplateDoesNotFitFloors+l.unknownSourceFloors!==l.sourceDeficientFloors||r.sourcePhysicalLevels!==r.sourceDwellingFloors+r.sourceLobbyFloors+r.sourcePropertyDutyFloors+r.sourceSkyGardenFloors+r.sourceRoofGardenFloors+r.sourceUseUnknownFloors||r.actualRoofUsableM2!==null||r.sourceExistingCommercialFloorEvidence!==null||n.summary.actualAvailable!==null||n.summary.actualNewAddresses!==null||newFields.some(k=>!Number.isFinite(n.summary[k])||n.summary[k]<0))throw Error('C original floor cohorts mismatch '+id);
+    const body={districtId:id,loftDigest:l.districtDigest,roofDigest:r.districtDigest,newImpactDigest:n.summaryDigest,loft:Object.fromEntries(loftFields.map(k=>[k,l[k]])),roof:Object.fromEntries(roofFields.map(k=>[k,r[k]])),newHousingReviewed:Object.fromEntries(newFields.map(k=>[k,n.summary[k]])),...auth},row={...body,digest:h(body)},old=rows.get(id);
+    if(old?.digest===row.digest)next.set(id,old);else{next.set(id,row);changed.push(id);for(const a of anc(id))touched.add(a)}
+   }
+   if(next.size!==296)throw Error('incomplete C floor source');
+   if(profiles===null||h(profiles)!==h(nextProfiles))for(const id of groups.keys())touched.add(id);
+   rows=next;profiles=nextProfiles;pin={revision,historyManifestDigest,loftDigest:expectedLoftDigest,roofDigest:expectedRoofDigest,clearQualificationDigest:expectedQualificationDigest,newHousingImpactDigest:expectedNewHousingDigest};for(const id of touched)cache.delete(id);
+   return {changedDistricts:changed,touchedScopes:[...touched],unchangedDistricts:296-changed.length};
+  },
+  readScope(id,q){
+   if(!pin||Object.keys(pin).some(k=>pin[k]!==q?.[k])||!groups.has(id)||rows.size!==296)return null;
+   let g=cache.get(id);
+   if(!g){
+    const ds=groups.get(id).map(d=>rows.get(d)),roll=(name,keys)=>Object.fromEntries(keys.map(k=>[k,ds.reduce((n,r)=>n+r[name][k],0)]));
+    const core={scope:'residential-reference-qualification-context-v1',id,districtCount:ds.length,originalLoftClassification:roll('loft',loftFields),originalRoofMixedFloorClassification:roll('roof',roofFields),historicalNewHousingReviewedScenario:roll('newHousingReviewed',newFields),newReferenceProfileQualification:profiles,profileCatalogNotDistrictSupply:true,historicalNewHousingReviewedScenarioNotRequalified:true,loftAndRoofClassesNotAdditionalHousingSupply:true,existingCommercialFloorEvidence:null,sourceRefs:ds.map(r=>({districtId:r.districtId,digest:r.digest,loftDigest:r.loftDigest,roofDigest:r.roofDigest,newImpactDigest:r.newImpactDigest})),...auth};g={...core,digest:h(core)};cache.set(id,g);
+   }
+   const core={id,...pin,groupDigest:g.digest};return {group:structuredClone(g),binding:{...core,bindingDigest:h(core)}};
+  },
+  verifyScope(bound,{id,pin}){const current=api.readScope(id,pin);return !!current&&h(current)===h(bound)}
+ });return api;
+}
+const PATH='/candidate-residential-reference-qualification',pins=['revision','historyManifestDigest','loftDigest','roofDigest','clearQualificationDigest','newHousingImpactDigest'],headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'"},deny=status=>new Response(null,{status,headers});
+function html(g,pin){
+ const esc=x=>String(x??'未知').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),l=g.originalLoftClassification,r=g.originalRoofMixedFloorClassification,n=g.historicalNewHousingReviewedScenario;
+ return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>住宅净高屋顶与新建参考资格</title><style>body{font:16px system-ui;max-width:900px;margin:1rem auto;box-sizing:border-box;padding:0 1rem;overflow-wrap:anywhere}section{border:1px solid #ccc;padding:1rem;margin:1rem 0}article{padding:.5rem;border-bottom:1px solid #ddd}select,button{max-width:100%}</style><h1>住宅净高屋顶与新建参考资格 · '+esc(g.id)+'</h1><p>原住宅不足、屋顶用途与新建数学参考不合并为新增住房供给。实际净高、结构、消防、产权、可用住宅未知。</p><form method="get"><label>行政范围 <select name="scopeId">'+[{id:'YD',name:'全国'},...territories.filter(t=>['state','city','district'].includes(t.tier))].map(t=>'<option value="'+esc(t.id)+'"'+(t.id===g.id?' selected':'')+'>'+esc(t.name??t.id)+'</option>').join('')+'</select></label>'+pins.map(k=>'<input type="hidden" name="'+k+'" value="'+esc(pin[k])+'">').join('')+'<button>读取参考</button></form><a href="'+PATH+'/export?'+esc(new URLSearchParams({scopeId:g.id,...pin}))+'">导出公开参考</a><section><h2>原不足楼层内复式参考（历史同源）</h2><p>原不足栋 '+l.historicalDeficientBuildings+'，原不足层 '+l.sourceDeficientFloors+'，数学适配 '+l.mathematicalFitFloors+'，参考不适配 '+l.checkedTemplateDoesNotFitFloors+'，额外楼层解除原不足层 '+l.additionalStoryOldDeficitResolvedFloors+'。实际净高已核栋 '+l.actualStoryClearHeightVerifiedBuildings+'（不是显示高度）。</p></section><section><h2>原屋顶与混合物理楼层分类</h2><p>物理层 '+r.sourcePhysicalLevels+' = 住宅 '+r.sourceDwellingFloors+' + 门厅 '+r.sourceLobbyFloors+' + 物业 '+r.sourcePropertyDutyFloors+' + 空中园 '+r.sourceSkyGardenFloors+' + 屋顶园 '+r.sourceRoofGardenFloors+'；原商业实际用途与实际屋顶可用面积未知。</p></section><section><h2>独立新建数学参考型录（不是区供给）</h2>'+g.newReferenceProfileQualification.map(p=>'<article>'+esc(p.profile)+'：历史 '+p.historicalReferenceHouseholds+' 参考户 / '+p.historicalReferenceBedPlaces+' 床；当前数学参考 '+p.qualifiedReferenceHouseholds+' 户 / '+p.qualifiedReferenceBedPlaces+' 床；'+(p.allConfiguredReferenceHouseholdsQualified?'数学门槛通过':'数学门槛未全通过')+'，实际建设/使用未核。<br>候选策略首床 '+Math.round(p.policy.singleHouseholdMinimumClearM2*1000)/1000+'㎡，追加床 '+p.policy.additionalBedClearM2+'㎡，不是法定标准。</article>').join('')+'</section><section><h2>既往独立当前owner候选审阅</h2><p>原审阅落位候选 '+n.reviewedCandidatePlacements+'，候选新单元 '+n.candidateResidentialUnits+'，候选床 '+n.candidateBeds+'。新数学参考资格不回写旧审阅或产权。</p></section></html>';
+}
+export function createResidentialReferenceQualificationHandler({authorize,readCurrentPin,readScope,verifyScope}={}){
+ if([authorize,readCurrentPin,readScope,verifyScope].some(f=>typeof f!=='function'))throw Error('C source-bound readers required');
+ return async req=>{
+  const u=new URL(req.url),preview=u.pathname===PATH+'/preview',exp=u.pathname===PATH+'/export';
+  if(!preview&&!exp&&u.pathname!==PATH)return deny(404);if(req.method!=='GET')return deny(405);
+  const id=u.searchParams.get('scopeId'),pin=Object.fromEntries(pins.map(k=>[k,u.searchParams.get(k)])),same=p=>p&&pins.every(k=>p[k]===pin[k]);
+  if([...u.searchParams.keys()].length!==pins.length+1||['scopeId',...pins].some(k=>u.searchParams.getAll(k).length!==1)||id!=='YD'&&!['state','city','district'].includes(geo.get(id)?.tier)||!/^[a-f0-9]{40}$/.test(pin.revision)||pins.slice(1).some(k=>!hex(pin[k])))return deny(400);
+  try{
+   if(await authorize(req,{id,pin})!==true)return deny(403);if(!same(await readCurrentPin()))return deny(409);
+   const bnd=await readScope(id,pin);if(!same(await readCurrentPin()))return deny(409);if(await authorize(req,{id,pin})!==true)return deny(403);
+   const g=bnd?.group,b=bnd?.binding;if(!g||g.id!==id||g.scope!=='residential-reference-qualification-context-v1'||Object.entries(auth).some(([k,v])=>g[k]!==v)||!b||!same(b)||b.id!==id||b.groupDigest!==g.digest)return deny(503);
+   const {digest,...core}=g,{bindingDigest,...bc}=b;
+   if(h(core)!==digest||h(bc)!==bindingDigest||await verifyScope(bnd,{id,pin})!==true)return deny(503);if(!same(await readCurrentPin()))return deny(409);
+   return new Response(preview?html(g,pin):JSON.stringify(bnd),{headers:{...headers,'Content-Type':preview?'text/html; charset=utf-8':'application/json; charset=utf-8',...(exp?{'Content-Disposition':'attachment; filename="residential-reference-qualification-'+id+'.json"'}:{})}});
+  }catch{return deny(503)}
+ };
+}

@@ -1,0 +1,17 @@
+{
+  "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "districts": 296,
+  "buildings": 592,
+  "walls": 2368,
+  "throws": 2368,
+  "chips": 2368,
+  "craters": 2368,
+  "repairs": 2368,
+  "materials": {
+    "wood": 460,
+    "stone": 896,
+    "brick": 724,
+    "metal": 284,
+    "glass": 4
+  }
+}

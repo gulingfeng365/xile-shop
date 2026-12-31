@@ -1,5 +1,7 @@
 import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
-import {southFronts,streetBench} from './city2d-geometry.js';
+import {drawWallDamage} from './city2d-rebuild-impact-art.js';
+import {drawAirRoof} from './city2d-rebuild-air-roof.js';
+import {coreStops,southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
@@ -51,7 +53,15 @@ export const homes=[
  ['home',156,170,200,96,0],['shop',640,175,276,115,1],
  ...southFronts.map(q=>[q.plotId,q.u,q.v,q.w,q.h,q.variant]),
  ['bus',296,142,86,64,1]
-].map(([plotId,u,v,w,h,variant])=>({plotId,u,v,w,h,variant,original:true}));
+].map(([plotId,u,v,w,h,variant])=>{
+ const prior={plotId,u,v,w,h,variant,original:true};
+ // The four retained buildings share the original actual street solids.
+ // Keep the roof/height and historical front artwork separate from the
+ // ground envelope; the bus shelter is deliberately not a solid building.
+ if(plotId==='bus')return prior;
+ const [left,top,width,depth]=coreStops[plotId][4];
+ return {...prior,u:left+width/2,v:top+depth,w:width,footprint:depth,atlasFront:{u,v,w}};
+});
 const colors=[
  ['#ffdf9a','#bb5935','#ed8648','#b26b43'],['#ffe6ae','#246256','#427f60','#ad8254'],
  ['#f2ac66','#7a4641','#ae5940','#aa6241'],['#abc9ba','#285766','#49868a','#61887c']
@@ -62,7 +72,7 @@ function face(c,fill,p){
 }
 function rect(c,k,...args){c.fillStyle=k;c.fillRect(...args)}
 const originalRows={school:3,bank:2,shop:1,home:1};
-export const floorCount=lot=>lot.tower?.floors??lot.levels??originalRows[lot.plotId]??Math.max(1,Math.floor(lot.h/57));
+export const floorCount=lot=>lot.measured?.spec.levels??lot.tower?.floors??lot.levels??originalRows[lot.plotId]??Math.max(1,Math.floor(lot.h/57));
 function side(c,w,h,lot,k,back,night){
  const [wall,roof,accent,dark,glass]=k;
  rect(c,wall,0,-h,w,h);rect(c,dark,0,-9,w,9);
@@ -90,24 +100,41 @@ function side(c,w,h,lot,k,back,night){
 }
 // Keep the ground parcel independent of its elevation.
 export function facadeHeight(lot){
+ if(lot.measured)return lot.measured.spec.levels*storeyHeight(lot.measured.spec);
  if(!lot.levels||lot.tower)return lot.h;
  return Math.round((lot.use==='retail'?118:94)+(lot.levels-1)*storeyHeight(lot))
 }
 export function footprint(lot){
+ if(lot.measured)return lot.measured.rect[3];
  if(lot.plotId==='bus')return 32;
  if(lot.tower)return lot.depth??lot.footprint??122;
- if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
+ if(lot.original)return lot.footprint??southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
 // Projected coordinates select painted pixels. World offsets determine
 // whether this wall actually stands between each pedestrian and the camera.
 export function facadeFocus(lot,dx,dy,a,points){
- const inset=footprint(lot)/2,height=lot.tower?towerExtent(lot)*1.35:1000;
+ const inset=footprint(lot)/2,height=lot.measured?facadeHeight(lot):lot.tower?towerExtent(lot)*1.35:1000;
  return points.filter(([, ,u,v])=>coversPerson(dx-u,dy-v,a,lot.w/2,inset,height))
 }
 // Upper bound of the uncropped facade canvas, including shadow padding.
 // Used only to skip a bake that cannot enter the padded viewport.
-export function facadeAllocation(lot){
+export function facadeAllocation(lot,a){
+ if(lot.measured){
+  // Project the actual rectangular footprint about its south-centre anchor.
+  // Limit the raster resolution only. The world dimensions and clickable
+  // polygons are independent of this sampling scale, even on a tall tower.
+  const [,,w,d]=lot.measured.rect,h=facadeHeight(lot);
+  const pad=parcelPadding,reach=Math.hypot(w/2,d),exact=Number.isFinite(a);
+  const cos=exact?Math.cos(a):0,sin=exact?Math.sin(a):0;
+  const along=exact?w*Math.abs(cos)+d*Math.abs(sin):reach*2;
+  const across=(exact?w*Math.abs(sin)+d*Math.abs(cos):reach*2)*groundPitch;
+  const left=Math.ceil((along-d*sin)/2+pad),top=Math.ceil((across+d*cos*groundPitch)/2+h+pad);
+  const u=Math.ceil(along+2*pad+1),v=Math.ceil(across+h+2*pad+1);
+  const scale=Math.min(1.5,1535/Math.max(u,v),Math.sqrt(1045000/(u*v)));
+  const width=Math.ceil(u*scale),height=Math.ceil(v*scale);
+  return {lot,left,top,pad,scale,width,height,box:{left,top,width:width/scale,height:height/scale}}
+ }
  const tower=lot.tower;
  if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
  const reach=Math.hypot(lot.w/2,footprint(lot));
@@ -171,6 +198,189 @@ function serviceDirection(c,span,lot){
  c.fillStyle='#fff2cd';c.font='bold 13px "Noto Sans CJK SC",sans-serif';
  c.fillText(label,m,-53,w-8)
 }
+
+// Surveyed parcels use a south-centre drawing origin but no default entrance.
+// The door comes from the measured threshold, including a north-facing home
+// seen from behind at the default (2π) bearing.
+const parcelPadding=26;
+const facadeSides=['S','E','N','W'];
+const compass=['南','东','北','西'];
+const skin={
+ residential:[
+  ['#ffe4af','#783e30','#af5036','#cd6540','#eb9056'],
+  ['#ffda9d','#684133','#985332','#bd7240','#e9a861'],
+  ['#f6e4b4','#294f44','#376d57','#518561','#8ca66a'],
+  ['#f2cfae','#624344','#914e42','#ae6150','#db8960']
+ ],
+ healthcare:['#eff5e3','#205757','#347c7b','#77a8a0','#b6d5be'],
+ education:['#ffe9b9','#1b5049','#306653','#4a876e','#92b890'],
+ office:['#cbdadc','#244b59','#346375','#618496','#a3b7b8'],
+ retail:['#ffe4a5','#883b2e','#b35037','#d87542','#f4b962'],
+ civic:['#e3debf','#394b52','#5b6869','#828c83','#c8c8a2']
+};
+function parcelSeed(id){
+ let seed=7;
+ for(let n=0;n<id.length;n++)seed=(Math.imul(seed,31)+id.charCodeAt(n))>>>0;
+ return seed
+}
+function measuredRoof(c,lot,w,d,colors,key){
+ const [,ink,shade,main,light]=colors,{type,use}=lot.spec;
+ const pitched=type==='detached'||type==='lowrise';
+ const factory=type==='manufacturing-workshop'||type==='freight-logistics-terminal';
+ const box=(k,...r)=>rect(c,k,...r);
+ function panels(x,y,a,h){
+  box('#58452f57',x+4,y+5,a,h);box('#23484d',x,y,a,h);box('#487583',x+2,y+2,a-4,h-4);
+  face(c,'#6da1ae',[[x+2,y+2],[x+a*.74,y+2],[x+a*.39,y+h-2],[x+2,y+h-2]]);
+  for(let i=15;i<a-4;i+=15)box('#b4d6d1',x+i,y+2,1,h-4);
+  for(let i=12;i<h-4;i+=12)box('#b4d6d1',x+2,y+i,a-4,1)
+ }
+ box(ink,0,0,w,d);box(light,3,3,w-6,d-6);
+ if(pitched){
+  const mid=d/2,r=Math.min(w*.28,d*.39);
+  box(shade,6,6,w-12,mid-6);box(main,6,mid,w-12,mid-6);
+  for(let y=13,n=0;y<d-6;y+=12,n++){
+   box('#582b234d',5,y,w-10,2);box('#ffd99447',5,y+2,w-10,1);
+   for(let x=n%2?20:10;x<w-5;x+=20)box('#5028212e',x,y-9,1.6,9)
+  }
+  face(c,light,[[5,5],[r,mid],[5,d-5]]);
+  face(c,ink,[[w-5,5],[w-r,mid],[w-5,d-5]]);
+  for(let n=1;n<8;n++){
+   const u=n/8;
+   box('#60382432',r*u,mid*u,2,d*(1-u));box('#fdb56146',w-r*u,mid*u,2,d*(1-u))
+  }
+  box(ink,r-1,mid-4,w-2*r+2,8);box(light,r-1,mid-4,w-2*r+2,3);
+  if(key%2&&w>185)panels(w*.4,mid+13,Math.min(w*.26,88),35);
+  if(key%3!==1){
+   const x=w*.39,y=mid-50;
+   box('#5d2b214e',x+4,y+6,31,31);box(ink,x,y,31,31);
+   box('#f9c588',x+2,y+2,27,20);box('#664635',x+7,y+6,17,11)
+  }
+  return
+ }
+ box(shade,7,7,w-14,d-14);box(use==='healthcare'?'#d8e6d9':'#d8d2b5',11,13,w-22,d-24);
+ for(let y=56;y<d-12;y+=46)box('#79563a20',11,y,w-22,1);
+ for(let x=56;x<w-12;x+=46)box('#79563a20',x,13,1,d-24);
+ if(factory){
+  for(let x=24;x<w-50;x+=70){
+   box('#bec9bc',x,18,56,d-36);box(shade,x+42,18,14,d-36);box('#99c0c5',x+44,18,9,d-36);
+   for(let y=44;y<d-18;y+=24)box('#fff4d2',x+42,y,14,2)
+  }
+ }else{
+  panels(25,24,Math.min(w*.36,168),36);
+  if(w>330)panels(25,d-60,Math.min(w*.36,168),36);
+  for(const x of w>420?[w*.13,w*.67]:[w*.41]){
+   const a=w*.20,b=d*.32,y=d*.34;
+   box('#54432840',x+5,y+6,a,b);box(shade,x,y,a,b);box('#9abeb7',x+3,y+3,a-6,b-6);
+   face(c,'#c0e0d5',[[x+3,y+3],[x+a-3,y+3],[x+3,y+b*.72]]);
+   for(let t=16;t<a-4;t+=16)box('#fff3d9',x+t,y+2,2,b-4);
+   box(ink,x,y+b/2,a,2)
+  }
+ }
+ for(const x of w>350?[w-94,w-46]:[w-46]){
+  box(shade,x-19,23,38,38);box('#eee4c8',x-17,25,34,31);box('#586f71',x-13,28,26,26);
+  for(let i=32;i<54;i+=4)box('#b4bbb2',x-11,i,22,2)
+ }
+ if(use==='healthcare'){
+  box('#fff6dd',w/2-27,d/2-27,54,54);box('#be503b',w/2-7,d/2-21,14,42);box('#be503b',w/2-21,d/2-7,42,14)
+ }
+}
+function measuredWall(c,lot,span,h,side,front,sign,colors,key,night){
+ const {spec,rect:[x,y,w,d],threshold:[u,v]}=lot;
+ const {use,levels,type}=spec,[wall,ink,shade,main,light]=colors;
+ const home=spec.kind==='housing',shop=use==='retail',tower=type==='tower';
+ const m=[u-x,y+d-v,x+w-u,v-y][side],opening=home?32:48;
+ const onWall=[v===y+d,u===x+w,v===y,u===x][side];
+ const entrance=side===front&&onWall&&m>=opening/2&&m<=span-opening/2;
+ const step=h/levels;
+ const number=/([0-9]+号(?:楼)?)$/.exec(lot.name)?.[1];
+ const title=home?(lot.id==='home'?'家':number||lot.name?.slice(-6)||'住宅'):spec.label;
+ const text=entrance?title:(title+' · '+compass[front]+'侧入口');
+ const plate=Math.min(span-12,Math.max(54,text.length*12+16));
+ const start=Math.min(span-plate-5,Math.max(5,(entrance?m:span/2)-plate/2));
+ const box=(k,...r)=>rect(c,k,...r);
+ const trim='#fff1ce',glass=use==='healthcare'?'#77b6b8':tower?'#6da4aa':'#629599';
+ const windows=Math.max(2,Math.floor(span/(home?56:63))),pitch=span/windows;
+ const day=twilightColor(glass,'#375969',night),warm=twilightColor(glass,'#ffda91',night);
+ box(wall,0,-h,span,h);box(ink,0,-7,span,7);
+ for(let n=0;n<levels;n++){
+  const floor=-step*n,top=floor-step;
+  const garden=tower&&n>1&&spec.slotMasks?.[n]===0;
+  box(n%2?'#8a60291a':'#fff5d516',0,top,span,step);
+  box(garden?shade:light,0,top,span,garden?9:4);box('#77573144',0,top+4,span,2);
+  const awning=shop&&!n;
+  if(tower||use==='office')box('#32576047',8,top+9,span-16,step-19);
+  for(let j=0;j<windows;j++){
+   const centre=(j+.5)*pitch;
+   const width=Math.min(48,pitch*(tower||awning ? .8 : .6)),left=centre-width/2;
+   if(!n&&entrance&&Math.abs(centre-m)<opening/2+width/2+5)continue;
+   const belowSign=!n&&sign&&left+width>start-3&&left<start+plate+3;
+   const a=belowSign?-34:top+(awning?19:11),b=floor-(awning?8:13);
+   box('#6a462f5a',left+2,a+3,width,b-a);box(trim,left-2,a-2,width+4,b-a+4);
+   box('#305256',left,a,width,b-a);
+   box((key+j*3+n*7)%5<2?warm:day,left+2,a+2,width-4,b-a-4);
+   face(c,'#e6fff151',[[left+2,b-9],[left+width*.58,a+2],[left+width*.83,a+2],[left+5,b-2],[left+2,b-2]]);
+   box(trim,centre-1,a+1,2,b-a-2);box(trim,left+2,a+7,width-4,1.5);
+   box(shade,left-3,b+1,width+6,2.5);
+   if(home&&(garden||(key+n+j)%4===1)){
+    box(ink,left-1,b+3,width+2,5);
+    for(let f=0;f<5;f++)box(f%2?'#63965b':'#89aa52',left+f*width/5,b-1-f%2*3,width/5+1,5+f%2*3)
+   }
+  }
+  if(awning)for(let i=0;i<span-8;i+=11)box(i%2?trim:main,4+i,top+8,Math.min(11,span-4-i),10)
+ }
+ for(const x of [0,span-6]){box(shade,x,-h,6,h);box(light,x+1,-h,2,h)}
+ box('#442d2644',0,-h,span,6);
+ if(side===1||side===2)box('#41332222',0,-h,span,h);
+ if(entrance){
+  const left=m-opening/2;
+  box(ink,left-4,-45,opening+8,45);
+  box(trim,left-2,-43,opening+4,43);
+  box(shade,left,-42,opening,42);
+  for(const x of [left+2,m+1]){
+   box(warm,x,-39,opening/2-3,29);
+   box('#e6fff18c',x+2,-37,2,21)
+  }
+  box('#f7c857',m-4,-18,2,6);box('#f7c857',m+2,-18,2,6);
+  box('#78513a',left-5,-3,opening+10,3);box(trim,left-5,-3,opening+10,1);
+ }
+ if(!sign||front<0)return;
+ const width=plate,left=start;
+ box('#44362345',left+2,-53,width,17);box(ink,left,-55,width,16);box(light,left,-40,width,2);
+ c.fillStyle=trim;c.textAlign='center';c.textBaseline='middle';
+ c.font='bold 12px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+ c.fillText(text,left+width/2,-47,width-8);
+ if(use==='healthcare'){
+  box(trim,left-21,-55,18,18);box('#c74d42',left-14,-53,4,14);box('#c74d42',left-19,-48,14,4)
+ }
+}
+export function measuredBuilding(c,lot,a,night,hits){
+ const m=lot.measured,{spec,rect:[,,w,d]}=m,front=facadeSides.indexOf(m.facing);
+ const key=parcelSeed(m.id),colors=spec.kind==='housing'?skin.residential[key%4]:skin[spec.use]??skin.civic;
+ const h=facadeHeight(lot);
+ const pt=(x,y,z=0)=>{const [u,v]=rotate(x-w/2,y-d,a);return [u,v*groundPitch-z]};
+ const corners=[[0,d],[w,d],[w,0],[0,0]];
+ const base=corners.map(q=>pt(...q)),cap=corners.map(q=>pt(...q,h));
+ const shadow=corners.map(([x,y])=>pt(x+19,y+10));
+ face(c,'#53372135',[base[3],base[0],shadow[0],shadow[1],shadow[2],base[2]]);
+ const visible=base.map(([x],i)=>(base[(i+1)%4][0]-x)/(i%2?d:w));
+ const sign=visible[front]>.49?front:visible.indexOf(Math.max(...visible));
+ const paint=(k,points)=>{face(c,k,points);hits.push({id:m.id,points})};
+ for(let i=0;i<4;i++){
+  if(visible[i]<.001)continue;
+  const j=(i+1)%4,[x,y]=base[i],[u,v]=base[j],span=i%2?d:w;
+  paint(colors[0],[base[i],base[j],cap[j],cap[i]]);
+  c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
+  measuredWall(c,m,span,h,i,front,i===sign,colors,key,night);
+  c.restore()
+ }
+ paint(colors[1],cap);
+ c.save();c.translate(...cap[3]);c.scale(1,groundPitch);c.rotate(a);
+ if(drawAirRoof(c,m)){c.restore();return}
+ if(d>w)c.transform(0,1,-1,0,w,0);
+ measuredRoof(c,m,Math.max(w,d),Math.min(w,d),colors,key);
+ c.restore()
+}
+
 export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
  const stamps=new Map(),originalAtlas=typeof original==='function'?original:()=>original;
  function building(c,lot,X,Y,a,night,hits){
@@ -210,7 +420,12 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    const span=i%2?d:w;
    shape(wall,[base[i],base[j],cap[j],cap[i]]);
    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
-   if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
+   if(!i&&lot.original){
+    // Crop the original painted front at its unchanged coordinates and
+    // retain its original longitudinal door/name placement on the wall.
+    const art=lot.atlasFront??lot,left=art.u-art.w/2;
+    c.drawImage(originalAtlas(),2*left,2*(art.v-h),art.w*2,h*2,left-lot.u-L,-h,art.w,h);
+   }
    else if(i===front&&!tower&&!(i%2)){
     c.drawImage(frontStamp(lot),0,-h,w,h)
    }else{
@@ -275,9 +490,10 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     c.save();c.transform((u-x)/w,(v-y)/w,0,1,x,y);
     function detail(l,t,r,b,outline){
      c.save();c.beginPath();
-     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-lot.v);
+     const artworkY=lot.atlasFront?.v??lot.v;
+     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-artworkY);
      c.closePath();c.clip();
-     c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
+     c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-artworkY,r-l,b-t);
      c.restore()
     }
     if(id==='school')detail(132,232,248,280,[[132,280],[190,232],[248,280]]);
@@ -351,13 +567,27 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   }
   release(entry.b)
  }
+ function keep(key,b,out,left,top,scale){
+  const size=b.width*b.height;
+  while(pixels+size>20000000&&projections.size){
+   const [id,v]=projections.entries().next().value;
+   projections.delete(id);pixels-=v.size;evict(v)
+  }
+  const entry={b,out,left,top,size,scale,width:b.width/scale,height:b.height/scale};
+  pixels+=size;
+  if(bounds.size>=1024)bounds.delete(bounds.keys().next().value);
+  bounds.set(key,{left,top,width:entry.width,height:entry.height});
+  projections.set(key,entry);return entry
+ }
  function bake(lot,a,night,i,j){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.serviceWall].join('|');
+  const measured=lot.measured;
+  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.serviceWall,
+   measured?.facing,measured?.spec.type,measured?.spec.label,measured?.spec.slotMasks,measured?.threshold].join('|');
   const box=bounds.get(key);
   if(box&&rectBeyond(box,i,j,screen))return;
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
-  const alloc=facadeAllocation(lot);
+  const alloc=facadeAllocation(lot,a);
   lot=alloc.lot;
   const {tower}=lot;
   // The cropped image and its cast shadow cannot extend outside this
@@ -368,6 +598,10 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const {left,top,scale}=alloc;
   b.width=alloc.width;b.height=alloc.height;
   g.scale(scale,scale);g.translate(left,top);
+  if(measured){
+   measuredBuilding(g,lot,a,night,out);
+   return keep(key,b,out,left,top,scale)
+  }
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
    const {floors,style,variant}=tower;
@@ -401,15 +635,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   // Only the crop survives. Dispose the uncropped temporary raster now
   // instead of leaving its large pixel backing to eventual collection.
   release(b);
-  const size=crop.width*crop.height;
-  while(pixels+size>20000000&&projections.size){
-   const [id,v]=projections.entries().next().value;
-   projections.delete(id);pixels-=v.size;evict(v)
-  }
-  pixels+=size;entry={b:crop,out,left:left-minX/scale,top:top-minY/scale,size,scale,width:crop.width/scale,height:crop.height/scale};
-  if(bounds.size>=1024)bounds.delete(bounds.keys().next().value);
-  bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
-  projections.set(key,entry);return entry
+  return keep(key,crop,out,left-minX/scale,top-minY/scale,scale)
  }
  function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night,i,j);
@@ -426,9 +652,19 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,...holes.flat()].join(',');
+   const span=screen.right-screen.left;
+   // Keep the opposite plinth and sign legible on a single-storey home.
+   const measuredRadius=l.measured&&q.width-2*parcelPadding>span*.62
+    ?Math.max(125,Math.min(238,span*.7,(q.height-2*parcelPadding)*.73)):114;
+   const key=[i,j,measuredRadius,...holes.flat()].join(',');
    if(cutoutSource!==q||cutoutKey!==key){
     cutoutSource=q;cutoutKey=key;
+    // A wide low roof followed by a tall narrow one must not leave a
+    // mask as large as the Cartesian product of their maximal dimensions.
+    if(l.measured&&Math.max(mask.width,q.b.width)*Math.max(mask.height,q.b.height)>1048576){
+     if(mask.width>q.b.width)mask.width=q.b.width;
+     if(mask.height>q.b.height)mask.height=q.b.height
+    }
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
     const g=mask.getContext('2d');
     g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
@@ -436,7 +672,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     for(const [x,y,,,wide] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
-     const r=wide?220:114;
+     const r=wide?220:!x&&!y?measuredRadius:114;
      const shade=g.createRadialGradient(u,v,wide?50:36,u,v,r);
      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
      rect(g,shade,u-r,v-r,r*2,r*2)
@@ -446,6 +682,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    image=mask
   }
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);
+  const scars=l.measured&&c.fieldDamage?.get(l.measured.id);
+  if(scars?.length)drawWallDamage(c,l.measured,i,j,a,scars);
   promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
@@ -478,8 +716,22 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    }
    group.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long,facade:foot.facade})
   }
+  // The door belongs to only one base tile. A long facade or a tower's
+  // roof can still intersect the viewport when that tile is out of view.
+  const surveyed=new Set();
+  function measuredLots(b){
+   const lots=[];
+   for(const block of b.rebuild.blocks)for(const q of block.lots){
+    if(surveyed.has(q.id))continue;
+    surveyed.add(q.id);
+    const [left,top,w,h]=q.rect;
+    lots.push({plotId:q.id,name:q.name,measured:q,use:q.spec.use,levels:q.spec.levels,
+     u:left+w/2-b.x,v:top+h-b.y,w,h,footprint:h})
+   }
+   return lots
+  }
   for(const b of blocks){
-   for(const l of b.key?b.lots:homes){
+   for(const l of b.rebuild?.blocks?.length?measuredLots(b):b.key?b.lots:homes){
     if(b.key&&!l.use)continue;
     if(b.center&&l===b.lots[0]){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>{
@@ -499,7 +751,10 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      const admitted=new Set(ordinaryReveal);
      reveal=focus.filter(p=>p[4]||admitted.has(p))
     }
-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,serviceElevation(b,l),i,j,a,night,hits,reveal),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    const reach=Math.hypot(l.w/2,2*inset)+52;
+    const height=l.measured?facadeHeight(l)+reach*groundPitch:l.tower?towerExtent(l):facadeHeight(l)+380;
+    add(b.x+l.u,b.y+l.v,reach,height,(i,j)=>stamp(c,l.measured?l:serviceElevation(b,l),i,j,a,night,hits,reveal),
+     -Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.

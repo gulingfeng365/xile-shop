@@ -1,0 +1,39 @@
+{
+  "schema": "xile-life-entry-map-navigation-exact-delta-v1",
+  "status": "candidate",
+  "scope": "只更新官网生活入口的地图导航和主入口。明确的旧版 3D 路径、交通与街坊等入口原样。带参数页面、非 GET 和 Range 保留原处理。",
+  "provider": {
+    "name": "xile-home-classic63",
+    "module": "worker.mjs",
+    "version": "c9ceb5af-7f10-43b8-90a1-0256a7a1cc67",
+    "deployment": "977067d3-9492-4a04-8d5e-69bd121d7fff",
+    "beforeSha256": "59fe2221ac8fd9b4f89ddecd9d5d924848facb95df4e0370c3fde6a2fda7c2cb",
+    "beforeBytes": 9785,
+    "existingRoutes": [
+      "https://xn--fjqs1p.shop/",
+      "https://xn--fjqs1p.shop/shop",
+      "https://xn--fjqs1p.shop/home"
+    ],
+    "addExactRoute": "https://xn--fjqs1p.shop/life",
+    "edits": [
+      {
+        "before": " if(pathname==='/home'){\n  navigation.on('.home-path a[href=\"/\"]',mapLink)\n    .on('.home-hero-links a[href=\"/\"]',mapLink);\n }\n return navigation.transform(updated);",
+        "after": " if(pathname==='/home'){\n  navigation.on('.home-path a[href=\"/\"]',mapLink)\n    .on('.home-hero-links a[href=\"/\"]',mapLink);\n }else if(pathname==='/life'){\n  navigation.on('header.top nav a[href=\"/map\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('地图');}})\n    .on('.hero-copy a.primary[href=\"/city2d\"]',{element(e){\n      e.setAttribute('href','/open-world');\n      e.setInnerContent('进入开放世界 <span aria-hidden=\"true\">↗</span>',{html:true});\n    }});\n }\n return navigation.transform(updated);"
+      },
+      {
+        "before": " if(hostname==='xn--fjqs1p.shop'&&(pathname==='/shop'||pathname==='/home'))return !search?publicMapNavigation(request,pathname):fetch(request);",
+        "after": " if(hostname==='xn--fjqs1p.shop'&&(pathname==='/shop'||pathname==='/home'||pathname==='/life'))\n  return !search?publicMapNavigation(request,pathname):fetch(request);"
+      }
+    ],
+    "compatibilityDate": "2026-12-12",
+    "compatibilityFlags": [],
+    "reverseSha256": "59fe2221ac8fd9b4f89ddecd9d5d924848facb95df4e0370c3fde6a2fda7c2cb",
+    "afterSha256": "21e75a28bd31925205dcfa54a5990df73826712129fff8ed74fb6220584c8a20",
+    "afterBytes": 10176
+  },
+  "acceptance": "发布并确认原首页、超市和家屋仍提供正式地图。新增 /life 精确路由后，在手机和桌面实际点两个新版入口，确认仍能打开原交通、街坊、超市以及旧版 3D 兼容入口。",
+  "rollback": {
+    "removeRoute": "https://xn--fjqs1p.shop/life",
+    "workerVersion": "c9ceb5af-7f10-43b8-90a1-0256a7a1cc67"
+  }
+}

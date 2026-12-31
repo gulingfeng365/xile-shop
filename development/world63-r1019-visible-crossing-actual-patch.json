@@ -1,0 +1,40 @@
+{
+  "asset": "/city2d.js",
+  "old": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+  "new": "e2ddd0e29c9ba53be2cc3f042945c457d3a8c1b0bb0baf9d5201676ca573c8e1",
+  "reverse": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+  "counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "edits": [
+    [
+      "function sameCrossingScene(a,b,elapsed=0){",
+      "// Keep actual painted 2D crossing feet beyond the local interaction radius\n// only for the ambient vehicle solver. No IDs, peer history, or sealed\n// model dots are collected; the original player-contact range stays intact.\nfunction visibleAmbientCrossing(u,v,x,y,cam,w,h,placeAt){\n if(Math.abs(u-x)<=570&&Math.abs(v-y)<=570)return null;\n if(![u,v,x,y,cam?.scale,cam?.pitch,cam?.a,cam?.sx,cam?.sy,w,h].every(Number.isFinite)||\n    cam.scale<=0||cam.pitch<=0)return null;\n const c=Math.cos(cam.a),s=Math.sin(cam.a),dx=u-x,dy=v-y;\n const sx=cam.sx+(dx*c-dy*s)*cam.scale,sy=cam.sy+(dx*s+dy*c)*cam.scale*cam.pitch;\n // Use the actual existing seven-unit foot body, not the tall sprite\n // or a hypothetical person outside the currently painted viewport.\n const rx=7*(Math.abs(c)+Math.abs(s))*cam.scale,ry=rx*cam.pitch;\n if(sx+rx<=0||sx-rx>=w||sy+ry<=0||sy-ry>=h)return null;\n const roadPlace=placeAt(u,v);\n if(roadPlace!=='road'&&roadPlace!=='zebra')return null;\n return {x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}\n}\nfunction sameCrossingScene(a,b,elapsed=0){"
+    ],
+    [
+      "let lastFootFrame=null,lastFootScene=null,outerCrossings=[];",
+      "let lastFootFrame=null,lastFootScene=null,outerCrossings=[],wideTrafficCrossings=[];"
+    ],
+    [
+      "?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,elapsed,",
+      "?crossingWalkers(outerCrossings.length||wideTrafficCrossings.length?roadWalkers.concat(outerCrossings,wideTrafficCrossings):roadWalkers,elapsed,"
+    ],
+    [
+      "roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];",
+      "roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];wideTrafficCrossings=[];"
+    ],
+    [
+      "   visiblePeople++;if(p.visitor)visibleVisitors++;",
+      "   if(world63OwnerPlay&&!indoor()&&!perspective&&!isLocalStreetArtworkModel(p)){\n    const foot=visibleAmbientCrossing(u,v,x,y,cam,w,h,(a,b)=>pedestrianRoadPlace(world.at(a,b),a,b));\n    if(foot)wideTrafficCrossings.push(foot)\n   }\n   visiblePeople++;if(p.visitor)visibleVisitors++;"
+    ],
+    [
+      "    actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,",
+      "    if(world63OwnerPlay&&!indoor()&&!perspective&&!p.vehicle){\n     const foot=visibleAmbientCrossing(u,v,x,y,cam,w,h,(a,b)=>pedestrianRoadPlace(world.at(a,b),a,b));\n     if(foot)wideTrafficCrossings.push(foot)\n    }\n    actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,"
+    ]
+  ]
+}

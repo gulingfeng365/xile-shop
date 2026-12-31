@@ -1,0 +1,33 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "mode": "all",
+  "prior": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-5d98f32206e2947b77d5740d",
+    "manifestDigest": "4914d067fbb076aca9c98e1caea7e1dbff0508e6d9431d73acc46b2b64ec2496"
+  },
+  "stats": {
+    "assignments": 53068,
+    "routes": 1257,
+    "replayedHomes": 53068,
+    "existing": 618,
+    "added": 1738,
+    "corrected": 345,
+    "directions": 106136,
+    "passages": 24,
+    "maxAccessM": 799.966574804085,
+    "maxWaitMs": 229414
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "source": "71257c8239d4657e23fa562abd29ecfade8c906a",
+  "entry": "1f67766fc86008615d9696199dcc765132e809794cca417a344c9348a9e59f76",
+  "out": {
+    "/city2d.js": {
+      "base": "1ca3912b0440c25575074e80e4bd5a4df9e1961743746dbda031327362604ec9",
+      "newHash": "9484b0c3a29f250b55dfc05d24b496003e39b17a147d4b9b598eb90bd7ee70e7",
+      "reverse": "1ca3912b0440c25575074e80e4bd5a4df9e1961743746dbda031327362604ec9",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "/city2d-society.js": {
+      "base": "f47b9f780f4b80d86d996f86ef55a53f389572e5f2a8927d9cd243b33505f6bc",
+      "newHash": "763b786641ef953ae1b82472de565699d30493f2e98af9c99a30462422c021a7",
+      "reverse": "f47b9f780f4b80d86d996f86ef55a53f389572e5f2a8927d9cd243b33505f6bc",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "excluded": "No backend/owner write, schema, binding, finance rule or deployment; independent current asset only."
+}

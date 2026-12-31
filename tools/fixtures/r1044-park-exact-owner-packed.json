@@ -1,0 +1,57 @@
+{
+  "source": "8d0070571b671503c4554f283fd868e03d85741b",
+  "entry": "562159599ef36c9ea4e011ebadc08c1ea8a3bff322cfafdae4e0bc39d13ad8ca",
+  "out": {
+    "/city2d.js": {
+      "base": "acd04690b3eb6821573c2f102d95fd9747aded06fa2f7f3dcc027ea4436569dc",
+      "candidate": "11a09c73b64f44cbe852ea06ef82426f0f9507b5ddc920f3172e320870e789fb",
+      "reverse": "acd04690b3eb6821573c2f102d95fd9747aded06fa2f7f3dcc027ea4436569dc",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "498f52384eb52532a3e9a45dd1f9fc7291121ba506cbe914aebf4042de863e78",
+      "candidate": "b65596404420b68c5096538140dc5b1afafbad93862e04bed87939f2bd6050eb",
+      "reverse": "498f52384eb52532a3e9a45dd1f9fc7291121ba506cbe914aebf4042de863e78",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "47e6b77a1bcff2210bc8f8a755f7fe69db9c1028316073ca811777a5a2fbe901",
+      "candidate": "ffda653f134f177795ecd2a82d1ae4736c6298c7e9292e33fdaabb21e1a7e421",
+      "reverse": "47e6b77a1bcff2210bc8f8a755f7fe69db9c1028316073ca811777a5a2fbe901",
+      "anchors": 4
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false;",
+        "  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;"
+      ],
+      [
+        "      if(before.parkArrivalPending!==true){\n        if(!expected||!same(p.point,expected))return false;\n        await restore(before);return true;\n      }",
+        "      if(before.parkArrivalPending!==true){\n        // The original parking handoff advances the old ground once.\n        // Finding its endpoint again after other walking is not that same\n        // receipt. Only a handoff already confirmed by this local session\n        // may be read again at the exact unchanged same sequence.\n        const exact=expected&&same(p.point,expected),repeat=confirmedLocalPark&&\n          p.seq===saved.seq&&p.seq===confirmedLocalPark.seq&&same(p.point,confirmedLocalPark.point)&&same(p.point,saved.point);\n        if(p.seq>saved.seq&&(p.seq!==saved.seq+1||!exact)){\n          fault='原停车后的角色位置已改变，请重新连接核对当前位置。';return false\n        }\n        if(!exact||p.seq!==saved.seq+1&&!repeat)return false;\n        await restore(before);confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;\n      }"
+      ],
+      [
+        "      await restore(snapshot);return true;\n    }finally{locked=false}\n  }\n  if(initial.parkArrivalPending",
+        "      await restore(snapshot);confirmedLocalPark={seq:next.seq,point:[...next.point]};return true;\n    }finally{locked=false}\n  }\n  if(initial.parkArrivalPending"
+      ],
+      [
+        "      const seq=saved.seq,foot=Object.freeze([...saved.point]);let active=true;\n      retained=true;",
+        "      const seq=saved.seq,foot=Object.freeze([...saved.point]);let active=true;\n      // This is the exact precondition of a new reviewed native pickup.\n      // Even at the same door/ground sequence its next driving interval\n      // cannot inherit a previous completed local parking confirmation.\n      confirmedLocalPark=null;\n      retained=true;"
+      ]
+    ]
+  },
+  "note": "One original map parking CAS or exact same locally confirmed receipt only. The new reviewed pickup-foot hold retires the local previous parking receipt before a different native driving interval, including same unchanged ground seq. Actual two full legal rounds and no old token reuse. No new formal fields, fees or rights."
+}

@@ -1,0 +1,38 @@
+{
+  "sourceBase": "f6829317ac2bb7406b9fdfafc4b3829eb2969798",
+  "files": [
+    {
+      "path": "site/city2d-society.js",
+      "beforeSha256": "413154841125e93295848fe6a8bbc713787389aecbb1d0f8204b9d1512591066",
+      "afterSha256": "c84dfc55140066f6ee235caa508cc5cfcabe8d7c9f394b1c03dc0296164009cc",
+      "anchors": [
+        {
+          "old": "     const fits=q.seats<=seats&&q.boxes<=boxes;\n     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)",
+          "new": "     const fits=q.seats<=seats&&q.boxes<=boxes;\n     const offerGameSeconds=Math.ceil(q.seconds*(employer?.sector===8?.8:1))*50;\n     const validOfferDuration=Number.isSafeInteger(offerGameSeconds)&&offerGameSeconds>0;\n     const formalOffer=world63OwnerPlay||world63ReadOnly;\n     const confirmedOffer=!formalOffer||mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&\n      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&enterpriseClockAccepted&&data.preview===false&&\n      data.visualReturnScope===visualReturnScope&&/^[a-f0-9]{64}$/.test(visualReturnScope??'')&&typeof me.cid==='string'&&!!me.cid&&\n      Number.isSafeInteger(roleGeneration(data))&&roleGeneration(data)>0;\n     const offerClock=confirmedOffer?readPublicClock(data.trafficClock):null;\n     if(fits&&validOfferDuration){\n      if(offerClock&&offerClock.paused===data.paused&&Number.isSafeInteger(data.now)&&data.now<=offerClock.worldMs){\n       if(offerClock.paused)el(row,'p','世界时间已暂停；恢复后才会推进送达。');\n       else el(row,'p','若按当前倍速，约 '+ordinaryTravelDuration(Math.ceil(offerGameSeconds/offerClock.rate))+'（现实时间）');\n      }\n     }\n     action(row,fits?'接单'+(validOfferDuration?' · 约 '+ordinaryTravelDuration(offerGameSeconds)+'（游戏时间）':' · 送达时长待核实'):'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)"
+        }
+      ]
+    },
+    {
+      "path": "development/society/fleet.mjs",
+      "beforeSha256": "ef812ab4bfff3093193a359c834987b21b5a206762c4afef7353c3094ab288e9",
+      "afterSha256": "ba264346378fbe3bab2d29f0774a0a3080bf38330a49289d0bb38a9e65c232ca",
+      "anchors": [
+        {
+          "old": "  return [0,order.title+' · '+duration+' 秒后预计到达，运费已托管']",
+          "new": "  return [0,order.title+' · '+duration*50+' 游戏秒后预计到达，运费已托管']"
+        }
+      ]
+    },
+    {
+      "path": "worker.js",
+      "beforeSha256": "27d1b339e5fce74788aae85653f992db60f412b190bceabdc2597ec78a30f08c",
+      "afterSha256": "ed1c7f640703059810c02cd4eef1b76ac281fb29cebc6bf52cee0681d7b7bef0",
+      "anchors": [
+        {
+          "old": "[0,l.title+\" \\xB7 \"+u+\" \\u79D2\\u540E\\u9884\\u8BA1\\u5230\\u8FBE\\uFF0C\\u8FD0\\u8D39\\u5DF2\\u6258\\u7BA1\"]",
+          "new": "[0,l.title+\" \\xB7 \"+u*50+\" \\u6E38\\u620F\\u79D2\\u540E\\u9884\\u8BA1\\u5230\\u8FBE\\uFF0C\\u8FD0\\u8D39\\u5DF2\\u6258\\u7BA1\"]"
+        }
+      ]
+    }
+  ]
+}

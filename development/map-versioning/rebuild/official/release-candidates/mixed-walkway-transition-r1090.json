@@ -1,0 +1,304 @@
+{
+  "sourceBase": "e8294223159b2e841839c771df8c595bd4795f90",
+  "scope": "Official measured-side public visual and preference-only walkway approach; no new edge, parcel, signed geometry, rights, vehicle/actor/owner/ledger write or deployment.",
+  "member": "world63-map296-entry.mjs",
+  "mapDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-ground.js",
+      "before": "41738504ace3a7f65d5bc9f1e30839904444fbac0cc82247e21e7646bb1bcc02",
+      "after": "c7397fa4e053a1eab451dd3ce736fa3d5e521853bac352c91f8023b0f24a535b",
+      "reverse": "41738504ace3a7f65d5bc9f1e30839904444fbac0cc82247e21e7646bb1bcc02",
+      "beforeBytes": 19197,
+      "afterBytes": 22462,
+      "edits": [
+        [
+          "import {terrainClear} from './city2d-rebuild-physics.js?v=w63owner3-nation296';",
+          "import {terrainClear,clip} from './city2d-rebuild-physics.js?v=w63owner3-nation296';"
+        ],
+        [
+          "    const path=[measured,seam,entry];",
+          "    // An existing lawful same-side connection used to make almost the\n    // whole sideways movement inside two units around the tile seam.\n    // Keep the native painted strip unchanged. Smooth only the approach\n    // on the surveyed side, inside this street's open dry shoulder.\n    const half=12,offset=Math.abs(measured[across]-entry[across]);\n    let transition=null;\n    const distance=Math.min(144,Math.abs(mid-measured[axis])-12);\n    const edgeId=streetId(Math.min(a.i,b.i),Math.min(a.j,b.j),axis);\n    const measuredInfo=first.changed?first:last;\n    if(distance>=96&&offset>=16&&offset<=96&&!measuredInfo.bridgeWet&&\n       !local.roads.get(edgeId)?.bridge&&!local.water.has(blockKey(a.i,a.j))&&!local.water.has(blockKey(b.i,b.j))){\n      const vertices=Array.from({length:7},(_,k)=>{\n        const f=k/6,mix=f*f*(3-2*f),p=[];\n        p[axis]=mid-step*distance*(1-f);\n        p[across]=measured[across]+(entry[across]-measured[across])*mix;\n        return p;\n      });\n      const edge=vertices.at(-1),a0=vertices[0];\n      const lo=vertices.reduce((v,p)=>[Math.min(v[0],p[0]),Math.min(v[1],p[1])],[Infinity,Infinity]);\n      const hi=vertices.reduce((v,p)=>[Math.max(v[0],p[0]),Math.max(v[1],p[1])],[-Infinity,-Infinity]);\n      const scan=[lo[0]-half,lo[1]-half,hi[0]-lo[0]+2*half,hi[1]-lo[1]+2*half];\n      const parking=view.around(scan).flatMap(b=>b.lots.flatMap(l=>l.bays??[]));\n      // Native bays keep their original collision/parking envelope too.\n      for(const q of bays)parking.push([tile.x+q.x-q.length/2-24,tile.y+q.y-22,q.length+48,44]);\n      const full=[measured,...vertices,entry];\n      const edgeSpan=spanAt(mid),entrySpan=spanAt(mid+step);\n      const fits=(p,r)=>r&&p[across]-origin[across]-half>=r[0]&&p[across]-origin[across]+half<=r[1];\n      if(fits(edge,edgeSpan)&&fits(entry,entrySpan)&&\n         vertices.every(p=>(p[across]-lineCenter)*side>=lane+half)&&\n         full.every((p,k)=>!k||network.clear(full[k-1],p,k===1?8:half))&&\n         [...vertices,entry].every((p,k,q)=>!k||!parking.some(r=>clip(r,q[k-1],p,half)))){\n        transition={axis,half,points:vertices};\n      }\n    }\n    const path=transition?[measured,...transition.points,entry]:[measured,seam,entry];"
+        ],
+        [
+          "    return first.changed?path:path.reverse();\n  }\n  function walkEdge",
+          "    // Renderer may read only the approach on an actually accepted graph\n    // edge. Nothing here adds an edge, a bay, or a registered property.\n    if(transition)Object.defineProperty(path,'walkwayTransition',{value:transition});\n    return first.changed?path:path.reverse();\n  }\n  function walkEdge"
+        ],
+        [
+          "  function segment(i,j,axis){\n    const road=network.segment(i,j,axis);",
+          "  function walkwayTransitions(i,j){\n    if(!lookup(i,j).changed)return [];\n    const result=[];\n    // Each junction can contribute at most two connectors per existing\n    // mixed arm; no recursion into drawing or creation of new road links.\n    for(const axis of [0,1])for(const sign of [-1,1]){\n      const u=i+(axis?0:sign),v=j+(axis?sign:0);\n      if(u<0||v<0||u>=across||v>=deep||lookup(u,v).changed)continue;\n      for(const side of [-1,1]){\n        const x=axis?side:sign,y=axis?sign:side;\n        const p=network.footCorner(i,j,x,y);\n        if(!p)continue;\n        const key=blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0);\n        const e=[...network.neighbours({i,j,x,y,p,key})].find(e=>e.node.i===u&&e.node.j===v);\n        if(e?.path.walkwayTransition)result.push(e.path.walkwayTransition);\n      }\n    }\n    return result;\n  }\n  function segment(i,j,axis){\n    const road=network.segment(i,j,axis);"
+        ],
+        [
+          "return Object.freeze({...network,lookup,nativeRoadTile,external,segment,bridgeDeck",
+          "return Object.freeze({...network,lookup,nativeRoadTile,external,segment,walkwayTransitions,bridgeDeck"
+        ],
+        [
+          "const edge=vertices.at(-1),a0=vertices[0];",
+          "const edge=vertices.at(-1);"
+        ],
+        [
+          "        const p=network.footCorner(i,j,x,y);\n        if(!p)continue;\n        const key=blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0);\n        const e=[...network.neighbours({i,j,x,y,p,key})].find(e=>e.node.i===u&&e.node.j===v);\n        if(e?.path.walkwayTransition)result.push(e.path.walkwayTransition);",
+          "        const p=[streetX(i)+walkLine*x,streetY(j)+walkLine*y];\n        const key=blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0);\n        for(const e of network.neighbours({i,j,x,y,p,key}))if(e.node.i===u&&e.node.j===v){\n          if(e.path.walkwayTransition)result.push(e.path.walkwayTransition);\n          break;\n        }"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-world.js",
+      "before": "58f70e0c44da2b4df96f72d8466978be41cf6dc37c0de87fcef6057a8aa5bc72",
+      "after": "bc261d446e1557dd62880d9a73309b1dd78c36efb8d592e8ac2585f526b02a23",
+      "reverse": "58f70e0c44da2b4df96f72d8466978be41cf6dc37c0de87fcef6057a8aa5bc72",
+      "beforeBytes": 17208,
+      "afterBytes": 18218,
+      "edits": [
+        [
+          "'./city2d-rebuild-ground.js?v=w63owner3-nation296-mixed-walkway-v3'",
+          "'./city2d-rebuild-ground.js?v=w63owner3-nation296-mixed-walkway-seam-approach-v1'"
+        ],
+        [
+          "'./city2d-rebuild-exterior.js?v=w63owner3-nation296-single-arm-bridge-eye-r1057'",
+          "'./city2d-rebuild-exterior.js?v=w63owner3-nation296-mixed-walkway-seam-approach-v1'"
+        ],
+        [
+          "  const rebuild={...streetsAt,bounds,blocks,bays,gates,\n    onFootway:(u,v)=>!wetAt(u,v)&&footways.some(r=>contains(r,u,v)),",
+          "  let transitions;\n  const getTransitions=()=>transitions??=ground.walkwayTransitions?.(i,j)??[];\n  const onTransition=(u,v)=>{\n    const p=[u,v];\n    for(const {axis,half,points} of getTransitions()){\n      const along=p[axis],cross=1-axis;\n      for(let k=1;k<points.length;k++){\n        const a=points[k-1],b=points[k],lo=Math.min(a[axis],b[axis]),hi=Math.max(a[axis],b[axis]);\n        if(along<lo||along>hi)continue;\n        const f=(along-a[axis])/(b[axis]-a[axis]);\n        if(Math.abs(p[cross]-a[cross]-(b[cross]-a[cross])*f)<=half)return true;\n      }\n    }\n    return false;\n  };\n  const rebuild={...streetsAt,bounds,blocks,bays,gates,\n    get walkwayTransitions(){return getTransitions()},\n    onFootway:(u,v)=>!wetAt(u,v)&&(footways.some(r=>contains(r,u,v))||onTransition(u,v)),"
+        ],
+        [
+          "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,flat});",
+          "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),flat});"
+        ],
+        [
+          "  const onTransition=(u,v)=>{\n    const p=[u,v];",
+          "  const onTransition=(u,v)=>{\n    // The longest approach is 144 units and wholly inside this tile.\n    // Don't calculate any seam geometry for the normal interior query.\n    const [left,top,w,h]=bounds,xx=u-left,yy=v-top;\n    if(xx<0||yy<0||xx>w||yy>h||\n       Math.min(xx,w-xx)>144&&Math.min(yy,h-yy)>144)return false;\n    const p=[u,v];"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-rebuild-exterior.js",
+      "before": "e9b1b77094aa05b4fb1e67ede1e0be5312f8b1e91ea56f7d101472b55921cbc0",
+      "after": "1744049743d0e2d67c4400dafa95fa7015a95b682740eef63ec41e94f5826dcf",
+      "reverse": "e9b1b77094aa05b4fb1e67ede1e0be5312f8b1e91ea56f7d101472b55921cbc0",
+      "beforeBytes": 21566,
+      "afterBytes": 22008,
+      "edits": [
+        [
+          "export function drawRebuildExterior(c,{blocks,segments,bounds,flat=false}) {",
+          "export function drawRebuildExterior(c,{blocks,segments,bounds,walkwayTransitions=[],flat=false}) {"
+        ],
+        [
+          "    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local,bounds);\n    for(const lot of lots) {",
+          "    roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local,bounds);\n    // Same swept, dry measured-side approach as the already accepted\n    // walk edge. The polygon ends at the old pavement, not the road.\n    for(const {axis,half,points} of walkwayTransitions){\n      const rim=(p,side)=>local([p[0]+(axis?side*half:0),p[1]+(axis?0:side*half)]);\n      const poly=[...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))];\n      polygon(c,paving,...poly.flat());\n    }\n    for(const lot of lots) {"
+        ]
+      ]
+    },
+    {
+      "path": "/city2d-perspective.js",
+      "before": "a72d675ade87a047168f357896c73da80c2f91d0dd6e7e3a08560e03d350dc0b",
+      "after": "f044238ec3aa9f29cb4a7e891d967b825234ac0e6e2abca97016a2f652407a60",
+      "reverse": "a72d675ade87a047168f357896c73da80c2f91d0dd6e7e3a08560e03d350dc0b",
+      "beforeBytes": 109752,
+      "afterBytes": 110159,
+      "edits": [
+        [
+          "    if(staticRows)for(const row of staticRows.parking)rectangle(...row);",
+          "    // Paint the exact accepted dry shoulder approach once, on its\n    // surveyed tile only, before bays and the unchanged road markings.\n    for(const {axis,half,points} of tile.rebuild.walkwayTransitions??[]){\n     const rim=(p,side)=>[p[0]+(axis?side*half:0),p[1]+(axis?0:side*half),.112];\n     face([...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))],'#ebd9b7',null,true);\n    }\n    if(staticRows)for(const row of staticRows.parking)rectangle(...row);"
+        ]
+      ]
+    }
+  ],
+  "relatedReadOnly": [
+    {
+      "asset": "/city2d-art.js",
+      "sha256": "4d927c89e9c3e1f84e40f7955658feb2409d53c408dc26124e4362eac9f460df"
+    },
+    {
+      "asset": "/city2d-rebuild-streets.js",
+      "sha256": "29f6d59c3aba5db0744d211491e964e2a07f591a730cc6d60e3541e76b1f7f86"
+    },
+    {
+      "asset": "/city2d-streets.js",
+      "sha256": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c"
+    },
+    {
+      "asset": "/city2d-rebuild-block.js",
+      "sha256": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4"
+    },
+    {
+      "asset": "/city2d-rebuild-native.js",
+      "sha256": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e"
+    },
+    {
+      "asset": "/city2d-rebuild-physics.js",
+      "sha256": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99"
+    }
+  ],
+  "verified": {
+    "sourceAndActualSignedDistrict": "YD-XL-XLC-YX, exact manifest 306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27 and full district SHA 6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "oldAndCandidateAdmittedGraph": {
+      "pairs": 196,
+      "old": 379,
+      "candidate": 379,
+      "newOrLost": 0,
+      "sameAllEdgeIdsAndEndpoints": true,
+      "reverseExact": true
+    },
+    "candidateConnectors": {
+      "ordinary": 11,
+      "fourLane": 368,
+      "largestMeasuredCoordinateLateralOverLongitudinal": 0.8640243339740801,
+      "footwaySamples": 25014,
+      "carriagewaySamples": 0
+    },
+    "negative": "Two actual wet signed bridge tiles, outside map, missing original street, injected parking entitlement rectangle over exact dry candidate all excluded; existing original two-lane/four-lane paint and actual lane controls unchanged.",
+    "relatedExistingTests": {
+      "count": 8,
+      "failed": 0,
+      "names": [
+        "city2d-direct-mixed-walk",
+        "city2d-rebuild-world-edge",
+        "perspective-surveyed-footway-gaps"
+      ]
+    },
+    "pixels": [
+      {
+        "tile": [
+          9399,
+          11550
+        ],
+        "axis": 0,
+        "side": -1,
+        "point": [
+          7895928,
+          8316317.498049912
+        ],
+        "mapBefore": [
+          120,
+          137,
+          126
+        ],
+        "mapAfter": [
+          216,
+          199,
+          163
+        ],
+        "unchangedLane": [
+          248,
+          213,
+          132
+        ],
+        "eyeBefore": [
+          120,
+          137,
+          126
+        ],
+        "eyeAfter": [
+          235,
+          217,
+          183
+        ],
+        "eyeColdMs": [
+          67.59,
+          63.32
+        ],
+        "eyeWarmMedianMs": [
+          14.71,
+          14.22
+        ]
+      },
+      {
+        "tile": [
+          9405,
+          11555
+        ],
+        "axis": 1,
+        "side": -1,
+        "point": [
+          7900497.497558795,
+          8320264
+        ],
+        "mapBefore": [
+          120,
+          137,
+          126
+        ],
+        "mapAfter": [
+          216,
+          199,
+          163
+        ],
+        "unchangedLane": [
+          116,
+          127,
+          119
+        ],
+        "eyeBefore": [
+          120,
+          137,
+          126
+        ],
+        "eyeAfter": [
+          235,
+          217,
+          183
+        ],
+        "eyeColdMs": [
+          37.67,
+          17.92
+        ],
+        "eyeWarmMedianMs": [
+          9.46,
+          8.64
+        ]
+      },
+      {
+        "tile": [
+          9408,
+          11555
+        ],
+        "axis": 1,
+        "side": 1,
+        "point": [
+          7903262.502441205,
+          8320264
+        ],
+        "mapBefore": [
+          120,
+          137,
+          126
+        ],
+        "mapAfter": [
+          216,
+          199,
+          163
+        ],
+        "unchangedLane": [
+          116,
+          127,
+          119
+        ],
+        "eyeBefore": [
+          120,
+          137,
+          126
+        ],
+        "eyeAfter": [
+          235,
+          217,
+          183
+        ],
+        "eyeColdMs": [
+          15.71,
+          18
+        ],
+        "eyeWarmMedianMs": [
+          11.4,
+          10.21
+        ]
+      }
+    ],
+    "pixelMethod": "Actual decompressed public worker asset sheets replayed with exact anchors, real original signed geometry, NAPI Canvas 2D and existing perspectiveView 390×844 DPR1, eight warmed frames; figures are local observations not browser/mobile or nationwide FPS. The playback checker is optional and reads only test data; no production write. Actual candidate user-account website acceptance remains pending release-owner verification.",
+    "newFocusedSourceAndPackedTests": {
+      "source": "3/3",
+      "actualPacked": "3/3"
+    }
+  }
+}

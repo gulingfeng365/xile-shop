@@ -1,0 +1,82 @@
+{
+  "scope": "Exact signed map coordinate predicate only; no whole app, production session, frame-rate or server SLA claim. Four alternating browser iterations in noisy shared VM, every observation recorded.",
+  "browser": {
+    "browser": "158.0.8127.0",
+    "rate": 1,
+    "result": {
+      "matches": 331920,
+      "tags": {
+        "boundaries": 31464,
+        "national-grid": 126982,
+        "bucket-seams": 4968,
+        "signed-block": 156594,
+        "signed-metro": 11897,
+        "invalid/extreme": 15
+      },
+      "sums": {
+        "found": 285405,
+        "nulls": 46515
+      },
+      "samples": [
+        {
+          "name": "old",
+          "ms": 11841.8,
+          "hits": 285405
+        },
+        {
+          "name": "new",
+          "ms": 540.7,
+          "hits": 285405
+        },
+        {
+          "name": "new",
+          "ms": 656.4,
+          "hits": 285405
+        },
+        {
+          "name": "old",
+          "ms": 3593.6,
+          "hits": 285405
+        },
+        {
+          "name": "old",
+          "ms": 13687.1,
+          "hits": 285405
+        },
+        {
+          "name": "new",
+          "ms": 227.8,
+          "hits": 285405
+        },
+        {
+          "name": "new",
+          "ms": 2630.2,
+          "hits": 285405
+        },
+        {
+          "name": "old",
+          "ms": 11968.4,
+          "hits": 285405
+        }
+      ]
+    }
+  },
+  "node": {
+    "matches": 331920,
+    "found": 285405,
+    "nulls": 46515,
+    "oldMs": [
+      5098.83,
+      18831.48,
+      5140.56,
+      6582.76
+    ],
+    "newMs": [
+      315.29,
+      277.98,
+      300.59,
+      329.48
+    ]
+  },
+  "existingRegression": "Exact existing source intersections have physical proofs; a boundary without a road is unknown. 1/1 passed."
+}

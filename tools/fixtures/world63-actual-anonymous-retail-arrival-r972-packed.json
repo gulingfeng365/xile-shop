@@ -1,0 +1,51 @@
+{
+  "module": "world63-map296-runtime.mjs",
+  "sourceBase": "R972 5ea4ecc8 (map carried from R971)",
+  "before": "f51910f48162687b8f9ab47675f11c04cbf457ade3b8328314feb68bc0ca63b4",
+  "after": "28cdecde899cfc30d491f91e4d54b2731d115ae2f9b507318b4771858f84789d",
+  "reverse": "f51910f48162687b8f9ab47675f11c04cbf457ade3b8328314feb68bc0ca63b4",
+  "oldBytes": 2168265,
+  "newBytes": 2169665,
+  "patches": [
+    {
+      "kind": "reader-option",
+      "old": "prefetchVerifiedShopReturn:s=!1}={})",
+      "replacement": "prefetchVerifiedShopReturn:s=!1,prefetchVerifiedShopArrival:__xileRetailArrival=!1}={})"
+    },
+    {
+      "kind": "plan-dto",
+      "old": "e0=function(q,R,Q,J,z,T,N,O){return{source:\"anonymous-current-sealed-street-plan-v1\"",
+      "replacement": "e0=function(q,R,Q,J,z,T,N,O,__xileArrivalProof=!1){return{source:\"anonymous-current-sealed-street-plan-v1\""
+    },
+    {
+      "kind": "plan-proof",
+      "old": "...T?{transitionProof:\"sealed-shop-phase10-return-v1\"}:{},cosmetic:N.cosmetic",
+      "replacement": "...T?{transitionProof:\"sealed-shop-phase10-return-v1\"}:{},...__xileArrivalProof?{retailPrefetchProof:\"sealed-shop-phase1-arrival-v1\"}:{},cosmetic:N.cosmetic"
+    },
+    {
+      "kind": "pending-list",
+      "old": "C=new Map,j=[],v=new Map,H=0,I=0,G=0,S=0,E=0,B=c===\"historical-v1\"",
+      "replacement": "C=new Map,j=[],__xilePendingArrivals=[],v=new Map,H=0,I=0,G=0,S=0,E=0,B=c===\"historical-v1\""
+    },
+    {
+      "kind": "same-sealed-phase",
+      "old": "if(L!==null){if(A0.intent!==\"shopping\"||!x0||B<x0.enteredWorldMs||B>=x0.leftWorldMs)continue}else if(B<A0.startWorldMs||B>=A0.endWorldMs)",
+      "replacement": "if(L!==null){if(A0.intent!==\"shopping\"||!x0||B>=x0.leftWorldMs)continue;if(B<x0.enteredWorldMs){if(__xileRetailArrival===!0&&V===1&&!o0&&A0.direction===\"outbound\"&&A0.startWorldMs<=m.h.target&&m.h.target<A0.endWorldMs&&A0.endWorldMs===x0.enteredWorldMs&&x0.enteredWorldMs-m.h.target<=L4.liveLagMs){__xilePendingArrivals.push({o:q,place:R,ordinal:W,win:A0,shop:x0});__xilePendingArrivals.sort((a,b)=>a.shop.enteredWorldMs-b.shop.enteredWorldMs||a.ordinal-b.ordinal);if(__xilePendingArrivals.length>L4.plans)__xilePendingArrivals.pop()}continue}}else if(B<A0.startWorldMs||B>=A0.endWorldMs)"
+    },
+    {
+      "kind": "bounded-spare-arrival",
+      "old": "b.push(e0(n0,q,R,J,z,T,O,V));break}if(Date.now()>=d)return o6(c,a,\"projection-deadline\");let Z=await qi(t,B9+\"seals/national-head.json\",16384);",
+      "replacement": "b.push(e0(n0,q,R,J,z,T,O,V));break}if(b.length+Y.length>0)for(const {o:q,place:R,ordinal:Q,win:J,shop:z} of __xilePendingArrivals){if(b.length+Y.length>=L4.plans||S>=L4.routeAttempts||Date.now()>=d)break;if(M.has(Q)||(v.get(q)??0)>=L4.perTile)continue;const N=P(q,R,Q,J,!1,z.enteredWorldMs);if(!N)continue;const {r:O,segments:V}=N,n0=\"anon-model-\"+await E9(hd.encode(A1.manifestHash+\":\"+A1.epochId+\":\"+A1.epochAt+\":\"+Q));M.add(Q),C.set(n0,Q),b.push(e0(n0,q,R,J,z,null,O,V,!0));break}if(Date.now()>=d)return o6(c,a,\"projection-deadline\");let Z=await qi(t,B9+\"seals/national-head.json\",16384);"
+    },
+    {
+      "kind": "owner-option",
+      "old": "prefetchVerifiedShopReturn:c.surface===\"street\"&&l===\"live-v1\"}),k,w",
+      "replacement": "prefetchVerifiedShopReturn:c.surface===\"street\"&&l===\"live-v1\",prefetchVerifiedShopArrival:c.surface===\"retail-floor\"&&l===\"live-v1\"}),k,w"
+    },
+    {
+      "kind": "owner-recheck",
+      "old": "c.surface===\"retail-floor\"?(G.plans=G.plans.filter(S=>v>=S.retailWindow.enteredWorldMs&&v<S.retailWindow.leftWorldMs),G.retailStays=G.retailStays.filter(S=>v>=S.retailWindow.enteredWorldMs&&v<S.retailWindow.leftWorldMs),G.reason=G.plans.length||G.retailStays.length?\"verified-model-retail-window\":\"no-verified-model-retail-window\"):(G.plans=G.plans.filter(S=>l===\"historical-v1\"||v<S.endWorldMs&&(v>=S.startWorldMs||S.transitionProof===\"sealed-shop-phase10-return-v1\"&&S.startWorldMs-Y.sealAsOfWorldMs<=te.liveLagMs)),G.plans.length||(G.reason=\"no-verified-local-travel-path\"))",
+      "replacement": "c.surface===\"retail-floor\"?(()=>{const inside=S=>v>=S.retailWindow.enteredWorldMs&&v<S.retailWindow.leftWorldMs;G.retailStays=G.retailStays.filter(inside);const hasCurrent=G.retailStays.length>0||G.plans.some(inside);G.plans=G.plans.filter(S=>inside(S)||hasCurrent&&S.retailPrefetchProof===\"sealed-shop-phase1-arrival-v1\"&&S.direction===\"outbound\"&&S.intent===\"shopping\"&&v<S.retailWindow.enteredWorldMs&&S.endWorldMs===S.retailWindow.enteredWorldMs&&S.endWorldMs-Y.sealAsOfWorldMs<=te.liveLagMs);G.reason=hasCurrent?\"verified-model-retail-window\":\"no-verified-model-retail-window\"})():(G.plans=G.plans.filter(S=>l===\"historical-v1\"||v<S.endWorldMs&&(v>=S.startWorldMs||S.transitionProof===\"sealed-shop-phase10-return-v1\"&&S.startWorldMs-Y.sealAsOfWorldMs<=te.liveLagMs)),G.plans.length||(G.reason=\"no-verified-local-travel-path\"))"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "sourceBase": "01103d7da0498bb639362a6d144735c5ed7008a6",
+  "path": "site/city2d-society.js",
+  "beforeSha256": "eebe8ce122b100e644526adb64c30223e6cd52c5a3e9d489ddb3388749e9103a",
+  "afterSha256": "413154841125e93295848fe6a8bbc713787389aecbb1d0f8204b9d1512591066",
+  "anchors": [
+    {
+      "old": "   const q=me.tram;\n   const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?\n    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':",
+      "new": "   const q=me.tram;\n   const formalTram=world63OwnerPlay||world63ReadOnly;\n   const sameTramRole=!formalTram||mapScopeReadState==='confirmed'&&!sessionRejected&&!overviewRecovery&&!overviewAuthRejected&&\n    !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!document.hidden&&data.visualReturnScope===visualReturnScope&&\n    /^[a-f0-9]{64}$/.test(visualReturnScope??'')&&typeof me.cid==='string'&&!!me.cid&&Number.isSafeInteger(roleGeneration(data))&&roleGeneration(data)>0;\n   const tramTiming=q&&sameTramRole?careerShiftDisplay.timing(data,q.elapsed,{official:formalTram,accepted:enterpriseClockAccepted}):null;\n   const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?\n    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · '+careerShiftDisplay.remainingText(tramTiming).replace('若连续在岗','若持续在线驾驶室值乘'):"
+    }
+  ]
+}

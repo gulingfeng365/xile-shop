@@ -65,7 +65,34 @@ export function createGearResumeCache({storage=()=>null,now=()=>Date.now()}={}){
  };
 }
 
+// Transport continuity only, not a vehicle-position receipt. The original
+// owner accepts at most a five-second moving sample interval. Stop new
+// movement before that limit and keep an interrupted interval sticky even
+// when a delayed HTTP success cannot prove that registeredMotion advanced.
+export function createRegisteredVehicleTransport(now=()=>performance.now(),limit=3500){
+ let last=null;
+ const age=(scope,at)=>last?.scope===scope&&Number.isFinite(at)&&at>=last.sent?at-last.sent:Infinity;
+ return {
+  accepted(scope,sent){
+   const at=now();
+   if(!scope||!Number.isFinite(sent)||!Number.isFinite(at)||at<sent||last?.scope===scope&&sent<last.sent)return;
+   const interrupted=at-sent>=limit||last?.scope===scope&&(last.interrupted||sent-last.sent>=limit);
+   last={scope,sent,interrupted:!!interrupted};
+  },
+  interrupted(scope){
+   if(age(scope,now())>=limit){if(last?.scope===scope)last.interrupted=true;return true}
+   return last.interrupted;
+  },
+  // Only called after the existing original owner has already been checked
+  // and the same-position transport anchor has been requested successfully.
+  clear(scope){
+   if(age(scope,now())>=limit)return false;
+   last.interrupted=false;return true
+  }
+ };
+}
 export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null){
+ const registeredVehicleTransport=createRegisteredVehicleTransport();
  let socialAt,cropFrame=null,cropRoom='';
  const endpoint='/api/world/society/presence',peers=new Map();
  function notifyCourt(active){
@@ -148,6 +175,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    const nextAlias=result.alias||'';
    const changedAlias=alias!==nextAlias;
    active=!result.paused;alias=nextAlias;
+   if(active&&sample.vehicle&&sample.parkingDriving===true)registeredVehicleTransport.accepted(scope,sent);
    lastWalkingVehicle=!!sample.vehicle;
    if(!sample.vehicle&&active)lastWalkingSync=Date.now();else lastWalkingSync=0;
    const currentPeerContext=observePeerContext();
@@ -185,7 +213,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
  setInterval(()=>{if(!pending)refresh()},1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
-  refresh,walkingFresh,confirmedFooting,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,walkingFresh,confirmedFooting,registeredVehicleTransportInterrupted:()=>registeredVehicleTransport.interrupted(currentScope()),clearRegisteredVehicleTransportGap:()=>registeredVehicleTransport.clear(currentScope()),farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const {room,visible}=observePeerContext();
    if(!visible||!active||!alias)return [];

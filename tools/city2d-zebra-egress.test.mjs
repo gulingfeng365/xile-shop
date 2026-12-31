@@ -34,7 +34,7 @@ const proof=()=>longWalkingConnection({x:from[0],y:from[1]},targetPoint,{
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const walkSource=source.slice(source.indexOf('const footEscapeQueue='),source.indexOf('function updateBridgeApproach(manual){'));
 function client(bodies=[]){
- const context={x:from[0],y:from[1],watching:false,createProgressFootQueue,roadBodies:bodies,roadWalkers:[],world,walkable,
+ const context={x:from[0],y:from[1],watching:false,pedestrianRoadFramePending:false,outerCrossings:[],createProgressFootQueue,roadBodies:bodies,roadWalkers:[],world,walkable,
   pedestrianVehicleBlocked,occupiedLanding,roadsideWalkingPath,localMarkedCrossing,surveyedZebraExit,
   pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
   waypoint:{mode:'步行'},silverRightSurvey:silverRightBusSurvey(),silverRightWalkFor,silverRightBus,

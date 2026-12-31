@@ -1,0 +1,30 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "startMs": 17982110634,
+  "stats": {
+    "cities": 11,
+    "lines": 52,
+    "stations": 350,
+    "platforms": 412,
+    "walks": 700,
+    "interchanges": 62,
+    "journeys": 3052,
+    "intermediateBoardings": 2332,
+    "intermediateArrivals": 2332,
+    "transferJourneys": 124,
+    "networkJourneys": 22,
+    "maxStreetM": 221.58333333333334,
+    "maxAccessM": 507.5040875606883,
+    "maxInterchangeM": 497.96320646103186,
+    "maxWaitMs": 183020,
+    "longestRideM": 16023.125110693625
+  }
+}

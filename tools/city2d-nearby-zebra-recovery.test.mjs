@@ -1,3 +1,5 @@
+import {layout as streetLayout,localFootwaySpan} from '../site/city2d-streets.js';
+import {surveyedRuralShoulderPath,createProgressFootQueue} from '../site/city2d-journey-guide.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,9 +17,10 @@ const walkable=(x,y)=>!blocker('street',x,y,world,true);
 const groundPassable=(a,b,u,v)=>{const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;return true};
 const edge=bodies=>(...v)=>groundPassable(...v)&&!pedestrianVehicleBlocked(bodies,...v);
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const fn=source.slice(source.indexOf('function startFootSegment(target){'),source.indexOf('function updateBridgeApproach(manual){'));
+const fn=source.slice(source.indexOf('const footEscapeQueue='),source.indexOf('function updateBridgeApproach(manual){'));
 function client(bodies=[]){
- const state={x:from[0],y:from[1],watching:false,roadBodies:bodies,roadWalkers:[],world,walkable,
+ const state={streetLayout,localFootwaySpan,surveyedRuralShoulderPath,createProgressFootQueue,
+  x:from[0],y:from[1],watching:false,pedestrianRoadFramePending:false,outerCrossings:[],roadBodies:bodies,roadWalkers:[],world,walkable,
   pedestrianVehicleBlocked,occupiedLanding,surveyedZebraExit,pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
   waypoint:{mode:'步行'},silverRightSurvey:{relevant:()=>false},nav:'',path:[],curbEgressPath:null,refresh(){},performance};
  return {state,start:runInNewContext(fn+'\nstartFootSegment',state)};

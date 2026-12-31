@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import {camera} from '../site/city2d-orbit.js';
 import {cars} from '../site/city2d-transit.js';
 import {createDrivingLook,drivingLookTarget} from '../site/city2d-projection.js';
 import {clearDriveHull} from '../site/city2d-drive-ground.js';
 import {roadVehicleContact,roadVehicleFootprint} from '../site/city2d-traffic.js';
 import {models} from '../site/city2d-vehicles.js';
+import {isSpecialStreetShape} from '../site/city2d-npc-street-mobility.js';
 
 const pose=[7848812,8348120],cssMove=(a,b)=>Math.hypot(a.sx-b.sx,a.sy-b.sy);
 const viewport=(w,h,zoom=1)=>({w,h,scale:Math.max(Math.min(2.15,Math.max(w/840,h/560,.93))*zoom,Math.max(w/1280,h/960))});
@@ -81,8 +83,29 @@ test('leaving the street driver camera resets its look (dismount, interior, orbi
 
 test('street driving camera always samples the eased look, never instantaneous throttle',async()=>{
  const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
- assert.match(source,/const \[driveLookX,driveLookY\]=drivingLook\.sample\(t,\{/);
- assert.match(source,/active:car&&!indoor\(\)&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale/);
+ const start=source.indexOf('const [driveLookX,driveLookY]='),end=source.indexOf('\n  const ox=',start);
+ assert.ok(start>=0&&end>start,'street camera samples the driving look before framing');
+ const drawLook=source.slice(start,end);
+ function sample(overrides={}){
+  const calls=[];
+  runInNewContext(drawLook,{
+   t:1000,car:true,indoor:()=>false,roadTrip:false,scene:null,drawingLandscape:false,yaw:0,perspective:false,
+   world63OwnerPlay:true,reverse:false,drivingRegistered:'civil:27',heading:Math.PI/4,throttle:300,scale:1.5,
+   driveCameraContactUntil:0,drivenStreetStyle:()=>'sedan',isSpecialStreetShape,
+   drivingLook:{sample(time,input){calls.push({time,...input});return [0,0]}},...overrides
+  });
+  assert.equal(calls.length,1);
+  return calls[0];
+ }
+ const moving={time:1000,active:true,heading:Math.PI/4,speed:300,scale:1.5,contact:false};
+ assert.deepEqual(sample(),moving);
+ assert.deepEqual(sample({reverse:true}),{...moving,heading:moving.heading+Math.PI});
+ assert.deepEqual(sample({reverse:true,world63OwnerPlay:false}),moving);
+ assert.deepEqual(sample({reverse:true,drivingRegistered:'combat:27'}),moving);
+ assert.deepEqual(sample({reverse:true,drivenStreetStyle:()=>'v-city'}),moving);
+ assert.deepEqual(sample({throttle:0,driveCameraContactUntil:1050}),{...moving,speed:0,contact:true});
+ for(const mode of [{car:false},{indoor:()=>true},{roadTrip:true},{scene:{}},{drawingLandscape:true},{yaw:1},{perspective:true}])
+  assert.equal(sample(mode).active,false);
  assert.doesNotMatch(source,/drivingLookTarget\(heading,throttle\)/);
  assert.doesNotMatch(source,/car\?Math\.cos\(heading\)\*throttle/);
 });

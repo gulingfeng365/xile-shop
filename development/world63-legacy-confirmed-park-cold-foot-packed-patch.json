@@ -1,0 +1,80 @@
+{
+  "sourceBase": "4681d0c27587aaa4be761fa68248ce2b3640b37e",
+  "deployment": "R1114",
+  "member": "worker.js",
+  "asset": "/city2d.js",
+  "scope": "Same-tab ordinary old native parking after lost ACK, exact current-role receipt and cold reload only. The original authenticated owner same title/CID/generation/revision+1 and exact stopped prior camera determine original seq0 real door or strictly later valid actual walking head (positive sequence) from that same committed parking record. An immediate park ACK still requires seq0; a newer normal local save, current transport session, role or title takes priority. No new owner call, permission, position guess, official write, fee or state grant.",
+  "before": "afdfa074818bf19fdd21a9e403caa3a7d0ed24945295e6b162c99cb93ad5fdb3",
+  "after": "c704c9ba623d1b01abc75abaabd69cb40a69b2151f653bf64f1935a0463bb4a7",
+  "reverse": "afdfa074818bf19fdd21a9e403caa3a7d0ed24945295e6b162c99cb93ad5fdb3",
+  "edits": [
+    [
+      " const saved=visualReturn.pose();\n if(visualReturn.locked())return false;\n if(ruralTerrain&&!mapEntryPainted&&scope){",
+      " const saved=visualReturn.pose();\n if(visualReturn.locked())return false;\n const coldPark=restoreLegacyParkFoot(saved,scope);\n if(coldPark==='restored')return true;\n if(coldPark==='waiting'){\n  ruralResumeWaiting=true;\n  const note=$('world63LoadingText');if(note)note.textContent='原停车下车位置尚待核对；不从旧车身位置恢复。请重新连接。';\n  return false\n }\n if(ruralTerrain&&!mapEntryPainted&&scope){"
+    ],
+    [
+      "function registeredParkExitReceipt(snapshot,claim){\n if(!sameRegisteredParkOwner(snapshot,claim))return null;\n const saved=snapshot.me.caravan.vehicleParking,h=saved?.footHead,p=saved?.pose,f=h?.position;\n if(saved?.status!=='parked'||saved.revision!==claim.revision+1||!p||\n    !Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!Number.isFinite(p.angle)||\n    h?.seq!==0||!Array.isArray(f)||f.length!==2||!f.every(Number.isSafeInteger))return null;\n const dims=models[cars[claim.model]?.[4]],dx=f[0]-p.x,dy=f[1]-p.y,c=Math.cos(p.angle),s=Math.sin(p.angle);\n // The owner's projected footHead is private to this role and vehicle.\n // Reject a malformed non-door receipt without choosing another foot point.\n if(!dims||Math.abs(dx*c+dy*s)>28||Math.abs(dy*c-dx*s)<dims[1]+6||\n    Math.abs(dy*c-dx*s)>Math.max(35,dims[1]+9)+20)return null;\n return {saved,exit:{x:f[0],y:f[1]}};\n}",
+      "function registeredParkExitReceipt(snapshot,claim,coldFollowup=false){\n if(!sameRegisteredParkOwner(snapshot,claim))return null;\n const saved=snapshot.me.caravan.vehicleParking,h=saved?.footHead,p=saved?.pose,f=h?.position;\n const later=coldFollowup===true&&Number.isSafeInteger(h?.seq)&&h.seq>0;\n if(saved?.status!=='parked'||saved.revision!==claim.revision+1||!p||\n    !Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!Number.isFinite(p.angle)||\n    h?.seq!==0&&!later||!Array.isArray(f)||f.length!==2||!f.every(Number.isSafeInteger))return null;\n const dims=models[cars[claim.model]?.[4]];\n if(!dims)return null;\n // Only cold recovery after the original park claim may consume a newer\n // authenticated footStep. It is no longer a door position; the owner's\n // exact same title/revision and validated current walking head win.\n // An immediate park acknowledgment still has to be the original seq=0.\n if(later)return {saved,exit:{x:f[0],y:f[1]},later:true};\n const dx=f[0]-p.x,dy=f[1]-p.y,c=Math.cos(p.angle),s=Math.sin(p.angle);\n // The owner's projected footHead is private to this role and vehicle.\n // Reject a malformed non-door receipt without choosing another foot point.\n if(Math.abs(dx*c+dy*s)>28||Math.abs(dy*c-dx*s)<dims[1]+6||\n    Math.abs(dy*c-dx*s)>Math.max(35,dims[1]+9)+20)return null;\n return {saved,exit:{x:f[0],y:f[1]}};\n}"
+    ],
+    [
+      "async function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,data=society?.tradeSnapshot(),p=data?.me,g=p?.generation??data?.life?.generation;",
+      "// A one-tab visual marker only remembers the already issued original park\n// request. It never authorizes a car, pose, owner operation or new receipt.\nconst legacyParkFootResumeKey=scope=>'xile.world63.legacy-park-foot-recovery.v1:'+scope;\nfunction legacyParkTravelActive(data){\n const m=data?.me;\n return !!(m?.ride||m?.busRide||m?.coastRide||m?.railJourney||m?.metro2Journey||m?.highwayJourney||m?.tram||m?.incident);\n}\nfunction legacyParkTravelHead(data){\n const m=data?.me,rail=m?.railHistory?.[0],metro=m?.metro2History?.[0],road=m?.roadStop;\n return JSON.stringify([rail?.id??null,rail?.arrivedAt??null,m?.railHistory?.length??0,\n  metro?.id??null,metro?.arrivedAt??null,m?.metro2History?.length??0,\n  road?.id??null,road?.x??null,road?.y??null]);\n}\nfunction readLegacyParkFootMarker(scope){\n if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope))return null;\n try{\n  const q=JSON.parse(sessionStorage.getItem(legacyParkFootResumeKey(scope))),c=q?.claim;\n  return q?.v===1&&c?.scope===scope&&typeof c.cid==='string'&&c.cid&&\n   Number.isSafeInteger(c.generation)&&c.generation>=1&&Number.isSafeInteger(c.revision)&&c.revision>=1&&\n   typeof c.key==='string'&&c.key&&typeof c.plate==='string'&&c.plate&&\n   Number.isSafeInteger(c.purchased)&&Number.isSafeInteger(c.city)&&Number.isSafeInteger(c.model)&&\n   Number.isFinite(q.savedAt)&&Array.isArray(q.body)&&q.body.length===2&&q.body.every(Number.isSafeInteger)&&\n   typeof q.travelHead==='string'?q:null\n }catch{return null}\n}\nfunction clearLegacyParkFootMarker(claim){\n try{\n  const q=readLegacyParkFootMarker(claim.scope);\n  if(q&&JSON.stringify(q.claim)===JSON.stringify(claim))sessionStorage.removeItem(legacyParkFootResumeKey(claim.scope))\n }catch{}\n}\nfunction rememberLegacyParkFootMarker(claim){\n const snapshot=society?.tradeSnapshot();\n if(!visualReturn||visualScope!==claim.scope||!sameRegisteredParkOwner(snapshot,claim)||\n    legacyParkTravelActive(snapshot))return;\n // Force the original real stationary driver camera, not a newly guessed foot.\n rememberStreetView(true);\n const p=visualReturn.pose();\n if(p?.scene!=='drive'||!Number.isFinite(p.at)||Math.hypot(p.x-x,p.y-y)>2)return;\n try{sessionStorage.setItem(legacyParkFootResumeKey(claim.scope),JSON.stringify({v:1,claim,\n  body:[Math.round(x),Math.round(y)],savedAt:p.at,travelHead:legacyParkTravelHead(snapshot)}))}catch{}\n}\nfunction restoreLegacyParkFoot(saved,scope){\n if(!world63OwnerPlay||mapEntryPainted||!scope)return null;\n const q=readLegacyParkFootMarker(scope);\n if(!q)return null;\n const {claim}=q;\n // The latest ordinary street/interior/ride save always wins. A marker is\n // valid only alongside the same, actually persisted driver camera.\n if(saved?.scene!=='drive'||saved.at!==q.savedAt||Math.hypot(saved.x-q.body[0],saved.y-q.body[1])>2){\n  clearLegacyParkFootMarker(claim);return null\n }\n const data=society?.tradeSnapshot();\n if(!society?.live()||society.sessionRejected()||society.visualReturnScope()!==scope)return 'waiting';\n if(!sameRegisteredParkOwner(data,claim)){clearLegacyParkFootMarker(claim);return null}\n if(legacyParkTravelActive(data)||legacyParkTravelHead(data)!==q.travelHead||\n    readBoardedRide(sessionStorage,scope)||!stableStreetView(data)){\n  clearLegacyParkFootMarker(claim);return null\n }\n const p=data.me.caravan.vehicleParking;\n // A still-driving or later different car revision is not the committed\n // original park. Leave its existing ordinary recovery untouched, never\n // place an invented foot from this local marker.\n if(p?.status!=='parked'||p.revision!==claim.revision+1)return null;\n const accepted=registeredParkExitReceipt(data,claim,true);\n if(!accepted||Math.hypot(accepted.saved.pose.x-q.body[0],accepted.saved.pose.y-q.body[1])>2)return 'waiting';\n const foot=accepted.exit;\n if(ruralTerrain&&!ruralRegionReady(foot.x,foot.y)||!world.at(foot.x,foot.y)||\n    accepted.later&&!walkable(foot.x,foot.y,0))return 'waiting';\n // No setCar/depart/park, no presence or ownership action here. The same\n // original public owner has already committed this exact real walking head.\n if(!applySavedPose({scene:'street',x:foot.x,y:foot.y})||car||x!==foot.x||y!==foot.y)return 'waiting';\n lastSafeStreet={x,y};visualChanged=true;\n visualReturn.rememberPose({scene:'street',x,y},true);\n const savedFoot=visualReturn.pose();\n if(savedFoot?.scene==='street'&&savedFoot.x===x&&savedFoot.y===y)clearLegacyParkFootMarker(claim);\n return 'restored';\n}\nasync function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,data=society?.tradeSnapshot(),p=data?.me,g=p?.generation??data?.life?.generation;"
+    ],
+    [
+      "   registeredParkReceipt=claim;\n   snapshot=await society.compete({type:'vehicleParking',op:'park',plate:claim.plate,purchased:claim.purchased,scope});",
+      "   registeredParkReceipt=claim;\n   rememberLegacyParkFootMarker(claim);\n   snapshot=await society.compete({type:'vehicleParking',op:'park',plate:claim.plate,purchased:claim.purchased,scope});"
+    ],
+    [
+      "   if(snapshot?.error&&!snapshot.error.includes('操作结果未确认')&&\n      /车位|未停稳|核验|合法步行侧门/.test(snapshot.error))registeredParkReceipt=null;",
+      "   if(snapshot?.error&&!snapshot.error.includes('操作结果未确认')&&\n      /车位|未停稳|核验|合法步行侧门/.test(snapshot.error)){\n    registeredParkReceipt=null;clearLegacyParkFootMarker(claim)\n   }"
+    ],
+    [
+      "  registeredParkingReady=null;registeredParkReceipt=null;rememberStreetView(true);\n  tell('已保存实际停车位置并从真实车门下车，刷新后仍从原车位提车。');",
+      "  registeredParkingReady=null;registeredParkReceipt=null;rememberStreetView(true);\n  const savedFoot=visualReturn?.pose();\n  if(savedFoot?.scene==='street'&&savedFoot.x===exit.x&&savedFoot.y===exit.y)clearLegacyParkFootMarker(claim);\n  tell('已保存实际停车位置并从真实车门下车，刷新后仍从原车位提车。');"
+    ]
+  ],
+  "ownerBlobs": {
+    "development/society/world63-vehicle-parking.mjs": "efe5b261c2d26e3af1eaa1afc88eb8c1105f5fb3",
+    "development/society/world63-vehicle-water.mjs": "a2ababf8b6d5ea5457e902ac34727fbc243a874a"
+  },
+  "nativeInputs": {
+    "city2d-drive-ground.js": "9240218d3a72a03cbc33105e6a313a3a358d209f5b781f9d7f15c1455bcf43a3",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "city2d-visual-return.js": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+    "city2d-bus-ride-resume.js": "78eabbb821a92241b5ea7331b762aee9cbec2ea54d58ae11f0f3988cd3d52056"
+  },
+  "evidence": [
+    {
+      "originalOwnerCar": [
+        7893423,
+        8350206
+      ],
+      "ownerOriginalFoot": [
+        7893423,
+        8350241
+      ],
+      "oldColdWrong": [
+        7893423,
+        8350206
+      ],
+      "candidateColdRestored": [
+        7893423,
+        8350241
+      ],
+      "candidateAfterTwoLegitimateLocalStepsAndReopen": [
+        7893429,
+        8350241
+      ],
+      "oneParkPosts": 1,
+      "originalWallet": 432,
+      "tests": "11 actual isolated Chromium cases using original legal native park owner, actual same-tab reload; direct success remains; newer local foot and actual original parking footStep seq1, controlled newer journey snapshot and original local boarded-ride marker preserve later state; malformed/mismatched/no-marker cannot authorize original foot."
+    },
+    "Independent reverse real legal marked bay tile241594146: body7900012,8350754; original foot7900012,8350719. Candidate draft blocked after legal seq2 [7900026,8350719]; revised renders exact newer foot, two local ordinary steps and cold reload stay [7900032,8350719]. Seven genuine later owner steps reach [7900061,8350719], beyond old door tolerance, recover and two local steps [7900067,8350719]. No duplicate POST, wallet432, original vehicle center unchanged. Same-scope newer local street save, legitimate ride marker, new role scope, no marker, explicit refusal and invalid off-map later foot retain prior defenses."
+  ]
+}

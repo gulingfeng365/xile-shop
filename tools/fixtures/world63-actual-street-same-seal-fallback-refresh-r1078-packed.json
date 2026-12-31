@@ -1,0 +1,71 @@
+{
+  "source": "d46186d0bea463c9c0e9b1bad587645fef81b84f",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-population.js",
+      "before": "b93049fd79079bd47f020cf58ffe74184a5e10c0861bfe164db5f7c3601dbb91",
+      "after": "855976367fb2370fb9d204f5f3e10cde91a8d639afd977a34dde42ad05a5949c",
+      "reverse": "b93049fd79079bd47f020cf58ffe74184a5e10c0861bfe164db5f7c3601dbb91",
+      "bytes": [
+        16289,
+        18323
+      ],
+      "exact": true,
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        },
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": "export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){",
+          "replacement": "// Reuse only the already evaluated screen decision, never an old pose,\n// packet expiry or owner authority. The next real render still decides what\n// is drawn. A changed roster, time order, map, viewport or scope resets it.\nfunction sameEvaluatedStreetPacket(a,b){\n const ordered=p=>p?.available===true&&p.source==='anonymous-current-street-scene-v1'&&\n  p.modelOnly===true&&p.formalPresence===false&&p.formalWrites===0&&\n  validTime(p.scope?.worldMs)&&validTime(p.worldMs)&&validTime(p.sealAsOfWorldMs)&&\n  validTime(p.sealSequence)&&p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=fresh;\n if(!ordered(a)||!ordered(b)||b.scope.worldMs<a.worldMs||\n    a.viewerScope!==b.viewerScope||a.mode!==b.mode||a.district!==b.district||a.surface!==b.surface||\n    !sameRevision(a.pin,b.pin)||a.rate!==b.rate||a.paused!==b.paused||\n    a.samplingPolicy!==b.samplingPolicy||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||\n    !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||\n    !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;\n const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;\n return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&\n  JSON.stringify(a.plans)===JSON.stringify(b.plans);\n}\nexport function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){"
+        },
+        {
+          "old": "   packet=q;screenEvaluated=false;until=now()+15000;",
+          "replacement": "   // If the owner has just re-attested the identical still-fresh scene,\n   // the last actual empty frame remains the last evaluated frame. Resetting\n   // it here briefly drains the existing local schedule and can permanently\n   // discard a real door departure falling in that single frame.\n   const emptyStillEvaluated=mode==='live-v1'&&screenEvaluated&&shown===0&&now()<until&&last&&\n    last.scope===session.scope&&last.d===d&&packet&&near(last.p,packet.viewport)&&\n    last.t>=packet.sealAsOfWorldMs&&last.t-packet.sealAsOfWorldMs<=fresh&&sameEvaluatedStreetPacket(packet,q);\n   packet=q;screenEvaluated=!!emptyStillEvaluated;until=now()+15000;"
+        }
+      ]
+    }
+  ],
+  "isolatedReplay": {
+    "currentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districtSha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "district": "YD-XL-XLC-YX",
+    "view": [
+      7888704,
+      8452408
+    ],
+    "viewport": [
+      390,
+      760
+    ],
+    "sourceSeal": 1,
+    "sameTwoPlans": true,
+    "sameOwnerReads": 2,
+    "routeId": "xl-walk-244510191-2-30217907",
+    "origin": "xlb-yd-xl-xlc-main-0001-12u0",
+    "destination": "xlb-yd-xl-xlc-main-0001-12u1",
+    "nodeBefore": [
+      0,
+      0
+    ],
+    "nodeAfter": [
+      1,
+      1
+    ],
+    "nativePixelProbe": {
+      "browser": "Chromium 158.0.8127.0",
+      "actualFigureFunctionHash": "67bf4358d760c749cf9291c380cfbfbe7dc6f21ccb507c0f7066412a4eb9a29f",
+      "pixelsBefore": 0,
+      "pixelsAfter": 1955
+    },
+    "formalPresence": false,
+    "formalWrites": 0
+  }
+}

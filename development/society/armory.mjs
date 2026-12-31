@@ -1,3 +1,4 @@
+import {commitField,publicSurface,stopThrow} from './world63-armory-field.mjs';
 import {_xileG10PoliceProjectionV2} from './world63-g10-police-reference-display.mjs';
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
@@ -9,7 +10,8 @@ import {inCustody} from '../../site/city2d-law.js';
 import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
 import {models,finishes,nearMarket,officerAt,seconds,nearestPoliceDistance,SURRENDER_RANGE} from '../../site/city2d-armory.js';
 import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID,armorTiers} from '../../site/city2d-gear-catalog.js';
-import {equipWorld63Armor,unequipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
+import {equipWorld63Armor,unequipWorld63Armor,grantCatalogLoadout,reconcileLauncher,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
+import {magazineSize} from '../../site/city2d-combat-controls.js';
 import {sanitizeHandheldVehicles,mountedCannonState} from '../../site/city2d-combat-vehicles.js';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -54,12 +56,14 @@ export function armoryView(s){
   const c=n.armory?.case;
   return c&&!inCustody(c)?[{room:c.room,origin:c.origin,target:c.target,arrival:c.arrival}]:[];
  }).slice(0,18),armoryWitnesses:s.armoryWitnesses||{},armoryDrops:(s.armoryDrops||[]).filter(d=>d.expires>s.now),
-  armorySignals:(s.armorySignals||[]).filter(e=>e.at+6*seconds>s.now),npcCombat,policeUnits};
+  combatSurface:publicSurface(s),armorySignals:(s.armorySignals||[]).filter(e=>e.at+6*seconds>s.now),npcCombat,policeUnits};
 }
 function signal(s,spot,kind,extra={}){
  const key='armory-'+(s.armorySequence=(s.armorySequence||0)+1);
  const signals=s.armorySignals=(s.armorySignals||[]).filter(e=>e.at+6*seconds>s.now).slice(-47);
- signals.push({key,kind,room:spot.room,x:spot.x,y:spot.y,at:s.now,...extra});
+ const event={key,kind,room:spot.room,x:spot.x,y:spot.y,at:s.now,...extra};
+ commitField(s,spot,event);
+ signals.push(event);
  return key;
 }
 export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=null){
@@ -79,6 +83,13 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
  }
  const a=p.armory??=freshArmory();
  sanitizeHandheldVehicles(a);
+ if(command.mounted===true&&(op==='fire'||op==='reload')){
+  const cannon=mountedCannonState(a,model);
+  check(cannon,'请先领取对应主炮车辆');
+  check(spot?.room==='street'&&spot.vehicle===1&&spot.driverStyle===cannon.spec.garageStyle&&
+    !p.tram&&!p.flight&&!p.railJourney,'请先驾驶对应车辆，等位置同步后再操作主炮');
+  check(cannon.record.durability>0,'载具已损坏，请先维修');
+ }
  if(spot)a.lastSpot={room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,at:s.now};
  if(a.case&&!inCustody(a.case)){
   a.case.lastSeen=s.now;
@@ -163,7 +174,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
    return [0,'已领取'+granted.item.name];
   }
   if(granted.item.kind==='ammo'){
-   return [0,'已领取'+granted.item.name+' ×'+(granted.item.pack||90)];
+   return [0,'已领取'+granted.item.name+' ×'+granted.item.pack];
   }
   if(granted.item.kind==='immunity'||granted.item.id===WANTED_IMMUNITY_ID){
    a.gear??={owned:{},worn:{}};
@@ -179,7 +190,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   if(granted.item.kind==='vehicle'){
    a.selected=a.selected===model?null:a.selected;
    if(a.items?.[model])delete a.items[model];
-   return [0,'已领取'+granted.item.name+'，车辆已停在指定停靠点，请步行前往取车'+(granted.item.cannon?'并使用主炮':'')];
+   return [0,(granted.existing?'已拥有':'已领取')+granted.item.name+'，请前往停靠点取车'+(granted.item.cannon?'。请在弹药栏单独领取'+granted.item.ammo+'，驾驶时装填':'')];
   }
   if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
    a.gear??={owned:{},worn:{}};
@@ -191,7 +202,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   return [0,'已装备'+granted.item.name+(granted.item.ammo?' · '+granted.item.ammo:'')];
  }
  if(op==='reload'){
-  const reloadModel=command.mounted&&catalogItem(model)?.cannon?model:a.selected;
+  const reloadModel=command.mounted===true?model:a.selected;
+  if(command.mounted!==true)check(!catalogItem(model)?.cannon&&!catalogItem(reloadModel)?.cannon,'请先驾驶对应车辆');
   const loaded=reloadWorld63Magazine(a,reloadModel);
   check(loaded.ok,loaded.reason==='no-ammo'?(loaded.ammoType||'弹药')+'不足':'无法装填');
   return [0,'已装填'+(loaded.ammoType||'弹药')+' '+loaded.item.rounds+' · 剩余 '+(loaded.ammoType||'弹药')+' '+loaded.ammo];
@@ -202,10 +214,10 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   check(held&&catalogItem(held.model)?.kind==='throwable','请先装备投掷物');
   check(combatActionReady(a,s),'请等发射动作结束');
   const fitness=p.fitness??p.physique??50;
-  const landing=resolveWorld63Throw({
+  const landing=stopThrow(spot,resolveWorld63Throw({
    from:{x:spot.x,y:spot.y},crosshair:{x:spot.x+(command.dx||0),y:spot.y+(command.dy||0)},
    fitness,seed:(command.seed||a.selected)+':'+s.now,model:held.model
-  });
+  }));
   markCombatAction(a,s,catalogItem(held.model)?.delay||1);
   a.lastShot=signal(s,spot,'throw',{dx:landing.x-spot.x,dy:landing.y-spot.y,item:held,source:spot.alias,
    landing,explosive:landing.explosive,buildingsIntact:true});
@@ -281,7 +293,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
     s.legalEvents.at(-1).reported='npc';
    }
   }
-  a.items[model]={model,finish:0,trim:false};
+  const launcher=catalogItem(model);
+  a.items[model]={model,finish:0,trim:false,...(launcher?.class==='launcher'?{ammo:launcher.ammo,rounds:0}:{})};
   if(Array.isArray(a.confiscated))a.confiscated=a.confiscated.filter(id=>id!==model);
   return [op==='buy'?-spec.cost:0,'已获得'+spec.name];
  }
@@ -332,6 +345,12 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
  check(Number.isFinite(reach)&&reach<=Math.max(280,fireSpec.range||0)+0.001,'目标不在游戏互动范围');
  const ratio=Math.min(1,fireSpec.range/Math.max(1,reach));
  const held=mounted?cannon.record:a.items[model];
+ if(catalogItem(model)?.explosive){
+  reconcileLauncher(a,model);
+  check(held?.model===model&&held.ammo===catalogItem(model).ammo&&Number.isSafeInteger(held.rounds)&&
+    held.rounds>0&&held.rounds<=magazineSize(model),
+   '尚未装填，请单独领取'+catalogItem(model).ammo+'并装填');
+ }
  if(held&&held.rounds!=null){
   if(held.rounds<=0){
    const loaded=reloadWorld63Magazine(a,model);

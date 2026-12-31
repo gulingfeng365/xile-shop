@@ -1,0 +1,109 @@
+{
+  "scope": "Isolated Chromium replay using individually verified public JS and CSS. Synthetic lease, disposable database, real-time motion. No live account.",
+  "modules": 310,
+  "matchedLocal": 165,
+  "verifiedFromPublicURLs": 145,
+  "receipt": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "steps": [
+      [
+        "enter",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+        "xlr-through-d452178842c3fc21a999",
+        "36"
+      ],
+      [
+        "platform",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+        "xlr-through-d452178842c3fc21a999",
+        "90"
+      ],
+      [
+        "platform",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+        "xlr-through-d452178842c3fc21a999",
+        "79"
+      ],
+      [
+        "ride",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+        "xlr-through-d452178842c3fc21a999",
+        "191"
+      ],
+      [
+        "ride",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+        "xlr-through-d452178842c3fc21a999",
+        "180"
+      ],
+      [
+        "platform",
+        "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-qn8",
+        "xlr-through-d452178842c3fc21a999",
+        "49"
+      ],
+      [
+        "transfer",
+        "xlu-yd-xl-xlc-main-0001-l1-s7",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "284"
+      ],
+      [
+        "transfer",
+        "xlu-yd-xl-xlc-main-0001-l1-s7",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "275"
+      ],
+      [
+        "platform",
+        "xlu-yd-xl-xlc-main-0001-l1-s7",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "127"
+      ],
+      [
+        "ride",
+        "xlu-yd-xl-xlc-main-0001-l1-s7",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "97"
+      ],
+      [
+        "ride",
+        "xlu-yd-xl-xlc-main-0001-l1-s7",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "83"
+      ],
+      [
+        "platform",
+        "xlu-yd-xl-xlc-main-0001-l1-s8",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "24"
+      ],
+      [
+        "exit",
+        "xlu-yd-xl-xlc-main-0001-l1-s8",
+        "xlu-yd-xl-xlc-main-0001-l1",
+        "92"
+      ]
+    ],
+    "line": "喜乐城外缘联络线",
+    "stops": 20,
+    "transfers": 5,
+    "yard": "喜乐城西·20站车辆段",
+    "bayOptions": 20,
+    "arrival": "喜乐北61站",
+    "persisted": {
+      "seq": 128,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9"
+    }
+  },
+  "counts": {
+    "open-world": 200,
+    "manifest.json": 200,
+    "pose": 200,
+    "directory.json": 200,
+    "YD-XL-XLC-YX.json": 200,
+    "metro": 200
+  },
+  "errors": [],
+  "assets": 222
+}

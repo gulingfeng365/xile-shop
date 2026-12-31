@@ -1,0 +1,65 @@
+{
+  "basis": "R1069 public impact asset, unchanged by #2030; Git integration 0bb74afac369f0216632eac53d8a2cf56c047854",
+  "asset": {
+    "path": "/city2d-vehicle-impact.js",
+    "old": "d9896df4ab594d1edc22c7ae111abbdcaf729ed12bdc091522f9e40f55ee70f1",
+    "next": "4eae8ea7eba1b86a5d9eda5a4c7a7e4735aab71e72a94ece0cba120766a8ff8a",
+    "inverse": "d9896df4ab594d1edc22c7ae111abbdcaf729ed12bdc091522f9e40f55ee70f1",
+    "anchors": 2,
+    "patches": [
+      [
+        " const dx=person.x-body.x,dy=person.y-body.y;\n const p=dx*(body.c??1)+dy*(body.s??0),q=dy*(body.c??1)-dx*(body.s??0);\n const absP=Math.abs(p),absQ=Math.abs(q);\n const along=absP/(body.halfLength||1),across=absQ/(body.halfWidth||1);\n if(across>=along){\n  const sign=q===0?(body.s??0)>=0?1:-1:Math.sign(q);\n",
+        " const dx=person.x-body.x,dy=person.y-body.y;\n const p=dx*(body.c??1)+dy*(body.s??0),q=dy*(body.c??1)-dx*(body.s??0);\n // Both face clearances are in world units. Dividing by the two unequal\n // half-extents instead labels the corners of a long bumper as the flank.\n const along=Math.abs(p)-(body.halfLength||0),across=Math.abs(q)-(body.halfWidth||0);\n if(across>=along){\n  const sign=q===0?(body.s??0)>=0?1:-1:Math.sign(q);\n"
+      ],
+      [
+        " const px=(person.x-oldPerson.x)/seconds,py=(person.y-oldPerson.y)/seconds;\n const steps=Math.max(1,Math.min(96,Math.ceil((vd+pd+Math.abs(rotation)*body.halfLength)/3)));\n for(let i=1;i<=steps;i++){\n  const f=i/steps,a=Math.atan2(oldBody.s,oldBody.c)+rotation*f;\n  const b={...body,x:oldBody.x+(body.x-oldBody.x)*f,y:oldBody.y+(body.y-oldBody.y)*f,c:Math.cos(a),s:Math.sin(a)};\n  const p={...person,x:oldPerson.x+(person.x-oldPerson.x)*f,y:oldPerson.y+(person.y-oldPerson.y)*f};\n  if(!vehiclePersonOverlap(b,p,8))continue;\n  // Preserve existing explicit sidewalk and zebra protection. A model\n  // drifting into a lane only at reappearance cannot satisfy continuity.\n  if(placeAt(p.x,p.y)!=='road')continue;\n  const n=impactNormal(b,p),vehicleToward=vx*n.x+vy*n.y,closing=(vx-px)*n.x+(vy-py)*n.y;\n  // Actual moving approach only. A pedestrian approaching the rear of a\n  // moving-away vehicle, or a tangential brush, is not a full-speed strike.\n  const speed=Math.min(vehicleSpeed,vehicleToward,closing);\n  if(speed<=IMPACT_CRAWL_SPEED)continue;\n  return {body:b,person:p,speed,atFraction:f};\n }\n",
+        " const px=(person.x-oldPerson.x)/seconds,py=(person.y-oldPerson.y)/seconds;\n const steps=Math.max(1,Math.min(96,Math.ceil((vd+pd+Math.abs(rotation)*body.halfLength)/3)));\n const startAngle=Math.atan2(oldBody.s,oldBody.c);\n const at=f=>{\n  const a=startAngle+rotation*f;\n  return [{...body,x:oldBody.x+(body.x-oldBody.x)*f,y:oldBody.y+(body.y-oldBody.y)*f,c:Math.cos(a),s:Math.sin(a)},\n   {...person,x:oldPerson.x+(person.x-oldPerson.x)*f,y:oldPerson.y+(person.y-oldPerson.y)*f}];\n };\n // A wholly tangential contact may hold a physical step, but is not an\n // impact. Only refine a bracket where the moving hull entered the feet.\n // Twelve bisections on an existing small sample interval keep the first\n // contact normal, rather than the nearest side later in the same frame.\n const enters=(b,p)=>vehiclePersonOverlap(b,p,8-1e-6);\n for(let i=1;i<=steps;i++){\n  let f=i/steps,[b,p]=at(f);\n  if(!enters(b,p))continue;\n  let outside=(i-1)/steps;\n  for(let k=0;k<12;k++){\n   const mid=(outside+f)/2,[mb,mp]=at(mid);\n   if(enters(mb,mp)){f=mid;b=mb;p=mp}else outside=mid;\n  }\n  // A protected or non-closing first contact cannot become an injury by\n  // reclassifying an already overlapping pose later in the same frame.\n  if(placeAt(p.x,p.y)!=='road')return null;\n  const n=impactNormal(b,p),vehicleToward=vx*n.x+vy*n.y,closing=(vx-px)*n.x+(vy-py)*n.y;\n  // Actual moving approach only. A pedestrian approaching the rear of a\n  // moving-away vehicle, or a tangential brush, is not a full-speed strike.\n  const speed=Math.min(vehicleSpeed,vehicleToward,closing);\n  if(speed<=IMPACT_CRAWL_SPEED)return null;\n  return {body:b,person:p,speed,atFraction:f};\n }\n"
+      ]
+    ]
+  },
+  "evidence": {
+    "signedPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "districtSha256": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "tile": [
+      9406,
+      11562
+    ],
+    "samplesMs": [
+      580,
+      596
+    ],
+    "fleetRoutes": [
+      "h11562/9406/-1",
+      "h11562/9406/1",
+      "v9406/11562/-1",
+      "v9406/11562/1"
+    ],
+    "old": "4 signed route cases failed at both outer bumper edges; controls 8 passed. The player-sized probe is isolated, not a live person.",
+    "candidate": "Signed 12/12; all five targeted files 48/48 plus one separately targeted recovery test passed. No actual gameplay/user-browser acceptance or production state writes.",
+    "negativeControls": "tangent, pass outside, receding tail, already overlapped, same-velocity, walking into the flank, zebra, sidewalk, stale time, model-only",
+    "production": "Only public civilian collision-feedback asset and one exact cache-busting host import replace. No signed-map or other shared-host behavior changes. No change to location saving, vehicle kinematics, shield/health accounting, cooldown, real clock, data, routes, permissions or storage."
+  },
+  "cacheBust": {
+    "path": "/city2d.js",
+    "source": "34697895826ef885aff582d14f7233338c9b8e92",
+    "replacement": [
+      "city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1",
+      "city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1-civil-bumper-v2"
+    ],
+    "count": 1,
+    "git": {
+      "old": "7ca78a8ca1e8db8944048a0b3d84968b68833f33f057deb206fcb1b0ccee04ba",
+      "next": "a0ffd68889adcc456b98bb05eb2bdd20d85329d4f28561f48c849f244ad4c5d0",
+      "exactInverse": true,
+      "nodeSyntaxCheck": true
+    },
+    "actual": {
+      "old": "5ef703716745fb5b6e07a474fc1dd5780231ae61b4028f6d0699a210c4a1e0cf",
+      "next": "268429afc8a3ed9fe045fe745a05b93a21c93bb248f2ad6c6f8ff6591e7a73bc",
+      "exactInverse": true
+    },
+    "note": "Do not replace the legacy packed fallback or overwrite concurrent shell edits. Recheck current release hash before applying; one unique import query only."
+  }
+}

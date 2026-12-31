@@ -1,0 +1,55 @@
+{
+  "scope": "candidate-original-source-registry-refresh-durable-summary-v1",
+  "archiveDigest": "7219b57a3feeedb36b7204480e771646fc5ac04bd4fe47d8527bad3de6215088",
+  "registryDigest": "b2efafb216c224df95bfcfc7956b97dc326dffb901339c38fd11754e3da8e61f",
+  "sourceSummaryDigest": "e34baa99792c93dbf7d3190a9638d9bc95bf4f78da7ca506713bf895ca3556dc",
+  "busReviewDigest": "3cb9f41a86c0bd72915d7e4134c0a43c03e8e621e407225a595b3a56564a14b6",
+  "campusReviewDigest": "4969f5b4c9c111a824a3994bf7c67823b8f7055717d3b89e176305ba8b88075b",
+  "bus": {
+    "routeCount": 87,
+    "markerCount": 161,
+    "geometryUnchangedRoutes": 87,
+    "originalMapGeometryUnchangedMarkers": 161,
+    "oldPinnedMarkers": 147,
+    "newPinnedMarkers": 147,
+    "resolvedMarkers": [],
+    "oldBothPinnedRoutes": 76,
+    "newBothPinnedRoutes": 76,
+    "previousPinnedRecordChanges": []
+  },
+  "campus": {
+    "totals": {
+      "sourceCandidates": 1417,
+      "originalGeometryLocalAccessPreserved": 1417,
+      "oldRegistry": 1416,
+      "newRegistry": 1417,
+      "oldBus": 2,
+      "newBus": 2,
+      "newGapExact": 0
+    },
+    "sourceChanges": [
+      {
+        "id": "road-965959729",
+        "oldSourceEvidenceDigest": "4a97058a135b0f47104ec80514a25b6b81a18917f1fc6fa33f4bf6c185296181",
+        "newSourceEvidenceDigest": "ac7f5d287a095c61ae357d345f119d75ebc35c71e130b9dae0212f8433cf67e5",
+        "newBuildingRecordDigest": "e51281628fa759445f5804606c20695d9ecc7e8885deac05d2040cdbc7b27a12",
+        "newEntranceRecordDigest": "7fcec2115f233ffee5a54d52681bd44d9a5f71f1768bd9dc42e9c9324d388518"
+      }
+    ],
+    "oldUnknown": [
+      "road-965959729"
+    ],
+    "newUnknown": [],
+    "newProofs": [],
+    "newCampusDualEntryProofCount": 0
+  },
+  "sourceOnly": true,
+  "candidateOnly": true,
+  "formalWriteAuthorized": false,
+  "actualTransitOperation": null,
+  "actualTravelTime": null,
+  "actualBoardingPermission": null,
+  "actualSeatAvailability": null,
+  "actualCampusPlacement": null,
+  "actualLandRights": null
+}

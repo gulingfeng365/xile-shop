@@ -1,0 +1,28 @@
+// Independent revised household reference alternatives, never district housing supply.
+import {createHash} from 'node:crypto';
+const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const auth={actualAvailable:null,actualUsableM2:null,actualOccupants:null,actualLandRights:null,formalWriteAuthorized:false,activationEligible:false};
+export function createRevisedRuralFamilyContext({readHistoricalQualification,verifyHistoricalQualification,verifyRevisedReference}={}){
+ if([readHistoricalQualification,verifyHistoricalQualification,verifyRevisedReference].some(f=>typeof f!=='function'))throw Error('C original owner readers required');
+ let current=null;
+ return Object.freeze({
+  refresh({summary,expectedSummaryDigest,historicalPin}){
+   const {summaryDigest,...body}=summary??{},old=readHistoricalQualification(historicalPin),p=old?.group?.newReferenceProfileQualification?.find(x=>x.profile==='rural-family');
+   if(!hex(expectedSummaryDigest)||summaryDigest!==expectedSummaryDigest||h(body)!==summaryDigest||summary.scope!=='revised-rural-family-exclusive-reference-summary-v1'||summary.mapRevision!==historicalPin?.revision||summary.sourceHistoricalDesignDigest!==p?.designDigest||p.historicalReferenceBedPlaces!==4||p.qualifiedReferenceBedPlaces!==0||p.qualifiedReferenceHouseholds!==0||p.actualAvailable!==null||summary.alternativesExclusive!==true||summary.sourceOldAddressesChanged!==0||summary.actualAvailable!==null||summary.formalWriteAuthorized!==false||verifyHistoricalQualification(old,historicalPin)!==true||verifyRevisedReference(summary,expectedSummaryDigest)!==true||summary.rows?.length!==2)throw Error('C revised reference or historical owner binding mismatch');
+   if(new Set(summary.rows.map(r=>r.beds)).size!==2||summary.rows.some(r=>![3,4].includes(r.beds)||r.mathQualifiedReferenceBeds!==r.beds||r.mathQualifiedReferenceHouseholds!==1||r.actualAvailable!==null||r.actualUsableM2!==null||r.clearReferenceM2<r.minimumClearReferenceM2||Math.abs(r.grossM2-r.clearReferenceM2-r.outerAndInternalWallReserveM2)>1e-6))throw Error('exclusive reference evidence invalid');
+   const core={scope:'revised-rural-family-planning-reference-v1',revision:summary.mapRevision,historicalQualificationDigest:historicalPin.clearQualificationDigest,historicalGroupDigest:old.group.digest,summaryDigest,historicalProfile:{profile:p.profile,designDigest:p.designDigest,historicalReferenceBedPlaces:p.historicalReferenceBedPlaces,qualifiedReferenceBedPlaces:p.qualifiedReferenceBedPlaces},alternativesExclusive:true,alternatives:summary.rows.map(r=>({beds:r.beds,designDigest:r.designDigest,revisedDigest:r.revisedDigest,grossM2:r.grossM2,clearReferenceM2:r.clearReferenceM2,minimumClearReferenceM2:r.minimumClearReferenceM2,outerAndInternalWallReserveM2:r.outerAndInternalWallReserveM2,sanitaryClearReferenceM2:r.sanitaryClearReferenceM2,kitchenFixtureFootprintM2:r.kitchenFixtureFootprintM2,mathQualifiedReferenceHouseholds:r.mathQualifiedReferenceHouseholds,mathQualifiedReferenceBeds:r.mathQualifiedReferenceBeds})),oldAddressesChanged:0,referenceCatalogNotDistrictSupply:true,...auth};
+   current={...core,digest:h(core)};return structuredClone(current)
+  },
+  read(pin){return current&&['revision','historicalQualificationDigest','summaryDigest'].every(k=>current[k]===pin?.[k])?structuredClone(current):null}
+ });
+}
+const path='/candidate-revised-rural-family-reference',keys=['revision','historicalQualificationDigest','summaryDigest'];
+export function createRevisedRuralFamilyHandler({authorize,readCurrentPin,read,verifyCurrent}={}){
+ if([authorize,readCurrentPin,read,verifyCurrent].some(f=>typeof f!=='function'))throw Error('source-bound readers required');
+ const headers={'Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'"},deny=status=>new Response(null,{status,headers});
+ return async req=>{const u=new URL(req.url),preview=u.pathname===path+'/preview';if(!preview&&u.pathname!==path)return deny(404);if(req.method!=='GET')return deny(405);
+ const pin=Object.fromEntries(keys.map(k=>[k,u.searchParams.get(k)])),same=p=>keys.every(k=>pin[k]===p?.[k]);if([...u.searchParams].length!==3||!keys.every(k=>u.searchParams.getAll(k).length===1)||!/^([a-f0-9]{40})$/.test(pin.revision)||!keys.slice(1).every(k=>hex(pin[k])))return deny(400);
+ try{if(!await authorize(req,pin))return deny(403);if(!same(await readCurrentPin()))return deny(409);const data=await read(pin);if(!same(await readCurrentPin()))return deny(409);if(!data||!same(data)||!Object.entries(auth).every(([k,v])=>data[k]===v)||!await verifyCurrent(data,pin))return deny(503);const {digest,...body}=data;if(h(body)!==digest)return deny(503);
+ const html=()=>'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>农村家庭新建互斥参考</title><style>body{font:16px system-ui;margin:1rem auto;padding:0 1rem;max-width:680px;overflow-wrap:anywhere}section{border:1px solid #888;padding:1rem;margin:1rem 0}</style><h1>农村家庭新建互斥参考</h1><p>旧四床参考仍为数学合格 0 床。以下两方案只能任选，不是新增供应；实际入住、产权、建设或使用均未知。</p>'+data.alternatives.map(r=>'<section><h2>单户 '+r.beds+' 床参考</h2><p>毛面积 '+r.grossM2+'㎡；净参考 '+r.clearReferenceM2.toFixed(3)+'㎡；数学门槛 '+r.minimumClearReferenceM2.toFixed(3)+'㎡。候选参考 '+r.mathQualifiedReferenceHouseholds+' 户 / '+r.mathQualifiedReferenceBeds+' 床；不存在实际供应结论。</p></section>').join('');
+ return new Response(preview?html():JSON.stringify(data),{headers:{...headers,'Content-Type':preview?'text/html; charset=utf-8':'application/json; charset=utf-8'}})}catch{return deny(503)}};
+}

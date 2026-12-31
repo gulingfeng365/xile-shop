@@ -1,0 +1,27 @@
+{
+  "kind": "official-transport-consultation-gateway-recovery",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "dd8cf0a8-e10d-4885-8a25-a1e2a9f5770f",
+  "baselineDeployment": "44f86acf-099b-487e-b9b0-b18c7764f73c",
+  "asset": "city2d-rebuild-session.js",
+  "before": "f0d664fd48d006b5bce694baa9fc3e6c40e53792fdbe48db3bc12c49a9c7c262",
+  "after": "18d88842229b9d174c934c7b953146a17af83ab780fb4adddc3d9e942e62136d",
+  "reverse": "f0d664fd48d006b5bce694baa9fc3e6c40e53792fdbe48db3bc12c49a9c7c262",
+  "edits": [
+    {
+      "before": "  }\n  // The mode has an independent sequence. A pending write may have\n  // committed even on a disconnect. Only a fresh read can resolve it.\n  async function travel(mode,fields=null){\n    if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||\n       riding()&&riding()!==mode||floor||metro.pose()||\n       mode==='link'&&linkWriteUnknown&&fields)return null;\n    locked=true;\n    const last=transfers[mode];\n    try{\n      if(!await flush())return null;\n      // A locally projected exit frame is not the authoritative owner\n",
+      "after": "  }\n  // The mode has an independent sequence. A pending write may have\n  // committed even on a disconnect. Only a fresh read can resolve it.\n  const linkLookups=new Set(['inspect','plan','nearby','railPlan']);\n  async function travel(mode,fields=null){\n    if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||\n       riding()&&riding()!==mode||floor||metro.pose()||\n       mode==='link'&&linkWriteUnknown&&fields)return null;\n    locked=true;\n    const last=transfers[mode];\n    const lookup=mode==='link'&&linkLookups.has(fields?.id);\n    try{\n      if(!await flush())return null;\n      // A locally projected exit frame is not the authoritative owner\n"
+    },
+    {
+      "before": "          throw e;\n        }\n      }\n      const response=await exchange(mode,request);\n      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n",
+      "after": "          throw e;\n        }\n      }\n      let response;\n      try{response=await exchange(mode,request)}catch(error){\n        // These consultations use POST to carry fields, but the journey\n        // host reads them without committing a visit, fare or ground move.\n        if(!reviewed||!lookup||![502,503,504].includes(error?.status))throw error;\n        await new Promise(resolve=>setTimeout(resolve,400));\n        response=await exchange(mode,request);\n      }\n      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n"
+    },
+    {
+      "before": "      }else transfers[mode]=response;\n      if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;\n      return response;\n    }catch{\n      // A lookup never requests a move. A failed write must not let a\n      // pedestrian walk away until the committed pose is re-read.\n      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){\n        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;\n      }\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?\n",
+      "after": "      }else transfers[mode]=response;\n      if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;\n      return response;\n    }catch(error){\n      // A lookup never requests a move. A failed write must not let a\n      // pedestrian walk away until the committed pose is re-read.\n      if(fields&&!linkLookups.has(fields.id)){\n        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;\n      }\n      if(lookup&&(error instanceof TypeError||[408,429,502,503,504].includes(error?.status)))\n        return {ok:false,notice:'暂时无法查询公共交通，请重试。'};\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?\n"
+    }
+  ],
+  "validation": "源码语法和实际官网父制品字节锚点已核对。新版行为待官网普通测试账号验收。"
+}

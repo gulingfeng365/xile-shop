@@ -1,0 +1,333 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "bundleDigest": "2fc8f5dfe01af8e5f1ac8172b2498507faedbe0c84ec4d81c418b6b77a3bf18e",
+  "rebuild": {
+    "files": 54,
+    "passed": 271,
+    "failed": 0,
+    "skipped": 0,
+    "results": [
+      {
+        "path": "development/map-versioning/rebuild/activity-journey.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/activity.test.mjs",
+        "passed": 9
+      },
+      {
+        "path": "development/map-versioning/rebuild/candidate.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-coverage.test.mjs",
+        "passed": 8
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-holders.test.mjs",
+        "passed": 7
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-ledger.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-passage.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-regional.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat-station.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/compat.test.mjs",
+        "passed": 9
+      },
+      {
+        "path": "development/map-versioning/rebuild/contract.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/counter.test.mjs",
+        "passed": 7
+      },
+      {
+        "path": "development/map-versioning/rebuild/crossing.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/door-search.test.mjs",
+        "passed": 6
+      },
+      {
+        "path": "development/map-versioning/rebuild/exterior.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/housing-area.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/housing-audit.test.mjs",
+        "passed": 6
+      },
+      {
+        "path": "development/map-versioning/rebuild/housing-geometry.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/housing.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/interior.test.mjs",
+        "passed": 8
+      },
+      {
+        "path": "development/map-versioning/rebuild/itinerary.test.mjs",
+        "passed": 6
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-city.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-host.test.mjs",
+        "passed": 7
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-revision.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-runtime-trip.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-runtime-view.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/metro-runtime.test.mjs",
+        "passed": 9
+      },
+      {
+        "path": "development/map-versioning/rebuild/orbit.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/owner-scene.test.mjs",
+        "passed": 6
+      },
+      {
+        "path": "development/map-versioning/rebuild/passage.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/pose-host-scene.test.mjs",
+        "passed": 19
+      },
+      {
+        "path": "development/map-versioning/rebuild/pose-host-update.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/pose-host.test.mjs",
+        "passed": 8
+      },
+      {
+        "path": "development/map-versioning/rebuild/reader.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/release-gate.test.mjs",
+        "passed": 7
+      },
+      {
+        "path": "development/map-versioning/rebuild/revise.test.mjs",
+        "passed": 6
+      },
+      {
+        "path": "development/map-versioning/rebuild/scene-revision.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/services-final.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/rebuild/services-local.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/services-reach.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/services.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/settlement-audit.test.mjs",
+        "passed": 7
+      },
+      {
+        "path": "development/map-versioning/rebuild/settlement-check.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/settlement-components.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/settlement-links.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/shopping.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/sources.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/streets.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/transit-terminal.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/transit.test.mjs",
+        "passed": 8
+      },
+      {
+        "path": "development/map-versioning/rebuild/verify-bundle.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "development/map-versioning/rebuild/walkers.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/rebuild/worker-bundle.test.mjs",
+        "passed": 4
+      },
+      {
+        "path": "development/map-versioning/rebuild/world.test.mjs",
+        "passed": 3
+      }
+    ]
+  },
+  "shared": {
+    "files": 22,
+    "passed": 230,
+    "failed": 0,
+    "skipped": 0,
+    "results": [
+      {
+        "path": "development/map-versioning/xl-map-02-a-manifest.test.mjs",
+        "passed": 9
+      },
+      {
+        "path": "development/map-versioning/xl-map-02-b-access.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/xl-map-02-c-residential.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "development/map-versioning/xl-map-02-d-survey.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "development/map-versioning/xl-map-02-e-district-capacity.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "tools/city2d-ambient-motion.test.mjs",
+        "passed": 18
+      },
+      {
+        "path": "tools/city2d-building-orientation.test.mjs",
+        "passed": 5
+      },
+      {
+        "path": "tools/city2d-door-alignment.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "tools/city2d-flight-authorization.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "tools/city2d-nearby-zebra-recovery.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "tools/city2d-npc-zebra-yield.test.mjs",
+        "passed": 23
+      },
+      {
+        "path": "tools/city2d-official-airport-gate.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "tools/city2d-planned-foot-linear-sweep.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "tools/city2d-r829-boulevard-zebra.test.mjs",
+        "passed": 1
+      },
+      {
+        "path": "tools/city2d-region.test.mjs",
+        "passed": 9
+      },
+      {
+        "path": "tools/city2d-residential-door-footway.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "tools/city2d-residential-units.test.mjs",
+        "passed": 1
+      },
+      {
+        "path": "tools/city2d-world63-home-walk.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "tools/city2d-zebra-egress.test.mjs",
+        "passed": 3
+      },
+      {
+        "path": "tools/city2d-zebra-opposite-egress.test.mjs",
+        "passed": 2
+      },
+      {
+        "path": "tools/city2d-zebra-range.test.mjs",
+        "passed": 121
+      },
+      {
+        "path": "tools/national-map.test.mjs",
+        "passed": 9
+      }
+    ]
+  },
+  "writesToProduction": 0
+}

@@ -46,7 +46,7 @@ test('new single signup reaches the real bank, then buys and reloads in the owne
   ASSETS:{fetch:()=>assert.fail('No external or asset fallback in the commerce fixture')}
  };
  const build=fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url));
- const built=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8'})
+ const built=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:12_000_000})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:map}=await import('data:text/javascript;base64,'+Buffer.from(built).toString('base64'));
  const registeredRoute='/api/auth/register',bankRoute='/api/bank',world='/api/world/world63/society';

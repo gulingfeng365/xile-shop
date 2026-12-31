@@ -1,0 +1,58 @@
+--- a/site/city2d-traffic.js
++++ b/site/city2d-traffic.js
+@@ -401,8 +401,7 @@
+  }
+  return clipped
+ }
+-export function responseTraffic(vehicles,scenes,closures=[],world){
+- if(!scenes.length&&!closures.length)return vehicles;
++function responseTrafficAreas(scenes,closures){
+  const areas=closures.map(box=>({...box,surface:box.level!=='underpass'}));
+  for(const s of scenes){
+   if(s.e?.stage==='warning')continue;
+@@ -416,6 +415,45 @@
+     surface:s.level==='surface'||!s.route&&s.level!=='underpass'})
+   }
+  }
++ return areas
++}
++
++// A nominal slot may have passed a closure while its actual local body is
++// still waiting outside. Apply the same original closure rectangles and
++// grade-separated surface bands to each accepted continuous ordinary pose.
++// This is not a permission to move a formal vehicle or change a road event.
++export function responseTrafficGuard(scenes,closures=[],world){
++ const areas=responseTrafficAreas(scenes,closures);
++ if(!areas.length)return ()=>true;
++ const fixtures=(actor,body)=>{
++  if(!body||!areas.length)return [];
++  const pose={...actor,x:body.x,y:body.y,angle:Math.atan2(body.s,body.c)};
++  return surfaceClosureBands(areas,pose,world).filter(b=>b.l<b.r&&b.t<b.b).map(b=>({
++   x:(b.l+b.r)/2,y:(b.t+b.b)/2,c:1,s:0,halfLength:(b.r-b.l)/2,halfWidth:(b.b-b.t)/2
++  }))
++ };
++ const inside=(actor,body)=>fixtures(actor,body).some(b=>depth(body,b)>eps);
++ const pass=(actor,from,to)=>fixtures(actor,from??to).every(b=>{
++  // A true existing overlap may leave along its original legal lane.
++  // Merely touching the outer boundary does not count as commitment.
++  if(from&&depth(from,b)>eps)return true;
++  return !stationaryRoadOverlap(to,b)&&!(from&&roadVehicleContact([b],from,to))
++ });
++ pass.inside=inside;
++ // A just-cleared body may need one short downstream continuation until
++ // its old clamped sample catches up. Do not extend a closure-specific
++ // continuation indefinitely on an unrelated part of its route.
++ pass.exitNearby=(actor,body)=>fixtures(actor,body).some(b=>{
++  const dx=body.x-b.x,dy=body.y-b.y,c=body.c,s=body.s;
++  const along=dx*c+dy*s-(b.halfLength*Math.abs(c)+b.halfWidth*Math.abs(s))-body.halfLength;
++  const across=Math.abs(-dx*s+dy*c)-(b.halfLength*Math.abs(s)+b.halfWidth*Math.abs(c))-body.halfWidth;
++  return along>=-eps&&along<=Math.max(120,2*body.halfLength)&&across<=0
++ });
++ return pass
++}
++export function responseTraffic(vehicles,scenes,closures=[],world){
++ if(!scenes.length&&!closures.length)return vehicles;
++ const areas=responseTrafficAreas(scenes,closures);
+  if(!areas.length)return vehicles;
+  const results=[];
+  for(const v of vehicles){
