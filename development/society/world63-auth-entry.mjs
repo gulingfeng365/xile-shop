@@ -1,7 +1,7 @@
 import {hasCoastPilot} from './world63-coast-pilot-gate.mjs';
 import {municipalView} from './world63-municipal-formal.mjs';
 import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
-import {highwayEnabled} from './highway-authority.mjs';
+import {highwayEnabled,verifiedHighwayEnd} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
@@ -188,6 +188,15 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
+ // The authenticated overview is read separately from processWorld.
+ // Only this actor's already committed terminal receipt may be exposed.
+ if(ownerVisualReturn&&ownerCommunications&&visualReturnScope&&highwayEnabled(env,true)&&player?.privateHighwayEnd){
+  try{
+   const query=(sql,...args)=>env.XILE_DB.prepare(sql).bind(...args);
+   const proof=await verifiedHighwayEnd(state,user,visualReturnScope,version,query);
+   if(proof)projected.me.verifiedHighwayEnd=proof;
+  }catch{/* Keep the rest of the read available without a terminal grant. */}
+ }
  if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&

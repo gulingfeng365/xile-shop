@@ -1976,6 +1976,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
+ // Capture the actual serialized request, including the original ID when
+ // an existing pending body is reused. No client-supplied terminal ID.
+ const terminalRequestIds=new WeakMap(),lateTerminalDenials=new WeakSet();
  let lastVerifiedOverview=null;
  let clinicReceiptRead=null;
  function clearClinicReceiptRead(){
@@ -4122,6 +4125,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?
    {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;
   qa5OverviewEmit(document,qa5Overview);
+  let terminalTimer,terminalDeadline;
   let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
@@ -4142,14 +4146,38 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():highwayBeginRequestId(command)??crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
+   if(command?.type==='highwayJourney'&&['finish','abort'].includes(command.op)){
+    terminalRequestIds.set(command,JSON.parse(pending.body).request);
+    // End the wait for both headers and body. Leave the original write
+    // alive. Its final status is recovered from the authenticated GET.
+    terminalDeadline=new Promise((_,reject)=>{
+     terminalTimer=setTimeout(()=>reject(Object.assign(Error('道路结束回执尚未返回，保留原行程。'),{terminalTimeout:true})),12000);
+    });
+   }
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const readStillCurrent=()=>!overviewRead||activeOverviewRead===overviewRead&&readContextCurrent();
    const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
    if(command)volunteerPending.sent(command);
+   const waitTerminal=(promise,headers=null)=>{
+    if(!terminalDeadline)return promise;
+    return Promise.race([promise,terminalDeadline]).catch(error=>{
+     if(error?.terminalTimeout){
+      // Exactly one stage of the original exchange is still outstanding.
+      // No replay and no late application of the full society snapshot.
+      void promise.then(async value=>{
+       const response=headers??value;
+       if(response.status!==409)return;
+       const body=headers?value:await readSocietyResponse(response,true);
+       if(highwayCommandDefiniteRejection(command,response,body))lateTerminalDenials.add(command);
+      }).catch(()=>{});
+     }
+     throw error
+    });
+   };
    const res=overviewRead?await overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
-    await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+    await waitTerminal(fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}}));
    requireCurrentRead();
    if(!command){
     overviewStatus=res.status;
@@ -4162,9 +4190,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // The original 401 header may itself revoke the old scope. Record that
    // deliberate local change before checking that the body is still current.
    if(overviewRead&&res.status===401)issuedReadIdentity=captureReadIdentity();
-   const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await readSocietyResponse(res,Boolean(command));
+   const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await waitTerminal(readSocietyResponse(res,Boolean(command)),res);
    requireCurrentRead();responseDecoded=true;
    if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}
+   clearTimeout(terminalTimer);
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command){
     boardingIssue=departureIssue(res.status,result);admissionReceived=true;
@@ -4316,6 +4345,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
    return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
+   clearTimeout(terminalTimer);
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command&&!overviewStale)visualReturnPending=false;
    if(qa5Overview&&!overviewStale){
@@ -4488,7 +4518,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     !/^[a-f0-9]{64}$/.test(visualReturnScope)||data?.visualReturnScope!==visualReturnScope||
     typeof data?.me?.cid!=='string'||!data.me.cid||!Number.isSafeInteger(roleGeneration(data)))return null;
    return JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),data.trafficClock?.epoch??null])
-  },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+  },highwayBeginRequestId,highwayTerminalRequestId:command=>terminalRequestIds.get(command),
+  highwayTerminalDenied:command=>lateTerminalDenials.has(command),compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

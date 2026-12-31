@@ -7882,7 +7882,7 @@ function highwayCommandClaim(trip,op,extra){
  if(!scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||!j||j.scope!==scope||
    j.id!==trip.journey||j.vehicle!==drivingRegistered||!Number.isFinite(j.last)||!Array.isArray(j.paid))return null;
  return {scope,cid:me.cid,generation,vehicle:j.vehicle,id:j.id,x:j.x,y:j.y,to:j.to,expressId:j.expressId??null,
-  at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};
+  entryAt:j.entryAt,priorAt:j.at,priorSide:j.side,at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};
 }
 function highwayReceiptJourney(snapshot,claim){
  const me=snapshot?.me,j=me?.highwayJourney;
@@ -7891,6 +7891,28 @@ function highwayReceiptJourney(snapshot,claim){
   j.x!==claim.x||j.y!==claim.y||j.to!==claim.to||(j.expressId??null)!==claim.expressId||
   !Array.isArray(j.paid)||!Number.isFinite(j.last))return null;
  return j
+}
+// Only the original owner can produce this exact private zero-fee receipt.
+// The local active trip is still held at the actual validated endpoint;
+// no coordinate from this proof becomes a new ground or parking anchor.
+function highwayTerminalReceipt(snapshot,claim,trip,posted=false){
+ const me=snapshot?.me,q=me?.verifiedHighwayEnd;
+ if(!claim||!q||me.highwayJourney||q.protocol!=='highway-terminal-v1'||
+  (!posted||snapshot.visualReturnScope!==undefined)&&snapshot.visualReturnScope!==claim.scope||
+  me.cid!==claim.cid||(me.generation??snapshot.life?.generation)!==claim.generation||
+  q.scope!==claim.scope||q.cid!==claim.cid||q.generation!==claim.generation||q.vehicle!==claim.vehicle||
+  q.journey!==claim.id||q.op!==claim.op||!['finish','abort'].includes(q.op)||
+  q.x!==claim.x||q.y!==claim.y||q.to!==claim.to||(q.expressId??null)!==claim.expressId||
+  q.entryAt!==claim.entryAt||q.at!==claim.at||q.side!==claim.side||trip.at!==claim.at||trip.side!==claim.side||
+  q.priorObservedAtReal!==claim.last||!Number.isSafeInteger(q.observedAtReal)||q.observedAtReal<claim.last||
+  typeof q.receiptId!=='string'||!q.receiptId||q.receiptId!==claim.receiptId||!Number.isSafeInteger(q.receiptVersion)||q.receiptVersion<0||
+  !Number.isSafeInteger(q.worldMs)||q.worldMs<0||!Number.isFinite(snapshot.now)||q.worldMs>snapshot.now||
+  typeof trip.point!=='function'||!q.point)return null;
+ const p=trip.point(claim.at,claim.side);
+ if(![p?.x,p?.y,p?.heading,q.point.x,q.point.y,q.point.heading,x,y].every(Number.isFinite)||
+  Math.hypot(p.x-q.point.x,p.y-q.point.y)>.001||Math.abs(p.heading-q.point.heading)>1e-6||
+  Math.hypot(x-p.x,y-p.y)>1)return null;
+ return q
 }
 function applyHighwayReceipt(trip,journey,extra={}){
  trip.lastCheckpoint=performance.now();trip.etc=journey.etc;
@@ -7912,10 +7934,25 @@ async function readHighwayReceipt(trip){
  }
  roadPosting=true;
  try{
+  // The independent read must begin AFTER the actual negative receipt.
+  const denied=claim.lateDenied?.()===true;
   const fresh=await society.refreshResidents();
   if(trip!==roadTrip||trip.commandHold!==hold||claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected())return false;
   const j=highwayReceiptJourney(fresh,claim);
   if(claim.op==='finish'||claim.op==='abort'){
+   if(denied&&claim.receiptId&&j&&j.last===claim.last&&j.entryAt===claim.entryAt&&
+      j.at===claim.priorAt&&j.side===claim.priorSide&&j.etc===claim.etc&&
+      trip.at===claim.at&&trip.side===claim.side&&trip.journey===claim.id&&
+      j.paid.length===claim.paid.length&&claim.paid.every((id,i)=>j.paid[i]===id)){
+    delete trip.commandHold;
+    trip.terminalRefusal={at:trip.at,op:claim.op};refreshToll(trip);
+    tell('已核对原道路请求未提交，车辆仍在原行程中。');return false
+   }
+   if(!claim.lateDenied?.()&&highwayTerminalReceipt(fresh,claim,trip)){
+    delete trip.commandHold;
+    roadPosting=false;leaveRoad();
+    tell(claim.op==='finish'?'正式结束回执已核对，驶入'+cityNames[trip.destination]+'，请沿街道停车。':'原入口退出回执已核对，车辆仍由你驾驶。');return true
+   }
    tell(j?'原正式行程仍存在，但结束结果尚未核实，车辆继续暂停。':'没有可核实的原结束回执和落地位置，车辆继续暂停，未重复提交。');return false
   }
   const samePoint=j&&j.at===claim.at&&j.side===claim.side;
@@ -7934,10 +7971,28 @@ async function readHighwayReceipt(trip){
 async function syncHighway(trip,op='checkpoint',extra={}){
  if(roadPosting||trip!==roadTrip||!trip.official||trip.commandHold)return false;
  const claim=highwayCommandClaim(trip,op,extra);
+ const terminal=op==='finish'||op==='abort';
+ const unsent=()=>{
+  if(trip!==roadTrip)return false;
+  trip.terminalRefusal={at:trip.at,op};trip.speed=0;trip.cruise=false;throttle=0;
+  tell('尚未核实原角色、车辆或道路位置，未提交结束请求。');return false
+ };
+ if(terminal&&(!claim||typeof society.highwayTerminalRequestId!=='function'||society.sessionRejected()))return unsent();
  roadPosting=true;
  try{
-  await online.refresh();
-  const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});
+  let present;
+  try{present=await online.refresh()}catch(error){if(terminal)return unsent();throw error}
+  if(terminal&&(!present||trip!==roadTrip||trip.journey!==claim.id||claim.scope!==society.visualReturnScope()||
+      drivingRegistered!==claim.vehicle||trip.at!==claim.at||trip.side!==claim.side||society.sessionRejected()))return unsent();
+  const command={type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra};
+  let response;
+  try{response=await society.compete(command)}
+  finally{
+   if(terminal){
+    claim.receiptId=society.highwayTerminalRequestId(command);
+    claim.lateDenied=()=>society.highwayTerminalDenied?.(command)===true;
+   }
+  }
   if(!response?.me){
    if(response?.commandOutcome==='rejected'&&['toll','etc','finish','abort'].includes(op)){
     if(op==='finish'||op==='abort')trip.terminalRefusal={at:trip.at,op};
@@ -7951,7 +8006,7 @@ async function syncHighway(trip,op='checkpoint',extra={}){
   }
   const journey=response.me.highwayJourney;
   if(op==='finish'||op==='abort'){
-   if(journey){holdHighwayReceipt(trip,claim);return false}
+   if(!highwayTerminalReceipt(response,claim,trip,true)){holdHighwayReceipt(trip,claim);return false}
    roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true
   }
   if(!journey||journey.id!==trip.journey){holdHighwayReceipt(trip,claim);return false}
