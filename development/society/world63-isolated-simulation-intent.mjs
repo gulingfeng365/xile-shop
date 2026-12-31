@@ -53,6 +53,10 @@ const activeIntentSQL=`
  WHERE c.singleton=1 AND c.domain=? AND c.action<>'disconnect' AND c.expires_ms>${wall}
  AND g.consumed_ms IS NOT NULL AND g.revoked_ms IS NULL AND g.session_expires_ms>${wall}
  AND m.lease IS NULL AND m.seq>=c.foot_seq
+ AND m.world_epoch=(SELECT request_id||':'||world_ms FROM society_receipts
+  WHERE actor='' AND delta=0 AND command='initial-national-world' AND
+   ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
+  ORDER BY version DESC LIMIT 1)
  AND json_extract(p.body,'$.cid')=c.cid AND COALESCE(json_extract(p.body,'$.generation'),1)=c.generation
  AND EXISTS(SELECT 1 FROM isolated_bootstrap_marker WHERE singleton=1 AND scope='simulation:'||i.domain)`;
 export function otherMotionIntentFence(env){
@@ -95,6 +99,12 @@ export function isolatedSimulationIntent(db,env){
       opened_ms=excluded.opened_ms,issued_ms=excluded.issued_ms,expires_ms=excluded.expires_ms,writer_id=NULL,writer_until_ms=NULL
      WHERE isolated_simulation_intent.run_id<>excluded.run_id AND
       (isolated_simulation_intent.action='disconnect' OR isolated_simulation_intent.expires_ms<=excluded.opened_ms
+       -- New request passed the exact, current identity/epoch/foot proof above.
+       -- An old intent scoped to a superseded role, epoch or revision cannot
+       -- authorize a writer, and must not hold the new current cursor hostage.
+       OR isolated_simulation_intent.domain<>excluded.domain OR isolated_simulation_intent.uid<>excluded.uid
+       OR isolated_simulation_intent.cid<>excluded.cid OR isolated_simulation_intent.generation<>excluded.generation
+       OR isolated_simulation_intent.epoch<>excluded.epoch OR isolated_simulation_intent.revision<>excluded.revision
        OR NOT EXISTS(SELECT 1 FROM sessions prior JOIN isolated_login_grants g ON g.session_hash=prior.token_hash
         WHERE prior.token_hash=isolated_simulation_intent.session_hash AND prior.user_id=isolated_simulation_intent.uid
         AND prior.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND g.revoked_ms IS NULL
