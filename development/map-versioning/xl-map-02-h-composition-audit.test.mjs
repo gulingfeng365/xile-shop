@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,chmodSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
+import {auditGitEnv} from './xl-map-02-h-ref-audit.mjs';
 import {execFileSync} from 'node:child_process';
 import {auditComposition} from './xl-map-02-h-composition-audit.mjs';
 function setup(t){
  const repo=mkdtempSync(join(tmpdir(),'xl-h-composition-'));
  t.after(()=>rmSync(repo,{recursive:true,force:true}));
- const git=(...a)=>execFileSync('git',['-C',repo,...a],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ const git=(...a)=>execFileSync('git',['-C',repo,...a],{env:auditGitEnv(),encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  const put=(p,s,root=repo)=>{const path=join(root,p);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,s)};
  const commit=()=>{git('add','--all');git('commit','-qm','isolated fixture');return git('rev-parse','HEAD')};
  git('init','-q');git('config','user.name','fixture');git('config','user.email','fixture@example.invalid');
@@ -50,12 +51,12 @@ test('byte mismatch, signed file edit, unexpected source, mode and deleted paths
  }
 });
 test('symlink ancestor not read; stale formal HEAD or staged files fail',t=>{
- const {cfg,worktree,repo,put}=setup(t);
+ const {cfg,worktree,repo,put,git}=setup(t);
  rmSync(join(worktree,'signed'),{recursive:true});
  symlinkSync(join(repo,'signed'),join(worktree,'signed'));
  const r=auditComposition(cfg);assert(r.violations.some(v=>v.reason==='symlink'&&v.path==='signed/resource.json'));
  put('source-extra','untrusted',worktree);
- execFileSync('git',['-C',worktree,'add','source-extra']);
+ git('-C',worktree,'add','source-extra');
  const staged=auditComposition(cfg);assert(staged.violations.some(v=>v.reason==='staged-index-changes'));assert.equal(staged.matchedPaths,0);
  const stale=auditComposition({...cfg,formal:cfg.base});assert(stale.violations.some(v=>v.reason==='worktree-head-not-formal'));assert.equal(stale.matchedPaths,0);
 });
@@ -67,4 +68,49 @@ test('same path changed on current integration is a hard blocker even with match
  assert.deepEqual(r.overlap,[{owner:'A',path:'a-added'}]);
  assert(r.violations.some(v=>v.reason==='current-integration-overlap'));
  assert.equal(r.matchedPaths,0);
+});
+test('staged gitlink fails even with ignored submodule diffs',t=>{
+ const {cfg,git,worktree,base}=setup(t);
+ git('config','diff.ignoreSubmodules','all');
+ git('-C',worktree,'update-index','--add','--cacheinfo','160000,'+base+',a-module');
+ const r=auditComposition(cfg);
+ assert(r.violations.some(v=>v.reason==='staged-index-changes'));
+ assert.equal(r.matchedPaths,0);
+});
+test('expected file and directory transitions work in both directions, unknown children fail',t=>{
+ const {cfg,git,worktree,base,repo,put,commit}=setup(t);
+ git('checkout','-qb','transition',base);
+ for(const root of [repo,worktree]){
+   rmSync(join(root,'a-old'),{force:true});
+   put('a-old/inside','new',root);
+   rmSync(join(root,'signed'),{recursive:true});
+   put('signed','flat',root);
+ }
+ put('a-added','candidate A');
+ cfg.claims[0]={owner:'A',ref:commit(),paths:['a','signed']};
+ const r=auditComposition(cfg);
+ assert.deepEqual(r.violations,[]);
+ assert.equal(r.compositionPass,true);
+ put('a-old/other','unclaimed',worktree);
+ assert.equal(auditComposition(cfg).compositionPass,false);
+});
+test('an intent-to-add path is neither a clean index nor an ignored artifact',t=>{
+ const {cfg,git,worktree,put}=setup(t);
+ put('unapproved','unknown',worktree);
+ git('-C',worktree,'add','-N','unapproved');
+ const r=auditComposition(cfg);
+ assert(r.violations.some(v=>v.reason==='staged-index-changes'));
+});
+test('a parent hook cannot divert the audit to its own clean index',t=>{
+ const {cfg,git,worktree,repo,put}=setup(t);
+ put('unapproved','unknown',worktree);
+ git('-C',worktree,'add','unapproved');
+ const prior=process.env.GIT_INDEX_FILE;
+ try{
+  process.env.GIT_INDEX_FILE=join(repo,'.git','index');
+  assert(auditComposition(cfg).violations.some(v=>v.reason==='staged-index-changes'));
+ }finally{
+  if(prior===undefined)delete process.env.GIT_INDEX_FILE;
+  else process.env.GIT_INDEX_FILE=prior;
+ }
 });

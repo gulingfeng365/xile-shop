@@ -1,22 +1,13 @@
 // Independent local evidence: verify a composed development worktree against
 // exact Git objects, the current integration baseline, and ownership claims.
 // Deliberately read-only; no checkout, fetch, staging, build, or publish.
-import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync,realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {auditRefs} from './xl-map-02-h-ref-audit.mjs';
+import {auditRefs,resolve,pathValid as safePath,run as git} from './xl-map-02-h-ref-audit.mjs';
 
-const safePath=p=>typeof p==='string'&&p.length>0&&!p.includes('\\')&&!p.includes('\u0000')&&!p.includes('\ufffd')&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&x.toLowerCase()!=='.git');
 const order=(a,b)=>a<b?-1:a>b?1:0;
-const env={...process.env,GIT_OPTIONAL_LOCKS:'0',GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:'',GIT_TERMINAL_PROMPT:'0'};
-function git(repo,args,allowStatus=false){
-  const r=spawnSync('git',['-C',repo,'--no-pager',...args],{env,encoding:'utf8',maxBuffer:32*1024*1024});
-  if(r.error)throw r.error;
-  if(r.status!==0&&!allowStatus)throw Error('Git read failed: '+args[0]+': '+r.stderr.trim());
-  return r;
-}
 function nul(raw){
   if(!raw)return [];
   const a=raw.split('\0');if(a.pop()!=='')throw Error('Invalid NUL record');
@@ -40,7 +31,7 @@ function pathStat(root,p){
     at=join(at,parts[i]);let stat;
     try{stat=lstatSync(at)}catch(e){if(e.code==='ENOENT'||e.code==='ENOTDIR')return {error:'missing'};throw e}
     if(stat.isSymbolicLink())return {error:'symlink'};
-    if(i<parts.length-1&&!stat.isDirectory())return {error:'non-directory-ancestor'};
+    if(i<parts.length-1&&!stat.isDirectory())return {error:'non-directory-ancestor',ancestor:parts.slice(0,i+1).join('/')};
     if(i===parts.length-1)return {at,stat};
   }
   throw Error('Invalid path');
@@ -53,14 +44,13 @@ export function auditComposition({repo,worktree,base,formal,claims}={}){
   if(typeof worktree!=='string'||!worktree)throw Error('Worktree required');
   const source=auditRefs({repo,base,claims});
   if(typeof formal!=='string'||!formal||formal.includes('\0'))throw Error('Invalid formal revision');
-  const formalSha=git(repo,['rev-parse','--verify','--end-of-options',formal+'^{commit}']).stdout.trim();
-  if(!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(formalSha))throw Error('Invalid formal SHA');
+  const formalSha=resolve(repo,formal);
   const relation=git(repo,['merge-base','--is-ancestor',source.baseline,formalSha],true);
   if(![0,1].includes(relation.status))throw Error('Formal ancestry unavailable');
   const root=realpathSync(worktree);
-  if(realpathSync(git(root,['rev-parse','--show-toplevel']).stdout.trim())!==root)throw Error('Worktree root required');
+  if(realpathSync(git(root,['rev-parse','--show-toplevel']).stdout.replace(/\n$/,''))!==root)throw Error('Worktree root required');
   const actualHead=git(root,['rev-parse','HEAD']).stdout.trim();
-  const index=git(root,['diff','--cached','--quiet','--no-ext-diff','HEAD','--'],true);
+  const index=git(root,['diff','--cached','--ita-visible-in-index','--ignore-submodules=none','--quiet','--no-ext-diff','HEAD','--'],true);
   if(![0,1].includes(index.status))throw Error('Index comparison unavailable');
   const baseTree=tree(repo,source.baseline),formalTree=tree(repo,formalSha),expected=new Map(formalTree);
   const overlap=[],upstreamChanges=[...new Set([...baseTree.keys(),...formalTree.keys()])].filter(p=>!same(baseTree.get(p),formalTree.get(p))).sort(order);
@@ -85,6 +75,9 @@ export function auditComposition({repo,worktree,base,formal,claims}={}){
   let matched=0,matchedFormalUnchanged=0,matchedCandidate=0,byteCount=0;
   // A conflicting input isn't a valid composition; do not inspect its files.
   if(!violations.length){
+    // A removed blob may become a directory, or a verified file may
+    // replace its parent directory. Only matched bytes justify either.
+    const files=new Set(),directories=new Set();
     for(const [path,e] of expected){
       if(e.type!=='blob'||!['100644','100755'].includes(e.mode)){violations.push({path,reason:'special-tree-mode'});continue}
       const s=pathStat(root,path);
@@ -93,11 +86,15 @@ export function auditComposition({repo,worktree,base,formal,claims}={}){
       const data=readFileSync(s.at);byteCount+=data.length;
       const blob=createHash(format).update('blob '+data.length+'\0').update(data).digest('hex');
       if(blob!==e.blob){violations.push({path,reason:'blob-mismatch'});continue}
+      files.add(path);
+      for(let i=path.indexOf('/');i>=0;i=path.indexOf('/',i+1))directories.add(path.slice(0,i));
       matched++;if(candidate.has(path))matchedCandidate++;else matchedFormalUnchanged++;
     }
     for(const path of candidate)if(!expected.has(path)){
-      const s=pathStat(root,path);if(s.error!=='missing')violations.push({path,reason:'deleted-path-present'});
-      else matchedCandidate++;
+      const s=pathStat(root,path);
+      if(s.error==='missing'||(s.stat?.isDirectory()&&directories.has(path))||
+         (s.error==='non-directory-ancestor'&&files.has(s.ancestor)))matchedCandidate++;
+      else violations.push({path,reason:'deleted-path-present'});
     }
     // Git-ignore-managed dependencies and local runtime artifacts are outside
     // this source audit, never treated as verified build or browser evidence.
