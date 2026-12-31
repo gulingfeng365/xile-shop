@@ -647,12 +647,17 @@ export async function openRebuildSession(binding) {
     };
     // Stop awaiting a stalled scene acknowledgement without cancelling or
     // replaying it. Only the original receipt readers can resolve the result.
-    if(reviewed&&!keepalive&&!signal&&request&&(
+    // A walking checkpoint can also stall after headers. Keep the original
+    // fetch alive across pagehide. Timing out the wait never proves refusal.
+    const walking=path==='pose'&&request?.action==='move';
+    if(reviewed&&!signal&&request&&(walking||!keepalive&&(
       path==='pose'&&['enter','exit','level'].includes(request.action)||
-      ['metro','link','air'].includes(path)&&request.id==='ack')){
+      ['metro','link','air'].includes(path)&&request.id==='ack'))){
+      const response=readResponse();
       let timer;
-      try{return await Promise.race([readResponse(),new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(Object.assign(Error('scene acknowledgement pending'),{status:504})),12000);
+      try{return await Promise.race([response,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(Error('scene acknowledgement pending'),
+          {status:504,walkReceipt:walking?response:null})),12000);
       })])}finally{clearTimeout(timer)}
     }
     // Only the initial owner's GETs share the startup deadline. A runtime
@@ -829,7 +834,7 @@ export async function openRebuildSession(binding) {
   const historicPending=outbox.historical();
   const historicNotice=historicPending?'旧图 '+historicPending.pin.revision+' 本机未确认位置 ['+
     historicPending.point.join(', ')+']；原请求不重发，当前正式位置以当前地图核实结果为准。':null;
-  let ordinaryFlight=null,retainedFlight=null,oldLifeHeld=false,draftStored=false;
+  let ordinaryFlight=null,retainedFlight=null,preserveFlight=false,draftStored=false;
   function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){
     if(candidate?.localDraft){
       const points=steps.length?steps:candidate.request.points;
@@ -1077,6 +1082,10 @@ export async function openRebuildSession(binding) {
   // foot directly, without producing a parking marker. Read the existing
   // owner; adopting its current same-life street checkpoint is not a park
   // confirmation, a new trip, or permission to submit a local jump.
+  function visibleWalkRead(){
+    if(globalThis.document?.hidden)throw Object.assign(Error('walk check deferred'),{status:408});
+    return automaticPositionRead();
+  }
   async function automaticPositionRead(){
     const controller=new AbortController();let timer;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{
@@ -1257,7 +1266,7 @@ export async function openRebuildSession(binding) {
     paceReading=true;
     const before=saved;
     try{
-      const current=await exchange('pose'),p=verifiedMovementRead(current);
+      const current=await visibleWalkRead(),p=verifiedMovementRead(current);
       expectRevision(current.journey?.pin,pin);
       const batch=ordinaryBatch(before,steps);
       const prior={action:'move',seq:before.seq,points:batch.points};
@@ -1313,7 +1322,7 @@ export async function openRebuildSession(binding) {
     // Negotiate with the actual owner: older hosts reject unknown fields.
     if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
     if(action==='move'){
-      retainedFlight=null;oldLifeHeld=false;
+      retainedFlight=null;preserveFlight=false;
       ordinaryFlight={saved,request};
       const recorded=persistMovement(ordinaryFlight);
       // Never leave an older durable draft tagged as unattempted while
@@ -1410,19 +1419,21 @@ export async function openRebuildSession(binding) {
         // A closing/hidden tab's keepalive must never initiate follow-up
         // reads. A foreground timeout/rate limit also must not immediately
         // add more requests. Preserve this exact ordinary move for the
-        // existing explicit, read-only verification control instead.
-        if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||
-           !keepalive&&[408,429].includes(status)))
+        // existing automatic, read-only verification on return instead.
+        const background=keepalive||globalThis.document?.hidden===true;
+        const uncertain=!status||status===409||status>=500;
+        if(action==='move'&&(error?.walkReceipt||[408,429].includes(status)||background&&uncertain)){
           movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
-        if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
+          if(error?.walkReceipt)watchLateWalk(movementFault,error.walkReceipt);
+        }else if(action==='move'&&!background&&uncertain){
           try{
             // A verified negative CAS receipt needs one independent owner
             // read, not another write or a speculative coordinate replay.
-            const known=definiteRefusal?await exchange('pose'):null;
+            const known=definiteRefusal?await visibleWalkRead():null;
             if(known)expectRevision(known.journey?.pin,pin);
             const {current,p,result}=known?
               {current:known,p:verifiedMovementRead(known),result:movementRecovery(saved,request,known)}:
-              await readMovementReceipt(saved,request,()=>exchange('pose'),verifiedMovementRead);
+              await readMovementReceipt(saved,request,visibleWalkRead,verifiedMovementRead);
             // A proven negative receipt cannot become this tab's success
             // merely because another page subsequently chose the same
             // point (or a prefix) at the next sequence.
@@ -1438,9 +1449,10 @@ export async function openRebuildSession(binding) {
               if(p.seq===request.seq&&same(p.point,saved.point))
                 movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
               else{
-                const n=request.acceptPrefix===true?request.points.findIndex(q=>same(q,p.point)):-1;
+                const n=request.acceptPrefix===true?uniqueWalkPrefix(request.points,p.point):-1;
                 if(n>=0&&p.seq===request.seq+1){saved=p;steps=[...request.points.slice(n+1),...steps];queuedMotionDistance=distanceAlong(p.point,steps);onChange('movement-time-synced');return true;}
-                await restore(current);onChange('rejected','movement-uncertain');
+                preserveFlight=true;
+                fault='无法确定已保存到哪一步，已保留本机行走记录。请重新连接。';
                 return false
               }
             }
@@ -1449,7 +1461,7 @@ export async function openRebuildSession(binding) {
             }
           }catch(recoveryError){
             if(recoveryError?.code==='owner-life-changed'){
-              oldLifeHeld=true;fault='角色已变化，旧角色本机位置单独保留。请重新连接。';return false
+              preserveFlight=true;fault='角色已变化，旧角色本机位置单独保留。请重新连接。';return false
             }
             // Only an actual transient read failure enables a later explicit
             // read. A verified identity/scene refusal cannot be retried here.
@@ -1474,14 +1486,14 @@ export async function openRebuildSession(binding) {
           }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+(buildingFault?'。正在自动核对建筑位置，原位置已保留。':movementFault?'。本机到达位置及正式回执均已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
+        fault='角色位置未同步'+code+(buildingFault?'。正在自动核对建筑位置，原位置已保留。':movementFault?'。已保留本机位置，正在自动核对行走记录。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
     sending=flight;
     try{return await flight}finally{if(sending===flight){
       if(action==='move'){
-        if(oldLifeHeld)persistMovement(ordinaryFlight);
+        if(preserveFlight)persistMovement(ordinaryFlight);
         else if(movementFault?.request===request)persistMovement(movementFault);
         else if(!fault&&steps.length){
           retainedFlight=null;persistDraft();
@@ -1492,6 +1504,36 @@ export async function openRebuildSession(binding) {
       if(!steps.length){pacedDrain=false;paceNotBefore=0;paceLastMotion=null;paceStalls=paceReadFails=0}
     }}
   }
+  // A GET has no acceptedPoints count. A repeated waypoint cannot identify
+  // the accepted prefix. Keep the confirmed ground without replaying a loop.
+  function uniqueWalkPrefix(points,foot){
+    const n=points.findIndex(q=>same(q,foot));
+    return n>=0&&!points.slice(n+1).some(q=>same(q,foot))?n:-1;
+  }
+  // An expired wait still has exactly one original response. A late negative
+  // can inform the NEXT independent check, never a GET already in progress.
+  // No write, position change or storage of retry authority in this callback.
+  function watchLateWalk(candidate,response){
+    const before=candidate.saved;
+    function record(kind){
+      if(candidate===movementFault&&saved===before&&candidate.awaitingCommit)
+        candidate.lateRefusal=kind;
+    }
+    void response.then(reply=>{
+      if(reply?.ok!==false||reply.parkArrivalPending===true||
+         !/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??''))return;
+      const p=verified(reply);
+      if(p.seq!==before.seq||p.scene!==before.scene||!same(p.point,before.point)||
+         p.scene==='indoor'&&(p.door!==before.door||p.level!==before.level))return;
+      if(['paused','too-fast'].includes(reply.reason)&&Number.isSafeInteger(p.motionMs)&&p.motionMs===before.motionMs)
+        record('timing');
+      else if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason))
+        record('ground');
+    },e=>{
+      if(e?.status===409&&e.moveNotCommitted===true)record('cas');
+      if([401,403].includes(e?.status))record('denied');
+    }).catch(()=>{}); // An unverified late reply grants no permission.
+  }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
   function retireMovementFault(preserve=false){
     if(preserve)persistMovement(movementFault);else outbox.clear();
@@ -1501,13 +1543,23 @@ export async function openRebuildSession(binding) {
   async function recoverMovementFault(stillCurrent=()=>true,automatic=false){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    if(candidate.lateRefusal){
+      if(candidate.lateRefusal==='denied'){retireMovementFault(true);return false}
+      if(candidate.timingRefusal&&candidate.lateRefusal==='timing'){
+        candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+      }
+      candidate.timingRefusal=candidate.lateRefusal==='timing';
+      candidate.definiteRefusal=true;candidate.awaitingCommit=false;
+      candidate.lateRefusal=null;
+    }
     if(candidate.timingRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
     // Manual/visibility recovery already consumes the one pending
     // automatic check; an insufficient clock or read failure never loops.
     if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;
     locked=true;
     try{
-      const current=await automaticPositionRead(),p=verifiedMovementRead(current);
+      const current=await visibleWalkRead(),p=verifiedMovementRead(current);
+      if(candidate.lateRefusal||globalThis.document?.hidden||!stillCurrent())return false;
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
       const result=movementRecovery(before,request,current);
       // The original single-CAS move may have committed its exact endpoint
@@ -1534,7 +1586,7 @@ export async function openRebuildSession(binding) {
           // this tab, and never submit our old draft.
           const display=lot?lot.point:street;
           if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;
-          const index=steps.findIndex(q=>same(q,p.point));
+          const index=uniqueWalkPrefix(steps,p.point);
           if(index<0){retireMovementFault(true);return false;}
           saved=p;steps=steps.slice(index+1);queuedMotionDistance=distanceAlong(p.point,steps);
           movementFault=null;fault=null;draftStored=false;if(steps.length)persistDraft();else outbox.clear();
@@ -1560,7 +1612,7 @@ export async function openRebuildSession(binding) {
         // Only a real live negative owner receipt plus an independent
         // identical head permits one exact retry. A local journal, old GET
         // or gateway status can never authorize this POST.
-        if(candidate.retryUsed)return false;
+        if(candidate.retryUsed){retireMovementFault(true);return false}
         if(candidate.timingRefusal){
           const clock=current.journey?.clock;
           const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
@@ -1580,12 +1632,16 @@ export async function openRebuildSession(binding) {
         let reply,q;
         try{reply=await exchange('pose',request);q=verified(reply)}
         catch(e){
-          if(stillCurrent()&&e?.status===409&&e.moveNotCommitted===true){
+          if(e?.walkReceipt)watchLateWalk(candidate,e.walkReceipt);
+          if(e?.status===409&&e.moveNotCommitted===true){
             candidate.awaitingCommit=false;candidate.definiteRefusal=true;
           }
           return false;
         }
-        if(!stillCurrent())return false;
+        if(!stillCurrent()){
+          if(!reply.ok)watchLateWalk(candidate,Promise.resolve(reply));
+          return false;
+        }
         const sameScene=q.scene===before.scene&&(q.scene!=='indoor'||q.door===before.door&&q.level===before.level);
         if(reply.ok&&sameScene&&q.seq===before.seq+1&&same(q.point,request.points.at(-1))&&!Object.hasOwn(reply,'acceptedPoints')){
           saved=q;movementFault=null;fault=null;
@@ -1609,8 +1665,10 @@ export async function openRebuildSession(binding) {
         }
         // A partial or rival reply is not authority for the local suffix.
         if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){
-          if(reply.ok&&sameScene&&q.seq===before.seq+1&&request.acceptPrefix===true&&request.points.slice(0,-1).some(p=>same(p,q.point))){
-            const n=request.points.findIndex(p=>same(p,q.point));
+          const count=reply.acceptedPoints;
+          if(reply.ok&&sameScene&&q.seq===before.seq+1&&request.acceptPrefix===true&&
+             Number.isSafeInteger(count)&&count>0&&count<request.points.length&&same(request.points[count-1],q.point)){
+            const n=count-1;
             saved=q;steps=[...request.points.slice(n+1),...steps];queuedMotionDistance=distanceAlong(q.point,steps);
             movementFault=null;fault=null;retainedFlight=null;if(steps.length)persistDraft();else outbox.clear();
             onChange('movement-time-synced');return true;
@@ -1624,8 +1682,8 @@ export async function openRebuildSession(binding) {
         // view; its genuine remaining tail stays on the current canvas.
         saved=p;
       }else if(prefix){
-        const n=request.points.findIndex(q=>same(q,p.point));
-        if(n<0)return false;
+        const n=uniqueWalkPrefix(request.points,p.point);
+        if(n<0){retireMovementFault(true);return false}
         steps=[...request.points.slice(n+1),...steps];saved=p;
         queuedMotionDistance=distanceAlong(p.point,steps);
       }else if(await restore(current,stillCurrent)===false)return false;
