@@ -138,3 +138,42 @@ test('a stale timer cannot stop a new role and persistent failures back off',asy
   assert.equal(ops.at(-1).op,stop);
  }
 });
+
+test('a timely direction press survives one delayed moving frame while the start is in flight',async()=>{
+ const {sync,ops,at}=steps();
+ sync.input(true,100,false);sync.pump();
+ at(50);sync.input(false,110,false);
+ at(210);assert.equal(sync.confirming(),true);
+ sync.input(true,130,false,false,100);
+ assert.equal(sync.stopping(),false);
+ ops[0].done({me:{effort:{running:true}}});await settle();
+ assert.equal(sync.pump(true),false);assert.equal(ops.length,1);
+ sync.input(false,140,true);at(331);
+ assert.equal(ops.length,2);assert.equal(ops[1].op.run,false);
+});
+
+test('late, stale, hidden, non-moving and already submitted stops survive direction changes',async()=>{
+ for(const [pressed,time,force,run] of [
+  [49,180,false,true],[170,180,false,true],[100,351,false,true],[100,180,true,true],[100,180,false,false]
+ ]){
+  const {sync,ops,at}=steps();
+  sync.input(true,100,false);sync.pump();
+  at(50);sync.input(false,110,false);
+  at(time);if(force)sync.input(false,112,false,true);
+  sync.input(run,130,false,false,pressed);
+  assert.equal(sync.stopping(),true);
+  ops[0].done({me:{effort:{running:true}}});await settle();sync.pump(true);
+  assert.equal(ops[1].op.run,false);
+  sync.input(true,140,true,false,100);
+  assert.equal(sync.stopping(),true);
+ }
+});
+
+test('a hidden page cannot reclaim the outstanding start using a prior key time',()=>{
+ const g=game();
+ g.ctl.input(true,100,false);g.ctl.pump();
+ g.go(50);g.ctl.input(false,110,false);
+ g.hide(true);g.go(190);g.ctl.input(true,120,false,false,90);
+ assert.equal(g.ctl.stopping(),true);
+ assert.equal(g.ctl.confirming(),true);
+});

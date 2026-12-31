@@ -1,0 +1,166 @@
+{
+  "baseline": "51042f57139021a7b492a846323168ea9d8a414d",
+  "scope": "Two successive asset patches. World 1155 was rolled back after a short right turn. The revised build uses the verified 1155 upload and the unchanged 1154 configuration. Apply the second patch after the first. Rollback only to 1154.",
+  "first": {
+    "version": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+    "deployment": "5ec20ecb-de99-48d0-a3a4-835d79370d52",
+    "baseTree": "5544598f18ef4102c821e010a668cadd8c2b3c9a10c95c60746252b3f78b653f",
+    "oldEntry": "ccf957f5ea18977add5291d08ba5fb8b26b50720b04dcbf87c12b743d3e227a7",
+    "entrySha256": "da20989c18e6a626f4ad37040b5f694e56668dceb724a3f12d792f5a4cc3b5fd",
+    "releaseDigest": "dca4e9055d5f5aaac56e2577b6ff12f0854822c13a92206bc622c604e234dd96",
+    "modules": 71,
+    "tree": "a679f45b4acc102de7df07be8da925cf73c2a6a3764a62947cfde41123c83d5e",
+    "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+    "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+    "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+    "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+    "bindingCount": 91,
+    "handlers": [
+      "fetch",
+      "scheduled"
+    ],
+    "assets": 178,
+    "rollback": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+    "updated": {
+      "/city2d.js": {
+        "before": "49af19091757f098082bb77a6614a3bb3c077280f7494820ad0b0a96a8916b05",
+        "after": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a"
+      },
+      "/city2d-society.js": {
+        "before": "3a677cdcf5660c1d0a8069f771aec524ae78991628766a22c3df3362f122594d",
+        "after": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8"
+      }
+    },
+    "patches": {
+      "/city2d.js": {
+        "before": "49af19091757f098082bb77a6614a3bb3c077280f7494820ad0b0a96a8916b05",
+        "after": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a",
+        "edits": [
+          [
+            "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\n",
+            "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\nlet sprintCaption=false;\n"
+          ],
+          [
+            "  showLakeStatus(footing);\n  const meter=$('breath');\n  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);\n  if(!meter.hidden){\n   const level=stride.ratio*100;\n   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';\n   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;\n   meter.lastElementChild.value=level;\n",
+            "  showLakeStatus(footing);\n  const meter=$('breath');\n  // A turn may span several frames without a step. Only retain a visible\n  // sprint label during the transport's grace period. Never feed this\n  // display state back to movement, stamina projection or position saving.\n  const keepCaption=sprintCaption&&stride?.turnGrace===true;\n  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&!keepCaption&&stride.ratio>.995);\n  sprintCaption=!meter.hidden&&!stride.stopPending&&!stride.winded&&stride.canRun&&\n   (sprintedThisFrame||keepCaption);\n  if(!meter.hidden){\n   const level=stride.ratio*100;\n   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';\n   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;\n   meter.lastElementChild.value=level;\n"
+          ]
+        ]
+      },
+      "/city2d-society.js": {
+        "before": "3a677cdcf5660c1d0a8069f771aec524ae78991628766a22c3df3362f122594d",
+        "after": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8",
+        "edits": [
+          [
+            "   // frozen pre-stop reserve on another sprint before its receipt.\n   return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:\n    {...haltedEffort,stopPending:false}\n  }\n  if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}\n",
+            "   // frozen pre-stop reserve on another sprint before its receipt.\n   return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:\n    {...haltedEffort,stopPending:false,turnGrace:true}\n  }\n  if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}\n"
+          ]
+        ]
+      }
+    },
+    "upload": "4d2d0c56-0ee5-4c66-b2f4-4eb76dbf6836",
+    "deploymentId": "3d44b981-27c5-4bfc-b537-4373187caba5"
+  },
+  "revision": {
+    "version": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+    "deployment": "266759ac-117f-40fd-8f14-3697e537d91c",
+    "baseTree": "a679f45b4acc102de7df07be8da925cf73c2a6a3764a62947cfde41123c83d5e",
+    "oldEntry": "da20989c18e6a626f4ad37040b5f694e56668dceb724a3f12d792f5a4cc3b5fd",
+    "entrySha256": "4f50f71784e44f7a1b89bb16ff4cd2ec36645bfc9479b5e7880d44ff1b4734c5",
+    "releaseDigest": "8c66ff1f26b59f6cbcb94bc4e9cd14522c53428961035a6cfdcadecb878aec87",
+    "modules": 71,
+    "tree": "6ea4ec40adabf6e65773cbd75912e0ac5c8bbfc5a18bfacf87f5fd97f195258e",
+    "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+    "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+    "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+    "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+    "bindingCount": 91,
+    "handlers": [
+      "fetch",
+      "scheduled"
+    ],
+    "assets": 178,
+    "rollback": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+    "updated": {
+      "/city2d.js": {
+        "before": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a",
+        "after": "f2496f61252c322f1be20c1300de8de016dd6fdcaa78ed85d94f55b8922790ef"
+      },
+      "/city2d-society.js": {
+        "before": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8",
+        "after": "c92383ab700ee22fee819c0485a69f39a3c6a2546414a03f708c6b49f419cc36"
+      },
+      "/city2d-stride-sync.js": {
+        "before": "a5b747b3b6d97391e7e1d3d19e2499f1900bb592c07443fba0743e883d2ccf03",
+        "after": "817c8c83e976067b59f355ec0253dae4be62b546295da5c5e64f990596342dd9"
+      }
+    },
+    "patches": {
+      "/city2d.js": {
+        "before": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a",
+        "after": "f2496f61252c322f1be20c1300de8de016dd6fdcaa78ed85d94f55b8922790ef",
+        "edits": [
+          [
+            "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\nlet sprintCaption=false;\n",
+            "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\nlet sprintCaption=false,directionAt=null;\n"
+          ],
+          [
+            "  if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);\n  if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}\n  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}\n  if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}\n});\n",
+            "  if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);\n  if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}\n  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){\n   if(!e.repeat&&!down.has(e.code))directionAt=performance.now();\n   e.preventDefault();down.add(e.code)\n  }\n  if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}\n});\n"
+          ],
+          [
+            "  rememberStreetView(previousStreetMovement&&!wasMoving);\n  previousStreetMovement=wasMoving;\n  stride=society?.exert(sprintedThisFrame);\n  updateSceneCondition(world63OwnerPlay&&(document.hidden||society?.sessionRejected()||!society?.visualReturnScope())\n   ?null:society?.tradeSnapshot()?.me?.sceneCondition);\n",
+            "  rememberStreetView(previousStreetMovement&&!wasMoving);\n  previousStreetMovement=wasMoving;\n  stride=society?.exert(sprintedThisFrame,false,directionAt);\n  directionAt=null;\n  updateSceneCondition(world63OwnerPlay&&(document.hidden||society?.sessionRejected()||!society?.visualReturnScope())\n   ?null:society?.tradeSnapshot()?.me?.sceneCondition);\n"
+          ]
+        ]
+      },
+      "/city2d-society.js": {
+        "before": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8",
+        "after": "c92383ab700ee22fee819c0485a69f39a3c6a2546414a03f708c6b49f419cc36",
+        "edits": [
+          [
+            "import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';\nimport {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';\nimport {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-stride-a5b747b3b6d973';\nimport {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';\nimport {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';\n",
+            "import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';\nimport {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';\nimport {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-stride-817c8c83e97606';\nimport {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';\nimport {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';\n"
+          ],
+          [
+            " setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);\n function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}\n function exert(running,immediate=false){\n  if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}\n  const now=performance.now(),visibleRun=!!running&&!document.hidden;\n",
+            " setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);\n function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}\n function exert(running,immediate=false,directionAt=null){\n  if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}\n  const now=performance.now(),visibleRun=!!running&&!document.hidden;\n"
+          ],
+          [
+            "  const serverRunning=data.me.effort?.running===true;\n  if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);\n  else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);\n  if(strideSync.stopping()){\n   haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});\n",
+            "  const serverRunning=data.me.effort?.running===true;\n  if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);\n  else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning,false,directionAt);\n  if(strideSync.stopping()){\n   haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});\n"
+          ]
+        ]
+      },
+      "/city2d-stride-sync.js": {
+        "before": "a5b747b3b6d97391e7e1d3d19e2499f1900bb592c07443fba0743e883d2ccf03",
+        "after": "817c8c83e976067b59f355ec0253dae4be62b546295da5c5e64f990596342dd9",
+        "edits": [
+          [
+            " let wants=false,stop=false,lastRun=null,cutoff=null,inflight=null,retry=null;\n let nextRun=0,nextStop=0,graceEnd=0,epoch=0,ack=0,alarm=null,stopFailures=0;\n function armAt(at){\n  if(alarm?.at===at)return;\n",
+            " let wants=false,stop=false,lastRun=null,cutoff=null,inflight=null,retry=null;\n let nextRun=0,nextStop=0,graceEnd=0,epoch=0,ack=0,alarm=null,stopFailures=0;\n let graceStart=null;\n function armAt(at){\n  if(alarm?.at===at)return;\n"
+          ],
+          [
+            "  },Math.max(0,Math.ceil(at-now())));\n }\n function input(run,worldMs,serverRunning,immediate=false){\n  if(run){\n   // A substep can return false for one frame at a turn. It must not\n   // generate a full stop/start cycle.\n   const transient=stop&&now()<graceEnd;\n   if(transient){stop=false;cutoff=alarm=null}\n   if(!wants&&!stop&&!transient)nextRun=0;\n   if(!stop)lastRun=worldMs;\n",
+            "  },Math.max(0,Math.ceil(at-now())));\n }\n function input(run,worldMs,serverRunning,immediate=false,directionAt=null){\n  if(run){\n   // A substep can return false for one frame at a turn. It must not\n   // generate a full stop/start cycle.\n   // Rendering the resumed step can finish after the physical key gap.\n   // Only fold it into an outstanding start. Never withdraw a sent stop,\n   // a stop retry, a background flush, or a turn without real movement.\n   const at=now();\n   const delayedTurn=stop&&graceStart!==null&&lastRun!==null&&inflight?.run===true&&\n    Number.isFinite(directionAt)&&directionAt>=graceStart&&directionAt<graceEnd&&\n    directionAt<=at&&at-directionAt<=250&&!hidden();\n   const transient=stop&&(at<graceEnd||delayedTurn);\n   if(transient){stop=false;graceStart=cutoff=alarm=null}\n   if(!wants&&!stop&&!transient)nextRun=0;\n   if(!stop)lastRun=worldMs;\n"
+          ],
+          [
+            "   if(!stop){\n    stopFailures=0;\n    stop=true;cutoff=lastRun??worldMs;nextStop=graceEnd=now()+(immediate?0:120);\n    // 转弯时保留起跑请求的原编号，真正发出停止后才用停止请求替换。\n    armAt(graceEnd)\n   }else if(immediate&&now()<graceEnd){\n    graceEnd=nextStop=now();armAt(nextStop)\n   }\n  }else{\n",
+            "   if(!stop){\n    stopFailures=0;\n    const at=now();\n    graceStart=immediate?null:at;\n    stop=true;cutoff=lastRun??worldMs;nextStop=graceEnd=at+(immediate?0:120);\n    // 转弯时保留起跑请求的原编号，真正发出停止后才用停止请求替换。\n    armAt(graceEnd)\n   }else if(immediate){\n    graceStart=null;\n    if(now()<graceEnd){graceEnd=nextStop=now();armAt(nextStop)}\n   }\n  }else{\n"
+          ],
+          [
+            "  const op=retry?.run===run?retry:{type:'stride',run,request:uuid()};\n  inflight=op;const generation=epoch;\n  if(run)nextRun=now()+2400;else{alarm=null;nextStop=now()+400}\n  const finish=result=>{\n   if(generation!==epoch)return;\n",
+            "  const op=retry?.run===run?retry:{type:'stride',run,request:uuid()};\n  inflight=op;const generation=epoch;\n  if(run)nextRun=now()+2400;else{graceStart=alarm=null;nextStop=now()+400}\n  const finish=result=>{\n   if(generation!==epoch)return;\n"
+          ],
+          [
+            "   // A stop still goes ahead of retrying a previous start.\n   retry=accepted?null:op;\n   if(!run&&accepted){ack++;stop=false;cutoff=null;lastRun=null;nextRun=0}\n   if(!run&&!accepted){\n    // Keep the original id. A long outage must not consume the shared\n",
+            "   // A stop still goes ahead of retrying a previous start.\n   retry=accepted?null:op;\n   if(!run&&accepted){ack++;stop=false;graceStart=cutoff=null;lastRun=null;nextRun=0}\n   if(!run&&!accepted){\n    // Keep the original id. A long outage must not consume the shared\n"
+          ],
+          [
+            " return {input,project,pump,holding:()=>stop||wants||!!inflight,stopping:()=>stop,\n  confirming:()=>stop&&now()>=graceEnd,acknowledged:()=>ack,\n  reset(){epoch++;stopFailures=0;wants=stop=false;lastRun=cutoff=inflight=retry=alarm=null;nextRun=nextStop=graceEnd=0}\n };\n}\n",
+            " return {input,project,pump,holding:()=>stop||wants||!!inflight,stopping:()=>stop,\n  confirming:()=>stop&&now()>=graceEnd,acknowledged:()=>ack,\n  reset(){epoch++;graceStart=null;stopFailures=0;wants=stop=false;lastRun=cutoff=inflight=retry=alarm=null;nextRun=nextStop=graceEnd=0}\n };\n}\n"
+          ]
+        ]
+      }
+    }
+  }
+}
