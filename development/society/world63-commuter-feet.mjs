@@ -97,17 +97,34 @@ function verifiedFronts(raw,key){
   return firms
  }catch{return null}
 }
+// Take only the six public scene coordinates. Never reread the caller's
+// frame or viewport after awaiting another owner or the database.
+function frameKey(input,strict=false){
+ const {epoch,worldVersion,worldMs,motionMs,revision}=input;
+ const vehicleId=strict?input.vehicleId:input.vehicleId??null;
+ if(strict&&(Object.keys(input).length!==6||
+    !['epoch','worldVersion','worldMs','motionMs','revision','vehicleId'].every(k=>Object.hasOwn(input,k))))return null;
+ const id=v=>typeof v==='string'&&v.length>0&&v.length<=128&&!/\s/.test(v);
+ if(!national||!nat(worldVersion)||!worldVersion||!nat(worldMs)||!nat(motionMs)||!nat(revision)||
+    !id(epoch)||(vehicleId!==null&&!id(vehicleId)))return null;
+ return {epoch,worldVersion,worldMs,motionMs,revision,vehicleId};
+}
+
 export function createCommuterFootReader(db,version=1){
  const indices=rosterFor(version);
  if(!indices)return async()=>null;
  const evening=version===3,day=version===4,sql=sqlFor(indices,evening,day);
  let map,frontSignature;
- return async function read(key,bounds){
-  if(!national||!key||!nat(key.worldVersion)||!key.worldVersion||!nat(key.worldMs)||
-    !nat(key.motionMs)||!nat(key.revision)||typeof key.epoch!=='string')return null;
-  if(bounds&&(!['left','top','right','bottom'].every(k=>Number.isFinite(bounds[k]))||
-    bounds.left>bounds.right||bounds.top>bounds.bottom))return null;
+ return async function read(input,area){
   try{
+   const key=frameKey(input);
+   if(!key)return null;
+   let bounds=null;
+   if(area!=null){
+    const {left,top,right,bottom}=area;
+    if(![left,top,right,bottom].every(Number.isFinite)||left>right||top>bottom)return null;
+    bounds={left,top,right,bottom};
+   }
    const census=async()=>(await db.prepare(sql).bind(key.worldVersion,key.epoch,key.worldMs,
     Math.floor(key.worldMs/shiftMs)).all()).results;
    const rows=await census();
@@ -116,11 +133,15 @@ export function createCommuterFootReader(db,version=1){
    if(day){
     const frontageRows=verifiedFronts(rows[0].fronts,key);if(!frontageRows)return null;
     if(!map||frontSignature!==rows[0].fronts){
-     map=expand(region(simulate(0)),0,()=>{});map.syncFronts(frontageRows);
+     // Do not pair an incomplete replacement with the previous signature
+     // when a frontage cannot be expanded or checked.
+     const candidate=expand(region(simulate(0)),0,()=>{});
+     candidate.syncFronts(frontageRows);
      if(!fixedDoorLocations.every(([id,x,y,use])=>{
-      const point=map.at(x,y)?.stops?.[id];
-      return point?.[0]===x&&point?.[1]===y&&map.venues.get(id)?.use===use
-     })){map=null;frontSignature=null;return null}
+      const point=candidate.at(x,y)?.stops?.[id];
+      return point?.[0]===x&&point?.[1]===y&&candidate.venues.get(id)?.use===use
+     }))return null;
+     map=candidate;
      frontSignature=rows[0].fronts;
     }
    }else map??=expand(region(simulate(0)),0,()=>{});
@@ -169,9 +190,10 @@ export function withCommuterFeet(db,external,version=1){
  if(!indices)return async()=>null;
  const reserved=new Set(indices.map(i=>'civic-'+i));
  const read=createCommuterFootReader(db,version);
- return async key=>{
+ return async input=>{
   try{
-   const snap=structuredClone(await external(key));
+   const key=frameKey(input,true);if(!key)return null;
+   const snap=structuredClone(await external({...key}));
    if(!snap||!sameFields(snap,key,Object.keys(key))||!nat(snap.version)||
     !groups.every(k=>snap.coverage?.[k]===true&&Array.isArray(snap[k]))||
     snap.coverage.seats!==true||!Array.isArray(snap.occupiedSeats))return null;

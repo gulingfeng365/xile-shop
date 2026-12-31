@@ -60,7 +60,7 @@ test('persisted daybook sends the same employee from work to dinner and back to 
 test('persisted plan, household/employer state, same clock and freshness are required; missing evidence never means a clear street',async t=>{
  const f=await fixture(t);await f.step(67035);
  const k=f.key(),base=await f.call();assert.equal(base.partitions.civic28Evening,true);
- for(const bad of [{revision:6},{motionMs:k.motionMs+1},{epoch:'wrong'},{worldVersion:k.worldVersion+1}])
+ for(const bad of [{revision:6},{worldMs:k.worldMs+1},{motionMs:k.motionMs+1},{epoch:'wrong'},{worldVersion:k.worldVersion+1}])
   assert.equal((await f.call({...k,...bad})).partitions,undefined);
  assert.equal(await createCommuterFootReader(f.env.XILE_DB,3)({...k,worldMs:k.worldMs+1001}),null);
  for(const choice of ['clinic','visit',null]){
@@ -82,4 +82,50 @@ test('same-version retraction between the two SQL reads discards an in-flight pe
   return stmt.bind(...v).all()
  }}}}}};
  assert.equal(await createCommuterFootReader(db,3)(f.key()),null);assert.equal(reads,2)
+});
+
+test('the second census keeps the original frame and area even when the caller moves on',async t=>{
+ const f=await fixture(t);await f.step(67035);
+ const input=f.key(),expected={...input},area={left:0,top:0,right:1,bottom:1};
+ const read=createCommuterFootReader(f.env.XILE_DB,3);
+ const pending=read(input,area);
+ input.worldVersion++;input.worldMs+=1000;
+ area.right=area.bottom=9000000;
+ const answer=await pending;
+ assert.ok(answer);
+ for(const field of Object.keys(expected))assert.equal(answer[field],expected[field]);
+ assert.deepEqual(answer.pedestrians,[]);
+ assert.equal((await read(expected)).pedestrians.length,1);
+});
+
+test('the last clock read can revoke the same-version plan without asserting an empty street',async t=>{
+ const f=await fixture(t);await f.step(67035);
+ const original=f.env.WORLD_CLOCK.fetch;
+ assert.equal((await f.call()).partitions.civic28Evening,true);
+ let reads=0;
+ f.env.WORLD_CLOCK.fetch=()=>{
+  if(++reads===2)f.env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.plan.visit','clinic') WHERE kind='npcs' AND entity_id='28'").run();
+  return original();
+ };
+ const answer=await f.call();
+ assert.equal(reads,2);
+ assert.equal(answer.partitions.civic28Evening,false);
+ assert.equal(answer.complete,false);
+ assert.equal(answer.pedestrians.some(q=>q.id===actor.id),false);
+});
+
+test('two acceptable clock samples cannot move backwards or change rate',async t=>{
+ const f=await fixture(t);await f.step(67035);
+ const original=f.env.WORLD_CLOCK.fetch;
+ for(const change of ['backwards','rate']){
+  let reads=0;
+  f.env.WORLD_CLOCK.fetch=async()=>{
+   const clock=await (await original()).json();
+   if(++reads===1&&change==='backwards'){clock.motionMs+=2;clock.worldMs+=3}
+   if(reads===2&&change==='rate')clock.rate=50;
+   return Response.json(clock);
+  };
+  assert.equal((await f.call()).partitions,undefined);
+  assert.equal(reads,2);
+ }
 });
