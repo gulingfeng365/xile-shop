@@ -1,6 +1,9 @@
 import {blockCoords,streetTop} from './city2d-grid.js';
 import {residentialUnits} from './city2d-residential-units.js';
 
+import {wards,apartment} from './city2d-atlas.js';
+import {homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
+
 // 旧租约只标楼栋。市集新挂牌的每户都要核对入口、楼层和房号。
 export function matchesHomeAddress(address,record,floor){
  if(!address?.id||!Number.isSafeInteger(record?.city)||record.city!==address.city||
@@ -17,6 +20,41 @@ export function activeHousing(data){
  if(!title)return data?.me?.lease;
  if(!Number.isSafeInteger(title.unit)||title.unit<0||!Number.isSafeInteger(title.serial)||title.serial<1||title.serial!==data.me.homeRevision)return null;
  return {...title,until:'owner-'+title.serial}
+}
+
+// Closing the editor and discarding drafts are separate decisions. An
+// unavailable clock, paused world or closed route cannot revoke a lease.
+export function confirmedHomeLoss(binding,data,scope){
+ if(!binding||!data?.me||data.paused!==false||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope))return false;
+ if(scope!==binding.scope)return true;
+ const right=activeHousing(data);
+ if(!right)return !data.me.homeTitle&&!data.me.lease;
+ if(!Number.isSafeInteger(right.unit)||!wards[right.unit])return false;
+ const address=apartment(right.unit),level=right.floor??1;
+ if(!matchesHomeAddress(address,right,level))return false;
+ if(!data.me.homeTitle){
+  const timing=homeLeaseTiming(data);
+  if(!timing)return false;
+  if(!timing.active)return true;
+ }
+ return binding.unit!==address.id+':'+level||binding.city!==address.city||binding.until!==right.until
+}
+
+// 门厅只提供市集入口。房源、报价和交易确认沿用现有市集。
+export function housingNotice(lot,floor,data){
+ if(lot?.use!=='residential'||lot.closed||lot.site||!data?.me||!Number.isSafeInteger(floor)||floor<1)return null;
+ const unit=wards.findIndex((_,i)=>apartment(i).id===lot.plotId);
+ if(unit<0)return null;
+ const address=apartment(unit),record=activeHousing(data),level=record?.floor??1;
+ if(lot.city!=null&&lot.city!==address.city)return null;
+ const notice={city:address.city,line:address.name+' · 在市集的公寓交易栏查看本市租售。'};
+ if(record?.unit!==unit||!matchesHomeAddress(address,record,level))return notice;
+ const timing=data.me.homeTitle?null:homeLeaseTiming(data);
+ const live=!!data.me.homeTitle||timing?.active;
+ notice.line=address.name+' · '+(record.room?level+' 楼 '+record.room+' 室':'原租约一楼入口')+
+  '\n'+(data.me.homeTitle?'自有住房':homeLeaseTimingText(timing));
+ if(live&&level>floor)notice.up=level;
+ return notice
 }
 
 // Only ordinary residential corridors. Neither a train nor a private room

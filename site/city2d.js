@@ -107,7 +107,8 @@ import {tramCab,peerTram} from './city2d-cab.js?v=w63owner2-r149-pr71-xl32rail50
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
-import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
+import * as homeGuide from './city2d-housing-return.js?v=29daa33fc682';
+import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=29daa33fc682';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js?v=w63owner2-r149-pr71';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -5176,7 +5177,8 @@ function sameOfficialHome(binding){
 function clearOfficialHomeBuild(){
  const gone=officialHomeBuild;officialHomeBuild=null;
  if(!gone)return;
- gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
+ if(society?.sessionRejected()||society?.live()&&homeGuide.confirmedHomeLoss?.(gone.binding,society.tradeSnapshot(),society.visualReturnScope()))
+  gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
  if(gone.room!==room)return;
  const dialog=$('atelier');if(dialog?.open)dialog.close();
  path=[];nav='';room=gone.ordinary;roomArt=gone.ordinaryArt;
@@ -5221,7 +5223,7 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
   return false
  };
  try{
-  const adapter=await import('./city2d-home-interior.js?v=w63owner2-r149-pr71-art514-cdc0dd1ff0-xl32furniture532-df8b3109beca-xl32daily532-754acf4f206d');
+  const adapter=await import('./city2d-home-interior.js?v=bf9f6afb48e8');
   for(const delay of restart?[0]:[0,600,1400]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
    if(!ready())return false;
@@ -5251,7 +5253,7 @@ function editOfficialHome(){
   if(!ready){tell('装修界面暂未载入，请再试一次。');return}
   clearInput();
   current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
-   if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
+   if(active()&&applyOfficialHome(data,current))tell('公寓的室内布局已保存')
   })
  };
  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
@@ -5570,13 +5572,31 @@ function desk(){
     })
    }
   }
-  if(!officialHomeBuild&&officialHomeBinding()){
-   add('读取公寓装修',()=>{
-    const seed=room,art=roomArt,n=floor;modal.close();
-    void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
-     if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
+  if(world63OwnerPlay&&lot.use==='residential'){
+   const ui=placeSession('service',()=>here()===lot.plotId&&world.venues.get(here())===lot);
+   const current=()=>modal.open&&ui.current();
+   const notice=()=>current()&&homeGuide.housingNotice?.(lot,floor,society.tradeSnapshot());
+   const home=notice();
+   if(home){
+    $('body').append('\n'+home.line);
+    if(home.up&&room.stairs)add('走到楼梯 · 住处在 '+home.up+' 楼',()=>{
+     if(notice()?.up!==home.up||!room.stairs)return;
+     modal.close();plan('stairs')
+    });
+    add('市集 · 查看公寓租售',()=>{
+     if(notice()?.city!==home.city)return;
+     modal.close();society.open(home.city,9,undefined,5)
     })
-   })
+   }
+   if(!officialHomeBuild&&officialHomeBinding()){
+    add('读取公寓装修',()=>{
+     if(!current()||officialHomeBuild||!officialHomeBinding())return;
+     const seed=room,art=roomArt,n=floor;modal.close();
+     void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
+      if(!ok&&room===seed&&officialHomeBinding())tell('公寓布局暂未同步，请稍后在值班台重试。')
+     })
+    })
+   }
   }
   const activity=world63OwnerPlay&&cultureAt(lot,floor);
   if(activity&&society.live()){
