@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
+import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71-focus2';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -5129,6 +5129,10 @@ canvas.onclick=e=>{
      flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
+  if(!pickingDestination&&armory.tapMode?.()){
+   if(ordinaryTap){armory.choose([a,b]);dir=a>=x?1:-1}
+   return
+  }
   if(rebuilt&&!indoor()&&!pickingDestination){
    const id=rebuilt.hit(a,b);
    if(id){if(!ordinaryTap)return;return near()===id&&!path.length?interact():plan(id)}
@@ -13942,6 +13946,11 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
+ canMapPress:()=>!indoor()&&!perspective&&!rebuilt?.inside(),
+ mapScope:()=>world63OwnerPlay&&!pickingDestination&&!car&&!cab&&!bridgeRide&&!passage&&
+  !cycleRide&&!silverRide&&!coastRide&&!trainRide&&!streetTramRide&&!roadTrip&&
+  pointers.size<2&&performance.now()>=blockTap&&mapEntryPainted&&!society?.sessionRejected()
+   ?society?.visualReturnScope():null,
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
