@@ -51,7 +51,7 @@ function verifiedOffer(raw,q){
   approval:raw.approval,sourceReceipt:raw.sourceReceipt,...pick(raw,fields),budget:Object.freeze(budget),need:Object.freeze(need),
   payment:raw.payment,...(finance?{finance:Object.freeze(finance)}:{})});
 }
-export function openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffer}={},authority){
+export function openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffer,authorizeIdentity}={},authority){
  if(authority!==familyPlayerConsentAuthority||!code(manifestId)||typeof readVerifiedPlayerOffer!=='function')return null;
  const pending=new Map();
  const channel=bindFamilySource('playerOrder',async(env,q,receipt)=>{
@@ -80,6 +80,7 @@ export function openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffe
    if(!input)return reply(result?{application:{name:result.name,priceLimit:result.offer.maxPrice,payment:result.offer.payment,
     finance:result.offer.finance??null,actionRef:result.actionRef},ready:true}:{application:null,ready:false});
    if(!result||result.actionRef!==input.actionRef)return reply({error:'application-changed'},409);
+   if(authorizeIdentity&&await authorizeIdentity(env,identity)!==true)return reply({error:'application-unavailable'},409);
    const {offer}=result,receipt=offer.approval;
    const proof=Object.freeze({...offer,receipt,consent:true,personalConfirmation:true,
     ...(offer.finance?{finance:Object.freeze({...offer.finance,consent:true})}:{})});
@@ -95,7 +96,7 @@ export function openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffe
     if(!['recorded','replayed'].includes(response?.status))return reply({error:'application-unavailable'},409);
     return reply({ok:true,applicationRecorded:true,replayed:response.status==='replayed'});
    }finally{if(!--slot.users&&pending.get(receipt)===slot)pending.delete(receipt)}
-  },familyGatewayAuthority);
+  },familyGatewayAuthority,{authorizeIdentity});
  }
  return Object.freeze({channel,handler});
 }

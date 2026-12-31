@@ -24,7 +24,7 @@ function me(family,q){
  return family?.members.find(m=>m.sourceKind==='player'&&m.sourceKey===q.uid&&m.ordinal===q.ordinal&&
   m.cid===q.cid&&m.generation===q.generation&&m.revision===q.memberRevision&&m.stateHash===q.stateHash&&m.lifeState==='active')??null;
 }
-export function createNativeFamilyEnrollment(manifestId,authority){
+export function createNativeFamilyEnrollment(manifestId,authority,{authorizeIdentity}={}){
  if(authority!==familyMemberConsentAuthority||!code(manifestId))return null;
  return createFamilySessionHandler('enrollment',async(env,identity,input)=>{
   if(input)return reply({error:'read-only'},405);
@@ -37,7 +37,7 @@ export function createNativeFamilyEnrollment(manifestId,authority){
   if(!sameFamilySnapshot(db,family,await readFamily(db,q)))return reply({error:'civil-changed'},409);
   return reply({enrollment:{verified:true,householdMemberCount:family.members.length,adult:nat(member.age)&&member.age>=18,
    accountReady:account?.frozen===0,licenceReady:!!licence,licenceRemainingMs:licence?licence.until-q.worldMs:null},ready:true});
- },familyGatewayAuthority);
+ },familyGatewayAuthority,{authorizeIdentity});
 }
 const kinds={
  licence:{office:familyLicenceOffice,operation:'driver-licence'},
