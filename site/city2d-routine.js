@@ -27,7 +27,10 @@ export function publicCandidate(entry,firm,slot){
 }
 export function sceneCompaniesFromCrew(firms){
  return firms.map((f,i)=>{
-  if(!Array.isArray(f?.crew))return f;
+  // A malformed DTO must not leak a truthy non-array into any scene.
+  if(f?.crew==null)return f;
+  if(!Array.isArray(f.crew)||i%12===1&&(f.sector!==1||f.city!==Math.floor(i/12)))
+   return {...f,crew:undefined};
   // Police observations can be partial. Keep each verified fixed slot,
   // distinguish an explicit null entry from missing/invalid evidence, and
   // never convert either into an occupied slot or proof of vacancy.
@@ -277,6 +280,10 @@ function protectedCommute(map,a,b,western=false){
 // A routine foot patrol is an ordinary NPC work appointment, never an
 // incident, dispatch, arrival confirmation or a second police character.
 // Only the existing sector-1 patrol-worker slot may leave its real station.
+function sceneWorker(f,slot){
+ const rows=f?.crew;
+ return Array.isArray(rows)&&rows.length<=5?rows[slot]:undefined;
+}
 function patrolWorker(p,f,n,phase,cover=false){
  return !!(national&&phase.index===1&&p.index!=null&&p.slot===1&&p.firm%12===1&&
   exactPoliceRoster(p,f,n)&&f.open&&!f.sealed&&!n.detained&&!n.resting&&!cover);
@@ -360,7 +367,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  // of future availability or an emergency dispatch.
  const from=now-elapsed,to=from+total;
  const deskAvailable=[0,2,3,4].some(slot=>{
-  const other=identity('civic-'+(p.firm*5+slot)),staff=f.crew?.[slot];
+  const other=identity('civic-'+(p.firm*5+slot)),staff=sceneWorker(f,slot);
   if(!other||!exactPoliceRoster(other,f,staff)||staff.detained||staff.resting||
    staff.coverStart!=null||changes[other.id]?.until>from)return false;
   const startPhase=routinePhase(other,from,delayAt(changes[other.id],from));
@@ -522,7 +529,7 @@ function occasionalLocate(map,p,now,rate=1.5){
 export function locate(map,p,now,companies,changes={},forDialogue=false,observedRoster=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  if(p.occasional)return occasionalLocate(map,p,now);
- const f=companies[p.firm],n=f?.crew?.[p.slot];
+ const f=companies[p.firm],n=sceneWorker(f,p.slot);
  // A scoped server roster can omit distant crews. In the nationwide scene
  // missing or invalid evidence is unknown, not an occupied civilian or
  // police slot. Preserve true observed identities even in a partial roster.
@@ -679,7 +686,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  for(const p of people){
   if(room==='street'&&!p.old){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
-   const f=companies[p.firm],n=f?.crew?.[p.slot];
+   const f=companies[p.firm],n=sceneWorker(f,p.slot);
    if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
   }
   // Expanded slots are model residents with actual frontage anchors, not
@@ -745,7 +752,7 @@ export function fillScene(map,tiles,room,companies,now,changes,people,rate){
   const overlaps=n=>{const x=Math.floor(n.x/16),y=Math.floor(n.y/16);for(let a=x-1;a<=x+1;a++)for(let b=y-1;b<=y+1;b++)if(buckets.get(a+','+b)?.some(p=>Math.hypot(p.x-n.x,p.y-n.y)<13))return true;return false};
   for(const n of people){
    if(!n.worker||!scheduled(n.id)||ids.has(n.id)||!Number.isInteger(n.firm))continue;
-   const f=companies[n.firm],q=f?.crew?.find(q=>q.id===n.id&&q.name===n.name);
+   const f=companies[n.firm],q=Array.isArray(f?.crew)&&f.crew.find(q=>q?.id===n.id&&q.name===n.name);
    if(!q||!f.open||f.sealed||q.detained||q.resting||!['出门通勤','购买晚餐'].includes(q.activity))continue;
    const tile=map.at(n.x,n.y);
    if(!tiles.some(t=>t?.key===tile?.key)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||blocker(room,n.x,n.y,map,true)||pedestrianRoadPlace(tile,n.x,n.y)==='road')continue;
