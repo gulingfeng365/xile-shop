@@ -1,3 +1,4 @@
+import {cabPilotPath,fetchCabPilot} from './world63-cab-pilot-gateway.mjs';
 import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
@@ -55,12 +56,13 @@ export function world63OwnerEntry(files){
  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
  const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority)});
- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true,ownerCabPilot:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===cabPilotPath)return fetchCabPilot(request,env,{authorize:authorizeWorld63});
    if(url.pathname===api&&url.searchParams.getAll('feed').includes('national-statistics')){
     try{
      const {fetchNationalStatistics}=await import('./world63-statistics-runtime.mjs');

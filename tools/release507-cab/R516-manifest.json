@@ -1,0 +1,31 @@
+{
+  "source": "504e9fda23445138bfe17a3f60fb01f911370d15020e4fe114ff00ebe1686f9d",
+  "target": "100126d78dbcd7d8d98221b5eed9ad09cff71ac3ee11c1e2c6633d6adc537eff",
+  "auxiliary": {
+    "name": "cab-pilot-runtime.mjs",
+    "sha": "26d18a6e451d899021fd9cf12ff5c5709fd56684585db3547e14a206ef7efd52"
+  },
+  "staticUnchanged": 186,
+  "staticChanged": [
+    {
+      "name": "/city2d.js",
+      "old": "f02b2821de62c806743994615161f308530f5be88a3751d00ad7103135fb7816",
+      "new": "681fae9db91cc99e5a95558042144900830acae5c3671bdcb9c0706d57a472fb"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "32c104ce5f83fda275eea51b6ad8c0a00dc27de240d348cb66354e6a18ebd166",
+      "new": "2a90353f1287e67bd6843a546a6e64ddfd6deb08e769826b7e0a4eb8c1d60e95"
+    }
+  ],
+  "added": [
+    "/city2d-cab-pilot-host.js",
+    "/city2d-cab-dispatch.js",
+    "/city2d-cab-route.js",
+    "/city2d-cab-panel.js",
+    "/city2d-cab-map-frame.js",
+    "/city2d-cab-road-proof.js"
+  ],
+  "serverEdits": 5,
+  "suffix": "cab-pilot516-f4edda82d13c"
+}

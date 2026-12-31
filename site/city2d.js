@@ -1,3 +1,4 @@
+import {installCabPilotMap} from './city2d-cab-pilot-host.js';
 import {drawStreetLightTwilight} from './city2d-twilight-visual.js';
 import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
@@ -104,7 +105,7 @@ import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js?v=w
 import {catalog,workingKits} from './city2d-catalog.js?v=w63owner2-r149-pr71';
 import {tunnelView} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {tramCab,peerTram} from './city2d-cab.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-let cab,perspective,trainRide,passage,drawingLandscape=false;
+let cab,perspective,trainRide,passage,drawingLandscape=false,cabPilotMap=null;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
@@ -3300,6 +3301,12 @@ function draw(t){
   streetCombat.recover(performance.now());
   recoverStreetImpacts(performance.now());
   resolveVehicleImpacts(performance.now());
+  if(!indoor()&&cabPilotMap?.frame()?.vehicle){
+   const v=cabPilotMap.frame().vehicle,route='xl32-cab-'+v.id;
+   const body={...v,route,shape:'sedan',style:'sedan',color:'#d6b729',stopped:cabPilotMap.frame().ready};
+   addRoadBody(body);
+   actors.push({x:v.x,y:v.y,draw:()=>motor(ctx,v.x,v.y,v.angle,'#d6b729',body.stopped,'sedan',{livery:0})});
+  }
   if(roadsideChecks.size)drawRoadChecks(actors,ctx,performance.now());
   crowd.sort((a,b)=>a.y-b.y);
   let visiblePeople=0,visibleVisitors=0;
@@ -3531,7 +3538,7 @@ function draw(t){
 
   let pedestrianPainted=false,occluded=false;
   function drawPlayer(){
-   if(silverRide||coastRide||streetTramRide)return;
+   if(silverRide||coastRide||streetTramRide||cabPilotMap?.riding())return;
    if(cab){cab.paint(ctx,x,y,t,figure);return}
    if(cycleRide){drawTwoWheel(ctx,cycleRide,true);return}
    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
@@ -4665,7 +4672,9 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
- if(motionModalActive())return;
+ // A vehicle centre is never a pedestrian checkpoint, even on pagehide.
+ // Keep the last real walking view while the original ride owns the pose.
+ if(motionModalActive()||cabPilotMap?.riding()||cabPilotMap?.leaving())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
@@ -4865,6 +4874,7 @@ function frame(t){
   queueMainFrame();return
  }
  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){last=t;queueMainFrame();return}
+ if(cabPilotMap){cabPilotMap.tick();if(cabPilotMap.riding()){draw(t);last=t;queueMainFrame();return}}
  const manual=streetMovementInput(stick,down).some(Boolean);
  if(manual&&ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}
  if(world63OwnerPlay)syncOfficialVehicleAction();
@@ -8726,7 +8736,8 @@ const newLongWalkingBudget=()=>{
  };
  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,walkCost:(x,y)=>pedestrianWalkingPenalty(world?.at(x,y),x,y),budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
-const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const streetFootScene=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const canPlanAtFeet=()=>!cabPilotMap?.riding()&&streetFootScene();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
 const regionalPlanningAccess=240000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
@@ -9184,6 +9195,37 @@ function currentRailGate(station,mode){
 // its last accepted phase until a foreground read matches the original rider.
 let travelEpoch=0;
 function invalidateTravel(){travelEpoch++}
+// Default-off dedicated pilot. No ordinary player sees the entry until the
+// same-origin protected gateway proves the exact scoped pilot identity.
+if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPilotMap=installCabPilotMap({travel:$('travel'),
+ scope:()=>visualScope&&visualScope===society?.visualReturnScope()?visualScope:null,
+ clock:()=>{const c=society?.tradeSnapshot()?.trafficClock,motion=society?.trafficTime();return c&&Number.isFinite(motion)?{...c,motionMs:Math.floor(motion)}:null},
+ feet:()=>canPlanAtFeet()?[x,y]:null,
+ // Only the already confirmed passenger can inspect the foot while the
+ // pilot holds the walk lock. Ordinary planning stays disabled throughout.
+ recoveryFeet:()=>streetFootScene()&&!streetTramRide?[x,y]:null,
+ onClaim:()=>{if(indoor()||car||cycleRide||cab||silverRide||coastRide||streetTramRide||passage||bridgeRide||roadTrip||trainRide||inDetention())return false;
+  if(autoTrip)cancelAutoTrip();stop();clearInput();return true},
+ canFollow:(prior,next,v)=>{
+  const a=prior??next,route='xl32-cab-'+v.id;
+  const from=localRoadBody({x:a.x,y:a.y,angle:v.angle,style:'sedan'}),to=localRoadBody({x:next.x,y:next.y,angle:v.angle,style:'sedan'});
+  if(!from||!to)return false;
+  const n=Math.max(1,Math.ceil(Math.hypot(next.x-a.x,next.y-a.y)/3));
+  for(let i=1;i<=n;i++){const u=a.x+(next.x-a.x)*i/n,w=a.y+(next.y-a.y)*i/n;
+   if(!onRoad(world.at(u,w),u,w)||blocker('street',u,w,world,false))return false}
+  return !roadVehicleContact(roadBodies.filter(b=>b.route!==route),from,to)&&!roadVehicleContact(roadWalkers,from,to)
+ },
+ canExit:(a,b,u,v)=>{
+  const route='xl32-cab-'+cabPilotMap?.frame()?.vehicleId;
+  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
+  for(let i=1;i<=n;i++){const x=a+(u-a)*i/n,y=b+(v-b)*i/n;if(!walkable(x,y,0))return false}
+  return !pedestrianVehicleBlocked(roadBodies.filter(q=>q.route!==route),a,b,u,v)&&
+   !pedestrianVehicleBlocked(roadWalkers,a,b,u,v)
+ },
+ follow:p=>{x=p.x;y=p.y;canvas.dataset.passenger='出租车试点';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)},
+ onExit:points=>{delete canvas.dataset.passenger;stop();curbEgressPath=path=points;nav='';refresh();return ()=>path===points&&points.length>0},
+ onRelease:()=>{if(canvas.dataset.passenger==='出租车试点')delete canvas.dataset.passenger;stop();clearInput();refresh()},
+ onStatus:tell});
 document.addEventListener('visibilitychange',invalidateTravel);
 document.addEventListener('freeze',invalidateTravel);
 window.addEventListener('pagehide',invalidateTravel);

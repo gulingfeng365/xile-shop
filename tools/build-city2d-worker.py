@@ -82,7 +82,9 @@ def map_shell(content):
 
 
 assets = {}
-for name in ('city2d-formal-encounter.js',
+for name in ('city2d-cab-pilot-host.js','city2d-cab-pilot-exit.js','city2d-cab-physical.js',
+             'city2d-cab-dispatch.js','city2d-cab-route.js','city2d-cab-panel.js','city2d-cab-map-frame.js',
+             'city2d-cab-road-proof.js','city2d-formal-encounter.js',
              'city2d-rural-district-shard-loader.js', 'city2d-rural-shard-index.js',
              'city2d-rural-existing-manifest.js', 'city2d-rural-existing.js',
              'city2d-rural-family-interior.js', 'city2d-rural-interior.js',
