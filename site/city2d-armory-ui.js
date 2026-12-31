@@ -6,7 +6,7 @@ import {
  bindTapAim,AUTO_TARGET_DEFAULT,fireButtonState,
  isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
  magazineSize,resolveCombatAim,selectAutoTarget,throwPreview,weaponFireDelayMs
-} from './city2d-combat-controls.js?v=street-sweep-1177';
+} from './city2d-combat-controls.js?v=street-pinned-1178';
 import {groundPitch,heightFactor} from './city2d-projection.js';
 import {cannonPoints} from './city2d-rebuild-armor-art.js';
 import {arrivalTime,createImpactDisplay} from './city2d-rebuild-impact-art.js';
@@ -76,7 +76,7 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
  ctx.restore();
 }
 
-export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
+export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,projectAim,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -97,7 +97,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  // Only fresh shots returned to this foreground player start a new
  // presentation. Background snapshots still use their world-clock age.
  const receipts=new Map(),presented=new Set();
- let viewEpoch=0;
+ let viewEpoch=0,inputEpoch=0;
  function clearReceipts(){viewEpoch++;receipts.clear()}
  addEventListener('pagehide',clearReceipts);
  let optimistic=null,nextLocalShot=0,combatInFlight=0,nextServerShot=0;
@@ -694,6 +694,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  };
  const mapTrigger=standalone?null:bindTapAim(document.getElementById('game'),{
   scope:tapScope,primaryOnly:false,canPress:()=>canMapPress()&&(!holdingFire||fireSource==='map'),auto:()=>isAutoFire(combatHeld()?.model),
+  reticle:()=>manualPinned&&aim&&aimRoom===position().room?projectAim(aim):null,
   aim:e=>{
    if(holdingFire&&fireSource!=='map')return false;
    const point=aimPoint(e);
@@ -701,11 +702,11 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    choose(point);return true
   },
   fire:()=>{
-   const key=tapScope(),epoch=viewEpoch;
-   const valid=()=>!!key&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch;
+   const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch;
+   const valid=()=>!!key&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
    if(valid())fire(valid,true)
   },start:()=>startAuto('map'),stop:()=>stopAuto('map'),
-  ready:()=>{notice(isAutoFire(combatHeld()?.model)?'已瞄准，再点开火，按住拖动扫射。':'已瞄准，再点发射。');update()}
+  ready:()=>{notice(isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。');update()}
  });
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||!autoTargetEnabled?raw:lockPoint(raw);
@@ -847,7 +848,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(mode===controlMode)return;
   controlMode=mode;
   canvasSurface.setAttribute('aria-label',mode==='walk'?defaultLabel:
-   '点地图瞄准，再点开火。'+(mode==='auto'?'按住拖动扫射，松手停火。':'')+'左侧摇杆移动。');
+   '点地图瞄准，再点画面任意处朝准星开火。'+(mode==='auto'?'按住拖动扫射，松手停火。':'')+'左侧摇杆移动。');
  }
  pad.addEventListener('pointerdown',e=>{
   if(!canUse()||directAim()||e.button>0||holdingFire||mapTrigger?.pressed())return;
@@ -876,7 +877,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
  function cancelInput(){
-  mapTrigger?.reset();stopAuto();
+  inputEpoch++;mapTrigger?.reset();stopAuto();
  }
  addEventListener('blur',cancelInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearReceipts();cancelInput()}});

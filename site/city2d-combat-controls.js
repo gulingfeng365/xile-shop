@@ -238,7 +238,7 @@ export function releaseFireAction({model,gesture}={}){
 
 // A contact that starts unarmed can only position the crosshair. Once
 // armed, the next contact may fire on release or become a moving burst.
-export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
+export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
  let press=null,armed=null;
  const valid=key=>key!=null&&!document.hidden&&scope()===key;
  const reset=()=>{
@@ -246,9 +246,28 @@ export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,
   if(g){clearTimeout(g.timer);if(g.started)stop()}
  };
  const active=g=>valid(g.key)&&canPress()&&surface.hasPointerCapture(g.id);
- function track(e){
+ // Once armed the finger operates a trigger anywhere on the canvas.
+ // Start a drag from the existing sight, never from the trigger contact.
+ function track(e,g){
   const b=surface.getBoundingClientRect();
-  return e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom&&aim(e);
+  if(!(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom))return false;
+  if(!g.canFire)return aim(e);
+  // Drift during a tap must not steer its shot. Carry the latest
+  // displacement into a sustained hold rather than dropping the movement.
+  if(!g.held){g.last={clientX:e.clientX,clientY:e.clientY};return true}
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.dragging&&Math.hypot(dx,dy)<7)return true;
+  if(dx===0&&dy===0)return true;
+  // Compute each increment against the current view, including movement
+  // from the other thumb. Reversing at the edge should work immediately.
+  const origin=reticle();
+  if(!origin||!origin.every(Number.isFinite))return false;
+  g.dragging=true;g.x=e.clientX;g.y=e.clientY;
+  const clamp=(v,max)=>Math.min(max-15,Math.max(15,v));
+  return aim({
+   clientX:b.left+clamp(clamp(origin[0],b.width)+dx,b.width),
+   clientY:b.top+clamp(clamp(origin[1],b.height)+dy,b.height)
+  });
  }
  const on=(target,name,fn)=>target.addEventListener(name,fn,{signal});
  on(surface,'pointerdown',e=>{
@@ -256,22 +275,26 @@ export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,
   const key=scope();
   if(!valid(key)||!canPress())return reset();
   try{surface.setPointerCapture(e.pointerId)}catch{return reset()}
-  if(!track(e))return reset();
-  const g=press={id:e.pointerId,key,canFire:armed===key,started:false};
-  if(g.canFire&&auto())g.timer=setTimeout(()=>{
+  const canFire=armed===key,origin=canFire?reticle():null;
+  if(canFire&&(!origin||!origin.every(Number.isFinite)))return reset();
+  const g=press={id:e.pointerId,key,canFire,started:false,x:e.clientX,y:e.clientY};
+  if(!track(e,g))return reset();
+  if(g.canFire)g.timer=setTimeout(()=>{
    if(press!==g)return;
-   if(!active(g)||!auto())return reset();
-   g.started=true;start()
+   if(!active(g))return reset();
+   g.held=true;
+   if(auto()){g.started=true;start()}
+   if(press===g&&g.last&&!track(g.last,g))reset()
   },300);
  });
  on(surface,'pointermove',e=>{
   const g=press;
-  if(g&&g.id===e.pointerId&&(!active(g)||!(e.buttons&1)||!track(e)))reset()
+  if(g&&g.id===e.pointerId&&(!active(g)||!(e.buttons&1)||!track(e,g)))reset()
  });
  on(surface,'pointerup',e=>{
   const g=press;
   if(!g||g.id!==e.pointerId)return;
-  if(!valid(g.key)||!canPress()||e.button!==0||!track(e))return reset();
+  if(!valid(g.key)||!canPress()||e.button!==0||!track(e,g))return reset();
   press=null;clearTimeout(g.timer);
   if(g.started){stop();return}
   if(g.canFire){fire();return}
