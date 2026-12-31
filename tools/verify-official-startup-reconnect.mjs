@@ -85,7 +85,9 @@ export async function verifyStartupReconnect(page,enter,{dedicated=false,after='
     assert.equal(output.poseReads,1);
     assert.equal(output.earlyPosts,0);
     assert.equal(output.writes,0);
-    assert.ok(output.presence<=1&&output.crowd<=1);
+    // Presence has its own 1.2 s cadence. A slow first paint can include
+    // several samples. The exact single-read constraint applies to pose.
+    assert.ok(output.crowd<=1);
     assert.ok(output.interrupted>=1&&output.interrupted<=2);
     assert.ok(output.recovered>=1);
     return output;
