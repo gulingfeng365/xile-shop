@@ -1,0 +1,200 @@
+{
+  "baseline": "R850",
+  "workerVersion": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+  "integration": "df9f7d64 (parent's verified current integration prefix)",
+  "sourcePR": 1358,
+  "nodeVersion": "24.24.0",
+  "scope": "Full exact six occupation ESM modules, source-patch plus test-only appended exports; actual embedded city maps and existing locate/identity/patrolWorker. No HTTP gateway, no formal accounts, no business transaction or live D1. Input roster evidence synthetic fixed-ID projections.",
+  "composerProof": {
+    "parent": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+    "candidate": "24e23e6563c0ef744339a0ac373bd27306c9de5dfcdcaf704b4782bc40557b98",
+    "assets": {
+      "routine": "cf1229f0a23b251eac5a0f20d3d964dd03d0a0738e33e02c476c286343637829",
+      "society": "4dceac919307c733509b30db13566b22d940fa9a96625976a2722369e3903236",
+      "city": "0bd2d9d6f078de00e2d5acacab2f254a64b167f9bd5964a43e1a390a8c9586b2",
+      "shell": "cd8977d786457575124d0297e6dcbc36cd99eecbf863889e4be2f8fab234ddf2"
+    },
+    "changed": [
+      "/open-world.html",
+      "/city2d-routine.js",
+      "/city2d.js",
+      "/city2d-society.js"
+    ],
+    "assetCount": 267,
+    "unchangedAssets": 263,
+    "signed66Unchanged": true,
+    "server": {
+      "pop-campus-vocational-runtime.mjs": {
+        "before": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+        "after": "f6f5d0b40dfacdc23553665e01f9e286f88895336380f58b33a2ddaf1266119c",
+        "anchors": 4,
+        "inverse": true
+      },
+      "pop-retail-pilot-runtime.mjs": {
+        "before": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+        "after": "b18b6a51a4d1ce310a055c9b2b347e8c692d4ed00b1068c839e0b97b2c040ae6",
+        "anchors": 4,
+        "inverse": true
+      },
+      "pop-service-pilot-runtime.mjs": {
+        "before": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+        "after": "64f6511c47f620bfb0319d315b6a1c3a5bb7dad94252372e9f7fbaa9e1ad20b2",
+        "anchors": 4,
+        "inverse": true
+      },
+      "pop-catalog-staffing-runtime.mjs": {
+        "before": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18",
+        "after": "1e131468aa17557ed02124c56ea21c9d539afa96733f3579fd611d55c4de429a",
+        "anchors": 4,
+        "inverse": true
+      },
+      "pop-named-market-runtime.mjs": {
+        "before": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+        "after": "a9871ffafef5f69cd79628caaf12c00bb5367975ac1f0b636cc32e2df4752f3d",
+        "anchors": 4,
+        "inverse": true
+      },
+      "pop-pilot-runtime.mjs": {
+        "before": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+        "after": "8668006872b6c8a424b1986015826be0777fdda0562a61f67e77a5e9dc7136ac",
+        "anchors": 4,
+        "inverse": true
+      }
+    },
+    "otherModulesUnchanged": 36,
+    "ownerUnchanged": true,
+    "mainInverse": true,
+    "productionWrites": 0
+  },
+  "runtimeResults": [
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "old": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+      "after": "f6f5d0b40dfacdc23553665e01f9e286f88895336380f58b33a2ddaf1266119c",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 1,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "old": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+      "after": "b18b6a51a4d1ce310a055c9b2b347e8c692d4ed00b1068c839e0b97b2c040ae6",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 2,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "old": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+      "after": "64f6511c47f620bfb0319d315b6a1c3a5bb7dad94252372e9f7fbaa9e1ad20b2",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 2,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "old": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18",
+      "after": "1e131468aa17557ed02124c56ea21c9d539afa96733f3579fd611d55c4de429a",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 2,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "old": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+      "after": "a9871ffafef5f69cd79628caaf12c00bb5367975ac1f0b636cc32e2df4752f3d",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 2,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "old": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+      "after": "8668006872b6c8a424b1986015826be0777fdda0562a61f67e77a5e9dc7136ac",
+      "actualModuleEvaluation": true,
+      "realEmbeddedMapFixture": true,
+      "cities": [
+        1,
+        0
+      ],
+      "assertionGroups": 66,
+      "civilians": 4,
+      "knownPatrolCount": 2,
+      "oldGhost": true,
+      "partialPeer": true,
+      "oldPreview": true,
+      "knownRouteSame": true,
+      "otherOccupationEqual": true,
+      "wrongDeskNoPatrol": true,
+      "inverse": true
+    }
+  ],
+  "productionWrites": 0,
+  "siteAcceptance": false,
+  "release": false
+}
