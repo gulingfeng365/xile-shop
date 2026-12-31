@@ -9,7 +9,7 @@ import {endurance} from '../../site/city2d-body.js';
 import {footGait} from '../../site/city2d-journey-guide.js';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
-import {readWaterExposure,waterClockRunning} from './world63-water-hazard.mjs';
+import {readWaterExposure,readWaterRescue,waterClockRunning} from './world63-water-hazard.mjs';
 import {applyWorld63SceneVitals} from './world63-scene-vitals.mjs';
 import {stageWorld63LakeExposure} from './world63-lake-exposure-candidate.mjs';
 
@@ -20,6 +20,20 @@ const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.health)&&p.health>=1&&p.health<=100&&
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
+
+// Old saves can have just the dedicated or nested rescue marker. Project
+// it for this reader only. Apply the same identity, HP, clock and later
+// hospital receipt checks as the full record, without rewriting either copy.
+export function lakePatrolCondition(player,now){
+ const rescue=readWaterRescue(player);
+ if(!rescue)return sceneCondition(player,now,true);
+ const prior=player.sceneHazard;
+ const same=prior?.cid===rescue.cid&&prior.generation===rescue.generation;
+ const careAt=same?prior.care?.at:undefined;
+ const completed=integer(careAt)&&careAt>=rescue.at&&careAt<=now;
+ const sceneHazard={cid:rescue.cid,generation:rescue.generation,rescue:completed?null:rescue};
+ return sceneCondition({...player,sceneHazard},now,true);
+}
 
 export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
@@ -67,7 +81,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    const resuming=direction==='resume';
    if(dt<100||resuming!==(dt>250)||elapsed<=0||Math.abs(elapsed-dt*c.rate)>c.rate+1)return fail('motion-gap');
    const from=world.at(row.x,row.y),start=lakeFooting(from,row.x,row.y);
-   const exposure=readWaterExposure(p),condition=sceneCondition(p,row.world_ms,true);
+   const exposure=readWaterExposure(p),condition=lakePatrolCondition(p,row.world_ms);
    const severe=condition.waterRescue==='assisted-return';
    const ongoing=p.sceneHazard?.cid===cid&&p.sceneHazard.generation===generation&&
     p.sceneHazard.lakeAssist?.epoch===a.worldEpoch&&p.sceneHazard.lakeAssist?.receipt===row.receipt;
@@ -96,7 +110,10 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    if(await clearPath(a,{x:row.x,y:row.y},{x,y})!==true)return fail('occupied');
    const receipt='lake:'+crypto.randomUUID();
    let next=p;
-   if(!resuming&&start?.kind==='deep'&&end?.kind==='deep'&&!severe){
+   // Conflicting history must not become a fresh sequence. Still allow
+   // the server's bounded return path without crediting or debiting time.
+   if(exposure.conflict&&!resuming&&!assist&&end?.kind==='deep')return fail('water-cursor-conflict');
+   if(!resuming&&start?.kind==='deep'&&end?.kind==='deep'&&!severe&&!exposure.conflict){
     const id=crypto.randomUUID();
     const trace={actor:uid,cid,generation,worldVersion:a.expectedVersion,clockRevision:c.revision,
      kind:'continuous-foot-immersion',room:'street',sequence:exposure.sequence+1,
@@ -109,12 +126,15 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    }
    const landed=assist&&!end;
    if(landed&&severe){
+    const prior=next.sceneHazard;
+    const careSequence=prior?.cid===cid&&prior.generation===generation?prior.care?.sequence:undefined;
     const care=applyWorld63SceneVitals(next,{kind:'care',care:'assisted-recovery',cid,generation,
-     sequence:(next.sceneHazard.care?.sequence??0)+1,at:c.worldMs},c,world63LifePolicy);
+     sequence:(careSequence??0)+1,at:c.worldMs},c,world63LifePolicy);
     if(!care.applied)return fail(care.reason);
     next=care.actor;
    }
-   const saving=!!end&&(assist||sceneCondition(next,c.worldMs,true).waterRescue==='assisted-return');
+   const resultCondition=lakePatrolCondition(next,c.worldMs);
+   const saving=!!end&&(assist||resultCondition.waterRescue==='assisted-return');
    if(saving||landed){
     const prior=next.sceneHazard;
     const hazard={...(prior?.cid===cid&&prior.generation===generation?prior:{}),cid,generation};
@@ -148,7 +168,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
     db.prepare('UPDATE society_world SET version=? WHERE singleton=1').bind(version)
    ]);
    return {ok:true,sequence,x,y,zone:end?.kind??'dry',assist:saving?'returning':landed?'ashore':null,
-    condition:sceneCondition(next,c.worldMs,true)};
+    condition:resultCondition};
   }catch{return fail('unconfirmed')}
  };
 }

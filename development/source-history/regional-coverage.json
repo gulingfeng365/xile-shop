@@ -1,0 +1,255 @@
+{
+  "target": "5c551527db5fbce5a388ee40884995984da0a780",
+  "tree": "c35a9e897ffebe7066fbcc2b0db8159672868f6b",
+  "sources": [
+    {
+      "pr": 385,
+      "source": "5a3a218afdeeeada18d945db66b480c27f2fffb4",
+      "base": "e7f4888d275abd1a36a414c9cdf525c1f3d4c6a1",
+      "fork": "e7f4888d275abd1a36a414c9cdf525c1f3d4c6a1",
+      "witness": "5a3a218afdeeeada18d945db66b480c27f2fffb4",
+      "ancestor": true,
+      "paths": {
+        "development/society/WORLD63_ISOLATED_INDEPENDENT_CLOCK.md": {
+          "sourceBlob": "9ee633d825fd7e8d33041dc584305978aada142e",
+          "parentBlob": "9ee633d825fd7e8d33041dc584305978aada142e"
+        },
+        "development/society/world63-exclusive-latency-step.mjs": {
+          "sourceBlob": "b68e24724a029cac7e129c7a9785017fa0cd3073",
+          "parentBlob": "850f1ba19451d878b23a1724878f7808d86bb031"
+        },
+        "development/society/world63-independent-clock-isolated-entry.mjs": {
+          "sourceBlob": "014ab8e544efcd6c4ee00295dac8a2c6f61d9a79",
+          "parentBlob": "76a0a7fa6c18eb50816dae8645c67e22f0bbd94c"
+        },
+        "development/society/world63-isolated-independent-clock.mjs": {
+          "sourceBlob": "f1a010a8c26fcd9a5e3b6d8ae1fa149bf10f7653",
+          "parentBlob": "d05688daecb83c600064a6f96560e80136b51074"
+        },
+        "development/society/world63-isolated-independent-clock.sql": {
+          "sourceBlob": "ee802b95ea515a0cc62feaf04def8b14b07fc8db",
+          "parentBlob": "ee802b95ea515a0cc62feaf04def8b14b07fc8db"
+        },
+        "development/society/world63-isolated-independent-clock.test.mjs": {
+          "sourceBlob": "02723c9c437d6875cb2168636ca2216daf932570",
+          "parentBlob": "02723c9c437d6875cb2168636ca2216daf932570"
+        }
+      },
+      "unchangedTree": true,
+      "resolution": "原提交已在祖先链。后续整合等待、同一乘车记录的到站处理和短步交通阻挡判定。保留独立时钟显式开关与默认关闭。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 387,
+      "source": "417600c2e5e2d17c8f845142fbec0a3a217518fe",
+      "base": "5a3a218afdeeeada18d945db66b480c27f2fffb4",
+      "fork": "5a3a218afdeeeada18d945db66b480c27f2fffb4",
+      "witness": "417600c2e5e2d17c8f845142fbec0a3a217518fe",
+      "ancestor": true,
+      "paths": {
+        "development/society/world63-independent-lake-owner.mjs": {
+          "sourceBlob": "37209fac4c14d8e7cc72625321db345a9465f672",
+          "parentBlob": "a8a908ea463479afd03590ec866b550b13de45a8"
+        },
+        "development/society/world63-independent-lake-owner.test.mjs": {
+          "sourceBlob": "a3e5220a15883af085337c427d26d5c60e933006",
+          "parentBlob": "a3e5220a15883af085337c427d26d5c60e933006"
+        },
+        "development/society/world63-lake-patrol.mjs": {
+          "sourceBlob": "260b045ca82511336b0077f99736e269e4dfde53",
+          "parentBlob": "73ea3ae607e1072d428813a2b9555c59bf1fedd8"
+        }
+      },
+      "unchangedTree": true,
+      "resolution": "原提交已在祖先链。4115f1979 增加干燥边界接近规则。保留同一时钟写入期限和非致死救援。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 388,
+      "source": "4115f1979210ad3d9b854ba3cc4adac44a12ec10",
+      "base": "417600c2e5e2d17c8f845142fbec0a3a217518fe",
+      "fork": "417600c2e5e2d17c8f845142fbec0a3a217518fe",
+      "witness": "4115f1979210ad3d9b854ba3cc4adac44a12ec10",
+      "ancestor": true,
+      "paths": {
+        "development/society/world63-independent-lake-owner.mjs": {
+          "sourceBlob": "a8a908ea463479afd03590ec866b550b13de45a8",
+          "parentBlob": "a8a908ea463479afd03590ec866b550b13de45a8"
+        },
+        "development/society/world63-lake-boundary-ingress.test.mjs": {
+          "sourceBlob": "97b4d3b50c274d2f8493befca30cc4ba3199530a",
+          "parentBlob": "97b4d3b50c274d2f8493befca30cc4ba3199530a"
+        },
+        "development/society/world63-lake-patrol.mjs": {
+          "sourceBlob": "73ea3ae607e1072d428813a2b9555c59bf1fedd8",
+          "parentBlob": "73ea3ae607e1072d428813a2b9555c59bf1fedd8"
+        }
+      },
+      "unchangedTree": true,
+      "resolution": "原提交已在祖先链。3 文件与本次补丁前的整合头逐字一致。仅允许最多 12 单位、四向可走的公园接缝，后续 82411d701 提供界面接入。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 362,
+      "source": "e06957813d6a7760c0bb5c18df3cb4a165cf5bd9",
+      "base": "b36a585402da1d8059fbf3a089b8d2542ba0d020",
+      "fork": "b36a585402da1d8059fbf3a089b8d2542ba0d020",
+      "witness": "a315fdabfeeee2d809045214f3f81a51d7721342",
+      "ancestor": false,
+      "paths": {
+        "development/society/WORLD63_REGISTERED_PARKING_EVIDENCE.md": {
+          "sourceBlob": "4bf7c27ac71585f3f1f9f50eb354f780b8783bc3",
+          "parentBlob": "4bf7c27ac71585f3f1f9f50eb354f780b8783bc3"
+        },
+        "development/society/worker.mjs": {
+          "sourceBlob": "6f773eb7929f54125be3946f15aef3406b57a9b6",
+          "parentBlob": "6f773eb7929f54125be3946f15aef3406b57a9b6"
+        },
+        "development/society/world63-parked-obstacles.mjs": {
+          "sourceBlob": "8aa4635dc98f48c1b442b037c1183ccb4f7d0c6e",
+          "parentBlob": "8aa4635dc98f48c1b442b037c1183ccb4f7d0c6e"
+        },
+        "development/society/world63-registered-depot-issue.mjs": {
+          "sourceBlob": "8bf9e198be5af09ebf0a98f9a2ebe6b345aa704c",
+          "parentBlob": "8bf9e198be5af09ebf0a98f9a2ebe6b345aa704c"
+        },
+        "development/society/world63-registered-depot-issue.test.mjs": {
+          "sourceBlob": "f95119d8c39705005a83498c9d0f681e3b99f13d",
+          "parentBlob": "f95119d8c39705005a83498c9d0f681e3b99f13d"
+        },
+        "development/society/world63-registered-parking-isolated.mjs": {
+          "sourceBlob": "81490af5a2d191e2c4315fa17953893d6baadee7",
+          "parentBlob": "81490af5a2d191e2c4315fa17953893d6baadee7"
+        }
+      },
+      "unchangedTree": false,
+      "resolution": "a315fdabf 已完整保留 6 个文件。停车交付仍需隔离标志、车辆实例和权威占用来源。没有正式交易或停车场验收。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 363,
+      "source": "94ab1ab7d561a4704e5562ec7bfa5946ce1ae063",
+      "base": "43a72aa9147254777fad0755978734059aab5afa",
+      "fork": "43a72aa9147254777fad0755978734059aab5afa",
+      "witness": "a315fdabfeeee2d809045214f3f81a51d7721342",
+      "ancestor": false,
+      "paths": {
+        "development/society/WORLD63_ISOLATED_GATEWAY.md": {
+          "sourceBlob": "d16970f262bb4cfbca63d9d8a3dd8fc24b1fcba7",
+          "parentBlob": "d16970f262bb4cfbca63d9d8a3dd8fc24b1fcba7"
+        },
+        "development/society/world63-isolated-motion-gateway.mjs": {
+          "sourceBlob": "26087fdb26774417f6f7674428b30e263afec5c2",
+          "parentBlob": "8dbca1bc5ce8c52175e7ead2f41caab179e027fc"
+        },
+        "development/society/world63-isolated-motion-gateway.test.mjs": {
+          "sourceBlob": "122b0bca825f4978d36e6c48d7ec45bfd259a1d7",
+          "parentBlob": "8e77b8a0b60f5e2d7c4f8dd7331f5f2918c263a8"
+        },
+        "development/society/world63-scoped-isolated-entry.mjs": {
+          "sourceBlob": "43988e17c503b445539b4ec2ca5a217608922343",
+          "parentBlob": "43988e17c503b445539b4ec2ca5a217608922343"
+        }
+      },
+      "unchangedTree": false,
+      "resolution": "a315fdabf 收入网关、独立入口、测试及文档。后续 30cec50dc 扩展会话用例，838dffeb1 增加有步数上限的步行指令。保留原有角色校验。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 365,
+      "source": "8fc73f3e1a144404a61b3c11c8fe4c79be162ffc",
+      "base": "94ab1ab7d561a4704e5562ec7bfa5946ce1ae063",
+      "fork": "94ab1ab7d561a4704e5562ec7bfa5946ce1ae063",
+      "witness": "30cec50dc074ac2e020cb9423bb95922558cc5f6",
+      "ancestor": false,
+      "paths": {
+        "development/society/WORLD63_ISOLATED_LOGIN.md": {
+          "sourceBlob": "a474aba28f44272b1cfe7b97daa2d6fe0d251911",
+          "parentBlob": "a474aba28f44272b1cfe7b97daa2d6fe0d251911"
+        },
+        "development/society/world63-isolated-login-operator.mjs": {
+          "sourceBlob": "0a91bfbae5b3375ed19a0cf0200bd45a43bfda6a",
+          "parentBlob": "0a91bfbae5b3375ed19a0cf0200bd45a43bfda6a"
+        },
+        "development/society/world63-isolated-login.mjs": {
+          "sourceBlob": "a139ea9815b24307cb36b394786890ae7f0c98db",
+          "parentBlob": "a139ea9815b24307cb36b394786890ae7f0c98db"
+        },
+        "development/society/world63-isolated-login.sql": {
+          "sourceBlob": "51222087d0612ecc1f52a2d77ae8fd564ef8b567",
+          "parentBlob": "51222087d0612ecc1f52a2d77ae8fd564ef8b567"
+        },
+        "development/society/world63-isolated-login.test.mjs": {
+          "sourceBlob": "89bda196a57470b9b992529a71c7b8294f21f4d7",
+          "parentBlob": "c7490bd192ccb02b71920db5f350c780a74b0a81"
+        }
+      },
+      "unchangedTree": false,
+      "resolution": "30cec50dc 收录全部 5 文件。966e2becc 延展登录测试，保留操作员、受控会话、SQL 和文档。没有执行迁移、签发或挂载。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 356,
+      "source": "878b9342d9f7afba48b0253e15a7149c6933f083",
+      "base": "74af701e320aa062fe99b34d89937f8646276d4a",
+      "fork": "74af701e320aa062fe99b34d89937f8646276d4a",
+      "witness": "49aa8d72b6cf5c5e22a3646d7115cf021fcecce9",
+      "ancestor": false,
+      "paths": {
+        "development/society/world63-private-motion-client.test.mjs": {
+          "sourceBlob": "ad7b63ed644b0c74177c31c104a91dbd1b7a58cb",
+          "parentBlob": "6fd8fd1c93c85afd1ad4d997d3329a1dd8072f73"
+        },
+        "site/city2d-private-motion-ui.js": {
+          "sourceBlob": "badaf551a5e3700ba41cc59fb0064f0177bf8976",
+          "parentBlob": "3e1e52cd09a449b695ba50347e651110c3ff1084"
+        },
+        "site/city2d.js": {
+          "sourceBlob": "8ca52f107d07f95b6304c14f07666231a4ef2283",
+          "parentBlob": "197f770797ae6b618f6ee7a3063f30e660846ccf"
+        },
+        "tools/city2d-private-motion-ui.test.mjs": {
+          "sourceBlob": "7b331d947406f370e22ba1bec1c750d1a08eb6f6",
+          "parentBlob": "a94f6d98e38e38c2e50e43462263b833a0f5f797"
+        }
+      },
+      "unchangedTree": false,
+      "resolution": "49aa8d72b 收入私有公交界面及回归。后续 a315fdabf、e97a78f49 和 f4dca96fd 接入签名校验及水域界面，保留受限入口与拒绝后画面。不能用旧 city2d.js 覆盖组合版本。",
+      "status": "covered-source"
+    },
+    {
+      "pr": 313,
+      "source": "1ed99b00ada3d7104c971fa2ff10606d83877731",
+      "base": "84e331c5b0744c87b60578e5d8cb2e72e6f6a7f1",
+      "fork": "095709846315eeb6de588435fb4e369a41aa071f",
+      "witness": "3d9a1b632229d6be7aa7a22af59af954d775f2ac",
+      "ancestor": false,
+      "paths": {
+        "development/society/world63-lake-patrol-bus.integration.mjs": {
+          "sourceBlob": "7709a9d30ebc6a14383383b577543cc7cc50ecad",
+          "parentBlob": "7709a9d30ebc6a14383383b577543cc7cc50ecad"
+        },
+        "development/society/world63-lake-patrol.mjs": {
+          "sourceBlob": "0a8919267bcb2186daf051aeabd0755d9ccdd891",
+          "parentBlob": "73ea3ae607e1072d428813a2b9555c59bf1fedd8"
+        },
+        "development/society/world63-lake-patrol.test.mjs": {
+          "sourceBlob": "3c1f5f2ef48233d5ac00fb0334486759ea59ea91",
+          "parentBlob": "3c1f5f2ef48233d5ac00fb0334486759ea59ea91"
+        },
+        "development/society/world63-lake-service.integration.mjs": {
+          "sourceBlob": "96ca1e273b5c43e9070267dfd36e040cbc3dc7c7",
+          "parentBlob": "96ca1e273b5c43e9070267dfd36e040cbc3dc7c7"
+        },
+        "development/society/world63-lake-service.mjs": {
+          "sourceBlob": "7fff8e200d8561d649f25e6174986c5da9b32f14",
+          "parentBlob": "7fff8e200d8561d649f25e6174986c5da9b32f14"
+        }
+      },
+      "unchangedTree": false,
+      "resolution": "保留原 PR。历史接入之后增加时钟与边界条件，仍缺现役正式入口与角色脚点来源。同步 #1198 仅修正本分支的涉水结算保护。",
+      "status": "retain"
+    }
+  ],
+  "scope": "Source reconciliation at the specified #347 parent, before the water conflict fix. No deployment, activation or production acceptance. #313 remains a separate dependency."
+}
