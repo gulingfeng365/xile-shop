@@ -1,3 +1,4 @@
+import {release} from './release-street-model.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 
@@ -23,7 +24,7 @@ export async function loadCar(){
   meshes++;o.receiveShadow=true;
   o.castShadow=(Array.isArray(o.material)?o.material:[o.material]).every(m=>!m.transparent);
  });
- if(meshes<4||d.x<4||d.x>5.2||d.y<1.15||d.y>1.8||d.z<1.62||d.z>2.35||Math.abs(bounds.min.y)>.15)throw Error('Parked vehicle has unexpected scale');
+ if(![d.x,d.y,d.z,bounds.min.y].every(Number.isFinite)||meshes<4||d.x<4||d.x>5.2||d.y<1.15||d.y>1.8||d.z<1.62||d.z>2.35||Math.abs(bounds.min.y)>.15){release(model);throw Error('Parked vehicle has unexpected scale')}
  model.position.set(parking.x,.018,-parking.z);model.rotation.y=-Math.PI/2;
  model.name='Yinxing Road • civilian parked car';
  return model;

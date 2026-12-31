@@ -1,4 +1,4 @@
-import {gripFrame,gripMotion} from './grip-motion.js';
+import {gripFrame,gripMotion} from './grip-motion.js?v=street-r3';
 // Original Xile V34 authored grip poses; now scoped to a single fullscreen session.
 export function mountPoses(view){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -237,8 +237,8 @@ export function mountPoses(view){
  // Work grip c10e0da2: four fixed, offscreen GLB portraits, not articulated hands.
  // Keep the session-bound SVG active until the requested portrait actually decodes.
  const cache=new Map(),motion=gripMotion(svg);
- let ticket=0,current;
- const active=id=>current===id&&svg.isConnected&&document.fullscreenElement?.contains(svg);
+ let ticket=0,current,disposed=false;
+ const active=id=>!disposed&&current===id&&svg.isConnected&&document.fullscreenElement?.contains(svg);
  async function preview(id){
   const T=await import('./vendor/three.module.min.js');
   const {GLTFLoader}=await import('./vendor/loaders/GLTFLoader.js');
@@ -319,10 +319,19 @@ export function mountPoses(view){
   }).catch(failed);
  }
  function show(id){
+  if(disposed)return false;
   grip(id);
   const pose=Object.prototype.hasOwnProperty.call(poses,id)?poses[id]:'';
   if(pose)svg.dataset.pose=pose;else delete svg.dataset.pose;
   svg.toggleAttribute('hidden',!pose);return !!pose;
  }
- return {show,svg};
+ function dispose(){
+  disposed=true;ticket++;current=null;
+  motion.dispose();
+  for(const image of svg.querySelectorAll('image[data-grip]')){
+   image.onload=image.onerror=null;image.remove()
+  }
+  cache.clear();
+ }
+ return {show,svg,dispose};
 }

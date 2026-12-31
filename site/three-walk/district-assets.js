@@ -1,3 +1,4 @@
+import {release} from './release-street-model.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 
 // A pack can be withheld without removing a fallback from the base scene.
@@ -24,25 +25,23 @@ function validate(key, model) {
   }
 }
 
-function release(root) {
-  const resources = new Set();
-  root.traverse(item => {
-    if (!item.isMesh) return;
-    resources.add(item.geometry);
-    for (const mat of [item.material].flat()) {
-      resources.add(mat);
-      for (const value of Object.values(mat)) if (value?.isTexture) resources.add(value);
-    }
-  });
-  for (const resource of resources) resource.dispose();
-}
-
 // Keep the old seeded order and colours for planters and unconverted trees.
 function replaceCrowns(locations, ranges, cores, leaves) {
+  if(!Array.isArray(locations)||!locations.length||
+     locations.some(q=>!Array.isArray(q)||q.length!==2||!q.every(Number.isFinite)))
+    throw Error('Invalid canopy positions');
   const covered = new Set(locations.map(([x,z]) => x+','+z));
   const keep = ranges.map(r => !covered.has(r.x+','+r.z));
-  if (!covered.size || keep.filter(v => !v).length !== covered.size) {
+  const matches=ranges.filter((r,i)=>!keep[i]);
+  if(covered.size!==locations.length||matches.length!==covered.size||
+     new Set(matches.map(r=>r.x+','+r.z)).size!==matches.length)
     throw Error('Tree positions do not match this street');
+  // Check both arrays before mutating either fallback buffer.
+  for(const [mesh,slot] of [[cores,'core'],[leaves,'leaf']]){
+    if(!mesh.instanceColor||!mesh.instanceMatrix||mesh.instanceColor.count<mesh.count||
+       mesh.instanceMatrix.count<mesh.count||ranges[0]?.[slot]!==0||
+       ranges.some((r,i)=>!Number.isSafeInteger(r[slot])||r[slot]>mesh.count||
+         i>0&&r[slot]<ranges[i-1][slot]))throw Error('Invalid canopy ranges');
   }
   function compact(mesh, key) {
     let count = 0;
@@ -65,14 +64,19 @@ function replaceCrowns(locations, ranges, cores, leaves) {
 
 export function mountDistrict({scene,canvas,ranges,cores,leaves,redraw}) {
   let active = true;
+  const current=()=>active&&canvas.isConnected&&document.fullscreenElement?.contains(canvas);
   const ready = [];
   const loader = new GLTFLoader();
+  const memory = Number(navigator.deviceMemory);
+  const reduced = navigator.connection?.saveData === true || (Number.isFinite(memory) && memory <= 2);
+  const plan = reduced ? ['props','facades'] : ['props','facades','canopy'];
+  canvas.dataset.districtMode = reduced ? 'reduced' : 'full';
   async function install(key) {
     let model;
     try {
       const url = new URL('./assets/xile-'+key+'.glb?v=street-r2',import.meta.url);
       model = (await loader.loadAsync(url.href)).scene;
-      if (!active) return release(model);
+      if (!current()) return release(model);
       validate(key,model);
       if (key==='canopy') {
         model.traverse(o => {
@@ -90,10 +94,21 @@ export function mountDistrict({scene,canvas,ranges,cores,leaves,redraw}) {
     canvas.dataset.district = ready.sort().join(',');
     redraw();
   }
-  for (const key of Object.keys(packs)) install(key);
+  // Loading one pack at a time keeps peak decode and GPU memory bounded while
+  // the base street remains immediately playable. Each completed pack redraws.
+  (async()=>{
+    for (const key of plan) {
+      if (!current()) break;
+      canvas.dataset.districtLoading = key;
+      try{await install(key)}catch(err){if(current())console.warn('District redraw unavailable',err)}
+    }
+    if (active) delete canvas.dataset.districtLoading;
+  })();
   return () => {
     active = false;
     delete canvas.dataset.district;
+    delete canvas.dataset.districtLoading;
+    delete canvas.dataset.districtMode;
     // Mounted meshes belong to the existing scene disposer.
   };
 }

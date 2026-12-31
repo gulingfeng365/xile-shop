@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const main=document.querySelector('main'),view=$('exp-view'),canvas=$('world'),enter=$('enter');
  const keys=new Set(),stick=window.XileWalkStick;
- let hands=null;
+ let hands=null,pad=null;
  const held=new Set(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown']);
  let scene=null,source=null,running=false,epoch=0,drag=null,pending=0,stamp=0,dirty=false,resize=false;
  let noticeTimeout=0,hadNative=false,clockTimer=0,time=null,parked=null;
@@ -85,7 +85,9 @@
  driveView.addEventListener('click',switchDriveView);
  driveBrake.addEventListener('pointerdown',e=>{
    if(!driving()||brakePointer!==null)return;
-   brakePointer=e.pointerId;driveBrake.setPointerCapture?.(e.pointerId);request();
+   try{driveBrake.setPointerCapture(e.pointerId);brakePointer=e.pointerId}
+   catch{brakeTap=true}
+   request();
  });
  for(const name of ['pointerup','pointercancel','lostpointercapture'])driveBrake.addEventListener(name,e=>{
    if(e.pointerId===brakePointer){brakePointer=null;request();}
@@ -114,34 +116,39 @@
    canvas.dataset.personWeight=s.weight.toFixed(4);
    canvas.dataset.personGroundError=s.groundError.toFixed(5);
  }
+ const currentView=ticket=>ticket===epoch&&running&&document.fullscreenElement===view;
  async function addWalker(ticket){
    const query=new URLSearchParams(location.search);
    if(query.get('people')==='off'){canvas.dataset.person='off';return;}
    canvas.dataset.person='loading';
    try{
      const {loadPedestrian}=await import('./pedestrian.js?v=south1');
-     if(ticket!==epoch||!running||!scene)return;
+     if(!currentView(ticket)||!scene)return;
      const fixed=query.has('peopleAt')?Number(query.get('peopleAt')):null;
      const loaded=await loadPedestrian({fixed});
-     if(ticket!==epoch||!running||!scene){loaded.dispose();return;}
+     if(!currentView(ticket)||!scene){loaded.dispose();return;}
      walker=loaded;scene.mountWalker(walker);
      canvas.dataset.person='ready';
      canvas.dataset.personView='0';
      canvas.dataset.personHeight=walker.snapshot().height.toFixed(3);
      inspect.hidden=inside();describeWalk();request();
    }catch(error){
-     if(ticket!==epoch||!running)return;
+     if(!currentView(ticket))return;
      canvas.dataset.person='failed';inspect.hidden=true;
      $('edge').textContent='行人模型暂时不可用，可继续步行。';
      console.warn('银杏路行人未加载',error);
    }
  }
  const resetKeys=()=>{
+   pad?.reset();
    keys.clear();stick?.reset();brakePointer=null;brakeTap=false;
-   if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id);
-   drag=null;stamp=0;
+   const previous=drag;drag=null;stamp=0;
+   if(previous)try{
+     if(canvas.hasPointerCapture(previous.id))canvas.releasePointerCapture(previous.id)
+   }catch{}
  };
  function dispose(){
+   pad?.dispose();pad=null;
    hands?.dispose();hands=null;
    epoch++;running=false;hadNative=false;clearInterval(clockTimer);time?.stop();time=null;clockText='';
    if(document.pointerLockElement===canvas)document.exitPointerLock();
@@ -200,7 +207,7 @@
  function move(f,r,turn,dt){
    const p=scene.pose;
    p.a=(p.a+turn*1.85*dt)%(Math.PI*2);
-   const s=Math.sin(p.a),c=Math.cos(p.a),m=source.SPEED*dt/Math.max(1,Math.hypot(f,r));
+   const s=Math.sin(p.a),c=Math.cos(p.a),m=source.SPEED*(pad?.speed??1)*dt/Math.max(1,Math.hypot(f,r));
    const dx=(s*f+c*r)*m,dz=(c*f-s*r)*m;
    const nx=p.x+dx,nz=p.z+dz;
    if(floorTest(nx,p.z))p.x=nx;
@@ -246,6 +253,7 @@
    hands?.motion(!driving()&&!watch&&(beforeX!==scene.pose.x||beforeZ!==scene.pose.z));
    if(watchStreet()&&walker.update(dt,scene.pose)){scene.walkerMoved();describeWalk();dirty=true;}
    if(dirty){
+     scene.setView(pad?.height??0,pad?.zoom??1);
      if(resize){scene.resize(Math.max(1,view.clientWidth),Math.max(1,view.clientHeight));resize=false;}
      else scene.frame();
      position();dirty=false;
@@ -254,21 +262,22 @@
  }
  function addCar(ticket){
   if(!new URLSearchParams(location.search).has('noCar')){
-    Promise.all([import('./parked-car.js?v=south1'),import('./drive.js?v=south1')]).then(async ([mod,drive])=>{
+    Promise.all([import('./parked-car.js?v=south-pad2'),import('./drive.js?v=south1')]).then(async ([mod,drive])=>{
+      if(!currentView(ticket)||!scene)return;
       const model=await mod.loadCar();
-      if(ticket!==epoch||!scene){
+      if(!currentView(ticket)||!scene){
         const resources=new Set();
         model.traverse(o=>{if(!o.isMesh)return;resources.add(o.geometry);
          for(const m of Array.isArray(o.material)?o.material:[o.material]){
           resources.add(m);for(const prop of Object.values(m))if(prop?.isTexture)resources.add(prop);
          }});
-        resources.forEach(resource=>resource.dispose?.());return;
+        resources.forEach(resource=>{if(resource.isTexture)resource.image?.close?.();resource.dispose?.()});return;
       }
       const controller=drive.createDrive({parking:mod.parking,colliders:source.colliders});
       sedan=drive.bindSedan(model,controller);parked=controller;
       if(!inside()&&parked.carBlocks(scene.pose.x,scene.pose.z))Object.assign(scene.pose,parked.dismount(floorTest)||source.home);
       scene.installParkedCar(model,sedan);canvas.dataset.parkedCar='ready';request();
-    }).catch(()=>{if(ticket===epoch)canvas.dataset.parkedCar='unavailable';});
+    }).catch(()=>{if(currentView(ticket))canvas.dataset.parkedCar='unavailable';});
   }
  }
  async function boot(){
@@ -286,14 +295,15 @@
      return;
    }
    try{
-     const handsModule=import('./hands.js?v=south1').catch(()=>null);
+     const handsModule=import('./hands.js?v=south-pad2').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
      const [renderer,data,nav,homes,district,clock,grid]=await Promise.all([
-       import('./renderer.js?v=south1'),import('./geometry.js?v=south1'),import('./route39.js?v=south1'),
+       import('./renderer.js?v=south-pad2'),import('./geometry.js?v=south1'),import('./route39.js?v=south1'),
        import('./housing.js?v=south1'),import('./lots.js?v=south1'),import('./street-time.js?v=south1'),
        import('./street-grid.js?v=south1'),atlas.decode()
      ]);
      if(ticket!==epoch)return;
+     if(!currentView(ticket)){dispose();return}
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
      canvas.dataset.martAsset='legacy';
      delete canvas.dataset.martMeshes;
@@ -345,6 +355,11 @@
      scene.resize(Math.max(1,view.clientWidth),Math.max(1,view.clientHeight));
      position();resize=false;dirty=false;
      $('loading').hidden=true;$('hud').hidden=false;
+     // Losing optional touch controls must not take down the running street.
+     import('./action-pad.js?v=south-pad2').then(({mountPad})=>{
+       if(currentView(ticket)&&scene)pad=mountPad({view,request,clearInput:resetKeys,driving});
+     }).catch(()=>{if(currentView(ticket))$('edge').textContent='快捷按钮暂不可用，可继续使用摇杆或键盘。'});
+
      handsModule.then(module=>{
        if(ticket!==epoch||!running||!scene||document.fullscreenElement!==view)return;
        if(!module){$('edge').textContent='背包暂时没加载，请退出后重新进入。';return;}
@@ -395,7 +410,8 @@
  canvas.addEventListener('pointerdown',e=>{
    if(!running||!scene||drag||document.pointerLockElement===canvas||e.button!==0)return;
    if(watch)lookAtWalker(0);
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(drag.id);
+   try{canvas.setPointerCapture(e.pointerId)}catch{return}
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
  });
  canvas.addEventListener('pointermove',e=>{
    if(!running||!scene||e.pointerId!==drag?.id)return;
@@ -424,5 +440,5 @@
  addEventListener('blur',resetKeys);addEventListener('resize',size);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKeys();else if(running)size()});
  addEventListener('pagehide',dispose);
- document.addEventListener('fullscreenchange',()=>{if(hadNative&&!document.fullscreenElement&&running)back();else size();});
+ document.addEventListener('fullscreenchange',()=>{if(hadNative&&running&&document.fullscreenElement!==view)back();else size();});
 })();
