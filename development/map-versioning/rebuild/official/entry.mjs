@@ -22,6 +22,13 @@ const checked=v=>{if(!v)throw Error('unavailable map integration')};
 const base64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const origin='https://xn--fjqs1p.shop';
 
+// One public module only. A failed fetch can remain in the document's
+// module map. Only the root import has an independent retry URL. Keep
+// descendants, scene reads and fullscreen code on their original paths.
+const streetRevision='xl-map-02-05f56dbbb7a3b6f9ac5af2f9';
+const streetModule='city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1';
+const streetHint='</world63-assets/national/'+streetRevision+'/'+streetModule+'>; rel=modulepreload; as=script; fetchpriority=low';
+
 export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,readClock,names,patched,prior,readRelease,qa5MapUntil}){
  const {pin,prefix,browser}=bundle;
  const previous=new Set(prior),publicAssetBytes=createPublicAssetByteCache();
@@ -149,6 +156,8 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
    if(updated.status!==200)return updated;
    const next=new Headers(updated.headers);
    next.set('X-World63-Map',pin.revision);
+   if(url.origin===origin&&pin.revision===streetRevision&&!next.has('Link')&&request.headers.get('Save-Data')?.toLowerCase()!=='on')
+    next.set('Link',streetHint);
    return new Response(updated.body,{headers:next,status:200});
   }catch{return fail()}
  };
