@@ -43,4 +43,3 @@ test('actual Workerd bounded scheduled overlay completes the original 25M nation
  const total=Date.now()-began,sorted=times.slice().sort((a,b)=>a-b);console.log(JSON.stringify({triggers:times.length,originalBatches:batches,computeWallMs:total,p50Ms:sorted[Math.floor(sorted.length/2)],maxMs:sorted.at(-1),peakWholeLocalWorkerdProcessRssKiB:peakProcessRssKiB||null,wholeLocalWorkerdProcessCpuTicks:cpuTicksStart===null?null:cpuTicksEnd-cpuTicksStart,modelOnly:true,population:summary.population,day:1,seal:summary.seal}));
  assert.equal((await db.prepare('SELECT count(*) n FROM society_receipts').first()).n,1);const lag=await go();assert.equal(lag.code,'current');assert.equal(lag.batches,1);assert.equal((await mf.dispatchFetch('https://owner.invalid/write',{method:'POST'})).status,404);
 });
-
