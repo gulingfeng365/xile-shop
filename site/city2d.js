@@ -205,6 +205,32 @@ function qa5StartupFrame(state,changed,painted,waiting,society,locked){
  qa5StartupPhase(waiting?'frame-resume-wait':changed?'frame-resume-change':state==='ready'?'frame-ready':'frame-waiting');
 }
 qa5StartupPhase('map-loading');
+// Limit only the module fetch. The position reader keeps its own full
+// budget. Neither a late import nor the retry may call prepare twice.
+async function loadMapModule(note){
+ let deadline,delay,expired=false;
+ const limit=new Promise((_,reject)=>{
+  deadline=setTimeout(()=>{
+   expired=true;
+   reject(Object.assign(Error('map module timeout'),{code:'map-module-timeout'}))
+  },45000)
+ });
+ try{
+  if(note)note.textContent='正在加载全国地图。';
+  try{return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1'),limit])}
+  catch(error){
+   // A failed module URL can stay failed in this document's module map.
+   // Only retry a download failure on this exact version, never evaluation.
+   if(expired||!(error instanceof TypeError)||!/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(error.message))throw error;
+   if(note)note.textContent='地图下载中断，正在重新加载。';
+   await Promise.race([new Promise(resolve=>{delay=setTimeout(resolve,750)}),limit]);
+   return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1&retry=1'),limit])
+  }
+ }catch(error){
+  if(expired)throw error;
+  throw Object.assign(Error('map module unavailable',{cause:error}),{code:'map-module-unavailable'})
+ }finally{clearTimeout(deadline);clearTimeout(delay)}
+}
 async function loadRebuild(){
  if(typeof societyModule.registeredVehicleReleaseReason!=='function'){
   const note=document.getElementById('world63LoadingText');
@@ -214,12 +240,18 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1');
-  return await prepareRebuildGame(binding);
+  const note=document.getElementById('world63LoadingText');
+  const {prepareRebuildGame}=await loadMapModule(note);
+  if(note)note.textContent='正在核对角色位置和行程。';
+  const game=await prepareRebuildGame(binding);
+  if(note)note.textContent='正在核对角色和世界时间。';
+  return game;
  }catch(error){
   const note=document.getElementById('world63LoadingText');
-  if(note)note.textContent=error?.code==='map-startup-timeout'?'地图初始化超过45秒，请重新连接核实原角色位置；不会自动重发操作。':'全国地图或行程尚未核实，请重新连接。原存档已保留。';
-  qa5StartupPhase(error?.code==='map-startup-timeout'?'map-timeout':'map-rejected');
+  if(note)note.textContent=error?.code==='map-module-timeout'?'地图下载超过45秒，尚未开始读取行程。请检查网络。':
+   error?.code==='map-module-unavailable'?'地图程序未能载入，尚未开始读取行程。请检查网络或刷新页面。':
+   error?.code==='map-startup-timeout'?'地图初始化超过45秒，暂时无法核实角色位置。没有重发操作。':'全国地图或行程尚未核实。原存档已保留。';
+  qa5StartupPhase(['map-startup-timeout','map-module-timeout'].includes(error?.code)?'map-timeout':'map-rejected');
   throw error;
  }
 }
@@ -6083,10 +6115,15 @@ function frame(t){
   }
   if(note&&(changed||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
    const phase=changed?'identity-change':'retry';
-   if(note.dataset.waiting!==phase){
-    note.dataset.waiting=phase;
-    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
-   }
+   const read=society?.mapScopeReadState?.();
+   const message=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':
+    society?.sessionRejected?.()?'登录状态已失效，请重新登录。':
+    read==='rejected'?'当前角色或授权未通过核对，无法进入上次的位置。':
+    society?.visualReturnPending?.()?'仍在等待角色和世界时间，收到确认后会自动进入。':
+    read==='transient'?'暂时未收到完整的角色信息，正在自动重试。':
+    '还没核对正式世界时间和角色，未读取上次的位置。';
+   if(note.dataset.waiting!==phase)note.dataset.waiting=phase;
+   if(note.textContent!==message)note.textContent=message;
   }
   benchPosture.stand();delete canvas.dataset.benchSeated;
   if(libraryReaderPage!==null)closeLibraryReader();
