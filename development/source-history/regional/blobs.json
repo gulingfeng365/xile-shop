@@ -1,0 +1,72 @@
+{
+  "1016": {
+    "base": "cf18efd06c25dce4a50f01eca11fdd06d23012ac",
+    "source": "1dcc677e9ff05282edf6112b6571a880fb72522e",
+    "integration": "9926f1788d0ca2d2d68fa5c3be8146f80e916120",
+    "successor": "b7bc2e28a11aa025c1909b7bd4d2cfe03284dea4",
+    "files": {
+      "development/society/WORLD63_REGIONAL_COLLISION_COORDINATOR_CANDIDATE.md": {
+        "source": "92a3946bf739dadf2fc66d892135de1688b54b08",
+        "integration": "92a3946bf739dadf2fc66d892135de1688b54b08",
+        "successor": "20a2c36806f5f28e08cd9eeb30bfc6e9eba58d50"
+      },
+      "development/society/world63-regional-collision-coordinator-candidate.sql": {
+        "source": "31393d8741178cf94a9618f9b4dab2ad72710514",
+        "integration": "31393d8741178cf94a9618f9b4dab2ad72710514",
+        "successor": "31393d8741178cf94a9618f9b4dab2ad72710514"
+      },
+      "development/society/world63-regional-collision-coordinator-native.test.mjs": {
+        "source": "a68448ff1dc6859ecb5935159cb53280e9ab65e5",
+        "integration": "a68448ff1dc6859ecb5935159cb53280e9ab65e5",
+        "successor": "127a6808a7684972f0f91ad5896c3fb16874f8c7"
+      },
+      "development/society/world63-regional-collision-coordinator.mjs": {
+        "source": "8188659168bd05a1062bf69edc79cb67980adaac",
+        "integration": "8188659168bd05a1062bf69edc79cb67980adaac",
+        "successor": "210d71953d97bb53745c2328daacd2268f667eb3"
+      },
+      "development/society/world63-regional-parked-fence-candidate.sql": {
+        "source": "eca301de72dbd7ac917084fa53e8746c6db9ab55",
+        "integration": "eca301de72dbd7ac917084fa53e8746c6db9ab55",
+        "successor": "eca301de72dbd7ac917084fa53e8746c6db9ab55"
+      }
+    }
+  },
+  "1307": {
+    "base": "838dffeb129ac8d2254b0ced399dd3471b4eb03c",
+    "source": "38cf5a7dd6bb9d08129914031349a41435ca80e6",
+    "integration": "e3079a2a9cfd4707f40aacabbe4f65b40a095e1b",
+    "successor": "b7bc2e28a11aa025c1909b7bd4d2cfe03284dea4",
+    "files": {
+      "development/society/WORLD63_EXCLUSIVE_ISOLATED_OWNER.md": {
+        "source": "53d07da0f83e07dd357f90238d284c36b7bb77af",
+        "unalteredArchive": "development/source-history/regional/1307.md.txt"
+      },
+      "development/society/world63-exclusive-isolated-owner.mjs": {
+        "source": "f21ff6651c2f61ff5d28c6f611f50395fe3baa93",
+        "integration": "1a0023d7ceab7005601504cdbd542fa2087879f2",
+        "successor": "1a0023d7ceab7005601504cdbd542fa2087879f2"
+      },
+      "development/society/world63-exclusive-isolated-owner.test.mjs": {
+        "source": "e98f88474f87926129fa16b876830918965ba38f",
+        "integration": "2fac16716f5ee5c2fc319d3c43f5a888287454f3",
+        "successor": "2fac16716f5ee5c2fc319d3c43f5a888287454f3"
+      },
+      "development/society/world63-private-scene-source.mjs": {
+        "source": "5086a6e8e35a963a69c0ba2cf200bf1670663a2c",
+        "integration": "5086a6e8e35a963a69c0ba2cf200bf1670663a2c",
+        "successor": "676b5379efadb6db71860b383f553156d75335f0"
+      },
+      "development/society/world63-private-scene-source.test.mjs": {
+        "source": "e3a3e00776e9e6512b4223b8a47a997145144a01",
+        "integration": "e3a3e00776e9e6512b4223b8a47a997145144a01",
+        "successor": "0db8c9c7fe1d18dfe10ef188660cf5bb9fe3324d"
+      },
+      "development/society/world63-scene-sweep.mjs": {
+        "source": "2523107b7a1f8c8591bee60362d08f7bdd4fd858",
+        "integration": "2523107b7a1f8c8591bee60362d08f7bdd4fd858",
+        "successor": "e61b239824223e25d1db2d815501328d5da04f89"
+      }
+    }
+  }
+}

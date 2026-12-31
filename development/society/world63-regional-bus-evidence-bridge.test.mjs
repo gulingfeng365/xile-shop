@@ -11,6 +11,11 @@ const stop={route,station,footX:1040,footY:1000,doorX:1040,doorY:1020,geometryDi
 const pin={epoch,vehicleId:vehicle,route,cycle:4,captureId:'fixture-capture',surfaceToken:'fixture-surface',geometryDigest:geom,worldVersion:1,revision:2,groundRevision:7,surfaceVersion:1,motionMs:1000,worldMs:2000};
 const frame={surfaceToken:pin.surfaceToken,source:'committed-vehicle-frame',route,vehicleId:vehicle,cycle:4,atStop:station,nextStop:'fixture-destination',arrivalPhase:2000,x:1040,y:1050,angle:0,doorX:1040,doorY:1020,epoch,version:1,revision:2,motionMs:1000,worldMs:2000,surfaceVersion:1,safe:true,speed:0,stillSince:950,doorOpen:true};
 const surface={route,cycle:4,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},bodies:[],inventory:{model:'v-city',capacity:4,reserved:0,external:[],seats:['v-city:1','v-city:2','v-city:3','v-city:4']}};
+function boardOther(db){
+   db.prepare('INSERT INTO world63_bus_motion VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(otherUid,otherCid,1,epoch,geom,2,1,'fixture-existing-foot',1900,900,1040,1000,null);
+   db.prepare('INSERT INTO world63_confirmed_bus_rides VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('fixture-original-lease','fixture-boarding','fixture-existing-foot',2,otherUid,otherCid,1,epoch,'apricot-city-v2/verified-frame/1',geom,route,vehicle,'v-city:1',4,station,'fixture-destination',2000,1000,2000,1040,1000,null,null);
+   assert.equal(db.prepare("SELECT lease FROM world63_bus_motion WHERE uid=?").get(otherUid).lease,'fixture-original-lease');assert.equal(db.prepare('SELECT frame FROM world63_bus_board_evidence').get().frame,pin.captureId);
+}
 function setup({installed=false,takeSeat=false}={}){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
  for(const type of ['table','index','trigger'])for(const o of fx.rows.filter(x=>x.type===type))db.exec(o.sql);
@@ -24,11 +29,7 @@ function setup({installed=false,takeSeat=false}={}){
   db.exec(busDDL);
   db.prepare('INSERT INTO world63_bus_surfaces VALUES(?,?,?,?,?,?,?,?)').run(epoch,vehicle,2,1,1000,1,pin.surfaceToken,JSON.stringify(surface));
   db.prepare('INSERT INTO world63_bus_vehicle_frames VALUES(?,?,?,?,?,?,?,?,?,?)').run(epoch,vehicle,2,1,2000,1000,1,7,pin.captureId,JSON.stringify(frame));
-  if(takeSeat){
-   db.prepare('INSERT INTO world63_bus_motion VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(otherUid,otherCid,1,epoch,geom,2,1,'fixture-existing-foot',1900,900,1040,1000,null);
-   db.prepare('INSERT INTO world63_confirmed_bus_rides VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('fixture-original-lease','fixture-boarding','fixture-existing-foot',2,otherUid,otherCid,1,epoch,'apricot-city-v2/verified-frame/1',geom,route,vehicle,'v-city:1',4,station,'fixture-destination',2000,1000,2000,1040,1000,null,null);
-   assert.equal(db.prepare("SELECT lease FROM world63_bus_motion WHERE uid=?").get(otherUid).lease,'fixture-original-lease');assert.equal(db.prepare('SELECT frame FROM world63_bus_board_evidence').get().frame,pin.captureId);
-  }
+  if(takeSeat)boardOther(db);
  }
  let reads=0,calls=0,scope={...baseScope};
  const wrap={prepare(q){assert.match(q.trim(),/^(SELECT|WITH)/i);reads++;const stm=db.prepare(q);return {first:async()=>stm.get()??null,all:async()=>({results:stm.all()}),bind(...a){return{first:async()=>stm.get(...a)??null,all:async()=>({results:stm.all(...a)})}}}}};
@@ -69,5 +70,82 @@ test('frame seal stopped/door/current scope must stay paired; no timer-only or s
  assert.equal((await w.reader()(selection)).status,'formal-foot-observed-frame-unavailable');
  w.db.prepare('UPDATE world63_bus_vehicle_frames SET body=? WHERE capture_id=?').run(JSON.stringify(frame),pin.captureId);
  assert.equal((await w.reader({readScope:async()=>({...baseScope,worldVersion:1}),currentVehiclePin:async()=>{w.db.prepare("UPDATE society_entities SET revision=2 WHERE kind='people' AND entity_id=?").run(uid);return {...pin}}})(selection)).status,'scope-changed');
+ }finally{w.db.close()}
+});
+test('projected frame and surface bytes must survive until the final owner snapshot',async()=>{
+ for(const change of [
+  "UPDATE world63_bus_vehicle_frames SET body=json_set(body,'$.x',1041)",
+  "UPDATE world63_bus_vehicle_frames SET body=json_set(body,'$.angle',0.2)",
+  "UPDATE world63_bus_surfaces SET body=json_set(body,'$.inventory.reserved',1)"
+ ]){
+  const w=setup({installed:true});
+  try{
+   const r=await w.reader({projectBusHull:async(s,f)=>{
+    w.db.prepare(change).run();
+    return {x:f.x,y:f.y,c:1,s:0,halfLength:120,halfWidth:30};
+   }})(selection);
+   assert.equal(r.status,'scope-changed',change);
+   assert.equal(r.ok,false);assert.equal(r.vehicleFrameObserved,false);
+   assert.ok(!('boardableSeatCount' in r));
+  }finally{w.db.close()}
+ }
+});
+test('callbacks cannot rewrite earlier scope or pin through a shared reference',async()=>{
+ const w=setup({installed:true});
+ try{
+  const scope={...baseScope},current={...pin};
+  let calls=0;
+  const changedPin=await w.reader({currentVehiclePin:async()=>{
+   if(++calls===2)current.captureId='new-capture';
+   return current;
+  }})(selection);
+  assert.equal(changedPin.status,'scope-changed');assert.equal(calls,2);
+  const changedScope=await w.reader({readScope:async()=>scope,currentVehiclePin:async()=>{
+   scope.serverRealMs+=251;return pin;
+  }})(selection);
+  assert.equal(changedScope.status,'scope-changed');
+  for(const worldMs of [epochAt-1,baseScope.worldMs-1]){
+   const r=await w.reader({readScope:async()=>({...baseScope,worldMs:worldMs===epochAt-1?2000:7050}),
+    currentVehiclePin:async()=>({...pin,worldMs})})(selection);
+   assert.equal(r.status,'formal-foot-observed-vehicle-unavailable');
+  }
+  const boundary=await w.reader({readScope:async()=>({...baseScope,worldMs:7050,motionMs:1100})})(selection);
+  assert.equal(boundary.status,'paired-owner-observation-only');
+  assert.equal(boundary.mayBoard,false);assert.equal(boundary.mayWrite,false);
+ }finally{w.db.close()}
+});
+
+test('second vehicle read cannot outrun the clock or an intervening bus cursor',async()=>{
+ for(const change of ['elapsed','foot-expired','cursor','other-boarded']){
+  const w=setup({installed:true});
+  try{
+   let calls=0;
+   if(change==='foot-expired')w.scope.serverRealMs=3800;
+   const r=await w.reader({currentVehiclePin:async()=>{
+    if(++calls===2){
+     if(change==='elapsed')w.scope.motionMs+=101;
+     if(change==='foot-expired')w.scope.serverRealMs++;
+     if(change==='cursor')w.db.prepare('INSERT INTO world63_bus_motion VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(uid,cid,1,epoch,geom,2,1,'fixture-new-cursor',1900,900,1040,1000,null);
+     if(change==='other-boarded')boardOther(w.db);
+    }
+    return pin;
+   }})(selection);
+   assert.equal(calls,2,change);
+   if(change==='other-boarded'){
+    assert.equal(r.status,'paired-owner-observation-only');
+    assert.equal(r.boardableSeatCount,3);assert.equal(r.confirmedSameRun,1);
+   }else{
+    assert.equal(r.status,'scope-changed',change);assert.equal(r.formalFootObserved,false);
+   }
+   assert.equal(r.mayBoard,false);assert.equal(r.mayWrite,false);
+  }finally{w.db.close()}
+ }
+});
+test('do not report the original foot after a role change on a negative vehicle result',async()=>{
+ const w=setup({installed:true});
+ try{
+  const r=await w.reader({currentVehiclePin:async()=>{w.scope.cid='replacement';return null}})(selection);
+  assert.equal(r.status,'scope-changed');assert.equal(r.formalFootObserved,false);
  }finally{w.db.close()}
 });
