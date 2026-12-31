@@ -94,3 +94,37 @@ export async function releaseUnusedFormalNpcWageReservation(db,q,{readApprovedNo
  if(!p||p.source!=='formal-employer-and-work-owner-unused-reservation-release-v1'||p.reservationId!==r.reservation_id||p.worldVersion!==r.current_version||p.noOwedWorkVerified!==true||p.approved!==true||!K(p.approvalId)||!K(p.workProofId))return fail('actual-no-owed-work-proof-missing');
  try{await db.prepare('INSERT INTO world63_npc_wage_reservation_releases VALUES(?,?,?,?,?)').bind(r.reservation_id,p.approvalId,p.workProofId,r.current_version,r.current_ms).run();return {ok:true,released:true,authorizesPay:false}}catch{return fail('release-cas-or-owed-work')}
 }
+// Read-only current future reservation owner. A selected role or a past
+// attendance receipt is not a scheduled trip, and no wage is paid here.
+export const formalNpcScheduledReadAuthority=Symbol('actual future selected shift reservation read');
+export async function readFormalNpcScheduledReservations(db,q,authority){
+ if(authority!==formalNpcScheduledReadAuthority||!N(q?.worldVersion)||!N(q.worldMs)||!N(q.memberRevision)||!K(q.stateHash)||!K(q.cid)||!N(q.generation))return null;
+ try{
+  const v=await readFormalNpcPrincipal(db,q,E);
+  const same=x=>x?.ok&&x.nativeMarketAccount&&x.current.lifeState==='active'&&x.cid===q.cid&&x.generation===q.generation&&x.memberRevision===q.memberRevision&&x.memberHash===q.stateHash&&x.worldVersion===q.worldVersion&&x.worldMs===q.worldMs;
+  if(!same(v))return null;
+  const horizon=q.worldMs+30*86400000;if(!N(horizon))return null;
+  const list=async()=>(await db.prepare(`SELECT r.* FROM world63_npc_wage_reservations r
+   WHERE principal_key=? AND epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=? AND shift_start>? AND shift_start<? AND shift_end<=?
+   AND world_version<=? AND world_ms<=? AND NOT EXISTS(SELECT 1 FROM world63_npc_wage_reservation_releases z WHERE z.reservation_id=r.reservation_id)
+   AND NOT EXISTS(SELECT 1 FROM world63_npc_work_completion c WHERE c.reservation_id=r.reservation_id)
+   ORDER BY shift_start,reservation_id LIMIT 65`).bind(v.principalKey,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.worldMs,horizon,horizon,q.worldVersion,q.worldMs).all()).results;
+  const rows=await list();if(!Array.isArray(rows)||rows.length>64)return null;
+  const shifts=[];
+  for(const r of rows){
+   const selectedShift=await selected(db,{...q,choiceId:r.choice_id});
+   if(!selectedShift||!same(selectedShift.v))return null;
+   const {j,firm,f,assignmentId}=selectedShift;
+   if(firm.open!==true||firm.sealed||f.revision>q.worldVersion||r.firm_revision>f.revision||r.assignment_id!==assignmentId||
+    r.firm_key!==j.firm_key||r.site_id!==j.site_id||r.shift_start!==j.shift_start||r.shift_end!==j.shift_end||
+    r.amount!==j.wage_quote||!K(r.owner_approval_id)||r.shift_start<=q.worldMs||
+    shifts.some(x=>x.shiftEnd>r.shift_start))return null;
+   shifts.push(Object.freeze({reservationId:r.reservation_id,assignmentId,firmKey:j.firm_key,roleKey:j.role_key,
+    city:j.city,sector:j.sector,siteId:r.site_id,shiftStart:r.shift_start,shiftEnd:r.shift_end,
+    sourceDigest:await H([r,j,f.revision,selectedShift.post])}));
+  }
+  if(JSON.stringify(await list())!==JSON.stringify(rows)||!same(await readFormalNpcPrincipal(db,q,E)))return null;
+  return Object.freeze({source:'actual-original-reserved-shifts-v1',verified:true,horizon,shifts:Object.freeze(shifts),
+   scopeOnly:true,completeSchedule:false,authorizesAttendance:false,authorizesPay:false,writes:0});
+ }catch{return null}
+}
