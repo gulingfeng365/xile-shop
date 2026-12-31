@@ -39,8 +39,9 @@ function panel(initial,{send,read,src=source,loss=false}={}){
  const calls=[],reads=[];
  const roleGeneration=q=>q?.me?.generation;
  const volunteerScope=()=>({scope:visualReturnScope,cid:data.me.cid,generation:data.me.generation,scene:1,traffic:1});
- const cityShopRoleCurrent=t=>t.scope===visualReturnScope&&data.visualReturnScope===t.scope&&t.cid===data.me.cid&&t.generation===roleGeneration(data)&&dialog.open&&!document.hidden;
- const sync=async args=>{if(args){calls.push(args);const result=await send(data.me.cid,args);if(currentLoss){currentLoss=false;throw Error('isolated response loss after real original commit');}data=result;return result;}reads.push('GET');data=await read(data.me.cid);return data;};
+ const volunteerCurrent=t=>t.scope===visualReturnScope&&t.cid===data.me.cid&&t.generation===roleGeneration(data)&&dialog.open&&!document.hidden;
+ const cityShopRoleCurrent=t=>volunteerCurrent(t)&&data.visualReturnScope===t.scope;
+ const sync=async args=>{if(args){calls.push(args);const result=await send(data.me.cid,args);if(currentLoss){currentLoss=false;throw Error('isolated response loss after real original commit');}data=result;return result;}reads.push('GET');data=await read(data.me.cid);visualReturnScope=data.visualReturnScope;render();return data;};
  const node=(tag,text)=>({tag,text,isConnected:true,children:[],value:'',get valueAsNumber(){return Number(this.value)},reportValidity(){const n=Number(this.value);return Number.isSafeInteger(n)&&n>=1&&(!this.max||n<=this.max)},setAttribute(k,v){this[k]=v;}});
  const el=(parent,tag,text)=>{const item=node(tag,text);parent.children.push(item);return item;};
  const card=(title,description)=>{const item=node('card',title);item.description=description;cards.push(item);return item;};
@@ -88,4 +89,82 @@ test('detached original selling, reprice, bid and buy callbacks cannot submit an
 });
 if(oldSource)test('actual original detached A button submits the currently authenticated B original purchase and debits B in SQLite fixture only',async t=>{
  const f=await fixture(t);await f.sell('S');const seller=f.bank('S'),h=ui(f,await f.read('A'),{src:oldSource});const b=h.call('买下');h.scope(await f.read('B'));await b.callback();assert.equal(h.calls.length,1);assert.equal(f.bank('A'),1000);assert.equal(f.bank('B'),875);assert.equal(f.bank('S'),seller+125);assert.deepEqual(f.ledger('B'),[[-125,'purchase']]);
+});
+
+test('the price printed on a listing survives in-place updates until a new explicit choice',async t=>{
+ const f=await fixture(t),s=await f.sell('S'),sale=s.me.offer.id;
+ const seller=ui(f,s),a=await f.read('A'),buyer=ui(f,a);
+ seller.setInput('挂单 '+sale+' 的新单价',130);
+ buyer.setInput('挂单 '+sale+' 的还价单价',99);
+ // Both current objects now satisfy the new base price. Neither button
+ // was rendered at that price, even though the role and snapshot match.
+ offer(s).price=s.me.offer.price=127;offer(a).price=127;
+ await seller.call('保存新价格').callback();await buyer.call('提交还价').callback();
+ for(const panel of [seller,buyer]){
+  assert.deepEqual(panel.calls,[]);assert.match(panel.notice.textContent,/未提交/);
+ }
+ seller.scope(await f.read('S'));seller.setInput('挂单 '+sale+' 的新单价',130);
+ await seller.call('保存新价格').callback();
+ assert.deepEqual(seller.calls,[{type:'repriceOffer',sale,previousPrice:125,price:130}]);
+});
+
+test('a new accepted bid, a duplicate ID or changed inventory invalidates only the displayed controls',async t=>{
+ const f=await fixture(t),s=await f.sell('S'),sale=s.me.offer.id;
+ await f.send('A',{type:'offerBargain',sale,previousPrice:125,price:80});
+ const a=await f.read('A'),buyer=ui(f,a),b=await f.read('B'),other=ui(f,b);
+ buyer.setInput('挂单 '+sale+' 的还价单价',75);
+ offer(a).myBid.accepted=true;
+ await buyer.call('提交还价').callback();
+ b.offers.push({...offer(b)});await other.call('买下').callback();
+ const sellerState=await f.read('S'),seller=ui(f,sellerState);
+ offer(sellerState).bids.push({...offer(sellerState).bids[0]});
+ await seller.call('同意 80 联邦币还价').callback();
+ const stock=await f.stock('B',2),owner=ui(f,stock);stock.me.bag[6]--;
+ await owner.call('上架一份').callback();
+ for(const view of [buyer,other,seller,owner]){
+  assert.deepEqual(view.calls,[]);assert.match(view.notice.textContent,/未提交/);
+ }
+});
+
+test('a removed or disabled button cannot submit from an attached card, even with the original quote',async t=>{
+ const f=await fixture(t);await f.sell('S');
+ const snapshot=await f.read('A'),buyer=ui(f,snapshot),control=buyer.call('买下');
+ control.isConnected=false;assert.equal(control.parent.isConnected,true);
+ await control.callback();control.isConnected=true;control.disabled=true;await control.callback();
+ assert.deepEqual(buyer.calls,[]);
+ snapshot.offers.push({...offer(snapshot)});buyer.render();
+ assert.throws(()=>buyer.call('买下'),/missing/);
+ snapshot.offers.pop();buyer.render();await buyer.call('买下').callback();
+ assert.equal(buyer.calls.length,1);
+});
+
+test('official POST without overview scope requires a same-role GET and no second command',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ }});
+ await seller.call('撤单').callback();
+ assert.equal(seller.calls.length,1);assert.deepEqual(seller.reads,['GET']);
+ assert.equal(seller.phase(),'ready');assert.equal(seller.view().me.bag[6],1);
+});
+test('an unscoped reply cannot adopt another role or bypass a failed follow-up read',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ },read:async()=>{throw Error('overview unavailable')}});
+ await seller.call('撤单').callback();
+ assert.equal(seller.calls.length,1);assert.deepEqual(seller.reads,['GET']);assert.equal(seller.phase(),'verify');
+ seller.scope(await f.read('S'));seller.busy(true);seller.render();seller.busy(false);
+ assert.equal(seller.call('只读刷新玩家挂单账目').disabled,false);
+ assert.equal(seller.calls.length,1);
+});
+test('a new role on the confirmation GET gets its own controls without adopting the previous receipt',async t=>{
+ const f=await fixture(t),s=await f.sell('S');
+ const seller=ui(f,s,{send:async(cid,args)=>{
+  const d=await f.send(who(cid),args);delete d.visualReturnScope;return d;
+ },read:()=>f.read('A')});
+ await seller.call('撤单').callback();
+ assert.equal(seller.view().me.cid,ids.A.cid);assert.equal(seller.calls.length,1);
+ assert.equal(seller.phase(),'ready');assert.equal(seller.notice.textContent,undefined);
+ seller.scope(await f.read('S'));assert.equal(seller.phase(),'verify');
 });
