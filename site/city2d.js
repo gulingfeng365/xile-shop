@@ -325,6 +325,56 @@ function deferRuralRoute(name,u,v,action,{keepRoute=false}={}){
 function ruralHullReady(u,v,a){if(!ruralTerrain)return true;const [l,w]=drivenStreetModel(),c=Math.cos(a),s=Math.sin(a);for(const i of [-l,0,l])for(const j of [-w,0,w])if(!ruralPointReady(u+i*c-j*s,v+i*s+j*c))return false;return true}
 
 const formalLocalScene=createFormalLocalSceneOverlay(),formalSceneReadout=document.getElementById('formalSceneStatus');
+// Leave the existing counters and all provenance qualifiers intact. Read
+// the complete snapshot only on demand, outside the street controls.
+const streetDetail=world63OwnerPlay&&national&&formalSceneReadout&&installStreetDetail();
+function installStreetDetail(){
+ const clock=document.getElementById('wallet');
+ if(!clock||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return null;
+ const sheet=document.createElement('dialog'),title=document.createElement('h2');
+ const close=document.createElement('button'),copy=document.createElement('p');
+ sheet.id='streetSceneDetail';title.id='streetSceneHeading';title.textContent='居民日程';
+ sheet.setAttribute('aria-labelledby',title.id);
+ close.type='button';close.textContent='关闭';close.onclick=()=>sheet.close();
+ sheet.append(title,close,copy);document.body.append(sheet);
+ let shownScope=null;
+ const scope=()=>society?.sessionRejected()?null:society?.visualReturnScope();
+ const checkScope=()=>{
+  if(sheet.open&&(!shownScope||shownScope!==scope()||document.hidden))sheet.close();
+ };
+ sheet.addEventListener('close',()=>{copy.textContent='';shownScope=null});
+ document.addEventListener('visibilitychange',checkScope);
+ function refresh(){
+  const active=!formalSceneReadout.hidden;
+  clock.classList.toggle('sceneClock',active);
+  if(active){
+   clock.setAttribute('aria-label','查看时间与居民日程');clock.tabIndex=0;clock.setAttribute('role','button');
+   clock.setAttribute('aria-haspopup','dialog');clock.setAttribute('aria-controls',sheet.id);
+  }else{
+   for(const attr of ['role','tabindex','aria-haspopup','aria-controls','aria-label'])clock.removeAttribute(attr);
+   if(sheet.open)sheet.close();
+  }
+ }
+ function open(){
+  if(formalSceneReadout.hidden||sheet.open||!scope())return;
+  shownScope=scope();
+  clearInput();
+  const sync=document.querySelector('#xlMapInformation.streetSyncHint:not([hidden])');
+  copy.textContent=[clock.textContent,sync?.textContent,formalSceneReadout.textContent||'当前街景尚未确认。'].filter(Boolean).join('\n\n');
+  sheet.showModal();
+ }
+ clock.addEventListener('click',open);
+ clock.addEventListener('keydown',e=>{
+  if(!clock.classList.contains('sceneClock')||e.repeat||!['Enter',' '].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();open()
+ });
+ const observer=new MutationObserver(refresh);
+ observer.observe(formalSceneReadout,{attributes:true,attributeFilter:['hidden']});
+ formalSceneReadout.classList.add('sceneSnapshot');
+ formalSceneReadout.setAttribute('aria-live','off');
+ refresh();return {get open(){return sheet.open},checkScope}
+}
+
 const transportStops=world63OwnerPlay&&national?new Map(baseTransportStops):baseTransportStops;
 const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
 let coastService=null,coastRide=null,coastRendered=null;
@@ -525,7 +575,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!!streetDetail?.open||motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -5125,7 +5175,7 @@ canvas.onclick=e=>{
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
 addEventListener('keydown',e=>{
-  if(motionModalActive())return;
+  if(streetDetail?.open||motionModalActive())return;
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
   if(rebuilt?.active()){
@@ -6110,6 +6160,7 @@ function paintReviewedLawHud(allow=true){
   wanted:$('wantedHud'),status:$('orderStatus')});
 }
 function frame(t){
+ streetDetail?.checkScope();
  retireMapPickOutsideStreet();
  if(reviewedScopeFrame(t)){paintReviewedLawHud(false);return;}
  if(reviewedRegisteredReleaseFrame(t))return;
