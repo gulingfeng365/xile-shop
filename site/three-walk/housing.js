@@ -13,6 +13,19 @@ export function mountHousing({scene,view,onSwitch,onMenu,free}){
   menu.innerHTML='<header><strong id="lift-title"></strong><button type="button">关闭</button></header><p></p><div></div>';
   view.append(menu);
   menu.querySelector('button').onclick=()=>menu.close();
+  const contact=document.createElement('button');
+  contact.type='button';contact.id='house-contact';contact.hidden=true;
+  contact.textContent='联系街坊';view.querySelector('#room-actions').append(contact);
+  contact.onclick=()=>{
+    if(!active||active.floor!==1||document.fullscreenElement!==view)return;
+    view.querySelector('#weather-panel').close();onMenu();
+    const {lot}=active;
+    let h=0;for(const c of lot.id)h=(h*31+c.charCodeAt(0))%146;
+    const npcId='NPC-'+String(1+h).padStart(3,'0');
+    const place={lotId:lot.id,id:lot.id,name:lot.name,url:'/residence/'+lot.id};
+    window.dispatchEvent(new CustomEvent('xile:interior-interact',{detail:{place,npcId,action:'talk'}}));
+    window.XileNpcInteractionHud?.open(place.url,npcId);
+  };
   let active=null,room=null,street=null;
   const inside=()=>!!room;
   const distance=b=>Math.hypot(b.x-pose.x,b.z-pose.z);
@@ -28,14 +41,17 @@ export function mountHousing({scene,view,onSwitch,onMenu,free}){
     const spawn=at&&next.canWalk(at.x,at.z)?{x:at.x,z:at.z,a:at.arrivalYaw??(at.a+Math.PI),pitch:at.arrivalPitch??0}:next.spawn;
     if(!room)street={...pose};
     const prev=room;
+    try{scene.showInterior(next)}
+    catch(err){next.dispose();scene.showInterior(prev);throw err}
     room=next;active={lot,floor,unit};
-    scene.showInterior(room);prev?.dispose();
+    prev?.dispose();
     Object.assign(pose,spawn);
     const where=unit?floor+'0'+unit+' 室':floor===1&&lot.kind==='tower'?'一层大堂':floor+' 层';
     status.textContent=lot.name+' · '+where;
-    status.hidden=false;
+    status.hidden=false;contact.hidden=floor!==1;
+    view.querySelector('#weather-open').textContent=floor===1?'街坊':'楼内';
     Object.assign(view.dataset,{building:lot.id,floor:String(floor),unit:String(unit)});
-    onSwitch();
+    onSwitch({entered:!prev,lot});
   }
   function leave(){
     if(!room)return;
@@ -46,8 +62,9 @@ export function mountHousing({scene,view,onSwitch,onMenu,free}){
     Object.assign(pose,free(landing.x,landing.z)?{...landing,a:0}:street);
     street=active=null;
     for(const k of ['building','floor','unit'])delete view.dataset[k];
-    status.hidden=true;
-    onSwitch();
+    status.hidden=true;contact.hidden=true;
+    view.querySelector('#weather-open').textContent='街景';
+    onSwitch({entered:false});
   }
   function lift(){
     const {floor,lot}=active;
@@ -59,13 +76,17 @@ export function mountHousing({scene,view,onSwitch,onMenu,free}){
       const b=document.createElement('button');b.type='button';
       b.textContent=n===1?'1 出口':String(n);b.dataset.floor=n;
       b.disabled=n===floor;b.setAttribute('aria-label',n+' 楼'+(n===1?' 出口':''));
-      b.onclick=()=>{menu.close();setRoom(lot,n,0,{action:'lift'});};
+      b.onclick=()=>{
+        if(!menu.open||active?.lot!==lot||active.floor!==floor||document.fullscreenElement!==view)return;
+        menu.close();setRoom(lot,n,0,{action:'lift'});
+      };
       buttons.append(b);
     }
     menu.showModal();
   }
   function activate(target){
-    if(!target)return;
+    if(!target||menu.open||document.fullscreenElement!==view)return;
+    if(room&&!room.exits.includes(target))return;
     if(!room){setRoom(target,1);return;}
     const {lot,floor,unit}=active;
     if(target.action==='street')leave();
@@ -75,7 +96,8 @@ export function mountHousing({scene,view,onSwitch,onMenu,free}){
   }
   function dispose(){
     if(menu.open)menu.close();
-    menu.remove();status.remove();
+    menu.remove();status.remove();contact.remove();
+    view.querySelector('#weather-open').textContent='街景';
     room?.dispose();room=active=street=null;
     for(const k of ['building','floor','unit'])delete view.dataset[k];
   }

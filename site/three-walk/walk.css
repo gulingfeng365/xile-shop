@@ -56,3 +56,19 @@
 #interior-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #interior-exit{flex-shrink:0}
 @media(max-width:540px){#top #weather-open{padding-inline:10px;font-size:12px}}
+#walk-cover{width:100%;aspect-ratio:1.76;display:block;object-fit:cover;border-radius:17px;margin-bottom:18px}
+#walk-start{display:flex;gap:5px;flex-wrap:wrap;margin:-5px 0 18px}
+#walk-start a{display:inline-flex;min-height:43px;flex:1;align-items:center;justify-content:center;white-space:nowrap;color:#244d42;background:#dbe5d8;border-radius:9px;padding:6px 8px;font-size:14px}
+#walk-start a[aria-current],#walk-start a:hover{color:white;background:#23543e}
+@media(max-width:382px){#walk-start a{font-size:12px;padding:5px}}
+
+#exp-view[data-interior="true"] :is(#pad-actions,#pad-tools,#pad-hint){display:none}
+#exp-view[data-building] #npc-interaction-hud{z-index:20;max-height:70svh;overflow:auto}
+#weather-panel #house-contact{min-height:44px;width:100%;margin-bottom:12px}
+#exp-view #walk-destinations #walk-legacy{width:100%;min-height:44px;margin-bottom:12px;background:#215944;color:white}
+#walk-legacy-status:not(:empty){display:block;color:#713715;margin-bottom:8px}
+#exp-view[data-pad=three] #top #world-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:400px),(max-height:480px){
+ #exp-view[data-pad=three] #top #weather-open{font-size:12px;min-height:44px;padding-inline:8px}
+ #exp-view[data-pad=three] #top #exit{font-size:12px;padding-inline:8px}
+}

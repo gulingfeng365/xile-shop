@@ -3,14 +3,14 @@
   const key='xile-world-handoff-v1';
   const pairs={legacy:'three',three:'legacy'};
   // Keep the transfer envelope aligned with the current three-walk world.
-  // The legacy renderer still only covers the original northern slice, so a
-  // transfer into it must be rejected before the session token is written.
+  // Both renderers consume the same southern lots. The receiver rechecks its
+  // actual walkable bounds in case that optional import failed.
   const zones={
-    legacy:{left:-33,right:33,south:-15,north:45},
+    legacy:{left:-33,right:33,south:-75,north:45},
     three:{left:-33,right:33,south:-75,north:45}
   };
   const clean=p=>{
-    if(!p||![p.x,p.z,p.a,p.pitch].every(Number.isFinite)||p.x< -33||p.x>33||p.z< -75||p.z>45||Math.abs(p.pitch)>.77)return null;
+    if(!p||![p.x,p.z,p.a,p.pitch].every(Number.isFinite)||p.x< -33||p.x>33||p.z< -75||p.z>45||p.pitch<-.77||p.pitch>1.39)return null;
     return {x:p.x,z:p.z,a:p.a%(Math.PI*2),pitch:Math.max(-.76,Math.min(.76,p.pitch))};
   };
   const supported=(target,p)=>{
@@ -18,7 +18,7 @@
     return !!zone&&!!p&&p.x>zone.left&&p.x<zone.right&&p.z>zone.south&&p.z<zone.north;
   };
   window.XileWorldHandoff=Object.freeze({
-    inThreeZone(p){return !!clean(p)&&p.x> -10.4&&p.x<10.4&&p.z> -5.8&&p.z<14.25;},
+    inThreeZone(p){return supported('three',clean(p));},
     save(from,to,pose){
       const p=clean(pose);
       if(!p||pairs[from]!==to||!supported(to,p))return false;

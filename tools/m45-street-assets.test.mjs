@@ -23,9 +23,12 @@ test('the ten original street models are intact and self-contained',()=>{
 test('the two street entrances agree and late imports recheck the active native view',()=>{
  const walk=source('walk.js');
  for(const page of ['site/explore.html','site/three-walk/index.html'])
-  assert.match(file(page).toString(),/walk\.js\?v=m47-room1/);
+  assert.match(file(page).toString(),/walk\.js\?v=m47-south/);
  assert.match(walk,/currentView=ticket=>ticket===epoch&&running&&document.fullscreenElement===view/);
- assert.match(walk,/if\(currentView\(ticket\)\)candidate=await loadMart/);
+ const renderer=source('renderer.js');
+ assert.match(walk,/if\(!currentView\(ticket\)\|\|inside\(\)\|\|exteriorStarted\)return;/);
+ assert.match(renderer,/if\(disposed\|\|!document.fullscreenElement\?\.contains\(canvas\)\)return;\s+const asset=await loadMart\(\);\s+if\(disposed\|\|!document.fullscreenElement\?\.contains\(canvas\)\)/);
+ assert.match(renderer,/if\(!disposed&&document.fullscreenElement\?\.contains\(canvas\)\)stopDistrict=mountDistrict/);
  assert.match(walk,/if\(!currentView\(ticket\)\|\|!scene\)return;\s*const model=await mod\.loadCar/);
  assert.match(source('hands.js'),/poses\.dispose\(\)/);
  assert.match(source('district-assets.js'),/if \(!current\(\)\) return release\(model\)/)

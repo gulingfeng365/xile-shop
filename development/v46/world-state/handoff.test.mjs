@@ -22,12 +22,19 @@ function boot(path = '/three-walk/?transfer=street') {
   return {handoff: window.XileWorldHandoff, storage};
 }
 
-test('south district transfers into the modern walker and remains out of legacy bounds', () => {
+test('the two walkers share the south district and reject out-of-world coordinates', () => {
   const {handoff, storage} = boot();
   assert.equal(handoff.save('legacy', 'three', {x: 0, z: -60, a: 0, pitch: 0}), true);
-  assert.equal(handoff.save('three', 'legacy', {x: 0, z: -60, a: 0, pitch: 0}), false);
+  assert.equal(handoff.save('three', 'legacy', {x: 0, z: -60, a: 0, pitch: 0}), true);
   assert.equal(storage.size, 1);
-  assert.equal(handoff.inThreeZone({x: 0, z: -60, a: 0, pitch: 0}), false);
+  assert.equal(handoff.inThreeZone({x: 0, z: -60, a: 0, pitch: 0}), true);
+  for(const z of [-76,-75,45,46]){
+    const point={x:0,z,a:0,pitch:0};
+    assert.equal(handoff.inThreeZone(point),false);
+    assert.equal(handoff.save('three','legacy',point),false);
+    assert.equal(handoff.save('legacy','three',point),false);
+  }
+  assert.equal(handoff.take('legacy').z,-60);
 });
 
 test('transfer payload is consumed once and clamps the camera pitch', () => {

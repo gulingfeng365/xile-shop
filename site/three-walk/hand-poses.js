@@ -243,7 +243,7 @@ export function mountPoses(view){
   const T=await import('./vendor/three.module.min.js');
   const {GLTFLoader}=await import('./vendor/loaders/GLTFLoader.js');
   if(!active(id))throw Error('grip cancelled');
-  const {scene}=await new GLTFLoader().loadAsync(new URL('./assets/grip/'+id+'.glb',import.meta.url).href);
+  const {scene}=await new GLTFLoader().loadAsync(new URL('./assets/grip/'+id+'.glb?v=south1',import.meta.url).href);
   const frame=gripFrame(id);
   const camera=new T.OrthographicCamera(-.165-frame.left/1000,.165,.125,-.125,.01,2);
   camera.position.set(.015,.212,.49);camera.lookAt(.015,.012,0);
