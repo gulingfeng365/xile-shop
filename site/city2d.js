@@ -210,27 +210,55 @@ qa5StartupPhase('map-loading');
 // budget. Neither a late import nor the retry may call prepare twice.
 async function loadMapModule(note){
  let deadline,delay,expired=false;
+ const until=Date.now()+45000;
+ const timeout=()=>Object.assign(Error('map module timeout'),{code:'map-module-timeout'});
+ const checkDeadline=()=>{
+  if(expired||Date.now()>=until){expired=true;throw timeout()}
+ };
+ let onReconnect;
  const limit=new Promise((_,reject)=>{
   deadline=setTimeout(()=>{
    expired=true;
-   reject(Object.assign(Error('map module timeout'),{code:'map-module-timeout'}))
+   reject(timeout())
   },45000)
  });
+ // On wake a finished download may settle before the queued timeout.
+ const loadWithinLimit=async request=>{
+  const module=await Promise.race([request,limit]);
+  checkDeadline();
+  return module;
+ };
  try{
   if(note)note.textContent='正在加载全国地图。';
-  try{return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1'),limit])}
+  try{return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1'))}
   catch(error){
    // A failed module URL can stay failed in this document's module map.
    // Only retry a download failure on this exact version, never evaluation.
    if(expired||!(error instanceof TypeError)||!/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(error.message))throw error;
    if(note)note.textContent='地图下载中断，正在重新加载。';
+   // Keep the only retry for a live connection. An online event may be
+   // stale after a quick disconnect, so recheck before spending the retry.
    await Promise.race([new Promise(resolve=>{delay=setTimeout(resolve,750)}),limit]);
-   return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1&retry=1'),limit])
+   checkDeadline();
+   while(navigator.onLine===false){
+    if(note)note.textContent='网络已断开，恢复后会自动继续下载地图。';
+    await Promise.race([new Promise(resolve=>{
+     onReconnect=()=>resolve();
+     window.addEventListener('online',onReconnect,{once:true});
+    }),limit]);
+    checkDeadline();
+   }
+   if(note)note.textContent='正在重新下载全国地图。';
+   return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1&retry=1'))
   }
  }catch(error){
   if(expired)throw error;
   throw Object.assign(Error('map module unavailable',{cause:error}),{code:'map-module-unavailable'})
- }finally{clearTimeout(deadline);clearTimeout(delay)}
+ }finally{
+  clearTimeout(deadline);
+  clearTimeout(delay);
+  if(onReconnect)window.removeEventListener('online',onReconnect);
+ }
 }
 async function loadRebuild(){
  if(typeof societyModule.registeredVehicleReleaseReason!=='function'){
