@@ -61,6 +61,14 @@ function subject(owner,context) {
   return freeze({epochId,epochAt,cid,generation});
 }
 
+// A scoped browser-only reconciliation tag, not a database key or a
+// receipt. The exact original actor context is already authenticated. The
+// distinct domain prevents reuse for any other service or account lookup.
+async function ordinaryLocalLife(user,{cid,generation,epochId,epochAt}){
+  const input=JSON.stringify(['xile-ordinary-local-position-life:v1',user,cid,generation,epochId,epochAt]);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function publicDoors(index,view,pin,term,position) {
   expectRevision(index.pin,pin);
   const shortlist=await index.search(term,{point:[...position],limit:12});
@@ -125,10 +133,16 @@ function ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckP
 export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
-  async function execute(env,context,body,moveRetry=null,landingRetry=null) {
+  async function execute(env,context,body,moveRetry=null,landingRetry=null,initialReadRetry=null) {
     const {action}=context;
     const owner=await openActor(env,context);
     const actor=subject(owner,context),{scope,version}=owner;
+    const localLife=(action==='pose'&&!body||context.ordinaryLocalLife!==undefined)?
+      await ordinaryLocalLife(context.user,actor):null;
+    // A new client binds every ordinary movement to the same original
+    // life tag. A concurrent CID change cannot retarget the old gesture.
+    if(context.ordinaryLocalLife!==undefined&&context.ordinaryLocalLife!==localLife)
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     const tick=freeze(structuredClone(owner.clock));
     check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
     const clock=()=>tick;
@@ -140,6 +154,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     }
     const prior=structuredClone(owner.record);
     const first=prior===null;
+    if(initialReadRetry&&(scope!==initialReadRetry.scope||!sameRecord(actor,initialReadRetry.actor)))
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     // Retrying an uncommitted step must never bind to a newer life or head.
     if(moveRetry&&(scope!==moveRetry.scope||version!==moveRetry.version||
       !sameRecord(actor,moveRetry.actor)||!sameRecord(prior,moveRetry.prior)))
@@ -270,7 +286,17 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);
         }
         if(action==='air')air=step.state;
-        else link=step.state;
+        else {
+          link=step.state;
+          // A confirmed railway entry completes its ground approach. A
+          // different saved destination can still be useful after the ride.
+          const leg=result.model?.leg;
+          if((body.id==='wait'||body.id==='waitRail')&&
+             (leg?.mode==='rail'||leg?.mode==='hsr')&&guide===leg.siteId){
+            result={...result,reachedGuide:guide};
+            guide=null;
+          }
+        }
         check(Number(!!air?.trip)+Number(!!link?.trip)+Number(heldMetro)<=1);
         changed=true;
       }
@@ -282,11 +308,16 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
       result={...move,scope,guide,units:lot?access(lot):[],walkPrefix:1};
+      // Read-only private metadata. It cannot be supplied by a client to
+      // change the authoritative coordinate or claim a door, route or asset.
+      const locationPending=pose.locationPending(scope);
+      if(locationPending)result.locationPending=locationPending;
       if(lot&&ground.level===1&&lot.spec.kind==='service'){
         const place=describePlace(lot,pin);
         if(place?.kind)result.place=place;
       }
       if(!body){
+        result.ordinaryLocalLife=localLife;
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;
@@ -378,6 +409,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1;
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot,ordinaryBuilding});
     if(accepted===true)return reply(200,result);
+    // A GET's first original presence pin may lose an exact-row CAS to a
+    // more recent accepted heartbeat. Re-read once in the same life only;
+    // never retry an unknown result or any ordinary movement transaction.
+    if(accepted===false&&!initialReadRetry&&first&&!body&&action==='pose'&&owner.initialPresence)
+      return execute(env,context,body,null,null,{scope,actor});
+    if(initialReadRetry)return accepted===false?reply(409,{ok:false,reason:'initial-position-not-committed'}):reply(503);
     if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);
     if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){
       const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};
@@ -407,7 +444,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
+      const ordinaryLife=post&&action==='pose'&&['move','handoff'].includes(body?.action)?
+        request.headers.get('X-Map-Local-Life'):null;
+      if(ordinaryLife!==null&&!sha(ordinaryLife))return reply(403);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...!post&&action==='pose'?{initialPositionRead:true}:{},
+        ...ordinaryLife!==null?{ordinaryLocalLife:ordinaryLife}:{},
         // Read the private movement witness only for a possible ordinary POST.
         ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
         ...(post&&action==='pose'&&['enter','exit','level'].includes(body?.action)?
@@ -416,7 +458,14 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
       // can observe the winner's committed record. Never retry a command.
-      return !post&&response.status===409?await execute(env,context,null):response;
+      if(!post&&response.status===409){
+        const denial=await response.clone().json().catch(()=>null);
+        // A bounded initial read cannot escape its original life or start
+        // a third attempt through the older generic concurrent-read retry.
+        if(['actor-life-changed','initial-position-not-committed'].includes(denial?.reason))return response;
+        return execute(env,context,null);
+      }
+      return response;
     }catch{return reply(503)}
   };
 }

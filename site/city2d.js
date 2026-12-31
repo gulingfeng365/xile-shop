@@ -37,7 +37,7 @@ import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuel
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
-import {ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';
+import {unsignedCabinIdentity,unsignedCabinJournal,ordinaryDrivePending,verifiedOrdinaryDrive,atOrdinaryDrive,sameOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from './city2d-rebuild-vehicle-resume.js';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
@@ -84,7 +84,7 @@ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-civilRailBridgeEye-v1';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
-import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2';
+import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
 import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
@@ -205,6 +205,32 @@ function qa5StartupFrame(state,changed,painted,waiting,society,locked){
  qa5StartupPhase(waiting?'frame-resume-wait':changed?'frame-resume-change':state==='ready'?'frame-ready':'frame-waiting');
 }
 qa5StartupPhase('map-loading');
+// Limit only the module fetch. The position reader keeps its own full
+// budget. Neither a late import nor the retry may call prepare twice.
+async function loadMapModule(note){
+ let deadline,delay,expired=false;
+ const limit=new Promise((_,reject)=>{
+  deadline=setTimeout(()=>{
+   expired=true;
+   reject(Object.assign(Error('map module timeout'),{code:'map-module-timeout'}))
+  },45000)
+ });
+ try{
+  if(note)note.textContent='正在加载全国地图。';
+  try{return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1'),limit])}
+  catch(error){
+   // A failed module URL can stay failed in this document's module map.
+   // Only retry a download failure on this exact version, never evaluation.
+   if(expired||!(error instanceof TypeError)||!/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(error.message))throw error;
+   if(note)note.textContent='地图下载中断，正在重新加载。';
+   await Promise.race([new Promise(resolve=>{delay=setTimeout(resolve,750)}),limit]);
+   return await Promise.race([import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1&retry=1'),limit])
+  }
+ }catch(error){
+  if(expired)throw error;
+  throw Object.assign(Error('map module unavailable',{cause:error}),{code:'map-module-unavailable'})
+ }finally{clearTimeout(deadline);clearTimeout(delay)}
+}
 async function loadRebuild(){
  if(typeof societyModule.registeredVehicleReleaseReason!=='function'){
   const note=document.getElementById('world63LoadingText');
@@ -214,12 +240,18 @@ async function loadRebuild(){
  }
  try{
   const binding=JSON.parse(rebuildBinding.textContent);
-  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1');
-  return await prepareRebuildGame(binding);
+  const note=document.getElementById('world63LoadingText');
+  const {prepareRebuildGame}=await loadMapModule(note);
+  if(note)note.textContent='正在核对角色位置和行程。';
+  const game=await prepareRebuildGame(binding);
+  if(note)note.textContent='正在核对角色和世界时间。';
+  return game;
  }catch(error){
   const note=document.getElementById('world63LoadingText');
-  if(note)note.textContent=error?.code==='map-startup-timeout'?'地图初始化超过45秒，请重新连接核实原角色位置；不会自动重发操作。':'全国地图或行程尚未核实，请重新连接。原存档已保留。';
-  qa5StartupPhase(error?.code==='map-startup-timeout'?'map-timeout':'map-rejected');
+  if(note)note.textContent=error?.code==='map-module-timeout'?'地图下载超过45秒，尚未开始读取行程。请检查网络。':
+   error?.code==='map-module-unavailable'?'地图程序未能载入，尚未开始读取行程。请检查网络或刷新页面。':
+   error?.code==='map-startup-timeout'?'地图初始化超过45秒，暂时无法核实角色位置。没有重发操作。':'全国地图或行程尚未核实。原存档已保留。';
+  qa5StartupPhase(['map-startup-timeout','map-module-timeout'].includes(error?.code)?'map-timeout':'map-rejected');
   throw error;
  }
 }
@@ -382,7 +414,13 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
-if(rebuilt)[x,y]=rebuilt.session.street();
+let crossingWaitNotice=null;
+let transferArrivalNotice=null;
+function tellCrossingWait(message){
+ crossingWaitNotice={route:path,message};
+ tell(message);
+}
+if(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();
 let reviewedFrontageHold=null;
 let ownerAk47Pulse=null;
 const down=new Set();
@@ -397,7 +435,7 @@ function fieldAt(tile){
 }
 function renderedBlock(tile){return localStreetMarker(tile)?{...tile,streetMarker:true}:tile}
 const near=()=>{
- if(indoor()&&ruralInterior?.room===room&&ruralInterior.visit)return ruralInterior.view.near(x,y);
+ if(indoor()&&ruralInterior?.visit&&ruralInterior.room===room)return ruralInterior.view.near(x,y);
  if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
  const points=pois(),keys=Object.keys(local());
  if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
@@ -1082,7 +1120,7 @@ let fadeBuildings=true;
 try{fadeBuildings=localStorage.getItem(fadeKey)!=='off'}catch{}
 function showFadeChoice(){
  fadeControl.setAttribute('aria-pressed',String(fadeBuildings));
- fadeControl.querySelector('span').textContent=fadeBuildings?'开':'关'
+ fadeControl.lastElementChild.textContent=fadeBuildings?'开':'关'
 }
 showFadeChoice();
 fadeControl.onclick=()=>{
@@ -1132,6 +1170,9 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  const directions=world.closest('main')?.querySelector(':scope > .directions');
  const frame=world.closest('.frame'),win=doc.defaultView;
  const small=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px)');
+ const wideShort=win?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (width > 430px) and (max-width:480px) and (min-height:480px) and (max-height:640px)');
+ const wideGame=world.querySelector(':scope > #game');
+ const wideOrdinary=()=>wideShort?.matches&&world.dataset.mapScene==='street'&&wideGame?.dataset.car==='true'&&!wideGame.hasAttribute('data-passenger')&&doc.body?.hasAttribute('data-world63-owner-play')&&!doc.body.hasAttribute('data-world63-auth-readonly')&&!world.classList.contains('riding')&&!world.classList.contains('combat-armed');
  const anchors=new Map();
  let cameraTray=null,extraTray=null;
  const cameraIds=['zoom','orbit','mapPresentationEnter'],extraIds=['headlamp','rampAssist','parkAssist','operate','horn'];
@@ -1151,7 +1192,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  }
  function syncShortTools(){
   if(!small||!directions||!frame)return;
-  const active=small.matches&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
+  const active=(small.matches||wideOrdinary())&&running&&compact&&inFlow&&!doc.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
    !world.classList.contains('eye-level')&&!world.classList.contains('onHighway')&&!world.classList.contains('flying')&&
    !doc.body?.classList.contains('handling')&&!doc.body?.classList.contains('competing')&&!doc.body?.classList.contains('driving-tram');
   const camera=active&&world.hasAttribute('data-view-tools-open'),extra=active&&expanded;
@@ -1171,12 +1212,13 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
   if(moved&&focus?.isConnected&&focus.getClientRects?.().length)focus.focus?.({preventScroll:true});
  }
  if(small&&directions&&frame){
-  small.addEventListener('change',syncShortTools);
+  small.addEventListener('change',syncShortTools);wideShort?.addEventListener('change',syncShortTools);
   if(win.MutationObserver){
    const visibility=new win.MutationObserver(syncShortTools);
-   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class']});
+   visibility.observe(world,{attributes:true,attributeFilter:['data-view-tools-open','class','data-map-scene']});
    visibility.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
-   visibility.observe(doc.body,{attributes:true,attributeFilter:['class']})
+   visibility.observe(doc.body,{attributes:true,attributeFilter:['class','data-world63-owner-play','data-world63-auth-readonly']});
+   if(wideGame)visibility.observe(wideGame,{attributes:true,attributeFilter:['data-car','data-passenger']})
   }
  }
  function draw(){
@@ -2544,8 +2586,8 @@ function update(dt){
   if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}
   if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}
   if(reviewedRegisteredDriveGap()){throttle=0;return}
-  if(reviewedGroundAwaiting()){
-   if(!canvas.dataset.groundReceiptWaiting)tell('正在核对当前位置，原步行路线已保留。');
+  if(reviewedGroundAwaiting()&&rebuilt?.session.localMovementAllowed?.()!==true){
+   if(!canvas.dataset.groundReceiptWaiting)tell('正在同步当前位置，原步行路线已保留。');
    canvas.dataset.groundReceiptWaiting='true';return;
   }
   if(canvas.dataset.groundReceiptWaiting){
@@ -2632,6 +2674,7 @@ function update(dt){
   }
   canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();
+  let arrivedAtTransfer=false;
   const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
@@ -2675,7 +2718,8 @@ function update(dt){
     if(world63OwnerPlay||joystickAuto){
      const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,
       enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
-      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
+      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,
+      touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
      control=automatic.input;
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
     }else streetTransmission.reset();
@@ -2852,19 +2896,32 @@ function update(dt){
       if(x0===x&&y0===y){
        noteStep();
        if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&
-          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tell))return;
+          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
        stop();tell('这里走不通，请换个方向。');return
       }
+      // This stride moved; only retire the notice owned by this same route.
+      if(crossingWaitNotice?.route===path){
+       const {message}=crossingWaitNotice;
+       crossingWaitNotice=null;
+       if($('status').textContent===message)tell('');
+      }
     }
-    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
+    if(!path.length){
+      nav='';refresh();
+      if(transferArrivalNotice?.route===path){
+        arrivedAtTransfer=true;
+        tell(transferArrivalNotice.message);
+        transferArrivalNotice=null;
+      }else if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。');
+    }
   }else{phase=0;return}
   const k=near();
   const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;noteStep();
   if(old!==local())destinations();
   if(old!==local()||before!==k||canvas.dataset.location!==here()) {
     refresh();
-    if(!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))
+    if(!arrivedAtTransfer&&!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))
      tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
   }
   const waterHere=manualLakeFooting();
@@ -5450,6 +5507,10 @@ let reviewedDriveBoot=null,reviewedDriveResumeWaiting=false;
 const mountedReviewedDrive=q=>!!(q&&car&&drivingRegistered===q.title.key&&atOrdinaryDrive(q,{x,y,angle:bodyYaw}));
 function reviewedVehiclePresenceAllowed(){
  if(!rebuilt)return true;
+ if(unsignedCabinBoot){const current=society?.tradeSnapshot()?.me,scope=society?.visualReturnScope();
+  if(society?.sessionRejected()||scope&&scope!==unsignedCabinBoot.scope||current&&(current.cid!==unsignedCabinBoot.cid||current.generation!==unsignedCabinBoot.generation))retireLocalCabinView();
+ }
+ if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed)return false;
  if(registeredExternalRelease||registeredDriveGap&&registeredDriveGap.stage!=='anchor')return false;
  if(!reviewedMapIdentityReady())return false;
  if(!registeredDriveGap&&mapEntryPainted&&reviewedRegisteredDriveGap())return false;
@@ -5459,7 +5520,81 @@ function reviewedVehiclePresenceAllowed(){
   sameOrdinaryDrive(reviewedDriveBoot.expected,verifiedOrdinaryDrive(society?.tradeSnapshot(),reviewedDriveBoot.scope,i=>society.canDrive(i))));
  return rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot());
 }
+// Pending historical cabins are local, not a substitute for today's on-server signed drive.
+const unsignedCabin=unsignedCabinJournal(()=>localStorage,crypto.randomUUID());
+let unsignedCabinBoot=null,unsignedCabinBound=null,lastCabinSave=0;
+function unsignedBinding(scope){return rebuilt&&unsignedCabinIdentity(society?.tradeSnapshot(),scope,i=>society.canDrive(i),rebuilt.session.pin,rebuilt.session.saved())}
+function rememberUnsignedCabin(force=false){
+ if(!rebuilt||!world63OwnerPlay||!car||!mapEntryPainted||!drivingRegistered||registeredParkingReady===drivingRegistered||society?.sessionRejected()||
+    (!force&&performance.now()-lastCabinSave<180)||document.hidden&&!force)return;
+ const current=society?.tradeSnapshot()?.me,observed=society?.visualReturnScope(),scope=observed??unsignedCabinBound?.scope,bound=unsignedBinding(scope);
+ // When a temporary network break withholds fresh views, use only the
+ // already verified local identity+vehicle, never bind another actor.
+ const b=bound??(scope&&scope===unsignedCabinBound?.scope&&rebuilt.session.scope===scope&&
+  (!current||current.cid===unsignedCabinBound.cid&&current.generation===unsignedCabinBound.generation&&current.caravan?.plate===unsignedCabinBound.title.plate&&!current.caravan.vehicleParking)?unsignedCabinBound:null);
+ if(!b||b.title.key!==drivingRegistered)return;
+ const pose={x,y,angle:bodyYaw};if(unsignedCabin.owns(b))unsignedCabin.save(b,pose);
+ else if(bound&&!document.hidden){
+  const j=unsignedCabinBoot;
+  if(!j)unsignedCabin.acquire(bound,pose);
+  else if(j.dismissed&&j.scope===bound.scope&&j.cid===bound.cid&&j.generation===bound.generation&&j.titleKey===bound.title.key){
+   // This is a new observed native drive after the player explicitly chose to continue,
+   // not the recovered private marker. Do not reclaim a newer tab's checkpoint.
+   const current=unsignedCabin.read(bound);
+   if(j.stamp===bound.stamp&&current?.writer===j.writer&&current?.seq===j.seq)unsignedCabin.acquire(bound,pose,current);
+   else if(j.stamp!==bound.stamp&&!current)unsignedCabin.acquire(bound,pose);
+  }
+ }
+ unsignedCabinBound=b;lastCabinSave=performance.now();
+}
+function localCabinPane(b,held){
+ const dialog=document.createElement('dialog');dialog.setAttribute('aria-label','找回上次驾驶位置');
+ dialog.style.cssText='width:min(90vw,430px);padding:16px;border:1px solid #748996;border-radius:12px;color:#edf3f1;background:#19282e';
+ const h=document.createElement('h2'),point=document.createElement('p'),status=document.createElement('p'),preview=document.createElement('canvas');
+ h.textContent='上次驾驶的位置';point.textContent='本机最后看到：'+Number(held.pose.x.toFixed(2))+'，'+Number(held.pose.y.toFixed(2));
+ status.textContent='旧行程没有服务器出发回执。你的本机位置已保留，未向其他玩家广播，也不会变成停车或交易凭据。';
+ preview.width=540;preview.height=230;preview.style.cssText='display:block;width:100%;height:auto;background:#293a40;touch-action:none';
+ const c=preview.getContext('2d');let dx=0,dy=0,scale=1,drag=null;
+ function draw(){if(!c)return;const {x:cx,y:cy,angle}=held.pose;c.fillStyle='#24383e';c.fillRect(0,0,540,230);c.strokeStyle='#4d626a';
+  for(let i=-1;i<12;i++){const u=(i*54+dx)%594,v=(i*54+dy)%324;c.beginPath();c.moveTo(u,0);c.lineTo(u,230);c.stroke();c.beginPath();c.moveTo(0,v);c.lineTo(540,v);c.stroke()}
+  c.save();c.translate(270+dx,115+dy);c.scale(scale,scale);c.rotate(angle);c.fillStyle='#9cdbc6';c.fillRect(-16,-7,32,14);c.fillStyle='#263e45';c.fillRect(3,-5,5,10);c.restore();
+  c.font='16px sans-serif';c.fillStyle='#dfeae8';c.fillText('私有位置标记 · 非全市实时位置',12,23);try{if(Math.abs(cx)<1e9&&Math.abs(cy)<1e9){const tile=world?.at?.(cx,cy);if(tile?.area)c.fillText(String(tile.area).slice(0,40),12,213)}}catch{}
+ }
+ preview.onpointerdown=e=>{drag=[e.clientX,e.clientY];preview.setPointerCapture(e.pointerId)};
+ preview.onpointermove=e=>{if(!drag)return;dx=Math.max(-235,Math.min(235,dx+(e.clientX-drag[0])*540/Math.max(1,preview.clientWidth)));dy=Math.max(-85,Math.min(85,dy+(e.clientY-drag[1])*230/Math.max(1,preview.clientHeight)));drag=[e.clientX,e.clientY];draw()};preview.onpointerup=preview.onpointercancel=()=>{drag=null};
+ const action=(label,run)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.style.margin='4px';btn.onclick=e=>{e.preventDefault();e.stopPropagation();void run()};return btn};
+ const center=action('居中',()=>{dx=dy=0;scale=1;draw()}),zoom=action('放大/缩小',()=>{scale=scale===1?1.5:1;draw()});
+ const check=action('核对本人车辆',async()=>{check.disabled=true;try{
+  const fresh=await society.refreshResidents(),q=verifiedOrdinaryDrive(fresh,b.scope,i=>society.canDrive(i));
+  if(society.sessionRejected()||fresh?.visualReturnScope!==b.scope||fresh?.me?.cid!==b.cid||fresh?.me?.generation!==b.generation){status.textContent='当前身份尚未核实；本机记录没有变更。';return}
+  if(!q||q.title.key!==b.title.key){status.textContent='还没有这辆车的权威行驶记录，本机位置仍保留。你也可以继续操作已确认的角色。';return}
+  if(!atOrdinaryDrive(q,{x:Math.round(held.pose.x),y:Math.round(held.pose.y),angle:held.pose.angle})){status.textContent='服务端另有同车位置；本机记录未覆盖。如要回到服务器已确认的位置，请点下方按钮。';return}
+  end('已核实原驾车位置，正在按原行程恢复。');
+ }catch{status.textContent='暂时无法核对；本机位置未丢失，可稍后重试。'}finally{check.disabled=false}});
+ function end(msg){if(unsignedCabinBoot?.dialog!==dialog)return;unsignedCabinBoot.dismissed=true;dialog.close();dialog.remove();tell(msg);queueMainFrame()}
+ const continueGame=action('继续操作已确认的角色（保留本机记录）',()=>end('已按你的选择继续原角色；本机上次驾驶位置仍保留。'));
+ dialog.oncancel=e=>e.preventDefault();for(const type of ['keydown','keyup','pointerdown','pointerup','click'])dialog.addEventListener(type,e=>e.stopPropagation());
+ dialog.append(h,point,preview,center,zoom,status,check,continueGame);document.body.append(dialog);dialog.showModal();draw();return dialog;
+}
+function retireLocalCabinView(){unsignedCabinBoot?.dialog?.remove();unsignedCabinBoot=null;unsignedCabinBound=null}
+function pendingCabinBoot(scope){
+ const job=unsignedCabinBoot,now=society?.tradeSnapshot(),me=now?.me;
+ if(job&&(society.sessionRejected()||scope&&job.scope!==scope||me&&(job.cid!==me.cid||job.generation!==me.generation))){retireLocalCabinView();return false}
+ if(job?.dismissed)return false;
+ if(job){
+  const q=verifiedOrdinaryDrive(now,scope,i=>society.canDrive(i));
+  if(q&&q.title.key===job.titleKey&&atOrdinaryDrive(q,{x:Math.round(job.pose.x),y:Math.round(job.pose.y),angle:job.pose.angle})){
+    job.dismissed=true;job.dialog?.remove();return false
+  }
+  reviewedDriveResumeWaiting=true;return true;
+ }
+ if(!reviewedMapIdentityReady()||society.sessionRejected()||ordinaryDrivePending(now))return false;
+ const b=unsignedBinding(scope),held=b&&unsignedCabin.read(b);if(!b||!held)return false;
+ if(!document.hidden){unsignedCabinBoot={scope,cid:b.cid,generation:b.generation,titleKey:b.title.key,stamp:b.stamp,writer:held.writer,seq:held.seq,pose:held.pose};unsignedCabinBoot.dialog=localCabinPane(b,held)}
+ reviewedDriveResumeWaiting=true;return true;
+}
 function reviewedNativeDriveBoot(scope){
+ if(unsignedCabinBoot&&!unsignedCabinBoot.dismissed&&pendingCabinBoot(scope))return false;
  if(mapEntryPainted)return true;
  if(!reviewedDriveBoot&&society?.tradeSnapshot()?.me?.highwayJourney&&!roadTrip&&!car){
   const restored=restoreHighwayJourney(true);
@@ -5482,6 +5617,7 @@ function reviewedNativeDriveBoot(scope){
   if(reviewedDriveBoot.stage==='ready')blocked(reviewedDriveBoot);
   reviewedDriveResumeWaiting=true;return false
  }
+ if(rebuilt.session.scene()==='street'&&!ordinaryDrivePending(society?.tradeSnapshot())&&pendingCabinBoot(scope))return false;
  if(rebuilt.session.scene()!=='street'||!ordinaryDrivePending(society?.tradeSnapshot()))return true;
  if(document.hidden){reviewedDriveResumeWaiting=true;return false}
  const expected=current(),job=reviewedDriveBoot={scope,stage:'load',expected};
@@ -5593,7 +5729,7 @@ function resumeStreetView(){
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function currentPose(){
- if(indoor()&&ruralInterior?.room===room){
+ if(indoor()&&ruralInterior&&ruralInterior.room===room){
   if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
   return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
  }
@@ -5614,7 +5750,7 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
- if(rebuilt)return;
+ if(rebuilt){rememberUnsignedCabin(force);return}
  if(motionModalActive())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
@@ -5649,6 +5785,7 @@ function hallWalkAllowed(pose){
   pose?.scene==='indoor'&&inMetro()&&metro?.mode==='高铁'&&floor===1&&here()===pose.locationId&&
   x===pose.x&&y===pose.y&&walkable(x,y,1);
 }
+if(rebuilt){addEventListener('pagehide',()=>rememberUnsignedCabin(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberUnsignedCabin(true)})}
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
  const checkpointTravel=()=>{
@@ -5781,6 +5918,49 @@ function reviewedMapIdentityReady(){
  return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
   society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';
 }
+// Only the ordinary movement journal can keep an already verified room or
+// street visible while its receipt is pending. Never release a scene change.
+function pendingWalkVisible(session){
+ return session.canRecoverMovement()&&session.localMovementAllowed()&&
+  !session.nativeArrivalNotice()&&reviewedMapIdentityReady();
+}
+// Temporary identity/clock gaps may use a previously painted view only.
+// Initial admission comes from the regular frame after identity and clock.
+function pendingLocalFootFrame(t,scene=null){
+ const session=rebuilt?.session;
+ if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
+    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||
+    document.hidden||!session.ready(x,y))return false;
+ const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
+ if(elapsed>0&&!motionModalActive()&&!footRoutePaused()&&!pedestrianRoadFramePending&&!registeredFootMode){
+  const [inputX,inputY]=streetMovementInput(stick,down),pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
+  const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
+  const [a,b]=perspective?rotate(inputX,inputY,perspective.heading()+Math.PI/2):rotate(inputX*strength,inputY*strength/pitch,-angle());
+  for(let i=0;i<slices;i++){
+   const dt=elapsed/slices,waterBefore=manualLakeFooting(),wants=running||down.has('ShiftLeft')||down.has('ShiftRight');
+   const gait=footGait({wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:true,formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
+   const damage=armory.field.terrain(x,y,roomKey()).speed;
+   const pace=gait.pace*lakePace(waterBefore,waterBefore?.kind==='deep'&&currentLakeCondition()?.swimTrained===true)*damage;
+   const px=x,py=y;
+   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);}
+   else if(path.length&&!waterBefore){
+    let budget=dt*gait.pathPace*damage;
+    while(budget>0&&path.length){const [u,v]=path[0],d=Math.hypot(u-x,v-y);if(d<.01){path.shift();continue}
+     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d);
+     if(x===bx&&y===by)break;budget-=step;
+    }
+   }
+   if(x!==px||y!==py){wasMoving=true;footPaceThisFrame=pace;if(gait.sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt;}}
+  }
+ }
+ canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
+ if(!mapEntryPainted&&(
+    scene==='ordinary-sync-view'&&pendingWalkVisible(session)||
+    scene==='native-arrival-view'&&!session.fault()&&session.nativeArrivalCanWalk()&&reviewedMapIdentityReady()))
+  revealStreetView();
+ lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
+}
 function reviewedScopeFrame(t){
  if(!rebuilt||!mapEntryPainted)return false;
  const state=reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),
@@ -5797,27 +5977,32 @@ function reviewedScopeFrame(t){
  }
  if(state==='wait'){
   if(!reviewedScopeWait){
-   const owns=!document.body.hasAttribute('data-world63-map-loading');
-   reviewedScopeWait={owns,aria:canvas.parentElement.getAttribute('aria-busy')};
+   const localFoot=reviewedGroundWalk()&&rebuilt.session.localMovementAllowed?.()===true;
+   const scenePending=!!reviewedSceneReader(rebuilt.session);
+   const owns=!localFoot&&!scenePending&&!document.body.hasAttribute('data-world63-map-loading');
+   reviewedScopeWait={owns,localFoot,scenePending,aria:canvas.parentElement.getAttribute('aria-busy')};
    if(owns){
     document.body.setAttribute('data-world63-map-loading','');
     canvas.parentElement.setAttribute('aria-busy','true');
     $('world63Loading')?.removeAttribute('hidden');
     const note=$('world63LoadingText');
-    if(note){note.dataset.waiting='scope-temporary';note.textContent='共享状态暂时未核实，已暂停移动并保留原导航。正在重新连接。'}
+    if(note){note.dataset.waiting='scope-temporary';note.textContent='正在连接共享状态，原角色位置已保留。'}
    }
   }
-  clearInput();throttle=0;yawRate=0;
+  if(reviewedScopeWait.localFoot&&pendingLocalFootFrame(t))return true;
+  if(!reviewedScopeWait.scenePending)clearInput();
+  throttle=0;yawRate=0;
   lastAutoNavAdvance=null;last=t;queueMainFrame();return true;
  }
- // A read outage may both begin and end while no paint occurs. Never
- // consume its elapsed movement budget on the first recovered frame.
- if(interrupted){clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
+ // A successful read after a temporary gap never clears a still-held
+ // ordinary walking direction. Do not consume the elapsed outage budget.
+ if(interrupted){if(!reviewedGroundWalk()&&!reviewedSceneReader(rebuilt.session))clearInput();throttle=0;yawRate=0;lastAutoNavAdvance=null;last=t}
  if(reviewedScopeWait){
   const past=reviewedScopeWait;reviewedScopeWait=null;
-  clearInput();last=t;
+  if(!past.localFoot&&!past.scenePending)clearInput();last=t;
   const note=$('world63LoadingText');
-  if(past.owns&&!rebuilt.session.fault()&&note?.dataset.waiting==='scope-temporary'){
+  if(past.owns&&note?.dataset.waiting==='scope-temporary'&&
+     (!rebuilt.session.fault()||pendingWalkVisible(rebuilt.session)||reviewedSceneReader(rebuilt.session))){
    delete note.dataset.waiting;
    $('world63Loading')?.setAttribute('hidden','');
    if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');
@@ -5920,6 +6105,7 @@ function frame(t){
  if(state==='ready'&&!changed&&!rebuilt)restorePersistedBusRide();
  if(state!=='ready'||changed){
   if(rebuilt)paintReviewedLawHud(false);
+  if(!changed&&mapEntryPainted&&reviewedMapIdentityReady()&&pendingLocalFootFrame(t))return;
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -5929,10 +6115,15 @@ function frame(t){
   }
   if(note&&(changed||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
    const phase=changed?'identity-change':'retry';
-   if(note.dataset.waiting!==phase){
-    note.dataset.waiting=phase;
-    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
-   }
+   const read=society?.mapScopeReadState?.();
+   const message=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':
+    society?.sessionRejected?.()?'登录状态已失效，请重新登录。':
+    read==='rejected'?'当前角色或授权未通过核对，无法进入上次的位置。':
+    society?.visualReturnPending?.()?'仍在等待角色和世界时间，收到确认后会自动进入。':
+    read==='transient'?'暂时未收到完整的角色信息，正在自动重试。':
+    '还没核对正式世界时间和角色，未读取上次的位置。';
+   if(note.dataset.waiting!==phase)note.dataset.waiting=phase;
+   if(note.textContent!==message)note.textContent=message;
   }
   benchPosture.stand();delete canvas.dataset.benchSeated;
   if(libraryReaderPage!==null)closeLibraryReader();
@@ -5950,9 +6141,28 @@ function frame(t){
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
    outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
+  if(scene==='ordinary-sync-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
+   // Keep the same physical local view and movement. No automatic
+   // boarding, business or arrival is dispatched while position is pending.
+   paintReviewedLawHud();
+   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;
+   if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
+   // No observed landing yet. Show only the verified checkpoint we just
+   // drew. Do not advance a walk, consume an intent or confirm an arrival.
+   if(scene==='native-arrival-paint'&&!mapEntryPainted&&!document.hidden&&
+      reviewedGroundWalk()&&reviewedMapIdentityReady()&&!rebuilt.session.fault()){
+    const pending=rebuilt.session.nativeArrivalNotice?.(),[sx,sy]=rebuilt.session.street();
+    if(pending?.ownerMarker&&pending.point===null&&sx===x&&sy===y&&
+       pending.base[0]===sx&&pending.base[1]===sy)revealStreetView();
+   }
+   last=t;pad();queueMainFrame();return;
+  }
   if(scene){
    paintReviewedLawHud();
-   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
+   const session=rebuilt.session;
+   if(rebuilt.inside()&&(!session.fault()||
+      !mapEntryPainted&&!document.hidden&&canvas.dataset.mapScene==='floor'&&
+      session.scene()==='floor'&&session.floor()&&pendingWalkVisible(session)))revealStreetView();
    last=t;queueMainFrame();return;
   }
  }
@@ -7672,7 +7882,7 @@ function highwayCommandClaim(trip,op,extra){
  if(!scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||!j||j.scope!==scope||
    j.id!==trip.journey||j.vehicle!==drivingRegistered||!Number.isFinite(j.last)||!Array.isArray(j.paid))return null;
  return {scope,cid:me.cid,generation,vehicle:j.vehicle,id:j.id,x:j.x,y:j.y,to:j.to,expressId:j.expressId??null,
-  entryAt:j.entryAt,at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};
+  entryAt:j.entryAt,priorAt:j.at,priorSide:j.side,at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};
 }
 function highwayReceiptJourney(snapshot,claim){
  const me=snapshot?.me,j=me?.highwayJourney;
@@ -7685,16 +7895,17 @@ function highwayReceiptJourney(snapshot,claim){
 // Only the original owner can produce this exact private zero-fee receipt.
 // The local active trip is still held at the actual validated endpoint;
 // no coordinate from this proof becomes a new ground or parking anchor.
-function highwayTerminalReceipt(snapshot,claim,trip){
+function highwayTerminalReceipt(snapshot,claim,trip,posted=false){
  const me=snapshot?.me,q=me?.verifiedHighwayEnd;
  if(!claim||!q||me.highwayJourney||q.protocol!=='highway-terminal-v1'||
-  snapshot.visualReturnScope!==claim.scope||me.cid!==claim.cid||(me.generation??snapshot.life?.generation)!==claim.generation||
+  (!posted||snapshot.visualReturnScope!==undefined)&&snapshot.visualReturnScope!==claim.scope||
+  me.cid!==claim.cid||(me.generation??snapshot.life?.generation)!==claim.generation||
   q.scope!==claim.scope||q.cid!==claim.cid||q.generation!==claim.generation||q.vehicle!==claim.vehicle||
   q.journey!==claim.id||q.op!==claim.op||!['finish','abort'].includes(q.op)||
   q.x!==claim.x||q.y!==claim.y||q.to!==claim.to||(q.expressId??null)!==claim.expressId||
   q.entryAt!==claim.entryAt||q.at!==claim.at||q.side!==claim.side||trip.at!==claim.at||trip.side!==claim.side||
   q.priorObservedAtReal!==claim.last||!Number.isSafeInteger(q.observedAtReal)||q.observedAtReal<claim.last||
-  typeof q.receiptId!=='string'||!q.receiptId||!Number.isSafeInteger(q.receiptVersion)||q.receiptVersion<0||
+  typeof q.receiptId!=='string'||!q.receiptId||q.receiptId!==claim.receiptId||!Number.isSafeInteger(q.receiptVersion)||q.receiptVersion<0||
   !Number.isSafeInteger(q.worldMs)||q.worldMs<0||!Number.isFinite(snapshot.now)||q.worldMs>snapshot.now||
   typeof trip.point!=='function'||!q.point)return null;
  const p=trip.point(claim.at,claim.side);
@@ -7723,11 +7934,21 @@ async function readHighwayReceipt(trip){
  }
  roadPosting=true;
  try{
+  // The independent read must begin AFTER the actual negative receipt.
+  const denied=claim.lateDenied?.()===true;
   const fresh=await society.refreshResidents();
   if(trip!==roadTrip||trip.commandHold!==hold||claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected())return false;
   const j=highwayReceiptJourney(fresh,claim);
   if(claim.op==='finish'||claim.op==='abort'){
-   if(highwayTerminalReceipt(fresh,claim,trip)){
+   if(denied&&claim.receiptId&&j&&j.last===claim.last&&j.entryAt===claim.entryAt&&
+      j.at===claim.priorAt&&j.side===claim.priorSide&&j.etc===claim.etc&&
+      trip.at===claim.at&&trip.side===claim.side&&trip.journey===claim.id&&
+      j.paid.length===claim.paid.length&&claim.paid.every((id,i)=>j.paid[i]===id)){
+    delete trip.commandHold;
+    trip.terminalRefusal={at:trip.at,op:claim.op};refreshToll(trip);
+    tell('已核对原道路请求未提交，车辆仍在原行程中。');return false
+   }
+   if(!claim.lateDenied?.()&&highwayTerminalReceipt(fresh,claim,trip)){
     delete trip.commandHold;
     roadPosting=false;leaveRoad();
     tell(claim.op==='finish'?'正式结束回执已核对，驶入'+cityNames[trip.destination]+'，请沿街道停车。':'原入口退出回执已核对，车辆仍由你驾驶。');return true
@@ -7750,10 +7971,28 @@ async function readHighwayReceipt(trip){
 async function syncHighway(trip,op='checkpoint',extra={}){
  if(roadPosting||trip!==roadTrip||!trip.official||trip.commandHold)return false;
  const claim=highwayCommandClaim(trip,op,extra);
+ const terminal=op==='finish'||op==='abort';
+ const unsent=()=>{
+  if(trip!==roadTrip)return false;
+  trip.terminalRefusal={at:trip.at,op};trip.speed=0;trip.cruise=false;throttle=0;
+  tell('尚未核实原角色、车辆或道路位置，未提交结束请求。');return false
+ };
+ if(terminal&&(!claim||typeof society.highwayTerminalRequestId!=='function'||society.sessionRejected()))return unsent();
  roadPosting=true;
  try{
-  await online.refresh();
-  const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});
+  let present;
+  try{present=await online.refresh()}catch(error){if(terminal)return unsent();throw error}
+  if(terminal&&(!present||trip!==roadTrip||trip.journey!==claim.id||claim.scope!==society.visualReturnScope()||
+      drivingRegistered!==claim.vehicle||trip.at!==claim.at||trip.side!==claim.side||society.sessionRejected()))return unsent();
+  const command={type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra};
+  let response;
+  try{response=await society.compete(command)}
+  finally{
+   if(terminal){
+    claim.receiptId=society.highwayTerminalRequestId(command);
+    claim.lateDenied=()=>society.highwayTerminalDenied?.(command)===true;
+   }
+  }
   if(!response?.me){
    if(response?.commandOutcome==='rejected'&&['toll','etc','finish','abort'].includes(op)){
     if(op==='finish'||op==='abort')trip.terminalRefusal={at:trip.at,op};
@@ -7767,7 +8006,7 @@ async function syncHighway(trip,op='checkpoint',extra={}){
   }
   const journey=response.me.highwayJourney;
   if(op==='finish'||op==='abort'){
-   if(journey){holdHighwayReceipt(trip,claim);return false}
+   if(!highwayTerminalReceipt(response,claim,trip,true)){holdHighwayReceipt(trip,claim);return false}
    roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true
   }
   if(!journey||journey.id!==trip.journey){holdHighwayReceipt(trip,claim);return false}
@@ -8258,6 +8497,10 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
      legacyFallback=typeof result?.error==='string'&&result.error.includes('仍可沿用原普通驾驶')&&
       !result.error.includes('操作结果未确认')&&!society.sessionRejected();
      if(!legacyFallback){holdPickup();return}
+      // The ordinary fallback still begins beside the original signed
+      // foot. Refresh the existing owner presence only if preparing the
+      // car took long enough to age its prior door observation.
+      if(current()&&!online.confirmedFooting?.())await online.refresh();
     }
   }
  }catch{
@@ -8268,7 +8511,7 @@ async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
  }
  if(!mountAllowed||!localCurrent()||!permitted&&!legacyFallback)return;
  registeredPickupFallback=!permitted;
- try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}
+ try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('已进入本人普通车辆。实际下车脚点单独同步；不新增正式停车权或车位。')}
  finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}
 }
 function registeredDepartureAwaitingCurrent(){return !!(car&&registeredDepartureAwaiting&&registeredDepartureAwaiting.key===drivingRegistered)}
@@ -8361,7 +8604,7 @@ async function saveRegisteredParking(){
    if(!current()||fresh?.visualReturnScope!==scope)throw Error('先核对原停车回执，暂不能下车');
    const t=fresh?.me?.caravan;
    if(t?.plate!==title.plate||t?.purchased!==title.purchased)throw Error('车辆权属已经变化');
-   if(t.vehicleParking?.status==='parked')saved=t.vehicleParking;
+   if(['parked','stopped'].includes(t.vehicleParking?.status))saved=t.vehicleParking;
    else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');
   }
   if(!saved){
@@ -8371,7 +8614,7 @@ async function saveRegisteredParking(){
    if(reviewed)registeredParkAwaiting={key,scope};
    const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});
    saved=result?.me?.caravan?.vehicleParking;
-   if(saved?.status!=='parked'||!saved.pose||!current()){
+   if(!['parked','stopped'].includes(saved?.status)||!saved.pose||!current()){
     // A confirmed normal rejection may use the original action again after
     // correcting the bay; an ambiguous reply must never repeat the park.
     if(reviewed&&result?.error&&!result.error.includes('操作结果未确认')&&
@@ -8380,9 +8623,10 @@ async function saveRegisteredParking(){
    }
   }
   if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');
-  let exit=null;
+  const nativeDoor=saved.footHead?.position;
+  let exit=Array.isArray(nativeDoor)&&nativeDoor.length===2&&nativeDoor.every(Number.isSafeInteger)?{x:nativeDoor[0],y:nativeDoor[1]}:null;
   if(reviewed){
-   const p=saved?.footHead?.position;
+   const p=nativeDoor;
    if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('原所有者尚未确认合法下车侧门');
    if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');
    exit={x:p[0],y:p[1]};
@@ -8391,7 +8635,7 @@ async function saveRegisteredParking(){
   setCar(false,0,false,true,exit);
   if(car)throw Error('车辆已停车，但下车尚未确认');
   registeredParkingReady=null;registeredParkAwaiting=null;
-  tell('已保存实际停车位置，刷新后仍从原车位提车。');
+  tell(saved.status==='stopped'?'已在实际侧门下车，车辆临停在原处。此处不是正式车位。':'已保存实际停车位置，刷新后仍从原车位提车。');
  }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}
  finally{registeredParkingPending=false}
 }
@@ -8403,7 +8647,7 @@ function projectRegisteredParking(record){
  const stored=wet??(repaired?.recoveryDeparturePending===true?repaired:null);
  if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}
  const verified=society?.tradeSnapshot()?.me,formal=verified?.caravan?.vehicleParking;
- if(formal){const p=formal.status==='parked'?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;
+ if(formal){const p=['parked','stopped'].includes(formal.status)?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;
   if(!p||![p.x,p.y,p.angle].every(Number.isFinite))return null;
   registeredParked={...record,scope,spot:{x:p.x,y:p.y,heading:p.angle}};return registeredParked;
  }
@@ -8441,19 +8685,89 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
-function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
+// Only for a currently seated actor with a private scoped owner capability.
+// Never substitutes the old on-foot checkpoint or a browser parking hint.
+let seatedRecoveryProbe=null,seatedPrepareUnknown=null;
+async function recoverSeatedDriverExit(){
+ const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,session=rebuilt?.session,me=society?.tradeSnapshot()?.me;
+ if(!title||!scope||!me?.ordinarySeatRecovery||!key||seatedRecoveryProbe||registeredParkingPending)return;
+ if(Math.abs(throttle)>8){tell('请先实际刹车停稳，再核对当前车门。');return}
+ const initial={x:Math.round(x),y:Math.round(y),angle:Math.round((bodyYaw%(2*Math.PI))*100)/100},claim={scope,key,cid:me.cid,generation:me.generation};
+ const sameScope=()=>car&&!document.hidden&&drivingRegistered===key&&society.visualReturnScope()===scope&&session===rebuilt?.session&&
+  society.tradeSnapshot()?.me?.cid===claim.cid&&society.tradeSnapshot()?.me?.generation===claim.generation&&parkingTitle()?.plate===title.plate&&parkingTitle()?.purchased===title.purchased;
+ const still=()=>sameScope()&&Math.round(x)===initial.x&&Math.round(y)===initial.y&&Math.round((bodyYaw%(2*Math.PI))*100)/100===initial.angle;
+ const source=q=>q&&q.cid===claim.cid&&q.generation===claim.generation&&q.title.key===key&&atOrdinaryDrive(q,initial);
+ const canDrive=i=>society.canDrive(i);
+ let resume=false;seatedRecoveryProbe=claim;
+ try{
+  if(!await online.refresh()||!still())return;
+  let fresh=await society.refreshResidents();
+  if(!still()||fresh?.visualReturnScope!==scope||fresh?.me?.ordinarySeatRecovery!==true)return;
+  let own=verifiedOrdinaryDrive(fresh,scope,canDrive);
+  if(own){
+   if(!source(own)){tell('本人车辆最后核实的位置和当前画面不同。已保留当前车内位置，不会将你拉回。');return}
+   registeredParkingReady=key;resume=true;
+  }else{
+   if(!session||session.scope!==scope||session.scene()!=='street'||session.locked()){tell('这次旧行程没有可核实的出发点，已留在当前车内，没有回到旧脚点。');return}
+   const ground=session.saved();
+   if(!Array.isArray(ground?.point)||!Number.isSafeInteger(ground.seq))return;
+   let permit=fresh.me?.caravan?.vehicleParking?.pickup;
+   if(seatedPrepareUnknown&&seatedPrepareUnknown.scope===scope&&seatedPrepareUnknown.key===key&&!permit){
+    tell('上一笔续接尚未取得可核实的回执，已保留当前车内位置，不重复提交。');return
+   }
+   if(!permit){
+    if(!['parked','stopped',undefined].includes(fresh.me?.caravan?.vehicleParking?.status))return;
+    seatedPrepareUnknown={scope,key};
+    const q=await society.compete({type:'vehicleParking',op:'preparePickup',scope,plate:title.plate,purchased:title.purchased,resumeSeated:true});
+    if(!still())return;
+    if(!q?.me?.caravan?.vehicleParking?.pickup?.id){
+     if(typeof q?.error==='string'&&!q.error.includes('操作结果未确认'))seatedPrepareUnknown=null;
+     tell('没有原车可核实的在途记录。你可以继续驾驶；经过本人原来的提车位并停稳时可以续接，无需下车重上。');return
+    }
+    fresh=await society.refreshResidents();permit=fresh?.me?.caravan?.vehicleParking?.pickup;
+   }
+   const bound=registeredDepartureClaim(fresh,scope,key,permit?.id,canDrive);
+   if(!bound||!still()||!atOrdinaryDrive(bound,initial)||session.saved()?.seq!==ground.seq)return;
+   seatedPrepareUnknown=null;
+   registeredPickupPermit={id:permit.id,scope,key,claim:{...bound,ground:{point:[...ground.point],seq:ground.seq}}};
+   await beginRegisteredParkingMotion();
+   resume=still()&&registeredParkingReady===key;
+  }
+ }catch{if(sameScope())tell('核对暂未完成，保留当前车内位置，不会自动重新出发。')}
+ finally{if(seatedRecoveryProbe===claim)seatedRecoveryProbe=null}
+ if(resume&&still())await saveRegisteredParking();
+}
+function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){
  if(registeredExternalRelease)return;
  if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}
  if(!on&&!revoked&&highwayStartHeld()){void readHighwayStart();return}
  if(!on&&!revoked&&registeredDepartureAwaitingCurrent()){void retryRegisteredDepartureRead();return}
  if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}
  const wet=currentWetVehicle();
+ const nativeMount=on&&!car&&registeredPickupFallback&&!!rebuilt?.beginNativeAlight;
+ const ownNativeAlight=!on&&car&&!revoked&&!!parkingTitle()&&!!rebuilt?.beginNativeAlight;
  const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;
+ if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}
  if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){
   if(registeredParkingPending)return;
   if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}
  }
- const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
+ if(ownNativeAlight&&legacyParkingUnverified&&!nativeSampled){
+  // Capture the actual final native car pose using its original receipt
+  // channel. The current car canvas stays visible; a slow network never
+  // opens an entry page or invents a formal parking receipt.
+  const scope=society.visualReturnScope(),key=drivingRegistered,role=society.tradeSnapshot()?.me;
+  registeredParkingPending=true;throttle=0;clearInput();
+  void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{
+   registeredParkingPending=false;
+   const current=society.tradeSnapshot()?.me;
+   if(car&&drivingRegistered===key&&society.visualReturnScope()===scope&&
+      current?.cid===role?.cid&&current?.generation===role?.generation&&!society.sessionRejected())
+     setCar(false,direction,revoked,confirmed,verifiedExit,true);
+  });
+  return;
+ }
+ const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
   (verifiedExit??pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard())):null;
  if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
  if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){
@@ -8598,8 +8912,20 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){
   drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  if(ownNativeAlight&&!car){
+   rebuilt.beginNativeAlight([x,y]);
+   if(unsignedCabinBound&&rebuilt.session.nativeArrivalStored?.()){
+    unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null;
+   }
+  }
+  if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}
-  else if(parkingTitle())void beginRegisteredParkingMotion();
+  else if(nativeMount&&parkingTitle()){
+   // The initial car observation must sample the actual existing door
+   // location before the user's first driving input. No new permit.
+   registeredParkingPending=true;throttle=0;clearInput();
+   void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{registeredParkingPending=false});
+  }else if(parkingTitle())void beginRegisteredParkingMotion();
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -9056,6 +9382,27 @@ function startFootSegment(target){
   // local range use the same swept curb planner as a resumed approach.
   // Keep authored crossings and all other itineraries on their proof.
   const curb=target.station?.point;
+  // A long, verified bus approach can be interrupted on the actual zebra.
+  // Only retreat to the existing connected pavement when the original
+  // forward proof is blocked by a real vehicle and no next chunk exists.
+  // The exact boarding target and its proof cursor remain unchanged.
+  if(world63OwnerPlay&&!surveyed&&exactBusPoint&&curb?.exactBusPoint===true&&curb.walkingProof===proof&&remaining>1350&&
+     autoTrip?.state==='approach'&&autoTrip.leg?.from===target.name&&curb.x===target.x&&curb.y===target.y&&
+     autoTrip.scope&&autoTrip.scope===society?.visualReturnScope()&&!society.sessionRejected()&&roadPlace(...from)==='zebra'&&
+     proof.points?.at(-1)?.[0]===target.x&&proof.points.at(-1)[1]===target.y){
+   const forward=proof.points[proof.rejoinGoal??proof.cursor??0];
+   if(forward&&forward.every(Number.isFinite)&&groundPassable(x,y,...forward)&&pedestrianVehicleBlocked(roadBodies,x,y,...forward)){
+    const clear=(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v);
+    const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,edgePassable:clear});
+    if(exit&&!exit.waiting&&exit.point&&roadPlace(...exit.point)==null&&
+       (exit.point[0]-x)*(forward[0]-x)+(exit.point[1]-y)*(forward[1]-y)<0){
+     const retreat=exit.approach?[exit.approach,exit.point]:[exit.point];
+     if(retreat.every((p,i)=>clear(...(i?retreat[i-1]:from),...p))){
+      nav='';curbEgressPath=path=retreat;refresh();return path
+     }
+    }
+   }
+  }
   if(surveyed||!curb?.exactBusPoint||remaining>1350||autoTrip?.state!=='approach'||
      autoTrip.leg?.from!==target.name||curb.x!==target.x||curb.y!==target.y||
      !autoTrip.scope||autoTrip.scope!==society?.visualReturnScope()||society.sessionRejected())return null;
@@ -9201,7 +9548,7 @@ function reviewedGroundWalk(){
  return !!rebuilt&&world63OwnerPlay&&!rebuilt.inside()&&rebuilt.session.scene()==='street'&&
   !indoor()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide&&!bridgeRide&&!trainRide&&!roadTrip;
 }
-function reviewedGroundAwaiting(){return reviewedGroundWalk()&&rebuilt.session.movementBackpressure()}
+function reviewedGroundAwaiting(){return reviewedGroundWalk()&&(rebuilt.session.movementBackpressure()||rebuilt.session.canRecoverMovement?.()||!!rebuilt.session.nativeArrivalNotice?.())}
 const directNamedFootRoute=()=>world63OwnerPlay&&rebuilt&&!autoTrip&&!waypoint&&
  !!nav&&path.length>0&&canPlanAtFeet()&&!streetTramRide?path:null;
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide||!!directNamedFootRoute();
@@ -9833,23 +10180,34 @@ function enterSilverBus(){
     schedule:setTimeout,cancel:clearTimeout});
   })
  }
+ // A restored document may have missed visibilitychange entirely. Every
+ // browser suspension boundary invalidates only the pending clock read,
+ // not the accepted seat, itinerary or original arrival checkpoint.
+ function invalidateBoardedBusRead(){
+  if(!silverRide)return false;
+  clearTimeout(silverRide.clockRetry);silverRide.clockRetry=null;
+  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;
+  silverRide.waitingClock=true;
+  return true
+ }
  document.addEventListener('visibilitychange',()=>{
   if(!silverRide)return;
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
-  clearTimeout(silverRide.clockRetry);
-  // Invalidate any in-flight read from the previous foreground lifetime.
-  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;
-  silverRide.waitingClock=true;
+  invalidateBoardedBusRead();
   if(document.hidden)return;
   silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus();
  });
+ document.addEventListener('freeze',invalidateBoardedBusRead);
  addEventListener('pageshow',e=>{
-  if(e.persisted&&silverRide){
-   silverRide.waitingClock=true;
+  if(e.persisted&&invalidateBoardedBusRead()){
    silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus()
   }
  });
- addEventListener('pagehide',()=>{if(silverRide)persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip)});
+ addEventListener('pagehide',()=>{
+  if(!silverRide)return;
+  persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
+  invalidateBoardedBusRead()
+ });
 function updateSilverBus(confirmedPhase=null){
  if(world63OwnerPlay)updateStationPrompt();
  if(!silverRide&&!busWait)return;
@@ -13044,62 +13402,65 @@ if(worksDialog){
 }
 let reviewedMoveRecovery=null;
 function clearReviewedMoveRecovery(){
- reviewedMoveRecovery?.control.remove();reviewedMoveRecovery=null;
+ const record=reviewedMoveRecovery;
+ if(record?.output&&record.output.textContent===record.message){
+  record.output.textContent='';
+  record.output.hidden=record.session.scene()!=='floor';
+ }
+ reviewedMoveRecovery=null;
+}
+function reviewedSceneReader(session){
+ // Arrival writes are never replayed. Each reader knows the original
+ // sequence, scene, journey and endpoint required to leave the old view.
+ return session?.canRecoverBuilding?.()?session.recoverBuildingFault:
+  session?.canRecoverMetroAlight?.()?session.recoverMetroAlightFault:
+  session?.canRecoverMetroLanding?.()?session.recoverMetroLandingFault:
+  session?.canRecoverLinkLanding?.()?session.recoverLinkLandingFault:
+  session?.canRecoverAirLanding?.()?session.recoverAirLandingFault:null;
 }
 function holdRebuildFrame(message){
  const session=rebuilt?.session,note=$('world63LoadingText');
- const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.(),metroAlight=!!session?.canRecoverMetroAlight?.(),airLanding=!!session?.canRecoverAirLanding?.(),buildingRecovery=!!session?.canRecoverBuilding?.();
- const transitLanding=linkLanding||metroLanding||airLanding;
- const canRecover=()=>metroAlight?session?.canRecoverMetroAlight?.():linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():airLanding?session?.canRecoverAirLanding?.():buildingRecovery?session?.canRecoverBuilding?.():session?.canRecoverMovement?.();
- const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();
- if(!recoverable)clearReviewedMoveRecovery();
- if(recoverable&&!reviewedMoveRecovery&&note){
-  // Preserve a UI intent, not uncommitted coordinates or a stored path.
-  // A new route preview after the owner read still requires confirmation.
-  let target=null;
-  if(!transitLanding&&!metroAlight&&!buildingRecovery&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){
-   if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))
-    target=autoTrip.destination;
-   else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;
-   else if(!autoTrip&&nav&&path.length&&(rebuilt.world.door(nav)||rebuilt.world.gate(nav))){
-    const [u,v,name]=street[nav]??[];
-    target={name,x:u,y:v};
-   }
+ const recover=reviewedSceneReader(session);
+ if(recover&&session.fault()===message&&reviewedMapIdentityReady()){
+  if(reviewedMoveRecovery?.session!==session||reviewedMoveRecovery.recover!==recover){
+   clearReviewedMoveRecovery();
+   reviewedMoveRecovery={session,recover,message,output:$('xlMapInformation'),busy:false,delay:400,next:0};
   }
-  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?
-   {name:target.name,x:target.x,y:target.y}:null;
-  const record={scope:session.scope,intent,control:button(metroAlight?'核对下车回执':airLanding?'重新核对航空出站位置':transitLanding?'重新核对下车位置':buildingRecovery?'重新核对建筑位置':'重新核对位置',async()=>{
-   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||
-      metroAlight&&rebuilt?.session!==session||!canRecover()||record.control.disabled)return;
-   record.control.disabled=true;
-   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope&&(!metroAlight||rebuilt?.session===session);
-   const recovered=metroAlight?await session.recoverMetroAlightFault(current):linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):airLanding?await session.recoverAirLandingFault(current):buildingRecovery?await session.recoverBuildingFault(current):await session.recoverMovementFault(current);
-   if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;
-   if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}
-   clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();
-   // The owner listener has now placed the confirmed ground point. Never
-   // replay the old path or automatically board/reorder a vehicle.
-   if(note.dataset.waiting==='movement-recovery'){
-    delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');
-    document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');
+  const record=reviewedMoveRecovery;
+  // These panels can repaint an obsolete sync button after a delayed
+  // response. Their normal scene transition restores the controls.
+  const mode=session.canRecoverLinkLanding?.()?'link':session.canRecoverAirLanding?.()?'air':null;
+  if(mode)for(const part of ['controls','info']){
+   const panel=$('xl-'+mode+'-'+part);
+   if(panel&&!panel.hidden)panel.hidden=true;
+  }
+  const current=()=>reviewedMoveRecovery===record&&rebuilt?.session===session&&
+   !document.hidden&&reviewedMapIdentityReady()&&session.scope===society?.visualReturnScope();
+  if(record.output&&record.output.textContent!==message)record.output.textContent=message;
+  if(record.output?.hidden)record.output.hidden=false;
+  if(!current()||globalThis.navigator?.onLine===false||record.busy||performance.now()<record.next)return;
+  record.busy=true;
+  return (async()=>{
+   try{
+    const ok=await recover(current);
+    if(!ok||reviewedMoveRecovery!==record)return;
+    clearReviewedMoveRecovery();
+    lastAutoNavAdvance=null;last=performance.now();
+   }finally{
+    record.busy=false;record.next=performance.now()+record.delay;
+    record.delay=Math.min(8000,record.delay*2);
    }
-   if(metroAlight){tell('已核实原下车回执，已到原目的站站台，可以继续。');return}
-   if(transitLanding){tell(airLanding?'已核实原航站楼出口，可以从此处继续。':'已核实原下车位置，可以从此处继续。');return}
-   if(buildingRecovery){tell('已核实建筑位置，可以继续正常操作。');return}
-   if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&
-      !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&
-      (!autoTrip||cancelAutoTrip())){
-    transitGuide?.cancel();setWaypoint(null);bridgeApproach=null;stop();
-    offerAutomaticTrip(record.intent.name,record.intent.x,record.intent.y);
-   }else tell('已核实角色位置，可以继续正常操作。');
-  })};
-  reviewedMoveRecovery=record;record.control.id='reviewedMoveRecovery';note.after(record.control);
+  })();
+  return;
  }
+ // A real change of identity or invalid scene still requires the original
+ // admission checks. Do not convert these failures into a new position.
+ clearReviewedMoveRecovery();
  clearInput();path=[];nav='';lastAutoNavAdvance=null;
  document.body.setAttribute('data-world63-map-loading','');
  canvas.parentElement.setAttribute('aria-busy','true');
  $('world63Loading')?.removeAttribute('hidden');
- if(note){note.dataset.waiting=recoverable?'movement-recovery':'position-fault';note.textContent=message}
+ if(note){note.dataset.waiting='position-fault';note.textContent=message}
 }
 if(rebuilt)rebuilt.bind({
  halt:holdRebuildFrame,
@@ -13143,9 +13504,15 @@ if(rebuilt)rebuilt.bind({
    if(autoTrip)cancelAutoTrip();
    transitGuide?.cancel();setWaypoint(null);clearInput();stop();
  },
- follow:({id,points,message})=>{
+ follow:({id,points,message,transfer})=>{
    path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';
    const ownedPath=path;
+   const gate=transfer&&rebuilt.session.world.gate(id);
+   transferArrivalNotice=gate&&path.length?{
+     route:ownedPath,
+     message:gate.passage?'已到地道口 · '+gate.entry.name+'。请选择过地道。':
+       '已到换乘口 · '+gate.entry.name+'。请选择进站。'
+   }:null;
    canvas.dataset.destinationClickAt=String(performance.now());
    refresh();tell(message);
    // A natural route completion shifts the original array to empty. An
@@ -13167,8 +13534,10 @@ if(rebuilt)rebuilt.bind({
   try{figure(c,p.x,p.y,shirt,stride,false,direction,{avatar})}
   finally{c.flatOrbit=flat}
  },
- place:point=>{
-  [x,y]=point;clearInput();path=[];nav='';lastPaint='';groundView='';
+ place:(point,keepInput=false)=>{
+  [x,y]=point;
+  if(!keepInput)clearInput();
+  path=[];nav='';lastPaint='';groundView='';
   world.at(x,y);pedestrianRoadFramePending=true;
   retireMapPickOutsideStreet();
   if(!rebuilt.inside()){destinations();refresh()}
@@ -13644,7 +14013,9 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),
+ ...!car&&!cab&&!indoor()&&rebuilt?.session.nativeArrivalNotice?.()?.point?
+ {nativeArrivalFoot:rebuilt.session.nativeArrivalNotice().point.map(Math.round)}:{},...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{

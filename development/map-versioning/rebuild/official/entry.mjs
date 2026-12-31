@@ -118,7 +118,7 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
    // The owner forwards the same D1 binding object into the authenticated
    // worker, which has a deliberately narrower environment than the page.
    // Only an opaque weak key is used. No database statement is cached.
-   if(env.XILE_DB&&url.pathname==='/api/world/world63/society')installRegisteredParkMap(env.XILE_DB,async(nativeEnv,user)=>{
+   if(env.XILE_DB&&(url.pathname==='/api/world/world63/society'||url.pathname==='/api/world/world63/society/presence'))installRegisteredParkMap(env.XILE_DB,async(nativeEnv,user)=>{
     if(activeRelease()!==releaseDigest)return null;
     const {openActor}=await open();
     const owner=await openActor(nativeEnv,{user,pin,action:'pose',bundleDigest,releaseDigest});

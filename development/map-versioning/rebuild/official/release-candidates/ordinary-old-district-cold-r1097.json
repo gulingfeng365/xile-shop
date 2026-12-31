@@ -1,0 +1,89 @@
+{
+  "member": "world63-map296-runtime.mjs",
+  "sourceBase": "5f57255ef6ef2f22438bc2e2a75384caba2bd4a1",
+  "scope": "Ordinary stored checkpoint preservation across changed administrative indexing. Does not change any movement, routing, transport, parking, collision or property permission.",
+  "before": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+  "after": "497a88f81009b591d7cf0f80a50df6d0ec0c93083bb587f56da625444bd21093",
+  "reverse": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+  "edits": [
+    [
+      "let{credit:J,revision:z}=p.get(R);return Object.freeze({pose:Q,credit:J,revision:z})}async function P(R,Q)",
+      "let{credit:J,revision:z,sourceLocation:__location}=p.get(R);return Object.freeze({pose:Q,credit:J,revision:z,...__location?{sourceLocation:__location}:{}})}\nfunction __retainedLocation(P,Q={pin:P.pin,district:P.district,point:P.point}){f0(P.scene===\"street\"&&typeof Q?.district===\"string\"&&Q.district.length>0&&r5(Q.point)&&y1(Q.point,P.point),\"invalid-source-location\");return Object.freeze({pin:Object.freeze({...G1(Q.pin)}),district:Q.district,point:Pt(Q.point)})}\nfunction __locationPending(R){let Q=v(R);if(Q?.scene!==\"street\")return null;let J=e.districtAt(...Q.point)??null;if(J===Q.district)return null;return Object.freeze({...__retainedLocation(Q,p.get(R).sourceLocation),currentDistrict:J})}\nasync function P(R,Q)"
+    ],
+    [
+      "let{pose:J,credit:z,revision:T}=structuredClone(Q),N=M();",
+      "let{pose:J,credit:z,revision:T,sourceLocation:__location}=structuredClone(Q),N=M();"
+    ],
+    [
+      "J.scene===\"street\"&&J.district&&e.districtAt(...J.point)===J.district,\"unavailable-street\"",
+      "J.scene===\"street\"&&typeof J.district===\"string\"&&J.district.length>0,\"unavailable-street\""
+    ],
+    [
+      "f0(m0(J,V.pose)&&!m&&b(R)&&!p.has(R),\"invalid-checkpoint\"),x(),p.set(R,V);",
+      "f0(m0(J,V.pose)&&!m&&b(R)&&!p.has(R),\"invalid-checkpoint\"),x();if(__location!==undefined)V.sourceLocation=__retainedLocation(J,__location);p.set(R,V);"
+    ],
+    [
+      "for(let V0 of p){let Y0=V0[1].pose.district;B0.has(Y0)||B0.set(Y0,[]),B0.get(Y0).push(V0)}",
+      "for(let V0 of p){let[__scope,__old]=V0,__pose=__old.pose,Y0=__pose.district;if(!__old.lot&&(R.districtAt(...__pose.point)!==Y0||Q.districtAt(...__pose.point)!==Y0)){l0(__pose.pin,u);o0.set(__scope,{old:__old,position:__pose.point,sourceLocation:__retainedLocation(__pose,__old.sourceLocation)});continue}B0.has(Y0)||B0.set(Y0,[]),B0.get(Y0).push(V0)}"
+    ],
+    [
+      "for(let[V0,{old:Y0,lot:Q0,position:n1}]of o0)",
+      "for(let[V0,{old:Y0,lot:Q0,position:n1,sourceLocation:__location}]of o0)"
+    ],
+    [
+      "A0.set(V0,C(T,Y0,R4,0,P0??Q0?.point??n1,Y0.pose.district,P0?Q0:null,P0?Y0.pose.level:null))",
+      "(()=>{const __row=C(T,Y0,R4,0,P0??Q0?.point??n1,Y0.pose.district,P0?Q0:null,P0?Y0.pose.level:null),__historical=__location??Y0.sourceLocation;if(__historical&&__row.pose.scene===\"street\"&&y1(__historical.point,__row.pose.point))__row.sourceLocation=__retainedLocation(__row.pose,__historical);A0.set(V0,__row)})()"
+    ],
+    [
+      "checkpoint:F,restore:P,handoff:X})",
+      "checkpoint:F,restore:P,handoff:X,locationPending:__locationPending})"
+    ],
+    [
+      "if(v={...R,scope:u,guide:b,units:Q?D(Q):[],walkPrefix:1},Q&&",
+      "v={...R,scope:u,guide:b,units:Q?D(Q):[],walkPrefix:1};const __location=M.locationPending(u);if(__location)v.locationPending=__location;if(Q&&"
+    ],
+    [
+      "let{pose:H}=Y.ground,I=H.point;if(H.scene===\"street\"&&v.saved===null)try{I=await A(H),M=!m0(I,H.point),g4(!m||!M)}catch{d(\"unverified-street-clearance\")}w={format:Y.format,scope:g,pin:r,guide:Y.guide,ground:{...Y.ground,pose:{...H,pin:r,point:I,seq:H.seq+1}},transit:v}",
+      "let{pose:H}=Y.ground,I=H.point,__location=Y.ground.sourceLocation;if(H.scene===\"street\"&&v.saved===null)try{if(!m&&!Y.air?.trip&&!Y.link?.trip&&(__location||t.districtAt(...I)!==H.district)){__location??={pin:H.pin,district:H.district,point:I};M=true}else{I=await A(H),M=!m0(I,H.point),g4(!m||!M);if(M)__location=undefined}}catch{d(\"unverified-street-clearance\")}let{sourceLocation:__oldLocation,...__ground}=Y.ground;w={format:Y.format,scope:g,pin:r,guide:Y.guide,ground:{...__ground,...__location?{sourceLocation:__location}:{},pose:{...H,pin:r,point:I,seq:H.seq+1}},transit:v}"
+    ]
+  ],
+  "compositionWith2074": {
+    "before": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+    "after": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+    "reverse": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+    "twoOrdersVerified": true
+  },
+  "staticEdits": {
+    "/city2d-rebuild-session.js": [
+      [
+        "// Called only after checking the owner's scope, pin and pose. Never let a\n// competing tab change rooms or overlay a journey during recovery.\n",
+        "// This is display metadata supplied only by the original authenticated\n// owner. Nothing here can create a local movement, doorway or new route.\nexport function savedLocationNotice(reply,pose){\n const old=reply?.locationPending;\n if(old===undefined)return null;\n const pin=requirePin(old?.pin);\n if(pose?.scene!=='street'||!point(old.point)||!same(old.point,pose.point)||\n    old.district!==pose.district||typeof old.district!=='string'||\n    !(old.currentDistrict===null||typeof old.currentDistrict==='string')||\n    old.currentDistrict===pose.district)throw Error('invalid historical location');\n const text='已保留旧图 '+pin.revision+' 的位置 ['+old.point.join(', ')+']；'+\n   (old.currentDistrict===null?'当前地图待定位，暂不提交新移动。':'行政区已调整，原坐标不变。');\n return Object.freeze({text,unresolved:old.currentDistrict===null});\n}\n\n// Called only after checking the owner's scope, pin and pose. Never let a\n// competing tab change rooms or overlay a journey during recovery.\n"
+      ],
+      [
+        "  let saved,street,position,lot=null,floor=null,metro=null,lines=null;",
+        "  let saved,street,position,lot=null,floor=null,metro=null,lines=null,locationNotice=null;"
+      ],
+      [
+        "    const foot=home?home.point:p.point;\n    const loaded=await world.ensure(...foot);\n    if(!stillCurrent())return false;\n    if(!loaded||!world.ready(...foot))throw Error('actor map window superseded');\n    lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;\n",
+        "    const foot=home?home.point:p.point,notice=savedLocationNotice(reply,p);\n    let loaded;\n    try{loaded=await world.ensure(...foot)}catch(e){if(notice)throw Error(notice.text);throw e}\n    if(!stillCurrent())return false;\n    if(!loaded||!world.ready(...foot))throw Error(notice?.text??'actor map window superseded');\n    lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;\n    locationNotice=notice;\n    if(notice?.unresolved)fault=notice.text;\n"
+      ],
+      [
+        "    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],\n",
+        "    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],locationNotice:()=>locationNotice?.text??null,\n"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "    sync();\n  }\n  function sync() {",
+        "    sync();\n    const historical=session.locationNotice?.();\n    if(historical)ui.tell(historical);\n  }\n  function sync() {"
+      ]
+    ]
+  },
+  "evidence": {
+    "source": "23/23 related tests passed, 1 explicit unavailable REVISE_ROOT skip; after last small display/cutback update core 2/2",
+    "packed": "Old real packed R1097 fails 0/2 (503, wrong-district); candidate 2/2; same candidate with #2074 independently composed 2/2, byte-exact two-order application and reverse.",
+    "signMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "officialBrowser": "not tested; no actual account/production write",
+    "notClaimed": "isolated signed child administrative lookup perturbation, not national real admin redraw. Existing private room/ride/vehicle/clock/identity guards untouched."
+  }
+}

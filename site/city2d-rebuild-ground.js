@@ -3,7 +3,7 @@
 // district or a failed terrain sample never authorizes travel.
 import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
 import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
-import {terrainClear} from './city2d-rebuild-physics.js';
+import {terrainClear,clip} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js?v=mixed-walkway-v3';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
   boulevardSideZebraY,boulevardZebraOffset,throughLane,localFootwaySpan,pedestrianWalkingPenalty,parkingBays,layout} from './city2d-streets.js';
@@ -135,7 +135,7 @@ export function streetGround(view,original=null) {
     if(local.water.has(first)||local.water.has(last))return false;
     return !!original&&roadEnd(i,j,axis,1)&&roadEnd(i+1-axis,j+axis,axis,-1);
   }
-  function groundClear(a,b,r) {
+  function groundClear(a,b,r,actualRoad=false) {
     const fromI=Math.floor(Math.min(a[0],b[0])/840),toI=Math.floor(Math.max(a[0],b[0])/840);
     const fromJ=streetRow(Math.min(a[1],b[1])),toJ=streetRow(Math.max(a[1],b[1]));
     if(!inGrid(fromI,fromJ)||!inGrid(toI,toJ))return false;
@@ -161,7 +161,7 @@ export function streetGround(view,original=null) {
       }
       if(!original)continue;
       if(!tile||!terrain||!terrainClear(terrain,a,b,{radius:r}))return false;
-      if(r>8)continue;
+      if(r>8||actualRoad)continue;
       const [x,y,w,h]=bounds;
       // A walker may traverse a native road only on the painted crossing.
       // The small unpainted lip is bounded to the edges of a zebra stripe.
@@ -204,6 +204,70 @@ export function streetGround(view,original=null) {
     const v=streetY(j)+d*y;
     return [tile.x+(tile.fourLane?420:roadCenter(tile,v-tile.y))+d*x,v];
   }
+  function retainedSidewalk(a,b,first,last){
+    if(a.j!==b.j||a.y!==b.y)return null;
+    const forward=a.i<b.i;
+    const [left,right]=forward?[first.tile,last.tile]:[last.tile,first.tile];
+    if([left,right].some(tile=>!tile||!tile.key||tile.avenue||tile.lake||
+      tile.harbor||tile.water||tile.busCourt||tile.roadWorks||tile.network?.tunnel||tile.network?.spine||
+      tile.place?.canal||tile.place?.promenade||layout(tile).rural))return null;
+    const leftBays=parkingBays(left),rightBays=parkingBays(right),side=a.y;
+    if(!leftBays.some(bay=>bay.dir===side)&&!rightBays.some(bay=>bay.dir===side))return null;
+    const [start,end]=forward?[a.p,b.p]:[b.p,a.p],seam=right.x;
+    if(!(start[0]<seam&&seam<end[0]))return null;
+    const span=x=>{
+      const tile=x<seam?left:right,bays=tile===left?leftBays:rightBays;
+      const band=localFootwaySpan(tile,'horizontal',x-tile.x,side,bays);
+      return band&&[tile,band[0]+tile.y,band[1]+tile.y];
+    };
+    const exit=span(seam-1),entry=span(seam);
+    if(!exit||!entry)return null;
+    const low=Math.max(exit[1],entry[1]),high=Math.min(exit[2],entry[2]);
+    // An original two-lane bay apron and the adjoining wider footway can
+    // end a few units apart. Use only their shared dry kerb at this seam.
+    const gap=Math.max(0,low-high);
+    if(gap&&(gap>8||!!left.fourLane===!!right.fourLane))return null;
+    // Keep the foot on the outside of the parking apron until it is on
+    // the adjoining tile. The middle of this gap can still be driveable.
+    const join=gap?(side>0?high+8:low-8):(low+high)/2;
+    const seamHold=gap?seam+4:seam;
+    const seamEnd=gap?seam+8:seam;
+    const onStrip=(x,y)=>{
+      const bounds=span(x);
+      if(!bounds)return false;
+      const [tile,lo,hi]=bounds;
+      const atSeam=gap>0&&x>=seam-8&&x<=seamEnd&&y>=lo-8&&y<=hi+8;
+      return (y>=lo&&y<=hi||atSeam)&&!onRoad(tile,x,y)&&pedestrianRoadPlace(tile,x,y)==null&&
+        (!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,x,y)===0);
+    };
+    // Reuse the graph's two existing corners and the sidewalk painted on
+    // each tile. The painting offsets the footway behind curbside bays.
+    const points=[];
+    const add=p=>{
+      const current=points.at(-1),prior=points.at(-2);
+      if(current?.[0]===p[0]&&current[1]===p[1])return;
+      if(prior&&prior[1]===current[1]&&current[1]===p[1])points[points.length-1]=p;
+      else points.push(p);
+    };
+    const corners=gap?[start[0],seam-1,seam,seamHold,seamEnd,end[0]]:[start[0],seam-1,seam,end[0]];
+    for(let k=1;k<corners.length;k++){
+      const x=corners[k-1],width=corners[k]-x,count=Math.max(1,Math.ceil(width/8));
+      for(let n=k===1?0:1;n<=count;n++){
+        const u=x+width*n/count,bounds=span(u);
+        if(!bounds)return null;
+        let y=(bounds[1]+bounds[2])/2;
+        if(u>=seam-1&&u<=seamHold)y=join;
+        else if(gap&&u===seamEnd)y=Math.min(bounds[2],Math.max(bounds[1],join));
+        add([u,y]);
+      }
+    }
+    for(let k=1;k<points.length;k++){
+      const [x,y]=points[k-1],[u,v]=points[k],count=Math.ceil(Math.hypot(u-x,v-y)/2);
+      for(let n=0;n<=count;n++)if(!onStrip(x+(u-x)*n/count,y+(v-y)*n/count))return null;
+    }
+    const path=[start,...points,end];
+    return forward?path:path.reverse();
+  }
   // The old street may have a narrower or curved sidewalk than the
   // measured grid. A free diagonal across a corner lawn is still free
   // ground, but it is not the painted walk for most of that block's length.
@@ -214,7 +278,7 @@ export function streetGround(view,original=null) {
   function preferredWalkEdge(a,b){
     if(!original||Math.abs(a.i-b.i)+Math.abs(a.j-b.j)!==1)return null;
     const first=lookup(a.i,a.j),last=lookup(b.i,b.j);
-    if(first.changed===last.changed)return null;
+    if(first.changed===last.changed)return first.changed?null:retainedSidewalk(a,b,first,last);
     const native=first.changed?last:first,tile=native.tile;
     if(!tile||layout(tile).rural||tile.lake||tile.harbor||tile.avenue||tile.water||
        tile.network?.tunnel||tile.network?.spine||tile.place?.canal||tile.place?.promenade)return null;
@@ -243,7 +307,41 @@ export function streetGround(view,original=null) {
     // The existing old corner can have its own bounded approach. This
     // preference never erases that endpoint or a genuine zebra crossing.
     const lead=old[axis]-entry[axis],count=Math.max(1,Math.ceil(Math.abs(lead)/24));
-    const path=[measured,seam,entry];
+    // An existing lawful same-side connection used to make almost the
+    // whole sideways movement inside two units around the tile seam.
+    // Keep the native painted strip unchanged. Smooth only the approach
+    // on the surveyed side, inside this street's open dry shoulder.
+    const half=12,offset=Math.abs(measured[across]-entry[across]);
+    let transition=null;
+    const distance=Math.min(144,Math.abs(mid-measured[axis])-12);
+    const edgeId=streetId(Math.min(a.i,b.i),Math.min(a.j,b.j),axis);
+    const measuredInfo=first.changed?first:last;
+    if(distance>=96&&offset>=16&&offset<=96&&!measuredInfo.bridgeWet&&
+       !local.roads.get(edgeId)?.bridge&&!local.water.has(blockKey(a.i,a.j))&&!local.water.has(blockKey(b.i,b.j))){
+      const vertices=Array.from({length:7},(_,k)=>{
+        const f=k/6,mix=f*f*(3-2*f),p=[];
+        p[axis]=mid-step*distance*(1-f);
+        p[across]=measured[across]+(entry[across]-measured[across])*mix;
+        return p;
+      });
+      const edge=vertices.at(-1);
+      const lo=vertices.reduce((v,p)=>[Math.min(v[0],p[0]),Math.min(v[1],p[1])],[Infinity,Infinity]);
+      const hi=vertices.reduce((v,p)=>[Math.max(v[0],p[0]),Math.max(v[1],p[1])],[-Infinity,-Infinity]);
+      const scan=[lo[0]-half,lo[1]-half,hi[0]-lo[0]+2*half,hi[1]-lo[1]+2*half];
+      const parking=view.around(scan).flatMap(b=>b.lots.flatMap(l=>l.bays??[]));
+      // Native bays keep their original collision/parking envelope too.
+      for(const q of bays)parking.push([tile.x+q.x-q.length/2-24,tile.y+q.y-22,q.length+48,44]);
+      const full=[measured,...vertices,entry];
+      const edgeSpan=spanAt(mid),entrySpan=spanAt(mid+step);
+      const fits=(p,r)=>r&&p[across]-origin[across]-half>=r[0]&&p[across]-origin[across]+half<=r[1];
+      if(fits(edge,edgeSpan)&&fits(entry,entrySpan)&&
+         vertices.every(p=>(p[across]-lineCenter)*side>=lane+half)&&
+         full.every((p,k)=>!k||network.clear(full[k-1],p,k===1?8:half))&&
+         [...vertices,entry].every((p,k,q)=>!k||!parking.some(r=>clip(r,q[k-1],p,half)))){
+        transition={axis,half,points:vertices};
+      }
+    }
+    const path=transition?[measured,...transition.points,entry]:[measured,seam,entry];
     for(let k=1;k<=count;k++){
       const p=at(entry[axis]+lead*k/count);
       if(!p)return null;
@@ -260,6 +358,9 @@ export function streetGround(view,original=null) {
     }
     if(Math.hypot(path.at(-1)[0]-old[0],path.at(-1)[1]-old[1])>40)return null;
     if(path.at(-1)[0]!==old[0]||path.at(-1)[1]!==old[1])path.push(old);
+    // Renderer may read only the approach on an actually accepted graph
+    // edge. Nothing here adds an edge, a bay, or a registered property.
+    if(transition)Object.defineProperty(path,'walkwayTransition',{value:transition});
     return first.changed?path:path.reverse();
   }
   function walkEdge(a,b,clear){
@@ -337,6 +438,19 @@ export function streetGround(view,original=null) {
     }
     return true;
   }
+  function retainedFootwayContact(p,side){
+    const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));
+    if(changed||!tile?.key||tile.avenue||tile.lake||tile.water||tile.harbor||tile.busCourt||
+       tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+       pedestrianRoadPlace(tile,x,y)!==null)return null;
+    const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;
+    // A saved foot can be just outside the paint at a parking bypass. Keep
+    // that approach within the existing pedestrian clearance and on this side.
+    if(!span||offset<span[0]-8||offset>span[1]+8)return null;
+    const contact=[x,tile.y+(span[0]+span[1])/2];
+    return onRoad(tile,...contact)||pedestrianRoadPlace(tile,...contact)!==null||
+      pedestrianWalkingPenalty(tile,...contact)!==0?null:contact;
+  }
   const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));
   function footways(p){
     const port=coastPortFootway(p);
@@ -355,13 +469,49 @@ export function streetGround(view,original=null) {
     return t.anchors;
   }
   const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
-    footways});
+    footways,retainedFootwayContact});
+  function walkwayTransitions(i,j){
+    if(!lookup(i,j).changed)return [];
+    const result=[];
+    // Each junction can contribute at most two connectors per existing
+    // mixed arm; no recursion into drawing or creation of new road links.
+    for(const axis of [0,1])for(const sign of [-1,1]){
+      const u=i+(axis?0:sign),v=j+(axis?sign:0);
+      if(u<0||v<0||u>=across||v>=deep||lookup(u,v).changed)continue;
+      for(const side of [-1,1]){
+        const x=axis?side:sign,y=axis?sign:side;
+        const p=[streetX(i)+walkLine*x,streetY(j)+walkLine*y];
+        const key=blockKey(i,j)*4+(x>0?1:0)+(y>0?2:0);
+        for(const e of network.neighbours({i,j,x,y,p,key}))if(e.node.i===u&&e.node.j===v){
+          if(e.path.walkwayTransition)result.push(e.path.walkwayTransition);
+          break;
+        }
+      }
+    }
+    return result;
+  }
   function segment(i,j,axis){
     const road=network.segment(i,j,axis);
     const extra=road&&local.roads.get(road.id);
     return extra?{...road,...extra}:road;
   }
-  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,bridgeDeck:local.over,passages:view.passages??[],
+  // Physical occupancy differs from a recommended pedestrian route. This
+  // exception is deliberately limited to the original verified dry roadway.
+  // Keep radius, buildings, station volumes, river reservations, native
+  // water/solids and all other terrain tests. It never adds a routing edge.
+  function reachedRoad(a,b=a) {
+    let touchesRoad=false;
+    const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2));
+    for(let k=0;k<=n;k++){
+      const u=a[0]+(b[0]-a[0])*k/n,v=a[1]+(b[1]-a[1])*k/n;
+      const cell=lookup(Math.floor(u/840),streetRow(v));
+      if(cell.changed||!cell.tile||!cell.terrain||cell.tile.lake||cell.tile.water||
+         cell.tile.network?.tunnel||cell.tile.network?.bridge||cell.tile.avenue?.bridge)return false;
+      if(pedestrianRoadPlace(cell.tile,u,v)==='road')touchesRoad=true;
+    }
+    return touchesRoad&&network.clear(a,b,8,true);
+  }
+  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,reachedRoad,walkwayTransitions,bridgeDeck:local.over,passages:view.passages??[],
     invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}
   });
 }

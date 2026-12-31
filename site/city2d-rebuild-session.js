@@ -1,14 +1,15 @@
 // Client side of the v1 game binding. Geometry is immutable. Sequence and
 // authorization are supplied by the position and transit owners. No writes to
 // legacy localStorage/sessionStorage and no client-selected location or pin.
-import {requirePin,expectRevision} from './city2d-map-contract.js';
-import {createNationalMap} from './city2d-map-reader.js';
-import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
-import {createFloorVisit} from './city2d-rebuild-floor.js';
-import {planFootway} from './city2d-rebuild-itinerary.js';
-import {shoppingFrom} from './city2d-rebuild-guide.js';
-import {createMetroSession} from './city2d-rebuild-metro-session.js?v=metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1';
-import {guideDestination,stationDoor} from './city2d-rebuild-native.js';
+import {requirePin,expectRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
+import {across,deep,streetTop} from './city2d-grid.js?v=w63owner3-nation296';
+import {createNationalMap} from './city2d-map-reader.js?v=w63owner3-nation296';
+import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
+import {createFloorVisit} from './city2d-rebuild-floor.js?v=w63owner3-nation296';
+import {planFootway} from './city2d-rebuild-itinerary.js?v=w63owner3-nation296';
+import {shoppingFrom} from './city2d-rebuild-guide.js?v=w63owner3-nation296';
+import {createMetroSession} from './city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1';
+import {guideDestination,stationDoor} from './city2d-rebuild-native.js?v=w63owner3-nation296';
 import {airAirport,airOperatorSite} from './city2d-rebuild-air-airport.js';
 
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
@@ -17,11 +18,36 @@ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 // 240 units/s in one request. Keep speculative walking below two seconds,
 // with room for the next existing short physics stride. Do not change the
 // owner's speed, collision or clock policy.
-const reviewedStreetQueueLimit=456;
+const reviewedStreetQueueLimit=456,reviewedIndoorQueueLimit=228,reviewedQueuePoints=480;
+// Original owner batch limits do not bound actual local movement.
+const localTailPoints=131072;
+const ordinaryLimit=scene=>scene==='street'?reviewedStreetQueueLimit:reviewedIndoorQueueLimit;
+const ordinarySpeed=scene=>scene==='street'?240:120;
 function distanceAlong(origin,points){
  let total=0,at=origin;
  for(const p of points){total+=Math.hypot(p[0]-at[0],p[1]-at[1]);at=p;}
  return total;
+}
+
+// Never discard an already reached genuine vertex. A rare overlong
+// tail can span several original bounded requests. A partial straight
+// segment is subdivided on that same line; its real endpoint stays queued.
+function ordinaryBatch(saved,steps){
+ let distance=0,consume=0,at=saved.point,points=[];
+ const limit=ordinaryLimit(saved.scene);
+ for(const p of steps){
+  if(points.length>=512)break;
+  const d=Math.hypot(p[0]-at[0],p[1]-at[1]);
+  if(distance+d>limit){
+   if(!points.length&&d>limit){
+    const f=limit/d;
+    points.push([at[0]+(p[0]-at[0])*f,at[1]+(p[1]-at[1])*f]);distance=limit;
+   }
+   break;
+  }
+  points.push(p);distance+=d;consume++;at=p;
+ }
+ return {points,consume,distance,split:consume<steps.length};
 }
 
 function append(steps,a,b){
@@ -32,6 +58,21 @@ function append(steps,a,b){
     if(x*v===y*u&&x*u+y*v>=0&&Math.hypot(x+u,y+v)<240)steps.pop();
   }
   steps.push([...b]);
+}
+
+// This is display metadata supplied only by the original authenticated
+// owner. Nothing here can create a local movement, doorway or new route.
+export function savedLocationNotice(reply,pose){
+ const old=reply?.locationPending;
+ if(old===undefined)return null;
+ const pin=requirePin(old?.pin);
+ if(pose?.scene!=='street'||!point(old.point)||!same(old.point,pose.point)||
+    old.district!==pose.district||typeof old.district!=='string'||
+    !(old.currentDistrict===null||typeof old.currentDistrict==='string')||
+    old.currentDistrict===pose.district)throw Error('invalid historical location');
+ const text='已保留旧图 '+pin.revision+' 的位置 ['+old.point.join(', ')+']；'+
+   (old.currentDistrict===null?'当前地图待定位，暂不提交新移动。':'行政区已调整，原坐标不变。');
+ return Object.freeze({text,unresolved:old.currentDistrict===null});
 }
 
 // Called only after checking the owner's scope, pin and pose. Never let a
@@ -64,6 +105,104 @@ export function moveNotCommittedReply(body,request,scope){
     expectRevision(body.pin,request.pin);
     return true
   }catch{return false}
+}
+
+// A tab may close or lose connectivity before the original owner replies.
+// Keep a bounded same-life, same-pin outbox; it is never an authority.
+// Storage is optional, contains no credential, and cannot prove a refusal.
+// Only the original authenticated owner supplies the optional exact
+// UID/CID/generation/epoch tag. It can link this tab's pending local views
+// across map pins, but cannot authenticate a movement or grant a new scene.
+export function ordinaryOutbox(scope,pin,life=null){
+ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const stable=hex(life)?life:null;
+ const bounded=p=>point(p)&&p[0]>=0&&p[1]>=0&&p[0]<across*840&&p[1]<streetTop(deep);
+ const keyFor=digest=>'xl-ordinary-movement-v2:'+scope+':'+stable+':'+digest;
+ const key=keyFor(pin.manifestDigest),indexKey=stable?'xl-ordinary-movement-life-v1:'+stable:null;
+ const storage=()=>!stable||typeof window==='undefined'?null:globalThis.sessionStorage;
+ let indexed=false;
+ const match=(value,before,request,tail,expectedPin=pin)=>{
+  try{
+   // Never upgrade an old local record without the exact life tag.
+   // Old unbound bytes remain untouched and cannot follow a new CID.
+   if(!stable||!hex(scope)||value.scope!==scope||value.life!==stable||
+      !before||!bounded(before.point)||!Number.isFinite(before.motionMs)||before.motionMs<0||!Number.isSafeInteger(before.seq)||before.seq<0||
+      !['street','indoor'].includes(before.scene)||
+      before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||
+      request?.action!=='move'||request.seq!==before.seq||
+      !Array.isArray(request.points)||!request.points.length||request.points.length>512||
+      !request.points.every(bounded)||!Array.isArray(tail)||tail.length>localTailPoints||!tail.every(bounded)||
+      value.draft!==undefined&&value.draft!==true||
+      Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||
+      Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;
+   expectRevision(value.pin,expectedPin);expectRevision(before.pin,expectedPin);expectRevision(request.pin,expectedPin);return true;
+  }catch{return false}
+ };
+ function index(){
+  try{
+   const q=JSON.parse(storage()?.getItem(indexKey)??'null');
+   if(!indexKey||q?.life!==stable||q.scope!==scope||!Array.isArray(q.pins)||q.pins.length>8)return [];
+   return q.pins.flatMap(p=>{try{return [requirePin(p)]}catch{return []}});
+  }catch{return []}
+ }
+ function writeIndex(pins){
+  if(!indexKey)return;
+  if(!pins.length)storage()?.removeItem(indexKey);
+  else storage()?.setItem(indexKey,JSON.stringify({life:stable,scope,pins:pins.slice(0,8)}));
+ }
+ return {
+  write(before,request,tail,draft=false){
+   try{
+    const value={scope,pin,saved:before,request,tail,...stable?{life:stable}:{},...draft?{draft:true}:{}};
+    const s=storage();
+    if(!s||!match(value,before,request,tail))return false;
+    // Single-key replacement commits the attempted marker before fetch.
+    // An optional historical index failure cannot undo that replacement.
+    s.setItem(key,JSON.stringify(value));
+    try{if(indexKey&&!indexed){writeIndex([pin,...index().filter(p=>p.manifestDigest!==pin.manifestDigest)]);indexed=true}}catch{}
+    return true;
+   }catch{return false}
+  },
+  discardDraft(){
+   try{
+    const s=storage();if(!s)return false;
+    const q=JSON.parse(s.getItem(key)??'null');
+    if(q?.draft!==true)return true;
+    if(q.life!==stable||q.scope!==scope)return false;
+    s.removeItem(key);
+    return s.getItem(key)===null;
+   }catch{return false}
+  },
+  read(){
+   try{
+    const q=JSON.parse(storage()?.getItem(key)??'null');
+    return q&&match(q,q.saved,q.request,q.tail)?q:null;
+   }catch{return null}
+  },
+  // This lookup is informational only. It does not populate "steps",
+  // change the local or official point, recreate a floor, or make a POST.
+  historical(){
+   if(!indexKey)return null;
+   try{
+    for(const old of index()){
+     if(old.manifestDigest===pin.manifestDigest)continue;
+     const q=JSON.parse(storage()?.getItem(keyFor(old.manifestDigest))??'null');
+     if(q&&match(q,q.saved,q.request,q.tail,old))
+      return Object.freeze({pin:requirePin(old),scene:q.saved.scene,point:[...(q.tail.at(-1)??q.request.points.at(-1))]});
+    }
+   }catch{}
+   return null
+  },
+  clear(){
+   try{
+    const current=JSON.parse(storage()?.getItem(key)??'null');
+    // Do not delete an older record of a different life, even at the same
+    // public scope and map digest.
+    if(!current||!stable||current.life===stable)storage()?.removeItem(key);
+    if(indexKey){writeIndex(index().filter(p=>p.manifestDigest!==pin.manifestDigest));indexed=false;}
+   }catch{}
+  }
+ };
 }
 
 // An ambiguous move can still finish after the first owner read. Only re-read
@@ -107,10 +246,11 @@ export async function readMetroLandingReceipt(saved,seq,end,read,verify,pause=()
     if(j.settled===true&&j.pose===null&&j.saved===null&&j.seq===seq+1&&
        p.seq===saved.seq+1&&same(p.point,end.point))return current;
     const outside=j.pose;
-    if(attempt===0&&j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
+    if(j.settled===false&&j.saved===null&&j.seq===seq&&p.seq===saved.seq&&same(p.point,saved.point)&&
        outside?.stage==='outside'&&same(outside.point,end.point)&&
        ['lineId','stationId','exitId','fromId','startMs','durationMs'].every(k=>outside[k]===end[k])){
-      await pause();continue;
+      if(attempt===0){await pause();continue}
+      throw new OrdinaryLandingPending('original metro exit still pending');
     }
     throw Error('unconfirmed landing');
   }
@@ -445,6 +585,21 @@ export async function openRebuildSession(binding) {
   let starting=true,startupFailure=null;
   const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};
   const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();
+  // Only initial GETs. Each delay and download shares the original deadline.
+  // A malformed response, digest failure or changed role is never retried.
+  async function retryStartupGet(get){
+    for(const pause of [350,1050]){
+      try{return await get()}
+      catch(error){
+        // A body stream may break after HTTP 200. fetch, arrayBuffer and
+        // json reject with TypeError, malformed JSON with SyntaxError.
+        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);
+        if(!reviewed||!starting||!transient)throw error;
+        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));
+      }
+    }
+    return get();
+  }
   async function read(path){
     const download=async signal=>{
       const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};
@@ -455,7 +610,8 @@ export async function openRebuildSession(binding) {
       if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
       return res.arrayBuffer();
     };
-    return starting||startupFailure?startupRead(download):runtimeMapRead(download);
+    if(!starting)return startupFailure?Promise.reject(startupFailure):runtimeMapRead(download);
+    return retryStartupGet(()=>startupRead(download));
   }
   async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
@@ -463,6 +619,14 @@ export async function openRebuildSession(binding) {
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
+      // pagehide cannot upgrade an in-flight fetch. Let the original small
+      // walking checkpoint finish across reload, without starting another
+      // write or changing foreground receipt handling. Leave room for other
+      // requests in the browser's shared 64 KiB keepalive body budget.
+      if(reviewed&&path==='pose'&&request.action==='move'&&!signal&&!keepalive&&
+         new TextEncoder().encode(options.body).byteLength<=32*1024)options.keepalive=true;
+      if(path==='pose'&&['move','handoff'].includes(request.action)&&/^[a-f0-9]{64}$/.test(initial?.ordinaryLocalLife??''))
+        headers['X-Map-Local-Life']=initial.ordinaryLocalLife;
     }
     const readResponse=async bootSignal=>{
       if(signal||bootSignal)options.signal=signal??bootSignal;
@@ -481,6 +645,21 @@ export async function openRebuildSession(binding) {
       }
       return res.json();
     };
+    // Stop awaiting a stalled scene acknowledgement without cancelling or
+    // replaying it. Only the original receipt readers can resolve the result.
+    // A walking checkpoint can also stall after headers. Keep the original
+    // fetch alive across pagehide. Timing out the wait never proves refusal.
+    const walking=path==='pose'&&request?.action==='move';
+    if(reviewed&&!signal&&request&&(walking||!keepalive&&(
+      path==='pose'&&['enter','exit','level'].includes(request.action)||
+      ['metro','link','air'].includes(path)&&request.id==='ack'))){
+      const response=readResponse();
+      let timer;
+      try{return await Promise.race([response,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(Error('scene acknowledgement pending'),
+          {status:504,walkReceipt:walking?response:null})),12000);
+      })])}finally{clearTimeout(timer)}
+    }
     // Only the initial owner's GETs share the startup deadline. A runtime
     // request, explicit abort signal, or any POST keeps its original owner.
     return request||signal?readResponse():startupRead(readResponse);
@@ -500,12 +679,15 @@ export async function openRebuildSession(binding) {
     try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}
     finally{clearTimeout(timer)}
   }
+  function readInitialPose(){
+    return retryStartupGet(()=>exchange('pose'));
+  }
   // Restore the ground foot and any journey from the same committed
   // snapshot. Two independent first reads could race to initialize a save.
   let map,initial,trip,scope,world;
   try{
     [map,initial]=await Promise.all([
-      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')
+      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),readInitialPose()
     ]);
     trip=initial.journey;
     if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
@@ -515,16 +697,179 @@ export async function openRebuildSession(binding) {
   const transfers={air:initial.air,link:initial.link};
   const inTransit=r=>!!(r?.pose||r?.held);
   const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
-  let saved,street,position,lot=null,floor=null,metro=null,lines=null;
+  let saved,street,position,lot=null,floor=null,metro=null,lines=null,locationNotice=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,movementFault=null,linkLandingFault=null,metroLandingFault=null,metroAlightFault=null,metroRideNotice=null,airLandingFault=null,buildingFault=null,steps=[],lastSave=0,onChange=()=>{};
-  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;
-  const movementBackpressure=()=>saved?.scene==='street'&&queuedMotionDistance+inFlightMotionDistance>=reviewedStreetQueueLimit;
+  let queuedMotionDistance=0,inFlightMotionDistance=0,inFlightMotionPoints=0,linkWriteUnknown=false,confirmedLocalPark=null;
+  // A local native arrival is never an ordinary walking path or a receipt.
+  // Keep a same-life/pin private observation separately across refresh.
+  const nativeArrivalKey=/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')?
+    'xile-world63-native-arrival-v1:'+scope+':'+initial.ordinaryLocalLife+':'+pin.manifestDigest:null;
+  let nativePending=null,nativeStored=false,nativeJournal=null,nativeSealed=0;
+  let refusedHandoff=null,retriedHandoff=null;
+  const nativeChunkSize=256;
+  const nativeChunkKey=(journal,index)=>nativeArrivalKey+':'+journal+':'+index;
+  function clearNativeChunks(){
+    if(!nativeJournal)return;
+    for(let i=0;i<nativeSealed/nativeChunkSize;i++)try{localStorage.removeItem(nativeChunkKey(nativeJournal,i))}catch{}
+    nativeJournal=null;nativeSealed=0;
+  }
+  function storeNativePending(value){
+    nativePending=value;
+    if(!nativeArrivalKey)return;
+    try{
+      if(!value){localStorage.removeItem(nativeArrivalKey);clearNativeChunks();nativeStored=false;return;}
+      if(!nativeJournal)nativeJournal=crypto.randomUUID();
+      const tail=value.tail??[];
+      // Leave the last (possibly collinearly coalesced) vertex unsealed.
+      // Only the small mutable suffix is rewritten on each physical step.
+      while(tail.length-nativeSealed>nativeChunkSize){
+        const index=nativeSealed/nativeChunkSize;
+        localStorage.setItem(nativeChunkKey(nativeJournal,index),JSON.stringify(tail.slice(nativeSealed,nativeSealed+nativeChunkSize)));
+        nativeSealed+=nativeChunkSize;
+      }
+      localStorage.setItem(nativeArrivalKey,JSON.stringify({...value,journal:nativeJournal,sealed:nativeSealed,tail:tail.slice(nativeSealed)}));nativeStored=true;
+    }catch{nativeStored=false}
+  }
+  function restoreNativePending(){
+    if(!nativeArrivalKey)return;
+    try{
+      const r=JSON.parse(localStorage.getItem(nativeArrivalKey)??'null');
+      if(!r||saved.scene!=='street'||!Number.isSafeInteger(r.seq)||r.seq>saved.seq||!point(r.base)||
+         r.point!==null&&!point(r.point)||typeof r.sent!=='boolean'||typeof r.ownerMarker!=='boolean'||
+         r.tail!==undefined&&(!Array.isArray(r.tail)||r.tail.length>localTailPoints||!r.tail.every(point))||
+         r.latest!==undefined&&!(r.point===null&&r.latest===null)&&!point(r.latest)||
+         r.overflow!==undefined&&r.overflow!==true)return;
+      let tail=r.tail??[];
+      if(r.journal!==undefined){
+        if(typeof r.journal!=='string'||!/^[a-f0-9-]{36}$/.test(r.journal)||!Number.isSafeInteger(r.sealed)||r.sealed<0||
+           r.sealed%nativeChunkSize||r.sealed+tail.length>localTailPoints||tail.length>nativeChunkSize)return;
+        const prefix=[];
+        for(let n=0;n<r.sealed/nativeChunkSize;n++){
+          const q=JSON.parse(localStorage.getItem(nativeChunkKey(r.journal,n))??'null');
+          if(!Array.isArray(q)||q.length!==nativeChunkSize||!q.every(point))return;
+          prefix.push(...q);
+        }
+        tail=[...prefix,...tail];
+      }
+      const path=[r.point,...tail],latest=r.latest??path.at(-1);
+      const oldBase=r.seq===saved.seq&&same(r.base,saved.point);
+      // An owner marker with no observed foot serializes latest:null. Keep
+      // the sent bit across reload only for that same verified marker. Never
+      // convert its pre-trip camera or a local suffix into a new arrival.
+      if(r.point===null&&(!oldBase||initial.parkArrivalPending!==true||
+         !r.ownerMarker||tail.length||latest!==null||r.overflow))return;
+      const accepted=r.seq<saved.seq&&(path.some(p=>sameNativePoint(p,saved.point))||sameNativePoint(latest,saved.point));
+      if(oldBase||accepted){
+        nativeJournal=r.journal??null;nativeSealed=r.sealed??0;
+        nativePending={...r,tail,latest};nativeStored=true;
+      }
+    }catch{}
+  }
+  function rememberNativePending(expected,marker=false,sent=false){
+    const sameBase=!!nativePending&&(nativePending.seq===saved.seq&&same(nativePending.base,saved.point)||
+      nativePending.seq<saved.seq&&point(nativePending.point));
+    if(nativePending&&!sameBase)return; // preserve uncertain older evidence, never replace its chunk namespace
+    const observed=sameBase&&point(nativePending.point)?nativePending.point:point(expected)?[...expected]:null;
+    const tail=sameBase?nativePending.tail??[]:[];
+    storeNativePending({seq:sameBase?nativePending.seq:saved.seq,base:sameBase?nativePending.base:[...saved.point],point:observed,tail,
+      latest:sameBase?(nativePending.latest??tail.at(-1)??observed):observed,
+      ...sameBase&&nativePending.overflow?{overflow:true}:{},
+      ownerMarker:marker||!!(sameBase&&nativePending.ownerMarker),sent:sent||!!(sameBase&&nativePending.sent)});
+  }
+  function beginNativeArrival(expected){
+    if(fault||riding()||floor||metro.pose()||metro.pending()||saved.scene!=='street'||sending||steps.length||
+       !point(expected))return false;
+    rememberNativePending(expected);return true;
+  }
+  function nativeArrivalVisual(){const q=nativePending;return q&&point(q.latest)?[...q.latest]:q&&point(q.point)?[...q.point]:null}
+  const sameNativePoint=(a,b)=>point(a)&&point(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1;
+  function nativeArrivalCanWalk(){
+    // The original local physics can continue while the same-life owner
+    // read is pending. The actual tail is not a formal position receipt.
+    return !!nativePending&&point(nativePending.point);
+  }
+  function recordNativeStep(p){
+    if(!nativePending||fault||riding()||floor||metro.pose()||!point(p)||!point(nativePending.point))return;
+    const old=nativeArrivalVisual();
+    if(!old||same(old,p))return;
+    // Every short native physical stride is retained locally; only a
+    // later actual owner confirmation may turn the genuine tail into an
+    // ordinary bounded movement path. Never submit the driving jump.
+    const tail=nativePending.tail??[];
+    const overflow=nativePending.overflow||Math.hypot(p[0]-old[0],p[1]-old[1])>64;
+    if(!overflow)append(tail,old,p);
+    // A legitimate observed tail can span many originally bounded owner writes.
+    // No network budget freezes new physical steps or discards reached vertices.
+    storeNativePending({...nativePending,latest:[...p],tail,...overflow?{overflow:true}:{}});
+  }
+  function adoptNativeTail(anchor){
+    const q=nativePending;
+    if(!q||!point(q.point))return true;
+    const latest=nativeArrivalVisual();
+    if(sameNativePoint(latest,anchor))return true;
+    if(q.overflow)return false;
+    const path=[q.point,...(q.tail??[])],i=path.findIndex(p=>sameNativePoint(p,anchor));
+    if(i<0)return path.length===1&&!q.overflow;
+    const tail=path.slice(i+1).map(p=>[...p]);
+    if(tail.length&&!same(tail.at(-1),latest))return false;
+    if(tail.length){
+      steps=tail;position=[...latest];street=[...latest];
+      queuedMotionDistance=distanceAlong(anchor,tail);persistDraft();
+    }
+    return true;
+  }
+  // This callback changes only the local visual checkpoint; the accepted
+  // authoritative ground is the existing owner result and tail writes use
+  // the original ordinary movement owner.
+  function completeNativeArrival(){
+    if(!adoptNativeTail(saved.point))return false;
+    refusedHandoff=retriedHandoff=null;
+    storeNativePending(null);onChange('native-arrival-synced');return true;
+  }
+  let pacedDrain=false,paceReading=false,paceNotBefore=0,paceLastMotion=null,paceStalls=0,paceReadFails=0;
+  const outbox=ordinaryOutbox(scope,pin,initial.ordinaryLocalLife);
+  // A prior pin's same-life local coordinate is deliberately not a new
+  // placement or route. The current signed, confirmed foot stays primary.
+  const historicPending=outbox.historical();
+  const historicNotice=historicPending?'旧图 '+historicPending.pin.revision+' 本机未确认位置 ['+
+    historicPending.point.join(', ')+']；原请求不重发，当前正式位置以当前地图核实结果为准。':null;
+  let ordinaryFlight=null,retainedFlight=null,preserveFlight=false,draftStored=false;
+  function persistMovement(candidate=ordinaryFlight??movementFault??retainedFlight){
+    if(candidate?.localDraft){
+      const points=steps.length?steps:candidate.request.points;
+      const head={...candidate.request,points:points.slice(0,512)};
+      return (draftStored=outbox.write(candidate.saved,head,points.slice(512),true)||draftStored);
+    }
+    if(candidate)return outbox.write(candidate.saved,candidate.request,steps);
+    return false;
+  }
+  function newDraft(){
+    const request={pin,action:'move',seq:saved.seq,points:steps};
+    if(saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
+    return {saved,request,localDraft:true};
+  }
+  function persistDraft(){
+    if(steps.length)persistMovement(newDraft());
+  }
+  const movementBackpressure=()=>!!saved&&(steps.length+inFlightMotionPoints>=reviewedQueuePoints||
+    queuedMotionDistance+inFlightMotionDistance>=ordinaryLimit(saved.scene)||paceReading);
+  // Only a normal same-scene position recovery may continue its local
+  // physical view. Business/transport transitions keep their original locks.
+  const localMovementAllowed=()=>!!saved&&!riding()&&!metro?.pose()&&!metro?.pending()&&
+    (!!nativePending&&!fault||!locked&&!fault||!!movementFault&&!!fault);
   function verified(reply){
     const {pose:p}=reply;
     expectRevision(p.pin,map.pin());
     if(reply.scope!==scope||!Number.isSafeInteger(p.seq)||!point(p.point)||
       !['street','indoor'].includes(p.scene))throw Error('invalid actor pose');
+    return p;
+  }
+  function verifiedMovementRead(reply){
+    const p=verified(reply);
+    if(!/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')||
+       reply.ordinaryLocalLife!==initial.ordinaryLocalLife)
+      throw Object.assign(Error('character life changed'),{code:'owner-life-changed'});
     return p;
   }
   async function restore(reply,stillCurrent=()=>true) {
@@ -535,11 +880,15 @@ export async function openRebuildSession(binding) {
       if(home)visit=createFloorVisit({lot:home,level:p.level,point:p.point,visibleUnits:reply.units??[]});
       if(!visit)throw Error('unavailable floor');
     }
-    const foot=home?home.point:p.point;
-    const loaded=await world.ensure(...foot);
+    const foot=home?home.point:p.point,notice=savedLocationNotice(reply,p);
+    let loaded;
+    try{loaded=await world.ensure(...foot)}catch(e){if(notice)throw Error(notice.text);throw e}
     if(!stillCurrent())return false;
-    if(!loaded||!world.ready(...foot))throw Error('actor map window superseded');
+    if(!loaded||!world.ready(...foot))throw Error(notice?.text??'actor map window superseded');
     lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];queuedMotionDistance=0;
+    pacedDrain=false;paceNotBefore=0;paceLastMotion=null;paceStalls=paceReadFails=0;
+    locationNotice=notice;
+    if(notice?.unresolved)fault=notice.text;
   }
   async function prepareMetro(remote){
     const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
@@ -595,6 +944,64 @@ export async function openRebuildSession(binding) {
   try{
     await restore(initial);
     await attachMetro(trip);
+    restoreNativePending();
+    // A journal reloaded from this tab is only a read-only pending fact.
+    // A fresh authenticated owner GET may confirm its exact old endpoint,
+    // but local storage cannot certify that an old write never committed.
+    const pending=outbox.read();
+    if(pending&&!fault){
+      const outcome=movementRecovery(pending.saved,pending.request,initial);
+      const sameBase=outcome==='restore'&&saved.seq===pending.saved.seq&&
+        same(saved.point,pending.saved.point)&&saved.motionMs===pending.saved.motionMs;
+      if(sameBase&&saved.scene===pending.saved.scene){
+        const draft=pending.draft===true;
+        const tail=(draft?[...pending.request.points,...pending.tail]:pending.tail).map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);
+        const visit=floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;
+        // Never use a stored foreign/invalid room or grant it an official
+        // receipt. Same verified scene only; the original POST remains unknown.
+        if(!floor||visit){
+          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;
+          queuedMotionDistance=distanceAlong(draft?saved.point:pending.request.points.at(-1),steps);
+          if(draft){
+            draftStored=true;
+            movementFault={saved,request:pending.request,localDraft:true};
+            fault='上次尚未提交的本机位置已保留，请重新核对后续步行。';
+          }else{
+            movementFault={saved,request:pending.request,awaitingCommit:true};
+            fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';
+          }
+        }
+      }else if(outcome==='restore'&&!nativePending&&!pending.draft&&
+               pending.request.acceptPrefix===true&&saved.scene==='street'&&
+               saved.seq===pending.saved.seq+1&&saved.motionMs>=pending.saved.motionMs){
+        // Reload can race a partial acceptance. Only a unique prefix point
+        // on this exact request identifies the remaining path. Never append
+        // an already accepted step or count a loop twice.
+        const points=pending.request.points;
+        const i=points.findIndex(q=>same(q,saved.point));
+        if(i>=0&&i<points.length-1&&!points.slice(i+1).some(q=>same(q,saved.point))){
+          steps=[...points.slice(i+1),...pending.tail].map(q=>[...q]);
+          position=[...steps.at(-1)];street=[...position];
+          queuedMotionDistance=distanceAlong(saved.point,steps);
+          persistDraft();
+        }
+      }else if(outcome==='committed'){
+        // A real current GET confirms the original endpoint. Any retained
+        // local tail was not part of that exact POST; it is a new ordinary
+        // path, submitted with the newly confirmed sequence and the same
+        // original owner checks. Never reissue the old ambiguous request.
+        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1);
+        const visit=last&&floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;
+        if(last&&(!floor||visit)){
+          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;
+          queuedMotionDistance=distanceAlong(saved.point,steps);
+          retainedFlight={saved:pending.saved,request:pending.request};
+        }else if(!tail.length)outbox.clear();
+      }else if(outcome==='reconnect')outbox.clear();
+    }
+    if(nativePending&&nativePending.seq<saved.seq&&!fault&&!steps.length&&adoptNativeTail(saved.point)){
+      storeNativePending(null);
+    }
   }catch(error){endStartup(error);throw error}
   endStartup();
   // A native registered park may already have committed before this tab
@@ -608,7 +1015,7 @@ export async function openRebuildSession(binding) {
       const bind=r=>{
         if(!r?.ok||!r.journey?.ok||r.journey.pose||inTransit(r.air)||inTransit(r.link))
           throw Error('parking owner unavailable');
-        const p=verified(r);
+        const p=verifiedMovementRead(r);
         if(p.scene!=='street'||p.seq<saved.seq)throw Error('parking owner changed');
         return p;
       };
@@ -627,12 +1034,20 @@ export async function openRebuildSession(binding) {
         await restore(before);confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;
       }
       if(seq!==saved.seq||!same(p.point,saved.point))return false;
-      let reply=null;
-      try{reply=await exchange('pose',{action:'handoff',pin,seq,points:[]})}
+      // Keep only this original, tiny acknowledgement alive on navigation.
+      // A slow response must not monopolize the read-only recovery loop.
+      let reply=null,timer;
+      try{
+        const post=exchange('pose',{action:'handoff',pin,seq,points:[]},!!first);
+        reply=first?await Promise.race([
+          post,
+          new Promise(resolve=>{timer=setTimeout(()=>resolve(null),8000)})
+        ]):await post;
+      }
       catch(e){
         if(e?.status===401||e?.status===403)throw e;
         // A lost write response is indeterminate; never resend the POST.
-      }
+      }finally{clearTimeout(timer)}
       if(reply?.scope!=null&&reply.scope!==scope)throw Error('parking owner changed');
       let confirmed=null;
       if(reply?.ok===true||reply?.pose){
@@ -642,6 +1057,13 @@ export async function openRebuildSession(binding) {
         if(observed.scene!=='street'||observed.seq<seq||observed.seq>seq+1||
            observed.seq===seq&&!same(observed.point,p.point)||
            reply.ok===true&&observed.seq!==seq+1)return false;
+        // The owner can pause after the first GET. Only its explicit
+        // unchanged negative reply can permit one new check on this page.
+        // Never infer a refusal from storage, a timeout or an old GET.
+        if(first&&reply.ok===false&&reply.reason==='arrival-unconfirmed'&&
+           observed.seq===seq&&Number.isSafeInteger(observed.motionMs)&&
+           observed.motionMs===p.motionMs&&p.motionMs===saved.motionMs&&
+           retriedHandoff!==saved)refusedHandoff=saved;
         if(observed.seq===seq+1){
           if(expected&&!same(observed.point,expected))return false;
           confirmed=observed;
@@ -650,21 +1072,113 @@ export async function openRebuildSession(binding) {
       // A stale HTTP 200 rejection can mean another page already consumed
       // the same original parking arrival. Read once and adopt only the
       // currently confirmed ground, never an assumed new parking receipt.
-      const snapshot=await exchange('pose'),next=bind(snapshot);
+      const snapshot=first?await automaticPositionRead():await exchange('pose'),next=bind(snapshot);
       if(snapshot.parkArrivalPending===true||next.seq!==seq+1||
           expected&&!same(next.point,expected)||confirmed&&!same(next.point,confirmed.point))return false;
       await restore(snapshot);confirmedLocalPark={seq:next.seq,point:[...next.point]};return true;
     }finally{locked=false}
   }
+  // A generic native trip may already have committed the actual ordinary
+  // foot directly, without producing a parking marker. Read the existing
+  // owner; adopting its current same-life street checkpoint is not a park
+  // confirmation, a new trip, or permission to submit a local jump.
+  function visibleWalkRead(){
+    if(globalThis.document?.hidden)throw Object.assign(Error('walk check deferred'),{status:408});
+    return automaticPositionRead();
+  }
+  async function automaticPositionRead(){
+    const controller=new AbortController();let timer;
+    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{
+      reject(Object.assign(Error('position read timed out'),{status:504}));controller.abort();
+    },8000)});
+    try{return await Promise.race([exchange('pose',null,false,controller.signal),timeout])}
+    finally{clearTimeout(timer)}
+  }
+  async function recoverNativeArrival(expected=null,first=null,stillCurrent=()=>true){
+    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street'||
+       sending||steps.length||!stillCurrent()||expected!==null&&!point(expected))return false;
+    const before=saved;
+    rememberNativePending(expected,first?.parkArrivalPending===true);
+    locked=true;
+    function bind(reply){
+      if(!reply?.ok||!reply.journey?.ok||reply.journey.pose||inTransit(reply.air)||inTransit(reply.link))
+        throw Error('native arrival owner unavailable');
+      const p=verifiedMovementRead(reply);
+      if(p.scene!=='street'||p.seq<before.seq||p.seq===before.seq&&!same(p.point,before.point))
+        throw Error('native arrival checkpoint changed');
+      return p;
+    }
+    try{
+      let snapshot=first??await automaticPositionRead(),p=bind(snapshot);
+      if(!stillCurrent()||saved!==before)return false;
+      if(snapshot.parkArrivalPending===true){
+        // The original handoff POST still belongs to its exact source
+        // marker. A current later unrelated marker may never inherit an
+        // earlier native gesture. An unknown POST is not re-sent here.
+        rememberNativePending(expected,true);
+        const retry=!first&&refusedHandoff===before&&retriedHandoff!==before&&
+          p.motionMs===before.motionMs&&snapshot.journey.clock?.paused===false;
+        if(p.seq!==before.seq||nativePending.seq!==before.seq||!same(nativePending.base,before.point)||
+           nativePending.sent&&!retry||snapshot.journey.clock?.paused===true||
+           globalThis.navigator?.onLine===false)return false;
+        if(retry)retriedHandoff=before;
+        refusedHandoff=null;
+        rememberNativePending(expected,true,true);
+        locked=false;
+        const confirmed=await confirmRegisteredPark(null,snapshot);
+        locked=true;
+        if(confirmed){return stillCurrent()&&completeNativeArrival()}
+        if(fault||!stillCurrent())return false;
+        snapshot=await automaticPositionRead();p=bind(snapshot);
+      }
+      if(snapshot.parkArrivalPending===true||!stillCurrent()||saved!==before)return false;
+      const observed=nativePending?.point??expected;
+      const localTail=nativePending?.tail??[];
+      const exact=sameNativePoint(p.point,observed)||localTail.some(q=>sameNativePoint(p.point,q))||
+        sameNativePoint(p.point,nativeArrivalVisual());
+      const priorPark=confirmedLocalPark&&p.seq===confirmedLocalPark.seq&&same(p.point,confirmedLocalPark.point);
+      // The later authoritative owner point wins on a read even when it
+      // is not exactly the old local animation endpoint; no fake receipt.
+      if(!(p.seq>before.seq||exact||priorPark)||
+         (point(observed)||nativePending?.overflow||localTail.length>0)&&!exact){
+        // This owner has no pending marker. Keep the observation, but do
+        // not block a voluntary return to the actually confirmed point.
+        // A paused clock can also hide a marker without changing ground.
+        // Without an observed foot, keep the original pending view until
+        // a later same-life checkpoint establishes the actual arrival.
+        if(nativePending&&point(nativePending.point))storeNativePending({...nativePending,ownerMarker:false});
+        return false;
+      }
+      // A true current owner anchor on our already-observed path does
+      // not need to load its former district over the visible later foot.
+      // Maintain the real active local map window during acknowledgement.
+      if(!stillCurrent()||saved!==before)return false;
+      saved=p;position=[...p.point];street=[...p.point];steps=[];queuedMotionDistance=0;
+      locationNotice=savedLocationNotice(snapshot,p);
+      if(locationNotice?.unresolved){fault=locationNotice.text;return false;}
+      if(!priorPark)confirmedLocalPark=null;
+      return completeNativeArrival();
+    }catch(error){
+      // A verified replacement life or actual permission denial cannot
+      // inherit an old local walking view. Temporary network errors can.
+      if(error?.code==='owner-life-changed'||[401,403].includes(error?.status))
+        fault='角色或登录状态已变化，旧角色位置单独保留。';
+      return false;
+    }finally{locked=false}
+  }
   if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
-    // Do not restore the stale departure as a usable street if the active
-    // native park has not been reconciled. A subsequent reload can read it.
-    if(!await confirmRegisteredPark(null,initial))throw Error('parking position unavailable');
+    // A failed old-marker handoff remains recoverable inside the map; keep
+    // the authoritative checkpoint and never invent its arrival endpoint.
+    // The same-life confirmed current view is usable immediately. The
+    // original marker acknowledgement never holds the boot canvas.
+    void recoverNativeArrival(null,initial);
   }
 
   async function search(term) {
     if(typeof term!=='string'||!term.trim()||term.length>80)return [];
-    const result=await exchange('search',{term});
+    // Preserve the original shop name as an alias of its measured public door.
+    const query=term.trim()==='喜乐超市'?'shop':term;
+    const result=await exchange('search',{term:query});
     expectRevision(result.pin,map.pin());
     if(!result.ok||!Array.isArray(result.rows)||result.rows.length>12||
        result.rows.some(r=>!r||!point(r.point)||typeof r.name!=='string'||!r.district||
@@ -732,22 +1246,98 @@ export async function openRebuildSession(binding) {
   }
 
   function mark(p) {
-    if(locked||fault||riding()||metro.pose()||!point(p)||same(position,p))return;
+    if(nativePending){recordNativeStep(p);return;}
+    if(!localMovementAllowed()||!point(p)||same(position,p))return;
     queuedMotionDistance+=Math.hypot(p[0]-position[0],p[1]-position[1]);
     append(steps,position,p);
     position=[...p];
     if(!floor)street=[...p];
+    // Every actual position has local evidence, including the first
+    // half-second before any ordinary POST is attempted. No idle-frame
+    // storage writes and no extra network requests.
+    if(ordinaryFlight||movementFault||retainedFlight)persistMovement();
+    else persistDraft();
+  }
+  // Normal 500ms movement needs no extra network. Only an exceptional
+  // already-reached, multi-batch tail consumes another original read to
+  // prove actual elapsed owner motion time before each bounded POST.
+  async function pacedBatch(keepalive){
+    if(keepalive||paceReading||performance.now()<paceNotBefore)return null;
+    paceReading=true;
+    const before=saved;
+    try{
+      const current=await visibleWalkRead(),p=verifiedMovementRead(current);
+      expectRevision(current.journey?.pin,pin);
+      const batch=ordinaryBatch(before,steps);
+      const prior={action:'move',seq:before.seq,points:batch.points};
+      if(saved!==before||movementRecovery(before,prior,current)!=='restore'||
+        p.seq!==before.seq||!same(p.point,before.point)||p.motionMs!==before.motionMs){
+        fault='角色位置已变化。本机实际尾迹保留，请重新连接核对。';return null;
+      }
+      const clock=current.journey?.clock;
+      if(clock?.protocol!=='world63-dual-phase-v1'||!Number.isFinite(clock.motionMs)||clock.motionMs<before.motionMs)
+        throw Error('unavailable movement clock');
+      paceReadFails=0;
+      paceStalls=clock.motionMs===paceLastMotion?Math.min(4,paceStalls+1):0;
+      paceLastMotion=clock.motionMs;
+      const remaining=Math.ceil(batch.distance*1000/ordinarySpeed(before.scene))-(clock.motionMs-before.motionMs);
+      if(remaining>0||clock.paused===true){
+        // No burst of owner reads while the real motion clock is paused
+        // or unchanged. The genuine local tail is already durable.
+        const delay=Math.max(500*(2**paceStalls),Math.min(2000,remaining),clock.paused===true?5000:0);
+        paceNotBefore=performance.now()+delay;
+        return null;
+      }
+      paceNotBefore=0;paceStalls=0;return batch;
+    }catch(error){
+      if(error?.code==='owner-life-changed'||[401,403].includes(error?.status))
+        fault='角色或登录状态已变化，旧角色本机位置单独保留。请重新连接。';
+      else{
+        paceReadFails=Math.min(4,paceReadFails+1);
+        paceNotBefore=performance.now()+Math.min(8000,1000*(2**(paceReadFails-1)));
+      }
+      return null;
+    }finally{paceReading=false}
   }
   async function write(action,fields={},keepalive=false) {
     if(sending)await sending;
     if(fault)return false;
     if(action==='move'&&!steps.length)return true;
-    const points=steps.splice(0,512);
-    inFlightMotionDistance=distanceAlong(saved.point,points);
+    // mark() already persisted this unattempted draft. Do not turn it into
+    // an indeterminate POST while the browser knows the network is offline.
+    // advance() will drain the same real footsteps when connectivity returns.
+    if(reviewed&&globalThis.navigator?.onLine===false&&['move','enter','exit','level'].includes(action))return false;
+    let batch=null;
+    if(action==='move'){
+      batch=ordinaryBatch(saved,steps);
+      if(batch.split)pacedDrain=true;
+      if(pacedDrain){batch=await pacedBatch(keepalive);if(!batch||fault)return false}
+    }
+    const points=batch?batch.points:steps.splice(0,512);
+    if(batch)steps.splice(0,batch.consume);
+    inFlightMotionDistance=batch?batch.distance:distanceAlong(saved.point,points);
+    inFlightMotionPoints=points.length;
     queuedMotionDistance=Math.max(0,queuedMotionDistance-inFlightMotionDistance);
     const request={pin,action,seq:saved.seq,points,...fields};
     // Negotiate with the actual owner: older hosts reject unknown fields.
     if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;
+    if(action==='move'){
+      retainedFlight=null;preserveFlight=false;
+      ordinaryFlight={saved,request};
+      const recorded=persistMovement(ordinaryFlight);
+      // Never leave an older durable draft tagged as unattempted while
+      // sending its request. If storage cannot replace or remove it, keep
+      // the actual local path and do not create an ambiguous old attempt.
+      if(draftStored&&!recorded&&!outbox.discardDraft()){
+        // Unsent partial subdivision is not a new vertex if the original
+        // endpoint is still in steps. Preserve the genuine full path.
+        steps=batch?[...points.slice(0,batch.consume),...steps]:[...points,...steps];
+        queuedMotionDistance=distanceAlong(saved.point,steps);inFlightMotionDistance=0;inFlightMotionPoints=0;
+        ordinaryFlight=null;movementFault=newDraft();
+        fault='本机位置仍已保留，暂不能安全记录提交状态。请重新核对后续步行。';return false;
+      }
+      draftStored=false;
+    }
     const flight=(async()=>{
       try{
         const reply=await exchange('pose',request,keepalive);
@@ -775,6 +1365,24 @@ export async function openRebuildSession(binding) {
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
+            if(['blocked-street','unknown-district','ground-unavailable','paused','too-fast'].includes(reply.reason)){
+              // A slow original POST can reach its owner only after more
+              // legal local strides were made. Its next normal (not oversized)
+              // path then has too little time after the owner's new checkpoint.
+              // A real unchanged negative receipt never erases that local foot.
+              const timedReason=['paused','too-fast'].includes(reply.reason);
+              const timingRefusal=timedReason&&p.motionMs===saved.motionMs&&
+                /^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'');
+              movementFault={saved,request,definiteRefusal:!timedReason||timingRefusal,
+                awaitingCommit:timedReason&&!timingRefusal,timingRefusal};
+              if(timingRefusal&&reply.reason==='too-fast'){
+                const wait=Math.ceil(distanceAlong(saved.point,request.points)*1000/ordinarySpeed(saved.scene));
+                movementFault.autoTimeAt=performance.now()+Math.max(500,wait);
+              }
+              fault=timingRefusal&&reply.reason==='paused'?'世界已暂停，本机实际位置已保留，恢复后请重新核对。':
+                timingRefusal?'服务器运动时间尚未赶上，本机实际位置已保留。':
+                '位置未同步，已保留本机到达位置，请重新核对。';return false
+            }
           }else if(['enter','exit','level'].includes(action)){
             // A stale rejection can contain another page's real indoor
             // or street position. It is not this tab's accepted doorway
@@ -794,7 +1402,8 @@ export async function openRebuildSession(binding) {
           const n=reply.acceptedPoints;
           if(request.acceptPrefix!==true||p.scene!=='street'||!Number.isSafeInteger(n)||n<1||n>=points.length||
              !same(p.point,points[n-1]))throw Error('invalid walk prefix');
-          await restore(reply);onChange('rejected','blocked-street');return false;
+          saved=p;steps=[...points.slice(n),...steps];queuedMotionDistance=distanceAlong(p.point,steps);
+          onChange('movement-time-synced');return true;
         }
         if(action==='move'){
           if(p.scene!==saved.scene||p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
@@ -810,19 +1419,21 @@ export async function openRebuildSession(binding) {
         // A closing/hidden tab's keepalive must never initiate follow-up
         // reads. A foreground timeout/rate limit also must not immediately
         // add more requests. Preserve this exact ordinary move for the
-        // existing explicit, read-only verification control instead.
-        if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||
-           !keepalive&&[408,429].includes(status)))
-          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal&&(!status||status===409||status>=500)};
-        if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
+        // existing automatic, read-only verification on return instead.
+        const background=keepalive||globalThis.document?.hidden===true;
+        const uncertain=!status||status===409||status>=500;
+        if(action==='move'&&(error?.walkReceipt||[408,429].includes(status)||background&&uncertain)){
+          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
+          if(error?.walkReceipt)watchLateWalk(movementFault,error.walkReceipt);
+        }else if(action==='move'&&!background&&uncertain){
           try{
             // A verified negative CAS receipt needs one independent owner
             // read, not another write or a speculative coordinate replay.
-            const known=definiteRefusal?await exchange('pose'):null;
+            const known=definiteRefusal?await visibleWalkRead():null;
             if(known)expectRevision(known.journey?.pin,pin);
             const {current,p,result}=known?
-              {current:known,p:verified(known),result:movementRecovery(saved,request,known)}:
-              await readMovementReceipt(saved,request,()=>exchange('pose'),verified);
+              {current:known,p:verifiedMovementRead(known),result:movementRecovery(saved,request,known)}:
+              await readMovementReceipt(saved,request,visibleWalkRead,verifiedMovementRead);
             // A proven negative receipt cannot become this tab's success
             // merely because another page subsequently chose the same
             // point (or a prefix) at the next sequence.
@@ -835,10 +1446,13 @@ export async function openRebuildSession(binding) {
               // original write. They are not a definitive refusal. Keep
               // its exact request and the visible movement frozen until
               // the original owner actually resolves that uncertainty.
-              if(p.seq===request.seq&&same(p.point,saved.point)&&!definiteRefusal)
-                movementFault={saved,request,awaitingCommit:true};
+              if(p.seq===request.seq&&same(p.point,saved.point))
+                movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
               else{
-                await restore(current);onChange('rejected','movement-uncertain');
+                const n=request.acceptPrefix===true?uniqueWalkPrefix(request.points,p.point):-1;
+                if(n>=0&&p.seq===request.seq+1){saved=p;steps=[...request.points.slice(n+1),...steps];queuedMotionDistance=distanceAlong(p.point,steps);onChange('movement-time-synced');return true;}
+                preserveFlight=true;
+                fault='无法确定已保存到哪一步，已保留本机行走记录。请重新连接。';
                 return false
               }
             }
@@ -846,6 +1460,9 @@ export async function openRebuildSession(binding) {
               fault='角色位置已变化，请重新连接核对当前位置。';return false
             }
           }catch(recoveryError){
+            if(recoveryError?.code==='owner-life-changed'){
+              preserveFlight=true;fault='角色已变化，旧角色本机位置单独保留。请重新连接。';return false
+            }
             // Only an actual transient read failure enables a later explicit
             // read. A verified identity/scene refusal cannot be retried here.
             if(recoveryError instanceof TypeError||[408,429,502,503,504].includes(recoveryError?.status))
@@ -869,24 +1486,80 @@ export async function openRebuildSession(binding) {
           }
         }
         const code=Number.isInteger(status)?'（'+status+'）':'';
-        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');
+        fault='角色位置未同步'+code+(buildingFault?'。正在自动核对建筑位置，原位置已保留。':movementFault?'。已保留本机位置，正在自动核对行走记录。':'。请重新连接，已确认的位置已保留。');
         return false;
       }
     })();
     sending=flight;
-    try{return await flight}finally{if(sending===flight){sending=null;inFlightMotionDistance=0}}
+    try{return await flight}finally{if(sending===flight){
+      if(action==='move'){
+        if(preserveFlight)persistMovement(ordinaryFlight);
+        else if(movementFault?.request===request)persistMovement(movementFault);
+        else if(!fault&&steps.length){
+          retainedFlight=null;persistDraft();
+        }else {retainedFlight=null;outbox.clear()}
+        ordinaryFlight=null;
+      }
+      sending=null;inFlightMotionDistance=0;inFlightMotionPoints=0;
+      if(!steps.length){pacedDrain=false;paceNotBefore=0;paceLastMotion=null;paceStalls=paceReadFails=0}
+    }}
+  }
+  // A GET has no acceptedPoints count. A repeated waypoint cannot identify
+  // the accepted prefix. Keep the confirmed ground without replaying a loop.
+  function uniqueWalkPrefix(points,foot){
+    const n=points.findIndex(q=>same(q,foot));
+    return n>=0&&!points.slice(n+1).some(q=>same(q,foot))?n:-1;
+  }
+  // An expired wait still has exactly one original response. A late negative
+  // can inform the NEXT independent check, never a GET already in progress.
+  // No write, position change or storage of retry authority in this callback.
+  function watchLateWalk(candidate,response){
+    const before=candidate.saved;
+    function record(kind){
+      if(candidate===movementFault&&saved===before&&candidate.awaitingCommit)
+        candidate.lateRefusal=kind;
+    }
+    void response.then(reply=>{
+      if(reply?.ok!==false||reply.parkArrivalPending===true||
+         !/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??''))return;
+      const p=verified(reply);
+      if(p.seq!==before.seq||p.scene!==before.scene||!same(p.point,before.point)||
+         p.scene==='indoor'&&(p.door!==before.door||p.level!==before.level))return;
+      if(['paused','too-fast'].includes(reply.reason)&&Number.isSafeInteger(p.motionMs)&&p.motionMs===before.motionMs)
+        record('timing');
+      else if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason))
+        record('ground');
+    },e=>{
+      if(e?.status===409&&e.moveNotCommitted===true)record('cas');
+      if([401,403].includes(e?.status))record('denied');
+    }).catch(()=>{}); // An unverified late reply grants no permission.
   }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
-  function retireMovementFault(){
-    movementFault=null;
+  function retireMovementFault(preserve=false){
+    if(preserve)persistMovement(movementFault);else outbox.clear();
+    movementFault=null;retainedFlight=null;draftStored=false;
     fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
   }
-  async function recoverMovementFault(stillCurrent=()=>true){
+  async function recoverMovementFault(stillCurrent=()=>true,automatic=false){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
-    locked=true;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
+    if(candidate.lateRefusal){
+      if(candidate.lateRefusal==='denied'){retireMovementFault(true);return false}
+      if(candidate.timingRefusal&&candidate.lateRefusal==='timing'){
+        candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+      }
+      candidate.timingRefusal=candidate.lateRefusal==='timing';
+      candidate.definiteRefusal=true;candidate.awaitingCommit=false;
+      candidate.lateRefusal=null;
+    }
+    if(candidate.timingRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    // Manual/visibility recovery already consumes the one pending
+    // automatic check; an insufficient clock or read failure never loops.
+    if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;
+    locked=true;
     try{
-      const current=await exchange('pose'),p=verified(current);
+      const current=await visibleWalkRead(),p=verifiedMovementRead(current);
+      if(candidate.lateRefusal||globalThis.document?.hidden||!stillCurrent())return false;
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
       const result=movementRecovery(before,request,current);
       // The original single-CAS move may have committed its exact endpoint
@@ -898,19 +1571,128 @@ export async function openRebuildSession(binding) {
         request.points.some(point=>same(point,p.point));
       if(saved.seq!==before.seq||!same(saved.point,before.point)||current.parkArrivalPending===true||
          candidate.definiteRefusal&&!unchanged||result==='reconnect'||!unchanged&&!prefix&&result!=='committed'){
-        retireMovementFault();return false;
+        retireMovementFault(true);return false;
+      }
+      if(candidate.localDraft){
+        // An unattempted draft is local, never a negative owner receipt.
+        // The fresh verified original unchanged life and exact base permit
+        // a NEW ordinary bounded path, not a replay of an attempted POST.
+        // No direct POST here; normal advance/flush records the attempted
+        // marker atomically first and uses every existing owner check.
+        if(result==='committed'){
+          // Another same-life page may independently complete exactly
+          // this local, never-attempted endpoint while our draft is open.
+          // Adopt the real current position, not a fabricated receipt for
+          // this tab, and never submit our old draft.
+          const display=lot?lot.point:street;
+          if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;
+          const index=uniqueWalkPrefix(steps,p.point);
+          if(index<0){retireMovementFault(true);return false;}
+          saved=p;steps=steps.slice(index+1);queuedMotionDistance=distanceAlong(p.point,steps);
+          movementFault=null;fault=null;draftStored=false;if(steps.length)persistDraft();else outbox.clear();
+          onChange('movement-time-synced');return true;
+        }
+        // A visibility change while reading is not a refusal. Keep the same
+        // unattempted draft for the next foreground verification.
+        if(!stillCurrent())return false;
+        if(!unchanged||p.motionMs!==before.motionMs){
+          retireMovementFault(true);return false;
+        }
+        saved=p;movementFault=null;fault=null;persistDraft();
+        onChange('movement-time-synced');return true;
       }
       if(candidate.awaitingCommit&&unchanged){
         // A third (or later) real old checkpoint still does not settle
         // the original in-flight write. No rewind, new POST or unlock.
-        fault='原移动结果仍待核实，已确认位置已保留。请再次核对或重新连接。';
+        fault='正在同步实际位置，本机行走与原回执均已保留。';
         return false
       }
-      if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;
-      movementFault=null;fault=null;
-      onChange('rejected','movement-uncertain');return true;
+      if(!stillCurrent())return false;
+      if(candidate.definiteRefusal&&unchanged){
+        // Only a real live negative owner receipt plus an independent
+        // identical head permits one exact retry. A local journal, old GET
+        // or gateway status can never authorize this POST.
+        if(candidate.retryUsed){retireMovementFault(true);return false}
+        if(candidate.timingRefusal){
+          const clock=current.journey?.clock;
+          const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
+          if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
+             !Number.isFinite(clock.motionMs)||clock.motionMs-before.motionMs<need||clock.paused!==false){
+            candidate.pauseNextAt=performance.now()+1000;
+            return false;
+          }
+        }
+        candidate.retryUsed=true;
+        // The negative receipt no longer describes the outcome of the
+        // retry we are about to send. Publish unknown before this POST;
+        // a late committed ACK after a foreground change must be readable
+        // as our actual original endpoint, never retired as a rival.
+        candidate.awaitingCommit=true;candidate.definiteRefusal=false;
+        persistMovement(candidate);
+        let reply,q;
+        try{reply=await exchange('pose',request);q=verified(reply)}
+        catch(e){
+          if(e?.walkReceipt)watchLateWalk(candidate,e.walkReceipt);
+          if(e?.status===409&&e.moveNotCommitted===true){
+            candidate.awaitingCommit=false;candidate.definiteRefusal=true;
+          }
+          return false;
+        }
+        if(!stillCurrent()){
+          if(!reply.ok)watchLateWalk(candidate,Promise.resolve(reply));
+          return false;
+        }
+        const sameScene=q.scene===before.scene&&(q.scene!=='indoor'||q.door===before.door&&q.level===before.level);
+        if(reply.ok&&sameScene&&q.seq===before.seq+1&&same(q.point,request.points.at(-1))&&!Object.hasOwn(reply,'acceptedPoints')){
+          saved=q;movementFault=null;fault=null;
+          retainedFlight=null;if(steps.length)persistDraft();else outbox.clear();
+          onChange('movement-time-synced');
+          return true;
+        }
+        // The owner may pause again between the fresh GET and this original
+        // POST. Only its exact live negative receipt permits another later
+        // explicitly checked attempt; a timeout or cold journal never does.
+        if(!reply.ok&&sameScene&&q.seq===before.seq&&same(q.point,before.point)&&q.motionMs===before.motionMs){
+          // This is another actual current negative from the original
+          // owner, not a local flag or a delayed read. Only now can the
+          // known-negative state return. Ordinary non-time retries remain
+          // used once; timed pause/too-fast may be explicitly checked later.
+          candidate.awaitingCommit=false;candidate.definiteRefusal=true;
+          if(candidate.timingRefusal&&['paused','too-fast'].includes(reply.reason)){
+            candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
+          }
+          return false;
+        }
+        // A partial or rival reply is not authority for the local suffix.
+        if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){
+          const count=reply.acceptedPoints;
+          if(reply.ok&&sameScene&&q.seq===before.seq+1&&request.acceptPrefix===true&&
+             Number.isSafeInteger(count)&&count>0&&count<request.points.length&&same(request.points[count-1],q.point)){
+            const n=count-1;
+            saved=q;steps=[...request.points.slice(n+1),...steps];queuedMotionDistance=distanceAlong(q.point,steps);
+            movementFault=null;fault=null;retainedFlight=null;if(steps.length)persistDraft();else outbox.clear();
+            onChange('movement-time-synced');return true;
+          }
+          retireMovementFault();
+        }
+        return false;
+      }
+      if(result==='committed'){
+        // The original accepted checkpoint cannot rewind the later local
+        // view; its genuine remaining tail stays on the current canvas.
+        saved=p;
+      }else if(prefix){
+        const n=uniqueWalkPrefix(request.points,p.point);
+        if(n<0){retireMovementFault(true);return false}
+        steps=[...request.points.slice(n+1),...steps];saved=p;
+        queuedMotionDistance=distanceAlong(p.point,steps);
+      }else if(await restore(current,stillCurrent)===false)return false;
+      movementFault=null;fault=null;retainedFlight=null;
+      if(steps.length)persistDraft();else outbox.clear();
+      onChange('movement-time-synced');return true;
     }catch(e){
-      if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault();
+      if(e?.code==='owner-life-changed')retireMovementFault(true);
+      else if(!(e instanceof TypeError)&&![408,429,502,503,504].includes(e?.status))retireMovementFault(true);
       return false;
     }finally{locked=false}
   }
@@ -922,7 +1704,7 @@ export async function openRebuildSession(binding) {
   async function recoverBuildingFault(stillCurrent=()=>true){
     if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead();
+    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||saved.scene!==before.scene||saved.door!==before.door||saved.level!==before.level||
          !same(saved.point,before.point)||oldFloor!==floor||oldLot!==lot||riding()||metro.pose()){
@@ -933,13 +1715,16 @@ export async function openRebuildSession(binding) {
         return owner.read()
       },verified);
       if(!stillCurrent()||buildingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
-      buildingFault=null;fault=null;onChange('scene');return true
+      buildingFault=null;fault=null;onChange('scene','verified-recovery');return true
     }catch(e){
       if(stillCurrent()&&!owner.transient(e)&&e?.code!=='building-owner-pending')retireBuildingFault();
       return false
     }finally{locked=false}
   }
   async function flush(keepalive=false){
+    // Capture the local tail before a closing/hidden tab starts awaiting
+    // an already-sent request; no extra reads or writes here.
+    if(keepalive)persistMovement();
     if(sending&&!await sending)return false;
     while(steps.length)if(!await write('move',{},keepalive))return false;
     return !fault;
@@ -949,7 +1734,7 @@ export async function openRebuildSession(binding) {
   // Existing scene locks prevent a competing local move/scene write; they
   // grant neither a vehicle nor a new ground receipt.
   async function holdStreetFoot(timeoutMs=15000){
-    if(locked||fault||riding()||floor||metro.pose()||metro.pending()||saved.scene!=='street')return null;
+    if(locked||fault||nativePending||riding()||floor||metro.pose()||metro.pending()||saved.scene!=='street')return null;
     locked=true;
     let retained=false,deadline;
     try{
@@ -971,7 +1756,7 @@ export async function openRebuildSession(binding) {
     }finally{clearTimeout(deadline);if(!retained)locked=false}
   }
   async function transition(action,fields) {
-    if(locked||fault||riding())return false;
+    if(locked||fault||riding()||nativePending&&action!=='handoff')return false;
     const alight=action==='ride'&&fields?.id==='alight';
     if(metro.pending()&&!(alight&&metro.canAlightIntent?.())){
       if(alight)metroRideNotice='正在核对原车次；本次下车未提交。请在原目的站车门仍开启时再操作。';
@@ -981,16 +1766,10 @@ export async function openRebuildSession(binding) {
     // A late passive read cannot retarget this gesture to another ride.
     const alightIntent=alight?{before:saved,owner:metro,seq:metro.sequence(),ride:metro.pose()}:null;
     if(action==='handoff'){
-      // The legacy native-trip exit knows no authoritative endpoint. Its
-      // local vehicle/body point is not a ground receipt. Reuse the same
-      // original one-shot parking-marker owner as the explicit park path.
-      try{
-        if(fields&&Object.keys(fields).length===0&&await confirmRegisteredPark()){
-          onChange('scene');return true
-        }
-      }catch{}
-      fault=fault||'原交通到达位置尚未核实，已保留确认位置，请重新连接。';
-      return false
+      // The optional observed point only compares with a read-only owner
+      // result; it is never sent as a position or a parking receipt.
+      if(!fields||Object.keys(fields).some(k=>k!=='point'))return false;
+      return recoverNativeArrival(fields.point??null);
     }
     locked=true;
     try{
@@ -1044,7 +1823,7 @@ export async function openRebuildSession(binding) {
         catch(e){
           // ACK has already been sent, so later recovery is read-only.
           // An explicit business refusal is not an unknown transport ACK.
-          if(owner.transient(e)&&(accepted||metro.lastError()==='unavailable'))
+          if((owner.transient(e)||e instanceof OrdinaryLandingPending)&&(accepted||metro.lastError()==='unavailable'))
             metroLandingFault={before,seq,end,mirror:metro};
           throw e;
         }
@@ -1053,7 +1832,7 @@ export async function openRebuildSession(binding) {
       }
       return await write(action,fields);
     }catch{
-      fault=metroLandingFault?'地铁出站位置暂未读到。原行程已保留，可以重新核对。':'尚未确认行程。请重新连接以核对当前位置。';
+      fault=metroLandingFault?'正在核对地铁出站位置，原行程已保留。':'尚未确认行程。请重新连接以核对当前位置。';
       return false
     }finally{locked=false}
   }
@@ -1064,7 +1843,8 @@ export async function openRebuildSession(binding) {
     if(!stillCurrent()||await restore(result,stillCurrent)===false)return false;
     installMetro(prepared);guide=result.guide??null;
     transfers.air=result.air;transfers.link=result.link;
-    landing=false;metroLandingFault=null;fault=null;onChange('scene');
+    const recovery=!!metroLandingFault;
+    landing=false;metroLandingFault=null;fault=null;onChange('scene',recovery?'verified-recovery':undefined);
     return true
   }
   async function installMetroAlight(snapshot,before,owner,stillCurrent=()=>true){
@@ -1097,7 +1877,7 @@ export async function openRebuildSession(binding) {
         '本次下车未获准：原服务器车门窗口或下车条件已变化。仍在原列车，请在目的站车门开启时再操作。';
       try{
         const snapshot=await metroAlightExchange('pose');
-        if(metroAlightReceiptState(before,seq,ride,snapshot,verified)!=='waiting')
+        if(metroAlightReceiptState(before,seq,ride,snapshot,reviewed?verifiedMovementRead:verified)!=='waiting')
           throw Error('metro alight owner changed');
         const prepared=await prepareMetro(snapshot.journey);
         if(saved===before&&metro===owner){installMetro(prepared);guide=snapshot.guide??null}
@@ -1108,11 +1888,11 @@ export async function openRebuildSession(binding) {
       fault=metroRideNotice='原下车状态未获合法确认，请重新连接核对行程。';return false
     }
     try{
-      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),verified);
+      const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>metroAlightExchange('pose'),reviewed?verifiedMovementRead:verified);
       if(state==='arrived')return await installMetroAlight(snapshot,before,owner);
       metroAlightFault={before,seq,ride,owner}
     }catch(e){if(metroAlightTransient(e))metroAlightFault={before,seq,ride,owner}}
-    fault=metroRideNotice=metroAlightFault?'原下车回执仍待核实，已保留原列车。请核对下车回执，不会重复提交。':
+    fault=metroRideNotice=metroAlightFault?'正在核对下车回执，原列车记录已保留。':
       '原下车状态未获合法确认，请重新连接核对行程。';
     return false
   }
@@ -1127,7 +1907,7 @@ export async function openRebuildSession(binding) {
       const {state,snapshot}=await readMetroAlightReceipt(before,seq,ride,()=>{
         if(!current())throw Error('alight verification no longer current');
         return metroAlightExchange('pose')
-      },verified);
+      },reviewed?verifiedMovementRead:verified);
       if(!current()||state==='waiting')return false;
       return await installMetroAlight(snapshot,before,owner,current)
     }catch(e){
@@ -1145,7 +1925,7 @@ export async function openRebuildSession(binding) {
   async function recoverMetroLandingFault(stillCurrent=()=>true){
     if(!canRecoverMetroLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead();
+    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          !landing||metro!==mirror||riding()||floor){
@@ -1156,18 +1936,23 @@ export async function openRebuildSession(binding) {
       const snapshot=await readMetroLandingReceipt(before,seq,end,owner.read,verified);
       return await acceptMetroLanding(snapshot,()=>stillCurrent()&&metroLandingFault===candidate);
     }catch(e){
-      if(!owner.transient(e))retireMetroLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireMetroLandingFault();
       return false
     }finally{locked=false}
   }
-  function linkLandingRead(){
+  function linkLandingRead(stillCurrent=()=>true){
     let failure=null;
     return {
       read:async()=>{
-        try{const result=await exchange('pose');failure=null;return result}
+        if(!stillCurrent())throw Error('arrival verification no longer foreground');
+        let result;
+        try{result=await automaticPositionRead()}
         catch(e){failure=e;throw e}
+        failure=null;
+        if(reviewed)verifiedMovementRead(result);
+        return result;
       },
-      transient:e=>e===failure&&(e instanceof TypeError||[408,429,502,503,504].includes(e?.status))
+      transient:e=>e===failure&&(e instanceof TypeError||e instanceof SyntaxError||[408,429,500,502,503,504].includes(e?.status))
     };
   }
   const canRecoverLinkLanding=()=>!!fault&&!!linkLandingFault;
@@ -1175,18 +1960,18 @@ export async function openRebuildSession(binding) {
     linkLandingFault=null;
     fault='尚未确认交通出站位置。请重新连接核对，原行程已保留。';
   }
-  function acceptLinkLanding(snapshot,last,response){
+  function acceptLinkLanding(snapshot,last,response,recovery=false){
     transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
     // Derived local flag: the same original double CAS, never a new
     // ticket, seat or payment. A normal acknowledgement retains its own
     // original response; a lost one can only use the verified owner read.
     const confirmed=response?.ok?response:{...snapshot.link,recoveredLanding:true,...(last.nextRail?{nextRail:last.nextRail}:{})};
-    transfers.link=confirmed;linkWriteUnknown=false;onChange('scene');return confirmed;
+    transfers.link=confirmed;linkWriteUnknown=false;onChange('scene',recovery?'verified-recovery':undefined);return confirmed;
   }
   async function recoverLinkLandingFault(stillCurrent=()=>true){
     if(!canRecoverLinkLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=linkLandingFault,{before,last,response}=candidate,owner=linkLandingRead();
+    const candidate=linkLandingFault,{before,last,response}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          transfers.link?.seq!==last.seq||riding()!=='link'||floor||metro.pose()){
@@ -1195,10 +1980,10 @@ export async function openRebuildSession(binding) {
       const snapshot=await readLinkLandingReceipt(before,last,owner.read,verified);
       if(!stillCurrent()||linkLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       linkLandingFault=null;fault=null;
-      acceptLinkLanding(snapshot,last,response);
+      acceptLinkLanding(snapshot,last,response,true);
       return true;
     }catch(e){
-      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireLinkLandingFault();
       return false;
     }finally{locked=false}
   }
@@ -1210,12 +1995,13 @@ export async function openRebuildSession(binding) {
   function acceptAirLanding(snapshot,response){
     transfers.air=snapshot.air;transfers.link=snapshot.link;guide=snapshot.guide??null;
     const confirmed=response?.ok?response:{...snapshot.air,recoveredLanding:true};
-    transfers.air=confirmed;airLandingFault=null;fault=null;onChange('scene');return confirmed;
+    const recovery=!!airLandingFault;
+    transfers.air=confirmed;airLandingFault=null;fault=null;onChange('scene',recovery?'verified-recovery':undefined);return confirmed;
   }
   async function recoverAirLandingFault(stillCurrent=()=>true){
     if(!canRecoverAirLanding()||locked||sending||!stillCurrent())return false;
     locked=true;
-    const candidate=airLandingFault,{before,last,response}=candidate,owner=linkLandingRead();
+    const candidate=airLandingFault,{before,last,response}=candidate,owner=linkLandingRead(stillCurrent);
     try{
       if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||
          transfers.air?.seq!==last.seq||riding()!=='air'||floor||metro.pose()||!civilianAirExit(last)){
@@ -1225,18 +2011,20 @@ export async function openRebuildSession(binding) {
       if(!stillCurrent()||airLandingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;
       acceptAirLanding(snapshot,response);return true;
     }catch(e){
-      if(!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();
+      if(stillCurrent()&&!owner.transient(e)&&!(e instanceof OrdinaryLandingPending))retireAirLandingFault();
       return false;
     }finally{locked=false}
   }
   // The mode has an independent sequence. A pending write may have
   // committed even on a disconnect. Only a fresh read can resolve it.
+  const linkLookups=new Set(['inspect','plan','nearby','railPlan']);
   async function travel(mode,fields=null){
     if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||
        riding()&&riding()!==mode||floor||metro.pose()||
        mode==='link'&&linkWriteUnknown&&fields)return null;
     locked=true;
     const last=transfers[mode];
+    const lookup=mode==='link'&&linkLookups.has(fields?.id);
     try{
       if(!await flush())return null;
       // A locally projected exit frame is not the authoritative owner
@@ -1297,11 +2085,21 @@ export async function openRebuildSession(binding) {
           throw e;
         }
       }
-      const response=await exchange(mode,request);
+      let response;
+      try{response=await exchange(mode,request)}catch(error){
+        // These consultations use POST to carry fields, but the journey
+        // host reads them without committing a visit, fare or ground move.
+        if(!reviewed||!lookup||![502,503,504].includes(error?.status))throw error;
+        await new Promise(resolve=>setTimeout(resolve,400));
+        response=await exchange(mode,request);
+      }
       expectRevision(response.pin,pin);
       if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
           response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
       if(!response.ok)return response;
+      if(mode==='link'&&(request?.id==='wait'||request?.id==='waitRail')&&
+         response.seq===last.seq+1&&typeof guide==='string'&&response.reachedGuide===guide&&
+         response.model?.leg?.siteId===guide)guide=null;
       if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){
         // A delayed link GET can describe a real but already obsolete
         // visit if another same-role page commits ground before its reply.
@@ -1448,28 +2246,48 @@ export async function openRebuildSession(binding) {
       }else transfers[mode]=response;
       if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;
       return response;
-    }catch{
+    }catch(error){
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
-      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){
+      if(fields&&!linkLookups.has(fields.id)){
         transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;
       }
+      if(lookup&&(error instanceof TypeError||[408,429,502,503,504].includes(error?.status)))
+        return {ok:false,notice:'暂时无法查询公共交通，请重试。'};
       if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&(!last.model?.visit?.legacy||capturedLegacyExit(last))||
          mode==='air'&&civilianAirExit(last)))
         fault=airLandingFault?.notCommitted||linkLandingFault?.notCommitted?
-          '服务端确认本次出站尚未提交。原行程已保留，可重新核对，不会重复提交。':
-          airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
+          '本次出站尚未提交，正在核对原行程。':
+          airLandingFault?'正在核对航站楼出口位置，原行程已保留。':linkLandingFault?'正在核对下车位置，原行程已保留。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';
       return null;
     }finally{locked=false}
   }
-  function advance(now){
-    if(fault)return;
+  const timingOwnerCheck=()=>movementFault?.autoTimeAt!==undefined;
+  const timingAutomaticPending=()=>timingOwnerCheck()&&!!movementFault;
+  let autoOwnerRead=null,autoOwnerReadAt=0,autoOwnerReadFailures=0;
+  function advance(now,stillCurrent){
+    if(fault){
+      const c=movementFault,t=performance.now();
+      if(c&&autoOwnerRead!==c&&!locked&&!sending&&t>=Math.max(autoOwnerReadAt,c.autoTimeAt??0,c.pauseNextAt??0)&&stillCurrent?.()){
+        autoOwnerRead=c;
+        // Repeated fresh reads are bounded by backoff. Never replay an
+        // unknown POST. Existing exact negative-owner retry rules remain.
+        void recoverMovementFault(stillCurrent,true).then(ok=>{
+          autoOwnerReadFailures=ok?0:Math.min(5,autoOwnerReadFailures+1);
+        }).catch(()=>{autoOwnerReadFailures=Math.min(5,autoOwnerReadFailures+1)}).finally(()=>{
+          autoOwnerRead=null;autoOwnerReadAt=performance.now()+Math.min(8000,250*2**autoOwnerReadFailures);
+        });
+      }
+      return;
+    }
+    autoOwnerReadFailures=0;
     const p=metro.step();
     if(p){
       if(p.stage==='outside'&&!locked)void transition('landing');
       return;
     }
-    if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160||movementBackpressure())){
+    if(!locked&&!sending&&!paceReading&&(!pacedDrain||performance.now()>=paceNotBefore)&&steps.length&&
+       (now-lastSave>=500||steps.length>=160||movementBackpressure())){
       // One checkpoint per heartbeat. flush() drains on purpose before a
       // transition or page exit; chasing new animation frames here turns a
       // 500ms heartbeat into one write per network round trip.
@@ -1485,7 +2303,7 @@ export async function openRebuildSession(binding) {
       const key=districtWindow(x,y).join('|');
       if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};
       const attempt=streetWindowRetry;
-      if(!world.busy()&&!fault&&performance.now()>=attempt.nextAt){
+      if(!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){
         attempt.attempts++;
         void world.ensure(x,y).then(ok=>{
           if(streetWindowRetry!==attempt)return;
@@ -1510,7 +2328,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,nativeHandoffGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,localMovementAllowed,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,beginNativeArrival,nativeArrivalVisual,nativeArrivalCanWalk,nativeArrivalStored:()=>nativeStored,nativeArrivalNotice:()=>{const q=nativePending;return q?{...q,point:q.point&&[...q.point],base:[...q.base],get tail(){return (q.tail??[]).map(p=>[...p])}}:null},nativeHandoffGuard:2,nativeArrivalViewGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
@@ -1525,7 +2343,7 @@ export async function openRebuildSession(binding) {
       expectRevision(q.pin,pin);return q.detail;
     },
     listen(fn){onChange=fn},
-    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
+    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],locationNotice:()=>locationNotice?.text??null,historicPendingNotice:()=>historicNotice,
     floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'
   });
 }

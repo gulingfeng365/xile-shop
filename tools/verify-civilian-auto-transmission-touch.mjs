@@ -20,7 +20,7 @@ ${steering}
 ${input}
 ${rotate}
 ${stick}
-const world63OwnerPlay=true,car=true,roadTrip=null,parking=false,planned=false,ramp=null,operating=false,recoveryMotion=null,waterCommandPending=false,recovered=null,drivingRegistered='ordinary-title',isSpecialStreetShape=()=>false,drivenStreetStyle=()=> 'sedan',currentWetVehicle=()=>null;
+const world63OwnerPlay=true,car=true,roadTrip=null,parking=false,planned=false,ramp=null,operating=false,recoveryMotion=null,waterCommandPending=false,recovered=null,drivingRegistered='ordinary-title',isSpecialStreetShape=()=>false,drivenStreetStyle=()=> 'sedan',drivenStreetModel=()=>[43,18],currentWetVehicle=()=>null;
 const $=id=>document.getElementById(id),tell=()=>{},resetRamp=()=>{},setHighwayTransmissionReason=()=>{},streetTransmission=createStreetTransmission();
 let x=0,y=0,heading=0,bodyYaw=0,laneYaw=0,view=0,reverse=false,throttle=0,yawRate=0,wheelTurn=0,streetControlBrake=false,transmissionMode='auto',held=false,down=new Set(),stickVector=[0,0],id=null,center=null,shifts=[],trace=[];
 const stickEl=$('stick');

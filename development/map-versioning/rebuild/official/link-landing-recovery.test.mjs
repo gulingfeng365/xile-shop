@@ -184,26 +184,25 @@ test('actual cancelling a tram before boarding retains original street on lost a
  assert.deepEqual(counts(),{acks:1,reads:1});
 });
 
-function recoveryButton(session){
+async function automaticLanding(session){
  const source=readFileSync(new URL('../../../../site/city2d.js',import.meta.url),'utf8');
  const exact=source.slice(source.indexOf('let reviewedMoveRecovery=null;'),source.indexOf('if(rebuilt)rebuilt.bind('));
- const state={overlay:false,control:null,notice:{dataset:{}},messages:[]};
+ const state={overlay:false,readout:{textContent:'',hidden:true}};
  const run=new Function('session','v',`
- const rebuilt={session},note=v.notice;
- const document={hidden:false,body:{setAttribute(){v.overlay=true},removeAttribute(){v.overlay=false}}};
- const canvas={parentElement:{setAttribute(){},removeAttribute(){}}};
- note.after=control=>{v.control=control};
- const $=id=>id==='world63LoadingText'?note:id==='world63Loading'?{setAttribute(){v.overlay=false},removeAttribute(){v.overlay=true}}:null;
- const button=(label,click)=>({label,click,disabled:false,remove(){v.control=null}});
- const reviewedMapIdentityReady=()=>true,clearInput=()=>{},tell=message=>v.messages.push(message);
- let path=[],nav='',last=0,lastAutoNavAdvance=null;
+ const rebuilt={session},society={visualReturnScope:()=>session.scope};
+ const document={hidden:false,body:{setAttribute(){v.overlay=true}}};
+ const $=id=>id==='xlMapInformation'?v.readout:null;
+ const reviewedMapIdentityReady=()=>true;
+ let last=0,lastAutoNavAdvance=null;
  ${exact}
+ const submitted=holdRebuildFrame(session.fault());
  holdRebuildFrame(session.fault());
- return ()=>v;
+ return submitted;
  `)(session,state);
- return run();
+ await run;
+ return state;
 }
-for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK plus two 503: explicit read-only recovery',async t=>{
+for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK plus two 503: automatic read-only recovery',async t=>{
  const {session,before,db,actual,receipts,balance,leg,counts}=await setup(t,kind,'double-read-503');
  const events=[];session.listen(x=>events.push(x));
  assert.equal(await session.travel('link',{id:'ack'}),null);
@@ -220,15 +219,14 @@ for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK pl
   assert.ok(session.fault());assert.deepEqual(session.saved().point,before.pose.point);
  }
  if(kind==='tram'){
-  const ui=recoveryButton(session);assert.equal(ui.overlay,true);assert.equal(ui.control.label,'重新核对下车位置');
-  await ui.control.click();assert.equal(ui.overlay,false);assert.equal(ui.control,null);
-  assert.ok(ui.messages.some(s=>s.includes('原下车位置')));
+  const ui=await automaticLanding(session);
+  assert.equal(ui.overlay,false);assert.equal(ui.readout.hidden,true);
  }else assert.equal(await session.recoverLinkLandingFault(()=>true),true);
  assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.equal(session.scene(),'street');
  assert.deepEqual(session.saved().point,leg.destination.street);assert.deepEqual(session.street(),leg.destination.street);
  assert.equal(session.journey('link').recoveredLanding,true);
  assert.equal(session.journey('link').receipt,undefined);
- assert.deepEqual(counts(),{acks:1,reads:kind==='bus'?4:3});assert.deepEqual(events,['scene']);
+ assert.deepEqual(counts(),{acks:1,reads:3});assert.deepEqual(events,['scene']);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
  if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
 });

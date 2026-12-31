@@ -1,0 +1,174 @@
+{
+  "schema": "xile-exact-native-alight-r1124-v1",
+  "baselineSource": "5e0b8567859ea7192c070711e914d3fe2203cd8d",
+  "baselineEntry": "639b2a035df078b29b37ef80a7865fe56e97b94fa1de428aa9e5738d80998897",
+  "signedPin": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "scope": "Original ordinary existing licensed native private/rental vehicle position-only side-door observation, same live actor and actual accepted path, no new asset/parking/fee/right/role/tables/bindings; visible direct same-canvas alight and durable local pending; existing signed ordinary step rules unchanged.",
+  "modules": {
+    "worker.js": {
+      "before": "9dab2fabd177ae84b30ceedd42b2f5589495098fc3f4075f9bff84e6d8cc136d",
+      "after": "6c1dce5b11f4e9a4680e6b5a4877ed3b9a186134d97719942db99d025fa329f1",
+      "edits": [
+        [
+          "async function __xlWriteWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail}){",
+          "async function __xlWriteWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail},nativePosition=false){"
+        ],
+        [
+          " const prior=`(SELECT json_extract(detail,'$.drive') FROM society_outfits WHERE actor=?) IS ?`;\n const role=[user,own.cid??null,own.generation??null,own.caravan??null],motion=[user,own.drive??null];",
+          " const prior=`(SELECT json_extract(detail,'$.drive') FROM society_outfits WHERE actor=?) IS ?`+\n   (nativePosition?` AND (SELECT json_extract(detail,'$.nativePositionDrive') FROM society_outfits WHERE actor=?) IS ?\n    AND (SELECT json_extract(detail,'$.nativePositionArrival') FROM society_outfits WHERE actor=?) IS ?`:'');\n const role=[user,own.cid??null,own.generation??null,own.caravan??null],motion=[user,own.drive??null,\n   ...(nativePosition?[user,own.nativePositionDrive??null,user,own.nativePositionArrival??null]:[])];"
+        ],
+        [
+          "return async (n,x,y,c,stamp,db,waterFence)=>{const style=mh.has(n.style)",
+          "return async (n,x,y,c,stamp,db,waterFence,noteMap)=>{const style=mh.has(n.style)"
+        ],
+        [
+          "return waterSweepClear(map,Kd[style]??Kd.sedan,prior,pose)}})();",
+          "const accepted=waterSweepClear(map,Kd[style]??Kd.sedan,prior,pose);if(accepted)noteMap?.(map);return accepted}})();"
+        ],
+        [
+          "async function cc(e,t,n,r=Date.now(),o,i,xileFormalParking=false,careerClock=null){",
+          "async function cc(e,t,n,r=Date.now(),o,i,xileFormalParking=false,careerClock=null,nativeEnv=null){"
+        ],
+        [
+          "json_extract(o.detail,'$.registeredMotion') AS registeredMotion\n  FROM (SELECT ? AS actor) u",
+          "json_extract(o.detail,'$.registeredMotion') AS registeredMotion,json_extract(o.detail,'$.nativePositionDrive') AS nativePositionDrive,json_extract(o.detail,'$.nativePositionArrival') AS nativePositionArrival\n  FROM (SELECT ? AS actor) u"
+        ],
+        [
+          "let d=l&&n.vehicle===!0;const __waterFence=d&&n.style!==\"tram\"&&xileFormalParking&&__xlWaterMap.hasVehicleWaterMap(e);if(d&&n.style!==\"tram\"&&!await _xileWaterPresence(n,a,A,c,r,e,__waterFence))",
+          "let d=l&&n.vehicle===!0;let __nativeWorld=null;const __waterFence=d&&n.style!==\"tram\"&&xileFormalParking&&__xlWaterMap.hasVehicleWaterMap(e);if(d&&n.style!==\"tram\"&&!await _xileWaterPresence(n,a,A,c,r,e,__waterFence,q=>__nativeWorld=q))"
+        ],
+        [
+          "let h;if(xileFormalParking&&_xlRegisteredParkingCAS.engaged(c)){",
+          "let __nativeObservation=null;if(xileFormalParking&&nativeEnv&&(d&&n.parkingDriving===!0||c?.nativePositionDrive||c?.nativePositionArrival))try{const geo=(await import(\"./vehicle-parking-runtime.mjs\")).nativePositionGeometry(__nativeWorld);__nativeObservation=await __xlMapPark.nativePositionObservation(nativeEnv,t,{...c,oldRoom:c.registeredPriorRoom,oldX:c.registeredPriorX,oldY:c.registeredPriorY,oldVehicle:c.registeredPriorVehicle},n,m,r,o,geo);if(__nativeObservation)Object.assign(m,__nativeObservation)}catch{}let h;if(xileFormalParking&&_xlRegisteredParkingCAS.engaged(c)){"
+        ],
+        [
+          "else if(__waterFence){try{h=await __xlWriteWaterFencedPresence(e,t,c,{room:s,x:a,y:A,vehicle:d,stamp:r,detail:m})",
+          "else if(__waterFence||__nativeObservation){try{h=await __xlWriteWaterFencedPresence(e,t,c,{room:s,x:a,y:A,vehicle:d,stamp:r,detail:m},!!__nativeObservation)"
+        ],
+        [
+          ".bind(t,JSON.stringify(m)).run();}let g;if(p){",
+          ".bind(t,JSON.stringify(m)).run();}if(m.nativePositionArrival)await __xlMapPark.commitNativePositionObservation(nativeEnv,t,m.nativePositionArrival);let g;if(p){"
+        ],
+        [
+          "registeredMotion:discardPrivateRegisteredParkingMotion,policeTrace:_discardPoliceTrace,...W",
+          "registeredMotion:discardPrivateRegisteredParkingMotion,nativePositionDrive:discardPrivateNativePositionDrive,nativePositionArrival:discardPrivateNativePositionArrival,policeTrace:_discardPoliceTrace,...W"
+        ],
+        [
+          "t[u2]===!0,c._careerClock);return G0({...p,...u})",
+          "t[u2]===!0,c._careerClock,t);return G0({...p,...u})"
+        ]
+      ]
+    },
+    "world63-map296-runtime.mjs": {
+      "before": "8ad7a63200ec56c7cbf293668475c224f16c47425d7570391f1bfc3c250faffb",
+      "after": "ee16ca25d89354eb4cba9f59519da59d1071dd9401edb946ec28e2b964c81ca2",
+      "edits": [
+        [
+          "function F(R){let Q=v(R);if(!Q||g.has(R))return null;let{credit:J,revision:z,sourceLocation:__location}=p.get(R);",
+          "function __xileObservedNativePosition(R,Q,J){let z=r5(J)?Pt(J):null;return S(R,async T=>{f0(T.pose.seq===Q&&!T.lot,'stale-pose');f0(z,'invalid-arrival');const district=e.districtAt(...z);f0(district,'unknown-district');await e.district(district,u);x();return {credit:0,position:z,district}})}function F(R){let Q=v(R);if(!Q||g.has(R))return null;let{credit:J,revision:z,sourceLocation:__location}=p.get(R);"
+        ],
+        [
+          "handoff:X,locationPending:__locationPending",
+          "handoff:X,observedNativePosition:__xileObservedNativePosition,locationPending:__locationPending"
+        ],
+        [
+          "let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e),ordinary=s&&re(t,ordinaryFootGuard,r,e),initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e);",
+          "const nativePositionGuard=A5.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a JOIN society_outfits o ON o.actor=a.actor\n WHERE a.actor=?1 AND a.room='street' AND a.vehicle=0\n AND json_extract(o.detail,'$.nativePositionArrival')=json_extract(?2,'$.proof')\n AND json_extract(o.detail,'$.nativePositionArrival.expires')>=CAST(unixepoch('subsec')*1000 AS INTEGER))\n AND json_array(json_extract(p.body,'$.caravan.vehicleInstanceId'),json_extract(p.body,'$.caravan.plate'),\n   json_extract(p.body,'$.caravan.purchased'),json_extract(p.body,'$.caravan.model'),\n   json_extract(p.body,'$.caravan.city'),json_extract(p.body,'$.caravan.rentedUntil'))=json_extract(?2,'$.title')\n AND json_extract(p.body,'$.caravan.condition')>0\n AND coalesce(json_extract(p.body,'$.caravan.vehicleParking.status'),'')!='driving'\n AND json_extract(p.body,'$.caravan.vehicleParking.lastPickupProof.mapDeparture') IS NULL\n AND (CASE WHEN json_type(p.body,'$.caravan.rentedUntil') IS NOT NULL THEN json_extract(p.body,'$.caravan.rentedUntil')\n       ELSE json_extract(p.body,'$.caravan.insuredUntil') END)>json_extract(w.body,'$.now')`);let s=re(t,A5,r,e),a=A5+ag,c=s&&re(t,a,r,e),l=s&&re(t,Td,r,e),A=Td+IY,d=s&&re(t,A,r,e),ordinary=s&&re(t,ordinaryFootGuard,r,e),initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e),nativePositionOwner=s&&re(t,nativePositionGuard,r,e);"
+        ],
+        [
+          "record:F,stageParkFoot:(()=>{const branch=E,record=F,clock=k,epochAt=M,activeRelease=o,releaseDigest=y,row=D,legacy=H,createPoseHost=mk,pin=m,view=t,original=e,scope=v,sameRecord=m0,nat=c6,ownerArgs=Q,version=L;",
+          "record:F,stageNativePositionFoot:(()=>{const branch=E,record=F,row=D,legacy=H,key=j,cid=b,generation=Y,epochId=w,epochAt=M,pin=m,version=L,clock=k,activeRelease=o,releaseDigest=y,createPoseHost=mk,view=t,original=e,scope=v,sameRecord=m0,nat=c6,ownerArgs=Q,user=h,db=x,subject=C,update=FT,ownerGuard=A5,check=a6;return async function stageNativePositionFoot(proof){\n   if(!record||branch?.migrate||row.vehicle||row.occupied||legacy.active||legacy.unclaimedArrival||\n    record.transit?.saved||record.air?.trip||record.link?.trip||record.ground?.pose?.scene!=='street'||\n    proof?.key!==(branch?.key??key)||proof.cid!==cid||proof.generation!==generation||proof.epochId!==epochId||\n    proof.epochAt!==epochAt||proof.pin!==pin.manifestDigest||proof.version!==version||\n    proof.seq!==record.ground.pose.seq||!sameRecord(proof.origin,record.ground.pose.point)||\n    !Array.isArray(proof.point)||proof.point.length!==2||!proof.point.every(Number.isSafeInteger)||\n    !nat(proof.expires)||proof.expires<Date.now()||clock.paused||activeRelease()!==releaseDigest)return null;\n   const host=createPoseHost({pin,view,original,clock:()=>clock,resumeOnly:true,validScope:s=>s===scope});\n   const from=await host.restore(scope,record.ground);\n   if(!sameRecord(from,record.ground.pose))return null;\n   const result=await host.observedNativePosition(scope,from.seq,proof.point),ground=host.checkpoint(scope);\n   if(!result.ok||ground?.pose?.seq!==from.seq+1||!sameRecord(ground.pose.point,proof.point)||activeRelease()!==releaseDigest)return null;\n   const a=[user,JSON.stringify({revision:row.revision,proof:JSON.stringify(proof),title:proof.title}),...ownerArgs.slice(2)];\n   if(branch){\n    const exact=await nativePositionOwner({db,key,subject,vehicle:row.vehicle});\n    if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return null;\n    let statement=null;\n    const staged=await exact.finish(a,{...branch.data,ground},q=>{statement=q;return true});\n    return staged===true&&statement?{statement,version:version+1}:null;\n   }\n   const {subject:who,...journey}=record;\n   const json=JSON.stringify({...journey,ground,scope:key});check(json.length<=65536);\n   const statement=db.prepare(update.replace(ownerGuard,nativePositionGuard)).bind(...a,key,pin.revision,json,version);\n   return {statement,version:version+1};\n  }})(),stageParkFoot:(()=>{const branch=E,record=F,clock=k,epochAt=M,activeRelease=o,releaseDigest=y,row=D,legacy=H,createPoseHost=mk,pin=m,view=t,original=e,scope=v,sameRecord=m0,nat=c6,ownerArgs=Q,version=L;"
+        ],
+        [
+          "C.XILE_DB&&v.pathname===\"/api/world/world63/society\"&&sg(C.XILE_DB,async(B,L)=>",
+          "C.XILE_DB&&(v.pathname===\"/api/world/world63/society\"||v.pathname===\"/api/world/world63/society/presence\")&&sg(C.XILE_DB,async(B,L)=>"
+        ]
+      ]
+    },
+    "vehicle-parking-runtime.mjs": {
+      "before": "563ef8226f95f8238725002f348aaf7506d772adacef4914067c9f527dbdb753",
+      "after": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+      "edits": [
+        [
+          "export{__g10StaticParkingContextFence as parkingContextFence,",
+          "function __xlNativePositionGeometry(world=U2()){return {fleet:B4,specialPermit:I0,models:V,vehicleDoor:Z2,clearDriveHull:j4,sweptDriveGround:z3,world}}export{__xlNativePositionGeometry as nativePositionGeometry,__g10StaticParkingContextFence as parkingContextFence,"
+        ]
+      ]
+    },
+    "world63-reviewed-park-handoff.mjs": {
+      "before": "b13e5fa3d9ac35e20483652822196ea6dae6d233fd04e22515b2bbb2464a2640",
+      "after": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+      "source": "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs"
+    }
+  },
+  "activeAssets": {
+    "/city2d.js": {
+      "before": "40225b703caeb309936c4abe737f89e9b1f12dceba1e6a15e4d202eee201b6fa",
+      "after": "c82db1925a8a79353d16f05b27b314dcd979c7e7052bbfc997037d97b05c0047",
+      "edits": [
+        [
+          "const local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nif(rebuilt)[x,y]=rebuilt.session.street();\nlet reviewedFrontageHold=null;\nlet ownerAk47Pulse=null;\n",
+          "const local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nif(rebuilt)[x,y]=rebuilt.session.nativeArrivalVisual?.()??rebuilt.session.street();\nlet reviewedFrontageHold=null;\nlet ownerAk47Pulse=null;\n"
+        ],
+        [
+          " if(state==='wait'){\n  if(!reviewedScopeWait){\n   const owns=!document.body.hasAttribute('data-world63-map-loading');\n   reviewedScopeWait={owns,aria:canvas.parentElement.getAttribute('aria-busy')};\n   if(owns){\n    document.body.setAttribute('data-world63-map-loading','');\n",
+          " if(state==='wait'){\n  if(!reviewedScopeWait){\n   const nativeFoot=!!(!car&&!indoor()&&rebuilt.nativeArrivalViewActive?.());\n   const owns=!nativeFoot&&!document.body.hasAttribute('data-world63-map-loading');\n   reviewedScopeWait={owns,nativeFoot,aria:canvas.parentElement.getAttribute('aria-busy')};\n   if(owns){\n    document.body.setAttribute('data-world63-map-loading','');\n"
+        ],
+        [
+          "  }\n  clearInput();throttle=0;yawRate=0;\n  lastAutoNavAdvance=null;last=t;queueMainFrame();return true;\n }\n",
+          "  }\n  clearInput();throttle=0;yawRate=0;\n  if(reviewedScopeWait.nativeFoot&&!car&&!document.hidden&&rebuilt.session.world.ready(x,y)){\n   draw(t);lastPaint='native-arrival-scope';lastTick=Math.floor(t/(perspective?50:1000/32));pad();\n  }\n  lastAutoNavAdvance=null;last=t;queueMainFrame();return true;\n }\n"
+        ],
+        [
+          "   run:running||down.has('ShiftLeft')||down.has('ShiftRight'),\n   outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});\n  if(scene){\n   paintReviewedLawHud();\n",
+          "   run:running||down.has('ShiftLeft')||down.has('ShiftRight'),\n   outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});\n  if(scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){\n   // Native alight never screens over the actual map. Permit the original\n   // physical manual walking tick only on the ready local ground; its\n   // session journal holds the tail without granting any new map receipt.\n   paintReviewedLawHud();\n   if(!document.hidden){\n    if(scene==='native-arrival-view'&&!paused()&&!car&&!indoor()&&streetMovementInput(stick,down).some(Boolean)){\n     const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));\n     if(elapsed>0)for(let i=0;i<slices;i++)update(elapsed/slices);\n    }\n    if(scene!=='native-arrival-hold'){draw(t);revealStreetView();lastPaint='native-arrival';lastTick=Math.floor(t/(perspective?50:1000/32))}\n   }\n   last=t;pad();queueMainFrame();return;\n  }\n  if(scene){\n   paintReviewedLawHud();\n"
+        ],
+        [
+          "      !result.error.includes('操作结果未确认')&&!society.sessionRejected();\n     if(!legacyFallback){holdPickup();return}\n    }\n  }\n",
+          "      !result.error.includes('操作结果未确认')&&!society.sessionRejected();\n     if(!legacyFallback){holdPickup();return}\n      // The ordinary fallback still begins beside the original signed\n      // foot. Refresh the existing owner presence only if preparing the\n      // car took long enough to age its prior door observation.\n      if(current()&&!online.confirmedFooting?.())await online.refresh();\n    }\n  }\n"
+        ],
+        [
+          " if(!mountAllowed||!localCurrent()||!permitted&&!legacyFallback)return;\n registeredPickupFallback=!permitted;\n try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}\n finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}\n}\n",
+          " if(!mountAllowed||!localCurrent()||!permitted&&!legacyFallback)return;\n registeredPickupFallback=!permitted;\n try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('已进入本人普通车辆。实际下车脚点单独同步；不新增正式停车权或车位。')}\n finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}\n}\n"
+        ],
+        [
+          " if(resume&&still())await saveRegisteredParking();\n}\nfunction setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null){\n if(registeredExternalRelease)return;\n if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}\n",
+          " if(resume&&still())await saveRegisteredParking();\n}\nfunction setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){\n if(registeredExternalRelease)return;\n if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}\n"
+        ],
+        [
+          " if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}\n const wet=currentWetVehicle();\n const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;\n if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}\n",
+          " if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}\n const wet=currentWetVehicle();\n const nativeMount=on&&!car&&registeredPickupFallback&&!!rebuilt?.beginNativeAlight;\n const ownNativeAlight=!on&&car&&!revoked&&!!parkingTitle()&&!!rebuilt?.beginNativeAlight;\n const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;\n if(legacyParkingUnverified&&society.tradeSnapshot()?.me?.ordinarySeatRecovery===true){void recoverSeatedDriverExit();return}\n"
+        ],
+        [
+          "  if(registeredParkingPending)return;\n  if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}\n }\n const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n",
+          "  if(registeredParkingPending)return;\n  if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}\n }\n if(ownNativeAlight&&legacyParkingUnverified&&!nativeSampled){\n  // Capture the actual final native car pose using its original receipt\n  // channel. The current car canvas stays visible; a slow network never\n  // opens an entry page or invents a formal parking receipt.\n  const scope=society.visualReturnScope(),key=drivingRegistered,role=society.tradeSnapshot()?.me;\n  registeredParkingPending=true;throttle=0;clearInput();\n  void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{\n   registeredParkingPending=false;\n   const current=society.tradeSnapshot()?.me;\n   if(car&&drivingRegistered===key&&society.visualReturnScope()===scope&&\n      current?.cid===role?.cid&&current?.generation===role?.generation&&!society.sessionRejected())\n     setCar(false,direction,revoked,confirmed,verifiedExit,true);\n  });\n  return;\n }\n const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&['parked','stopped'].includes(society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status)&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?\n"
+        ],
+        [
+          "  $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';\n  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';\n  if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}\n  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}\n  else if(parkingTitle())void beginRegisteredParkingMotion();\n}\nfunction jumpHeight(t){\n",
+          "  $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';\n  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';\n  if(ownNativeAlight&&!car){\n   rebuilt.beginNativeAlight([x,y]);\n   if(unsignedCabinBound&&rebuilt.session.nativeArrivalStored?.()){\n    unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null;\n   }\n  }\n  if(!on&&unsignedCabinBound&&confirmed&&!legacyParkingUnverified){unsignedCabin.retire();unsignedCabinBoot=unsignedCabinBound=null}\n  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}\n  else if(nativeMount&&parkingTitle()){\n   // The initial car observation must sample the actual existing door\n   // location before the user's first driving input. No new permit.\n   registeredParkingPending=true;throttle=0;clearInput();\n   void Promise.race([online.refresh(),new Promise(r=>setTimeout(r,350))]).finally(()=>{registeredParkingPending=false});\n  }else if(parkingTitle())void beginRegisteredParkingMotion();\n}\nfunction jumpHeight(t){\n"
+        ],
+        [
+          "};\nconst online=neighborhood(()=>({room:roomKey(),emote:daily.key(),\n x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{\n society?.refreshResidents();\n if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')\n",
+          "};\nconst online=neighborhood(()=>({room:roomKey(),emote:daily.key(),\n x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),\n ...!car&&!cab&&!indoor()&&rebuilt?.session.nativeArrivalNotice?.()?.point?\n {nativeArrivalFoot:rebuilt.session.nativeArrivalNotice().point.map(Math.round)}:{},...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live()&&reviewedVehiclePresenceAllowed(),invitation=>{\n society?.refreshResidents();\n if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')\n"
+        ]
+      ]
+    },
+    "/city2d-rebuild-session.js": {
+      "before": "8f731d7327915649574898ad2ff06f5873c30ebf644f08a70a37b194d981a4cf",
+      "after": "81526da9d3cc35ea7ccc7fc95b68aa6cf70fce2a4c53da06848929e22e0200e0",
+      "source": "site/city2d-rebuild-session.js"
+    },
+    "/city2d-rebuild-game.js": {
+      "before": "f4312dddb9b14de6e5e8054e85f5f22539ae707f8eed79355d15dbcea4bbbddf",
+      "after": "fe65fbd56a907e07af1f69c1ed48ed56bd4ce56412ac64b744d0ec9df3b9130f",
+      "source": "site/city2d-rebuild-game.js"
+    }
+  },
+  "verification": {
+    "mainExactAnchors": "12/12 unique; actual before/after main SHA from live read-only multipart",
+    "sourceTest": "native-ordinary-position-owner.test.mjs 7/7",
+    "actualPackedHandlerTest": "7/7 exact extracted cc(), original water, original atomic D1 fence, original CAS and actual packed runtime/vehicle-geometry/shared handoff with corresponding original helper imports and current signed map; not full Worker authentication",
+    "independentBrowser": "ordinary automatic heartbeat after 6.5s idle + fast under-240ms native own-rental drive/alight, direct same canvas, no loading/prompt, actual seq2, next true step seq3 cold; independent final active c82db192/actual packed owner ee16ca/shared3b82db5 with source society pass; not formal site acceptance",
+    "negative": "historical proofless remote cabin, wrong physical side, old life, newer formal head, stale proof and fake client payload remain untrusted; peer private witness not exposed; local tail retains actual observed point and waits verified owner; no synthetic title/receipt",
+    "rollback": "reverse all module edits and exact before active assets with the original handoff bytes; existing confirmed map position remains a normal signed ground checkpoint, no new schema/rights."
+  }
+}

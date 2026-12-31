@@ -491,7 +491,7 @@ function station(c,s,local,flat) {
   label(c,'↕',px,py,19,22);
 }
 
-export function drawRebuildExterior(c,{blocks,segments,bounds,flat=false}) {
+export function drawRebuildExterior(c,{blocks,segments,bounds,walkwayTransitions=[],flat=false}) {
   const [ox,oy,width,height]=bounds;
   const local=([x,y,...rest])=>[x-ox,y-oy,...rest];
   const touches=(r,pad=0)=>overlaps(bounds,r,pad);
@@ -518,6 +518,13 @@ export function drawRebuildExterior(c,{blocks,segments,bounds,flat=false}) {
     }
     for(const block of plots)for(const r of block.walks)if(touches(r))walkway(c,local(r));
     roads(c,visible.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),local,bounds);
+    // Same swept, dry measured-side approach as the already accepted
+    // walk edge. The polygon ends at the old pavement, not the road.
+    for(const {axis,half,points} of walkwayTransitions){
+      const rim=(p,side)=>local([p[0]+(axis?side*half:0),p[1]+(axis?0:side*half)]);
+      const poly=[...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))];
+      polygon(c,paving,...poly.flat());
+    }
     for(const lot of lots) {
       for(const [i,r] of lot.bays.entries())if(touches(r))slot(c,local(r),i%6===0);
       if(!flat&&touches(lot.rect,12))building(c,lot,local);

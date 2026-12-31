@@ -1,0 +1,209 @@
+{
+  "base": "R1102 official 100% legacy worker.js; source 23e6a21679596b413609cc2a61ef2678fbb8e8dc. Current exact host already includes #2089/#2093/#2096; current actual ambient b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515.",
+  "gitBase": "23e6a21679596b413609cc2a61ef2678fbb8e8dc",
+  "scope": "Legacy native nominal ordinary traffic only uses existing authoritative roadTime (same initial lamps and existing physical road rules). Preserve visual interpolation/step, original scheduled vehicles and legal signal guard, original world time, permissions, asset data and current foot/vehicle continuity.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "name": "firstPaint+visibleHull+pedestrianGap",
+      "patches": [
+        "firstPaint",
+        "visibleHull",
+        "pedestrianGap"
+      ],
+      "before": "e18eceb94b4603fb3197e561c8484eabd44425bf949f12c211a035e8d0987d92",
+      "after": "1d46e6992cd9646746a8197446029e1347091243d504735b14063fd367325609"
+    }
+  ],
+  "alternateHosts": [
+    {
+      "name": "firstPaint",
+      "patches": [
+        "firstPaint"
+      ],
+      "before": "a8c0720a249bc7b84689fc718bed14842d15827e81731477c79bd1786d511586",
+      "after": "08b3446ed408a24cb662af15bae36a3214262486fa45dc5dc73630d493f86eab"
+    },
+    {
+      "name": "visibleHull",
+      "patches": [
+        "visibleHull"
+      ],
+      "before": "bba3b9ec873147959e1229512203ff6158932f50950b2bdb1f323ba26185b605",
+      "after": "6bc5827a087792a12898d6f211b41111aec133a556922f1efdae6567f94b830f"
+    },
+    {
+      "name": "pedestrianGap",
+      "patches": [
+        "pedestrianGap"
+      ],
+      "before": "3c4be410245ad26b680b2a7e3bfef14616a3542ea219fec2af706daf87dc2085",
+      "after": "d6f71c22301d15286e00b492ae9b28c8756e3c41875e77b2b063812ec25fdad8"
+    },
+    {
+      "name": "firstPaint+visibleHull",
+      "patches": [
+        "firstPaint",
+        "visibleHull"
+      ],
+      "before": "7e270bf4e09a1b99a316e82b11fdb3178ca1874f195d800f1cabc69d12f2b811",
+      "after": "e6c9d1a20b25354179338f46942e495fb1a783a2c80168899d69a3fea3f6ebe8"
+    },
+    {
+      "name": "firstPaint+pedestrianGap",
+      "patches": [
+        "firstPaint",
+        "pedestrianGap"
+      ],
+      "before": "b4426ae326de421d487d5489997dbe87f767f456daebe5aa62fd8ee84d01e6bf",
+      "after": "2a8d6d71d1379d633559e35e1bf9d30d173de49a05acbf79ce0900828e7e1518"
+    },
+    {
+      "name": "visibleHull+pedestrianGap",
+      "patches": [
+        "visibleHull",
+        "pedestrianGap"
+      ],
+      "before": "fcb3e9f9a73005e8660a19f4f0eacbbf0c2ef77d48b2ee8a113ebe67d86e1c8b",
+      "after": "a667889f348dc58a9a9489f89773af136bdc57c2551b08e9ad2af3df90327e33"
+    }
+  ],
+  "otherHostPatches": {
+    "firstPaint": [
+      [
+        " if(scope!==visualScope){visualScope=scope;lastSafeStreet=null;ruralViewKey='';ruralRestoreCandidate=null;ruralTerrain?.setScope(scope)}\n // Preflight only validated-scope stored coordinates. The original observe",
+        " if(scope!==visualScope){visualScope=scope;lastSafeStreet=null;ruralViewKey='';ruralRestoreCandidate=null;ruralTerrain?.setScope(scope)}\n if(!mapEntryPainted&&world63OwnerPlay&&(society?.tradeSnapshot()?.me?.highwayJourney||roadTrip?.official)){\n  // Observe the same authenticated browser scope without applying or\n  // loading the obsolete saved ground/interior camera.\n  visualReturn.observe(scope);\n  if(visualReturn.locked())return false;\n  const restored=roadTrip?.official?legacyHighwayPresenceAllowed()&&'restored':restoreHighwayJourney(true);\n  if(restored==='restored')return true;\n  ruralResumeWaiting=true;\n  if(restored!=='waiting'){\n   const note=$('world63LoadingText');\n   if(note)note.textContent='原正式城际行程尚未核实。未启用旧步行位置，请重新连接。';\n  }\n  return false\n }\n // Preflight only validated-scope stored coordinates. The original observe"
+      ],
+      [
+        "function restoreHighwayJourney(){\n  const highway=society?.tradeSnapshot()?.me?.highwayJourney,title=registeredTitle();\n  if(mapEntryPainted&&world63OwnerPlay&&society?.tradeSnapshot()?.highwayToll?.enabled&&!roadTrip&&!car&&!indoor()&&highway&&title?.key===highway.vehicle&&highway.scope===society.visualReturnScope()){\n   const route=motorway(highway.x,highway.y,highway.to,{surveyOnly:true,expressId:highway.expressId||undefined});\n   if(route&&Number.isFinite(highway.at)&&highway.at>=0&&highway.at<=route.length){\n    route.at=highway.at;route.entryAt=highway.entryAt;route.side=highway.side;route.official=true;route.journey=highway.id;route.etc=highway.etc;route.issue=()=>false;\n    for(const gate of route.gates)gate.paid=highway.paid.includes(gate.id);\n    const pos=route.point(route.at,route.side);x=pos.x;y=pos.y;bodyYaw=heading=pos.heading;\n    drivingRegistered=title.key;garage.selected=title.model;garage.paint=paintFor(garage,title.model);car=true;\n    $('dashboard').hidden=false;drivingDashboard?.driving(true);canvas.dataset.car='true';\n    activateHighway(route);void syncHighway(route);tell('已恢复服务器保存的城际行程，到达收费口须重新确认缴费。')\n   }\n  }\n}",
+        "// The older official native map can load an existing formal highway owner's vehicle\n// before the first visible frame. This is a view of the saved road journey,\n// not a registered parking or walking-position grant.\nfunction verifiedLegacyActiveHighway(snapshot,scope,title){\n const me=snapshot?.me,h=me?.highwayJourney,caravan=me?.caravan,water=caravan?.waterIncident;\n if(!h||snapshot?.highwayToll?.enabled!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||\n  snapshot.visualReturnScope!==scope||h.scope!==scope||typeof me.cid!=='string'||!me.cid||\n  !Number.isSafeInteger(me.generation)||me.generation<1||\n  snapshot.life?.generation!=null&&snapshot.life.generation!==me.generation||\n  !title?.plate||title.key!==h.vehicle||me.ride||me.railJourney||me.metro2Journey||me.tram||me.busRide||me.coastRide||\n  me.flight?.until>snapshot.now||me.incident||me.deceased||me.lifeStatus==='deceased'||\n  water&&(water.stage!=='cleared'||water.recoveryDeparturePending)||\n  typeof h.id!=='string'||!h.id||!Number.isFinite(h.x)||!Number.isFinite(h.y)||!Number.isInteger(h.to)||\n  h.expressId!=null&&typeof h.expressId!=='string'||!Number.isSafeInteger(h.last)||h.last<0||typeof h.etc!=='boolean'||\n  !Number.isFinite(h.side)||h.side<44||h.side>300||!Array.isArray(h.paid))return null;\n const route=motorway(h.x,h.y,h.to,{surveyOnly:true,expressId:h.expressId||undefined});\n if(!route||!Number.isFinite(h.at)||h.at<0||h.at>route.length||\n  !Number.isFinite(h.entryAt)||h.entryAt<0||h.entryAt>route.length||\n  h.paid.length>route.gates.length||h.paid.some((id,i)=>id!==route.gates[i].id)||\n  route.gates.some(g=>!h.paid.includes(g.id)&&h.at>g.at+.001))return null;\n const pos=route.point(h.at,h.side);\n return pos&&[pos.x,pos.y,pos.heading].every(Number.isFinite)?{route,pos}:null;\n}\n// An existing current highway journey owns the initial camera and presence.\n// While it is being restored, the old pedestrian/farm camera is not a\n// newly accepted position. Only the mounted same original vehicle may\n// advertise its exact source-backed road position before the first paint.\nfunction legacyHighwayPresenceAllowed(){\n if(!world63OwnerPlay||mapEntryPainted)return true;\n const h=society?.tradeSnapshot()?.me?.highwayJourney;\n if(!h)return !roadTrip?.official;\n return !visualReturn?.locked()&&!society.sessionRejected()&&!!(roadTrip?.official&&car&&\n  roadTrip.journey===h.id&&drivingRegistered===h.vehicle&&h.scope===society.visualReturnScope()&&\n  roadTrip.at===h.at&&roadTrip.side===h.side);\n}\nfunction restoreHighwayJourney(firstLegacy=false){\n const snapshot=society?.tradeSnapshot(),highway=snapshot?.me?.highwayJourney,title=registeredTitle(),scope=society?.visualReturnScope();\n if((!mapEntryPainted&&!firstLegacy)||!world63OwnerPlay||roadTrip||car||indoor()||inDetention()||\n  cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||\n  !highway||!society?.live()||society.sessionRejected()||visualReturn?.locked()||\n  firstLegacy&&scope!==visualScope)return false;\n const checked=verifiedLegacyActiveHighway(snapshot,scope,title);\n if(!checked)return false;\n const {route,pos}=checked;\n if(document.hidden||firstLegacy&&ruralTerrain&&!ruralRegionReady(pos.x,pos.y,{view:true}))return firstLegacy?'waiting':false;\n route.at=highway.at;route.entryAt=highway.entryAt;route.side=highway.side;route.official=true;route.journey=highway.id;route.etc=highway.etc;route.issue=()=>false;\n for(const gate of route.gates)gate.paid=highway.paid.includes(gate.id);\n if(firstLegacy)clearInput();x=pos.x;y=pos.y;bodyYaw=heading=pos.heading;\n drivingRegistered=title.key;garage.selected=title.model;garage.paint=paintFor(garage,title.model);car=true;\n $('dashboard').hidden=false;drivingDashboard?.driving(true);canvas.dataset.car='true';\n activateHighway(route);void syncHighway(route);tell('已恢复服务器保存的城际行程，到达收费口须重新确认缴费。');\n return 'restored'\n}"
+      ],
+      [
+        " if(state==='ready'&&!changed)restorePersistedBusRide();",
+        " if(state==='ready'&&!changed&&!roadTrip?.official)restorePersistedBusRide();"
+      ],
+      [
+        "}),()=>!motionModalActive()&&!coastRide&&society?.live(),invitation=>{",
+        "}),()=>!motionModalActive()&&!coastRide&&society?.live()&&legacyHighwayPresenceAllowed(),invitation=>{"
+      ],
+      [
+        "},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),()=>society?.visualReturnScope());",
+        "},sample=>legacyHighwayPresenceAllowed()&&!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),()=>society?.visualReturnScope());"
+      ]
+    ],
+    "visibleHull": [
+      [
+        "./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';",
+        "./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-legacy-visible-hull-r1099-v1';"
+      ],
+      [
+        "ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules)",
+        "ambientTime,{world,viewport:cam,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules)"
+      ],
+      [
+        "    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;",
+        "    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale){\n     // The physical body may be wider on screen than the old scalar\n     // sprite guard (a civil coach can have a 132-unit half length).\n     // Only rejected edge candidates need this projection; the existing\n     // inner viewport and roof/near/occlusion margins stay untouched.\n     const roadBody=roadVehicleFootprint(v);\n     if(!roadBody)continue;\n     const bx=roadBody.c*cos-roadBody.s*sin,by=roadBody.c*sin+roadBody.s*cos;\n     const rx=Math.max(r,Math.abs(bx)*roadBody.halfLength+Math.abs(by)*roadBody.halfWidth);\n     const ry=Math.max(r,Math.abs(cam.pitch)*(Math.abs(by)*roadBody.halfLength+Math.abs(bx)*roadBody.halfWidth));\n     if(sx< -rx*scale||sx>w+rx*scale||sy< -ry*scale||sy>h+(ry+55)*scale)continue;\n    }"
+      ]
+    ],
+    "pedestrianGap": [
+      [
+        "function crossingWalkers(walkers,elapsed,placeAt){\n if(!(elapsed>=0&&elapsed<=250))return [];",
+        "function crossingWalkers(walkers,elapsed,placeAt,sameScene=true){\n // A delayed rendering frame still advances traffic by up to its capped\n // physical step. Dropping every actually painted crossing foot would\n // let that step enter an occupied zebra. Preserve this one frame only;\n // no extrapolated foot or previous scene receives collision authority.\n if(sameScene!==true||!Number.isFinite(elapsed)||elapsed<0)return [];"
+      ],
+      [
+        "// Only expand the ambient crossing sample. Keep the player's nearby\n// driving, parking and foot-contact list at its original distance.\nlet lastFootFrame=null,outerCrossings=[];",
+        "function sameCrossingScene(a,b,elapsed=0){\n // Opaque local scene affinity, not an identity or position snapshot.\n // A long interrupted frame needs a still-confirmed formal role scope.\n return !!a&&!!b&&a.world===b.world&&a.room===b.room&&a.scope===b.scope&&\n  (elapsed<=250||!!b.scope)\n}\n// Only expand the ambient crossing sample. Keep the player's nearby\n// driving, parking and foot-contact list at its original distance.\nlet lastFootFrame=null,lastFootScene=null,outerCrossings=[];"
+      ],
+      [
+        "  const crossers=world63OwnerPlay&&!indoor()&&lastFootFrame!==null\n   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,t-lastFootFrame,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)):[];\n  lastFootFrame=world63OwnerPlay&&!indoor()?t:null;",
+        "  const footScene=world63OwnerPlay&&!indoor()&&!society?.sessionRejected?.()\n   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null}:null;\n  const elapsed=lastFootFrame===null?-1:t-lastFootFrame;\n  const crossers=footScene&&lastFootFrame!==null\n   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,elapsed,\n    (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),sameCrossingScene(lastFootScene,footScene,elapsed)):[];\n  lastFootFrame=footScene?t:null;lastFootScene=footScene;"
+      ]
+    ]
+  },
+  "ambientForValidation": {
+    "before": "1048f449090ecf25d23bdd8876436f304121b1716ee1ebe6c4987da6c43833fe",
+    "after": "b1ae049bd410d53fecec8d68b2fd91619aab1496c159475bdc13070b498a4515",
+    "pairs": [
+      [
+        "const ordinaryStreet=car=>",
+        "// A rendered civilian vehicle has a physical body, not a centre pixel.\n// The longest existing ordinary coach is 132 world units either side;\n// the host's 120-unit centre fringe cannot cover its visible tail.\nfunction bodyInView(r,b,x=b?.x,y=b?.y){\n if(!r||!b||![x,y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite))return false;\n const wx=Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth,\n  wy=Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;\n if(x+wx<=r.left||x-wx>=r.right||y+wy<=r.top||y-wy>=r.bottom)return false;\n // Separate along the two car axes as well; a diagonal box near a\n // viewport corner is not exposed just because its bounding boxes touch.\n const a=(r.right-r.left)/2,e=(r.bottom-r.top)/2,\n  dx=r.left+a-x,dy=r.top+e-y;\n return Math.abs(dx*b.c+dy*b.s)<b.halfLength+a*Math.abs(b.c)+e*Math.abs(b.s)&&\n  Math.abs(-dx*b.s+dy*b.c)<b.halfWidth+a*Math.abs(b.s)+e*Math.abs(b.c)\n}\nconst ordinaryStreet=car=>"
+      ],
+      [
+        "export function createAmbientMotion(){\n const previous=new Map();\n let lastTime=null,scope=null;\n return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{\n  if(world!==scope){previous.clear();lastTime=null;scope=world}\n  if(!Number.isFinite(now)||typeof footprint!=='function')return [];\n",
+        "function alreadyExposed(oldView,view,body,reach){\n const {x,y,c,s}=body;\n return bodyInView(view,body)&&bodyInView(oldView,body)&&bodyInView(oldView,body,x-c*reach,y-s*reach);\n}\nexport function createAmbientMotion(){\n const previous=new Map();\n let lastTime=null,scope=null,lastView=null;\n return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,viewport=null,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{\n  if(world!==scope){previous.clear();lastTime=null;lastView=null;scope=world}\n  if(typeof footprint!=='function')return [];\n  const visible=(car,body)=>isVisible(car)||persistentStreet(car)&&bodyInView(viewport,body);\n  if(!Number.isFinite(now)){\n   // No clock means no motion or new nominal actors, not that the visible\n   // metal vanished. Keep only already committed ordinary street cars;\n   // a timetable bus, another scene, or hidden traffic is never invented.\n   lastTime=null;\n   // A loaded view can move or resize while the road clock is unavailable.\n   // Carry its last actually displayed bounds into recovery, but do not\n   // turn a first-ever cold view into an already exposed street.\n   if(lastView&&viewport&&[viewport.left,viewport.right,viewport.top,viewport.bottom].every(Number.isFinite)&&viewport.left<viewport.right&&viewport.top<viewport.bottom)\n    lastView={left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};\n   const frozen=[];\n   for(const [key,{car,body}] of previous){\n    if(persistentStreet(car)){\n     if(visible(car,body))frozen.push({...car,stopped:true,brake:true});\n     else previous.delete(key);\n    }\n   }\n   return frozen;\n  }\n  const oldView=lastView;\n  lastView=viewport&&{left:viewport.left,right:viewport.right,top:viewport.top,bottom:viewport.bottom};\n"
+      ],
+      [
+        "||!isVisible(car)||\n      !streetRoute.test(key)",
+        "||!visible(car,body)||\n      !streetRoute.test(key)"
+      ],
+      [
+        "if(!pending.has(key)&&!(entry.held&&isVisible(entry.car)))continue;",
+        "if(!pending.has(key)&&!((entry.held||persistentStreet(entry.car))&&visible(entry.car,entry.body)))continue;"
+      ],
+      [
+        "   unmoved.delete(key);\n   const wantedBody=bodyAt(wanted);\n   if(!wantedBody)continue;",
+        "   const wantedBody=bodyAt(wanted);\n   // A transient incomplete nominal pose cannot remove an already drawn car.\n   if(!wantedBody){if(!(persistentStreet(current)&&visible(current,entry.body)))unmoved.delete(key);continue}\n   unmoved.delete(key);"
+      ],
+      [
+        "   if(!entry){\n    // A missed timetable slot",
+        "   if(!entry){\n    // Reuse the current surveyed-map body exposure contract in this native path.\n    if(persistentStreet(wanted)&&world?.at?.(wanted.x,wanted.y)&&alreadyExposed(oldView,lastView,wantedBody,\n       dt*ambientLimit(wanted,world)))continue;\n    // A missed timetable slot"
+      ],
+      [
+        "if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key))",
+        "if(previous.size&&visible(wanted,wantedBody)&&/^[av][0-9]/.test(key))"
+      ],
+      [
+        "const arriving=previous.size>0&&isVisible(wanted);",
+        "const arriving=previous.size>0&&visible(wanted,wantedBody);"
+      ],
+      [
+        "if(e.held&&isVisible(e.car)){output.push({...e.car,brake:true,stopped:true});nextFrame.set(key,{...e,car:{...e.car,brake:true,stopped:true},body})}",
+        "if((e.held||persistentStreet(e.car))&&visible(e.car,body)){\n    const car={...e.car,brake:true,stopped:true};\n    output.push(car);nextFrame.set(key,persistentStreet(e.car)?{...e,car,body,held:true,heldSince:e.heldSince??now,speed:0}:{...e,car,body})\n   }"
+      ]
+    ]
+  },
+  "legacyHost": [
+    [
+      "const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,",
+      "const traffic=!Number.isFinite(roadTime)?[]:blocks.flatMap(tile=>flows(tile,roadTime,"
+    ]
+  ],
+  "publicLegacyDependencies": {
+    "site/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "site/city2d-nation.js": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "site/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "site/city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "site/city2d-boulevard.js": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c",
+    "site/city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "site/city2d-junction.js": "a5c405b56c0de157cb212799335c1ec75e0fd28c6f9e37f321b79002fd0f2eff",
+    "site/city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "site/city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "site/city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "site/city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "site/city2d-projection.js": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+    "site/city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "site/city2d-engine.mjs": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550",
+    "site/city2d-cities.js": "760e59c2559e6a53ecddb1bd4b7931431ed3fb1464e797565277bd4f4e3c8f12",
+    "site/city2d-orbit.js": "e55e9590550e74fed980909bd7eb33b74e6c1087eafdea4292c5bf5b84f2fa8f",
+    "site/city2d-drive-ground.js": "80952aa7dd34912eec0ede2316dfc98566effbdb725cdaf6be5a3a865bd28858",
+    "site/city2d-coast-ferry.js": "ea584789c082901cd30ccdda9c9b93884ef00f5e73af61e0518de6be8e5348be",
+    "site/city2d-traffic.js": "0eef2fbbf5d8567669650359e13f0110714fbddd89e8f3b1baedd35c78abc718",
+    "site/city2d-traffic-clock.js": "66d72e4c9f002efaac530d16d5c47d37a41b6934cb97fb8683acbe7bd6ad481d",
+    "site/city2d-world-calendar.js": "9f2108f597608f7881a6a4b1a795b17df8d6672ea99e4d365047b028b22d4f17"
+  },
+  "activeSourceHistory": {
+    "reference1712Head": "378493d283e217a33f3920d4328a818f36103ae2",
+    "unchanged": "New surveyed active path already uses finite authoritative roadTime admission plus its more recent designed nominal time policy; do not change it."
+  },
+  "rootHost": {
+    "n": "city2d.js",
+    "member": "worker.js",
+    "active": false,
+    "before": "f6b48ba1524c7f4ba2065cdc0eab110e5fcd021d102879857e9ad0117dbb2682",
+    "after": "40c689f5c20da6c140b944493e64b3458aafd0d5c36c3c596fa8cfca79d680e0",
+    "name": "before independent predecessors",
+    "patches": []
+  }
+}

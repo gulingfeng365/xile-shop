@@ -15,6 +15,7 @@ import {sameRecord} from '../json-equal.mjs';
 import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
 import {originalParkStillCurrent,readParkMapArrival} from './registered-park-handoff.mjs';
 import {journeyRevision} from './journey-revision.mjs';
+import {createPoseHost} from '../pose-host.mjs';
 
 const epoch=`SELECT request_id,world_ms FROM society_receipts
  WHERE actor='' AND command='initial-national-world' AND delta=0
@@ -66,10 +67,34 @@ const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CR
  AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
  AND (?7 IS NULL OR json_extract(w.body,'$.tick')<?7)
  AND json_extract(w.body,'$.now')>=?8`;
+// The original authenticated presence has already recorded this
+// same-role, signed-head-bound position witness. Read it only in the
+// following private CAS, never grant a parking or economic receipt.
+const nativePositionGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a JOIN society_outfits o ON o.actor=a.actor
+ WHERE a.actor=?1 AND a.room='street' AND a.vehicle=0
+ AND json_extract(o.detail,'$.nativePositionArrival')=json_extract(?2,'$.proof')
+ AND json_extract(o.detail,'$.nativePositionArrival.expires')>=CAST(unixepoch('subsec')*1000 AS INTEGER))
+ AND json_array(json_extract(p.body,'$.caravan.vehicleInstanceId'),json_extract(p.body,'$.caravan.plate'),
+   json_extract(p.body,'$.caravan.purchased'),json_extract(p.body,'$.caravan.model'),
+   json_extract(p.body,'$.caravan.city'),json_extract(p.body,'$.caravan.rentedUntil'))=json_extract(?2,'$.title')
+ AND json_extract(p.body,'$.caravan.condition')>0
+ AND coalesce(json_extract(p.body,'$.caravan.vehicleParking.status'),'')!='driving'
+ AND json_extract(p.body,'$.caravan.vehicleParking.lastPickupProof.mapDeparture') IS NULL
+ AND (CASE WHEN json_type(p.body,'$.caravan.rentedUntil') IS NOT NULL THEN json_extract(p.body,'$.caravan.rentedUntil')
+       ELSE json_extract(p.body,'$.caravan.insuredUntil') END)>json_extract(w.body,'$.now')`);
 const atFoot=ownerGuard+` AND NOT EXISTS(SELECT 1 FROM society_presence
  WHERE actor=?1 AND coalesce(vehicle,0)<>0)`;
 const ordinaryFootGuard=atFoot.replace('p.revision=?2',
  `p.revision>=json_extract(?2,'$.revision') AND ${ordinaryBodySQL}=json_extract(?2,'$.body')`);
+// First placement may use only the original accepted same-account ordinary
+// street coordinate. Pin that exact row at the same owner/life insert; a
+// moving presence heartbeat cannot be silently overwritten by a stale read.
+const initialPresenceGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a
+ WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0
+ AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')
+ AND a.seen=json_extract(?2,'$.seen'))`);
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -113,6 +138,8 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
  const ordinary=normal&&journeyRevision(view,ordinaryFootGuard,onJourneyHold,original);
+ const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);
+ const nativePositionOwner=normal&&journeyRevision(view,nativePositionGuard,onJourneyHold,original);
  const arrivedGuard=atFoot+latestOriginalArrivalGuard;
  const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
  return async function openActor(env,context){
@@ -156,16 +183,63 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const claim=residence(row);
   const visibleUnits=lot=>visible(claim,lot);
   const birth=parse(row.birth);
-  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
+  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,
+   allowOriginalPresence:context.initialPositionRead===true&&generation===1&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle});
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
+  // Only an internal original parking issuer receives this function. Prepare a
+  // statement, never execute it here. Original map subject/parent/head/clock
+  // and geometry remain the owners of the foot pose.
+  async function stageParkFoot(endpoint,nativeClock,roadside=false){
+   if(!branch||branch.migrate||!record||record.ground?.pose?.scene!=='street'||
+    !Array.isArray(endpoint)||endpoint.length!==2||!endpoint.every(Number.isSafeInteger)||
+    nativeClock?.protocol!==clock.protocol||nativeClock.revision!==clock.revision||nativeClock.rate!==clock.rate||
+    nativeClock.paused!==false||clock.paused||!nat(nativeClock.motionMs)||!nat(nativeClock.worldMs)||
+    nativeClock.motionMs>clock.motionMs||nativeClock.worldMs>clock.worldMs||nativeClock.worldMs<epochAt||activeRelease()!==releaseDigest||
+    row.occupied||legacy.active||legacy.unclaimedArrival||record.transit?.saved||record.air?.trip||record.link?.trip)return null;
+   const pose=createPoseHost({pin,view,original,clock:()=>nativeClock,resumeOnly:true,validScope:s=>s===scope});
+   const from=await pose.restore(scope,record.ground);
+   if(!sameRecord(from,record.ground.pose))return null;
+   const move=await pose.handoff(scope,from.seq,endpoint,roadside),ground=pose.checkpoint(scope);
+   if(move?.ok!==true||ground?.pose?.seq!==from.seq+1||ground.pose.scene!=='street'||!sameRecord(ground.pose.point,endpoint))return null;
+   if(activeRelease()!==releaseDigest)return null;
+   let statement=null;
+   const staged=await branch.finish(ownerArgs,{...branch.data,ground},q=>{statement=q;return true});
+   return staged===true&&statement?{statement,ground,version:version+1}:null;
+  }
+  async function stageNativePositionFoot(proof){
+   if(!record||branch?.migrate||row.vehicle||row.occupied||legacy.active||legacy.unclaimedArrival||
+    record.transit?.saved||record.air?.trip||record.link?.trip||record.ground?.pose?.scene!=='street'||
+    proof?.key!==(branch?.key??key)||proof.cid!==cid||proof.generation!==generation||proof.epochId!==epochId||
+    proof.epochAt!==epochAt||proof.pin!==pin.manifestDigest||proof.version!==version||
+    proof.seq!==record.ground.pose.seq||!sameRecord(proof.origin,record.ground.pose.point)||
+    !Array.isArray(proof.point)||proof.point.length!==2||!proof.point.every(Number.isSafeInteger)||
+    !nat(proof.expires)||proof.expires<Date.now()||clock.paused||activeRelease()!==releaseDigest)return null;
+   const host=createPoseHost({pin,view,original,clock:()=>clock,resumeOnly:true,validScope:s=>s===scope});
+   const from=await host.restore(scope,record.ground);
+   if(!sameRecord(from,record.ground.pose))return null;
+   const result=await host.observedNativePosition(scope,from.seq,proof.point),ground=host.checkpoint(scope);
+   if(!result.ok||ground?.pose?.seq!==from.seq+1||!sameRecord(ground.pose.point,proof.point)||activeRelease()!==releaseDigest)return null;
+   const a=[user,JSON.stringify({revision:row.revision,proof:JSON.stringify(proof),title:proof.title}),...ownerArgs.slice(2)];
+   if(branch){
+    const exact=await nativePositionOwner({db,key,subject,vehicle:row.vehicle});
+    if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return null;
+    let statement=null;
+    const staged=await exact.finish(a,{...branch.data,ground},q=>{statement=q;return true});
+    return staged===true&&statement?{statement,version:version+1}:null;
+   }
+   const {subject:who,...journey}=record;
+   const json=JSON.stringify({...journey,ground,scope:key});check(json.length<=65536);
+   const statement=db.prepare(update.replace(ownerGuard,nativePositionGuard)).bind(...a,key,pin.revision,json,version);
+   return {statement,version:version+1};
+  }
   let currentPark=null;
   const canCheckPark=!!(row.mapParkReceipt&&record?.ground?.pose?.scene==='street'&&
    row.mapParkSeq===record.ground.pose.seq&&!row.occupied&&!legacy.active&&!legacy.unclaimedArrival&&
    !record?.transit?.saved&&!record?.air?.trip&&!record?.link?.trip);
   return {canCheckPark,
    // Only server-side code called by the existing registered-car owner can see this.
-   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active||legacy.unclaimedArrival?null:{key:branch?.key??key,scope,subject,version,pin,record}},
+   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active||legacy.unclaimedArrival?null:{key:branch?.key??key,scope,subject,version,pin,record,stageParkFoot,stageNativePositionFoot}},
    async readArrival(ground){
     if(!canCheckPark||!sameRecord(ground,record.ground.pose))return null;
     currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);
@@ -229,7 +303,19 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
       (change.ordinaryFoot===true&&context.ordinaryFootCandidate===true&&to.scene===from.scene||validBuilding)&&
       typeof row.ordinaryBodyFence==='string'&&row.ordinaryBodyFence.length<=65536;
     const stableArgs=stableStep?[user,JSON.stringify({revision:row.revision,body:row.ordinaryBodyFence}),...ownerArgs.slice(2)]:ownerArgs;
+    const firstPresence=version===0&&!record&&!branch?.migrate&&context.initialPositionRead===true&&context.action==='pose'&&
+      initial.initialPresence&&to?.scene==='street'&&sameRecord(to.point,initial.initialPresence.point)&&
+      !consume&&!recovering&&!commerce&&!row.occupied&&!row.vehicle&&!legacy.active&&!legacy.unclaimedArrival;
+    // The first original presence projection is never a new authority for
+    // traffic, vehicles or assets. Existing formal position always wins.
+    if(initial.initialPresence&&!firstPresence)return false;
+    const presenceArgs=firstPresence?[user,JSON.stringify({revision:row.revision,...initial.initialPresence}),...ownerArgs.slice(2)]:ownerArgs;
     if(branch){
+     if(firstPresence){
+      const exact=await initialPresenceOwner({db,key,subject,vehicle:row.vehicle});
+      if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+      return exact.finish(presenceArgs,journey,post);
+     }
      if(stableStep){
       const exact=await ordinary({db,key,subject,vehicle:row.vehicle});
       if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
@@ -242,9 +328,10 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
+    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,initialPresenceGuard):
+      stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
       consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
-    const commitArgs=stableStep?[...stableArgs,key,pin.revision]:args;
+    const commitArgs=firstPresence?[...presenceArgs,key,pin.revision]:stableStep?[...stableArgs,key,pin.revision]:args;
     const s=version===0?prepare(insert).bind(...commitArgs,json):
      prepare(update).bind(...commitArgs,json,version);
     if(post)return post(s,key,version+1);

@@ -1,0 +1,87 @@
+{
+  "sourceBase": "66b0d15f44487e02a0862ec98e04485d6310d440",
+  "releaseBase": "R1099",
+  "entryBefore": "49ef3a7f40a7f2e78cd5ebbcea7d80d05eb5b5a13144901fb652fd4fcca61f99",
+  "runtime": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3 (#2088+#2074)",
+  "scope": "Browser-side only same-life/same-map exact ordinary movement outbox; no new formal route, data/rights, financial, transport, parking, clock or movement authorization. Unknown result read-only. One exact retry only on actual live original explicit negative and independent unchanged authenticated owner head. Same-tab cold reload retains local pending foot without turning it into server receipt.",
+  "staticEdits": {
+    "/city2d-rebuild-session.js": [
+      [
+        "// An ambiguous move can still finish after the first owner read. Only re-read",
+        "// A tab may close or lose connectivity before the original owner replies.\n// Keep a bounded same-life, same-pin outbox; it is never an authority.\n// Storage is optional, contains no credential, and cannot prove a refusal.\nfunction ordinaryOutbox(scope,pin){\n const key='xl-ordinary-movement-v1:'+scope+':'+pin.manifestDigest;\n const storage=()=>typeof window==='undefined'?null:globalThis.sessionStorage;\n const match=(value,before,request,tail)=>{\n  try{\n   if(!/^[a-f0-9]{64}$/.test(scope)||value.scope!==scope||\n      !before||!point(before.point)||!Number.isSafeInteger(before.seq)||before.seq<0||\n      !['street','indoor'].includes(before.scene)||\n      before.scene==='indoor'&&(typeof before.door!=='string'||!Number.isSafeInteger(before.level))||\n      request?.action!=='move'||request.seq!==before.seq||\n      !Array.isArray(request.points)||!request.points.length||request.points.length>512||\n      !request.points.every(point)||!Array.isArray(tail)||tail.length>512||!tail.every(point)||\n      Object.keys(request).some(k=>!['pin','action','seq','points','acceptPrefix'].includes(k))||\n      Object.hasOwn(request,'acceptPrefix')&&(request.acceptPrefix!==true||before.scene!=='street'))return false;\n   expectRevision(value.pin,pin);expectRevision(before.pin,pin);expectRevision(request.pin,pin);return true;\n  }catch{return false}\n };\n return {\n  write(before,request,tail){\n   try{\n    const value={scope,pin,saved:before,request,tail};\n    if(match(value,before,request,tail))storage()?.setItem(key,JSON.stringify(value));\n   }catch{}\n  },\n  read(){\n   try{\n    const q=JSON.parse(storage()?.getItem(key)??'null');\n    return q&&match(q,q.saved,q.request,q.tail)?q:null;\n   }catch{return null}\n  },\n  clear(){try{storage()?.removeItem(key)}catch{}}\n };\n}\n\n// An ambiguous move can still finish after the first owner read. Only re-read"
+      ],
+      [
+        "  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;",
+        "  let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false,confirmedLocalPark=null;\n  const outbox=ordinaryOutbox(scope,pin);\n  let ordinaryFlight=null;\n  function persistMovement(candidate=ordinaryFlight??movementFault){\n    if(candidate)outbox.write(candidate.saved,candidate.request,steps);\n  }"
+      ],
+      [
+        "    await restore(initial);\n    await attachMetro(trip);\n",
+        "    await restore(initial);\n    await attachMetro(trip);\n    // A journal reloaded from this tab is only a read-only pending fact.\n    // A fresh authenticated owner GET may confirm its exact old endpoint,\n    // but local storage cannot certify that an old write never committed.\n    const pending=outbox.read();\n    if(pending&&!fault){\n      const outcome=movementRecovery(pending.saved,pending.request,initial);\n      const sameBase=outcome==='restore'&&saved.seq===pending.saved.seq&&\n        same(saved.point,pending.saved.point)&&saved.motionMs===pending.saved.motionMs;\n      if(sameBase&&saved.scene===pending.saved.scene){\n        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1)??pending.request.points.at(-1);\n        const visit=floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;\n        // Never use a stored foreign/invalid room or grant it an official\n        // receipt. Same verified scene only; the original POST remains unknown.\n        if(!floor||visit){\n          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;\n          queuedMotionDistance=distanceAlong(pending.request.points.at(-1),steps);\n          movementFault={saved,request:pending.request,awaitingCommit:true};\n          fault='上次本机到达的位置待同步，已保留。请重新核对原位置回执。';\n        }\n      }else if(outcome==='committed'){\n        // A real current GET confirms the original endpoint. Any retained\n        // local tail was not part of that exact POST; it is a new ordinary\n        // path, submitted with the newly confirmed sequence and the same\n        // original owner checks. Never reissue the old ambiguous request.\n        const tail=pending.tail.map(p=>[...p]),last=tail.at(-1);\n        const visit=last&&floor?createFloorVisit({lot,level:saved.level,point:last,visibleUnits:initial.units??[]}):null;\n        if(last&&(!floor||visit)){\n          steps=tail;position=[...last];if(!floor)street=[...last];else floor=visit;\n          queuedMotionDistance=distanceAlong(saved.point,steps);\n        }else if(!tail.length)outbox.clear();\n      }else if(outcome==='reconnect')outbox.clear();\n    }\n"
+      ],
+      [
+        "    if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;\n",
+        "    if(action==='move'&&saved.scene==='street'&&initial.walkPrefix===1)request.acceptPrefix=true;\n    if(action==='move'){\n      ordinaryFlight={saved,request};persistMovement(ordinaryFlight);\n    }\n"
+      ],
+      [
+        "               reply.parkArrivalPending===true){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n          }else if(['enter','exit','level'].includes(action)){\n",
+        "               reply.parkArrivalPending===true){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n            if(['blocked-street','unknown-district','ground-unavailable'].includes(reply.reason)){\n              // This is a verified original-owner negative response, not\n              // a permission to erase an actual local foot or bypass physics.\n              movementFault={saved,request,definiteRefusal:true,awaitingCommit:false};\n              fault='位置未同步，已保留本机到达位置，请重新核对。';return false\n            }\n          }else if(['enter','exit','level'].includes(action)){\n"
+      ],
+      [
+        "        if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||\n           !keepalive&&[408,429].includes(status)))\n          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal&&(!status||status===409||status>=500)};\n",
+        "        if(action==='move'&&(keepalive&&(definiteRefusal||status===409||error instanceof TypeError||[408,429,502,503,504].includes(status))||\n           !keepalive&&[408,429].includes(status)))\n          movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};\n"
+      ],
+      [
+        "              if(p.seq===request.seq&&same(p.point,saved.point)&&!definiteRefusal)\n                movementFault={saved,request,awaitingCommit:true};",
+        "              if(p.seq===request.seq&&same(p.point,saved.point))\n                movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};"
+      ],
+      [
+        "        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。已确认的位置已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');\n",
+        "        fault='角色位置未同步'+code+(buildingFault?'。原建筑位置已保留，可以重新核对。':movementFault?'。本机到达位置及正式回执均已保留，可以重新核对。':'。请重新连接，已确认的位置已保留。');\n"
+      ],
+      [
+        "    try{return await flight}finally{if(sending===flight){sending=null;inFlightMotionDistance=0}}\n",
+        "    try{return await flight}finally{if(sending===flight){\n      if(action==='move'){\n        if(movementFault?.request===request)persistMovement(movementFault);\n        else if(!fault&&steps.length)persistMovement(ordinaryFlight);\n        else outbox.clear();\n        ordinaryFlight=null;\n      }\n      sending=null;inFlightMotionDistance=0\n    }}\n"
+      ],
+      [
+        "    movementFault=null;\n    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';\n",
+        "    movementFault=null;outbox.clear();\n    fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';\n"
+      ],
+      [
+        "      if(!stillCurrent()||await restore(current,stillCurrent)===false)return false;\n      movementFault=null;fault=null;\n      onChange('rejected','movement-uncertain');return true;\n",
+        "      if(!stillCurrent())return false;\n      if(candidate.definiteRefusal&&unchanged){\n        // Only a real live negative owner receipt plus an independent\n        // identical head permits one exact retry. A local journal, old GET\n        // or gateway status can never authorize this POST.\n        if(candidate.retryUsed)return false;\n        candidate.retryUsed=true;\n        persistMovement(candidate);\n        let reply,q;\n        try{reply=await exchange('pose',request);q=verified(reply)}\n        catch(e){\n          if(!(e?.status===409&&e.moveNotCommitted===true)){\n            candidate.awaitingCommit=true;candidate.definiteRefusal=false;\n          }\n          return false;\n        }\n        if(!stillCurrent())return false;\n        const sameScene=q.scene===before.scene&&(q.scene!=='indoor'||q.door===before.door&&q.level===before.level);\n        if(reply.ok&&sameScene&&q.seq===before.seq+1&&same(q.point,request.points.at(-1))&&!Object.hasOwn(reply,'acceptedPoints')){\n          saved=q;movementFault=null;fault=null;\n          if(steps.length)outbox.write(before,request,steps);else outbox.clear();\n          onChange('rejected','movement-uncertain');return true;\n        }\n        // A partial or rival reply is not authority for the local suffix.\n        if(q.seq!==before.seq||!sameScene||!same(q.point,before.point)){\n          if(reply.ok&&sameScene&&q.seq===before.seq+1&&request.acceptPrefix===true&&request.points.slice(0,-1).some(p=>same(p,q.point))){\n            await restore(reply,stillCurrent);movementFault=null;fault=null;outbox.clear();\n            onChange('rejected','blocked-street');return true;\n          }\n          retireMovementFault();\n        }\n        return false;\n      }\n      if(result==='committed'){\n        // Do not rewind actual later strides queued behind the exact\n        // original acknowledged endpoint.\n        const display=lot?lot.point:street;\n        if(!await world.ensure(...display)||!stillCurrent()||!world.ready(...display))return false;\n        saved=p;\n      }else if(await restore(current,stillCurrent)===false)return false;\n      movementFault=null;fault=null;\n      if(result==='committed'&&steps.length)outbox.write(before,request,steps);else outbox.clear();\n      onChange('rejected','movement-uncertain');return true;\n"
+      ],
+      [
+        "  async function flush(keepalive=false){\n",
+        "  async function flush(keepalive=false){\n    // Capture the local tail before a closing/hidden tab starts awaiting\n    // an already-sent request; no extra reads or writes here.\n    if(keepalive)persistMovement();\n"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "      else if(!session.fault()&&session.metro().pose())void session.metro().sync();",
+        "      else if(context===ui&&session.canRecoverMovement())\n        void session.recoverMovementFault(()=>context===ui&&!document.hidden);\n      else if(!session.fault()&&session.metro().pose())void session.metro().sync();"
+      ],
+      [
+        "    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});",
+        "    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});\n    addEventListener('online',()=>{\n      if(context===ui&&!document.hidden&&session.canRecoverMovement())\n        void session.recoverMovementFault(()=>context===ui&&!document.hidden);\n    });"
+      ]
+    ]
+  },
+  "staticHashes": {
+    "/city2d-rebuild-session.js": {
+      "before": "75288cf30f6b4f7ef64c38ce3676d75ea10ab1ac0a28284001084a9a0a510dba",
+      "after": "0ba99d42540073784b744072239a220efb2b657c7df156cd5ae94bec5bea4b41",
+      "with2088Before": "766f5d32005d7213ec043121d4b8be7e531bf527374f6a136fadde53d9ff524e",
+      "with2088After": "1de4bf9eeaab4ef7e8fcb73add165c49223cc55f07c49c87c3688cd1c1822352"
+    },
+    "/city2d-rebuild-game.js": {
+      "before": "1d34ff9a7ae7135a51cdfc9d855df0f15eed023ba00b6a41e728fd630c3b06ae",
+      "after": "fcb71e10420b360f79404a7f1bae6158ac87e33af42168c36ea6759988b8b546",
+      "with2088Before": "bf0bd2a7f17323906cf38cdd0dfbe0bb275cd21aa2e4bd9303f10541b5237cf0",
+      "with2088After": "81ba73385688f70a30eb0525001946f828ccf34db8a6a99b11b482dc82213c03"
+    }
+  },
+  "twoOrdersWith2088": true,
+  "reverse": "Exact byte-identical preimage for each source asset both alone and after #2088.",
+  "evidence": "Real signed map 306a19c7... and original SQLite owner source43/43, actual R1099 decompressed session+game static with #2088 exact and #2074+#2088 packed runtime43/43 before final queued-tail retention, final real packed path-budget and newly added cold tail 4/4; targeted final actual packed exact-CAS/unknown cold reload/committed cold reload 3/3. Old prefix fixture now physically legal under #2080; replaced with actual native park121 exact collision tree; prior repeated identical SQL body no longer a real second CAS conflict after #2035, changed synthetic witness each conflict. No production write or logged-in official browser acceptance.",
+  "limits": "An old pending journal cannot be inherited by another actor or new map pin on local say-so. It is kept under its original opaque scope and pinned digest; cross-pin unconfirmed handoff requires an independently verified stable life anchor. Already formal positions protected by #2088. Unknown original write cannot be automatically replayed on cold read."
+}

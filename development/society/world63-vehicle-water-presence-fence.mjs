@@ -2,13 +2,16 @@
 // lookup can await a signed district, so fence against the exact title,
 // role and previous motion read before that lookup. Batch is atomic;
 // stale data must not publish even an otherwise valid geometry sample.
-export async function writeWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail}){
+export async function writeWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail},nativePosition=false){
  if(!db?.batch||!own)throw Error('water presence fence unavailable');
  const owner=`EXISTS(SELECT 1 FROM society_entities e WHERE e.kind='people' AND e.entity_id=?
    AND json_extract(e.body,'$.cid') IS ? AND json_extract(e.body,'$.generation') IS ?
    AND json_extract(e.body,'$.caravan') IS ?)`;
- const prior=`(SELECT json_extract(detail,'$.drive') FROM society_outfits WHERE actor=?) IS ?`;
- const role=[user,own.cid??null,own.generation??null,own.caravan??null],motion=[user,own.drive??null];
+ const prior=`(SELECT json_extract(detail,'$.drive') FROM society_outfits WHERE actor=?) IS ?`+
+   (nativePosition?` AND (SELECT json_extract(detail,'$.nativePositionDrive') FROM society_outfits WHERE actor=?) IS ?
+    AND (SELECT json_extract(detail,'$.nativePositionArrival') FROM society_outfits WHERE actor=?) IS ?`:'');
+ const role=[user,own.cid??null,own.generation??null,own.caravan??null],motion=[user,own.drive??null,
+   ...(nativePosition?[user,own.nativePositionDrive??null,user,own.nativePositionArrival??null]:[])];
  const first=db.prepare(`INSERT INTO society_presence
    SELECT ?,?,?,?,?,?,? WHERE ${owner}
    AND (SELECT seen FROM society_presence WHERE actor=?) IS ? AND ${prior}

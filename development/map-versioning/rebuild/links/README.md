@@ -55,3 +55,35 @@ node "$L/table-assets.mjs" "$package" "$approval" "$trusted_sha256" > "$inventor
 新包先审原运营来源及站牌，按原车同组检查完整双向路线、合法道路、桥与净空。区间班只保留能由原车连续往返的区段，候选调度与正式授权分开。不同公交组持续保持各自车体包络。与有轨电车交会时，按两方向真实加减速和停靠相位确定安全窗口，按原道路重新核验必要的改道，再以连续车体分离复核整个重复周期。
 
 已有同输入、同目标的验收结果按独立摘要复用。整包首次验收可用 `bus-audit.mjs`、`bus-reserve.mjs`、`rural-audit.mjs` 和 `rail-journeys.mjs`。仅追加短交路用 `bus-increment.mjs`。按 `bus-separation.mjs` 识别待处理交会，`bus-protect.mjs` 可排除整组待复核车辆，`bus-subset.mjs` 逐站逐组核对保留字节和旧验收证据。单纯的乡村车体升级用 `rural-update.mjs`，只测变化车组。独立经营成本以 `dispatch-audit.mjs` 的物理班次统计为准。所有离线测试都使用仿真票务与本地场景。
+
+## 与有轨电车交会的公交
+
+原线路若在任一时刻会与电车接触，应先把同一辆车负责的全部班次从候选表中移出。原有在途保留原表和票据。独立工作目录保存候选路口序列、完整时钟与失败原因。时刻调整只延后原停靠时间，保留实际路口转弯半径和停站时长。若需要从旁侧辅路再转弯，第二轮只复核未通过的区段。
+
+```sh
+node "$L/bus-tram-build.mjs" "$original" "$original_pin" "$separation" "$separation_sha" "$draft"
+node "$L/bus-tram-certify.mjs" "$original" "$original_pin" "$separation" "$separation_sha" "$draft" "$reviewed" > "$review"
+```
+
+两步均可在末尾附加 `--repair-prior "$first_draft" "$first_progress_sha"`，使用首轮完整 `progress.jsonl` 的独立摘要，只选择原先受阻的组。工作目录和复核目录均须另建。由原有运营程序逐一复现新增路口，校验全部站位、包络、路权、双向电车车体及整周期的最小间距。只允许独立复核通过的项目进入下一步。追加多个批次时，合包命令重复末尾三项，验收命令重复末尾两项。
+
+```sh
+node "$L/bus-tram-admit.mjs" "$safe" "$safe_pin" "$next" --admit-tram-priority "$reviewed" "$review" "$review_sha"
+node "$L/bus-tram-audit.mjs" "$next" "$next/links-bus-pin.json" "$safe" "$safe_pin" "$safe_proof" "$safe_proof_sha" "$review" "$review_sha" > "$next_proof"
+```
+
+旧验收仅适用于路线字节、运营组、车位与票务键均未变化的部分。对新入表的组重新走一遍每个乘车组合，校验候车、开门、购票、沿途连续运行、读回、下车与落地。结果中 `errors` 必须为空，`counts` 必须与整表独立计算的总数一致。
+
+## 街面可见车辆
+
+`readTraffic(options)` 在原角色服务核实账号、角色、存档序号之后独立读取。只接受 `{id:'traffic',seq}`，使用角色已经确认的街面点和交通时钟。回执不含可写状态。车站、车辆和车体轨迹只在本区、视野半径内及随后的 30 秒钟有效。已退役的旧表没有街面查询权限。浏览器按 `motionMs` 插值，车辆到达实际站牌才显示门位。票务、座位和候车仍由单独的进站操作核验。
+
+`createLinkTraffic({read,pin,districtAt})` 的 `read(signal)` 是独立只读请求。请求适配器应把 AbortSignal 传给网络读取。真实时间满 8 秒仍未返回时，下一次可见街面更新会放弃旧请求。退出、切区、暂停切换时取消在途读取。旧回复不能替换当前数据。用 `step({point,district,motionMs,paused,active})` 更新街面，隐屏、切换场景或角色离开时传 `active:false`。以 `nearby(motionMs,x,y,cam)` 返回的同一组车辆进行绘制和接触检查，公交优先通行使用 `sample(route,motionMs)` 的未来位置。对现有的车体绘制和地面碰撞函数，均先执行 `linkChassis(v)`，让乡村小巴采用实际车型。站牌使用 `drawStops(ctx,cam,motionMs)`，命中 `hit(x,y,motionMs)` 后可打开 `link.open(stop.siteId)` 查看该站正式班次。
+
+```sh
+node "$L/bus-window-build.mjs" "$next" "$next/links-bus-pin.json" "$next_proof" "$next_proof_sha" "$index"
+node "$L/window-assets.mjs" "$index" "$receipt" "$receipt_sha" "$approval" "$trusted_sha256" > "$index_inventory"
+node "$L/traffic-audit.mjs" "$package" "$inventory" "$inventory_sha" "$index" "$index_inventory" "$index_sha"
+```
+
+城市窗口使用 `windows.json`，乡村窗口使用独立生成的 `links-rural-window-pin.json`。清单分别含 `linkTables.busWindowPin` 或 `linkTables.ruralWindowPin`，与原表一起注入。窗口中的 `tableDigest` 必须等于现行表清单摘要。窗口数据仅用于缩小车辆查询范围，现场姿态从受该表约束的原车组计算。离线验收将同一时刻的公开车身、真实上车班次、开门状态和碰撞尺寸逐车对照。

@@ -5,7 +5,14 @@ import {createHash} from 'node:crypto';
 import {createReviewedLawHud} from '../../site/city2d-law.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const manifest=JSON.parse(readFileSync(new URL('./world63-reviewed-law-hud-current.json',import.meta.url),'utf8'));
-const current=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');
+const emptyRoleManifest=JSON.parse(readFileSync(new URL('./world63-reviewed-law-empty-role-current.json',import.meta.url),'utf8'));
+function priorVariant(value,pairs){
+ for(const [before,after] of [...pairs].reverse()){
+  assert.equal(value.split(after).length,2);value=value.replace(after,before);
+ }
+ return value;
+}
+const current=priorVariant(readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8'),emptyRoleManifest.cityPatches);
 let original=current;
 for(const [old,next] of [...manifest.cityPatches].reverse()){
  assert.equal(original.split(next).length,2);
@@ -79,13 +86,18 @@ test('same role active -> unknown -> verified still active -> verified absence: 
  const f=newFixture(),frame=host(current,f);
  f.snapshot=overview(caseFile('pursuit',2));frame(16);
  assert.equal(f.nodes.wantedHud.textContent,'★★☆☆☆');
- f.read='transient';f.snapshot=overview({});frame(32);
+ f.read='transient';f.snapshot=null;frame(32);
  assert.deepEqual(hud(f),[true,'',false,'本人案件状态待核验']);
- f.read='confirmed';f.snapshot=overview(caseFile('pursuit',2));frame(48);
+ // Missing armory after a completely absent temporary snapshot is still
+ // unknown for the same prior verified case; a new confirmed actor alone
+ // is allowed the legitimate no-armory empty display.
+ f.read='confirmed';f.snapshot=overview(undefined);frame(48);
+ assert.deepEqual(hud(f),[true,'',false,'本人案件状态待核验']);
+ f.snapshot=overview(caseFile('pursuit',2));frame(64);
  assert.equal(f.nodes.wantedHud.textContent,'★★☆☆☆');
- f.snapshot=overview({});frame(64);
+ f.snapshot=overview({});frame(80);
  assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
- frame(80);assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
+ frame(96);assert.deepEqual(hud(f),[true,'',false,'本人当前无在办通缉，既有记录保留']);
 });
 test('authoritative custody and confirmed release update read-only HUD without legacy case actions or movement',()=>{
  const f=newFixture(),frame=host(current,f);
@@ -122,7 +134,9 @@ test('unaffected ordinary street retains legacy path and no extra read-side HUD 
  assert.deepEqual(hud(f),[true,'',true,'']);
 });
 test('precise replay and source owners are version-bound',()=>{
- const law=readFileSync(new URL('../../site/city2d-law.js',import.meta.url),'utf8');
+ const currentLaw=readFileSync(new URL('../../site/city2d-law.js',import.meta.url),'utf8');
+ assert.equal(sha(currentLaw),emptyRoleManifest.live.law.next);
+ const law=priorVariant(currentLaw,emptyRoleManifest.lawPatches);
  assert.equal(sha(law),manifest.lawTarget);
  assert.equal(sha(law.slice(0,-manifest.lawAppend.length)),manifest.lawBase);
  assert.ok(manifest.cityPatches.every(([a,b])=>original.split(a).length===2&&current.split(b).length===2));

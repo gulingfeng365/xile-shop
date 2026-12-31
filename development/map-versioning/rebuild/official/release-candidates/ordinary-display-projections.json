@@ -1,0 +1,29 @@
+{
+  "baseline": "8dfccb20d480143719d05c925d66a5a378fc392b",
+  "status": "candidate",
+  "scope": "收录跑腿卡加载遮罩、城市消息空态、同角色健康投影、余额与供货记录说明",
+  "version": "d7f03bc2-c673-4150-bda8-52d4bb13be38",
+  "deployment": "e033d678-26f3-403d-a4a6-30f7f86669c6",
+  "baseTree": "d040dc79f3e4b6df8c1cd096e7c6bfccbd8ef80d4a345d3395a14f052e7603a3",
+  "oldEntry": "76b22b80d9711bc20314a77bbdd03e4760c72fb04cefcca1891dfa4a26f2f3f2",
+  "entrySha256": "da8440bd1d4c79e568a4bf238d08a15c0cdea37d0f7139b8bfba0aec7df4651a",
+  "releaseDigest": "e206fc6f24c18704765fe7045f9ed2779ade6411de4bb51b629d33eabea075e0",
+  "modules": 71,
+  "tree": "eab4478ec75f37c66425e9723f3d1138017f6d834996beaa027dd7cab364f5aa",
+  "retained": "2465a9d178a04853211ffa827ab788d30312ca4645a37f78e03ceb9964de1964",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "rollback": "d7f03bc2-c673-4150-bda8-52d4bb13be38",
+  "updated": {
+    "/city2d-society.js": {
+      "before": "28fb1c4487afb92747e74c54e16aee3607c1ed0609ef99444916aa2b9ab62bb9",
+      "after": "3aba7c5c6d00c8bc35fb4ea5b8f9239c3eae4ebb6e3e9e1af1ae7003466237c1"
+    },
+    "/city2d.css": {
+      "before": "005afa6eed59e8735c0567ba4841f471103a9296489c0869139511b14a9f319c",
+      "after": "ddd563d735fc3f607fb63f21a57607cd475920f06bfb594ef1c95e40dfcf76a4"
+    }
+  },
+  "review": "两个官网资源均与 1144 原文哈希一致。复核旧分支与 1144 的实际调用，只拼入 CSS 和个人面板显示差异，旧包清单只作历史来源。不改交易权限、资金、健康及存档。"
+}

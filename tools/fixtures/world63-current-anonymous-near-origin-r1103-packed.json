@@ -1,0 +1,86 @@
+{
+  "source": "6a30763a5866dc2e041aa8d2ef75ec35a9cb4656",
+  "sourceKind": "R1105 exact verified current runtime, composed with five separately released movement anchors",
+  "parts": 71,
+  "module": "world63-map296-runtime.mjs",
+  "before": "d9dc4213ee19103456cd729edecaefd3b34dc381dc9bdc3188f15f844e189053",
+  "after": "1028f0f6f7a515a8055c6f57bbb50207efe8fd1a733db462fa1f0b4839cd820b",
+  "reverse": "d9dc4213ee19103456cd729edecaefd3b34dc381dc9bdc3188f15f844e189053",
+  "bytes": [
+    2193529,
+    2194833
+  ],
+  "exact": true,
+  "anchors": 4,
+  "patches": [
+    {
+      "old": "function hY(t,e,n=null){if(!wd(e)||!t?.blockSlot)throw Error(\"invalid sealed street observer\");let o=$4(t,n),i=new Map,r=new Map,s=new Map,a=1500,c=A=>{let d=new Set(A.map(u=>u.id)),f=[];for(let u of t.around(dY(e,a))){let p=xR(u).sort(lY),h=wR(p,e);if(!p.length||h>a)continue;let m=t.blockSlot(u);if(!m||!d.has(m.placeId))continue;let g=u.i+\"_\"+u.j,y={...m,tileKey:g,partition:\"public-only-v1\"};i.set(y,{block:u,homes:p}),f.push({o:y,near:h})}return f.sort((u,p)=>u.near-p.near||u.o.index-p.o.index).slice(0,6).map(u=>u.o)};",
+      "replacement": "function hY(t,e,n=null,{nearOriginRecovery:__xileNearOriginRecovery=false}={}){if(!wd(e)||!t?.blockSlot)throw Error(\"invalid sealed street observer\");let o=$4(t,n),i=new Map,r=new Map,s=new Map,a=1500,c=A=>{\n const accepted=new Set(A.map(u=>u.id)),eligible=[],normalBlocks=t.around(dY(e,a));\n function candidate(block,recovered=false){\n  const homes=xR(block).sort(lY),near=wR(homes,e);\n  if(!homes.length||near>a+(recovered?420:0)||recovered&&near<=a)return null;\n  const slot=t.blockSlot(block);if(!slot||!accepted.has(slot.placeId))return null;\n  const tileKey=block.i+\"_\"+block.j,o={...slot,tileKey,partition:\"public-only-v1\",...(recovered?{recoveryCandidate:true}:{})};\n  return {o,block,homes,near,recovered};\n }\n for(const block of normalBlocks){const row=candidate(block);if(row)eligible.push(row)}\n const byDistance=(x,y)=>x.near-y.near||x.o.index-y.o.index,preferred=eligible.sort(byDistance).slice(0,6);\n if(__xileNearOriginRecovery===true&&preferred.length<6){\n  const doors=normalBlocks.flatMap(b=>b.lots).filter(l=>l.spec.kind===\"service\"&&[\"retail\",\"education\",\"office\",\"civic\"].includes(l.spec.use)&&L9(e,l.point)<=a).sort((x,y)=>L9(e,x.point)-L9(e,y.point)||lY(x,y)).slice(0,16);\n  if(doors.length){\n   const blocks=t.around(dY(e,a+420)),extras=[];\n   if(blocks.length<=36)for(const block of blocks){\n    const row=candidate(block,true);\n    if(!row||row.homes.length>48||!doors.some(l=>l.settlementId===row.o.placeId&&row.homes.some(h=>L9(h.point,l.point)<=2400)))continue;\n    extras.push(row);\n   }\n   preferred.push(...extras.sort(byDistance).slice(0,Math.min(2,6-preferred.length)));\n  }\n }\n return preferred.map(row=>{i.set(row.o,row);return row.o});\n};"
+    },
+    {
+      "old": "if(h!==null&&(g!==\"shopping\"||k.id!==h))return null;let w=x.id+\"|\"+k.id;",
+      "replacement": "if(h!==null&&(g!==\"shopping\"||k.id!==h))return null;if(m.recovered&&L9(e,k.point)>a)return null;let w=x.id+\"|\"+k.id;"
+    },
+    {
+      "old": "let T=Math.floor(z/65536),N=w.get(T);if(!N){if(w.size>=L4.lanes)continue;",
+      "replacement": "let T=Math.floor(z/65536),N=w.get(T);if(q.recoveryCandidate===!0&&(!N||!N.desc))continue;if(!N){if(w.size>=L4.lanes)continue;"
+    },
+    {
+      "old": "y=await i.district(A,f),x=hY(y,d,r),D=sY({archive:t.XILE_CURRENT_LIFE_R2",
+      "replacement": "y=await i.district(A,f),x=hY(y,d,r,{nearOriginRecovery:l===\"live-v1\"&&c.surface===\"street\"}),D=sY({archive:t.XILE_CURRENT_LIFE_R2"
+    }
+  ],
+  "isolatedReplay": {
+    "actualSignedMap": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "actualOriginalSeal": 1,
+    "sameOriginalModel": true,
+    "viewerDistance": 600,
+    "oldPlanCount": 3,
+    "newPlanCount": 4,
+    "originalPlansUnchanged": true,
+    "readObjects": [
+      13,
+      13
+    ],
+    "readBytes": [
+      464599,
+      464599
+    ],
+    "lanes": [
+      2,
+      2
+    ],
+    "routeAttempts": [
+      4,
+      6
+    ],
+    "checked": [
+      528,
+      812
+    ],
+    "formalWrites": 0,
+    "formalPositions": null,
+    "originalMaterializationVeto": true,
+    "oldAtlasVisualRadius": 1500,
+    "sourceHalo": 420,
+    "maxExtraSources": 2,
+    "maxOriginalCandidates": 6,
+    "additionalArchiveReads": 0,
+    "notes": "Independent candidate; no production deployment or data writes. One pre-existing old segmented historical count assertion fails identically at unchanged base (11 vs2).",
+    "actualPackedBaselineAndCandidate": true,
+    "previousMovementAnchorsPreserved": 5,
+    "twoCompositionOrdersIdentical": true,
+    "nearOriginOnlyReusesOriginalLaneAndDescriptor": true
+  },
+  "movementFivePreserved": true,
+  "twoOrdersExact": true,
+  "previousR1103R1104Exact": {
+    "before": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+    "after": "be54ade9d76581fdc61c9241755f9d5e31dc20b5660b0f3be6eaa37bc542c8d2",
+    "reverse": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+    "bytes": [
+      2192688,
+      2193992
+    ]
+  }
+}

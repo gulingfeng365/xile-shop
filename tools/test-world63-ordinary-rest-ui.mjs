@@ -1,0 +1,44 @@
+import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{createHash}from'node:crypto';import{createRequire}from'node:module';import{fileURLToPath,pathToFileURL}from'node:url';import{resolve}from'node:path';
+assert.equal(process.env.CITY_NATIONAL,'1');const root=fileURLToPath(new URL('../',import.meta.url)),fixture=resolve(process.env.XILE_REST_OWNER_FIXTURE||root),from=p=>import(pathToFileURL(fixture+'/'+p).href);
+const manifest=JSON.parse(readFileSync(process.env.XILE_REST_MANIFEST||resolve(root,'development/releases/ordinary-rest-ui-r1109/manifest.json'),'utf8'));assert(process.env.XILE_REST_ACTIVE_BEFORE&&process.env.XILE_REST_LEGACY_BEFORE,'exact original two assets required');
+const {sandbox,guest}=await from('development/society/preview.mjs'),{processWorld}=await from('development/society/worker.mjs'),{world63OwnerEntry}=await from('development/society/world63-owner-entry.mjs'),{existingWorld63}=await from('development/society/world63-boundary.mjs'),{readState}=await from('development/society/storage.mjs');
+const {chromium}=createRequire(process.env.XILE_REST_PLAYWRIGHT_PACKAGE||import.meta.url)('playwright');
+const env=sandbox(),a=await guest(env.db,100),b=await guest(env.db,100);env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50,paused:false,revision:1,motionMs:1000,protocol:'world63-dual-phase-v1',offsetMinutes:480});
+const req=(type,args={})=>({type,...args,request:crypto.randomUUID()});
+for(const [i,w] of [a,b].entries()){let r=await processWorld(env,w.id,req('lease',{unit:i}));assert.equal(r.me.lease.unit,i)}
+env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
+for(const [i,w] of [a,b].entries())env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid',?,'$.generation',2,'$.energy',40) WHERE kind='people' AND entity_id=?").run('fixture-rest-'+i,w.id);
+Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1'});env[existingWorld63]=true;
+const app=world63OwnerEntry({}),origin='https://isolated.invalid';const call=async(w,command)=>{const r=await app.fetch(new Request(origin+'/api/world/world63/society?crew=0,0',{headers:{Origin:origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+w.token},...(command?{method:'POST',body:JSON.stringify(command)}:{})}),env);return {status:r.status,body:await r.json()}};
+const okay=async(w,cmd)=>{const r=await call(w,cmd);assert.equal(r.status,200,r.body.error);return r.body};const count=w=>env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND json_valid(command) AND json_extract(command,'$.type')='rest'").get(w.id).n;
+const state=(await readState(env.XILE_DB)).state,branch=state.districts[0].call.progress.findIndex(n=>n<2);assert(branch>=0);
+const member=await okay(a,req('enlist',{city:0,branch,role:0}));assert(member.me.unit&&!member.me.assignment&&!member.me.work);
+const publicDuty=await okay(a,req('reportIn'));assert(publicDuty.me.assignment&&!publicDuty.me.work&&!publicDuty.me.tram);
+const tramDuty=await okay(b,req('takeLine',{city:0}));assert(tramDuty.me.tram&&!tramDuty.me.work&&!tramDuty.me.assignment);
+const reject=async(w,expected)=>{const before=await okay(w),n=count(w),r=await call(w,req('rest'));assert(r.status>=400,r.status);assert.match(r.body.error,expected);const after=await okay(w);assert.equal(after.me.energy,before.me.energy);assert.equal(after.account.deposit,before.account.deposit);assert.equal(count(w),n);return r.status};
+assert(await reject(a,/无法|未|工作|勤务|条件/));assert(await reject(b,/电车正在值乘/));
+const memberAgain=await okay(a,req('cancelDuty'));assert(memberAgain.me.unit&&!memberAgain.me.assignment&&!memberAgain.me.work);
+const afterTram=await okay(b,req('releaseLine',{number:tramDuty.me.tram.number}));assert(!afterTram.me.tram);
+const oldA=await okay(a),oldB=await okay(b),restA=await okay(a,req('rest')),restB=await okay(b,req('rest'));
+assert.deepEqual([restA.me.energy,restB.me.energy],[Math.min(100,oldA.me.energy+30),Math.min(100,oldB.me.energy+30)]);assert.equal(restA.me.rested,restA.tick);assert.equal(restB.me.rested,restB.tick);assert.equal(count(a),1);assert.equal(count(b),1);assert.equal(restA.account.deposit,oldA.account.deposit);assert.equal(restB.account.deposit,oldB.account.deposit);
+assert((await call(a,req('rest'))).status>=400);assert.equal(count(a),1);
+console.log('Original authenticated owner: actual enlist/reportIn and actual takeLine create real isolated active duties; both reject ordinary rest with no charge or rest receipt; after cancelDuty/releaseLine, original ordinary rest +30 and one zero-cost receipt each; member without active duty can rest, second same tick denied.');
+const sha=s=>createHash('sha256').update(s).digest('hex'),paths={active:process.env.XILE_REST_ACTIVE_BEFORE,legacy:process.env.XILE_REST_LEGACY_BEFORE};
+function pieces(kind,which){const v=manifest.variants.find(x=>x.kind===kind);let s=readFileSync(paths[kind],'utf8');assert.equal(sha(s),v.before);const before=s,once=(a,b)=>{assert.equal(s.split(a).length,2);s=s.replace(a,()=>b)};for(const [a,b]of v.edits)once(a,b);assert.equal(sha(s),v.after);const after=s;for(const [a,b]of [...v.edits].reverse())once(b,a);assert.equal(s,before);s=which==='after'?after:before;
+ const i=which==='after'?1:0,helper=which==='after'?v.edits[0][1].slice(0,v.edits[0][1].lastIndexOf(v.edits[0][0])).replace('export function','function'):'',wrapper=which==='after'?v.edits[1][1].slice(v.edits[1][0].length):'';const calls=v.edits.slice(2).map(q=>q[i]);for(const x of calls)assert(s.includes(x));return {helper,wrapper,calls};}
+const code=q=>`(()=>{const main=document.querySelector('main');let data,me,work,city=0;
+ const el=(root,tag,value='')=>{const e=document.createElement(tag);e.textContent=value;root.append(e);return e};
+ const action=(root,label,type,args={},disabled=false)=>{const e=el(root,'button',label);e.disabled=disabled||data.paused;e.onclick=()=>window.postRest(type,args);return e};
+ ${q.helper}
+ window.fixture={render(s){data=s;me=data.me;work=me.work;main.replaceChildren();const intro=el(main,'article'),market=el(main,'article'),lease=el(main,'article'),owned=el(main,'article');${q.wrapper}\n${q.calls.join('\n')};return [...main.querySelectorAll('button')].map(b=>({disabled:b.disabled,label:b.textContent,reason:b.nextElementSibling?.tagName==='SMALL'?b.nextElementSibling.textContent:null}))}};
+ })();`;
+const browser=await chromium.launch({executablePath:process.env.XILE_CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});try{for(const kind of ['active','legacy'])for(const which of ['before','after']){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const posted=[];await page.exposeFunction('postRest',(type,args)=>{posted.push({type,args});return true});await page.route('**/*',r=>r.request().url()==='https://fixture.invalid/'?r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main></main>'}):r.abort());await page.goto('https://fixture.invalid/');await page.addScriptTag({content:code(pieces(kind,which))});
+ for(const [snapshot,reason]of [[publicDuty,'公共勤务'],[tramDuty,'值乘电车']]){const rows=await page.evaluate(s=>fixture.render(s),snapshot);assert.equal(rows.length,5);assert(rows.every(q=>q.disabled===(which==='after')));if(which==='after'){assert(rows.every(q=>q.reason.includes(reason)));assert.equal(posted.length,0)}else{await page.getByRole('button').first().tap();assert.equal(posted.at(-1).type,'rest')}}
+ for(const snapshot of [member,memberAgain,afterTram]){const rows=await page.evaluate(s=>fixture.render(s),snapshot);assert(rows.every(q=>!q.disabled&&q.reason===null));}
+ for(const [snapshot,reason]of [[restA,'本班已休息过'],[restB,'本班已休息过'],[{...member,me:{...member.me,energy:100}},'体力已充足'],[{...member,me:{...member.me,work:{elapsed:0}}},'工作班次'],[{...member,paused:true},'世界时间已暂停']]){
+  const rows=await page.evaluate(s=>fixture.render(s),snapshot);assert(rows.every(q=>q.disabled));if(which==='after')assert(rows.every(q=>q.reason.includes(reason)));}
+ // Existing regular employment is not an active shift. The helper knows only work/assignment/tram, not firm/role.
+ const employed=await page.evaluate(s=>fixture.render({...s,me:{...s.me,firm:6,role:0}}),member);assert(employed.every(q=>!q.disabled));
+ console.log(kind,which,'actual five UI callsites:',which==='before'?'public/tram active buttons erroneously enabled':'public/tram active buttons disabled with accurate reason','and original available/guard states unchanged');await page.close();
+ }}finally{await browser.close();env.db.close()}

@@ -1,0 +1,75 @@
+{
+  "baseline": "09287743d512639f52499dceaab8c1d20087ff8f",
+  "status": "candidate",
+  "scope": "官网登录后同角色同场景首帧、首次地图和位置读取。只改三个前端资源。保留位置写入、身份、地图签名和权限核验。",
+  "version": "fbc22622-eb2f-4713-ba53-f33332fe9675",
+  "deployment": "1de05afe-6420-4d7d-b922-88778dbdc379",
+  "baseTree": "b9593b35d2875c7138b6bce04f4b07d3e9d4cc3abf127797767b27afa9bd7ec9",
+  "oldEntry": "7ed1276f2495642771b63e10e4b95904a41331ef0632a293b74fd97494abbf75",
+  "entrySha256": "cfe4a3ef58685a8c5eecb65fbf1b0ecd10c7468a7f6833d7e89990e5a9e4e2ea",
+  "releaseDigest": "dcd1bfb9e455b9e329f2725d6c60c7d0b479216f911747d4e3b8d5a3b273cd5a",
+  "modules": 71,
+  "tree": "11023d8dad875c08c3c85b1348c435e8639857c1b18c70efde8175260eac0085",
+  "retained": "2465a9d178a04853211ffa827ab788d30312ca4645a37f78e03ceb9964de1964",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "rollback": "fbc22622-eb2f-4713-ba53-f33332fe9675",
+  "updated": {
+    "/city2d-rebuild-game.js": {
+      "before": "6fbed8af198d7be6431aa451c0210334ddb4a5c04c89a5021c77d3cba1ab2e02",
+      "after": "f6a86fd7d8cd588e578afd5badb6ab0d2b9fd1114a13b3418ecafa53fcba8f95",
+      "edits": [
+        [
+          "    });\n    session.listen((type,reason)=>{\n      if(type==='native-arrival-synced'){\n        // The native renderer already shows the actual side door or\n        // local walking tail. Do not reload a scene, clear the camera or\n        // interrupt a user's still-held direction on the matching point.\n",
+          "    });\n    session.listen((type,reason)=>{\n      if(type==='native-arrival-synced'){\n        // A startup handoff can finish outside the frame's retry callback.\n        // Retire its view as soon as the original owner accepts the arrival.\n        away=false;closeNativeArrivalUI();\n        // The native renderer already shows the actual side door or\n        // local walking tail. Do not reload a scene, clear the camera or\n        // interrupt a user's still-held direction on the matching point.\n"
+        ],
+        [
+          "       typeof session.recoverNativeArrival!=='function')return 'native-arrival-hold';\n    const remembered=session.nativeArrivalNotice?.();\n    if(!nativeArrivalUI){\n      if(!remembered&&away||remembered&&!Array.isArray(remembered.point))session.beginNativeArrival?.(p);\n      nativeArrivalUI={point:remembered?.point??[...p],busy:false,attempts:0,started:time,next:0,painted:false};\n    }\n    const state=nativeArrivalUI;\n    function paint(){\n      if(nativeArrivalUI!==state||performance.now()-state.started<1200)return;\n      state.painted=true;readout.hidden=false;\n      set(readout,'位置正在同步，仍可正常行走。');\n    }\n",
+          "       typeof session.recoverNativeArrival!=='function')return 'native-arrival-hold';\n    const remembered=session.nativeArrivalNotice?.();\n    if(!nativeArrivalUI){\n      // On reload the camera may still be at the pre-drive checkpoint.\n      // An owner marker alone has no observed door point. Keep it unknown\n      // and let the existing owner read establish the actual position.\n      if(!remembered&&away)session.beginNativeArrival?.(p);\n      const point=remembered?remembered.point:[...p];\n      nativeArrivalUI={point,busy:false,attempts:0,started:time,next:0,painted:false};\n    }\n    const state=nativeArrivalUI;\n    function paint(){\n      if(nativeArrivalUI!==state||!session.nativeArrivalCanWalk?.()||performance.now()-state.started<1200)return;\n      state.painted=true;readout.hidden=false;\n      set(readout,'位置正在同步，仍可正常行走。');\n    }\n"
+        ]
+      ]
+    },
+    "/city2d-rebuild-session.js": {
+      "before": "e4d1b3f62281afbbc6e04aa4f7583766977d951802ee3f63772f382534641cbc",
+      "after": "8b7043db2357268e35c5c0a7a0039daab04dbc2386f8ef353dc0c999132c5f5a",
+      "edits": [
+        [
+          "  let starting=true,startupFailure=null;\n  const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};\n  const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();\n  async function read(path){\n    const download=async signal=>{\n      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};\n",
+          "  let starting=true,startupFailure=null;\n  const endStartup=(error=null)=>{if(!starting)return;starting=false;startupFailure=error;boot.close(error)};\n  const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();\n  // Only initial GETs. Each delay and download shares the original deadline.\n  // A malformed response, digest failure or changed role is never retried.\n  async function retryStartupGet(get){\n    for(const pause of [350,1050]){\n      try{return await get()}\n      catch(error){\n        // A body stream may break after HTTP 200. fetch, arrayBuffer and\n        // json reject with TypeError, malformed JSON with SyntaxError.\n        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);\n        if(!reviewed||!starting||!transient)throw error;\n        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));\n      }\n    }\n    return get();\n  }\n  async function read(path){\n    const download=async signal=>{\n      const options={mode:'same-origin',credentials:'same-origin',redirect:'error'};\n"
+        ],
+        [
+          "      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});\n      return res.arrayBuffer();\n    };\n    return starting||startupFailure?startupRead(download):runtimeMapRead(download);\n  }\n  async function exchange(path,request=null,keepalive=false,signal){\n    const headers={'If-Match':'\"'+pin.manifestDigest+'\"'};\n",
+          "      if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});\n      return res.arrayBuffer();\n    };\n    if(!starting)return startupFailure?Promise.reject(startupFailure):runtimeMapRead(download);\n    return retryStartupGet(()=>startupRead(download));\n  }\n  async function exchange(path,request=null,keepalive=false,signal){\n    const headers={'If-Match':'\"'+pin.manifestDigest+'\"'};\n"
+        ],
+        [
+          "    try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}\n    finally{clearTimeout(timer)}\n  }\n  async function readInitialPose(){\n    for(const pause of [350,1050]){\n      try{return await exchange('pose')}\n      catch(error){\n        if(!reviewed||![502,503,504].includes(error?.status))throw error;\n        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));\n      }\n    }\n    return exchange('pose');\n  }\n  // Restore the ground foot and any journey from the same committed\n  // snapshot. Two independent first reads could race to initialize a save.\n",
+          "    try{return await Promise.race([exchange(path,request,false,controller.signal),deadline])}\n    finally{clearTimeout(timer)}\n  }\n  function readInitialPose(){\n    return retryStartupGet(()=>exchange('pose'));\n  }\n  // Restore the ground foot and any journey from the same committed\n  // snapshot. Two independent first reads could race to initialize a save.\n"
+        ]
+      ]
+    },
+    "/city2d.js": {
+      "before": "76d7b5bef33e17c137dc1afdf6c434c9ce7c89a34f0f749eaf7c5a7a33d2da0a",
+      "after": "820cae61c79eeb1128315215cfee722135defc78a4093cf7923b809a36856472",
+      "edits": [
+        [
+          " return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),\n  society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';\n}\n// A previously painted same-role ordinary foot may still use the real\n// local physical ground during a temporary authentication/clock read.\n// This path never pumps arrivals, equipment, business or owner writes.\nfunction pendingLocalFootFrame(t){\n const session=rebuilt?.session;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    document.hidden||!session.ready(x,y))return false;\n",
+          " return !rebuilt||!reviewedScopeDenied&&reviewedScopeStatus(rebuilt.session.scope,society?.visualReturnScope(),\n  society?.mapScopeReadState?.(),society?.sessionRejected())==='ready';\n}\n// Only the ordinary movement journal can keep an already verified room or\n// street visible while its receipt is pending. Never release a scene change.\nfunction pendingWalkVisible(session){\n return session.canRecoverMovement()&&session.localMovementAllowed()&&\n  !session.nativeArrivalNotice()&&reviewedMapIdentityReady();\n}\n// Temporary identity/clock gaps may use a previously painted view only.\n// Initial admission comes from the regular frame after identity and clock.\nfunction pendingLocalFootFrame(t,scene=null){\n const session=rebuilt?.session;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    document.hidden||!session.ready(x,y))return false;\n"
+        ],
+        [
+          " }\n canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();\n lastAutoNavAdvance=null;last=t;queueMainFrame();return true;\n}\nfunction reviewedScopeFrame(t){\n",
+          " }\n canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();\n if(!mapEntryPainted&&(\n    scene==='ordinary-sync-view'&&pendingWalkVisible(session)||\n    scene==='native-arrival-view'&&!session.fault()&&session.nativeArrivalCanWalk()&&reviewedMapIdentityReady()))\n  revealStreetView();\n lastAutoNavAdvance=null;last=t;queueMainFrame();return true;\n}\nfunction reviewedScopeFrame(t){\n"
+        ],
+        [
+          "  const past=reviewedScopeWait;reviewedScopeWait=null;\n  if(!past.localFoot)clearInput();last=t;\n  const note=$('world63LoadingText');\n  if(past.owns&&!rebuilt.session.fault()&&note?.dataset.waiting==='scope-temporary'){\n   delete note.dataset.waiting;\n   $('world63Loading')?.setAttribute('hidden','');\n   if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');\n",
+          "  const past=reviewedScopeWait;reviewedScopeWait=null;\n  if(!past.localFoot)clearInput();last=t;\n  const note=$('world63LoadingText');\n  if(past.owns&&note?.dataset.waiting==='scope-temporary'&&\n     (!rebuilt.session.fault()||pendingWalkVisible(rebuilt.session))){\n   delete note.dataset.waiting;\n   $('world63Loading')?.setAttribute('hidden','');\n   if(past.aria===null)canvas.parentElement.removeAttribute('aria-busy');\n"
+        ],
+        [
+          "   // Keep the same physical local view and movement. No automatic\n   // boarding, business or arrival is dispatched while position is pending.\n   paintReviewedLawHud();\n   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t))return;\n   if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}\n   last=t;pad();queueMainFrame();return;\n  }\n  if(scene){\n   paintReviewedLawHud();\n   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();\n   last=t;queueMainFrame();return;\n  }\n }\n",
+          "   // Keep the same physical local view and movement. No automatic\n   // boarding, business or arrival is dispatched while position is pending.\n   paintReviewedLawHud();\n   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;\n   if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}\n   last=t;pad();queueMainFrame();return;\n  }\n  if(scene){\n   paintReviewedLawHud();\n   const session=rebuilt.session;\n   if(rebuilt.inside()&&(!session.fault()||\n      !mapEntryPainted&&!document.hidden&&canvas.dataset.mapScene==='floor'&&\n      session.scene()==='floor'&&session.floor()&&pendingWalkVisible(session)))revealStreetView();\n   last=t;queueMainFrame();return;\n  }\n }\n"
+        ]
+      ]
+    }
+  },
+  "review": "#2138 #2146 #2151 #2159。原官网桌面登录、正常步行刷新、手机首次进入成功。历史 503 及未确认记录另留原路复测。未将本机坐标当作正式回执。"
+}

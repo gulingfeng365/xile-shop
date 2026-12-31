@@ -4,8 +4,8 @@ import {across,deep,streetRow,streetTop,streetInset,blockKey,metre,pixelsPerKm} 
 import {nearestSeat} from './city2d-nation.js';
 import {districtScenePolygons} from './city2d-district-infill-polygons.js';
 import {lane,contains,overlaps,streetX,streetY} from './city2d-rebuild-block.js';
-import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-v3';
-import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=single-arm-bridge-eye-r1057';
+import {streetGround} from './city2d-rebuild-ground.js?v=mixed-walkway-seam-approach-v1';
+import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=mixed-walkway-seam-approach-v1';
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
 import {nativeProjection,hallId,hallName} from './city2d-rebuild-native.js';
@@ -176,8 +176,29 @@ export function measuredTile(ground,area,i,j) {
   // The measured sidewalks sit beyond a real parking apron. Their
   // centres can be outside the old procedural road's 123-unit threshold.
   const footways=[...streetsAt.segments.flatMap(s=>s.sidewalks),...blocks.flatMap(b=>b.walks??[])];
+  let transitions;
+  const getTransitions=()=>transitions??=ground.walkwayTransitions?.(i,j)??[];
+  const onTransition=(u,v)=>{
+    // The longest approach is 144 units and wholly inside this tile.
+    // Don't calculate any seam geometry for the normal interior query.
+    const [left,top,w,h]=bounds,xx=u-left,yy=v-top;
+    if(xx<0||yy<0||xx>w||yy>h||
+       Math.min(xx,w-xx)>144&&Math.min(yy,h-yy)>144)return false;
+    const p=[u,v];
+    for(const {axis,half,points} of getTransitions()){
+      const along=p[axis],cross=1-axis;
+      for(let k=1;k<points.length;k++){
+        const a=points[k-1],b=points[k],lo=Math.min(a[axis],b[axis]),hi=Math.max(a[axis],b[axis]);
+        if(along<lo||along>hi)continue;
+        const f=(along-a[axis])/(b[axis]-a[axis]);
+        if(Math.abs(p[cross]-a[cross]-(b[cross]-a[cross])*f)<=half)return true;
+      }
+    }
+    return false;
+  };
   const rebuild={...streetsAt,bounds,blocks,bays,gates,
-    onFootway:(u,v)=>!wetAt(u,v)&&footways.some(r=>contains(r,u,v)),
+    get walkwayTransitions(){return getTransitions()},
+    onFootway:(u,v)=>!wetAt(u,v)&&(footways.some(r=>contains(r,u,v))||onTransition(u,v)),
     waterRects:(bridgeWet??[]).map(([l,t,w,h])=>[l-x,t-y,w,h]),
     place:(u,v)=>wetAt(u,v)?null:streetsAt.place(u,v),
     onRoad:(u,v)=>!wetAt(u,v)&&(streetsAt.onRoad(u,v)||parking.some(r=>contains(r,u,v))),
@@ -185,7 +206,7 @@ export function measuredTile(ground,area,i,j) {
       c.save();
       try {
         c.translate(-x,-y);
-        drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,flat});
+        drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),flat});
       } finally {c.restore()}
     }};
   return {x,y,dy:streetInset(j),key,lots,boxes,stops,trees:[],streetLights:[],towers:[],

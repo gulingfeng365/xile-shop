@@ -115,12 +115,27 @@ export function flows(tile,t,vehicle,wideBlocks,world){
     const side=vehicle.y>=streetY(j)?-1:1;
     const shift=side*localLane/2;
     const mix=smooth((340-distance)/218);
-    y+=mix*shift;
-    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix);
-    // Yielding must never pull a vehicle across the centre line into the
-    // opposing lane. Right-hand traffic keeps eastbound south and westbound north.
-    if(d>0)y=Math.max(y,streetY(j)+8);
-    else y=Math.min(y,streetY(j)-8);
+    const sideYaw=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix),mid=streetY(j);
+    // The nominal avoidance target is not permission to cross the centre.
+    // A long car's rotating front/rear can cross the opposing half even
+    // while its centre is still eight units inside its own lane. Keep the
+    // full ordinary road body, including yaw, within its existing side.
+    if(!bus&&tile.rebuild?.through?.(0,-d)===true){
+     const [length,width]=models[vehicleSpec.shape]??models.sedan;
+     const margin=f=>{const a=angle+f*sideYaw;return (y+f*mix*shift-mid)*d-Math.abs(Math.sin(a))*length-Math.abs(Math.cos(a))*width};
+     // Preserve an existing curved lane's physical envelope. Do not
+     // introduce any additional opposing-side overhang on avoidance.
+     const minimum=Math.min(2,margin(0));
+     let part=1;
+     if(margin(1)<minimum){let lo=0,hi=1;for(let k=0;k<8;k++){
+      const q=(lo+hi)/2;if(margin(q)>=minimum)lo=q;else hi=q
+     }part=lo}
+     y+=part*mix*shift;angle+=part*sideYaw
+    }else{
+     // Unchanged original bus/legacy/one-way lane behavior.
+     y+=mix*shift;angle+=sideYaw;
+     if(d>0)y=Math.max(y,mid+8);else y=Math.min(y,mid-8)
+    }
    }
   }
   out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,outer,lane:outer&&tile.fourLane?1:0,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})

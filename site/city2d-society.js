@@ -645,8 +645,7 @@ export function currentClinicCare(snapshot,city,args){
  const me=snapshot.me,firm=snapshot.firms?.[args.firm],bank=snapshot.account;
  if(!me||me.incident||me.suspended||me.deceased||me.lifeStatus==='deceased'||!firm||firm.city!==city||firm.sector!==4||
     firm.open!==true||firm.sealed||!Number.isSafeInteger(firm.stock)||firm.stock<1||!Number.isSafeInteger(firm.cash)||firm.cash>Number.MAX_SAFE_INTEGER-12)return false;
- if(!Number.isSafeInteger(me.health)||me.health<1||me.health>100||!Number.isSafeInteger(me.energy)||me.energy<0||me.energy>100||
-    !(me.energy<=60||me.health<100||snapshot.life?.meters?.length))return false;
+ if(!ordinaryClinicCareNeeded(snapshot))return false;
  return !!bank&&(bank.frozen===false||bank.frozen===0)&&Number.isSafeInteger(bank.deposit)&&bank.deposit>=12;
 }
 // Verify only the original completed-shift wage. No new salary, elapsed time,
@@ -1434,6 +1433,19 @@ function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,no
  return message?explain(message):null;
 }
 
+// The original ordinary rest owner prohibits active work, public duty and
+// tram shifts, not employment or membership alone. Mirror only these known
+// original blockers; all housing and actual rest authority remain server-owned.
+export function ordinaryRestBlockReason(me,tick,paused=false){
+ if(paused===true)return '世界时间已暂停，恢复后可休息。';
+ if(me.tram)return '正在值乘电车，结束值乘后可休息。';
+ if(me.assignment)return '正在执行公共勤务，完成或交班后可休息。';
+ if(me.work)return '正在执行当前工作班次，结束后可休息。';
+ if(me.rested===tick)return '本班已休息过。';
+ if(me.energy>=100)return '当前体力已充足。';
+ return null;
+}
+
 export function world63RecentOverviewCanWait(v){
  // This only reorders a not-yet-sent optional read. It never cancels an
  // active read or gives an action a new permission.
@@ -1469,6 +1481,22 @@ export function createWorld63OverviewGrace({canWait,active,busy,refresh,schedule
  }
  return Object.freeze({request,flush,clear});
 }
+export function nightSchoolTutorEligible(v){
+ const s=v?.snapshot,p=v?.project,me=s?.me;
+ if(!v?.official||v.readOnly||v.hidden||!v.open||v.rejected||v.tab!==6||v.busy||v.wake||v.queued||
+  !s||s.paused!==false||s.trafficClock?.paused!==false||!Number.isSafeInteger(s.worldVersion)||s.worldVersion<1||
+  typeof v.scope!=='string'||!/^[a-f0-9]{64}$/.test(v.scope)||s.visualReturnScope!==v.scope||
+  typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(v.generation)||v.generation<1||
+  !Number.isSafeInteger(v.city)||v.city<0||v.city>=63||
+  !Number.isSafeInteger(p?.id)||p.id<1||p.city!==v.city||p.kind!=='library'||p.finished!==false||p.volunteered!==false||
+  !Number.isSafeInteger(s.tick)||!Number.isSafeInteger(p.due)||p.due<=s.tick||
+  !Number.isFinite(me?.energy)||me.energy<10||me.energy>100||
+  !Number.isSafeInteger(me.firm)||me.firm<0||!Array.isArray(s.firms))return false;
+ if(!s.projects?.includes(p))return false;
+ const employer=s.firms[me.firm],training=me.training?.[me.firm];
+ return employer?.sector===5||(Number.isFinite(training)&&training>0);
+}
+
 export function createWorld63VolunteerPending({current}){
  const rows=new Map();
  const paint=(row,stage)=>{
@@ -1639,12 +1667,37 @@ export function registeredVehicleReleaseReason(snapshot,command,localReleaseBloc
  const expiry=title.rentedUntil??title.insuredUntil,water=title.waterIncident,clock=readPublicClock(snapshot.trafficClock);
  if(specialPermit(title.model)||title.condition===0||water&&(['wading','stalled','rescue-requested'].includes(water.stage)||water.recoveryDeparturePending)||
     Number.isSafeInteger(clock?.worldMs)&&Number.isSafeInteger(expiry)&&expiry<=clock.worldMs)return null;
+ if(title.vehicleParking?.status==='stopped')return '车辆仍在路边临停。请先正常驶入正式车位再办理还车或转让。';
  if(title.vehicleParking?.status==='driving'||localReleaseBlocked?.(title)===true)
   return '请先停稳，并完成正式停车和下车位置核对，再办理还车或转让。当前未提交交易。';
  if(typeof localReleaseBlocked!=='function'&&title.vehicleParking?.footHead)
   return '车辆停车位置门禁需要更新，请刷新页面后再办理还车或转让。当前未提交交易。';
  return null;
 }
+// The authenticated clinic owner treats only an absent legacy health field as 100.
+// Require its own accepted scene projection before mirroring that absence in a button.
+export function ordinaryClinicHealth(me){
+ const hp=me?.health;
+ if(Number.isSafeInteger(hp)&&hp>=0&&hp<=100)return hp;
+ return me&&hp===undefined&&me.sceneCondition?.health?.max===100&&me.sceneCondition.health.value===100?100:null;
+}
+export function ordinaryClinicCareNeeded(snapshot){
+ const me=snapshot?.me,hp=ordinaryClinicHealth(me);
+ return hp!==null&&hp>0&&Number.isSafeInteger(me.energy)&&me.energy>=0&&me.energy<=100&&
+  (me.energy<=60||hp<100||!!snapshot.life?.meters?.length);
+}
+// The server already redacts and generation-filters its person's 12 retained
+// receipts in newest-first order. Select this actual hospital, not the global first row.
+export function latestOwnClinicCare(snapshot,city){
+ if(snapshot?.preview!==false||!Number.isSafeInteger(city)||city<0||!Array.isArray(snapshot.me?.formalClinicReceipts))return null;
+ const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+ return snapshot.me.formalClinicReceipts.slice(0,12).find(r=>r?.schema==='world63-formal-clinic-receipt-v1'&&r.formal===true&&
+  r.firmId===city*12+4&&r.city===city&&r.careKind==='existing-hospital-care'&&r.settlement==='existing-society-receipt'&&
+  r.hospitalPresenceVerified===true&&r.currency==='联邦币'&&r.amount===12&&r.stockUsed===1&&
+  integer(r.healthBefore,1,100)&&integer(r.healthAfter,r.healthBefore,100)&&
+  integer(r.energyBefore,0,100)&&integer(r.energyAfter,r.energyBefore,100))??null;
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt,localReleaseBlocked){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -1923,7 +1976,24 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
+ // Capture the actual serialized request, including the original ID when
+ // an existing pending body is reused. No client-supplied terminal ID.
+ const terminalRequestIds=new WeakMap(),lateTerminalDenials=new WeakSet();
  let lastVerifiedOverview=null;
+ let clinicReceiptRead=null;
+ function clearClinicReceiptRead(){
+  clinicReceiptRead=null;
+  body.querySelector('[data-clinic-care-receipt]')?.remove();
+ }
+ function acceptClinicReceiptRead(issuedScene,issuedTraffic,foreground,accepted){
+  const identity=journalIdentity();
+  if(!identity||accepted!==true||foreground!==true||issuedScene!==sceneWakeEpoch||issuedTraffic!==trafficFocusEpoch||sceneWakePending||sceneAsleep||document.hidden){clearClinicReceiptRead();return}
+  clinicReceiptRead={identity,scene:issuedScene,traffic:issuedTraffic};
+ }
+ function clinicReceiptReadCurrent(){
+  return !!clinicReceiptRead&&clinicReceiptRead.identity===journalIdentity()&&clinicReceiptRead.scene===sceneWakeEpoch&&
+   clinicReceiptRead.traffic===trafficFocusEpoch&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed';
+ }
  let bakeryReadRecord=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let activeOverviewRead=null,overviewRecovery=false,overviewAuthRejected=false;
@@ -1937,7 +2007,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false;activeOverviewRead?.cancel()};
+ const armSceneWake=()=>{clearClinicReceiptRead();sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false;activeOverviewRead?.cancel()};
  const readSceneOnWake=()=>{
   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy&&!overviewAuthRejected)void sync()
  };
@@ -2234,11 +2304,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
-  body.querySelector('[data-personal-journal]')?.remove()
+  body.querySelector('[data-personal-journal]')?.remove();
+  body.querySelector('[data-clinic-care-receipt]')?.remove()
  }
  function observePersonalScope(next){
   const changed=next!==visualReturnScope;
-  if(changed){activeOverviewRead?.cancel();resetPersonalView()};
+  if(changed){clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()};
   visualReturnScope=next;
   if(changed&&world63OwnerPlay)window.dispatchEvent(new Event('xile-npc-communication-scope'))
  }
@@ -2428,6 +2499,39 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
 })(readPublicClock,shiftMs);
  const careerTiming=elapsed=>careerShiftDisplay.timing(data,elapsed,{official:world63OwnerPlay||world63ReadOnly,accepted:enterpriseClockAccepted});
  const action=(root,label,type,args={},disabled=false)=>{
+  if(world63OwnerPlay&&tab===6&&type==='tutor'){
+   const snapshot=data,ticket=volunteerScope(),selectedCity=city;
+   const project=snapshot?.projects?.find(p=>p.id===args.project&&p.city===selectedCity&&p.kind==='library');
+   const sameCard=()=>root.isConnected&&body.contains(root)&&data===snapshot&&city===selectedCity&&
+    tab===6&&volunteerCurrent(ticket)&&snapshot?.preview===false;
+   const eligible=()=>sameCard()&&
+    sceneClock.ready()&&(typeof mapScopeReadState==='undefined'||mapScopeReadState==='confirmed')&&
+    nightSchoolTutorEligible({snapshot,project,scope:ticket.scope,generation:ticket.generation,
+     city:selectedCity,tab,busy:false,wake:false,queued:false,official:world63OwnerPlay,
+     readOnly:world63ReadOnly,hidden:document.hidden,open:dialog.open,rejected:sessionRejected});
+   let running=false;
+   const control=button(root,label,async()=>{
+    // Do not enqueue, replace an unconfirmed command or replay an ambiguous result.
+    if(!sameCard()||running)return;
+    if(visualReturnPending||sceneWakePending||sceneAsleep||syncAfterError||!eligible()||busy||commandQueue.length||pending){
+     note.textContent='活动或同步状态有变化，本次没有报名。请刷新活动后核对。';return
+    }
+    running=true;control.disabled=true;control.setAttribute('aria-busy','true');
+    note.textContent='正在提交夜校报名…';
+    try{
+     const result=await sync({type:'tutor',project:project.id});
+     if(sameCard())note.textContent=pending?'报名结果待确认。刷新只核对活动，不会重复报名。':result?.error||'请刷新活动，核对报名结果。';
+    }catch{
+     if(sameCard())note.textContent='报名结果待确认，请刷新活动核对。';
+    }finally{
+     running=false;control.removeAttribute('aria-busy');
+     if(root.isConnected)control.disabled=disabled||!!pending||!eligible()
+    }
+   },disabled||!!pending||!eligible());
+   const note=el(root,'small',pending?'上次操作结果待确认。刷新只核对活动，不会重复报名。':'需 10 点体力。教育从业者或已接受本职培训的街坊可报名一次。');
+   note.setAttribute('role','status');
+   return control
+  }
   if(!world63OwnerPlay||tab!==6||type!=='volunteer')return button(root,label,()=>sync({type,...args}),disabled||data.paused);
   const key=args.project,control={disabled:disabled||data.paused};
   control.button=button(root,label,()=>{
@@ -2690,10 +2794,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    el(body,'h3','城市消息');
    for(const item of data.news.slice(0,8))el(body,'p',item);
-   if(!data.news.length)el(body,'p','各行各业正在营业，可以到招聘栏挑选工作。');
+   if(!data.news.length)el(body,'p','暂无城市消息。可到招聘栏查看岗位。');
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  const restAction=(host,label,args={})=>{
+   const reason=ordinaryRestBlockReason(me,data.tick,data.paused);
+   const control=action(host,label,'rest',args,!!reason);
+   if(reason)el(host,'small',reason);
+   return control;
+  };
   const formalClinicCare=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
   const clinicCareTicket={...volunteerScope(),snapshot:data,city,tab,anchor:body};
   const clinicCarePhase=formalClinicCare?clinicCareCheckout.phase(clinicCareTicket):'ready';
@@ -3073,6 +3183,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(tab===6){
    const d=data.districts[city],projects=data.projects.filter(x=>x.city===city);
    const intro=card(towns[city]+' · 街坊议事','社区信心 '+d.support+' / 100　我的志愿履历 '+(me.service||0)+' 次');
+   if(world63OwnerPlay&&!world63ReadOnly&&data.preview===false){
+    const ticket=volunteerScope(),shownCity=city;
+    const refresh=button(intro,'刷新活动',async()=>{
+     if(!body.contains(intro)||tab!==6||city!==shownCity)return;
+     if(!volunteerCurrent(ticket)){notice.textContent='角色状态已变化，请重新打开街坊页。';return}
+     if(busy){notice.textContent='正在同步，请稍后再刷新活动。';return}
+     refresh.disabled=true;refresh.textContent='正在刷新…';
+     try{await sync()}finally{if(refresh.isConnected){refresh.disabled=false;refresh.textContent='刷新活动'}}
+    })
+   }
    const q=data.weather[city];
    const post=card(q.sky+' · '+q.kind,q.consequence+(d.buildDue?' · '+d.improvement+'施工中':''));
    button(post,'去货运站',()=>visit(city,8));
@@ -3086,7 +3206,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(post,'申请财政改造 300 · 两周通行','buildBypass',{city});
    for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
     if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
-   if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
+   if(d.housingUntil>data.tick)restAction(intro,'去安置点休息',{city});
    const nightSchoolTexts=(box,x)=>{
     if(x.kind!=='library')return;
     for(const r of data.culture?.nightReadings?.filter(q=>q.project===x.id)??[]){
@@ -3107,7 +3227,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(box,'去现场',()=>visit(city,x.sector));
     if(!x.volunteered){
      action(box,'当志愿者','volunteer',args,me.energy<10);
-     if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args);
+     if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args,me.energy<10);
      const home=me.homeTitle??(me.lease?.until>=x.due?me.lease:null);
      if(x.kind==='shelter'&&x.due>data.tick&&home?.city===city&&!(home.sharedUntil>data.tick))action(box,'借出客房','openRoom',args);
      if(employer?.sector===8&&work?.done)action(box,'调接驳车 · 6','busSeats',args,work.shuttle)
@@ -3331,7 +3451,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(market,'p','自有住房 · '+cityNames[home.city]+' · '+home.name);
      roomInfo(home,el(market,'small'),me.homeTitle,sale.unit);
      homeReturnButton(market,home,sale.unit,home);
-     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
+     restAction(market,'休息');
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else{
       const saleState=marketPreview?'ready':homeSaleAvailability(data,sale.unit,sale.price),saleNote=homeSaleAvailabilityText(saleState);
@@ -3347,7 +3467,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
      roomInfo(home,el(market,'small'),me.lease,me.lease.unit);
      homeReturnButton(market,home,me.lease.unit,home);
-     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+     restAction(market,'休息')
     }else{
      const region=el(market,'select'),order=el(market,'select'),list=el(market,'select'),detail=el(market,'div');
      order.setAttribute('aria-label','房源排序');
@@ -3380,7 +3500,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
     roomInfo(home,el(lease,'p'),me.lease,me.lease.unit);
     homeReturnButton(lease,home,me.lease.unit,world63OwnerPlay?{...home,kind:'rented-apartment'}:home);
-    action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+    restAction(lease,'休息')
    }else if(world63OwnerPlay&&!data.preview){
     // No quote does not prove vacancy. Never resurrect the preview lease command.
     const waiting=card('公寓交易','正式租售报价暂未核实；不能据此判断本市是否有空房。等待与正式住房服务同步后再交易。');
@@ -3389,7 +3509,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const home=apartment(me.homeTitle.unit),owned=card('自有住房 · '+cityNames[home.city]+' · '+home.name,'本人现有住房登记；售回报价暂未核实。');
      roomInfo(home,el(owned,'p'),me.homeTitle,me.homeTitle.unit);
      homeReturnButton(owned,home,me.homeTitle.unit,{...home,kind:'rented-apartment'});
-     action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+     restAction(owned,'休息')
     }
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
@@ -3419,7 +3539,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
    if(careStatus)el(row,'p',careStatus.note);
-   clinicCareAction(row,'医院护理 12',!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length));
+   clinicCareAction(row,'医院护理 12',!!careStatus?.blocked||(world63OwnerPlay&&data.preview===false?!ordinaryClinicCareNeeded(data):((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length)));
    if(world63OwnerPlay){
     const sanitation=data.firms[city*12+4]?.formalSanitation;
     if(sanitation?.formal===true){
@@ -3433,9 +3553,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(world63OwnerPlay){
     el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
-    const lastCare=me.formalClinicReceipts?.[0];
-    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
-     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+    const lastCare=clinicReceiptReadCurrent()?latestOwnClinicCare(data,city):null;
+    if(lastCare){
+     const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+     item.dataset.clinicCareReceipt='';
+    }
    }
    const studyPrice=data.districts[city].schoolUntil>data.tick?12:24;
    const studyBlocked=!me.xp[me.firm]||me.training?.[me.firm]===1;
@@ -3681,7 +3803,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
     if(f.mine&&f.dispatchReceipts?.length){
-     const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
+     const deliveries=card('供货收据','仅现任经营者可见与本人关联的最近供货记录（最多 8 笔），不是完整账本，也不计为个人工资。');
      const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
      for(const q of f.dispatchReceipts){
       const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';
@@ -3747,7 +3869,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(data.life){
-    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    const life=data.life,vital=me.sceneCondition?.health;
+    const health=world63OwnerPlay||world63ReadOnly
+     ?(vital?.max===100&&Number.isSafeInteger(vital.value)&&vital.value>=0&&vital.value<=100?vital.value:'未确认')
+     :life.health;
+    const box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+health+' · 体力 '+me.energy);
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
@@ -3913,7 +4039,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    el(body,'h3','个人记录');for(const item of me.history)el(body,'p',item);
-   el(body,'h3','银行往来');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
+   el(body,'h3','最近余额变动（最多 8 笔）');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
   }else{
    if(me.suspended)action(body,'停职中 · 出席听证','hearing');
    if(!cases.length)el(body,'p','暂无可查看的案件。可在企业页投诉，获任命的本城主管可下令调查。');
@@ -3999,6 +4125,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?
    {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;
   qa5OverviewEmit(document,qa5Overview);
+  let terminalTimer,terminalDeadline;
   let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,overviewStatus=null,overviewScopeOutcome=null,ordinaryCallRejected=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
@@ -4019,14 +4146,38 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():highwayBeginRequestId(command)??crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
+   if(command?.type==='highwayJourney'&&['finish','abort'].includes(command.op)){
+    terminalRequestIds.set(command,JSON.parse(pending.body).request);
+    // End the wait for both headers and body. Leave the original write
+    // alive. Its final status is recovered from the authenticated GET.
+    terminalDeadline=new Promise((_,reject)=>{
+     terminalTimer=setTimeout(()=>reject(Object.assign(Error('道路结束回执尚未返回，保留原行程。'),{terminalTimeout:true})),12000);
+    });
+   }
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const readStillCurrent=()=>!overviewRead||activeOverviewRead===overviewRead&&readContextCurrent();
    const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
    if(command)volunteerPending.sent(command);
+   const waitTerminal=(promise,headers=null)=>{
+    if(!terminalDeadline)return promise;
+    return Promise.race([promise,terminalDeadline]).catch(error=>{
+     if(error?.terminalTimeout){
+      // Exactly one stage of the original exchange is still outstanding.
+      // No replay and no late application of the full society snapshot.
+      void promise.then(async value=>{
+       const response=headers??value;
+       if(response.status!==409)return;
+       const body=headers?value:await readSocietyResponse(response,true);
+       if(highwayCommandDefiniteRejection(command,response,body))lateTerminalDenials.add(command);
+      }).catch(()=>{});
+     }
+     throw error
+    });
+   };
    const res=overviewRead?await overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
-    await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+    await waitTerminal(fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}}));
    requireCurrentRead();
    if(!command){
     overviewStatus=res.status;
@@ -4039,9 +4190,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // The original 401 header may itself revoke the old scope. Record that
    // deliberate local change before checking that the body is still current.
    if(overviewRead&&res.status===401)issuedReadIdentity=captureReadIdentity();
-   const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await readSocietyResponse(res,Boolean(command));
+   const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await waitTerminal(readSocietyResponse(res,Boolean(command)),res);
    requireCurrentRead();responseDecoded=true;
    if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}
+   clearTimeout(terminalTimer);
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command){
     boardingIssue=departureIssue(res.status,result);admissionReceived=true;
@@ -4104,6 +4256,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     npcPrevious?.me?.cid!==result.me?.cid||roleGeneration(npcPrevious)!==roleGeneration(result)||
     npcPrevious?.trafficClock?.epoch!==result.trafficClock?.epoch);
    data=result;
+   if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,mapScopeReadState==='confirmed');
    if(npcIdentityChanged)window.dispatchEvent(new Event('xile-npc-communication-scope'));
    syncMap(sceneCompaniesFromCrew(data.firms),data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a
@@ -4192,6 +4345,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
    return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
+   clearTimeout(terminalTimer);
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command&&!overviewStale)visualReturnPending=false;
    if(qa5Overview&&!overviewStale){
@@ -4364,7 +4518,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     !/^[a-f0-9]{64}$/.test(visualReturnScope)||data?.visualReturnScope!==visualReturnScope||
     typeof data?.me?.cid!=='string'||!data.me.cid||!Number.isSafeInteger(roleGeneration(data)))return null;
    return JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),data.trafficClock?.epoch??null])
-  },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+  },highwayBeginRequestId,highwayTerminalRequestId:command=>terminalRequestIds.get(command),
+  highwayTerminalDenied:command=>lateTerminalDenials.has(command),compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

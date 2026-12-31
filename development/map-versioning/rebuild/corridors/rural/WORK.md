@@ -61,3 +61,32 @@ node corridors/rural/work-fleet.mjs "$INPUT" "$BASE30" "$PHASES" "$WALK30" "$WAL
 | OUT/links/rural-map/manifest.json | c583d9cd041872aecf7b5b9773140e06a00195f663af91d8a8651d520407b495 |
 
 原表有 229 组获得该项可配对的周计划，另 2,338 组没有此项需求证据。1.5 倍时钟的最高首班压力为 16 人，4 组 8 座的车次会超过座位数。50 倍时钟的相同计划会压缩到更短时间，有 120 个车组存在不足，不能用此候选保证服务。4 辆替换车的目录价格差共 312,000，仅作估算，没有新购车辆、签发票据、修改运营或扣款。
+
+## 同一批计划的班次比较
+
+```sh
+node corridors/rural/work-matched.mjs "$PHASES" "$WALK_A" "$SHA_A" "$WALK_B" "$SHA_B" "$OUT"
+node corridors/rural/work-matched.test.mjs
+```
+
+在两套时刻表里分别用相同的出发分钟、方向和匿名岗位分组定位同一批计划，只有交集才比较行程。失去双向乘车选项和新获得选项的分开计数。七种时钟偏移各自独立，不累计成七周的客流。
+
+- `full` 保留两边原有的全部模拟竞争，再观察交集。只出现于一份表的请求可能影响其余请求可获得的席位。
+- `matched` 只让交集竞争，便于看由班次与车型本身带来的变化。
+- `meanScheduleGainMs` 是所有共同计划首班时长的原表均值减去新表均值，正值表示计划用时缩短。候车改善和计划是否能上首班分别报告。
+- 一个匿名分组有 n 人，两版本首班各容纳 a 和 b 人，实际重合人数只能界定为至少 max(0, a+b−n)，至多 min(a, b)。`firstInBoth` 和 `bothFirstGainMs` 给出两边首班都有席位者的人数和累计省时范围，同时考虑负收益。未发放任何座位，不猜测对应身份。
+
+## 原址误差与实际楼门的敏感性
+
+```sh
+node corridors/rural/work-door-data.mjs "$WALK" "$WALK_SHA" "$SECTORS" "$SECTOR_SHA" "$DOORS"
+node corridors/rural/work-door-ranges.mjs "$DOORS" "$DOOR_SHA" "$WALK" "$WALK_SHA" "$RANGES"
+node corridors/rural/work-door-ranges.mjs "$DOORS" "$DOOR_SHA" "$WALK" "$WALK_SHA" "$OTHER_RANGES" "$OTHER_WALK" "$OTHER_SHA"
+node corridors/rural/work-door.test.mjs
+```
+
+先查同一个聚居点、用途明确且适合原岗位行业的楼门，读每层真实的工位、生产区、柜台、讲台及医疗桌。住宅只计设计床位，商店客容量、教室座位和住院床位不计入岗位。原住宅落位回执必须唯一对应同号现门，缺失时不另找一户替代。未明确到工作门的原模型只允许做候选范围分析。
+
+原代表点的位置误差假设分别取 100、400、800 米，均按 24 单位一米。原凭证的精确门号不受位置移动距离影响。每个候选门实测往返原接站口的路，含接站短步行在内的研究上限为单侧 2,000 米。两端都能走时，将早晚方向分别按最短与最长候选接驳加上真实车辆时刻上下界，比较原模拟通勤时间窗。`optimistic` 允许两方向分别取最快路径，可能对应不同门。`allMeasured` 要求所有测到的门组合与各班次相位均满足时间窗。
+
+每区通过容量受限的最大流共同约束住房床位、各匿名分组人数、各服务门工位和聚居点分行业总量。不同需求不能重复占用同一位置，计算后仅输出数量上界。`atMost` 忽略未在此表中的其他居住和用工需求。`afterLocalAtMost` 先从各聚居点同行业的测得岗位数中扣除原模型本地岗位数。两者都未核实真实住址、劳动合同、实际订单或上车许可。不能用上限代替实载或申领补贴。切换运行表时，门口或站牌改位必须重新检查。曾有直通而后续失去的站对单列，不能改配近似地点。

@@ -1,0 +1,78 @@
+{
+  "sourceBase": "02b19304a829b486a26dcb74d7f494e29c55115c",
+  "scope": "Remove duplicate waypoint import of the full orbit painter using the existing exactly equivalent 3-line private basis. No new module or named export, no changes to projection/orbit/public API; any old/new asset mix and exact single-asset rollback remains compatible.",
+  "unchanged": {
+    "source": {
+      "/city2d-orbit.js": "e55e9590550e74fed980909bd7eb33b74e6c1087eafdea4292c5bf5b84f2fa8f",
+      "/city2d-projection.js": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4"
+    },
+    "active": {
+      "/city2d-orbit.js": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+      "/city2d-projection.js": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4"
+    },
+    "legacy": {
+      "/city2d-orbit.js": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+      "/city2d-projection.js": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293"
+    }
+  },
+  "entryImports": {
+    "active": [
+      "./city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215",
+      "./city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-twilight-r838-v1-perfocus-mask-r838-v1",
+      "./city2d-projection.js?v=w63owner2-r149-pr71-civil-contact-camera-v1"
+    ],
+    "legacy": [
+      "./city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215",
+      "./city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-twilight-r838-v1-perfocus-mask-r838-v1",
+      "./city2d-projection.js?v=w63owner2-r149-pr71"
+    ]
+  },
+  "source": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "ae9c7b402813750d9ae1fd1441919a75b71044dbe52bcf91c86c2cec829750d5",
+      "after": "47dd047bcdf5e0506d94813c999007ff4870824404f19f3aee7ea8b4948468bd",
+      "reverse": "ae9c7b402813750d9ae1fd1441919a75b71044dbe52bcf91c86c2cec829750d5",
+      "beforeBytes": 1426,
+      "afterBytes": 1459,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js';",
+          "import {groundPitch} from './city2d-projection.js';\n\n// Same pure basis as orbit.rotate; do not load the full painter for a cue.\nfunction rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ],
+  "active": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "after": "4d4c002f3fc6d3a6912737c2ae23ef1be7610f12201e0a538e88a2234062bcb5",
+      "reverse": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "beforeBytes": 1453,
+      "afterBytes": 1481,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';\n\n// Same pure basis as orbit.rotate; do not load the full painter for a cue.\nfunction rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ],
+  "legacy": [
+    {
+      "path": "/city2d-waypoint.js",
+      "before": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "after": "4d4c002f3fc6d3a6912737c2ae23ef1be7610f12201e0a538e88a2234062bcb5",
+      "reverse": "f4db2117501b37e546331a289ae6069b8843f7328d0e82f11d15cb19f1416af7",
+      "beforeBytes": 1453,
+      "afterBytes": 1481,
+      "edits": [
+        [
+          "import {rotate} from './city2d-orbit.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';\nimport {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';",
+          "import {groundPitch} from './city2d-projection.js?v=w63owner2-r149-pr71';\n\n// Same pure basis as orbit.rotate; do not load the full painter for a cue.\nfunction rotate(x,y,a){\n const c=Math.cos(a),s=Math.sin(a);\n return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)\n}"
+        ]
+      ]
+    }
+  ]
+}

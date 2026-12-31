@@ -1,7 +1,7 @@
 import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
 import {drawWallDamage} from './city2d-rebuild-impact-art.js';
 import {drawAirRoof} from './city2d-rebuild-air-roof.js';
-import {southFronts,streetBench} from './city2d-geometry.js';
+import {coreStops,southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
@@ -53,7 +53,15 @@ export const homes=[
  ['home',156,170,200,96,0],['shop',640,175,276,115,1],
  ...southFronts.map(q=>[q.plotId,q.u,q.v,q.w,q.h,q.variant]),
  ['bus',296,142,86,64,1]
-].map(([plotId,u,v,w,h,variant])=>({plotId,u,v,w,h,variant,original:true}));
+].map(([plotId,u,v,w,h,variant])=>{
+ const prior={plotId,u,v,w,h,variant,original:true};
+ // The four retained buildings share the original actual street solids.
+ // Keep the roof/height and historical front artwork separate from the
+ // ground envelope; the bus shelter is deliberately not a solid building.
+ if(plotId==='bus')return prior;
+ const [left,top,width,depth]=coreStops[plotId][4];
+ return {...prior,u:left+width/2,v:top+depth,w:width,footprint:depth,atlasFront:{u,v,w}};
+});
 const colors=[
  ['#ffdf9a','#bb5935','#ed8648','#b26b43'],['#ffe6ae','#246256','#427f60','#ad8254'],
  ['#f2ac66','#7a4641','#ae5940','#aa6241'],['#abc9ba','#285766','#49868a','#61887c']
@@ -100,7 +108,7 @@ export function footprint(lot){
  if(lot.measured)return lot.measured.rect[3];
  if(lot.plotId==='bus')return 32;
  if(lot.tower)return lot.depth??lot.footprint??122;
- if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
+ if(lot.original)return lot.footprint??southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
 // Projected coordinates select painted pixels. World offsets determine
@@ -412,7 +420,12 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    const span=i%2?d:w;
    shape(wall,[base[i],base[j],cap[j],cap[i]]);
    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
-   if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
+   if(!i&&lot.original){
+    // Crop the original painted front at its unchanged coordinates and
+    // retain its original longitudinal door/name placement on the wall.
+    const art=lot.atlasFront??lot,left=art.u-art.w/2;
+    c.drawImage(originalAtlas(),2*left,2*(art.v-h),art.w*2,h*2,left-lot.u-L,-h,art.w,h);
+   }
    else if(i===front&&!tower&&!(i%2)){
     c.drawImage(frontStamp(lot),0,-h,w,h)
    }else{
@@ -477,9 +490,10 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     c.save();c.transform((u-x)/w,(v-y)/w,0,1,x,y);
     function detail(l,t,r,b,outline){
      c.save();c.beginPath();
-     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-lot.v);
+     const artworkY=lot.atlasFront?.v??lot.v;
+     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-artworkY);
      c.closePath();c.clip();
-     c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
+     c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-artworkY,r-l,b-t);
      c.restore()
     }
     if(id==='school')detail(132,232,248,280,[[132,280],[190,232],[248,280]]);

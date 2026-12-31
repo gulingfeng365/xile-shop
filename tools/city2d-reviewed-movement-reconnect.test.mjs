@@ -3,67 +3,79 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const block=source.slice(source.indexOf('let reviewedMoveRecovery='),source.indexOf('if(rebuilt)rebuilt.bind(',source.indexOf('let reviewedMoveRecovery=')));
-function surface(){
- const attrs=new Map();
- return {dataset:{},setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k),after(b){this.child=b}};
-}
-function harness(kind='walking'){
- const body=surface(),note=surface(),loading=surface(),canvas={parentElement:surface()},document={body,hidden:false};
- const $=id=>id==='world63LoadingText'?note:loading;
- const scope='verified-a',target={name:'原目的地',x:110,y:120};
- let current=scope,x=1,y=2,path=[[3,4],[110,120]],nav='',autoTrip=null,waypoint={...target,transit:true,mode:'步行'},bridgeApproach=null,streetTramRide=null;
- let lastAutoNavAdvance=100,last=5,reads=0,accept=true,allow=true,fault='原地面回执丢失',recoverable=true;
- const output=[],street={};
- if(kind==='auto'){autoTrip={scope,state:'approach',destination:target};waypoint=null}
- if(kind==='named'){nav='door';street.door=[110,120,target.name];waypoint=null}
- if(kind==='walking'){/* original destination */}
- if(kind==='manual'){waypoint=null;path=[]}
- const session={scope,saved:()=>({scene:'street'}),fault:()=>fault,canRecoverMovement:()=>recoverable&&kind!=='metro'&&kind!=='link'&&kind!=='air'&&kind!=='building',
-  street:()=>[x,y],async recoverMovementFault(){reads++;if(!accept)return false;fault=null;recoverable=false;x=10;y=20;return true}};
- if(kind==='metro'){session.canRecoverMetroLanding=()=>recoverable;session.recoverMetroLandingFault=session.recoverMovementFault}
- if(kind==='link'){session.canRecoverLinkLanding=()=>recoverable;session.recoverLinkLandingFault=session.recoverMovementFault}
- if(kind==='air'){session.canRecoverAirLanding=()=>recoverable;session.recoverAirLandingFault=session.recoverMovementFault}
- if(kind==='building'){session.canRecoverBuilding=()=>recoverable;session.recoverBuildingFault=session.recoverMovementFault}
- const rebuilt={session,world:{door:k=>k==='door',gate:()=>false}};
- const reviewedMapIdentityReady=()=>allow&&current===scope;
- const clearInput=()=>{},canPlanAtFeet=()=>true,button=(text,onclick)=>({text,onclick,remove(){this.removed=true}}),
- cancelAutoTrip=()=>{autoTrip=null;return true},transitGuide={cancel(){output.push('cancel')}},setWaypoint=v=>waypoint=v,stop=()=>{path=[];nav=''},
- offerAutomaticTrip=(name,x,y)=>output.push({name,x,y}),tell=t=>output.push(t);
- const api=eval(block+';({hold:holdRebuildFrame,record:()=>reviewedMoveRecovery})');
- return {...api,note,body,loading,document,session,output,target,
-  reads:()=>reads,path:()=>path,position:()=>[x,y],deny:()=>allow=false,fail:()=>accept=false,permit:()=>accept=true,
-  frame:()=>api.hold(fault)};
-}
-for(const kind of ['walking','named','auto','manual'])
-test('explicit same-role read recovers '+kind+' without replaying old movement',async()=>{
- const h=harness(kind);h.frame();const record=h.record();assert.ok(record);h.frame();assert.equal(h.record(),record);
- assert.equal(h.reads(),0);assert.deepEqual(h.path(),[]);assert.deepEqual(h.position(),[1,2]);assert.deepEqual(h.output,[]);
- assert.equal(h.body.hasAttribute('data-world63-map-loading'),true);
- await record.control.onclick();
- assert.equal(h.reads(),1);assert.deepEqual(h.position(),[10,20]);assert.equal(h.record(),null);
- assert.equal(h.body.hasAttribute('data-world63-map-loading'),false);
- if(kind==='manual')assert.equal(h.output.length,1);
- else assert.deepEqual(h.output,['cancel',h.target]);
+// Inspect the checked-in adapter only. Actual play/receipt tests use the
+// official site through the normal entry with a dedicated ordinary account.
+test('position verification is automatic and never opens a recovery control',()=>{
+ assert.ok(block.includes('function holdRebuildFrame(message)'));
+ const start=block.indexOf('if(recover&&'),end=block.indexOf('// A real change of identity');
+ assert.ok(start>0&&end>start);
+ const automatic=block.slice(start,end);
+ assert.doesNotMatch(block,/button\(|\.onclick|\.after\(|offerAutomaticTrip|cancelAutoTrip/);
+ assert.doesNotMatch(automatic,/clearInput\(|setAttribute\('data-world63-map-loading'|\.travel\(|\.transition\(/);
+ assert.match(automatic,/!document.hidden&&reviewedMapIdentityReady\(\)/);
+ assert.match(automatic,/session.scope===society\?\.visualReturnScope\(\)/);
+ assert.match(automatic,/onLine===false\|\|record.busy/);
+ assert.match(automatic,/Math.min\(8000,record.delay\*2\)/);
+ assert.match(automatic,/await recover\(current\)/);
+ assert.match(block.slice(end),/clearInput\(\)/);
 });
-test('a second transient read failure retains the explicit recovery control, not auto motion',async()=>{
- const h=harness();h.frame();const record=h.record();h.fail();await record.control.onclick();
- assert.equal(h.reads(),1);assert.equal(h.record(),record);assert.equal(record.control.disabled,false);
- assert.deepEqual(h.position(),[1,2]);assert.deepEqual(h.output,[]);h.permit();await record.control.onclick();
- assert.equal(h.reads(),2);assert.deepEqual(h.output,['cancel',h.target]);
-});
-test('denied identity and hidden document never send a recovery read or preview',async()=>{
- const h=harness();h.frame();const record=h.record();h.document.hidden=true;await record.control.onclick();
- h.document.hidden=false;h.deny();await record.control.onclick();h.frame();
- assert.equal(h.record(),null);assert.equal(h.reads(),0);assert.deepEqual(h.output,[]);assert.equal(record.control.removed,true);
+for(const kind of ['Building','MetroLanding','MetroAlight','LinkLanding','AirLanding']){
+ test('only an eligible '+kind+' receipt is selected',()=>{
+  assert.ok(block.includes('canRecover'+kind+'?.()?session.recover'+kind+'Fault'));
+ });
+}
+test('existing receipt and walking views keep their separate scope guards',()=>{
+ assert.ok(source.includes('!localFoot&&!scenePending'));
+ assert.ok(source.includes('!past.localFoot&&!past.scenePending'));
+ assert.ok(source.includes('if(!keepInput)clearInput()'));
+ assert.ok(source.includes('if(record?.output&&record.output.textContent===record.message)'));
 });
 test('background navigation explicitly gates a held formal ground fault',()=>{
  assert.match(source,/const ready=!!route&&mapEntryPainted&&!!world&&(?:!reviewedFrontageHold&&)?(?:!reviewedGroundAwaiting\(\)&&)?!rebuilt\?\.session\.fault\(\)/);
 });
-
-for(const kind of ['metro','link','air','building'])test('explicit '+kind+' owner check releases arrival without restarting an old route',async()=>{
- const h=harness(kind);h.frame();const record=h.record();assert.equal(record.control.text,kind==='air'?'重新核对航空出站位置':kind==='building'?'重新核对建筑位置':'重新核对下车位置');
- h.document.hidden=true;await record.control.onclick();assert.equal(h.reads(),0);
- h.document.hidden=false;h.fail();await record.control.onclick();assert.equal(h.reads(),1);assert.equal(h.record(),record);
- h.permit();await record.control.onclick();assert.equal(h.reads(),2);assert.equal(h.record(),null);
- assert.deepEqual(h.output,[kind==='air'?'已核实原航站楼出口，可以从此处继续。':kind==='building'?'已核实建筑位置，可以继续正常操作。':'已核实原下车位置，可以从此处继续。']);
+const sessionSource=readFileSync(new URL('../site/city2d-rebuild-session.js',import.meta.url),'utf8');
+function section(from,to){
+ const start=sessionSource.indexOf(from),end=sessionSource.indexOf(to,start+1);
+ assert.ok(start>=0&&end>start,from);
+ return sessionSource.slice(start,end);
+}
+test('a stalled walk body releases the wait but keeps the single original POST alive',()=>{
+ const deadline=section('const walking=path===','// Only the initial owner');
+ assert.match(deadline,/walking\|\|!keepalive/);
+ assert.match(deadline,/Promise\.race\(\[response,/);
+ assert.match(deadline,/walkReceipt:walking\?response:null.*12000/);
+ assert.equal(deadline.match(/readResponse\(\)/g)?.length,1);
+ assert.doesNotMatch(deadline,/\.abort\(|fetch\(/);
+ const pending=section('const background=keepalive','// A verified negative CAS');
+ assert.match(pending,/awaitingCommit:!definiteRefusal/);
+ assert.match(pending,/watchLateWalk\(movementFault,error.walkReceipt\)/);
+ assert.doesNotMatch(pending,/exchange\(/);
+});
+test('each walk verification checks visibility and bounds both headers and body',()=>{
+ const reads=section('function visibleWalkRead','async function recoverNativeArrival');
+ assert.match(reads,/document\?\.hidden/);
+ assert.match(reads,/controller\.abort\(\)/);
+ assert.match(reads,/8000/);
+ assert.match(reads,/Promise\.race\(\[exchange\('pose',null,false,controller.signal\),timeout\]/);
+ assert.ok(sessionSource.includes('readMovementReceipt(saved,request,visibleWalkRead,verifiedMovementRead)'));
+});
+test('late negatives never issue writes and require a subsequent independent read',()=>{
+ const late=section('function watchLateWalk','const canRecoverMovement');
+ assert.match(late,/candidate===movementFault&&saved===before&&candidate.awaitingCommit/);
+ assert.match(late,/moveNotCommitted===true/);
+ assert.match(late,/p.motionMs===before.motionMs/);
+ assert.doesNotMatch(late,/exchange\(|persistMovement\(|fetch\(/);
+ const check=section('async function recoverMovementFault','const canRecoverBuilding');
+ const read=check.indexOf('await visibleWalkRead()'),write=check.indexOf("await exchange('pose',request)");
+ assert.ok(read>0&&write>read);
+ assert.match(check.slice(read,write),/if\(candidate.lateRefusal\|\|.*!stillCurrent\(\)\)return false/);
+ assert.match(check.slice(read,write),/candidate.awaitingCommit&&unchanged/);
+ assert.match(check.slice(read,write),/candidate.definiteRefusal&&unchanged/);
+ assert.match(check.slice(read,write),/if\(candidate.retryUsed\)/);
+ assert.match(check,/watchLateWalk\(candidate,e.walkReceipt\)/);
+});
+test('without an accepted count, a repeated foot cannot authorize suffix replay',()=>{
+ assert.match(section('function uniqueWalkPrefix','function watchLateWalk'),/!points.slice\(n\+1\).some/);
+ assert.equal(sessionSource.match(/uniqueWalkPrefix\(request.points,p.point\)/g)?.length,2);
+ assert.match(sessionSource,/Number.isSafeInteger\(count\).*same\(request.points\[count-1\],q.point\)/);
 });

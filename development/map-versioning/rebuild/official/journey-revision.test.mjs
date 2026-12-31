@@ -39,6 +39,7 @@ const area=await parent.district(ref.id);
 const [line,removed]=area.metro.lines.filter(l=>l.id.startsWith('xlr-'));
 const passage=area.passages[0];
 
+const replacementAssets=new WeakMap();
 // Isolated child: drop one other line in the same district. Never write a
 // map, approval, deployment receipt, signature or identity to the checkout.
 async function replacement(noPassage=false){
@@ -63,7 +64,9 @@ async function replacement(noPassage=false){
  if(!noPassage)manifest.stationReview={parent:parent.pin,retired:[removed.id]};
  const meta=Buffer.from(JSON.stringify(manifest));
  const pin={...parent.pin,revision:manifest.revision,manifestDigest:sha(meta)};
- return openMapSnapshot({pin,acceptCandidate:true,read:k=>k===path?raw:k==='manifest.json'?meta:read(k)});
+ const childRead=k=>k===path?raw:k==='manifest.json'?meta:read(k);
+ const child=await openMapSnapshot({pin,acceptCandidate:true,read:childRead});
+ replacementAssets.set(child,childRead);return child;
 }
 const changed=await replacement();
 const actor='isolated-rider',releaseDigest=sha('test-local-release'),bundleDigest=sha('test-local-bundle');
@@ -834,4 +837,107 @@ test('only declared urban station and exit plots can resolve a new primary or se
   await assert.rejects(streetRevision(view,{crossTown:[{id,district,plots:wrong}]})(pose));
   await assert.rejects(streetRevision(view,{})(pose));
  }
+});
+
+test('signed child with changed administrative lookup keeps original ordinary coordinate and source pin through true SQLite cold reads',async t=>{
+ const {savedLocationNotice}=await import('../../../../site/city2d-rebuild-session.js');
+ const gate=passage.ends[0],point=gate.point,oldDistrict=parent.districtAt(...point),lookup=changed.districtAt;
+ for(const classification of [null,'YD-OTHER-DISTRICT']){
+  const revised={...changed,districtAt:(x,y)=>x===point[0]&&y===point[1]?classification:lookup(x,y)};
+  const w=setup(t,gate,revised,parent);
+  const before=await w.old('pose'),old=w.row(parent);
+  assert.deepEqual(before.pose.point,point);
+  const after=await w.next('pose');
+  assert.deepEqual(after.pose.point,point);assert.equal(after.pose.seq,before.pose.seq+1);
+  assert.deepEqual(after.locationPending,{pin:parent.pin,district:oldDistrict,point,currentDistrict:classification});
+  const notice=savedLocationNotice(after,after.pose);
+  assert.equal(notice.unresolved,classification===null);assert(notice.text.includes(parent.pin.revision));
+  assert(notice.text.includes(point.join(', ')));
+  assert.throws(()=>savedLocationNotice({...after,locationPending:{...after.locationPending,point:[1,2]}},after.pose),/invalid historical/);
+  const stored=JSON.parse(w.row(revised).state_json);
+  assert.deepEqual(stored.ground.sourceLocation,{pin:parent.pin,district:oldDistrict,point});
+  assert.deepEqual((await w.next('pose')).locationPending,after.locationPending);
+  assert.deepEqual(w.row(parent),old);assert.deepEqual((await w.old('pose')).pose,before.pose);
+  assert.deepEqual(w.notices,[]);
+  if(classification===null){
+   w.advance(w.tick.motionMs+1000);
+   const refused=await w.next('pose',{pin:revised.pin,action:'move',seq:after.pose.seq,points:[[point[0]+2,point[1]]]});
+   assert.equal(refused.ok,false);assert.equal(refused.reason,'unknown-district');
+   assert.deepEqual((await w.next('pose')).pose,after.pose);
+  }
+ }
+});
+
+test('same exact authenticated life tag spans pinned map revisions, while same public scope changed CID cannot inherit old local pending journal',async t=>{
+ const {ordinaryOutbox,openRebuildSession}=await import('../../../../site/city2d-rebuild-session.js');
+ const vals=new Map(),descriptors=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>vals.get(k)??null,setItem:(k,v)=>vals.set(k,v),removeItem:k=>vals.delete(k)},configurable:true});
+ t.after(()=>{for(const [k,d] of descriptors){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}});
+ const gate=passage.ends[0],w=setup(t,gate),before=await w.old('pose');
+ assert.match(before.ordinaryLocalLife,/^[a-f0-9]{64}$/);
+ const old=ordinaryOutbox(before.scope,parent.pin,before.ordinaryLocalLife);
+ const pavement=streetGround(area),pending=[[2,0],[-2,0],[0,2],[0,-2]]
+  .map(([x,y])=>[gate.point[0]+x,gate.point[1]+y]).find(q=>pavement.clear(gate.point,q,8));
+ assert(pending,'real physically legal signed walkway stride');
+ const base='/world63-map/'+changed.pin.revision+'/',read=replacementAssets.get(changed);
+ const oldBase='/world63-map/'+parent.pin.revision+'/',oldRead=p=>readFileSync(join(process.env.JOURNEY_PARENT??home,p));
+ let posts=0,oldAttempts=0;
+ t.mock.method(globalThis,'fetch',async(path,options={})=>{
+  if(path.startsWith(oldBase)){
+   const part=path.slice(oldBase.length);
+   if(part==='scene/pose'){
+    // The local avatar made a legal actual stride, but its original
+    // transport was interrupted before an owner receipt existed.
+    if(options.body){oldAttempts++;return new Response(null,{status:504})}
+    return Response.json(await w.old('pose'));
+   }
+   return new Response(oldRead(part));
+  }
+  assert(path.startsWith(base));if(options.body)posts++;
+  const part=path.slice(base.length);
+  if(part==='scene/pose')return Response.json(await w.next('pose'));
+  return new Response(read(part));
+ });
+ const oldSession=await openRebuildSession({pin:parent.pin,mode:'approved',reviewedManifestDigest:parent.pin.manifestDigest});
+ oldSession.mark(pending);assert.equal(await oldSession.flush(true),false);
+ assert.deepEqual(oldSession.street(),pending);assert.deepEqual(oldSession.saved().point,before.pose.point);
+ assert.equal(oldAttempts,1);assert.deepEqual(old.read().request.points.at(-1),pending);
+ const oldRow=w.row(parent),newer=await w.next('pose');
+ assert.equal(newer.ordinaryLocalLife,before.ordinaryLocalLife);
+ assert.equal(newer.scope,before.scope);
+ assert.deepEqual(newer.pose.point,before.pose.point);
+ const current=ordinaryOutbox(newer.scope,changed.pin,newer.ordinaryLocalLife);
+ assert.equal(current.read(),null);
+ assert.deepEqual(current.historical(),{pin:parent.pin,scene:'street',point:pending});
+ const [oldKey,raw]=[...vals].find(([k])=>k.startsWith('xl-ordinary-movement-v2:')),bad=JSON.parse(raw);
+ bad.tail=[[1e308,1e308]];vals.set(oldKey,JSON.stringify(bad));
+ assert.equal(current.historical(),null);assert.equal(old.read(),null);
+ vals.set(oldKey,raw);
+ const binding={pin:changed.pin,mode:'approved',reviewedManifestDigest:changed.pin.manifestDigest};
+ const cold=await openRebuildSession(binding);
+ assert.deepEqual(cold.street(),newer.pose.point);assert.equal(cold.fault(),null);
+ assert(cold.historicPendingNotice().includes(pending.join(', ')));
+ assert(cold.historicPendingNotice().includes(parent.pin.revision));assert.equal(posts,0);
+ assert.deepEqual(w.row(parent),oldRow);
+ // Real original identity row changed CID alone; public visual scope uses
+ // UID/generation/epoch and remains the same, so it is not sufficient.
+ w.db.prepare("UPDATE society_entities SET revision=revision+1,body=json_set(body,'$.cid',?) WHERE kind='people' AND entity_id=?")
+  .run('new-isolated-cid',actor);
+ const replacement=await w.next('pose');
+ assert.equal(replacement.scope,newer.scope);
+ assert.notEqual(replacement.ordinaryLocalLife,newer.ordinaryLocalLife);
+ const stranger=ordinaryOutbox(replacement.scope,changed.pin,replacement.ordinaryLocalLife);
+ assert.equal(stranger.historical(),null);assert.equal(stranger.read(),null);
+ assert.equal(ordinaryOutbox(newer.scope,changed.pin,null).historical(),null);
+ assert.equal(ordinaryOutbox('9'.repeat(64),changed.pin,newer.ordinaryLocalLife).historical(),null);
+ // Forging an index pointer to another CID or another map record still
+ // cannot manufacture a same-life read; neither key is a server authority.
+ const indexKey='xl-ordinary-movement-life-v1:'+replacement.ordinaryLocalLife;
+ const previousIndex=JSON.parse(vals.get('xl-ordinary-movement-life-v1:'+newer.ordinaryLocalLife));
+ vals.set(indexKey,JSON.stringify({...previousIndex,life:replacement.ordinaryLocalLife}));
+ assert.equal(stranger.historical(),null);
+ const fresh=await openRebuildSession(binding);
+ assert.equal(fresh.historicPendingNotice(),null);assert.equal(posts,0);
+ assert.deepEqual(w.row(parent),oldRow);assert.equal(oldAttempts,1);
 });

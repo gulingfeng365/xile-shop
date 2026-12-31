@@ -1,0 +1,52 @@
+{
+  "schema": "xile-packed-visual-narrow-edits-v1",
+  "baseline": {
+    "source": "f964cc587c6779e5b5d166c190c3ae050b297b33",
+    "version": "405d5ab8-3feb-4ba0-8797-5bff6018fe62",
+    "main": "d0cdbbcfdf1569fbe385a1ef8e2595a9fe96bdb8957f5c7f85d2d21767d53da4",
+    "entry": "75767c489fe759d24932d2ec6b34da59b63322924c3328adcf0a5c0eabd018cc",
+    "signedManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "assets": [
+    {
+      "module": "world63-map296-entry.mjs",
+      "path": "/city2d-orbit.js",
+      "beforeSHA256": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+      "afterSHA256": "0183ac0301bc637cc4b05e7700965aefa45e8ea7eeec0f1cfe18968c61b3550c"
+    },
+    {
+      "module": "worker.js",
+      "path": "/city2d-orbit.js",
+      "beforeSHA256": "38dc575ef27e1b7fc345e7ac1efc7d4e9646e9509dbca701fa4cfd8a7775e911",
+      "afterSHA256": "bb405a5b2864db80635adfab37b3b372ed6c1b12a69020879d9095c79f2ea551"
+    }
+  ],
+  "requireExactlyOneOccurrence": true,
+  "edits": [
+    {
+      "before": "import {southFronts,streetBench}",
+      "after": "import {coreStops,southFronts,streetBench}"
+    },
+    {
+      "before": "].map(([plotId,u,v,w,h,variant])=>({plotId,u,v,w,h,variant,original:true}));",
+      "after": "].map(([plotId,u,v,w,h,variant])=>{\n const prior={plotId,u,v,w,h,variant,original:true};\n // The four retained buildings share the original actual street solids.\n // Keep the roof/height and historical front artwork separate from the\n // ground envelope; the bus shelter is deliberately not a solid building.\n if(plotId==='bus')return prior;\n const [left,top,width,depth]=coreStops[plotId][4];\n return {...prior,u:left+width/2,v:top+depth,w:width,footprint:depth,atlasFront:{u,v,w}};\n});"
+    },
+    {
+      "before": "if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);",
+      "after": "if(lot.original)return lot.footprint??southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);"
+    },
+    {
+      "before": "if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);",
+      "after": "if(!i&&lot.original){\n    // Crop the original painted front at its unchanged coordinates and\n    // retain its original longitudinal door/name placement on the wall.\n    const art=lot.atlasFront??lot,left=art.u-art.w/2;\n    c.drawImage(originalAtlas(),2*left,2*(art.v-h),art.w*2,h*2,left-lot.u-L,-h,art.w,h);\n   }"
+    },
+    {
+      "before": "for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-lot.v);",
+      "after": "const artworkY=lot.atlasFront?.v??lot.v;\n     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-artworkY);"
+    },
+    {
+      "before": "c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);",
+      "after": "c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-artworkY,r-l,b-t);"
+    }
+  ],
+  "scope": "visual only, no position or property writes; kept physical collision and former door landmarks unchanged"
+}

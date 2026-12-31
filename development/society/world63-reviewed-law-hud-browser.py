@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 folder = Path(__file__).parent
 m = json.loads((folder / "world63-reviewed-law-hud-current.json").read_text())
 current = (ROOT / "site/city2d.js").read_text()
+empty_role = json.loads((folder / "world63-reviewed-law-empty-role-current.json").read_text())
+for old, new in reversed(empty_role["cityPatches"]):
+    assert current.count(new) == 1
+    current = current.replace(new, old)
 original = current
 for old, new in reversed(m["cityPatches"]):
     assert original.count(new) == 1
@@ -37,13 +41,14 @@ with sync_playwright() as p:
             host(original,a)(16);
             const old=hud(a);
             const f=host(current,a);f(32);const active=hud(a);
-            a.read='transient';a.snapshot=overview({});f(48);const unknown=hud(a);
-            a.read='confirmed';a.snapshot=overview(caseFile('dispatch',3));f(64);const restored=hud(a);
+            a.read='transient';a.snapshot=null;f(48);const unknown=hud(a);
+            a.read='confirmed';a.snapshot=overview(undefined);f(56);const stillUnknown=hud(a);
+            a.snapshot=overview(caseFile('dispatch',3));f(64);const restored=hud(a);
             a.snapshot=overview({});f(80);const complete=hud(a);
             a.snapshot=overview(caseFile('dispatch',4));f(96);
-            a.scope=roleB;a.expected=roleB;a.snapshot=overview({},roleB,'isolated-person-B');f(112);const fresh=hud(a);
+            a.scope=roleB;a.expected=roleB;a.snapshot=overview(undefined,roleB,'isolated-person-B');f(112);const fresh=hud(a);
             const visible=(id)=>!document.getElementById(id).hidden&&getComputedStyle(document.getElementById(id)).display!=='none';
-            return {old,active,unknown,restored,complete,fresh,finalVisible:[visible('wantedHud'),visible('orderStatus')],floorFrames:a.floorFrames,legacyUpdates:a.legacyUpdates};
+            return {old,active,unknown,stillUnknown,restored,complete,fresh,finalVisible:[visible('wantedHud'),visible('orderStatus')],floorFrames:a.floorFrames,legacyUpdates:a.legacyUpdates};
           `);
           return run(current,original,game);
         }""",
@@ -52,10 +57,11 @@ with sync_playwright() as p:
     assert data["old"] == [True, "", True, ""]
     assert data["active"] == [False, "★★★☆☆", False, "游戏内通缉 3 星 · 已登记"]
     assert data["unknown"] == [True, "", False, "本人案件状态待核验"]
+    assert data["stillUnknown"] == data["unknown"]
     assert data["restored"] == data["active"]
     assert data["complete"] == [True, "", False, "本人当前无在办通缉，既有记录保留"]
     assert data["fresh"] == [True, "", True, ""]
     assert data["finalVisible"] == [False, False]
-    assert data["legacyUpdates"] == 0 and data["floorFrames"] == 6
+    assert data["legacyUpdates"] == 0 and data["floorFrames"] == 7
     print(json.dumps({"chromium": browser.version, "viewport": [320, 568], **data}, ensure_ascii=False))
     browser.close()

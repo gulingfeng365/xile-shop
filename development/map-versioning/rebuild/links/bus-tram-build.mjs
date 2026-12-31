@@ -43,9 +43,37 @@ export function clockBasis(row){
   const {basis,...fields}=row;
   return sha(raw(fields));
 }
-export async function proposeTramDirectory(root,anchor,proof,digest,out,{start=0,end=Infinity,progress,level=2,limit=6}={}){
+// The failed subset is fixed by the digest of a completed planning log.
+// Its contents are selection hints only. The signed old data still supplies
+// every stop, authority and timetable for independent admission.
+export function retryList(list,{bytes,digest}){
+  assert.equal(sha(bytes),digest);
+  const prior=bytes.toString('utf8').trim().split('\n').map(s=>JSON.parse(s));
+  assert.equal(prior.length,list.length);
+  return list.filter((ref,i)=>{
+    const row=prior[i];
+    assert.ok(row.i===i&&row.id===ref.key.slice(-9,-5));
+    assert.ok(row.status==='candidate'||row.status==='investigate'&&row.reason==='unresolved-road');
+    return row.status==='investigate';
+  });
+}
+export function planningArgs(parts){
+  let retry;
+  if(parts[0]==='--repair-prior'){
+    const [,folder,digest]=parts.splice(0,3);
+    assert.match(digest,/^[a-f0-9]{64}$/);
+    retry={folder,bytes:readFileSync(join(folder,'progress.jsonl')),digest};
+  }
+  const [start='0',end='Infinity',...extra]=parts;
+  assert.ok(!extra.length);
+  return {start:Number(start),end:Number(end),retry};
+}
+export async function proposeTramDirectory(root,anchor,proof,digest,out,{start=0,end=Infinity,progress,retry,
+  level=retry?3:2,limit=retry?8:6}={}){
   const folder=resolve(out),read=key=>readFileSync(join(root,key));
-  const list=readIntersections(read,anchor,proof,digest);
+  const initial=readIntersections(read,anchor,proof,digest);
+  const list=retry?retryList(initial,retry):initial;
+  if(retry)assert.notEqual(folder,resolve(retry.folder));
   assert.ok(folder!==resolve(root)&&Number.isSafeInteger(start)&&start>=0&&end>start&&start<list.length);
   const fixture=await linksFixture(),options={...fixture,groundAt:linkGround(fixture)};
   assert.deepEqual(fixture.pin,anchor.pin);
@@ -58,15 +86,25 @@ export async function proposeTramDirectory(root,anchor,proof,digest,out,{start=0
     if(existsSync(path)){
       const row=JSON.parse(readFileSync(path));
       assert.ok(row.parent===ref.digest&&row.basis===clockBasis(row)&&row.draft.digest===sha(readFileSync(asset)));
+      assert.equal(row.prior?.digest,retry?.digest);
       continue;
     }
     const began=Date.now(),trace=[];
-    const result=await planTramDiversion(spec,g,track,options,{maxLevel:level,limit,trace:e=>trace.push(e)});
+    let previous;
+    if(retry){
+      const record=JSON.parse(readFileSync(join(retry.folder,'audit',id+'.json')));
+      assert.ok(record.parent===ref.digest&&record.basis===clockBasis(record)&&record.key===g.key&&
+        record.source===anchor.digest&&record.report===digest&&record.status==='investigate'&&record.id===id);
+      const draft=checkedBusGroup(readFileSync(join(retry.folder,'assets',id+'.json')),{...record.draft,key:g.key});
+      previous={record,draft};
+    }
+    const result=await planTramDiversion(spec,g,track,options,{maxLevel:level,limit,trace:e=>trace.push(e),retry:previous});
     const {group,calls,...evidence}=result;
     const {ref:draft,data}=encodeBusGroup(group??{...g,calls});
     const q={review:'world63-tram-priority-v1',status:group?'candidate':'investigate',id,key:g.key,city:g.city,
       parent:ref.digest,source:anchor.digest,report:digest,previousMs:g.period,nextMs:group?.period,
-      ...evidence,trace,draft:{...draft,legs:g.calls.length/2}};
+      ...(retry?{prior:{digest:retry.digest,basis:previous.record.basis}}:{}),
+      ...(limit===6?{}:{limit}),...evidence,trace,draft:{...draft,legs:g.calls.length/2}};
     q.basis=clockBasis(q);
     write(asset,data);write(path,raw(q));
     const status={i,id,status:q.status,ms:Date.now()-began,changes:q.replacements.length,
@@ -76,9 +114,9 @@ export async function proposeTramDirectory(root,anchor,proof,digest,out,{start=0
   }
 }
 if(import.meta.main){
-  const [root,pin,proof,digest,out,start='0',end='Infinity',...extra]=process.argv.slice(2);
-  assert.ok(root&&pin&&proof&&digest&&out&&!extra.length,
-    'bus-tram-build.mjs ROOT PIN SEPARATION SHA OUTPUT [START END]');
+  const [root,pin,proof,digest,out,...parts]=process.argv.slice(2);
+  assert.ok(root&&pin&&proof&&digest&&out,
+    'bus-tram-build.mjs ROOT PIN SEPARATION SHA OUTPUT [--repair-prior DIR PROGRESS_SHA] [START END]');
   await proposeTramDirectory(root,JSON.parse(readFileSync(pin)),readFileSync(proof),digest,out,
-    {start:Number(start),end:Number(end),progress:q=>console.log(JSON.stringify(q))});
+    {...planningArgs(parts),progress:q=>console.log(JSON.stringify(q))});
 }

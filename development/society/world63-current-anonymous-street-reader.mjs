@@ -154,6 +154,11 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
     for(const offset of probes(range,row.district+'/'+place.id+'/'+o.index+'/'+o.count+(o.partition==='public-only-v1'?'':'/'+o.partition+'/'+o.slot+'/'+o.slots))){
      if(tileN>=C.perTile||plans.length+retailStays.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
      const li=Math.floor(offset/65536);let pair=usedLanes.get(li);
+     // A recovered local-source candidate may only reuse the exact
+     // original lane/frame and plan descriptor already authenticated in
+     // this request. It never triggers an additional archive GET or
+     // displaces a normal origin's original three-lane budget.
+     if(o.recoveryCandidate===true&&(!pair||!pair.desc))continue;
      if(!pair){if(usedLanes.size>=C.lanes)continue;const lane=seal.d.lanes[li];if(!lane)continue;
       pair={lane,frame:await readFrame(archive,st,row,seal,lane),desc:null};usedLanes.set(li,pair)}
      checked++;const i=offset-pair.lane[0],phase=pair.frame.phase[i];if(phase!==1&&phase!==3&&!((includeRetailWindows===true&&mode==='live-v1'||retailReturn)&&phase===10))continue;phaseMatches++;

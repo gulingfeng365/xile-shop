@@ -17,7 +17,10 @@ const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://i
 async function setup(t,error,{keepalive=false}={}){
  const throttled=/^(408|429)-(committed|uncommitted)(?:-(read429|read403))?$/.exec(error);
  const throttleStatus=throttled?Number(throttled[1]):null;
- const prefixStart=[8105810,8508371],prefixCurb=[8105810,8508375],prefixRoad=[8105811,8508379];
+ // The former curb test's road step became legal with #2080.
+ // Use a true authored park obstacle instead: shore foot is physically
+ // reached, while the second point is inside the signed native tree.
+ const prefixStart=[7844562,8347863],prefixCurb=[7844550,8347863],prefixRoad=[7844655,8347850];
  const late=error.startsWith('late-owner-');
  const latePrefix=error==='late-owner-prefix';
  const start=error==='legal-prefix'||latePrefix?prefixStart:lot.point;
@@ -181,10 +184,10 @@ test('actual original negotiated signed curb partial move survives lost ACK and 
 for(const status of [408,429])for(const committed of [true,false])test('actual ordinary foreground move '+status+' '+(committed?'committed':'uncommitted')+' can make one explicit original owner read without replay',async t=>{
  const {session,before,actual,events,counts}=await setup(t,status+'-'+(committed?'committed':'uncommitted'));
  assert.deepEqual(counts(),{posts:1,reads:0});assert.ok(session.canRecoverMovement());assert.deepEqual(events,[]);
- assert.ok(await session.recoverMovementFault());const after=await actual(),p=committed?next:before.pose.point;
- assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.deepEqual(session.street(),p);assert.deepEqual(session.saved().point,p);
+ assert.equal(await session.recoverMovementFault(),committed);const after=await actual(),p=committed?next:before.pose.point;
+ assert.equal(!!session.fault(),!committed);assert.equal(session.locked(),!committed);assert.deepEqual(session.street(),next);assert.deepEqual(session.saved().point,p);
  assert.equal(after.pose.seq,before.pose.seq+(committed?1:0));assert.deepEqual(after.pose.point,p);
- assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual(events,[['rejected','movement-uncertain']]);
+ assert.deepEqual(counts(),{posts:1,reads:1});assert.deepEqual(events,committed?[['rejected','movement-uncertain']]:[]);
 });
 
 for(const status of [429,403])test('actual foreground rate limit explicit owner read '+status+' does not replay the movement',async t=>{
@@ -217,4 +220,34 @@ for(const kind of ['full','prefix','never'])test('actual original foreground 504
  assert.deepEqual(session.saved().point,point);assert.deepEqual(session.street(),point);
  assert.deepEqual(counts(),{posts:1,reads:4});assert.deepEqual(events,[['rejected','movement-uncertain']]);
  const after=await actual();assert.deepEqual(after.pose.point,point);assert.equal(after.pose.seq,before.pose.seq+1);
+});
+
+function tabStorage(t){
+ const values=new Map(),descriptors=['window','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+ Object.defineProperty(globalThis,'window',{value:globalThis,configurable:true});
+ Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},configurable:true});
+ t.after(()=>{for(const [key,prior] of descriptors){if(prior)Object.defineProperty(globalThis,key,prior);else delete globalThis[key]}});
+ return values;
+}
+test('actual unknown keepalive cold reload keeps same tab reached foot separate from authoritative head; no replay',async t=>{
+ const journal=tabStorage(t),{before,actual,counts}=await setup(t,'uncommitted',{keepalive:true});
+ assert.equal([...journal.keys()].filter(k=>k.startsWith('xl-ordinary-movement-v2:')).length,1);
+ const cold=await openRebuildSession(binding);assert(cold.fault());assert(cold.canRecoverMovement());
+ assert.deepEqual(cold.saved(),before.pose);assert.deepEqual(cold.street(),next);
+ assert.equal(await cold.recoverMovementFault(),false);
+ assert.deepEqual((await actual()).pose,before.pose);assert.equal(counts().posts,1);
+ // Another life or a malformed location in the local storage cannot
+ // inherit the old pending view or create a new original-owner POST.
+ const [key,raw]=[...journal].find(([k])=>k.startsWith('xl-ordinary-movement-v2:')),bad=JSON.parse(raw);
+ bad.scope='f'.repeat(64);journal.set(key,JSON.stringify(bad));
+ const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);
+ assert.deepEqual(fresh.street(),before.pose.point);assert.equal(counts().posts,1);
+});
+test('actual lost committed reply cold reload reconciles current exact endpoint without replay',async t=>{
+ const journal=tabStorage(t),{before,actual,counts}=await setup(t,'committed',{keepalive:true});
+ assert.equal([...journal.keys()].filter(k=>k.startsWith('xl-ordinary-movement-v2:')).length,1);
+ const fresh=await openRebuildSession(binding);assert.equal(fresh.fault(),null);
+ assert.deepEqual(fresh.street(),next);assert.deepEqual(fresh.saved().point,next);
+ assert.equal(fresh.saved().seq,before.pose.seq+1);assert.equal(journal.size,0);
+ assert.equal(counts().posts,1);assert.deepEqual((await actual()).pose,fresh.saved());
 });

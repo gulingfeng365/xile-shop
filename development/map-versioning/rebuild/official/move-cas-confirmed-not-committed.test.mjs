@@ -28,7 +28,7 @@ async function setup(t,mode){
  db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(user,'street',...p,0,1);
  let injected=0,armed=0,compete=null;
  const d1Race={prepare(sql){const st=d1.prepare(sql);return {bind(...a){const b=st.bind(...a);return {async first(){
-   if(armed&&/^UPDATE world63_map_journeys_v1 SET seq=seq\+1/.test(sql)){const kind=armed;armed=typeof armed==='number'?armed-1:0;injected++;if(kind==='throw')throw Error('isolated storage failure');if(kind==='head'){assert(compete);await compete();}else db.prepare("UPDATE society_entities SET revision=revision+1,body=json_set(body,'$.isolatedBenignUpdate',1) WHERE entity_id=?").run(user)}
+   if(armed&&/^UPDATE world63_map_journeys_v1 SET seq=seq\+1/.test(sql)){const kind=armed;armed=typeof armed==='number'?armed-1:0;injected++;if(kind==='throw')throw Error('isolated storage failure');if(kind==='head'){assert(compete);await compete();}else db.prepare("UPDATE society_entities SET revision=revision+1,body=json_set(body,'$.isolatedBenignUpdate',?) WHERE entity_id=?").run(injected,user)}
    return b.first();
  }}}}}};
  const tick={motionMs:80000,worldMs:5000000,rate:50,paused:false,protocol:'world63-dual-phase-v1',revision:1};
@@ -49,6 +49,11 @@ async function setup(t,mode){
    if(mode==='read-park'){const r=await send(action,body,headers),v=await r.json();return Response.json({...v,parkArrivalPending:true},{status:r.status})}
    if(mode==='read-wrong-scope'){const r=await send(action,body,headers),v=await r.json();return Response.json({...v,scope:'c'.repeat(64)},{status:r.status})}
   }
+  if(mode==='cid-after-get'&&action==='pose'&&body?.action==='move'&&posts===1){
+    assert.equal(headers['x-map-local-life'],initial.ordinaryLocalLife);
+    db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid','new-cid-race') WHERE kind='people' AND entity_id=?").run(user);
+    const changed=await actual();assert.equal(changed.scope,initial.scope);assert.notEqual(changed.ordinaryLocalLife,initial.ordinaryLocalLife);
+  }
   const r=await send(action,body,headers);
   if(action==='pose'&&body?.action==='move'){
     posts++;afterMove=true;
@@ -66,27 +71,36 @@ async function setup(t,mode){
  const session=await openRebuildSession(binding);assert.deepEqual(session.street(),p);
  const rows=()=>db.prepare('SELECT revision,seq,state_json FROM world63_map_journeys_v1').all();
  const tickMore=()=>{tick.motionMs+=1000;tick.worldMs+=50000;};
- return {session,p,q,initial,actual,rows,tickMore,candidates,arm:n=>armed=n,marker:()=>marker,counts:()=>({posts,reads,injected}),compete:f=>compete=f,send}
+ return {db,session,p,q,initial,actual,rows,tickMore,candidates,arm:n=>armed=n,marker:()=>marker,counts:()=>({posts,reads,injected}),compete:f=>compete=f,send}
 }
 test('one real ordinary CAS loser automatically succeeds once by original bounded server reread; one client post',async t=>{
  const h=await setup(t,'normal'),{session,p,q,actual,initial,tickMore,arm,counts}=h;tickMore();arm(1);session.mark(q);assert(await session.flush());const after=await actual();assert.deepEqual(after.pose.point,q);assert.equal(after.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,1);assert.equal(counts().injected,1);assert.equal(session.fault(),null);console.log('one conflict',counts());
 });
-test('two real CAS losers: marker and same verified old owner point unlock, next new user move commits once',async t=>{
- const h=await setup(t,'normal'),{session,p,q,actual,initial,tickMore,arm,counts,rows,candidates}=h;const before=rows();
+test('two real CAS losers retain actual local foot, a verified live refusal permits one exact retry',async t=>{
+ const h=await setup(t,'normal'),{session,p,q,actual,initial,tickMore,arm,counts,rows}=h;const before=rows();
  tickMore();arm(2);session.mark(q);assert.equal(await session.flush(),false);
- assert.equal(session.fault(),null);assert.equal(session.canRecoverMovement(),false);assert.deepEqual(session.street(),p);assert.deepEqual(rows(),before);assert.deepEqual((await actual()).pose,initial.pose);assert.equal(counts().posts,1);assert.equal(counts().reads,1);
- tickMore();const target=candidates(p).find(v=>v[0]!==q[0]||v[1]!==q[1]);session.mark(target);assert(await session.flush());const after=await actual();assert.deepEqual(after.pose.point,target);assert.equal(after.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,2);console.log('two conflicts, new intent',counts());
+ assert(session.fault());assert(session.canRecoverMovement());assert.deepEqual(session.street(),q);
+ assert.deepEqual(rows(),before);assert.deepEqual((await actual()).pose,initial.pose);assert.equal(counts().posts,1);assert.equal(counts().reads,1);
+ tickMore();assert(await session.recoverMovementFault());const after=await actual();
+ assert.deepEqual(after.pose.point,q);assert.equal(after.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,2);
+ assert.equal(session.fault(),null);console.log('two conflicts, exact reattempt',counts());
 });
 for(const mode of ['wrong-scope','wrong-pin','wrong-seq','html','unknown-504','read-park','read-wrong-scope'])test('do not unlock on '+mode,async t=>{
  const h=await setup(t,mode),{session,p,q,actual,initial,tickMore,arm,counts,rows}=h;const before=rows();tickMore();arm(2);session.mark(q);assert.equal(await session.flush(),false);assert(session.fault());
  if(session.canRecoverMovement())assert.equal(await session.recoverMovementFault(),false);
  assert.deepEqual(rows(),before);assert.deepEqual((await actual()).pose,initial.pose);assert.equal(counts().posts,1);assert(session.fault());console.log('negative '+mode,counts());
 });
-test('valid marker with transient verification outage: fresh manual read, no replay and safe old owner position',async t=>{
- const h=await setup(t,'read-fails'),{session,p,q,actual,initial,tickMore,arm,counts,rows}=h;const before=rows();tickMore();arm(2);session.mark(q);assert.equal(await session.flush(),false);assert(session.fault());assert(session.canRecoverMovement());assert(await session.recoverMovementFault());assert.equal(session.fault(),null);assert.deepEqual(session.street(),p);assert.deepEqual(rows(),before);assert.equal(counts().posts,1);console.log('read retry only',counts());
+test('valid marker with temporary read outage retains actual foot; fresh same head permits exact retry',async t=>{
+ const h=await setup(t,'read-fails'),{session,p,q,actual,initial,tickMore,arm,counts,rows}=h;const before=rows();tickMore();arm(2);session.mark(q);
+ assert.equal(await session.flush(),false);assert(session.fault());assert(session.canRecoverMovement());assert.deepEqual(session.street(),q);
+ assert.deepEqual(rows(),before);tickMore();assert(await session.recoverMovementFault());assert.equal(session.fault(),null);
+ assert.deepEqual((await actual()).pose.point,q);assert.equal((await actual()).pose.seq,initial.pose.seq+1);assert.equal(counts().posts,2);
 });
-test('marker on hidden keepalive sends no read; later explicit fresh checkpoint unlocks',async t=>{
- const h=await setup(t,'normal'),{session,p,q,initial,tickMore,arm,counts,rows}=h;const before=rows();tickMore();arm(2);session.mark(q);assert.equal(await session.flush(true),false);assert(session.fault());assert(session.canRecoverMovement());assert.equal(counts().reads,0);assert(await session.recoverMovementFault());assert.equal(session.fault(),null);assert.deepEqual(session.street(),p);assert.deepEqual(rows(),before);assert.equal(counts().posts,1);console.log('keepalive',counts());
+test('marker on hidden keepalive sends no read; later fresh head permits one exact retry',async t=>{
+ const h=await setup(t,'normal'),{session,p,q,initial,actual,tickMore,arm,counts,rows}=h;const before=rows();tickMore();arm(2);session.mark(q);
+ assert.equal(await session.flush(true),false);assert(session.fault());assert(session.canRecoverMovement());assert.deepEqual(session.street(),q);
+ assert.equal(counts().reads,0);assert.deepEqual(rows(),before);tickMore();assert(await session.recoverMovementFault());
+ assert.equal(session.fault(),null);assert.deepEqual((await actual()).pose.point,q);assert.equal(counts().posts,2);console.log('keepalive',counts());
 });
 test('another actual page commits another point; explicit marker cannot overwrite other head',async t=>{
  const h=await setup(t,'normal'),{session,p,q,initial,tickMore,arm,counts,candidates,send,actual,compete}=h;const target=candidates(p).find(v=>v[0]!==q[0]||v[1]!==q[1]);
@@ -108,4 +122,24 @@ test('another page lands at actual legal prefix; definitive marker cannot inheri
  const target=candidates(q).find(v=>v[0]!==p[0]&&v[1]!==p[1]);assert(target);compete(async()=>{const other=await send('pose',{pin,action:'move',seq:initial.pose.seq,points:[p,q],acceptPrefix:true});assert.equal(other.status,200)});
  tickMore();arm('head');session.mark(q);session.mark(target);assert.equal(await session.flush(),false);assert(session.fault());assert.equal(session.canRecoverMovement(),false);
  assert.deepEqual(session.saved().point,p);const head=await actual();assert.deepEqual(head.pose.point,q);assert.equal(head.pose.seq,initial.pose.seq+1);assert.equal(counts().posts,1);console.log('prefix actual other page',counts());
+});
+
+test('same public scope and sequence after real CID replacement cannot receive an old-life exact retry',async t=>{
+ const h=await setup(t,'normal'),{session,p,q,actual,initial,tickMore,arm,counts,db}=h;
+ tickMore();arm(2);session.mark(q);assert.equal(await session.flush(),false);
+ assert(session.canRecoverMovement());assert.equal(counts().posts,1);
+ db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid','new-independent-cid') WHERE kind='people' AND entity_id=?").run(user);
+ const born=await actual();assert.equal(born.scope,initial.scope);assert.notEqual(born.ordinaryLocalLife,initial.ordinaryLocalLife);
+ assert.deepEqual(born.pose.point,p);assert.equal(born.pose.seq,initial.pose.seq);
+ tickMore();assert.equal(await session.recoverMovementFault(),false);
+ assert.equal(counts().posts,1);assert.deepEqual((await actual()).pose,born.pose);
+});
+test('CID change after independent fresh GET but before exact retry POST cannot move new character',async t=>{
+ const h=await setup(t,'cid-after-get'),{session,p,q,actual,initial,tickMore,arm,counts}=h;
+ tickMore();arm(2);session.mark(q);assert.equal(await session.flush(),false);
+ assert(session.canRecoverMovement());assert.equal(counts().posts,1);
+ tickMore();assert.equal(await session.recoverMovementFault(),false);
+ const born=await actual();assert.equal(counts().posts,2,'the attempted exact retry reached original owner only once');
+ assert.equal(born.scope,initial.scope);assert.notEqual(born.ordinaryLocalLife,initial.ordinaryLocalLife);
+ assert.deepEqual(born.pose.point,p);assert.equal(born.pose.seq,initial.pose.seq,'header fence rejects prior CID before writes');
 });

@@ -35,7 +35,11 @@ integrated = args.integrated
 if args.national_route_candidate and not integrated:
     parser.error('--national-route-candidate requires the shared-world integrated entry')
 
-site = Path(__file__).resolve().parents[1] / 'site'
+project = Path(__file__).resolve().parents[1]
+site = project / 'site'
+browser_sources = {
+    'city2d-academic-vocational-panel.js': project / 'development/society/world63-academic-vocational-panel.mjs',
+}
 def map_shell(content):
     """Undo the checked-in owner decorations before selecting a build mode.
 
@@ -89,6 +93,11 @@ for name in ('city2d-formal-encounter.js',
              'city2d-rebuild-rural-stop.js', 'city2d-rebuild-link-rail-view.js',
              'city2d-rebuild-air-career.js', 'city2d-rebuild-pay.js',
              'city2d-rebuild-population.js', 'city2d-anonymous-current-street-overlay.js',
+             'city2d-anonymous-route-segments.js', 'city2d-retail-model-visitors.js',
+             'city2d-sealed-shop-threshold.js', 'city2d-coast-port-access.js',
+             'city2d-rebuild-vehicle-resume.js', 'city2d-rebuild-scope-read.js',
+             'city2d-reviewed-frontage-hold.js', 'city2d-perspective-model-layer.js',
+             'city2d-academic-vocational-panel.js', 'world63-pop-catalog-staffing-ui.js',
              'city2d-rebuild-air-hops.js','city2d-rebuild-air-hops-view.js',
              'city2d-rebuild-access.js', 'city2d-rebuild-fares.js',
              'city2d-rebuild-weapon-detail.js', 'city2d-rebuild-armor-art.js',
@@ -119,6 +128,7 @@ for name in ('city2d-formal-encounter.js',
              'city2d-rebuild-link-bus.js', 'city2d-rebuild-link-game.js',
              'city2d-rebuild-link-ground.js', 'city2d-rebuild-link-guide.js',
              'city2d-rebuild-link-intent.js', 'city2d-rebuild-link-legacy.js',
+             'city2d-rebuild-link-resume.js', 'city2d-rebuild-link-ferry.js',
              'city2d-rebuild-link-motion.js', 'city2d-rebuild-link-rail.js',
              'city2d-rebuild-link-tram.js', 'city2d-rebuild-link-view.js',
              'city2d-rebuild-link-visit.js',
@@ -165,7 +175,7 @@ for name in ('city2d-formal-encounter.js',
              'city2d-crosstown-survey.js',
              'city2d-current-activity-scene-readout.js','city2d-current-activity-scene-readout-cache.js',
              'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-gear-catalog.js','city2d-weapon-art.js','city2d-police-visual.js','city2d-combat-fx.js','city2d-combat-controls.js','city2d-combat-vehicles.js','city2d-combat-parking.js','city2d-path-budget.js','city2d-vehicle-impact.js','city2d-npc-street-mobility.js','city2d-street-actions.js','city2d-street-combat.js','city2d-traffic-panic.js','city2d-equipment-panel.js','city2d-vehicle-durability.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-district-infill.js','city2d-district-infill-geography.js','city2d-district-infill-manifest.js','city2d-district-infill-polygons.js','city2d-landscape.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-twilight-visual.js','city2d-cull.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-footbridge-nav.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-ambient-motion.js','city2d-drive-ground.js','city2d-depot-bays.js','city2d-depot-aprons.js','city2d-depot-title.js','city2d-two-wheel.js','city2d-traffic-clock.js','city2d-auto-nav-progress.js','city2d-bus-ride-resume.js','city2d-physical-bus.js','city2d-federal-bus.js','city2d-campus-federal-bus.js','city2d-xuelin-bus.js','city2d-bus-continuation.js','city2d-apricot-civic-geometry.js','city2d-apricot-civic-bus.js','city2d-city-bus-certified.js','city2d-bus-schedule.js','city2d-bus-shared-timetable.js','city2d-apricot-short-bus.js','city2d-interlined-bus.js','city2d-regional-bus.js','city2d-northeast-civic-bus-specs.js','city2d-city-bus-southwest.js','city2d-city-bus-south.js','city2d-city-bus-west.js','city2d-city-bus-regional-gap.js','city2d-vehicles.js','city2d-vehicle-lights.js','city2d-pocket.js','city2d-map-hud.js','city2d-official-backpack.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-npc-activity.js','city2d-settlement-population.js','city2d-transit.js','city2d-journey-guide.js','city2d-destination-search.js','city2d-waypoint.js','city2d-society.js','city2d-formal-local-scene-render.js','city2d-formal-local-scene-overlay.js','city2d-committed-scene-density.js','city2d-stride-sync.js','city2d-super-walk.js','city2d-owner-equipment-refresh.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
-    content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
+    content = browser_sources.get(name, site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     if name == 'open-world.html':
         content = map_shell(content)
     # Keep the previous release's dependencies separate when falling back.
@@ -235,13 +245,18 @@ for name in ('city2d-formal-encounter.js',
                         '<a id="world63NpcLink" href="/neighbors" target="_blank" rel="noopener noreferrer" aria-label="官方街坊名册（新标签页）" hidden><span class="mapHeaderWide">官方街坊名册 ↗</span><span class="mapHeaderShort" aria-hidden="true">街坊</span></a></header>', 1)
                     content = content[:header_span[0]] + main_header + content[header_span[1]:]
             elif name == 'city2d-society.js':
-                content = content.replace("const endpoint='/api/world/society';",
-                                          "const endpoint='/api/world/world63/society';",1)
+                legacy_endpoint = "const endpoint='/api/world/society';"
+                owner_endpoint = "const endpoint='/api/world/world63/society';"
                 before="fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{})"
                 after="fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}})"
-                if content.count(before)!=1:
+                # Current source already has the owner endpoint and request headers.
+                # Preserve that request and the separate authenticated overview read.
+                if (content.count(legacy_endpoint) == 1 and content.count(before) == 1
+                        and owner_endpoint not in content and after not in content):
+                    content = content.replace(legacy_endpoint, owner_endpoint, 1).replace(before, after, 1)
+                elif (content.count(owner_endpoint) != 1 or content.count(after) != 1
+                        or legacy_endpoint in content or before in content):
                     raise ValueError('Society fixture fetch shape changed')
-                content = content.replace(before,after,1)
             elif name == 'city2d-online.js':
                 content = content.replace("'/api/world/society/presence'",
                                           "'/api/world/world63/society/presence'",1)

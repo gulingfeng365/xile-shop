@@ -143,7 +143,7 @@ for(const kind of ['metro','passage'])test('actual '+kind+' committed ACK surviv
 for(const mode of ['dual-read-auth','dual-read-wrong-foot','dual-read-wrong-scope','dual-read-partial-seq','dual-read-uncommitted'])test('actual already committed metro rejects later '+mode+' without releasing stale ground',async t=>{
  const {session,before,counts}=await setup(t,mode);
  assert.equal(await session.transition('landing'),false);assert(session.canRecoverMetroLanding());
- assert.equal(await session.recoverMetroLandingFault(),false);assert.equal(session.canRecoverMetroLanding(),false);
+ assert.equal(await session.recoverMetroLandingFault(),false);assert.equal(session.canRecoverMetroLanding(),mode==='dual-read-uncommitted');
  assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'metro');assert(session.locked());
  assert.deepEqual(counts(),{acks:1,reads:mode==='dual-read-uncommitted'?4:3});
 });
