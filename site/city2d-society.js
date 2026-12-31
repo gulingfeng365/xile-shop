@@ -1889,7 +1889,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
       return
      }
-     const npc=publicCandidate(f.crew?.[i],firm,i);
+     const roster=f.crew;
+     const validStation=firm%12!==1||f.sector===1&&f.city===Math.floor(firm/12);
+     const npc=validStation&&Array.isArray(roster)&&roster.length<=5?publicCandidate(roster[i],firm,i):null;
      if(npc){
       el(row,'small','候补 '+npc.name+'　'+npc.activity);
       const index=npc.index;

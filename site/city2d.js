@@ -3952,7 +3952,7 @@ function updateWalk(t){
  if(!society?.live()||inDetention()||car||cab){stopWatching();return}
  const now=society.npcWorldTime(),data=society.tradeSnapshot();
  if(!Number.isFinite(now))return;
- const q=locate(world,watching,now,companyList,changes());
+ const q=locate(world,watching,now,companyList,changes(),false,world63OwnerPlay||world63ReadOnly);
  if(!q){stopWatching();tell('对方现在不方便见面。');return}
  // Fetch the settled receipt or family response once when a watched
  // employee arrives, without waiting for the general 30-second refresh.

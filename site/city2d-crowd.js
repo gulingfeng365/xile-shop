@@ -523,10 +523,10 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
  for(const l of lots){
   if(l.sector==null||l.site||l.closed)continue;
   const i=l.firm??l.city*12+l.sector,f=companies[i];
-  if(!f||!f.crew||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
+  if(!Array.isArray(f?.crew)||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
   const phase=room?(floor===3?'office':floor===1?'lobby':'none'):'street';
   for(const q of f.crew){
-   if(q.detained||q.resting||residentLocation(f,q)!==phase)continue;
+   if(!q||q.detained||q.resting||residentLocation(f,q)!==phase)continue;
    const role=q.index%5,job=jobAt(f,role);
    const p=person(41000+q.index,role,'office',0,0,0,0);
    const [dist,d,step]=leg(clock/1000,80,17+role*2,q.index);
