@@ -6,6 +6,7 @@ import {onRoad} from '../site/city2d-streets.js';
 import {inspect,options} from '../site/city2d-works.js';
 import {expand} from '../site/city2d-roam.js';
 import {region,simulate} from '../site/city2d-region.js';
+import {placeSnapshot} from '../development/society/places.mjs';
 import {act,create,advance} from '../development/society/model.mjs';
 const test=national?run:run.skip;
 const model=()=>expand(region(simulate(0)),0,()=>{});
@@ -51,7 +52,7 @@ test('fund once, dispatch with city role, close both lanes and restore the route
 test('demolition and rebuilding update collision, address and door for an existing and a new client',()=>{
  const w=model(),s=create(0),spot={room:'street',x:coreX+160,y:coreY+200};
  const {i,j,lots}=options(w,spot.x,spot.y,0)[0],{slot,lot}=lots[0];
- const get=m=>{m.syncWorks(s.works);return m.at(i*840,streetTop(j))};
+ const get=m=>{m.syncWorks(s.works);m.syncPlaces(placeSnapshot(s));return m.at(i*840,streetTop(j))};
  const a={type:'works',op:'apply',i,j,kind:'remove',slot,revision:0};
  assert.equal(act(s,'a',a,null,spot),-60);
  advance(s,300000);assert.equal(get(w).lots[slot].site,'building');
@@ -59,13 +60,23 @@ test('demolition and rebuilding update collision, address and door for an existi
  const empty=get(w);
  assert.ok(!empty.stops[lot.plotId]&&!w.venues.has(lot.plotId));
  assert.ok(!empty.boxes.some(([x,y,b,h])=>lot.u>=x&&lot.u<=x+b&&lot.v>=y&&lot.v<=y+h));
+ const planned=inspect(w,i,j).lots.find(p=>p.slot===slot).doorXY;
+ assert.ok(planned?.every(Number.isSafeInteger));
+ assert.ok(!empty.stops[lot.plotId]);
+ const tombstone=placeSnapshot(s).find(p=>p.sourcePlotId===lot.plotId);
+ assert.equal(tombstone.state,'removed');
  assert.equal(act(s,'a',{...a,revision:1,kind:'residential'},null,spot),-360);
  advance(s,3000000);
  for(const m of [w,model()]){
   const tile=get(m);
   assert.equal(tile.lots[slot].use,'residential');
   assert.ok(tile.stops[lot.plotId]);
-  assert.equal(m.venues.get(lot.plotId).name,'街坊公寓 2 号');
+  const building=m.venues.get(lot.plotId);
+  assert.equal(building.name,'街坊公寓 2 号');
+  assert.equal(building.buildingId,'city-work:'+lot.plotId+':2');
+  assert.deepEqual(building.placeEntity.doorXY,planned);
+  assert.deepEqual(planned,tile.stops[lot.plotId].slice(0,2).map(Math.round));
+  assert.ok(placeSnapshot(s).some(p=>p.buildingId===tombstone.buildingId&&p.state==='removed'));
   assert.ok(inspect(m,i,j).lots.length)
  }
 });

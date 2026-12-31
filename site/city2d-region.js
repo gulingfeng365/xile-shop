@@ -64,6 +64,9 @@ export function parcelSize(use,u,v,n,dy,place,spine){
  const back=n>=2?dy+280+localLane+14:place?.canal?102:12;
  return {w,depth:Math.floor(Math.min(depth*metre,v-back))}
 }
+// Empty lots have no interactive stop. Reserve the same local entrance
+// offset when recording a new work, without exposing an unfinished door.
+export const lotEntranceY=v=>v+30;
 // Render geometry, doors and collision shapes come from the same four parcels.
 export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const x=i*width,y=originY(j),dy=streetInset(j);
@@ -89,6 +92,9 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       const variant=plots[n].variant??(id*7+i+j+2*(n>>1))%4;
       const name=site?(b.name||'建设工地'):b?(b.name||landmarks[id]||catalog[use][variant]):'';
       const lot={u,v,w,h,footprint:depth,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
+      if(b?.buildingId)lot.buildingId=b.buildingId;
+      if(b?.place)lot.placeEntity=b.place;
+      if(b?.tower)lot.tower={...b.tower};
       if(b&&!site&&!b.height&&b.sector==null&&b.branch==null)
         lot.levels=Math.min(8,Math.max(1,b.floors||1));
       // Storey count is independent of the depth reserved for a door or a railway.
@@ -103,7 +109,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       if(b){
         const box=[u-w/2-9,v-depth,w+18,depth+7];
         block.boxes.push(box);
-        place(plot.plotId,u,v+30,name,site?'查看建设进度':'进入'+name,box);
+        place(plot.plotId,u,lotEntranceY(v),name,site?'查看建设进度':'进入'+name,box);
         venues.set(plot.plotId,lot);
       }else if(['wetland','waterfront'].includes(plot.terrain))block.boxes.push([u-116,v-124,232,128]);
       for(const side of [-1,1])block.trees.push([u+side*(w/2+42),v-15-(id*43+side*21+100)%70,(id+side+3)%3]);
