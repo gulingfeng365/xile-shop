@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-controls-1175';
+import {armoryUI} from './city2d-armory-ui.js?v=street-receipt-1176';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -2088,6 +2088,16 @@ function recoverStreetImpacts(now){
 function applyLocalStreetShot(shot){
  if(!shot||indoor())return null;
  gunshotPanic.hear(shot.x??x,shot.y??y,performance.now(),400);
+ // The official fire command has already resolved the first obstruction,
+ // damage and police response. A later street frame may contain different
+ // actors. Never charge another offence or apply local HP to that frame.
+ if(world63OwnerPlay&&shot.melee===false){
+  const hit=shot.hit===true?shot.impact:null;
+  const person=hit&&['npc','player','police'].includes(hit.kind);
+  canvas.dataset.streetHit=person?hit.id??'':'';
+  canvas.dataset.streetHitLabel=person?hit.label||hit.feedback?.label||'命中人物':'';
+  return hit;
+ }
  const from={x:shot.x??x,y:shot.y??y};
  const target=raycastStreetHit(from,shot.dx,shot.dy,combatStreetTargets());
  if(!target)return null;
@@ -2534,8 +2544,15 @@ function portalTrafficSolidProjector(world,player){
  }
 }
 function carContactAt(a,b,angle,prior=bodyYaw){
- if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
- const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
+ if(!world63OwnerPlay)return null;
+ const from=driverBody(x,y,prior);
+ // Empty stretches still count towards separation from a previous
+ // contact. Observe the actual car, never a proposed or blocked move.
+ if(!roadBodies.length&&!roadWalkers.length){
+  roadContactEpisodes.observe(from,roadBodies);
+  return null;
+ }
+ const to=driverBody(a,b,angle);
  const civil=!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
  // A parked street body is not necessarily this driver's own previous
  // rendered car. Keep all other parked/civilian vehicle bodies solid.
@@ -4052,6 +4069,15 @@ function draw(t){
    policeVisualById.set(visual.id,visual);
    policeVisuals.push({id:visual.id,weapon:visual.weapon?.model||'',state:visual.state,stride:+visual.stride.toFixed(3),phase:+visual.phase.toFixed(3),speed:+visual.speed.toFixed(2),facing:visual.facing,...extra});
   };
+  function drawOfficerCondition(id,state){
+   const hit=combat.hits.get(id);
+   const recent=hit&&hit.age<1400&&hit.kind!=='protected';
+   const line=recent&&(hit.line||hit.label||hit.feedback?.label);
+   if(state&&((state.health??100)<100||state.down||state.label||recent||
+      Number.isFinite(state.shield)&&state.shield<(state.shieldMax??30)))drawCombatBars(ctx,state);
+   if(line)drawFloatingCombatText(ctx,line,hit.age);
+   else if(state?.label)drawFloatingCombatText(ctx,state.label,200);
+  }
   for(const [index,police] of patrols.entries()){
    const officer=clearPolicePose(officerAt(police,now));
    const leadId=police.leadId||('police-lead-'+(police.id??police.number??index));
@@ -4069,17 +4095,15 @@ function draw(t){
     ctx.save();ctx.translate(officer.x,officer.y);stand(ctx);
     ctx.fillStyle=Math.sin(t/80+visual.phase)>0?'#ff3b3b':'#3b7bff';
     ctx.beginPath();ctx.arc(0,-40,3.2,0,Math.PI*2);ctx.fill();
-    if(persist){
-     drawCombatBars(ctx,persist);
-     if(persist.label)drawFloatingCombatText(ctx,persist.label,200);
-    }
+    drawOfficerCondition(leadId,persist);
     ctx.restore();
    }});
   }
   for(const [index,raw] of (data?.policeUnits||[]).entries()){
    if(raw.room&&raw.room!==place)continue;
    const unit=raw.cruiser?raw:clearPolicePose(raw);
-   const persist=unit.cruiser?null:(combatStateFor(unit.id)||unit);
+   const verified=Number.isFinite(unit.health)&&Number.isFinite(unit.shield);
+   const persist=unit.cruiser?null:verified?unit:(combatStateFor(unit.id)||unit);
    let visual=null;
    if(!unit.cruiser){
     const sample=policeMotion.sample(unit.id,unit.x,unit.y,t);
@@ -4102,10 +4126,7 @@ function draw(t){
     ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
     ctx.fillStyle=Math.sin(t/80+visual.phase)>0?'#ff3b3b':'#3b7bff';
     ctx.beginPath();ctx.arc(8,-40,3.2,0,Math.PI*2);ctx.fill();
-    if(persist&&((persist.health??100)<100||persist.down||persist.label)){
-     drawCombatBars(ctx,persist);
-     if(persist.label)drawFloatingCombatText(ctx,persist.label,200);
-    }
+    drawOfficerCondition(unit.id,persist);
     ctx.restore();
    }});
   }

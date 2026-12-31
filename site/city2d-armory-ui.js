@@ -737,10 +737,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   // In a sustained burst use confirmed ammunition. A cancelled pulse
   // must not show an extra spent round or overwrite an in-flight reload.
   if(typeof valid!=='function'&&!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,item.rounds-1)}});
-  const sound=beep(),place=position().room;
+  const sound=beep(),place=position().room,owner=ownerScope(),actor=snapshot();
+  const prior=actor?.me?.armory?.lastShot,cid=actor?.me?.cid,generation=actor?.me?.generation??actor?.life?.generation;
+  const sameActor=data=>data?.me?.cid===cid&&(data?.me?.generation??data?.life?.generation)===generation;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},typeof valid==='function'?valid:null).then(result=>{
-   if(!result||result.error||position().room!==place)return;
-   const confirmed=result.armorySignals?.find(e=>e.key===result.me?.armory?.lastShot);
+   if(!result||result.error||ownerScope()!==owner||position().room!==place)return;
+   if(!standalone&&(!sameActor(result)||!sameActor(snapshot())))return;
+   const key=result.me?.armory?.lastShot;
+   if(!key||key===prior)return;
+   const confirmed=result.armorySignals?.find(e=>e.key===key);
    if(!confirmed||confirmed.kind!=='shot'||confirmed.room!==place||confirmed.item?.model!==item.model)return;
    if(typeof valid==='function'&&combatHeld()?.model===item.model)trigger(item);
    sound();
@@ -1055,7 +1060,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(status.textContent!==label)status.textContent=label;
  }
  function frameEffects(events,t,now,alias,visualClock){
-  const hits=new Map(), shots=new Map(), drawing=[];
+  const hits=new Map(), shots=new Map(), drawing=[],ownShotKey=snapshot()?.me?.armory?.lastShot;
   const cues=[];
   for(const ev of events){
    if(!['shot','throw','wreck'].includes(ev.kind)||now-ev.at>seconds*3||ev.key?.startsWith?.('local-'))continue;
@@ -1072,7 +1077,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     if(isMe&&hit.damage&&age<80&&receivedHit?.key!==ev.key){
      receivedHit={key:ev.key,t:since,damage:hit.damage};
     }
-    if((isMe&&hit.damage||hit.to||hit.feedback)&&age<500&&t-lastSync>550){
+    // Our acknowledged shot already arrived with this society snapshot.
+    // Do not start another full read ahead of the next held input.
+    const currentShot=ev.kind==='shot'&&ev.key&&ev.key===ownShotKey;
+    if(!currentShot&&(isMe&&hit.damage||hit.to||hit.feedback)&&age<500&&t-lastSync>550){
      lastSync=t;refreshWorld()
     }
     hits.set(hit.id,hit);
