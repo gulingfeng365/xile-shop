@@ -19,22 +19,33 @@ function side(actor,id,now){
  }
  return list[id]
 }
+function hasRoom(actor,id,now){
+ const list=actor.social||{};
+ if(list[id]||Object.keys(list).length<32)return true;
+ return Object.values(list).some(q=>!(q.until>now))
+}
 export function exchange(now,a,b,cmd,check){
  check(a.id!==b.id&&a.actor!==b.actor&&available(a.actor,now)&&available(b.actor,now),'对方现在不方便');
  check(a.spot&&b.spot&&a.spot.room===b.spot.room&&Math.hypot(a.spot.x-b.spot.x,a.spot.y-b.spot.y)<=155,'请到对方身旁');
- const left=side(a.actor,b.id,now),right=side(b.actor,a.id,now);
- check(left&&right,'邀约过多，请稍后再试');
  const today=localDay(now);
  if(cmd.op==='invite'){
   check(Number.isInteger(cmd.index)&&hobbies[cmd.index],'请选择活动');
-  check(!(left.until>now||right.until>now||left.cooldown>now||right.cooldown>now),'已有邀约或刚刚结束，请稍后再试');
+  const currentLeft=a.actor.social?.[b.id],currentRight=b.actor.social?.[a.id];
+  check(!(currentLeft?.until>now||currentRight?.until>now||
+   currentLeft?.cooldown>now||currentRight?.cooldown>now),'已有邀约或刚刚结束，请稍后再试');
+  // Rejected commands must not create or evict either person's relationship
+  // record. Capacity is checked for both participants before either is changed.
+  check(hasRoom(a.actor,b.id,now)&&hasRoom(b.actor,a.id,now),'邀约过多，请稍后再试');
+  const left=side(a.actor,b.id,now),right=side(b.actor,a.id,now);
+  check(left&&right,'邀约过多，请稍后再试');
   const request={at:now,index:cmd.index,until:now+45*lifeSecond};
   const title=hobbies[cmd.index].name;
   Object.assign(left,request,{incoming:false,message:'等候回复 · '+title});
   Object.assign(right,request,{incoming:true,message:a.name+'约你一起'+title});
   return left.message
  }
- check(['accept','decline','withdraw'].includes(cmd.op)&&left.until>now&&right.until===left.until&&cmd.until===left.until,
+ const left=a.actor.social?.[b.id],right=b.actor.social?.[a.id];
+ check(['accept','decline','withdraw'].includes(cmd.op)&&left?.until>now&&right?.until===left.until&&cmd.until===left.until,
   '该邀约已结束');
  check(cmd.op==='withdraw'?!left.incoming:left.incoming,'请等对方自己决定');
  const join=cmd.op==='accept',title=hobbies[left.index].name;
