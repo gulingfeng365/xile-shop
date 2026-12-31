@@ -1,0 +1,18 @@
+{
+  "native": {
+    "chunk_id": "411373",
+    "wall_time_seconds": 0.404601466,
+    "exit_code": 0,
+    "original_token_count": 105,
+    "output": "✔ default-off, signed wrong account, wrong scope and bounded sample (29.245172ms)\n✔ native SQLite actual scope SELECT, 512 aggregation, concurrent and replay guard, revoked scope (60.481601ms)\n✔ timeout retains in-flight lock, then exact replay rejected; missing source fails closed (94.257844ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 195.930152\n"
+  },
+  "workerd": {
+    "chunk_id": "473a49",
+    "wall_time_seconds": 0.991462988,
+    "exit_code": 0,
+    "original_token_count": 107,
+    "output": "{\"status\":0,\"stdout\":\"WORKERD_POP_REVIEW_PASS 512 aggregate; default off; signed wrong owner/token; wrong host/epoch/scope; concurrency and replay; revoke; timeout retained lock; no production writes; synthetic identity provider\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] formal-pop-review-inspection-test\\nworkerd/server/server.c++:6957: debug: [ PASS ] formal-pop-review-inspection-test (153.68348ms)\\n\"}\n"
+  },
+  "source": "private C38 #850 verify via exact server-owner callback; Workerd and SQLite tests use synthetic identity provider, not remote official identity",
+  "binding": "WORLD63_POP_REVIEW_INSPECTION default OFF; root only activates after scope verification"
+}

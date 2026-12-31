@@ -1,0 +1,64 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "624fdc02-44c9-4763-9d5c-bfed3f32258e",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 36,
+    "assetCount": 265,
+    "main": "430114f9d4f424a7728076ed24a4987e51fa7b353d04b138dd7d277a042f4eaa",
+    "society": "cbdb7632e4926aa84717f026a507a69cfcd47f3b66cab6082cdddd8c32be74e4",
+    "city": "6525748cc130fb78f77c973d64e0ef0878ca2cd7fe2bf93413f4443212dc1de9",
+    "shell": "6ad00bcbd749efbfa43b312c10faddd88d9f867ef0001ba6fa27f04f69153e17",
+    "helper": "ee5f81b07a1749a8b5917b88e028f6734abe27f09c2aa7da125f602ba95e7ac3"
+  },
+  "proof": {
+    "before": "430114f9d4f424a7728076ed24a4987e51fa7b353d04b138dd7d277a042f4eaa",
+    "after": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "inverse": "430114f9d4f424a7728076ed24a4987e51fa7b353d04b138dd7d277a042f4eaa",
+    "changes": [
+      {
+        "path": "/city2d-society.js",
+        "before": "cbdb7632e4926aa84717f026a507a69cfcd47f3b66cab6082cdddd8c32be74e4",
+        "after": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "6525748cc130fb78f77c973d64e0ef0878ca2cd7fe2bf93413f4443212dc1de9",
+        "after": "817bfcec020aa5e721dc5b5a4679fb6b4c71489bb9c55d0d256479fe2ea13c8f"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "6ad00bcbd749efbfa43b312c10faddd88d9f867ef0001ba6fa27f04f69153e17",
+        "after": "22500963a782feb71334dd84db032dee56c441241d7cac560462eeac0642c68e"
+      }
+    ],
+    "unchangedAssets": 262,
+    "unchangedModules": 35,
+    "readsNewEndpoint": false,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "activeStable": true,
+  "static66": {
+    "count": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allGzipBytesUnchanged": true,
+    "allUncompressedHashesVerified": true
+  },
+  "previousNativeReuse": {
+    "passed": 7,
+    "total": 7,
+    "previousSocietySha": "cbdb7632e4926aa84717f026a507a69cfcd47f3b66cab6082cdddd8c32be74e4",
+    "previousHelperSha": "ee5f81b07a1749a8b5917b88e028f6734abe27f09c2aa7da125f602ba95e7ac3",
+    "sameSocietyAndHelperBytes": true,
+    "onlyCacheSuffixesRepinned": true,
+    "reason": "No new substantive business source; exact prior native 7/7 retained. Current actual geometry closure 66 separately verified."
+  },
+  "productionWrites": 0,
+  "deployed": false,
+  "officialBrowserAccepted": false
+}

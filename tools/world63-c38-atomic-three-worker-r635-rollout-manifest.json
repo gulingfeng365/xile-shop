@@ -1,0 +1,632 @@
+{
+  "format": "xile-c38-atomic-throughput-rollout-v1",
+  "sourceGit": "a78d361f7bda5e28d94335226033967d5ffb1cfe",
+  "sourcePR": 935,
+  "measuredOfficialBaseline": "R635",
+  "productionOperationsByPreparer": {
+    "controlPlaneReadOnly": true,
+    "identityReads": 0,
+    "writes": 0,
+    "uploadedVersions": 0,
+    "deployedVersions": 0
+  },
+  "defaultInspectionOff": true,
+  "formalMainSha256": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+  "stageOrder": [
+    {
+      "script": "xile-private-c38-v3-permanent-roster",
+      "activeVersion": "edf45b3b-9693-4085-a395-3677d103dfa6",
+      "rollbackDeployment": "12b34acf-fe19-4dec-8590-8e0ba253d369",
+      "compatibilityDate": "2026-12-14",
+      "compatibilityFlags": [],
+      "bindingCount": 6,
+      "moduleCount": 15,
+      "module": "archive-worker.mjs",
+      "oldSha256": "c13729b38404f48fd2d107b9ba9bf0e10221534becc476e912a8b4247c8f68db",
+      "newSha256": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+      "baseModules": {
+        "archive-worker.mjs": "c13729b38404f48fd2d107b9ba9bf0e10221534becc476e912a8b4247c8f68db",
+        "archive.mjs": "2ed385ee5d3e4e267b0eabd5af9f38f42a14884531ed4e04e50a4adea40748e7",
+        "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+        "c38-sealed-roll-adapter.mjs": "7287aeccff9da8b60abed11266837f3e41e20587a9c1ae528b3481774a6d6b20",
+        "c38-v3-source-station-active-signer.mjs": "8668dff5b2d488759a5dabcbe31824de0755352f093d6b1a44d3e69f028e2d7a",
+        "c38-v3-source-station-seal-store.mjs": "1d603b24961b54835e8c4495e25b8f23577516512effa59f71108ec898fb11b1",
+        "c38-v3-source-station-seal.mjs": "407222995dc2407299a944b9ffec7021b47df03217671f965adc228110b0d017",
+        "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+        "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+        "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+        "official-identity-bind-national.mjs": "cf750172f0e2efcdba687cf30905d1d92b5d1a4de21b7be0764dc24cf8fd6b4b",
+        "official-national-station-v3.mjs": "e53fbe10fbaf73fffa98f2f93a4a910e8acc16eca6e6d628a790b8ee9c9c8532",
+        "official-station-compact-rows-v3.mjs": "e5e436b95bd9b7dfaee739d285910a6268c244cefe4cec7d771df17c0ca1985f",
+        "player-proof.mjs": "3ff023932676c72ddc3a388532024063a68435f2c482d9359839d05930763466",
+        "receipt-auth.mjs": "26c84d0baba3c59d7ab1fedcd61883fe0dc95c7bb4e6229db9817a2052f181cf"
+      },
+      "targetModules": {
+        "archive-worker.mjs": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+        "archive.mjs": "2ed385ee5d3e4e267b0eabd5af9f38f42a14884531ed4e04e50a4adea40748e7",
+        "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+        "c38-sealed-roll-adapter.mjs": "7287aeccff9da8b60abed11266837f3e41e20587a9c1ae528b3481774a6d6b20",
+        "c38-v3-source-station-active-signer.mjs": "8668dff5b2d488759a5dabcbe31824de0755352f093d6b1a44d3e69f028e2d7a",
+        "c38-v3-source-station-seal-store.mjs": "1d603b24961b54835e8c4495e25b8f23577516512effa59f71108ec898fb11b1",
+        "c38-v3-source-station-seal.mjs": "407222995dc2407299a944b9ffec7021b47df03217671f965adc228110b0d017",
+        "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+        "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+        "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+        "official-identity-bind-national.mjs": "cf750172f0e2efcdba687cf30905d1d92b5d1a4de21b7be0764dc24cf8fd6b4b",
+        "official-national-station-v3.mjs": "e53fbe10fbaf73fffa98f2f93a4a910e8acc16eca6e6d628a790b8ee9c9c8532",
+        "official-station-compact-rows-v3.mjs": "e5e436b95bd9b7dfaee739d285910a6268c244cefe4cec7d771df17c0ca1985f",
+        "player-proof.mjs": "3ff023932676c72ddc3a388532024063a68435f2c482d9359839d05930763466",
+        "receipt-auth.mjs": "26c84d0baba3c59d7ab1fedcd61883fe0dc95c7bb4e6229db9817a2052f181cf"
+      },
+      "sourceManifest": "tools/world63-c38-permanent-formal-atomic-archive-rollout-manifest.json",
+      "composition": "apply unique exact manifest edits to actual control-plane source",
+      "preserveAllBindings": true,
+      "preserveAllRoutes": true,
+      "preserveAllAssets": true,
+      "order": 1,
+      "configNameTypes": [
+        {
+          "name": "ARCHIVE_MAINTENANCE_PKCS8",
+          "type": "secret_text"
+        },
+        {
+          "name": "ARCHIVE_TRUSTED_PUBLIC_SCOPE",
+          "type": "plain_text"
+        },
+        {
+          "name": "AUDIT_PUBLIC",
+          "type": "plain_text"
+        },
+        {
+          "name": "DATABASE",
+          "type": "d1"
+        },
+        {
+          "name": "ROLL",
+          "type": "service"
+        },
+        {
+          "name": "SOURCE_ROLE",
+          "type": "service"
+        }
+      ],
+      "exactComposition": {
+        "service": "xile-private-c38-v3-permanent-roster",
+        "sha256": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+        "bytes": 18001,
+        "uniqueEdits": 2
+      }
+    },
+    {
+      "script": "xile-private-c38-world-origin",
+      "activeVersion": "23954397-90c3-4cf9-966c-6c15ada382b0",
+      "rollbackDeployment": "919c5a88-2d9e-4caa-b330-3bb5a42e4864",
+      "compatibilityDate": "2026-12-14",
+      "compatibilityFlags": [],
+      "bindingCount": 14,
+      "moduleCount": 13,
+      "module": "official-c38-world-entry.mjs",
+      "oldSha256": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+      "newSha256": "c9f39102294e0140b2050c6ee248050b1bfce266534e9e722551c01fdd87dde2",
+      "baseModules": {
+        "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+        "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+        "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+        "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+        "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+        "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+        "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+        "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+        "official-c38-world-entry.mjs": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+        "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+        "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+        "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+        "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65"
+      },
+      "targetModules": {
+        "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+        "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+        "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+        "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+        "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+        "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+        "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+        "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+        "official-c38-world-entry.mjs": "c9f39102294e0140b2050c6ee248050b1bfce266534e9e722551c01fdd87dde2",
+        "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+        "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+        "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+        "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65"
+      },
+      "sourceManifest": "tools/world63-c38-origin-atomic-formal-archive-rollout-manifest.json",
+      "composition": "apply unique exact manifest edits to actual control-plane source",
+      "preserveAllBindings": true,
+      "preserveAllRoutes": true,
+      "preserveAllAssets": true,
+      "order": 2,
+      "configNameTypes": [
+        {
+          "name": "C38_FORMAL_ARCHIVE_READ",
+          "type": "service"
+        },
+        {
+          "name": "C38_FORMAL_POP_READ_SCOPE",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_ORIGIN_ED25519_PKCS8",
+          "type": "secret_text"
+        },
+        {
+          "name": "C38_ORIGIN_KEY_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_ORIGIN_PUBLIC_KEY",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_SNAPSHOT_APPROVERS",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_WORLD_SOURCE_ED25519_PKCS8",
+          "type": "secret_text"
+        },
+        {
+          "name": "C38_WORLD_SOURCE_KEY_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_WORLD_SOURCE_MODE",
+          "type": "plain_text"
+        },
+        {
+          "name": "C38_WORLD_SOURCE_PUBLIC_KEY",
+          "type": "plain_text"
+        },
+        {
+          "name": "ENVIRONMENT",
+          "type": "plain_text"
+        },
+        {
+          "name": "XILE_ELECTION_DB",
+          "type": "d1"
+        },
+        {
+          "name": "XILE_OWNER_DRAFTS",
+          "type": "service"
+        },
+        {
+          "name": "XILE_WORLD_DB",
+          "type": "d1"
+        }
+      ],
+      "exactComposition": {
+        "service": "xile-private-c38-world-origin",
+        "sha256": "c9f39102294e0140b2050c6ee248050b1bfce266534e9e722551c01fdd87dde2",
+        "bytes": 11207,
+        "uniqueEdits": 1
+      }
+    },
+    {
+      "script": "xile-world63-official",
+      "activeVersion": "ee1b2c09-87d8-44f4-9a49-ae03e4dbd078",
+      "rollbackDeployment": "9d6623f5-554b-47d8-9a3d-f735229e4f14",
+      "compatibilityDate": "2026-12-12",
+      "compatibilityFlags": [],
+      "bindingCount": 63,
+      "moduleCount": 28,
+      "module": "pop-c38-formal-runtime.mjs",
+      "oldSha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+      "newSha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "baseModules": {
+        "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+        "pop-c38-formal-runtime.mjs": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+        "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+        "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+        "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+        "pop-formal-entry-employer-runtime.mjs": "6d739a81a861eb69d96dbb4a6b6f8f40fa7a4524c663e293539a625749caeb9c",
+        "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+        "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+        "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+        "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+        "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+        "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+        "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+        "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+        "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+        "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+        "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+        "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+        "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+        "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+        "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+        "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+        "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+        "worker.js": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+        "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+        "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+        "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+        "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+      },
+      "targetModules": {
+        "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+        "pop-c38-formal-runtime.mjs": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+        "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+        "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+        "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+        "pop-formal-entry-employer-runtime.mjs": "6d739a81a861eb69d96dbb4a6b6f8f40fa7a4524c663e293539a625749caeb9c",
+        "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+        "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+        "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+        "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+        "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+        "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+        "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+        "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+        "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+        "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+        "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+        "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+        "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+        "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+        "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+        "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+        "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+        "worker.js": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+        "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+        "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+        "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+        "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+      },
+      "sourceManifest": "tools/world63-c38-cold-atomic-bridge-rollout-manifest.json",
+      "composition": "exact existing Git committed module replacement",
+      "preserveAllBindings": true,
+      "preserveAllRoutes": true,
+      "preserveAllAssets": true,
+      "order": 3,
+      "configNameTypes": [
+        {
+          "name": "C38_FORMAL_ORIGIN",
+          "type": "service"
+        },
+        {
+          "name": "POP_CATALOG_STAFFING_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_CLEANING_PILOT_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_CLINIC_PILOT_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_LIFECYCLE_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_MARKET_PILOT_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_NATIONAL_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_PILOT_DB",
+          "type": "d1"
+        },
+        {
+          "name": "POP_RETAIL_PILOT_DB",
+          "type": "d1"
+        },
+        {
+          "name": "SOCIETY",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD_CLOCK",
+          "type": "service"
+        },
+        {
+          "name": "WORLD63_C38_ALIAS_SCOPE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_COAST_PILOT",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_COAST_PILOT_AUDIENCE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_DUAL_PHASE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_FORMAL_ENCOUNTER_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_FORMAL_ENCOUNTER_SCOPE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_HIGHWAY_TOLL",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_NPC_ENTRY_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_NPC_ENTRY_OWNER_KEY",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_NPC_ENTRY_SCOPE",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_OWNER_AK47_SCOPE",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_OWNER_ROLLOUT",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CATALOG_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CATALOG_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CATALOG_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CATALOG_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_CLEANING_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLEANING_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLEANING_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLEANING_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_CLINIC_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLINIC_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLINIC_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_CLINIC_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_LEGACY_ROLLOUT",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_LEGACY_SCOPE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_LIFECYCLE_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_LIFECYCLE_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_LIFECYCLE_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_LIFECYCLE_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_MARKET_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_MARKET_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_MARKET_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_MARKET_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_NATIONAL_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_NATIONAL_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_NATIONAL_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_NATIONAL_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_PILOT_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_PILOT_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_PILOT_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_PILOT_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_RETAIL_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_RETAIL_EPOCH",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_RETAIL_ID",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_POP_RETAIL_UID",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_POP_REVIEW_INSPECTION",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_QA_MANUFACTURING_ACTIVE",
+          "type": "plain_text"
+        },
+        {
+          "name": "WORLD63_QA_MANUFACTURING_SCOPE",
+          "type": "secret_text"
+        },
+        {
+          "name": "WORLD63_VEHICLE_INSTANCE",
+          "type": "plain_text"
+        },
+        {
+          "name": "XILE_DB",
+          "type": "d1"
+        },
+        {
+          "name": "XILE_OWNER_UID",
+          "type": "secret_text"
+        }
+      ],
+      "exactComposition": {
+        "sha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+        "bytes": 89729,
+        "sourcePath": "development/society/pop-c38-formal-runtime.mjs",
+        "sourceGit": "6220a1ec00f8b18cda5f43c297489e5810179508"
+      }
+    }
+  ],
+  "rules": [
+    "At each stage verify exact 100% active baseline and complete control-plane module hashes, binding names/types/count and compatibility metadata. If changed, stop and rebase only unaffected candidate module; never override intervening unrelated deployment.",
+    "No secrets or binding values in this artifact. Inherit EVERY existing binding from its exact current version with existing authorization; preserve exact route, placement, compatibility, static assets, and all configuration. Do not mutate production D1, schema, credentials, contents of existing scopes or public routes.",
+    "Stage private permanent first, prove target module hashes and bindings before activation; only after active 100% proceed to private origin which depends on readVerifiedFormalArchive. Formal is last. Preserve private archive legacy method and private origin named RPC.",
+    "At each 100% activation verify staged target module hash, unchanged other modules and unchanged configuration metadata; absence of new route/config enablement. Tested actual combined source only in synthetic isolated fixture; no identity calls or new campaign during rollout.",
+    "Rollback reverse order: formal, origin, permanent. Restore exact verified prior active version to 100%, verify it before proceeding downstream; do not remove permanent new method while new origin still uses it. Existing active version IDs are rollback targets, old deployment IDs evidence not an API rollback parameter.",
+    "Keep WORLD63_POP_REVIEW_INSPECTION disabled throughout any rollout and rollback. No replay or new production read/write campaign without separate root authorization."
+  ],
+  "rollbackOrder": [
+    {
+      "script": "xile-world63-official",
+      "restoreVersion": "ee1b2c09-87d8-44f4-9a49-ae03e4dbd078",
+      "priorDeployment": "9d6623f5-554b-47d8-9a3d-f735229e4f14",
+      "expectedModuleSha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+      "expectedBindingCount": 63,
+      "expectedModuleCount": 28,
+      "percent": 100
+    },
+    {
+      "script": "xile-private-c38-world-origin",
+      "restoreVersion": "23954397-90c3-4cf9-966c-6c15ada382b0",
+      "priorDeployment": "919c5a88-2d9e-4caa-b330-3bb5a42e4864",
+      "expectedModuleSha256": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+      "expectedBindingCount": 14,
+      "expectedModuleCount": 13,
+      "percent": 100
+    },
+    {
+      "script": "xile-private-c38-v3-permanent-roster",
+      "restoreVersion": "edf45b3b-9693-4085-a395-3677d103dfa6",
+      "priorDeployment": "12b34acf-fe19-4dec-8590-8e0ba253d369",
+      "expectedModuleSha256": "c13729b38404f48fd2d107b9ba9bf0e10221534becc476e912a8b4247c8f68db",
+      "expectedBindingCount": 6,
+      "expectedModuleCount": 15,
+      "percent": 100
+    }
+  ],
+  "localProof": {
+    "prs": [
+      926,
+      927,
+      930,
+      932,
+      935
+    ],
+    "sourceOnly": true,
+    "syntheticEndToEndIdentities": 1536,
+    "oldMs": 1587.9365059999982,
+    "combinedMs": 750.3634740000016,
+    "productionThroughputClaim": false
+  },
+  "rebasedFrom": "tools/world63-c38-atomic-three-worker-r634-rollout-manifest.json",
+  "admissionCandidate": 941,
+  "admissionNotIncluded": true,
+  "liveRebaseProof": [
+    {
+      "script": "xile-private-c38-v3-permanent-roster",
+      "version": "edf45b3b-9693-4085-a395-3677d103dfa6",
+      "deployment": "12b34acf-fe19-4dec-8590-8e0ba253d369",
+      "moduleCount": 15,
+      "bindingCount": 6,
+      "allExact": true
+    },
+    {
+      "script": "xile-private-c38-world-origin",
+      "version": "23954397-90c3-4cf9-966c-6c15ada382b0",
+      "deployment": "919c5a88-2d9e-4caa-b330-3bb5a42e4864",
+      "moduleCount": 13,
+      "bindingCount": 14,
+      "allExact": true
+    },
+    {
+      "script": "xile-world63-official",
+      "version": "ee1b2c09-87d8-44f4-9a49-ae03e4dbd078",
+      "deployment": "9d6623f5-554b-47d8-9a3d-f735229e4f14",
+      "moduleCount": 28,
+      "bindingCount": 63,
+      "allExact": true
+    }
+  ],
+  "formalRebaseNote": "Only R635 worker.js static asset digest changed; all three intended code replacements byte-identical to #935 combined fixture. No rollout, no identity read or write. Keep compact admission #941 separate."
+}

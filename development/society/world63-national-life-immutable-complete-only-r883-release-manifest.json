@@ -1,0 +1,118 @@
+{
+  "schema": "xile-r883-original-owner-complete-only-cache-release-v1",
+  "ownerBaselineVersion": "c6fb7ce2-bfcb-48ba-b9f1-841ce55b7b8e",
+  "ownerScript": "xile-national-life-owner-v17",
+  "baselineModules": [
+    {
+      "name": "national-life-official-owner.mjs",
+      "sha": "068a6a2d22fed7419075d8e716af446a80f013731e8cbf1ab1a40ea2fb2378fe"
+    },
+    {
+      "name": "national-life.mjs",
+      "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
+    },
+    {
+      "name": "world63-national-life-mobility-historical-day1.mjs",
+      "sha": "47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6"
+    }
+  ],
+  "candidateModules": [
+    {
+      "name": "national-life-official-owner.mjs",
+      "sha": "68df3641fc9c1fa4d8485cfd4555467b629c44619b4e944c422607aaa8411f1a",
+      "bytes": 334629
+    },
+    {
+      "name": "national-life.mjs",
+      "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
+    },
+    {
+      "name": "world63-national-life-mobility-historical-day1.mjs",
+      "sha": "47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6"
+    },
+    {
+      "name": "world63-national-life-immutable-complete-only.mjs",
+      "sha": "ae63ca980ad1a4c81b3f53af9e503dce6343c705e92e443202c16c9e69a7b223",
+      "bytes": 2854
+    }
+  ],
+  "bindingsExpected": 16,
+  "chronologicalScopeUnchanged": true,
+  "cronUnchanged": true,
+  "existingExpiryUnchanged": true,
+  "queueUnchanged": true,
+  "publicFetchAndNamedMethodsUnchanged": true,
+  "formalWrites": 0,
+  "modelCalculationUnchanged": true,
+  "originalCoreUnchanged": true,
+  "originalInputBindingUnchanged": true,
+  "leaseAndProgressUnchanged": true,
+  "rootMustPreserveExistingBindingsAndOriginalHistoricalScope": true,
+  "inverseExact": true,
+  "pilot": {
+    "actualScheduledBaselineMs": 19345,
+    "actualScheduledCacheOnlyMs": 19063,
+    "changePercent": -1.46,
+    "notSignificantCpuClaim": true,
+    "originalCompleteGets": 14,
+    "cacheOnlyCompleteGets": 1,
+    "originalDistrictInputReads": 12,
+    "cacheOnlyDistrictInputReads": 12,
+    "inputConcurrency": [
+      1,
+      1
+    ],
+    "sameOriginal12CheckpointHashes": true,
+    "sameCursor": true,
+    "writeOrder": true
+  },
+  "rejectedPriorReadWindow": {
+    "actualBaselineMs": 11926,
+    "optimizationMs": 12878,
+    "completeGets": [
+      14,
+      1
+    ],
+    "inputConcurrency": [
+      1,
+      3
+    ],
+    "notRecommended": true
+  },
+  "fullActualDay2": {
+    "invocations": 27,
+    "scheduledWallMs": 238014,
+    "elapsedWithVerificationMs": 299835,
+    "originalCheckpointHashes": 296,
+    "originalStreetHashes": 296,
+    "originalGroupHashes": 37,
+    "originalCursorHashes": 27,
+    "modelWriteAttempts": 928,
+    "modelWriteOrderDigest": "623db90b9668e93ca0f6fa532936f2fb17b59b4dd48ad78518388884e97f6fee",
+    "completeGets": 27,
+    "inputGets": 296,
+    "actualCachedCompleteBytes": 62541,
+    "maximumCacheObjectBytes": 4194304,
+    "maximumCacheObjects": 1,
+    "scope": "request-local only",
+    "actualReadBodyPeakBytes": 12076127,
+    "actualReadBodyConcurrency": 1,
+    "originalProductionSeal": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+    "originalProductionReport": "9912ee6c982c1a6e065117d303d3d5dcf1018df94de57d31d8103cfa2d3bda2f",
+    "originalCursorHash": "8fba1877fba904abfd6b8d8dc21be666bb088e27f20f87a341b0f621f5bbd236",
+    "fullOriginalWallComparisonNotMeasured": true
+  },
+  "casFault": {
+    "actualWorkerd": true,
+    "progressCommitRejected": true,
+    "cursorStayedOffset0": true,
+    "firstExistingCheckpointRecovered": true,
+    "retryReachedOffset12": true,
+    "identicalFinalTwelveHashes": true,
+    "identicalFinalCursor": true,
+    "formalReceiptCountUnchanged": 1
+  },
+  "nativeBoundaryTests": "3/3",
+  "fullRawLocalProofSha": "b33eee0dbd3de46530001d318c5ac301e619ed1b016a1cd31578e74be74238d3",
+  "sourceOnly": true
+}

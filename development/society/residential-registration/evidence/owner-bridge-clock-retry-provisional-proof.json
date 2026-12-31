@@ -1,0 +1,58 @@
+{
+  "status": "V8 helper tests passed; native Workerd test pending. This candidate does not assert actual production cause or acceptance.",
+  "actualProductionObserved": "After housing partial commit valid C38 alias/current household, HTTP409 actual-household-anchor-bridge-read; strict world version reader is a plausible cause.",
+  "oldSha": "558a64bf064ba2ef8ae8b8d181a804e9603f3a2af31a1fdc56a554a159401587",
+  "newSha": "87f90e2a4543cd302737e55b2d10dc5d759476b5478663d2053894bab747f855",
+  "v8Cases": [
+    {
+      "mode": "materialized",
+      "calls": 2,
+      "success": true,
+      "materialized": true
+    },
+    {
+      "mode": "not-materialized",
+      "calls": 2,
+      "success": true,
+      "materialized": false
+    },
+    {
+      "mode": "unchanged",
+      "calls": 1,
+      "success": false,
+      "materialized": null
+    },
+    {
+      "mode": "revoked",
+      "calls": 1,
+      "success": false,
+      "materialized": null
+    },
+    {
+      "mode": "scope-changed",
+      "calls": 1,
+      "success": false,
+      "materialized": null
+    },
+    {
+      "mode": "persistent-null",
+      "calls": 2,
+      "success": false,
+      "materialized": null
+    },
+    {
+      "mode": "normal",
+      "calls": 1,
+      "success": true,
+      "materialized": false
+    },
+    {
+      "mode": "backwards",
+      "calls": 1,
+      "success": false,
+      "materialized": null
+    }
+  ],
+  "productionWrites": 0,
+  "scope": "Only household-internal complete lookup; retry once only after actual monotonic head and identical non-revoked manifest/range/append activation; original write CAS remains unchanged."
+}

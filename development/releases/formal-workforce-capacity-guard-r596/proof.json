@@ -1,0 +1,11 @@
+{
+  "r595Exact": {
+    "exit": 0,
+    "output": "HTTP &city=0 200 formal-workforce-capacity-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP not-owner 403 owner-proof-unavailable\r\nHTTP &firm=0 200 formal-workforce-capacity-read-v1\r\nPASS exact 23-module native signed HTTP with 819-unit fixture and no writes; aggregate/owner boundaries\r\n"
+  },
+  "r596Exact": {
+    "exit": 0,
+    "output": "HTTP &city=0 200 formal-workforce-capacity-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP not-owner 403 owner-proof-unavailable\r\nHTTP owner-session-rejected 401 \r\nHTTP &firm=0 200 formal-workforce-capacity-read-v1\r\nPASS exact 23-module native signed HTTP with 819-unit fixture and no writes; aggregate/owner boundaries\r\n"
+  },
+  "ui": "G11 #821 actual isolated Chromium 320/390/1280 with stale owner/request negative tests; same exact UI hunks; R596 packed source only retained compiler-injected fetch national mode header. Native signed HTTP verifies asset bytes and no writes. No fresh browser claim."
+}

@@ -1,0 +1,62 @@
+{
+  "service": "xile-private-c38-world-origin",
+  "currentWorker": "23954397-90c3-4cf9-966c-6c15ada382b0",
+  "rollbackDeployment": "919c5a88-2d9e-4caa-b330-3bb5a42e4864",
+  "gitBase": "6904aa2173eeaf4f0d21384cef9195556aa83a73",
+  "module": "official-c38-world-entry.mjs",
+  "oldSha": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+  "newSha": "c9f39102294e0140b2050c6ee248050b1bfce266534e9e722551c01fdd87dde2",
+  "baseModules": {
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "official-c38-world-entry.mjs": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb"
+  },
+  "targetModules": {
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "official-c38-world-entry.mjs": "c9f39102294e0140b2050c6ee248050b1bfce266534e9e722551c01fdd87dde2",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb"
+  },
+  "edits": [
+    {
+      "old": " async readArchiveReceipt(scope){return createC38PrivateArchiveReceiptReader({electionDb:this.env.XILE_ELECTION_DB,permanentArchive:this.env.C38_FORMAL_ARCHIVE_READ,approvedScope:this.env.C38_FORMAL_POP_READ_SCOPE})(scope)}",
+      "new": " async readArchiveReceipt(scope){\n  const pinned=parseC38IdentitySourceScope(this.env.C38_FORMAL_POP_READ_SCOPE),requested=parseC38IdentitySourceScope(scope);\n  if(!pinned||!requested||Object.keys(pinned).some(k=>pinned[k]!==requested[k])||typeof this.env.C38_FORMAL_ARCHIVE_READ?.readVerifiedFormalArchive!=='function')return null;\n  try{const r=await this.env.C38_FORMAL_ARCHIVE_READ.readVerifiedFormalArchive(pinned);\n   if(r?.verified!==true||r.active!==true||r.permanent!==true||r.scope!=='nationwide-referendum-only'||r.namespace!=='political-cid'||r.population!==25000000||r.registered!==19176433||r.manifest!==pinned.sourceArchiveManifest||r.identityRoot!==pinned.sourceIdentityRoot||r.catalogManifest!==pinned.sourceCatalogManifest||r.cutoffWorldMs!==pinned.sourceCutoffWorldMs||r.historicalOnly!==true||r.fence?.rule!=='c38-adult-resident/2'||r.fence.eventHighWater!==0||r.fence.birthHighWater!==0||!Array.isArray(r.fence.districts)||r.fence.districts.length!==8||r.fence.districts.some((d,i)=>d!==i))return null;\n   // Return only the same minimal historical aggregate contract, no embedded keys or raw proof.\n   return {verified:true,active:true,permanent:true,scope:r.scope,namespace:r.namespace,population:r.population,registered:r.registered,manifest:r.manifest,identityRoot:r.identityRoot,catalogManifest:r.catalogManifest,cutoffWorldMs:r.cutoffWorldMs,fence:{rule:r.fence.rule,eventHighWater:0,birthHighWater:0,districts:[0,1,2,3,4,5,6,7]},historicalOnly:true};\n  }catch{return null}\n }"
+    }
+  ],
+  "bindings": "retain all 14 existing; same C38_FORMAL_ARCHIVE_READ named service, same exact pinned formal scope; no new route",
+  "dependency": {
+    "pr": 926,
+    "service": "xile-private-c38-v3-permanent-roster",
+    "moduleSha": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+    "method": "readVerifiedFormalArchive"
+  },
+  "privateLaneLimitsUnchanged": "3×512, total1536",
+  "independentFinalArchiveRecheck": "unchanged formal C38 group code",
+  "productionWrites": 0,
+  "proof": {
+    "actualNativeSQLiteAndWorkerd": "{\"nativeSQLiteSignedFixture\":true,\"exactStationWire\":true,\"exactArchiveEd25519Verifier\":true,\"actual500PartAggregate\":true,\"oldCompositeReads\":4,\"newAtomicReads\":2,\"identicalVerifiedReceipt\":true,\"allFiveRevocationsDenied\":true,\"invalidArchiveSignature\":true,\"invalidStationSignature\":true,\"packageChanged\":true,\"authorityChanged\":true,\"latestStationChanged\":true,\"afterFirstSnapshotChangesDenied\":6,\"wrongScopeDenied\":true,\"noRawArchiveOutput\":true,\"productionReads\":0,\"productionWrites\":0}\r\n{\"status\":0,\"stdout\":\"WORKERD_ATOMIC_ARCHIVE_RPC_PASS exact signed fixture, two reads, wrong scope, changed-after, no raw proof\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] test\\nworkerd/server/server.c++:6957: debug: [ PASS ] test (217.379112ms)\\n\"}\r\n",
+    "oldCompositeD1Reads": 4,
+    "newAtomicD1Reads": 2,
+    "sameMinimalReceipt": true,
+    "originalSignedStationAndArchiveVerifier": true
+  }
+}

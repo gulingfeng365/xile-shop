@@ -1,0 +1,15 @@
+{
+  "baselineMainSha": "1c6d977853c9fe6747c0014cbff0bc6782b770acb6993bd8fdac0023f22b9144",
+  "candidateMainSha": "488f7465d400a47bd01408210bc5aa1dd31daa27dcc7c438193cf01c4bfebd90",
+  "baselineGit": "4b4a9312180506276c13b62e770fe8f41c37b196",
+  "exactOffset": 2398923,
+  "expectedContext": "let XileFormalInitialHousingPromise;const XileFormalInitialHousing=()=>XileFormalInitialHousingPromise??=Promise.all([import(\"./world63-initial-housing-runtime.mjs\"),XileFormalPop600k(),XileFormalC38()]).then(([M,P,C])=>M.createInitialHousingRuntime(P,C,{authorize:A2,readClock:m2}));let XileFormalEntryEmployerPromise;",
+  "anchor": "M.createInitialHousingRuntime(P,C,{authorize:A2,readClock:m2})",
+  "replacement": "M.createInitialHousingRuntime({...P,resolveGeneratedPopulation:XileFormalPop657.resolveGeneratedPopulation},C,{authorize:A2,readClock:m2})",
+  "hookCount": 1,
+  "apply": "Root actual exact main read verified unique anchor and recomposed candidate SHA. P is the existing runtime factory plain export object; own enumerable capabilities and symbol properties remain same references via spread. Only existing trusted canonical baseline resolver added. No new scope, route, privilege or binding.",
+  "auxiliary": {
+    "oldSha": "1e6b189fae097374ee8a9ea4bd7ec7e855527d10c5bc9855d822aa54151d639b",
+    "newSha": "4db0d545503c19d9503c711e0e3bdddc5c48a788bb81ca22c33bd9ecffc8221c"
+  }
+}

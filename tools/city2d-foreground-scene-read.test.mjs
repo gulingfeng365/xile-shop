@@ -11,8 +11,8 @@ class Element extends EventTarget {
 test('a foreground plain-character read is immediate, coalesced and not satisfied by an outstanding pre-hide GET',async t=>{
  const doc=new Element();doc.body=new Element();doc.documentElement=new Element();doc.createElement=()=>new Element();doc.getElementById=k=>doc.querySelector('#'+k);
  const win=new EventTarget();
- const old=Object.fromEntries(['document','window','localStorage'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
- Object.assign(globalThis,{document:doc,window:win});Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null},configurable:true});
+ const old=Object.fromEntries(['document','window','location','localStorage'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ Object.assign(globalThis,{document:doc,window:win,location:new URL('https://map.invalid/open-world')});Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null},configurable:true});
  t.after(()=>{for(const [k,d] of Object.entries(old))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]});
  t.mock.method(globalThis,'setInterval',()=>0);
  const inbox=[],methods=[];

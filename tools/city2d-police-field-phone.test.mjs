@@ -59,13 +59,13 @@ class Element{
 const all=e=>[e,...e.children.flatMap(all)];
 function setup(initial,{navigate=true}={}){
  const nodes=new Map();
- let feed=initial,actor='a',writes=[],navs=[],checks=0,unstable=false;
+ let feed=initial,actor='a',writes=[],navs=[],checks=0,unstable=false,confirmed=true,positionError=false;
  const link=new Element(),dialog=new Element();
  const beforeDoc=globalThis.document;
  globalThis.document={createElement:()=>new Element()};
  const api=installWorld63Phone({link,dialog,scope:()=>actor,
   button:(text,onclick)=>Object.assign(new Element(),{textContent:text,onclick}),
-  refreshPosition:async()=>{checks++;if(unstable)actor='b'},
+  refreshPosition:async()=>{checks++;if(unstable)actor='b';if(positionError)throw Error('position timeout');return confirmed},
   submit:async command=>{writes.push(command);return {me:true}},
   fetchDesk:async()=>feed,...(navigate?{navigateField:assignment=>navs.push(assignment)}:{})});
  const get=id=>all(dialog).find(e=>e.id===id);
@@ -74,7 +74,7 @@ function setup(initial,{navigate=true}={}){
  const open=async()=>{link.emit('click');await until(()=>!get('world63PoliceReasons').children[0].disabled)};
  const refresh=async value=>{feed=value;await find('刷新接警记录').onclick()};
  return {dialog,api,get,find,open,refresh,writes,navs,checks:()=>checks,actor:id=>actor=id,
-  unstable:()=>unstable=true,cleanup:()=>{dialog.close();if(beforeDoc===undefined)delete globalThis.document;else globalThis.document=beforeDoc}}
+  unstable:()=>unstable=true,position:value=>confirmed=value,positionError:()=>positionError=true,cleanup:()=>{dialog.close();if(beforeDoc===undefined)delete globalThis.document;else globalThis.document=beforeDoc}}
 }
 test('explicit private dispatch and stage actions use only call number, never infer arrival or auto-navigate',async()=>{
  const mine={number:11,at:100,reason:'请求协助',mine:true};
@@ -101,7 +101,7 @@ test('explicit private dispatch and stage actions use only call number, never in
   await h.find('完成现场处置记录').onclick();assert.equal(h.writes.at(-1).op,'resolveCall');
   await h.find('中断现场任务').onclick();assert.equal(h.writes.at(-1).op,'releaseCall');
   assert.deepEqual(h.writes.map(c=>Object.keys(c)),h.writes.map(()=>['type','op','number']));
-  assert.equal(h.checks(),5);
+  assert.equal(h.checks(),4,'explicit release does not request a fresh position');
   await h.refresh({...base,call:{...caller,status:'dispatch-completed',dispatchAt:110,departedAt:120,arrivedAt:130,resolvedAt:140}});
   assert.equal(h.get('world63PoliceFieldAssignment'),undefined);
   assert.match(h.get('world63PoliceReceipt').textContent,/不等于认定违法、立案或罚款/);
@@ -126,5 +126,63 @@ test('optional navigation does not change older consumers; no assignment hides p
  try{await h.open();assert.equal(h.find('导航至现场'),undefined);assert.ok(h.find('确认已在室外'));
   await h.refresh({...base,call:{...caller,status:'dispatch-assigned',dispatchAt:110}});
   assert.equal(h.get('world63PoliceFieldAssignment'),undefined);assert.match(h.get('world63PoliceReceipt').textContent,/已派警，尚未确认出发/)
+ }finally{h.cleanup()}
+});
+
+test('unconfirmed positions never submit the three desk operations',async()=>{
+ const mine={number:11,at:100,reason:'请求协助',mine:true};
+ const other={number:12,at:101,reason:'财物纠纷'};
+ const h=setup({...base,reviewQueue:[mine,other]});
+ try{
+  await h.open();h.position(false);
+  for(const label of ['接手核实 #12','完成来电初核 #11','派警并领取现场任务 #11']){
+   await h.find(label).onclick();
+   assert.equal(h.writes.length,0,label+' must wait for positive presence');
+   assert.match(h.get('world63PoliceStatus').textContent,/位置.*未提交/);
+  }
+  assert.equal(h.checks(),3);
+  h.position(true);await h.find('派警并领取现场任务 #11').onclick();
+  assert.deepEqual(h.writes,[{type:'legal',op:'dispatchCall',number:11}]);
+ }finally{h.cleanup()}
+});
+
+test('unconfirmed field position blocks stage changes but not ordinary calls or explicit release',async()=>{
+ const h=setup({...base,fieldAssignment:field});
+ try{
+  await h.open();h.position(false);
+  await h.find('确认已在室外').onclick();
+  assert.equal(h.writes.length,0);
+  const departed={...field,stage:'departed',departedAt:120};
+  await h.refresh({...base,fieldAssignment:departed});
+  h.position(undefined);await h.find('确认已到达现场').onclick();
+  assert.equal(h.writes.length,0,'unknown acknowledgment cannot be used for arrival');
+  const arrived={...departed,stage:'arrived',arrivedAt:130};
+  await h.refresh({...base,fieldAssignment:arrived});
+  h.position(false);await h.find('完成现场处置记录').onclick();
+  assert.equal(h.writes.length,0);
+  await h.find('中断现场任务').onclick();
+  const call=h.get('world63PoliceReasons').children[2];
+  await call.onclick();
+  assert.deepEqual(h.writes,[{type:'legal',op:'releaseCall',number:11},{type:'legal',op:'call',kind:'help'}]);
+  h.positionError();await h.find('完成现场处置记录').onclick();
+  assert.equal(h.writes.length,2);
+  assert.match(h.get('world63PoliceStatus').textContent,/位置.*未提交/);
+ }finally{h.cleanup()}
+});
+
+test('explicit handover still works if position refresh would throw, for the current character only',async()=>{
+ const h=setup({...base,fieldAssignment:field});
+ try{
+  await h.open();
+  const handover=h.find('中断现场任务');
+  h.actor('replacement');await handover.onclick();
+  assert.equal(h.writes.length,0,'a detached button is not authority for another character');
+  h.actor('a');h.positionError();
+  await Promise.all([handover.onclick(),handover.onclick()]);
+  assert.deepEqual(h.writes,[{type:'legal',op:'releaseCall',number:11}]);
+  assert.equal(h.checks(),0,'an explicit release does not need to start a location request');
+  await h.refresh({...base,paused:true,fieldAssignment:field});
+  await h.find('中断现场任务').onclick();
+  assert.equal(h.writes.length,1,'paused world still blocks writes')
  }finally{h.cleanup()}
 });

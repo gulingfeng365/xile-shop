@@ -106,7 +106,16 @@ test('authenticated formal Worker + SQLite: one local officer takes a call throu
   await ok(command(officer,'reviewCall',{number:n2}),'new review');
   await ok(command(officer,'dispatchCall',{number:n2}),'new dispatch');
   await deny(command(caller,'call',{kind:'help'}),'active call cannot be overwritten');
-  await ok(command(officer,'releaseCall',{number:n2}),'handover');
+  await deny(command(coworker,'releaseCall',{number:n2}),'even a coworker cannot release an assigned case');
+  await ok(request(officer,{leave:true},'/presence'),'position deliberately absent in fixture');
+  assert.equal(env.db.prepare('SELECT seen FROM society_presence WHERE actor=?').get(officer.id)?.seen,0);
+  const handover={type:'legal',op:'releaseCall',number:n2,request:crypto.randomUUID()};
+  await ok(request(officer,handover),'the current assigned officer can release without presence');
+  const replay=await ok(request(officer,handover),'existing idempotent handover');
+  assert.equal((await replay.json()).replay,true);
+  const stored=env.db.prepare('SELECT count(*) quantity, sum(delta) delta FROM society_receipts WHERE actor=? AND request_id=?').get(officer.id,handover.request);
+  assert.equal(stored.quantity,1);assert.equal(stored.delta,0);
+  await deny(command(officer,'releaseCall',{number:n2}),'a new request cannot repeat a completed handover');
   assert.equal((await desk(caller)).call.status,'dispatch-interrupted');
   await ok(here(coworker,station.id+':1',420,250),'coworker returns');
   await ok(command(coworker,'now',{},'pulse'),'coworker shift');

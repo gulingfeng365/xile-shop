@@ -1,0 +1,13 @@
+{
+  "contract": "world63-isolated-compact-review-pilot-runtime-r626",
+  "module": "pop-compact-review-isolated-pilot-runtime.mjs",
+  "bytes": 168402,
+  "sha256": "f713fa8ab10651ccf8009653829de6e075370b50de28c22f1b406849f80f294f",
+  "gzipBytes": 58025,
+  "base64Chars": 77368,
+  "parts": 4,
+  "sourceBase": "29b4f1165f5f4c8e9d7a124836f6c0275a006f13",
+  "referenceC38Sha256": "f1820a7a0e5c559e3f9ec3c66fd86f9df6107e8ad20981b68eaadd145685f212",
+  "deployed": false,
+  "defaultOff": true
+}

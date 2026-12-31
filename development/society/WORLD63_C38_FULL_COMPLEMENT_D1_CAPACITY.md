@@ -1,0 +1,15 @@
+# Read-only 24.4M complement capacity benchmark
+
+This stacked candidate is a **hypothetical maximum population complement**, not the owner's selected scope or D1 migration. The SQL deliberately uses `audit_tranche_*` tables in a private ephemeral Workerd D1 fixture, status `unapproved-capacity-only`. It does not add a production route/owner, change old 600k policy, create identities, register voters, or grant business rights. Keep the existing C38 manifest and first range intact; future approved append scope requires a separate signed activation policy and only the selected subset, not rewriting old policy.
+
+Actual 296-district source uses the authorized formal range summary (digest 1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f). We check every prior 600,000 set bit absent from complement, every 24,400,000 complementary bit present, every tail padding bit zero, all interval ranges partition the full 25M, and every district count matches. Original source and plan unchanged. No CID/PN arrays stored.
+
+Storage: original range JSON 751,880 B; complementary interval JSON 757,425 B; hex 6,250,258 B; packed binary 3,125,129 B (296-row padding, maximum single district 292,834 bytes). D1 fixture intentionally holds all three representations plus old ranges to compare them; observed physical 11,296,768 bytes (not proposed production optimum). 37 batches of up to eight rows, max measured raw 1,335,724 bytes, consistent with isolated storage limits.
+
+Native SQLite: 1,480 real boundary/old/new probes per mode, wrong district, epoch, ordinal and old generation rejected. Indexed single-shard EXPLAIN avoids temporary ORDER BY. Native Workerd D1 baseline 888 probes per mode plus 24 individual requests; optimized final single-shard index independently 296 probes per mode and eight individual requests. Both completed with all actual D1 row/bit checks, three encodings and negative cases. Full old 600k bit verification is local actual complete, not 600k individual network queries. See evidence JSON for actual times/rows; local RPC shared environment latency fluctuates and is not production QPS.
+
+Recommendation: for variable subset scope use packed binary per district with exact epoch/approval and indexed ordinal start, failing closed for wrong district/generation. Full-complement case can also encode simple complement intervals compactly but SQL JSON path reads more rows (baseline 164,092 vs 6,210 for same 888 requests; optimized 38,126 vs 2,072 for 296). BLOB reduces read amplification compared with intervals and halves hex storage. Do not use this fixture as an authoritative business lookup/activation.
+
+Reproduce only in isolated environment with exact authorized range summary and local Miniflare installed:
+`WORLD63_FORMAL_RANGES=... MINIFLARE_MODULE=... node --test development/society/world63-c38-full-complement-capacity.test.mjs`.
+This test creates an in-memory SQLite and temporary native Workerd D1, never a connected production database. Do not commit the private range file itself.

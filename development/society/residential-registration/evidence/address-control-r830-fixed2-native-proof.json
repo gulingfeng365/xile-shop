@@ -1,0 +1,230 @@
+{
+  "version": "f918d9e2-1466-4a05-b13d-1a50a3515593",
+  "deployment": "a275f8ca-d576-44e7-a3c7-2e528287cc5c",
+  "manifest": "c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208",
+  "packedMainBefore": "ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a",
+  "packedMainAfter": "18156e5821ec7b39d36bcf0c48f89a47e4d910a21e28c87af5098740dd51d55e",
+  "inverse": true,
+  "assetCount": 266,
+  "assetEqual": true,
+  "world": {
+    "version": 6543,
+    "ms": 1804885329199,
+    "format": 2,
+    "epochId": "national-initial-world.formal.v2"
+  },
+  "originalHousingSha": "05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15",
+  "cap2": {
+    "pass": true,
+    "actualPackedServices": true,
+    "actualPackedGeometry": true,
+    "actualOriginalRegistryDDL": true,
+    "actualProtectedHttpRequests": true,
+    "actualPanelSyntax": true,
+    "oldOwnerDefault404Preserved": true,
+    "normalAuthFixture": true,
+    "registrationCount": 62,
+    "assignmentCount": 0,
+    "groups": [
+      {
+        "step": 1,
+        "registered": 2,
+        "readCalls": 37,
+        "writeCalls": 3
+      },
+      {
+        "step": 2,
+        "registered": 4,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 3,
+        "registered": 6,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 4,
+        "registered": 8,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 5,
+        "registered": 10,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 6,
+        "registered": 12,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 7,
+        "registered": 14,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 8,
+        "registered": 16,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 9,
+        "registered": 18,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 10,
+        "registered": 20,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 11,
+        "registered": 22,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 12,
+        "registered": 24,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 13,
+        "registered": 26,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 14,
+        "registered": 28,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 15,
+        "registered": 30,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 16,
+        "registered": 32,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 17,
+        "registered": 34,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 18,
+        "registered": 36,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 19,
+        "registered": 38,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 20,
+        "registered": 40,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 21,
+        "registered": 42,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 22,
+        "registered": 44,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 23,
+        "registered": 46,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 24,
+        "registered": 48,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 25,
+        "registered": 50,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 26,
+        "registered": 52,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 27,
+        "registered": 54,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 28,
+        "registered": 56,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 29,
+        "registered": 58,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 30,
+        "registered": 60,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 31,
+        "registered": 62,
+        "readCalls": 35,
+        "writeCalls": 2
+      }
+    ],
+    "zeroPublicRoutes": true,
+    "fixtureSigner": true
+  },
+  "cap4": {
+    "maxAdapterCalls": 54
+  },
+  "cap8": {
+    "maxAdapterCalls": 82
+  },
+  "actualProductionWrites": 0,
+  "actualWorkerd": false,
+  "actualBrowser": false,
+  "actualCloudflareCPU": false,
+  "actualCloudflareD1LimitsVerified": false
+}

@@ -1,0 +1,109 @@
+{
+  "definition": "world63-initial-housing-batch-single-person-live-source-candidate-v1",
+  "firstScope": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "sourceProofWorldVersion": 3956,
+    "sourceProofWorldMs": 1804714829872,
+    "preflightWorldVersion": 4173,
+    "proposedHomes": 2,
+    "proposedPeople": 2,
+    "settlementClass": "main",
+    "sourceCohort": "append",
+    "householdKind": "single-person",
+    "proposals": [
+      {
+        "city": 1,
+        "district": "YD-XL-02-D01",
+        "homeId": "road-887980937#201",
+        "geometrySha": "4b6324c8e6d199cc53d357ef52a4cdfeb54197da47e2c2d0aac6647b55e3687e",
+        "householdCount": 1,
+        "memberCount": 1,
+        "sourceHouseholdClosed": true,
+        "actualAgeProjected": true,
+        "currentAliveEstablished": false
+      },
+      {
+        "city": 2,
+        "district": "YD-XL-03-D01",
+        "homeId": "road-905551585#201",
+        "geometrySha": "2a8f3bd59116be02d622a1547a46b4e4fe143e8231d3bd66108c7e20fa259408",
+        "householdCount": 1,
+        "memberCount": 1,
+        "sourceHouseholdClosed": true,
+        "actualAgeProjected": true,
+        "currentAliveEstablished": false
+      }
+    ],
+    "preflight": [
+      {
+        "city": 1,
+        "district": "YD-XL-02-D01",
+        "worldVersion": 4173,
+        "worldMs": 1804716827245,
+        "nativeConflicts": 0,
+        "popHomeConflict": 0,
+        "existingMaterialized": 0,
+        "aliases": 0,
+        "activeAppend": 1,
+        "dynamicWorks": 0
+      },
+      {
+        "city": 2,
+        "district": "YD-XL-03-D01",
+        "worldVersion": 4173,
+        "worldMs": 1804716827245,
+        "nativeConflicts": 0,
+        "popHomeConflict": 0,
+        "existingMaterialized": 0,
+        "aliases": 0,
+        "activeAppend": 1,
+        "dynamicWorks": 0
+      }
+    ],
+    "privatePNBirthAndFormalOrdinalNotPublished": true
+  },
+  "planning": {
+    "urbanQuotaSha": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735",
+    "geometryProofSha": "5feb0d523d20f50414f9137eacd07460efa5a23f9b994fa8260e771e53eba1e4",
+    "households": 13227834,
+    "existingPhysicalFloors": 5746,
+    "verifiedIndependentBedsPerCurrentTemplate": 1
+  },
+  "actualNativeRealSourceTests": {
+    "singlePerson": {
+      "actualPrivateSourceHashVerified": true,
+      "actualBidirectionalRankFamilyClosure": true,
+      "actualGeometry": true,
+      "syntheticDeveloperPublicScope": true,
+      "actualNativeDurableSchema": true,
+      "initialHouseholdPartialBatchRollback": true,
+      "identitiesPreservedAfterRollback": 1,
+      "actualInitialLifeEvents": 1,
+      "actualInitialHouseholdEvents": 1,
+      "registeredNewPhysicalUnit": true,
+      "assignmentAndQuotaPartialRollback": true,
+      "actualResidenceEvents": 1,
+      "actualFamilyMembers": 1,
+      "verifiedIndependentBeds": 1,
+      "householdKind": "single-person",
+      "publicInitialPayment": 0,
+      "knownIncome": false,
+      "replay": true,
+      "scopeRevocationFreezeKeepsResidence": true,
+      "walletUnchanged": true,
+      "formalWrites": 0
+    },
+    "twoPersonCapacityNegative": {
+      "realSourceTwoPersonHousehold": true,
+      "actualIndependentBedCapacity": 1,
+      "twoPersonAssignmentDenied": true,
+      "formalHouseholdEvents": 2,
+      "formalResidenceEvents": 0,
+      "quotaUsage": 0,
+      "productionWrites": 0
+    }
+  },
+  "deployment": "Server-only candidate, no new public write route or secret; eight additive tables, 29 narrow guards, coordinated birth exclusion, zero production D1 changes. Requires exact signed current batch scope and legal owner explicit public initial-use designation, true current canonical map/geometry reader, actual C38 service binding and formal durable owner, single coherent deployment. Actual official approval/registration/assignment still pending root.",
+  "rollback": "Before any receipts/identity materialization, disable owner/revert birth source and prove all eight tables empty then use candidate rollback. After actual receipts revoke signed scope to freeze new operations; preserve written households, residence, identity, guards and legal records. No stale whole-DB rollback."
+}

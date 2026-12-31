@@ -1,0 +1,110 @@
+{
+  "base": "a87b4c5f7dc30ad937146e152472dd8fde0a8c71",
+  "formalReadOnly": {
+    "world": [
+      {
+        "version": 4098,
+        "worldMs": 1804716171746
+      }
+    ],
+    "receipts": [
+      {
+        "type": "produce",
+        "op": "deliver",
+        "records": 17,
+        "net": 215,
+        "positive": 215
+      },
+      {
+        "type": "produce",
+        "op": "plant",
+        "records": 16,
+        "net": -121,
+        "positive": 0
+      },
+      {
+        "type": "rentCar",
+        "op": "",
+        "records": 2,
+        "net": -190,
+        "positive": 0
+      },
+      {
+        "type": "develop",
+        "op": "",
+        "records": 1,
+        "net": -240,
+        "positive": 0
+      },
+      {
+        "type": "enterprise",
+        "op": "register",
+        "records": 1,
+        "net": -120,
+        "positive": 0
+      },
+      {
+        "type": "homeMarket",
+        "op": "rent",
+        "records": 1,
+        "net": -54,
+        "positive": 0
+      },
+      {
+        "type": "lease",
+        "op": "",
+        "records": 1,
+        "net": -60,
+        "positive": 0
+      }
+    ],
+    "ledger": [
+      {
+        "kind": "purchase",
+        "records": 4,
+        "net": -94
+      },
+      {
+        "kind": "welcome",
+        "records": 14,
+        "net": 1400
+      }
+    ],
+    "counts": [
+      {
+        "kind": "firms",
+        "records": 819
+      },
+      {
+        "kind": "npcs",
+        "records": 4095
+      },
+      {
+        "kind": "people",
+        "records": 14
+      },
+      {
+        "kind": "projects",
+        "records": 560
+      }
+    ],
+    "npcFields": [
+      {
+        "key": "funds",
+        "records": 4095
+      }
+    ]
+  },
+  "formalWageCoverage": null,
+  "nationalObservedIncomeCoverage": null,
+  "npcBalanceNotIncome": true,
+  "archive": {
+    "sourceCatalogSha256": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "catalogManifest": "5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e",
+    "sourceCutoff": 1799643629042,
+    "politicalIncomeBaseline": "archival model score, not verified wage or federal currency",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "residenceModelSha": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735"
+  },
+  "writes": 0
+}

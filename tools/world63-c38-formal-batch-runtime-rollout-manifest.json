@@ -1,0 +1,37 @@
+{
+  "format": "formal-pop-c38-batch-runtime-approved-scope-v1",
+  "baseAuxSha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+  "newAuxSha": "dd17d66104e05d3f01422e7bbb487eeeb833c06ccfe97df79cd7d1931198d34b",
+  "moduleName": "pop-c38-formal-runtime.mjs",
+  "exactSource": "development/society/pop-c38-formal-runtime.mjs",
+  "mainUniqueHook": {
+    "before": "let XileFormalC38Promise;const XileFormalC38=()=>XileFormalC38Promise??=Promise.all([import(\"./pop-c38-formal-runtime.mjs\"),XileFormalPop600k()]).then(([M,P])=>M.createFormalC38PopulationRuntime(XileFormalPop657,P));",
+    "after": "let XileFormalC38Promise;const XileFormalC38=()=>XileFormalC38Promise??=Promise.all([import(\"./pop-c38-formal-runtime.mjs\"),XileFormalPop600k()]).then(([M,P])=>M.createFormalC38PopulationRuntime(XileFormalPop657,P,{readClock:m2}));"
+  },
+  "privatePrerequisite": {
+    "pr": 869,
+    "existingBindingPreserved": true,
+    "newMethod": "readIdentityBatch"
+  },
+  "activeGeneratedAuxTested": "eeb1f09fd48cf7627631983376b9084553a1b250a6556fbb4b46e80f42a52496",
+  "evidence": {
+    "nativeWorkerdD1": true,
+    "exactPackedFormalFactory": true,
+    "actualCatalog": true,
+    "actual296RangeGeometry": true,
+    "syntheticIndependentlySignedAllocation": true,
+    "valid512": true,
+    "canonicalMaterializedRecoveringAndActualFixtureOccupation": true,
+    "lastEventDeletionDenied": true,
+    "ordinaryWorldTickAccepted": true,
+    "receiptOpaqueSameObjectOnly": true,
+    "scopeRevocationDenied": true,
+    "privateFieldsNotExposed": true,
+    "elapsedMs": 12854,
+    "actualFixtureArchiveRPCCalls": 13,
+    "actualFixtureBatchRPCCalls": 8,
+    "productionWrites": 0,
+    "notDeployed": true,
+    "productionThroughputNotMeasured": true
+  }
+}

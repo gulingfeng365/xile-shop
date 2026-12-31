@@ -1,0 +1,22 @@
+// Exact R638 route-only composer. No production operation, authorization, or signature generation.
+const factory='let XileFormalEntryEmployerPromise;const XileFormalEntryEmployer=()=>XileFormalEntryEmployerPromise??=Promise.all([import("./pop-formal-entry-employer-runtime.mjs"),XileFormalPop600k(),XileFormalC38(),import("./public-services-runtime.mjs")]).then(([M,P,C,S])=>M.createFormalEntryEmployerRuntime(P,C,{readClock:m2,authorize:A2,requirements:Y4,map:S.entryEmployerMapBindings()}));';
+const oldRoute='if(i.pathname==="/api/world/world63/society/formal-entry-employer"||i.pathname==="/api/world/world63/society/formal-entry-employer/control"){if(!["owner-inspection-entry-v1","owner-approved-entry-v1","owner-cleanup-entry-v1"].includes(o.WORLD63_NPC_ENTRY_ACTIVE))return Response.json({error:"not-open"},{status:404,headers:{"Cache-Control":"private, no-store","Vary":"Cookie"}});try{return await(await XileFormalEntryEmployer())(r,o)}catch{return Response.json({error:"entry-employer-runtime-unavailable"},{status:503,headers:{"Cache-Control":"private, no-store","Vary":"Cookie"}})}}';
+const path='/api/world/world63/society/formal-eligibility-entry-intake',moduleName='pop-formal-eligibility-entry-intake-runtime.mjs';
+const fields=['verified','verifiedFormalDatabase','pilotId','scopeDigest','dispatchApprovalReceipt','migrationApprovalReceipt','entryScopeDigest','formalDatabaseHash','issuedRealMs','expiresRealMs'];
+const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x);
+const fail='return Response.json({ok:false,code:"not-open",eligibilityIntakeOnly:true,actualAppointmentConfirmed:false,occupancyWrites:0,assetWrites:0,rightsAuthority:false},{status:404,headers:{"Cache-Control":"private, no-store","Vary":"Cookie"}});';
+function pieces(approval=null){
+ if(approval!==null){const a=approval;if(!Object.isFrozen(a)||Object.getPrototypeOf(a)!==Object.prototype||Object.keys(a).length!==fields.length||!fields.every(k=>Object.hasOwn(a,k))||a.verified!==true||a.verifiedFormalDatabase!==true||!K(a.pilotId)||!K(a.dispatchApprovalReceipt)||!K(a.migrationApprovalReceipt)||a.dispatchApprovalReceipt===a.migrationApprovalReceipt||!H(a.scopeDigest)||!H(a.formalDatabaseHash)||!H(a.entryScopeDigest)||!Number.isSafeInteger(a.issuedRealMs)||!Number.isSafeInteger(a.expiresRealMs)||a.issuedRealMs<0||a.expiresRealMs<=a.issuedRealMs||a.expiresRealMs-a.issuedRealMs>1800000)throw Error('independent migration and exact signed canonical intake approval pin required')}
+ const ownFactory='let XileFormalEligibilityEntryIntakePromise;const XileFormalEligibilityEntryIntake=()=>XileFormalEligibilityEntryIntakePromise??=Promise.all([import("./'+moduleName+'"),XileFormalC38(),XileFormalEntryEmployer()]).then(([M,C,E])=>M.createFormalEligibilityEntryIntakeControl({authorize:A2,c38:C,entryHandler:E,deploymentApproval:'+JSON.stringify(approval)+'}));';
+ const ownRoute='if(i.pathname==="'+path+'"){if('+String(approval===null)+'||!o.WORLD63_POP_ELIGIBILITY_ENTRY_SCOPE||o.WORLD63_POP_ELIGIBILITY_ENTRY_SCOPE==="disabled"){'+fail+'}try{const Q=JSON.parse(o.WORLD63_POP_ELIGIBILITY_ENTRY_SCOPE);if(!Number.isSafeInteger(Q?.ordinal)||Q.ordinal<1||Q.ordinal>512){'+fail+'}return await(await XileFormalEligibilityEntryIntake())(r,o)}catch{return Response.json({ok:false,code:"entry-intake-outcome-unknown-reconcile-only",newActualAppointment:null,eligibilityIntakeOnly:true,rightsAuthority:false},{status:503,headers:{"Cache-Control":"private, no-store","Vary":"Cookie"}})}}';
+ // Keep the original public guard unchanged OFF; force its two external routes shut ON.
+ const preservedOld=approval===null?oldRoute:oldRoute.replace('{if(![','{if(true||![');
+ return {ownFactory,ownRoute,preservedOld};
+}
+export function composeFormalEligibilityEntryIntakeMain(source,approval=null){
+ if(typeof source!=='string'||source.includes(path)||source.includes('XileFormalEligibilityEntryIntakePromise'))throw Error('wrong base or already composed');
+ const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('official main exact anchor mismatch');return s.replace(a,b)};
+ const p=pieces(approval);return once(once(source,factory,factory+'\n'+p.ownFactory),oldRoute,p.ownRoute+p.preservedOld);
+}
+// Anchors are exported for the isolated exact route-fragment regression only.
+export const formalEligibilityEntryComposerAnchors=Object.freeze({factory,oldRoute,path,moduleName});

@@ -36,6 +36,9 @@ export const saveBirthSQL=`WITH
     OR door||'#'||r.value IN (o.home,o.rent,o.title)
     OR o.rent=door OR o.title=door OR (o.rentedDoor=door AND o.rent IS NULL)
     OR (o.soldDoor=door AND o.title IS NULL))
+  AND NOT EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 registered USING(epoch_id,epoch_at,home_id)
+    JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) current_epoch ON current_epoch.request_id=a.epoch_id AND current_epoch.world_ms=a.epoch_at
+    WHERE registered.door_id=request.door AND registered.floor=CAST(r.value AS INTEGER)/100)
   ORDER BY r.key LIMIT 1
  ),
  landing AS MATERIALIZED (

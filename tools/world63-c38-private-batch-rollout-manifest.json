@@ -1,0 +1,76 @@
+{
+  "format": "c38-private-batch-exact-rollout-v1",
+  "worker": "xile-private-c38-world-origin",
+  "activeVersion": "ab26f56b-15aa-40fb-94db-ff37b0b3208e",
+  "activeDeployment": "a269805a-b5e1-4c76-bb3d-841f291ddf3c",
+  "activePercent": 100,
+  "settings": {
+    "compatibilityDate": "2026-12-14",
+    "compatibilityFlagCount": 0,
+    "usageModel": "standard",
+    "bindingCount": 14
+  },
+  "moduleCount": 13,
+  "before": {
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-entry.mjs": "2cd5fce7d95fb07d67a7efa8f07728fe00068e744ae2c9d787a11a3756cdfdb7",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "3e98a48cfe5a0cbfc2483cd06f85bcf0a7774177839ed3a4d8a70aeced7322cb"
+  },
+  "after": {
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-entry.mjs": "c60a3b079701f2c48677b39ffce689de35e81e29b29c058591f588d2e25f9117",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4"
+  },
+  "changedModules": [
+    "c38-formal-pop-origin-read.mjs",
+    "official-c38-world-entry.mjs"
+  ],
+  "permission": {
+    "entrypoint": "C38FormalPopulationIdentityRead",
+    "method": "readIdentityBatch",
+    "maxCount": 512,
+    "onlyExistingSignedIdentityAliasScope": true,
+    "noPublicRoute": true,
+    "noNewBindings": true,
+    "noExistingScopeChange": true
+  },
+  "evidence": {
+    "actualNativeNamedWorkerServiceBinding": true,
+    "localWorkerdCompatibilityDate": "2026-08-06",
+    "productionCompatibilityUnchanged": true,
+    "exactOriginModule": true,
+    "exactEntrypointClass": true,
+    "actualCatalog": true,
+    "batch512": true,
+    "oldSingleRead": true,
+    "fetch404": true,
+    "wrongScopeAndLimitsDenied": 11,
+    "liveRevocationsDenied": 5,
+    "restoration": true,
+    "syntheticArchivePackageAndVerifierFixture": true,
+    "actualHistoricalArchiveProofSeparate": true,
+    "testDurationMs": 6997,
+    "productionWrites": 0,
+    "notDeployed": true
+  }
+}

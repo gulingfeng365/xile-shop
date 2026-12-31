@@ -140,6 +140,15 @@ function initialPlots(seed, roads, grid = CITY_GRID) {
   const rand = random(`${seed}:plots`);
   const plots = [];
   const verticalRoads = roads.filter(road => road.roadId.startsWith('road-grid-v-'));
+  // Vertical road distance depends only on the plot column, never its row.
+  const accessByColumn = Array.from({ length: grid.columns }, (_, column) => {
+    const x = -44 + column * grid.plotSpacingX;
+    const nearest = verticalRoads.reduce((best, road) => {
+      const distance = Math.abs(road.points[0][0] - (x + grid.plotWidth / 2));
+      return !best || distance < best.distance ? { road, distance } : best;
+    }, null);
+    return nearest?.road.roadId || 'road-ginkgo';
+  });
   let developedCount = 0;
   let number = 1;
   for (let row = 0; row < grid.rows; row += 1) {
@@ -153,11 +162,7 @@ function initialPlots(seed, roads, grid = CITY_GRID) {
       const originalFixture = index < 12;
       const developed = index < 8 || (!originalFixture && district === 'urban-core' && landUse !== 'park' && developedCount < 400) || (!originalFixture && district === 'suburban' && landUse !== 'park' && rand() < .18) || (!originalFixture && district === 'village' && landUse === 'residential' && rand() < .06);
       if (developed && landUse !== 'park') developedCount += 1;
-      const nearest = verticalRoads.reduce((best, road) => {
-        const distance = Math.abs(road.points[0][0] - (x + grid.plotWidth / 2));
-        return !best || distance < best.distance ? { road, distance } : best;
-      }, null);
-      const accessRoadId = originalFixture ? (column % 4 < 2 ? 'road-lane-north' : 'road-lane-south') : nearest?.road.roadId || 'road-ginkgo';
+      const accessRoadId = originalFixture ? (column % 4 < 2 ? 'road-lane-north' : 'road-lane-south') : accessByColumn[column];
       const zoning = landUse === 'park' ? (terrain === 'farmland' ? 'agricultural-protection' : `${terrain}-protection`) : district === 'urban-core' ? `${landUse}-mixed` : `${district}-${landUse}`;
       plots.push({
         plotId: id('plot-ginkgo', number++),
@@ -213,9 +218,14 @@ function buildingFor(plot, number, worldMs, rand, status = 'active') {
 function initialBuildings(seed, plots, startWorldMs) {
   const rand = random(`${seed}:buildings`);
   const buildings = [];
+  // initialPlots supplies unique IDs in order. Count every non-park plot,
+  // including undeveloped plots, to retain exactly the old building ordinal.
+  let ordinal = 0;
   plots.forEach(plot => {
-    if (plot.developmentState !== 'developed' || plot.landUse === 'park') return;
-    buildings.push(buildingFor(plot, buildingOrdinal(plots, plot.plotId), startWorldMs, rand));
+    if (plot.landUse === 'park') return;
+    ordinal += 1;
+    if (plot.developmentState !== 'developed') return;
+    buildings.push(buildingFor(plot, ordinal, startWorldMs, rand));
   });
   return buildings;
 }

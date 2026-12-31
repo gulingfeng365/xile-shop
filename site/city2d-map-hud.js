@@ -22,9 +22,12 @@ export function stickGeometry(width, height = width) {
 
 export function stickFromDelta(dx, dy, geometry) {
  const len = Math.hypot(dx, dy);
- if (!(len >= geometry.deadzone)) return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
- const denom = Math.max(len, geometry.maxTravel);
- const x = dx / denom, y = dy / denom;
+ const span = geometry.maxTravel - geometry.deadzone;
+ if (!Number.isFinite(len) || len <= geometry.deadzone || span <= 0)
+  return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
+ // 从死区边缘连续起步，避免小摇杆一碰边缘就跃升到约 28% 的速度。
+ const strength = Math.min(1, (len - geometry.deadzone) / span);
+ const x = dx / len * strength, y = dy / len * strength;
  return {x, y, knobX: x * geometry.visualTravel, knobY: y * geometry.visualTravel, length: len};
 }
 
@@ -36,6 +39,17 @@ export function fullscreenStickPad({viewportWidth = 0, viewportHeight = 0, compa
  const widthCap = Math.max(compact ? 92 : 96, (width - 168) / 2);
  const heightCap = Math.max(88, height * 0.28);
  return Math.round(Math.min(preferred, widthCap, heightCap));
+}
+
+// Size only the normal-view left stick. The existing paired fullscreen pad
+// and right-side controls retain their own geometry; short landscape maps
+// must not force a large circle over the top HUD or the bottom tool row.
+export function normalStickPad({viewportWidth = 0, viewportHeight = 0, compact = false} = {}) {
+ const width=Math.max(1,Number(viewportWidth)||0),height=Math.max(1,Number(viewportHeight)||0);
+ const preferred=Math.min(120,Math.max(compact?96:106,width*.265));
+ const sideCap=Math.max(72,(width-112)/2);
+ const heightCap=Math.max(72,height-(compact?116:92));
+ return Math.round(Math.min(preferred,sideCap,heightCap,Math.max(44,height-8)));
 }
 
 export function isExpandedViewport({doc, world, frame} = {}) {
@@ -61,14 +75,17 @@ export function syncStickViewport({world, stick, frame, doc, win, compact = fals
  if (!world || !stick) return null;
  const expanded = isExpandedViewport({doc, world, frame});
  world.toggleAttribute?.('data-stick-expanded', expanded);
+ const box = viewportBox(win, world);
  if (expanded) {
-  const box = viewportBox(win, world);
   const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
+  world.style?.removeProperty?.('--stick-pad');
   world.style?.setProperty?.('--pad', pad + 'px');
   world.dataset && (world.dataset.stickPad = String(pad));
  } else {
   world.style?.removeProperty?.('--pad');
-  if (world.dataset) delete world.dataset.stickPad;
+  const pad=normalStickPad({viewportWidth:box.width,viewportHeight:box.height,compact});
+  world.style?.setProperty?.('--stick-pad',pad+'px');
+  if (world.dataset) world.dataset.stickPad=String(pad);
  }
  const geometry = readStickGeometry(stick);
  stick.dataset && (stick.dataset.radius = String(geometry.radius));

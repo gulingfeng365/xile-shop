@@ -1,0 +1,100 @@
+{
+  "baseGit": "8c181f9eef358d62c919e1d30f48826632a503b3",
+  "baseMain": "8b1e5326f502eec7b198217e9b6f8c55635d8e8a2aff66a054acf0b2c9511292",
+  "candidateMain": "c703a1f51898cf609c6c7c85ce80b432fa17296de39f373d91596dccbcfa9a61",
+  "modules": [
+    "pop-c38-formal-runtime.mjs",
+    "public-services-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-local-scene-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-formal-economic-pressure-runtime.mjs",
+    "pop-formal-motion-encounter-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "rescue-depot-bays-runtime.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "worker.js"
+  ],
+  "aux": [
+    [
+      "pop-c38-formal-runtime.mjs",
+      "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    ],
+    [
+      "pop-formal-economic-pressure-runtime.mjs",
+      "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "3a0fd1be0fe8bbbf1737737c4393bd6297aa53cc22fc7adf55db4b437c69f369"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    ]
+  ],
+  "assetChanges": 0,
+  "newBindingsProposed": [
+    "WORLD63_QA_MANUFACTURING_ACTIVE",
+    "WORLD63_QA_MANUFACTURING_SCOPE"
+  ],
+  "existingSecretRetained": "XILE_OWNER_UID",
+  "default": "off absent both proposed bindings",
+  "productionWrites": 0,
+  "wafChanges": 0,
+  "authorization": "pending owner approval; branch is candidate only"
+}

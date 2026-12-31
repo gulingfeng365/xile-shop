@@ -68,7 +68,7 @@ test('the official frame retains route confirmation, vehicle and transit docks, 
  assert.match(css,/\.frame\[data-map-presentation\] > #world63TransitDock\{/);
  assert.match(css,/\.frame\[data-map-presentation\] > main > #play\{/);
  assert.match(css,/height:100dvh;max-width:none/);
- assert.match(html,/<body><div class="frame">/);
+ assert.match(html,/<body\b[^>]*\bdata-world63-owner-play\b[^>]*><div class="frame">/);
  for(const id of ['transport','inventory','armory','placeNote','travel'])assert.match(html,new RegExp('<dialog[^>]+id="'+id+'"'));
  assert.match(html,/<\/dialog>\s*<\/div><\/body>/);
 });

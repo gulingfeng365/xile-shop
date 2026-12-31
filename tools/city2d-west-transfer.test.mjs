@@ -6,7 +6,10 @@ import {expand} from '../site/city2d-roam.js';
 import {campusFederalBus,campusFederalWalkLimit} from '../site/city2d-campus-federal-bus.js';
 import {federalAvenueBus} from '../site/city2d-federal-bus.js';
 import {regionalCityBuses} from '../site/city2d-regional-bus.js';
-import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+import {rideGroups} from '../site/city2d-through-service.js';
+import {lazyCrosstown} from '../site/city2d-crosstown.js';
+import {apricotNetwork} from '../site/city2d-apricot-network.js';
+import {pedestrianRoadPlace,pedestrianWalkingPenalty} from '../site/city2d-streets.js';
 import {createPathBudget} from '../site/city2d-path-budget.js';
 import {longWalkingConnection,walkingConnectionDistance,planVerifiedPublicTrip,verifyBusContinuation} from '../site/city2d-traffic-clock.js';
 
@@ -155,7 +158,7 @@ import {findFootPath} from '../site/city2d-journey-guide.js';
 import {wards} from '../site/city2d-atlas.js';
 import {onRoad} from '../site/city2d-streets.js';
 import {destinationAccess} from '../site/city2d-destination-search.js';
-const survey=new Function('findFootPath',entry.slice(entry.indexOf('function* surveyBusWalks('),entry.indexOf('function offerAutomaticTrip('))+'return surveyBusWalks')(findFootPath);
+const {surveyBusWalks:survey,surveyBoardingWalk}=new Function('findFootPath',entry.slice(entry.indexOf('function* surveyBoardingWalk('),entry.indexOf('function offerAutomaticTrip('))+'return {surveyBusWalks,surveyBoardingWalk}')(findFootPath);
 const area=wards.find(q=>q.name==='杏花旧坊'),block=world.at(area.i*width,originY(area.j));
 const safeArea=(u,v)=>{
  const tile=world.at(u,v);
@@ -191,8 +194,8 @@ test('a distant verified route can be previewed without spawning or boarding a l
  const regionals=regionalCityBuses({specs:[federalAvenueBus]});
  const local={services:()=>campus.services(world)};
  assert.equal(campus.state(world,goal.x,goal.y),'out-of-area');
- const choose=new Function('silverService','regionalBus','campusFederalValidation','world','regionalPlanningAccess',
-  entry.slice(entry.indexOf('function previewBusServices('),entry.indexOf('function offerAutomaticTrip('))+'return previewBusServices')(local,regionals,campus,world,1200);
+ const choose=new Function('silverService','regionalBus','campusFederalValidation','world','regionalPlanningAccess','cross',
+  entry.slice(entry.indexOf('function previewBusServices('),entry.indexOf('function offerAutomaticTrip('))+'return previewBusServices')(local,regionals,campus,world,1200,null);
  assert.deepEqual(choose(goal,old),[]);
  for(let n=0;n<2000&&campus.planningPending(world);n++)campus.pumpPlanning(world);
  const available=choose(goal,old);
@@ -220,13 +223,28 @@ test('remote approach reload surveys only the selected live direction and cannot
  assert.equal(api.at(world,1200,campusFederalBus.key),null);
  const stop=api.platform(world,leg.from);
  assert.ok(Math.hypot(stop.x-goal.x,stop.y-goal.y)>4000);
- const run=new Function('regionalBus','campusFederalValidation','world','x','y','walkable','pedestrianRoadPlace',
- 'transportStops','transitPlatformPoint','surveyBusWalks',
- entry.slice(entry.indexOf('function remoteBusApproach('),entry.indexOf('function updateAutoTrip('))+'return remoteBusApproach')(
-  api,api,world,goal.x,goal.y,walkable,pedestrianRoadPlace,points,n=>n,survey);
- const trip={leg,destination:old,legs:[leg],longEgress:true,state:'verify-approach'};
+ const trip={leg,destination:old,legs:[leg],longEgress:true,state:'verify-approach',scope};
+ const timers=[],ctx={
+  regionalBus:api,campusFederalValidation:api,world,x:goal.x,y:goal.y,walkable,pedestrianRoadPlace,
+  pedestrianWalkingPenalty,transportStops:points,transitPlatformPoint:p=>p,surveyBoardingWalk,
+  canvas:{dataset:{}},document:{hidden:false},walkingSheetOpen:()=>false,footRoutePaused:()=>false,
+  society:{visualReturnScope:()=>scope,sessionRejected:()=>false,live:()=>true,roadClockPaused:()=>false},
+  autoTrip:trip,canPlanAtFeet:()=>true,setTimeout:f=>timers.push(f),
+  cross:lazyCrosstown({list:[]},new Map()),apricotLocal:apricotNetwork(),silverRide:null
+ };
+ const run=new Function(...Object.keys(ctx),
+  entry.slice(entry.indexOf('function routeStop('),entry.indexOf('function scopedCityBusBook('))+
+  entry.slice(entry.indexOf('function matchingBusLine('),entry.indexOf('const silverService={'))+
+  entry.slice(entry.indexOf('function remoteApproachNote('),entry.indexOf('function scheduleQueueSurvey('))+
+  'return remoteBusApproach')(...Object.values(ctx));
  let next=run(trip);
- for(let i=0;i<1000&&next==='validating';i++)next=run(trip);
+ for(let i=0;i<1000&&next==='validating';i++){
+  const resume=timers.shift();
+  if(resume)resume();
+  next=run(trip);
+ }
+ assert.equal(ctx.canvas.dataset.busApproachStage,'consumed');
+ assert.equal(api.services(world).length,0);
  assert.equal(next?.name,leg.from);
  assert.deepEqual(next.walkingProof.points.at(-1),[stop.x,stop.y]);
 });
@@ -252,7 +270,11 @@ test('a stable preview does not plan every frame, movement, services and confirm
 });
 
 test('a cold dialog waits for real service validation before using its one long route preview',()=>{
- const simulate=new Function('surveyBusWalks','services','goal','old','points','world','walkable','pedestrianRoadPlace','given',`
+ const simulate=new Function('surveyBusWalks','services','goal','old','points','world','walkable','pedestrianRoadPlace','pedestrianWalkingPenalty','rideGroups','campusFederalBus','federalAvenueBus','given',`
+ const world63OwnerPlay=true,cross=null;
+ ${entry.slice(entry.indexOf('function cityBusBook('),entry.indexOf('function continueCityBus('))}
+ const oldBusBook=cityBusBook([federalAvenueBus,campusFederalBus]);
+ ${entry.slice(entry.indexOf('function cityBusEntry('),entry.indexOf('function throughCityTrip('))}
  const {x,y}=goal,timers=[],setTimeout=f=>timers.push(f),transportStops=points,transitPlatformPoint=p=>p;
  let refreshTripPlanning,tripApprovalSerial=1,uiPathBudget,started=false,ready=false;
  const tripApproval={open:false,showModal(){this.open=true}},tripConfirm={},tripSummary={},tripWalkInstead={},canvas={dataset:{}};
@@ -268,11 +290,11 @@ test('a cold dialog waits for real service validation before using its one long 
  drain();ready=true;refreshTripPlanning(true);drain();
  return tripSummary.textContent;
  `);
- const summary=simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace);
+ const summary=simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace,pedestrianWalkingPenalty,rideGroups,campusFederalBus,federalAvenueBus);
  assert.match(summary,/总统府西北站.*学苑联邦 2 路.*大学路东站/);
  const {plan}=surveyPlan(goal,old);
  const legs=[services[0],services[2]];
- const preview=plan=>simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace,plan);
+ const preview=plan=>simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace,pedestrianWalkingPenalty,rideGroups,campusFederalBus,federalAvenueBus,plan);
  const transfer={kind:'bus',legs,walkingDistance:2400};
  assert.match(preview(transfer),/室外步行共约 100 米/);
  assert.doesNotMatch(preview({...transfer,kind:'bus-partial',remaining:6000}),/室外步行共约/);
@@ -329,8 +351,8 @@ test('manual stop menu selects the requested direction without navigation or a d
  const a=leg('2'),b=leg('5'),c=leg('5','甲','丙');
  let services=[a,b,b,c,leg('5','乙','甲')],rows,chosen,open=false,here=true;
  const fields={title:{},body:{},visit:{removeAttribute(){}},rides:{replaceChildren(...items){rows=items}}};
- const context={world63OwnerPlay:true,world:{},path:[],indoor:()=>false,society:{live:()=>true,trafficTime:()=>100},stationWaitText:({route},t)=>route==="5"&&t===100?" · 已到站":"",
-  paused:()=>open,transportStops:{get:n=>n},arrivedAtTransitPlatform:n=>here&&n==='甲',
+ const context={world63OwnerPlay:true,cross:null,apricotLocal:{},world:{},path:[],indoor:()=>false,society:{live:()=>true,trafficTime:()=>100},stationWaitText:({route},t)=>route==="5"&&t===100?" · 已到站":"",
+  paused:()=>open,routeStop:n=>n,transportStops:{get:n=>n},arrivedAtTransitPlatform:n=>here&&n==='甲',
   silverService:{services:()=>services,wait:l=>chosen=l},clearInput(){},$:id=>fields[id],tell(){},
   setInterval:()=>1,modal:{addEventListener(){},close(){open=false},showModal(){open=true}},button:(label,click)=>({textContent:label,click,style:{}})};
  const menu=Function(...Object.keys(context),'let busWait,silverRide,coastRide,autoTrip,car,cab,cycleRide,passage,bridgeRide;'+code+';return openManualBusMenu')(...Object.values(context));

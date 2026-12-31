@@ -1,0 +1,1189 @@
+{
+  "base": {
+    "mode": "base",
+    "coords": {
+      "reported": [
+        9337,
+        11591
+      ],
+      "workplace": [
+        9398,
+        11598
+      ],
+      "settlement": [
+        9403,
+        11569
+      ],
+      "village": [
+        9400,
+        11557
+      ]
+    },
+    "rows": [
+      {
+        "label": "reported",
+        "h": 7.5,
+        "count": 98,
+        "unique": 98,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          6,
+          4,
+          7,
+          5
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 1133.37
+      },
+      {
+        "label": "reported",
+        "h": 12,
+        "count": 98,
+        "unique": 98,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          7,
+          4,
+          8,
+          5
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 181.29
+      },
+      {
+        "label": "reported",
+        "h": 17.5,
+        "count": 98,
+        "unique": 98,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          7,
+          4,
+          8,
+          5
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 44.8
+      },
+      {
+        "label": "reported",
+        "h": 21,
+        "count": 45,
+        "unique": 45,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          1,
+          4,
+          1
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 54.04
+      },
+      {
+        "label": "reported",
+        "h": 23.5,
+        "count": 45,
+        "unique": 45,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          1,
+          4,
+          1
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 40.02
+      },
+      {
+        "label": "reported",
+        "h": 1.5,
+        "count": 45,
+        "unique": 45,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          1,
+          4,
+          1
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 38.19
+      },
+      {
+        "label": "workplace",
+        "h": 7.5,
+        "count": 350,
+        "unique": 350,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          21,
+          23,
+          21,
+          23
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 459.74
+      },
+      {
+        "label": "workplace",
+        "h": 12,
+        "count": 327,
+        "unique": 327,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          19,
+          24,
+          19,
+          24
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 15.97
+      },
+      {
+        "label": "workplace",
+        "h": 17.5,
+        "count": 352,
+        "unique": 352,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          23,
+          22,
+          22,
+          22
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 529.24
+      },
+      {
+        "label": "workplace",
+        "h": 21,
+        "count": 256,
+        "unique": 256,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          13,
+          17,
+          13,
+          17
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 16.65
+      },
+      {
+        "label": "workplace",
+        "h": 23.5,
+        "count": 170,
+        "unique": 170,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          11,
+          9,
+          11,
+          9
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 26.46
+      },
+      {
+        "label": "workplace",
+        "h": 1.5,
+        "count": 119,
+        "unique": 119,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          9,
+          4,
+          9
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 252.57
+      },
+      {
+        "label": "settlement",
+        "h": 7.5,
+        "count": 312,
+        "unique": 312,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          15,
+          18,
+          15,
+          18
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 145.29
+      },
+      {
+        "label": "settlement",
+        "h": 12,
+        "count": 268,
+        "unique": 268,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          14,
+          15,
+          14,
+          15
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 14.25
+      },
+      {
+        "label": "settlement",
+        "h": 17.5,
+        "count": 312,
+        "unique": 312,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          18,
+          16,
+          18,
+          16
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 414.44
+      },
+      {
+        "label": "settlement",
+        "h": 21,
+        "count": 252,
+        "unique": 252,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          14,
+          15,
+          14,
+          15
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 72.1
+      },
+      {
+        "label": "settlement",
+        "h": 23.5,
+        "count": 144,
+        "unique": 144,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          8,
+          7,
+          8,
+          7
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 31.79
+      },
+      {
+        "label": "settlement",
+        "h": 1.5,
+        "count": 63,
+        "unique": 63,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          3,
+          4,
+          3
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 29.12
+      },
+      {
+        "label": "village",
+        "h": 7.5,
+        "count": 97,
+        "unique": 97,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          5,
+          7,
+          5,
+          7
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 250.89
+      },
+      {
+        "label": "village",
+        "h": 12,
+        "count": 62,
+        "unique": 62,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          3,
+          4,
+          3
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 141.7
+      },
+      {
+        "label": "village",
+        "h": 17.5,
+        "count": 119,
+        "unique": 119,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          5,
+          7,
+          5,
+          7
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 49.88
+      },
+      {
+        "label": "village",
+        "h": 21,
+        "count": 73,
+        "unique": 73,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 21.85
+      },
+      {
+        "label": "village",
+        "h": 23.5,
+        "count": 78,
+        "unique": 78,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          2,
+          5,
+          2,
+          5
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 13.39
+      },
+      {
+        "label": "village",
+        "h": 1.5,
+        "count": 63,
+        "unique": 63,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          1,
+          4,
+          1,
+          4
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 18.35
+      }
+    ],
+    "modelVisibleSamples": 0,
+    "rosterFallback": 0,
+    "routeViolations": 0,
+    "badPaths": 0,
+    "trips": 0,
+    "displayed": 0,
+    "travelPoints": 0,
+    "slots": 19,
+    "occasional": 5,
+    "settlementPopulation": 188,
+    "productionWrites": 0
+  },
+  "candidate": {
+    "mode": "candidate",
+    "coords": {
+      "reported": [
+        9337,
+        11591
+      ],
+      "workplace": [
+        9398,
+        11598
+      ],
+      "settlement": [
+        9403,
+        11569
+      ],
+      "village": [
+        9400,
+        11557
+      ]
+    },
+    "rows": [
+      {
+        "label": "reported",
+        "h": 7.5,
+        "count": 103,
+        "unique": 103,
+        "newModel": 5,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          6,
+          5,
+          7,
+          6
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 348.29
+      },
+      {
+        "label": "reported",
+        "h": 12,
+        "count": 133,
+        "unique": 133,
+        "newModel": 35,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          10,
+          8,
+          11,
+          9
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 18.76
+      },
+      {
+        "label": "reported",
+        "h": 17.5,
+        "count": 106,
+        "unique": 106,
+        "newModel": 8,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          7,
+          5,
+          8,
+          6
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 21.2
+      },
+      {
+        "label": "reported",
+        "h": 21,
+        "count": 70,
+        "unique": 70,
+        "newModel": 25,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          6,
+          4,
+          6,
+          4
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 18.18
+      },
+      {
+        "label": "reported",
+        "h": 23.5,
+        "count": 45,
+        "unique": 45,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          1,
+          4,
+          1
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 8.61
+      },
+      {
+        "label": "reported",
+        "h": 1.5,
+        "count": 45,
+        "unique": 45,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 0,
+        "visible": [
+          4,
+          1,
+          4,
+          1
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 4.17
+      },
+      {
+        "label": "workplace",
+        "h": 7.5,
+        "count": 372,
+        "unique": 372,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 22,
+        "visible": [
+          23,
+          25,
+          23,
+          25
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 528.83
+      },
+      {
+        "label": "workplace",
+        "h": 12,
+        "count": 346,
+        "unique": 346,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 19,
+        "visible": [
+          21,
+          26,
+          21,
+          26
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 42.49
+      },
+      {
+        "label": "workplace",
+        "h": 17.5,
+        "count": 364,
+        "unique": 364,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 12,
+        "visible": [
+          24,
+          23,
+          23,
+          23
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 793.9
+      },
+      {
+        "label": "workplace",
+        "h": 21,
+        "count": 277,
+        "unique": 277,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 21,
+        "visible": [
+          14,
+          19,
+          14,
+          19
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 23.49
+      },
+      {
+        "label": "workplace",
+        "h": 23.5,
+        "count": 193,
+        "unique": 193,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 23,
+        "visible": [
+          12,
+          11,
+          12,
+          11
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 37.1
+      },
+      {
+        "label": "workplace",
+        "h": 1.5,
+        "count": 142,
+        "unique": 142,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 23,
+        "visible": [
+          5,
+          11,
+          5,
+          11
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 630.8
+      },
+      {
+        "label": "settlement",
+        "h": 7.5,
+        "count": 318,
+        "unique": 318,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          15,
+          18,
+          15,
+          18
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 492.13
+      },
+      {
+        "label": "settlement",
+        "h": 12,
+        "count": 274,
+        "unique": 274,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          15,
+          15,
+          14,
+          15
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 21.65
+      },
+      {
+        "label": "settlement",
+        "h": 17.5,
+        "count": 318,
+        "unique": 318,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          19,
+          16,
+          18,
+          16
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 1207.73
+      },
+      {
+        "label": "settlement",
+        "h": 21,
+        "count": 258,
+        "unique": 258,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          14,
+          15,
+          14,
+          15
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 26.31
+      },
+      {
+        "label": "settlement",
+        "h": 23.5,
+        "count": 150,
+        "unique": 150,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          8,
+          7,
+          8,
+          7
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 10.98
+      },
+      {
+        "label": "settlement",
+        "h": 1.5,
+        "count": 69,
+        "unique": 69,
+        "newModel": 0,
+        "settlementModel": 0,
+        "rosterFallback": 6,
+        "visible": [
+          4,
+          3,
+          4,
+          3
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 11
+      },
+      {
+        "label": "village",
+        "h": 7.5,
+        "count": 110,
+        "unique": 110,
+        "newModel": 0,
+        "settlementModel": 4,
+        "rosterFallback": 9,
+        "visible": [
+          7,
+          8,
+          7,
+          8
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 149.78
+      },
+      {
+        "label": "village",
+        "h": 12,
+        "count": 73,
+        "unique": 73,
+        "newModel": 0,
+        "settlementModel": 2,
+        "rosterFallback": 10,
+        "visible": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 30.94
+      },
+      {
+        "label": "village",
+        "h": 17.5,
+        "count": 132,
+        "unique": 132,
+        "newModel": 0,
+        "settlementModel": 5,
+        "rosterFallback": 8,
+        "visible": [
+          7,
+          9,
+          7,
+          9
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 11.74
+      },
+      {
+        "label": "village",
+        "h": 21,
+        "count": 85,
+        "unique": 85,
+        "newModel": 0,
+        "settlementModel": 2,
+        "rosterFallback": 10,
+        "visible": [
+          4,
+          3,
+          4,
+          3
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 8
+      },
+      {
+        "label": "village",
+        "h": 23.5,
+        "count": 90,
+        "unique": 90,
+        "newModel": 0,
+        "settlementModel": 2,
+        "rosterFallback": 10,
+        "visible": [
+          2,
+          7,
+          2,
+          7
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 12.52
+      },
+      {
+        "label": "village",
+        "h": 1.5,
+        "count": 75,
+        "unique": 75,
+        "newModel": 0,
+        "settlementModel": 2,
+        "rosterFallback": 10,
+        "visible": [
+          1,
+          6,
+          1,
+          6
+        ],
+        "blockedModel": 0,
+        "movedModel": 0,
+        "ms": 6.48
+      }
+    ],
+    "modelVisibleSamples": 73,
+    "rosterFallback": 213,
+    "routeViolations": 0,
+    "badPaths": 0,
+    "trips": 48,
+    "displayed": 726,
+    "travelPoints": 48,
+    "slots": 48,
+    "occasional": 18,
+    "settlementPopulation": 188,
+    "productionWrites": 0
+  },
+  "browser": {
+    "chrome": "HeadlessChrome/158.0.8127.0",
+    "results": [
+      {
+        "mode": "base",
+        "width": 1280,
+        "height": 800,
+        "results": [
+          {
+            "hour": 7.5,
+            "visible": 21,
+            "model": 0,
+            "invalid": 0,
+            "ms": 701
+          },
+          {
+            "hour": 12,
+            "visible": 20,
+            "model": 0,
+            "invalid": 0,
+            "ms": 19
+          },
+          {
+            "hour": 17.5,
+            "visible": 22,
+            "model": 0,
+            "invalid": 0,
+            "ms": 24
+          },
+          {
+            "hour": 21,
+            "visible": 10,
+            "model": 0,
+            "invalid": 0,
+            "ms": 5
+          },
+          {
+            "hour": 23.5,
+            "visible": 7,
+            "model": 0,
+            "invalid": 0,
+            "ms": 8
+          },
+          {
+            "hour": 1.5,
+            "visible": 10,
+            "model": 0,
+            "invalid": 0,
+            "ms": 17
+          }
+        ]
+      },
+      {
+        "mode": "base",
+        "width": 390,
+        "height": 844,
+        "results": [
+          {
+            "hour": 7.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 377
+          },
+          {
+            "hour": 12,
+            "visible": 4,
+            "model": 0,
+            "invalid": 0,
+            "ms": 14
+          },
+          {
+            "hour": 17.5,
+            "visible": 2,
+            "model": 0,
+            "invalid": 0,
+            "ms": 8
+          },
+          {
+            "hour": 21,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 7
+          },
+          {
+            "hour": 23.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 14
+          },
+          {
+            "hour": 1.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 18
+          }
+        ]
+      },
+      {
+        "mode": "candidate",
+        "width": 1280,
+        "height": 800,
+        "results": [
+          {
+            "hour": 7.5,
+            "visible": 22,
+            "model": 1,
+            "invalid": 0,
+            "ms": 395
+          },
+          {
+            "hour": 12,
+            "visible": 30,
+            "model": 10,
+            "invalid": 0,
+            "ms": 26
+          },
+          {
+            "hour": 17.5,
+            "visible": 23,
+            "model": 1,
+            "invalid": 0,
+            "ms": 18
+          },
+          {
+            "hour": 21,
+            "visible": 18,
+            "model": 8,
+            "invalid": 0,
+            "ms": 9
+          },
+          {
+            "hour": 23.5,
+            "visible": 7,
+            "model": 0,
+            "invalid": 0,
+            "ms": 10
+          },
+          {
+            "hour": 1.5,
+            "visible": 10,
+            "model": 0,
+            "invalid": 0,
+            "ms": 16
+          }
+        ]
+      },
+      {
+        "mode": "candidate",
+        "width": 390,
+        "height": 844,
+        "results": [
+          {
+            "hour": 7.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 420
+          },
+          {
+            "hour": 12,
+            "visible": 5,
+            "model": 1,
+            "invalid": 0,
+            "ms": 11
+          },
+          {
+            "hour": 17.5,
+            "visible": 2,
+            "model": 0,
+            "invalid": 0,
+            "ms": 7
+          },
+          {
+            "hour": 21,
+            "visible": 3,
+            "model": 2,
+            "invalid": 0,
+            "ms": 5
+          },
+          {
+            "hour": 23.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 4
+          },
+          {
+            "hour": 1.5,
+            "visible": 1,
+            "model": 0,
+            "invalid": 0,
+            "ms": 4
+          }
+        ]
+      }
+    ]
+  },
+  "screenshots": [
+    [
+      "923f914caa45ae1bc7c8f45fd1602be867cbab0f5c2369ae7c27e98872c1c7d1",
+      "npc-base-1280.png"
+    ],
+    [
+      "c63e153c6701cea2f6396717c1b25eb85346348aa0fee667375ca889955282a5",
+      "npc-base-390.png"
+    ],
+    [
+      "708cb56e0213874b4897d2af46135f0a3f0fb17a084e1db21707e62fe451e63a",
+      "npc-candidate-1280.png"
+    ],
+    [
+      "b128230f37dd1e6f603a17948271cd8db697fff154babed7313c990f0de06cea",
+      "npc-candidate-390.png"
+    ]
+  ],
+  "actualProductionAggregate": [
+    [
+      {
+        "version": 4302,
+        "world_ms": 1804717896082
+      }
+    ],
+    [
+      {
+        "activity": "在岗",
+        "n": 1638
+      },
+      {
+        "activity": "购买晚餐",
+        "n": 819
+      },
+      {
+        "activity": "回家探亲",
+        "n": 819
+      },
+      {
+        "activity": "出门通勤",
+        "n": 819
+      }
+    ],
+    [
+      {
+        "n": 4095,
+        "city0_explicit": 0,
+        "detained": 0,
+        "resting": 0
+      }
+    ]
+  ],
+  "isolation": "Native and Chromium real current map and actual rendering functions; synthetic roster with observed activity distribution only; not official acceptance",
+  "productionWrites": 0
+}

@@ -1,0 +1,17 @@
+{
+  "nativeWorkerd": true,
+  "baseline": "e0ea61a0-d668-4da1-b6cd-26829c90ee44",
+  "exactOld": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+  "exactCandidate": "7712badf5e19292d557bbd919dbb35d7618cf97a837f88335cc2feba46219b5f",
+  "actualPackedMap": "664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6",
+  "tests": 1,
+  "passed": 1,
+  "existingBaselinePlans": 8,
+  "originalBaseIdentical": true,
+  "oldRebaseChangedOffset": true,
+  "displayRebasePlansStable": true,
+  "pausedDenied": true,
+  "formalPopulationWrites": 0,
+  "productionWrites": 0,
+  "isolatedFixture": true
+}

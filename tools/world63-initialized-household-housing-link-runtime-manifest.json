@@ -1,0 +1,13 @@
+{
+  "module": "pop-initialized-household-housing-link-runtime.mjs",
+  "rawBytes": 24663,
+  "rawSha256": "70e8ea58443f34bc517d5892f737fb3b97134b785d69fb174d02cee28635723e",
+  "gzipBytes": 7699,
+  "gzipSha256": "10ceb912e4bbe8269d1f3003095061ffba2923b5c05b2ceca956bbf1393ae818",
+  "base64Chars": 10268,
+  "compressedPath": "tools/world63-initialized-household-housing-link-runtime.mjs.gz.b64",
+  "sourcePath": "development/society/world63-initialized-household-housing-link.mjs",
+  "readOnly": true,
+  "sourceOnly": true,
+  "productionWrites": 0
+}

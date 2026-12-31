@@ -1,0 +1,126 @@
+{
+  "format": "world63-c38-r639-initial-range-checkpoint-v1",
+  "baseline": "R639 candidate #960 merged source; predecessor not yet deployed",
+  "oldSha256": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6",
+  "newSha256": "dfe6506c895f8d53bb6b7a7837032e89e08a63ab63855ed94af76da8e5b7fe36",
+  "oldBytes": 91889,
+  "newBytes": 93071,
+  "sourcePath": "development/society/pop-c38-formal-runtime.mjs",
+  "changes": [
+    "Group-only immutable pin result explicitly cannot authorize source access.",
+    "Old exact full current range head and revocation checks merged into atomic initial lane scope checkpoint; denied before private source if any fails.",
+    "Existing #960 final independent archive and atomic final head/scope/collision unchanged; single lane retains old local head authorization."
+  ],
+  "test": {
+    "command": "node tools/world63-c38-initial-range-checkpoint-native-sqlite.mjs <exact-#960-aux> <candidate-aux>",
+    "runtime": "Node24 SQLite in-memory, fake signed manifest and synthetic source RPC; no Workerd or production traffic",
+    "actual": {
+      "actualNativeSQLite": true,
+      "syntheticOnly": true,
+      "actualRuntimeOldAndNew": true,
+      "actualVerifiedSignedManifest": true,
+      "fixtureArchiveRpc": true,
+      "actualRows": 1536,
+      "identicalReceipts": true,
+      "old": {
+        "ms": 2081.012321,
+        "counts": {
+          "first": 3,
+          "batches": [
+            3,
+            3,
+            3,
+            7
+          ],
+          "bindings": 7,
+          "archiveCalls": 1,
+          "privateGroupCalls": 1
+        },
+        "phase": {
+          "contextClockMs": 0,
+          "bridgeCold": true,
+          "bridgeMs": 89,
+          "localPinMs": 6,
+          "initialScopeQueueMs": 0,
+          "initialScopeMs": 8,
+          "privateGroupQueueMs": 245,
+          "privateGroupMs": 273,
+          "initialCollisionQueueMs": 258,
+          "initialCollisionMs": 271,
+          "finalArchiveMs": 181,
+          "finalCheckpointQueueMs": 0,
+          "finalCheckpointMs": 343,
+          "formalGroupTotalMs": 2075
+        }
+      },
+      "new": {
+        "ms": 593.4553959999998,
+        "counts": {
+          "first": 1,
+          "batches": [
+            3,
+            4,
+            3,
+            7
+          ],
+          "bindings": 5,
+          "archiveCalls": 1,
+          "privateGroupCalls": 1
+        },
+        "phase": {
+          "contextClockMs": 0,
+          "bridgeCold": true,
+          "bridgeMs": 31,
+          "localPinMs": 2,
+          "initialScopeQueueMs": 0,
+          "initialScopeMs": 4,
+          "privateGroupQueueMs": 22,
+          "privateGroupMs": 53,
+          "initialCollisionQueueMs": 19,
+          "initialCollisionMs": 208,
+          "finalArchiveMs": 54,
+          "finalCheckpointQueueMs": 0,
+          "finalCheckpointMs": 90,
+          "formalGroupTotalMs": 592
+        }
+      },
+      "deniedAfterArchive": {
+        "consumed": true,
+        "registry": true,
+        "revocation": true,
+        "append-revocation": true,
+        "alias-collision": true,
+        "bad-archive": true
+      },
+      "ordinaryTickPreserved": true,
+      "twoLanes": 1024,
+      "singleLaneUnchanged": 512,
+      "preArchiveRevocationNoArchiveRpc": true,
+      "initialAtomicDeniesBeforeSource": true,
+      "latencyModelMsPerBinding": 100,
+      "alternatingLocalLatencyModel": [
+        {
+          "old": 1778.8336280000003,
+          "new": 992.1710889999995
+        },
+        {
+          "old": 1323.1298490000008,
+          "new": 1181.1016530000015
+        },
+        {
+          "old": 1137.0276980000017,
+          "new": 1269.8165740000004
+        },
+        {
+          "old": 1761.632945999998,
+          "new": 1773.3460200000009
+        }
+      ],
+      "productionReads": 0,
+      "productionWrites": 0,
+      "actualEmploymentAdded": 0
+    },
+    "warning": "Actual structural 7→5 binding calls; concurrent two removed calls represent one wall boundary, timing not additive, two out of four alternating latency-model comparisons slower. No remote throughput proof."
+  },
+  "release": "Independent source candidate only, no scope, DB, role, #959 or production deployment. Root may evaluate cumulative replacement after baseline and authorization recheck."
+}

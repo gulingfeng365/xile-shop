@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent} from '../site/city2d-visual-return.js';
+import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent} from '../site/city2d-visual-return.js';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const scope='a'.repeat(64),pose={scene:'auto',x:51,y:83,at:410};
@@ -43,7 +43,8 @@ test('wait only after the current service and platform pass live checks',()=>{
  for(const ready of [true,false]){
   const s=tab();saveBusQueue(s,scope,pose,trip,wait);
   let line=null,checks=0;
-  const ctx={autoTrip:takeBusQueue(s,scope,pose),canvas:{dataset:{}},walkingSheetOpen:()=>false,
+  const ctx={world:{},apricotLocal:{pendingRoute:()=>false},busCaption:{},needsCurbApproach:()=>false,
+   autoTrip:takeBusQueue(s,scope,pose),canvas:{dataset:{}},walkingSheetOpen:()=>false,
    society:{sessionRejected:()=>false,visualReturnScope:()=>scope,live:()=>true,roadClockPaused:()=>false},
    document:{hidden:false},canPlanAtFeet:()=>true,matchingBusLine:()=>line,
    silverService:{localState:()=> 'validating',wait:item=>{checks++;assert.deepEqual(item,leg);return ready}},
@@ -58,10 +59,12 @@ test('wait only after the current service and platform pass live checks',()=>{
 
 test('the real pagehide and map reveal keep a waiting trip distinct from a saved walk',()=>{
  const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
- const unload=js.slice(js.indexOf(' const flushPose='),js.indexOf(" addEventListener('beforeunload',flushPose)"));
+ const unload=js.slice(js.indexOf(' const flushPose='),js.indexOf(" addEventListener('beforeunload',checkpointTravel)"));
  const reveal=js.slice(js.indexOf('function revealStreetView(){'),js.indexOf('function frame(t){'));
  const events={};
- const ctx={saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,
+ const ctx={saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,
+  ruralTerrain:null,ruralRestoreCandidate:null,roadTrip:null,bridgeApproach:null,streetTramRide:null,
+  restoreHighwayJourney:()=>{},metro:null,running:false,path:[],nav:'',
   sessionStorage:tab()(),visualScope:scope,visualReturn:{pose:()=>pose},mapEntryPainted:true,
   autoTrip:trip,busWait:wait,silverRide:null,personalWalkActive:false,
   x:pose.x,y:pose.y,waypoint:null,rememberStreetView:()=>{},canPlanAtFeet:()=>true,
@@ -99,7 +102,10 @@ test('reload while waiting for a bus keeps a later Metro 2 transfer, never a boa
   saveBusQueue(s,scope,pose,result,null);
   assert.deepEqual(takeBusQueue(s,scope,pose),result);
   assert.equal(readBoardedRide(s(),scope),null);
+  // A different ride can never inherit the remaining route.
   assert.ok(persistBoardedRide(s(),scope,{key:'bus',from:first.from,to:from},result));
+  assert.equal(readBoardedRide(s(),scope).autoTrip,null);
+  assert.ok(persistBoardedRide(s(),scope,{key:first.line.route,from:first.from,to:from},result));
   assert.deepEqual(readBoardedRide(s(),scope).autoTrip.legs,result.legs);
  }
 });
@@ -121,7 +127,7 @@ test('a cold civic feeder waits for its own survey, then verifies the curb or fa
  for(const outcome of ['valid','unavailable','offsite','rejected','moved']){
   const first={from:'杏花北苑',to:'喜乐市政厅',line:{mode:'公交',name:civicFeeder.name,route:civicFeeder.key}};
   let surveyed=false,attempts=0;
-  const ctx={world63OwnerPlay:true,world:{},civicFeederPhasePolicy:{},civicFeeder,x:0,y:0,
+  const ctx={world63OwnerPlay:true,busCaption:{},needsCurbApproach:()=>false,world:{},civicFeederPhasePolicy:{},civicFeeder,x:0,y:0,
    column:()=>outcome==='offsite'?1:9403,row:()=>11617,civicValidation:{settled:()=>surveyed},
    apricotSix:{state:()=>outcome==='unavailable'?'unavailable':'operating'},apricotLocal:{pendingRoute:()=>false},
    autoTrip:{state:'verify-wait',leg:first,scope},canvas:{dataset:{}},walkingSheetOpen:()=>false,
@@ -142,18 +148,18 @@ test('a cold civic feeder waits for its own survey, then verifies the curb or fa
 test('a boarded civic feeder rebuilds even if refresh starts outside its viewport',()=>{
  const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const survey=js.slice(js.indexOf('function maybeValidateCivic(){'),js.indexOf('const regionalInitial='));
- for(const key of [null,'silver-bus:01',civicFeeder.key]){
+ for(const world63OwnerPlay of [true,false])for(const key of [null,'silver-bus:01',civicFeeder.key]){
   let queued,requests=0,pumps=0;
   const world={},route={};
-  const ctx={civicFeeder,civicFeederPhasePolicy:{},world,civicIdle:false,x:160,y:200,
+  const ctx={world63OwnerPlay,civicFeeder,civicFeederPhasePolicy:{},world,civicIdle:false,x:160,y:200,
    silverRide:key?{key}:null,xuelinValidation:{state:()=> 'out-of-area'},activeXuelinFinderStop:()=>null,
    getApricotRoute(){requests++;return route},requestIdleCallback(fn){queued=fn},
    civicValidation:{settled:()=>false,pump(w,r,budget){
-    assert.equal(w,world);assert.equal(r,route);assert.equal(budget,2);pumps++;
+    assert.equal(w,world);assert.equal(r,world63OwnerPlay?null:route);assert.equal(budget,2);pumps++;
    }}};
   runInNewContext(survey+';maybeValidateCivic();maybeValidateCivic()',ctx);
-  assert.equal(requests,key===civicFeeder.key?1:0);
+  assert.equal(requests,!world63OwnerPlay&&key===civicFeeder.key?1:0);
   queued?.();
-  assert.equal(pumps,requests);
+  assert.equal(pumps,key===civicFeeder.key?1:0);
  }
 });

@@ -1,0 +1,241 @@
+{
+  "parent": "66070dd7d3d3f1ffc3723e9035ab69666adf9e97f5e80c374c9497880f83fa3d",
+  "parentGit": "ed03b5c608aec6e2d82d80c788e5e51051b18edc",
+  "candidateSha": "3fa16c63d0259f0b91d38cf05bb34e1e4a9558a723b3475c22d78e387f752e39",
+  "offsetEncoding": "JS UTF-16 character indices, apply descending",
+  "patches": [
+    {
+      "at": 4114476,
+      "removeChars": 54,
+      "removeSha": "90f025896ab8af725543f7af787a326d9aac88405c37ff668100a4d830a31726",
+      "label": "birth-page-cache-key",
+      "insertChars": 81,
+      "files": [
+        "development/releases/r535-district-infill/splice-00-00.txt"
+      ]
+    },
+    {
+      "at": 3896953,
+      "removeChars": 36267,
+      "removeSha": "6659b3710495b7311689de252df85c96f912b4d9f46e5a98af74123c1180f3f1",
+      "label": "/city2d-transit.js",
+      "insertChars": 36311,
+      "files": [
+        "development/releases/r535-district-infill/splice-01-00.txt"
+      ]
+    },
+    {
+      "at": 3507273,
+      "removeChars": 18584,
+      "removeSha": "b8dc7353ccef06cc2a34ee55077f36c10b5900d925a3a2c018f5c1f29116e3f4",
+      "label": "/city2d-roam.js",
+      "insertChars": 59268,
+      "files": [
+        "development/releases/r535-district-infill/splice-02-00.txt"
+      ]
+    },
+    {
+      "at": 3021160,
+      "removeChars": 269763,
+      "removeSha": "2c1599dc1a63d1a1a85df05131ca4751721748438d5c42c916916783548ba172",
+      "label": "/city2d.js",
+      "insertChars": 269819,
+      "files": [
+        "development/releases/r535-district-infill/splice-03-00.txt",
+        "development/releases/r535-district-infill/splice-03-01.txt",
+        "development/releases/r535-district-infill/splice-03-02.txt",
+        "development/releases/r535-district-infill/splice-03-03.txt"
+      ]
+    },
+    {
+      "at": 2931836,
+      "removeChars": 11489,
+      "removeSha": "2d66bb4aca4275cd7e0f1312656eb88dc2b89ac38003d187fc425e6be9868d66",
+      "label": "/city2d-road-view.js",
+      "insertChars": 11517,
+      "files": [
+        "development/releases/r535-district-infill/splice-04-00.txt"
+      ]
+    },
+    {
+      "at": 2521603,
+      "removeChars": 10596,
+      "removeSha": "bc3f7275b66dfe810ca5745a7376b331dee3ccfb9439bb0d155ea088ed4d29c0",
+      "label": "/city2d-footfall.js",
+      "insertChars": 10624,
+      "files": [
+        "development/releases/r535-district-infill/splice-05-00.txt"
+      ]
+    },
+    {
+      "at": 2487027,
+      "removeChars": 21279,
+      "removeSha": "1f0f92b7e6f87b6488ee8801abdb7e9b715b20c8ec638696287330e15608c78f",
+      "label": "/city2d-routine.js",
+      "insertChars": 21323,
+      "files": [
+        "development/releases/r535-district-infill/splice-06-00.txt"
+      ]
+    },
+    {
+      "at": 2448668,
+      "removeChars": 8865,
+      "removeSha": "d2dfbd49073d264ca50406d29ad735f047714505ab72b750ac9bdae3a14106a6",
+      "label": "/open-world.html",
+      "insertChars": 8893,
+      "files": [
+        "development/releases/r535-district-infill/splice-07-00.txt"
+      ]
+    },
+    {
+      "at": 2439907,
+      "removeChars": 5759,
+      "removeSha": "262f010011e22e3c57022817d7bfda7164e75f098dce2f55a626876f8df4533a",
+      "label": "/city2d-birth-trial.js",
+      "insertChars": 5791,
+      "files": [
+        "development/releases/r535-district-infill/splice-08-00.txt"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "path": "/city2d-roam.js",
+      "priorSha": "6058e30dfe0994ebfe6e21e85a0b3c1c40e7ba60a4d68a1e5496666db01c1faa",
+      "sha": "6e3607f159b6c610a7eedd297caf317f6cf580e4aa83aeb391de4ac11db07278",
+      "size": 70431
+    },
+    {
+      "path": "/city2d-district-infill.js",
+      "priorSha": null,
+      "sha": "4772e9ac525fafe091a46a91ec984c5778f2ef4fbf022ff924e46b012830c4b8",
+      "size": 6774
+    },
+    {
+      "path": "/city2d-district-infill-manifest.js",
+      "priorSha": null,
+      "sha": "89f894d47a2d7e0dbf34cfed682c2f97103151c29e0488537853bdb7e8829a08",
+      "size": 32239
+    },
+    {
+      "path": "/city2d-district-infill-geography.js",
+      "priorSha": null,
+      "sha": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+      "size": 1330
+    },
+    {
+      "path": "/city2d-district-infill-polygons.js",
+      "priorSha": null,
+      "sha": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+      "size": 79781
+    },
+    {
+      "path": "/city2d-birth-trial.js",
+      "priorSha": "3657e90737c5d7d3e036dd656e16abd46405cc74aaa4f7d180b5dc7fbbbab6bf",
+      "sha": "4a9ff0fecc3a2bfb809420b10fa1482ac9f21712408292ad544dddfaf960f111",
+      "size": 9536
+    },
+    {
+      "path": "/city2d-footfall.js",
+      "priorSha": "3cee745008d6c964659f5d2741a8f3de46c018778fb180306431d9f67f7bf6ea",
+      "sha": "ad5e6e587b7f4fcd3705b4744786b7efd515d4ea1695179e425a5ef6dbcb5c5f",
+      "size": 18498
+    },
+    {
+      "path": "/city2d-road-view.js",
+      "priorSha": "c7e723716801ed7984860356908eb6e39f8ca45d0514830b19760856decb5211",
+      "sha": "6e094b4b8557f906c455412594b5dcf4c2eccbab874867ddea293536f0007a73",
+      "size": 21208
+    },
+    {
+      "path": "/city2d.js",
+      "priorSha": "d4c914a96ed10737738aca6d9b53223c0b50546923add7facdc860aeea844b75",
+      "sha": "6903c462711509287c15e18076cc4772427abcded2741decdf284e500d577dc3",
+      "size": 605868
+    },
+    {
+      "path": "/city2d-transit.js",
+      "priorSha": "a1794b3c09adba9d6b3998a11fdd9e65833ccd5efab819bc91ffedbf7789901f",
+      "sha": "b37e098fc6f0a0be2e24a1fc258969cfd56363a4311a22bc02dd3038a2debae3",
+      "size": 79239
+    },
+    {
+      "path": "/open-world.html",
+      "priorSha": "914d637a76b6207b0cebdf1627e7ee0a19fed40f8f253f2ddb817db8f095c242",
+      "sha": "c5f4b7228651977ef6abfd3740c20ba1ef4177abe7a2497296495db9e7c818bc",
+      "size": 17318
+    },
+    {
+      "path": "/city2d-routine.js",
+      "priorSha": "b94434d387edfbcb5f584f2995006f4a5555eed61805c64396e4fc465d6306f5",
+      "sha": "300954c56e094d15b3cd1cf9f5cc68b9d71f864157d374ec81ac31680139dee1",
+      "size": 41290
+    }
+  ],
+  "assetCount": 194,
+  "preexistingUnchanged": 182,
+  "modules": [
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "hash": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "size": 1288467
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "hash": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "size": 1340193
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "hash": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "size": 1355787
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "hash": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "size": 18898
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "hash": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "size": 967072
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "hash": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+      "size": 304382
+    },
+    {
+      "name": "worker.js",
+      "hash": "3fa16c63d0259f0b91d38cf05bb34e1e4a9558a723b3475c22d78e387f752e39",
+      "size": 4285079
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "hash": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+      "size": 11859
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "hash": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "size": 1189214
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "hash": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+      "size": 48588
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "hash": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "size": 967904
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "hash": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "size": 923069
+    }
+  ],
+  "bindingCount": 53,
+  "scope": "map geometry only, no new leases or population; lot.units=0"
+}

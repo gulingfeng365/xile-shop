@@ -48,3 +48,75 @@ export function streetMotion(speed,dt,input,braking,limit,accel,heading){
  }
  return roadMotion(speed,dt,true,false,cap,accel*(.45+.55*effort))
 }
+
+// Local D/R selection policy. No gear ratios, speed override or motion
+// authorization: the existing streetMotion/steerStreet owners integrate
+// every frame. A dedicated brake never selects a direction.
+export function transmissionPreference(storage){
+ try{return storage?.getItem('xile-street-transmission-v1')==='manual'?'manual':'auto'}catch{return 'auto'}
+}
+export function saveTransmissionPreference(storage,mode){
+ if(mode!=='auto'&&mode!=='manual')return false;
+ try{storage?.setItem('xile-street-transmission-v1',mode);return true}catch{return false}
+}
+export function createStreetTransmission(){
+ let pending=null,still=0;
+ const reset=()=>{pending=null;still=0};
+ return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false}){
+  const prior=streetInput(keys,a,b);
+  if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}
+  const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;
+  const strength=manualSteering?Number(f||r):clamp(Math.hypot(a,b),0,1);
+  const angle=manualSteering||strength<.12?null:Math.atan2(b,a);
+  let desired=null;
+  if(!brake&&!keys.has('Space')&&!(f&&r)){
+   if(f||r)desired=r;
+   else if(angle!==null){
+    const delta=Math.abs(wrap(angle-heading));
+    // Hysteresis near sideways input; only a clearly backward screen
+    // direction selects R, and R remains selected through a small bend.
+    desired=delta>(reverse?Math.PI*.55:Math.PI*.75);
+   }
+  }
+  const hold=()=>({...prior,strength:0,target:null,brake:true});
+  if(brake||keys.has('Space')||f&&r){reset();return {input:hold(),shiftTo:null}}
+  if(desired===null){reset();return {input:{...prior,strength:0,target:null,brake:false},shiftTo:null}}
+  if(desired!==reverse){
+   if(speed>0){reset();return {input:hold(),shiftTo:null}}
+   if(pending!==desired){pending=desired;still=0}
+   still+=Math.max(0,Math.min(dt,.1));
+   if(still<.28)return {input:hold(),shiftTo:null};
+   reset();return {input:hold(),shiftTo:desired}
+  }
+  reset();
+  const target=angle===null?null:wrap(angle+(reverse?Math.PI:0));
+  return {input:{direct:manualSteering,steer:prior.steer,brake:false,strength,target},shiftTo:null}
+ }};
+}
+
+// The planar speed integrator grants a distance, not a longitudinal
+// coordinate plus a free lateral shift. Re-sample the existing lane assist
+// at a shorter input distance on a bend/taper; preserve its same road path.
+// Straight, off-lane, and already within-budget moves take the fast path.
+export function laneStepWithinDistance(dx,dy,sample){
+ const budget=Math.hypot(dx,dy);
+ if(!Number.isFinite(budget)||budget===0)return [0,0];
+ const direct=[dx,dy],valid=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+ const full=sample(dx,dy);
+ if(!valid(full))return direct; // only normal static/dynamic checks may allow this move
+ const length=Math.hypot(...full);
+ if(length<=budget+1e-9)return full;
+ const tolerance=Math.min(.0005,budget*.0001),under=1-5e-5;
+ let lo=0,hi=1,best=[0,0],f=budget/length*under;
+ // First proportional trial is nearly exact on a smooth taper. Bound
+ // subsequent trials; never accept an overshooting/invalid projection.
+ for(let i=0;i<12;i++){
+  const p=sample(dx*f,dy*f),len=valid(p)?Math.hypot(...p):Infinity;
+  if(len<=budget+1e-9){lo=f;best=p;if(budget-len<tolerance)return best}
+  else hi=f;
+  if(hi-lo<1e-6)break;
+  const refine=Number.isFinite(len)&&len>0?f*budget/len*under:NaN;
+  f=i<4&&refine>lo+1e-7&&refine<hi-1e-7?refine:(lo+hi)/2;
+ }
+ return Math.hypot(...best)>0?best:direct;
+}

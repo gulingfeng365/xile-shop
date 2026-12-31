@@ -1,0 +1,28 @@
+{
+  "definition": "bounded existing registered floor inventory preflight, no legal vacancy claim",
+  "workerRuntimeSha": "05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15",
+  "catalogueSha": "5feb0d523d20f50414f9137eacd07460efa5a23f9b994fa8260e771e53eba1e4",
+  "worldVersion": 6543,
+  "geometryDigest": "6f16e4bc99cec7aad9ee46eae566bb3653152bc6b65510fc99af8240382e4d29",
+  "catalogueCount": 5746,
+  "batchOffset": 0,
+  "batchLimit": 64,
+  "actualGeometryVerified": 64,
+  "verifiedSleepingPlaces": 64,
+  "cityCount": 2,
+  "readOnlyD1Rights": {
+    "registered": 1,
+    "assigned": 1,
+    "legacy": 1,
+    "typed": 0,
+    "formalPop": 1,
+    "changed": 0,
+    "unionConflict": 2,
+    "clearObserved": 62
+  },
+  "legalVacancyVerified": 0,
+  "grantReady": 0,
+  "productionWrites": 0,
+  "fixtureTests": "native SQLite actual rights query: 4 independent blocked/2 clear after one geometry reject, exact catalogue + bound + zero change + stale geometry refuse",
+  "native": "actual packed geometry verifier in isolated Node VM, no Worker requests or owner key access"
+}

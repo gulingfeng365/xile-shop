@@ -1,0 +1,32 @@
+{
+  "baseGit": "8c181f9eef358d62c919e1d30f48826632a503b3",
+  "baseMain": "8b1e5326f502eec7b198217e9b6f8c55635d8e8a2aff66a054acf0b2c9511292",
+  "candidateMain": "c703a1f51898cf609c6c7c85ce80b432fa17296de39f373d91596dccbcfa9a61",
+  "moduleHashes": {
+    "worker.js": "c703a1f51898cf609c6c7c85ce80b432fa17296de39f373d91596dccbcfa9a61",
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "formal-household-economy.mjs": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-formal-economic-pressure-runtime.mjs": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+    "pop-formal-motion-encounter-runtime.mjs": "3a0fd1be0fe8bbbf1737737c4393bd6297aa53cc22fc7adf55db4b437c69f369",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+  },
+  "nativeExit": 0,
+  "status": "PASS",
+  "logs": "HTTP GET https://qa1.xn--fjqs1p.shop 200 \r\nHTTP DEFAULT_OFF https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP wrong-host-account https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP unlisted-ordinary https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP other-QA-host https://qa2.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP swapped https://qa5.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP wrong-role https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP wrong-factory https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP other-write-found https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP other-write-purchase https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP false-origin https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP wrong-mode https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP other-write-path https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP vehicle-not-authorized https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP no-session https://qa1.xn--fjqs1p.shop 401 请先登录官网账号。\r\nHTTP admin-denied https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP owner-denied https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP CID-denied https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP generation-denied https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP other-occupation-denied https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP QA1 operator exam https://qa1.xn--fjqs1p.shop 200 \r\nHTTP QA5 inspector exam https://qa5.xn--fjqs1p.shop 200 \r\nHTTP MAIN ordinary unaffected https://xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP operator-start https://qa1.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP operator-batch https://qa1.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP self-inspect https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP inspector-start https://qa5.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP inspector-inspect https://qa5.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP wrong-crosscity https://qa5.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP crosscity-offer https://qa5.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP other-local-buyer https://qa1.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP local-free-unit https://qa1.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa1.xn--fjqs1p.shop 200 \r\nHTTP no-reserved-bypass https://qa1.xn--fjqs1p.shop 409 只有实际到岗且通过独立质检的批次可交货\r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP no-unapproved-release https://qa5.xn--fjqs1p.shop 403 qa-manufacturing-scope-required\r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP canonical-freight-tick https://qa5.xn--fjqs1p.shop 200 \r\nHTTP same-site walking presence https://qa5.xn--fjqs1p.shop 200 \r\nHTTP canonical-arrival https://qa5.xn--fjqs1p.shop 200 \r\nPASS scope-limited QA1/QA5 actual signed existing manufacturing/crosscity flow; other user, admin, UID/CID/generation, wrong role/factory/route/origin, other writes denied; main ordinary unaffected\r\n",
+  "fixtureGit": "88be68039e8771dbe1a0ff6fa79e84c75ace2bd2",
+  "productionWrites": 0,
+  "wafChanges": 0,
+  "ownerActivation": "pending / proposed bindings not installed",
+  "fixture": "actual 17 exact modules native Worker and SQLite, actual signed ordinary and admin synthetic accounts, role/UID/CID scope tested; normal movement presence, original contract/qualification/production/ledger preserved. Manufacturing fixture starts assigned with synthetic approved identities, exam fixture separately proves actual ordinary test account exam begin not auto qualification. No live QA manufacturing completion."
+}

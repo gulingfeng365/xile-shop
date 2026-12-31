@@ -18,7 +18,8 @@ test('production shell keeps Finder and excludes opt-in preview and trial buildi
  const page=readFileSync(oldPage,'utf8'), source=readFileSync(oldFinder,'utf8');
  assert.match(source,/installDestinationSearch\(\)/);
  assert.match(source,/id='findMapDestination'/);
- assert.match(source,/regionalBus\.requestFinder\(world,normalized\)/);
+ // City-qualified lines use their exact city. Ordinary searches keep the normalized input.
+ assert.match(source,/const lookup=line\?destinationSearchTerm\(cityNames\[line\.city\]\+line\.query\):normalized;\s*regionalBus\.requestFinder\(world,lookup\);requestCampusFinder\(lookup\);/);
  assert.match(source,/findOwnedVehicle/);
  assert.doesNotMatch(page,/data-build\s*=\s*["']sandbox["']/i);
  assert.doesNotMatch(page,/trial_id|TRIAL_DEPOSIT/);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
-import {expand} from '../site/city2d-roam.js';
+import {expand,districts} from '../site/city2d-roam.js';
 import {longWalkingConnection} from '../site/city2d-traffic-clock.js';
 import {findFootPath} from '../site/city2d-journey-guide.js';
 import {createPathBudget} from '../site/city2d-path-budget.js';
@@ -109,23 +109,24 @@ test('point search respects surface occupancy directly over a tunnel',()=>{
  assert.ok(occupied([{...above,level:undefined}])(420,rail.mid));
 });
 
-import {destinationSurveyCells,nearbyDestinations,usableDestination} from '../site/city2d-destination-search.js';
+import {destinationSurveyCells,nearbyDestinations,resolveSafeDestination} from '../site/city2d-destination-search.js';
 function slowSurvey(cost,cancel=false){
  const cells=[],tasks=[],items=[];
  const shortcuts={isConnected:true,replaceChildren(){items.length=0},append:b=>items.push(b),get childElementCount(){return items.length}};
- const launch=new Function('destinationSurveyCells','nearbyDestinations','usableDestination','tasks','shortcuts','cost','cells',`
+ const launch=new Function('destinationSurveyCells','nearbyDestinations','resolveSafeDestination','tasks','shortcuts','cost','cells',`
  let now=0,finderNearbyTicket=1;
- const performance={now:()=>now},setTimeout=f=>tasks.push(f),UI_PATH_SLICE_MS=14,
+ const cross=null,world={at:()=>({})},performance={now:()=>now},setTimeout=f=>tasks.push(f),UI_PATH_SLICE_MS=14,
   $=()=>({open:true}),silverService={services:()=>[]},destinationTile=(i,j)=>[i,j],
   tileDestinationEntries=cell=>{
    now+=cost;cells.push(cell.join(','));
    return [{name:'door'+cell,key:'real'+cell,near:cell,point:()=>cell}];
   },walkable=()=>true,document={createElement:()=>({})},button=name=>({name,dataset:{},append(){}}),
   destinationDistanceLabel=String,metresFor=n=>n;
+ ${section('function publicAreaGround(','function openCivicRoute(')}
  ${section('function fillNearbyDestinationShortcuts(','function openDestinationFinder(')}
  fillNearbyDestinationShortcuts(shortcuts,1,false,{i:50,j:60},[50,60]);
  return ()=>finderNearbyTicket++;
- `)(destinationSurveyCells,nearbyDestinations,usableDestination,tasks,shortcuts,cost,cells);
+ `)(destinationSurveyCells,nearbyDestinations,resolveSafeDestination,tasks,shortcuts,cost,cells);
  if(cancel)launch();
  for(let i=0;i<12&&tasks.length;i++)tasks.shift()();
  return {cells,items,pending:tasks.length};
@@ -224,10 +225,12 @@ test('registered public entrances stay within interaction reach after a normal w
 import {searchDestinations} from '../site/city2d-destination-search.js';
 test('city-qualified searches select registered areas before similarly named doors',()=>{
  const areas=[...wards,...villages];
- const rows=new Function('destinationAreas','cityNames','width','originY',
+ const catalogue=new Function('destinationAreas','cityNames','width','originY','districts',
  'const rows=[];'+section(' const place=(q,detail,aliases=', ' const door=(id,name,near,detail')+
  section(' for(const q of destinationAreas)place(', ' for(const [city,name] of cityNames.entries()')+'return rows;'
- )(areas,cityNames,width,originY);
+ )(areas,cityNames,width,originY,districts);
+ const rows=catalogue.filter(item=>!Number.isInteger(item.legacyDistrictIndex));
+ assert.equal(catalogue.length-rows.length,districts.length);
  assert.equal(rows.length,areas.length);
  const school={key:'school',name:'喜乐城·杏花旧坊小学'};
  assert.equal(searchDestinations([...rows,school],'喜乐城 杏花旧坊')[0]?.name,'杏花旧坊');

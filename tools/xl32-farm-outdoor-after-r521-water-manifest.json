@@ -1,0 +1,17 @@
+{
+  "sourceR520": "4d3b8ed94fac03e5c92001b459173790915dfa837a75ff360c6bea28d168f0f0",
+  "baseline": "395b12e897564d7e058563883016c191822dfe083da5a28ec38d3675489098dd",
+  "candidate": "682378950a8868032ac20b5578731abcbf778de8fbb55d83eb16d9386429fc01",
+  "allAnchors": true,
+  "assets": 188,
+  "changed": {
+    "/city2d-society.js": "964c8762cf8d199966529d54bac0a7140cfd3eb30b965f7ae07e6903d08c3371",
+    "/city2d.js": "0417a59ca0c83bae6c8a85f44fbfc07b0b26565e1101bed0475b107955a0cc24",
+    "/open-world.html": "a936ccf4ee7364c39863c074c27d29cd4101b78d4010cf6c5f0c0175904cc916"
+  },
+  "unchanged": 185,
+  "deltaCount": 7,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "waterCandidateRetained": true
+}

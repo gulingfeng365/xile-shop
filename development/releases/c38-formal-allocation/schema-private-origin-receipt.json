@@ -1,0 +1,58 @@
+{
+  "schema": {
+    "success": 13,
+    "tables": 3,
+    "triggers": 10,
+    "recoveryBookmarkTaken": true,
+    "beforeAndAfter": {
+      "worldVersion": 3591,
+      "population": 25000000,
+      "generatedAdmitted": 600000,
+      "shards": 296,
+      "linkedOld": 0,
+      "materialized": 0,
+      "events": 0,
+      "existingPN": 0,
+      "legacyPN": 0
+    },
+    "schemaSha": "e055db6d8862d75fca149d2de7ad9dc3538c88e41ded47bb10ea358ebdaae64d"
+  },
+  "nativeTests": {
+    "sqliteIntegration": 3,
+    "workerdD1": 1,
+    "allPassed": true,
+    "zeroStateRaceEntireBatchRollback": true,
+    "aliasRankDenied": true,
+    "firstMaterializationGuard": true,
+    "revocationPreservesExisting": true
+  },
+  "privateOrigin": {
+    "rolledOut100": true,
+    "newVersion": "ab26f56b-15aa-40fb-94db-ff37b0b3208e",
+    "deployment": "a269805a-b5e1-4c76-bb3d-841f291ddf3c",
+    "rollback": "e2ccef1d-8bdf-4cfe-bfcf-3a80677c5b75",
+    "oldBindingsPreserved": 12,
+    "totalBindings": 14,
+    "oldAuxiliariesUnchanged": 11,
+    "modules": 13,
+    "main": "2cd5fce7d95fb07d67a7efa8f07728fe00068e744ae2c9d787a11a3756cdfdb7",
+    "newRuntime": "3e98a48cfe5a0cbfc2483cd06f85bcf0a7774177839ed3a4d8a70aeced7322cb"
+  },
+  "allocation": {
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "keyFingerprint": "b6e05dc5c48d65303d083516c8729a8402ef4215721f1505fb2345520099bdc7",
+    "population": 25000000,
+    "admitted": 600000,
+    "sourceArchiveHistoricalRegistered": 19176433,
+    "aliasOnly": true,
+    "noNewPopulation": true,
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "notYetActivated": true
+  },
+  "boundaries": [
+    "No old political DB writes, no ballot data read by new RPC",
+    "No old/new CID rewritten; no individual materialization, wage, assets, jobs, or world clock changes",
+    "Owner-approved append-only revocation with existing control-plane actor; no private signing key needed",
+    "Rollback by prior Worker version and explicit revocation; retain immutable history and sparse alias provenance; no broad DB restore"
+  ]
+}

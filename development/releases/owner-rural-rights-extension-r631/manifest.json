@@ -1,0 +1,162 @@
+{
+  "oldMainSha": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45",
+  "newMainSha": "3473610a4ec0c09381bc8d8b853eaefbc85df58e7082a22b50b2298b1a3347ec",
+  "oldRuntimeSha": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+  "unchangedOldDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+  "modules": [
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "sha256": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "bytes": 1621129,
+      "gzipBase64Sha": "1d8ddcdfef6eac875e46b8a5de72beb6dce2340c75d22f3734cf249bca02ad24",
+      "parts": [
+        {
+          "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part00",
+          "characters": 120000,
+          "sha256": "7d168281c50e169f410e03114002a44341e2828c751b2e49a46d8864dfac07fb",
+          "gitBlob": "5b0ae3d180cbc614b2deb03fabbd3439dc67beed"
+        },
+        {
+          "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part01",
+          "characters": 120000,
+          "sha256": "89428f5609b4c85749c4efcdba6e2287036241b07d115b6d5db725ac6213d4c3",
+          "gitBlob": "e5b91827d749b04a0c5b4ef6a73023ce3ec62877"
+        },
+        {
+          "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part02",
+          "characters": 120000,
+          "sha256": "e603d4fef0048f5cb5622f432dbf880959753a0b0517624ba53579420a6ec97b",
+          "gitBlob": "d713903da413217300bbb02eebb9dde596f2d433"
+        },
+        {
+          "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part03",
+          "characters": 120000,
+          "sha256": "7c2c96830edea9e117dee95753484b34885c190acac9dd4791000042605ecf12",
+          "gitBlob": "bd70025d301dcdcb66b1f18bcc2b119ed7562fb0"
+        },
+        {
+          "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part04",
+          "characters": 52068,
+          "sha256": "d6304a218ded4c00df5f30a6f9dc85ceb2d77a51594e2289d638c466132796e8",
+          "gitBlob": "5c8bab738895cedabcf776c63afee1b8a5a33792"
+        }
+      ]
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "sha256": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "bytes": 2182667,
+      "gzipBase64Sha": "5a419e0d217395ad258114d95b20453e0a2bebfbd7774ff83bdad8f386e86289",
+      "parts": [
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part00",
+          "characters": 120000,
+          "sha256": "9697e1551af801c78c854c97922c42444b3ce5ae72742ca3d62d38f1a5d31f9a",
+          "gitBlob": "f08da92654f07946a274f243be34ce702c6f2054"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part01",
+          "characters": 120000,
+          "sha256": "23d4d4ba6410fdc19baa3fa4058b907320c0cef963c97c985a0f57997c9a354d",
+          "gitBlob": "dab48feb4b2295ef0df8a096c95ff529396fc877"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part02",
+          "characters": 120000,
+          "sha256": "182fafcfd4805d2fda632b2926e276612e86d0f0018186181c0ea59e6049d2f4",
+          "gitBlob": "92ce69cf3d50a3d3c03adb0ace3e4ad111ba4bdc"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part03",
+          "characters": 120000,
+          "sha256": "52152deed9b2a2840ea41f4d37363bcb871272c891e7a96de98763035ab018de",
+          "gitBlob": "56eede2947c7c1aa668f28be4cf657bd875001dc"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part04",
+          "characters": 120000,
+          "sha256": "a9b912c116a0dad97f7ed6fb032a591ddc043dda2213298d1cd42a4f1f5d403c",
+          "gitBlob": "cc99e525d516804a5ff0e13d8c6a05b4f36de532"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part05",
+          "characters": 120000,
+          "sha256": "6965bbc3c475d731da7cb0eb1ba54859a23848b664f9f84cfad4c205aa954dbe",
+          "gitBlob": "bda77d7d1c5292d0d582f95cca40cbb92f5522b1"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part06",
+          "characters": 120000,
+          "sha256": "1519f99c48e571bf956086bed283e23f578e90a39726dc2e620c44e9486de8cd",
+          "gitBlob": "fe5ba96381e44c96acf094f8e640a1b2a1e5816e"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part07",
+          "characters": 120000,
+          "sha256": "6a0728cd873395e0daa33d906141dcd57e53aba0bfe1ed2ab37eee4b9fa10b2e",
+          "gitBlob": "0a2f6534e77945b6f4b8eef022175c3abf9144e5"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part08",
+          "characters": 120000,
+          "sha256": "6bb03ffa1421151d385fbcbc747e5882344d9c1b4eb21199ea5f31c60f346d8a",
+          "gitBlob": "3fab8f2602bc6640c1bd8446f54dc9894f3b9c9f"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part09",
+          "characters": 120000,
+          "sha256": "b48968938f1e6873801d0c2bb212f83b6d68d4905b50bf10247e031e38955363",
+          "gitBlob": "1cd27ede806742e6e08b275a2a73072df7e15c64"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part10",
+          "characters": 120000,
+          "sha256": "f86abe33fcb67fb2c1709917248ef165d9ac85b72064472314870d00a0fba7f9",
+          "gitBlob": "eefc7489206f680b6a750e6c0a193ac55b7fc8b4"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part11",
+          "characters": 120000,
+          "sha256": "cb60fc8dcb2a2aafa50cbbf0798edd8fbb093b186225684cfa37ddc3bd8237d1",
+          "gitBlob": "7ae9dad8b40580a0de112ed7eeedbb8a477d5c04"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part12",
+          "characters": 120000,
+          "sha256": "ecff0aff8c79f2b71e3c5ffdfc5248d03c47653e2f2bb2ec48152814d43c3a43",
+          "gitBlob": "3d9ecc6b4edd01ce7a64e1e34584f96cbfbb583b"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part13",
+          "characters": 120000,
+          "sha256": "8d20065ce2bada4eaf156c2dc7287206dce9eb703c7e5e5e6328c90242ce7c34",
+          "gitBlob": "ccddbc9269663f3c22600910ab1b5776f0fcdc88"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part14",
+          "characters": 120000,
+          "sha256": "7735c7cd2021725d7a869bb20526eae1cda7b8da5c5a71102bfed92f70819ae8",
+          "gitBlob": "c216a637c91d4204bbfb135597946ebb79c2db2e"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part15",
+          "characters": 120000,
+          "sha256": "c070c5d9e50bbfa5f476c344acd8e55b8c87508ce1940ea2e031742bb27f3334",
+          "gitBlob": "ac122368afbcf8497d84ab1fe4fff9223fb7c728"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part16",
+          "characters": 120000,
+          "sha256": "daff7d0c6ebf691a39fa564f85d4fe758f6432c76072064339eedba235bd1284",
+          "gitBlob": "9bd12223e4d679c673a26d897d53b6d6e71f0165"
+        },
+        {
+          "file": "world63-rural-rights-extension-data.mjs.gz.b64.part17",
+          "characters": 70676,
+          "sha256": "960276da9fac34fd953dea62b8fbd888ee02b6e86ef2519d14d24c93b15bdf26",
+          "gitBlob": "fd77670aaf7faa74173616a8efe48a5e33ab3ed8"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "b845fab1-e7f2-498e-9015-fd7ac210d7c6",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 37,
+    "assetCount": 266,
+    "main": "8d75f88a4280a0a6cfb6d5a9af489543032c68341efaf5b254283becb47d176a",
+    "city": "d1e83bcb726c81d95cfdf28440f6c1e942b68527b4fe9467d48421aee404cb1e",
+    "shell": "1247057f315f4c1f40ea8f70c9b803ffc6610ba9958c7c8420cd91d1752f5f93"
+  },
+  "proof": {
+    "before": "8d75f88a4280a0a6cfb6d5a9af489543032c68341efaf5b254283becb47d176a",
+    "after": "8b29916355a325790730dd9fb6e7c9dcbfac0e20ba7fdff25e85e7a6a6142337",
+    "inverse": "8d75f88a4280a0a6cfb6d5a9af489543032c68341efaf5b254283becb47d176a",
+    "changes": [
+      {
+        "path": "/city2d.js",
+        "before": "d1e83bcb726c81d95cfdf28440f6c1e942b68527b4fe9467d48421aee404cb1e",
+        "after": "b5f7739f025dea085e7ddbf7013fc0912993b4f86e25a12fdfe2d464d7babe7b"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "1247057f315f4c1f40ea8f70c9b803ffc6610ba9958c7c8420cd91d1752f5f93",
+        "after": "95c82d6de5fa73e05315838fb233c2b19ce2b29bf956fc827a0f384837bcce81"
+      }
+    ],
+    "unchangedAssets": 264,
+    "unchangedModules": 36,
+    "noNewNetwork": true,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "activeStable": true,
+  "static66": {
+    "count": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allGzipUnchanged": true,
+    "allUncompressedHashesVerified": true
+  }
+}

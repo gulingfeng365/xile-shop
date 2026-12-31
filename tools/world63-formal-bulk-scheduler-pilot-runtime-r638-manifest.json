@@ -1,0 +1,27 @@
+{
+  "contract": "world63-formal-bulk-scheduler-pilot-runtime-r638",
+  "module": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+  "sha256": "30a2e72ee6b202a1889b2316a3eb33692992848bdd142ed1fce2939734c9248c",
+  "bytes": 197153,
+  "gzipBytes": 64610,
+  "base64Chars": 86148,
+  "parts": 5,
+  "sourceBase": "3c92612e78ff5508aa95627df59cdcd8ccb7d04e",
+  "bundler": "esbuild@0.25.12",
+  "bundleArgs": [
+    "--bundle",
+    "--minify",
+    "--format=esm",
+    "--platform=browser",
+    "--target=es2022",
+    "--define:globalThis.process={\"env\":{\"CITY_NATIONAL\":\"1\"}}"
+  ],
+  "referenceC38Sha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+  "referenceClosedMainSha256": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+  "candidateClosedMainSha256": "0b7df19157f514a38bae786ca58192944a0e443ac940c26b9e8174bb30cff447",
+  "candidateClosedMainBytes": 5445152,
+  "deployed": false,
+  "defaultOff": true,
+  "scopeFixedPeople": 30720,
+  "scopeFixedDistricts": 20
+}

@@ -1,0 +1,874 @@
+{
+  "modules": [
+    {
+      "path": "development/society/world63-occupation-duty-d1.mjs",
+      "sourceSha": "025dc1efb6f42074371ba971d73f918492a0aa16edb467d15db136a2ba26003a",
+      "normalizedSha": "025dc1efb6f42074371ba971d73f918492a0aa16edb467d15db136a2ba26003a",
+      "blobSha": "d32a968b891f9140418f41a9f95abee9e382ad83",
+      "originalBlob": "d32a968b891f9140418f41a9f95abee9e382ad83",
+      "ref": "ff8982bbb534df41c72fc61f6c876fb89f34e903"
+    },
+    {
+      "path": "development/society/world63-occupation-duty-scene.mjs",
+      "sourceSha": "eb1d0a0e84cb689b69cdc150c1c0e9b0d3ca0b1de224ab05984423f47506ed3c",
+      "normalizedSha": "eb1d0a0e84cb689b69cdc150c1c0e9b0d3ca0b1de224ab05984423f47506ed3c",
+      "blobSha": "6026a47a77eced68a840fc507c8650cee46ce9f6",
+      "originalBlob": "6026a47a77eced68a840fc507c8650cee46ce9f6",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-economy-contract.mjs",
+      "sourceSha": "fa744ac60e73363d83daa82ba8b0a01eb5b6b194ed31e753109451b870a90a2b",
+      "normalizedSha": "fa744ac60e73363d83daa82ba8b0a01eb5b6b194ed31e753109451b870a90a2b",
+      "blobSha": "5b1a4e468bb810bdda84e97e01eedc9a4d600e16",
+      "originalBlob": "5b1a4e468bb810bdda84e97e01eedc9a4d600e16",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-economy-d1.mjs",
+      "sourceSha": "ddfdf8b25547ade4ed9a07d11a9aaed5904f3c0da908346294b78f2aca2325b6",
+      "normalizedSha": "ddfdf8b25547ade4ed9a07d11a9aaed5904f3c0da908346294b78f2aca2325b6",
+      "blobSha": "8b38d74a51fc3520ce3b2c41aed849959b3a9b22",
+      "originalBlob": "8b38d74a51fc3520ce3b2c41aed849959b3a9b22",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-local-identity.mjs",
+      "sourceSha": "5c9012dfef09bf03df19b8474190b50310bbe7338bc231ac6a079cb585d76986",
+      "normalizedSha": "d13b343f8fbb7fd99a96e4f5f21d28a923abbd387456f3b19a14113986a3d4b1",
+      "blobSha": "b716ec395497f21a931b14c095b68173b3251250",
+      "originalBlob": "b716ec395497f21a931b14c095b68173b3251250",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-payroll-evidence.mjs",
+      "sourceSha": "c9e2ab6c9ff550aa8ee4d50b47e64e42275bdc24059637b6cabf7b3750dfda77",
+      "normalizedSha": "c9e2ab6c9ff550aa8ee4d50b47e64e42275bdc24059637b6cabf7b3750dfda77",
+      "blobSha": "86a291b10c7a2ac203c77896135fbea65a91c064",
+      "originalBlob": "86a291b10c7a2ac203c77896135fbea65a91c064",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-pilot-identity-d1.mjs",
+      "sourceSha": "86f9aa0a90118b3ce53a66aabe3b0c4129c0404798b21d5ede6b82e890bb287f",
+      "normalizedSha": "86f9aa0a90118b3ce53a66aabe3b0c4129c0404798b21d5ede6b82e890bb287f",
+      "blobSha": "4d931ef41ea89ad95ac851314a6eb4b5cf5a9a9d",
+      "originalBlob": "4d931ef41ea89ad95ac851314a6eb4b5cf5a9a9d",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-pilot-scene-v2.mjs",
+      "sourceSha": "5b182b7ab158579689ad180695455e382de364963b236831732c97adb3dd98d4",
+      "normalizedSha": "5b182b7ab158579689ad180695455e382de364963b236831732c97adb3dd98d4",
+      "blobSha": "dc1d3842dd0d24dd84c8339890834636561b7b71",
+      "originalBlob": "dc1d3842dd0d24dd84c8339890834636561b7b71",
+      "ref": "ff8982bbb534df41c72fc61f6c876fb89f34e903"
+    },
+    {
+      "path": "development/society/world63-occupation-pilot-scene.mjs",
+      "sourceSha": "cae64f4599c3ab32f9faccc7ce78aa3ef9c12d32dd158e527696bdd79ba33de3",
+      "normalizedSha": "cae64f4599c3ab32f9faccc7ce78aa3ef9c12d32dd158e527696bdd79ba33de3",
+      "blobSha": "22516e8f7a90a45a8e098251183b583b55eab54e",
+      "originalBlob": "22516e8f7a90a45a8e098251183b583b55eab54e",
+      "ref": "ff8982bbb534df41c72fc61f6c876fb89f34e903"
+    },
+    {
+      "path": "development/society/world63-occupation-roster.mjs",
+      "sourceSha": "74c04a37d81460674dadac67fc9a1419adc616b683c908c50f58dd1003cde087",
+      "normalizedSha": "74c04a37d81460674dadac67fc9a1419adc616b683c908c50f58dd1003cde087",
+      "blobSha": "190da2887d723137c17475262776614835d9adbe",
+      "originalBlob": "190da2887d723137c17475262776614835d9adbe",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-occupation-service-event.mjs",
+      "sourceSha": "b2057ce6c94b2b672aaec7b98f0529e18ccad9ca2e73a0305a9ecc90be841deb",
+      "normalizedSha": "b2057ce6c94b2b672aaec7b98f0529e18ccad9ca2e73a0305a9ecc90be841deb",
+      "blobSha": "a89e356c8e2617e8b5a1096e200f6c92fcd26f45",
+      "originalBlob": "a89e356c8e2617e8b5a1096e200f6c92fcd26f45",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "development/society/world63-pop-research-bootstrap.mjs",
+      "sourceSha": "dec3b131b7084636685344757d6346d03c3cf64dc6d8b761ac14549cdc044aa2",
+      "normalizedSha": "dec3b131b7084636685344757d6346d03c3cf64dc6d8b761ac14549cdc044aa2",
+      "blobSha": "1b2dd72d9ae7ae34424cc46fbf5ff8fdd2f61ee9",
+      "originalBlob": "1b2dd72d9ae7ae34424cc46fbf5ff8fdd2f61ee9",
+      "ref": "774bad9c1bde02519eab89de82e33bcc9962a94b"
+    },
+    {
+      "path": "development/society/world63-pop-research-gateway.mjs",
+      "sourceSha": "08560d93affebf6de0a7e979cdfd6dc0146238247e6a8f05ed8271d291e87e10",
+      "normalizedSha": "08560d93affebf6de0a7e979cdfd6dc0146238247e6a8f05ed8271d291e87e10",
+      "blobSha": "4c27c4b4ab73f541218850d9dabc2b1e0cf5de7d",
+      "originalBlob": null,
+      "ref": "derived-stale-role-header-fence:774bad9c1bde02519eab89de82e33bcc9962a94b",
+      "sourcePath": "development/releases/research-pilot-r825/derived/world63-pop-research-gateway.mjs"
+    },
+    {
+      "path": "development/society/world63-pop-research-ledger.mjs",
+      "sourceSha": "e4b28a8d450a6239aad2151722a490fc773026c964ea259fd9cc544f8ac4fb3a",
+      "normalizedSha": "e4b28a8d450a6239aad2151722a490fc773026c964ea259fd9cc544f8ac4fb3a",
+      "blobSha": "029b4c38a63d240ffddace359074cbd78f340112",
+      "originalBlob": null,
+      "ref": "derived-research-reader-only:774bad9c1bde02519eab89de82e33bcc9962a94b",
+      "sourcePath": "development/releases/research-pilot-r825/derived/world63-pop-research-ledger.mjs"
+    },
+    {
+      "path": "development/society/world63-pop-research-owner.mjs",
+      "sourceSha": "95b5a05b78d7dac90e3de523b90b890d5f5dd60cbcf851c5f7a25f6c5124d777",
+      "normalizedSha": "95b5a05b78d7dac90e3de523b90b890d5f5dd60cbcf851c5f7a25f6c5124d777",
+      "blobSha": "981eef5464004d64bff3f8e3db523cb0b63d7d9a",
+      "originalBlob": "981eef5464004d64bff3f8e3db523cb0b63d7d9a",
+      "ref": "774bad9c1bde02519eab89de82e33bcc9962a94b"
+    },
+    {
+      "path": "development/society/world63-pop-research-service-readers.mjs",
+      "sourceSha": "b33282f27afd2acfdd96e0be398b4119436a4dceba7c6b076c85707a2915bb2b",
+      "normalizedSha": "b33282f27afd2acfdd96e0be398b4119436a4dceba7c6b076c85707a2915bb2b",
+      "blobSha": "a5d6052a7949dcd30e4da9a1909448530c1b1c0c",
+      "originalBlob": null,
+      "ref": "derived-pure-reader-from:ff77ec6868ce9a6d25f2f05b8e8f91391a94672d",
+      "sourcePath": "development/releases/research-pilot-r825/derived/world63-pop-research-service-readers.mjs"
+    },
+    {
+      "path": "development/society/world63-research-qa-mount.mjs",
+      "sourceSha": "57ce77cd5ae0a1629cd4eb68409eefce434d8f9a46e4b3da9ae828e7a922e738",
+      "normalizedSha": "57ce77cd5ae0a1629cd4eb68409eefce434d8f9a46e4b3da9ae828e7a922e738",
+      "blobSha": "518323c61e930c069d1f1e24e9ed58f1371bd66e",
+      "originalBlob": null,
+      "ref": "new-exact-QA-only-mount",
+      "sourcePath": "development/releases/research-pilot-r825/derived/world63-research-qa-mount.mjs"
+    },
+    {
+      "path": "site/city-lab-engine.mjs",
+      "sourceSha": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550",
+      "normalizedSha": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550",
+      "blobSha": "81210401cf30dba73060fccabfd0c7bbe2c4baac",
+      "originalBlob": "81210401cf30dba73060fccabfd0c7bbe2c4baac",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-alignment.js",
+      "sourceSha": "0bef27961626009c5b53a36b806b84e9da9d26d3ab0f442f88446d1fa3f54bef",
+      "normalizedSha": "0bef27961626009c5b53a36b806b84e9da9d26d3ab0f442f88446d1fa3f54bef",
+      "blobSha": "7acc92e40a3ed963c84b379218d32471942d6f7e",
+      "originalBlob": "7acc92e40a3ed963c84b379218d32471942d6f7e",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-associations.js",
+      "sourceSha": "5e08b0a03d14afe9ad9247f06ef4ed1ad514ddbc845835910f32cb1415f673a1",
+      "normalizedSha": "5e08b0a03d14afe9ad9247f06ef4ed1ad514ddbc845835910f32cb1415f673a1",
+      "blobSha": "2ec6ce44604b3f48d7ba132b9f79bc6d53c4eac7",
+      "originalBlob": "2ec6ce44604b3f48d7ba132b9f79bc6d53c4eac7",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-atlas.js",
+      "sourceSha": "32595e8d29ad41687dae8e6953a7f3bdaf665d2d609b9f4216bb9330cf35e185",
+      "normalizedSha": "32595e8d29ad41687dae8e6953a7f3bdaf665d2d609b9f4216bb9330cf35e185",
+      "blobSha": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "originalBlob": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-avatar.js",
+      "sourceSha": "b21b06d7fb2e2e74ddf9f53c2b01b243d5456cbde91fb733a9cb82e5bccd1940",
+      "normalizedSha": "b21b06d7fb2e2e74ddf9f53c2b01b243d5456cbde91fb733a9cb82e5bccd1940",
+      "blobSha": "4b54086a574ead0271dbdec5427f7521398f0358",
+      "originalBlob": "4b54086a574ead0271dbdec5427f7521398f0358",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-body.js",
+      "sourceSha": "bcc33a18a8625c2e8fb46a095b7744d1098319c58b91c81f073ea9f9b0127e2d",
+      "normalizedSha": "bcc33a18a8625c2e8fb46a095b7744d1098319c58b91c81f073ea9f9b0127e2d",
+      "blobSha": "fddda17ae9a4e865ea48913807e64132f09d78c3",
+      "originalBlob": "fddda17ae9a4e865ea48913807e64132f09d78c3",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-boulevard.js",
+      "sourceSha": "6639d5150697248da436a1862a04ba266304bad45be4e1e020c95e3e2acb4cd2",
+      "normalizedSha": "6639d5150697248da436a1862a04ba266304bad45be4e1e020c95e3e2acb4cd2",
+      "blobSha": "eaba5fed5929a125b640e1cd8dce682a26c23da1",
+      "originalBlob": "eaba5fed5929a125b640e1cd8dce682a26c23da1",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-catalog.js",
+      "sourceSha": "8cedfd753d7803281a9855af7cc10c259f33bf8a559a6e27b94fab78d47760c8",
+      "normalizedSha": "8cedfd753d7803281a9855af7cc10c259f33bf8a559a6e27b94fab78d47760c8",
+      "blobSha": "f414836b9fd1be5738d77fe184fa5c15a18de3ec",
+      "originalBlob": "f414836b9fd1be5738d77fe184fa5c15a18de3ec",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-cities.js",
+      "sourceSha": "760e59c2559e6a53ecddb1bd4b7931431ed3fb1464e797565277bd4f4e3c8f12",
+      "normalizedSha": "760e59c2559e6a53ecddb1bd4b7931431ed3fb1464e797565277bd4f4e3c8f12",
+      "blobSha": "7bf5e69252edb1db02e072df72c42ed7f4e0c4bb",
+      "originalBlob": "7bf5e69252edb1db02e072df72c42ed7f4e0c4bb",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-coachwork.js",
+      "sourceSha": "75e45fa5d86b95f3480df8c2aa2e681efe54a3b099146cb09b89c978db3a108e",
+      "normalizedSha": "75e45fa5d86b95f3480df8c2aa2e681efe54a3b099146cb09b89c978db3a108e",
+      "blobSha": "c770af240609e3a21cd827caf48b1da025771504",
+      "originalBlob": "c770af240609e3a21cd827caf48b1da025771504",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-corridors.js",
+      "sourceSha": "0513a146ab6a017f2857aedd7754015decc82a2d0d89c4977ab301032e735018",
+      "normalizedSha": "0513a146ab6a017f2857aedd7754015decc82a2d0d89c4977ab301032e735018",
+      "blobSha": "905b6e6fe6aa0519aab2efd1667645e856340d3a",
+      "originalBlob": "905b6e6fe6aa0519aab2efd1667645e856340d3a",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-crowd.js",
+      "sourceSha": "a77e72b5b490edb417a8e9267bd0f7c18469bd3e76ce4e0e1ae70d791bb21542",
+      "normalizedSha": "a77e72b5b490edb417a8e9267bd0f7c18469bd3e76ce4e0e1ae70d791bb21542",
+      "blobSha": "c4a2a957dd7ffac7385858122365362ae1232898",
+      "originalBlob": "c4a2a957dd7ffac7385858122365362ae1232898",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-depot-title.js",
+      "sourceSha": "08c22a538f7192940497bfa849f4f3ec5f353d67f443439e5764e0db506b9aa5",
+      "normalizedSha": "08c22a538f7192940497bfa849f4f3ec5f353d67f443439e5764e0db506b9aa5",
+      "blobSha": "a3952322d37b10dafe320821b7b9eb9252211098",
+      "originalBlob": "a3952322d37b10dafe320821b7b9eb9252211098",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-development.js",
+      "sourceSha": "7a36938fd7909c738af4d8fe56e6411a04bb1690f99bd02c1aa634e6b06cab2d",
+      "normalizedSha": "7a36938fd7909c738af4d8fe56e6411a04bb1690f99bd02c1aa634e6b06cab2d",
+      "blobSha": "71b46c8a8d0bd21556e3d0a5238f92233683d50e",
+      "originalBlob": "71b46c8a8d0bd21556e3d0a5238f92233683d50e",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-district-infill-geography.js",
+      "sourceSha": "b338e24e51d684aa4745a09dda740e4d05905f76e92ac4d073fc53d0cbff5a17",
+      "normalizedSha": "b338e24e51d684aa4745a09dda740e4d05905f76e92ac4d073fc53d0cbff5a17",
+      "blobSha": "30100c159e0e8c044a53ccfd38c5e4ea9337fdc7",
+      "originalBlob": "30100c159e0e8c044a53ccfd38c5e4ea9337fdc7",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-district-infill-manifest.js",
+      "sourceSha": "89f894d47a2d7e0dbf34cfed682c2f97103151c29e0488537853bdb7e8829a08",
+      "normalizedSha": "89f894d47a2d7e0dbf34cfed682c2f97103151c29e0488537853bdb7e8829a08",
+      "blobSha": "6875fe92b032e2a3996704e95c716de328c5989a",
+      "originalBlob": "6875fe92b032e2a3996704e95c716de328c5989a",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-district-infill-polygons.js",
+      "sourceSha": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+      "normalizedSha": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+      "blobSha": "adc4ba523cc1f123ab1be4349223c68c33c216ef",
+      "originalBlob": "adc4ba523cc1f123ab1be4349223c68c33c216ef",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-district-infill.js",
+      "sourceSha": "8e069f14f6372ec2576d4b627dbe2652268e3a8b9dfea0128a9c0c4f708a000a",
+      "normalizedSha": "8e069f14f6372ec2576d4b627dbe2652268e3a8b9dfea0128a9c0c4f708a000a",
+      "blobSha": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "originalBlob": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-drive-ground.js",
+      "sourceSha": "62e2932e4fcc1d9ec6cf9288fc06ff9bcb35dd56ed3af161d811ceb91b99acb9",
+      "normalizedSha": "62e2932e4fcc1d9ec6cf9288fc06ff9bcb35dd56ed3af161d811ceb91b99acb9",
+      "blobSha": "df8e894bd45983e6f9ada80916d69c41dd9fce05",
+      "originalBlob": "df8e894bd45983e6f9ada80916d69c41dd9fce05",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-employment-data.js",
+      "sourceSha": "47d3a2392e238c0fabdc59d658e47bcf398fa2d6a0984c01d19282243f67fc1f",
+      "normalizedSha": "47d3a2392e238c0fabdc59d658e47bcf398fa2d6a0984c01d19282243f67fc1f",
+      "blobSha": "31a4ea45de800751f6a6ce88509f3b938e174534",
+      "originalBlob": "31a4ea45de800751f6a6ce88509f3b938e174534",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-employment.js",
+      "sourceSha": "19385347adaa20afe76c0deaf22a1f17e30e89c1d55a9883b7a971b6e01ad2cf",
+      "normalizedSha": "19385347adaa20afe76c0deaf22a1f17e30e89c1d55a9883b7a971b6e01ad2cf",
+      "blobSha": "0b75dab9555de5af9cb7013a611036d0a0d223bc",
+      "originalBlob": "0b75dab9555de5af9cb7013a611036d0a0d223bc",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-farm-sites.js",
+      "sourceSha": "3b12927176c541157797a0f38335246514705d3dae7f5ea1b139d5c57ce77245",
+      "normalizedSha": "3b12927176c541157797a0f38335246514705d3dae7f5ea1b139d5c57ce77245",
+      "blobSha": "986a8eb492e90c38f842492911e8d99ddbc3e1ee",
+      "originalBlob": "986a8eb492e90c38f842492911e8d99ddbc3e1ee",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-fleet.js",
+      "sourceSha": "e0b90a5ce96dc038072509f9dfffc53a8037b7c8bc7022d8863902eff08bdf49",
+      "normalizedSha": "e0b90a5ce96dc038072509f9dfffc53a8037b7c8bc7022d8863902eff08bdf49",
+      "blobSha": "33dfba63003bbb76890222f5cac0db5a0276de9c",
+      "originalBlob": "33dfba63003bbb76890222f5cac0db5a0276de9c",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-footfall.js",
+      "sourceSha": "01e959a8a4ccef27787ac5918c26e7c223d2bcb19d59b54d5ab6635befbea983",
+      "normalizedSha": "24dfae628e9c7acbcd9db96f1227eeb663c87f8fe09e9e9cb677b99e0a593eac",
+      "blobSha": "508dd1a85cc4c1d9cd8815fb6e820498daec509a",
+      "originalBlob": "508dd1a85cc4c1d9cd8815fb6e820498daec509a",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-g102-cabin.js",
+      "sourceSha": "07c319b0163c7674c691d02acf31f3738de59df959c46804f996ae3ec6ac93bc",
+      "normalizedSha": "07c319b0163c7674c691d02acf31f3738de59df959c46804f996ae3ec6ac93bc",
+      "blobSha": "be709d522614438480e1f0455c5d2e5abab90d09",
+      "originalBlob": "be709d522614438480e1f0455c5d2e5abab90d09",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-geometry.js",
+      "sourceSha": "2de6ec4d17bd0c9903a72d5dcdb387b6fd8447d4f0c7b2d8edf805370e9d8b42",
+      "normalizedSha": "2de6ec4d17bd0c9903a72d5dcdb387b6fd8447d4f0c7b2d8edf805370e9d8b42",
+      "blobSha": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "originalBlob": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-grid.js",
+      "sourceSha": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "normalizedSha": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "blobSha": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "originalBlob": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-hubs.js",
+      "sourceSha": "2bf106a0ad2dfab1328cc0db1ed0a4784c9e8a14efbb1f435b66c2edafda9ffc",
+      "normalizedSha": "2bf106a0ad2dfab1328cc0db1ed0a4784c9e8a14efbb1f435b66c2edafda9ffc",
+      "blobSha": "30f466ca6d1fc4fcff79a3c732ae99509b6fd066",
+      "originalBlob": "30f466ca6d1fc4fcff79a3c732ae99509b6fd066",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-institutions.js",
+      "sourceSha": "067e666e35ef2ef31fb7edd1bc99f1c3212ba14650bb8e44b2f8b6490c76a575",
+      "normalizedSha": "067e666e35ef2ef31fb7edd1bc99f1c3212ba14650bb8e44b2f8b6490c76a575",
+      "blobSha": "c9923dc37d01c39b636dc9d2e728df5666ccd363",
+      "originalBlob": "c9923dc37d01c39b636dc9d2e728df5666ccd363",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-jobs.js",
+      "sourceSha": "5e21b822ba176d6f751ec7434e1ea9669013202bb4c2deb3f3470847411bf127",
+      "normalizedSha": "5e21b822ba176d6f751ec7434e1ea9669013202bb4c2deb3f3470847411bf127",
+      "blobSha": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+      "originalBlob": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-journey-guide.js",
+      "sourceSha": "80b261ec9a69ef869fcd5356b8b12081ba2173849ead0aee2748f1c3b519fb35",
+      "normalizedSha": "80b261ec9a69ef869fcd5356b8b12081ba2173849ead0aee2748f1c3b519fb35",
+      "blobSha": "ab8a5867c0d414ebfd3f44018d5de3b649274d84",
+      "originalBlob": "ab8a5867c0d414ebfd3f44018d5de3b649274d84",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-junction.js",
+      "sourceSha": "86ca43baaa4273f89797975fdf6cbcfbfc4fea3e61c622fce3da1b5ef1cb924e",
+      "normalizedSha": "86ca43baaa4273f89797975fdf6cbcfbfc4fea3e61c622fce3da1b5ef1cb924e",
+      "blobSha": "e5c624587ca7c2b98408076ff548f1026c37e2b4",
+      "originalBlob": "e5c624587ca7c2b98408076ff548f1026c37e2b4",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-landscape.js",
+      "sourceSha": "2337267730ceaf1b5671a1f36013078fd3a48fcfc4b14523c5b379130080411b",
+      "normalizedSha": "2337267730ceaf1b5671a1f36013078fd3a48fcfc4b14523c5b379130080411b",
+      "blobSha": "fc126516a19ba96f324a4035168c853d29b28327",
+      "originalBlob": "fc126516a19ba96f324a4035168c853d29b28327",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-law.js",
+      "sourceSha": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+      "normalizedSha": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+      "blobSha": "9eb08efb21bac6a250d9d7040596297808559ccf",
+      "originalBlob": "9eb08efb21bac6a250d9d7040596297808559ccf",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-leisure.js",
+      "sourceSha": "0bf2e4940eaeee086a2b05273e468be0feb1c2472f1ac533d5d09bc94410f7b9",
+      "normalizedSha": "0bf2e4940eaeee086a2b05273e468be0feb1c2472f1ac533d5d09bc94410f7b9",
+      "blobSha": "e864f31c2b0ef73692a972ff2c265a1e9d837d50",
+      "originalBlob": "e864f31c2b0ef73692a972ff2c265a1e9d837d50",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-market.js",
+      "sourceSha": "51162e41edbbe793abb93be4bacce8c4e74615980e4707cac27de98102294a99",
+      "normalizedSha": "51162e41edbbe793abb93be4bacce8c4e74615980e4707cac27de98102294a99",
+      "blobSha": "12dfb7800643b3c725173d545ca805fb18841a26",
+      "originalBlob": "12dfb7800643b3c725173d545ca805fb18841a26",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-nation-data.js",
+      "sourceSha": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+      "normalizedSha": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+      "blobSha": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "originalBlob": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-nation.js",
+      "sourceSha": "ac7181ed1161e354f50f929157a7dd4aaebbad807d462a7fa7fbde1e7d6a8749",
+      "normalizedSha": "ac7181ed1161e354f50f929157a7dd4aaebbad807d462a7fa7fbde1e7d6a8749",
+      "blobSha": "5157845610de85ad0a005daaa3934d9fb0843c27",
+      "originalBlob": "5157845610de85ad0a005daaa3934d9fb0843c27",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-national-cover.js",
+      "sourceSha": "6d890aa6b85e1fbdcc94a2e31ab449dc02d18b68e25c45538e90a7b6963b3929",
+      "normalizedSha": "6d890aa6b85e1fbdcc94a2e31ab449dc02d18b68e25c45538e90a7b6963b3929",
+      "blobSha": "446929b04d0be24a7ae89a416d982b017e962eb6",
+      "originalBlob": "446929b04d0be24a7ae89a416d982b017e962eb6",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-network.js",
+      "sourceSha": "e985e8eb715fb16607a59d1673c931462c82e21fd8fc461808448dcc9214a3b2",
+      "normalizedSha": "e985e8eb715fb16607a59d1673c931462c82e21fd8fc461808448dcc9214a3b2",
+      "blobSha": "f23e3f880a6ccabddc0b6cb8260813824ac3b594",
+      "originalBlob": "f23e3f880a6ccabddc0b6cb8260813824ac3b594",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-npc-activity.js",
+      "sourceSha": "414eb95d838c102dc7629398bc8a644dfc69c7834f0c0c8e139cbe6a6d5ff12e",
+      "normalizedSha": "414eb95d838c102dc7629398bc8a644dfc69c7834f0c0c8e139cbe6a6d5ff12e",
+      "blobSha": "3f429b0688fc871df87b3614961ddd271c4678d2",
+      "originalBlob": "3f429b0688fc871df87b3614961ddd271c4678d2",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-parcels.js",
+      "sourceSha": "f04798e06030ad85568359136c6596a68b7af146659bb89148da6e5df4559b54",
+      "normalizedSha": "f04798e06030ad85568359136c6596a68b7af146659bb89148da6e5df4559b54",
+      "blobSha": "a39caad5f506844e7826d54496eeb2a609f4520b",
+      "originalBlob": "a39caad5f506844e7826d54496eeb2a609f4520b",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-projection.js",
+      "sourceSha": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "normalizedSha": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+      "blobSha": "c59ad7b79f266bd1cb23991604a9529d922660ed",
+      "originalBlob": "c59ad7b79f266bd1cb23991604a9529d922660ed",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rail-cover.js",
+      "sourceSha": "1d35cb35d738a3e1d4984a37fdb828c4962bc6203984e4ba8041ee903919af96",
+      "normalizedSha": "1d35cb35d738a3e1d4984a37fdb828c4962bc6203984e4ba8041ee903919af96",
+      "blobSha": "f6e4bc324caf5941d755e5ad677052732ab52e45",
+      "originalBlob": "f6e4bc324caf5941d755e5ad677052732ab52e45",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rail-land.js",
+      "sourceSha": "10b870419bf80350296eed20fc187068f598f130837705274b5d481685b74a88",
+      "normalizedSha": "10b870419bf80350296eed20fc187068f598f130837705274b5d481685b74a88",
+      "blobSha": "dd471ff3e2ade8e6af0ebdf16d91f1ec2aebdaf5",
+      "originalBlob": "dd471ff3e2ade8e6af0ebdf16d91f1ec2aebdaf5",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rail-resume.js",
+      "sourceSha": "6b2a83ff931679c9a7691d89099c16ba18e2b636a0e3a17910aa2ea15dbd537a",
+      "normalizedSha": "6b2a83ff931679c9a7691d89099c16ba18e2b636a0e3a17910aa2ea15dbd537a",
+      "blobSha": "901988897e37042222d2e7136b740fc3bfb3cf99",
+      "originalBlob": "901988897e37042222d2e7136b740fc3bfb3cf99",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rail-time.js",
+      "sourceSha": "053c8f1eca278950e07b8bd2f167013a6a3b271a0076d62cc599a4b945f94775",
+      "normalizedSha": "053c8f1eca278950e07b8bd2f167013a6a3b271a0076d62cc599a4b945f94775",
+      "blobSha": "190247df795cce18744e8ad200ca69331fd07063",
+      "originalBlob": "190247df795cce18744e8ad200ca69331fd07063",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-reading.js",
+      "sourceSha": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+      "normalizedSha": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+      "blobSha": "66a84228ab4020927a6dc32c558e909d3cae48ee",
+      "originalBlob": "66a84228ab4020927a6dc32c558e909d3cae48ee",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-region.js",
+      "sourceSha": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+      "normalizedSha": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+      "blobSha": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "originalBlob": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-residential-units.js",
+      "sourceSha": "e650de16c99424425c08dc57d6b1a7ef8cb59dacca8de16af7994a1d982434ae",
+      "normalizedSha": "e650de16c99424425c08dc57d6b1a7ef8cb59dacca8de16af7994a1d982434ae",
+      "blobSha": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "originalBlob": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-roam.js",
+      "sourceSha": "fd45dbdc8ccdd6bc3e6abe0ed7ef6e24c9f5d85b75295fcf3046c170a3ccea6a",
+      "normalizedSha": "ff0027e84b524557bc4e007293dca66b7b7e2407957604ff280bbf151f9aa139",
+      "blobSha": "760b468a7deb4373c30845f0043743fd05fe4fca",
+      "originalBlob": "760b468a7deb4373c30845f0043743fd05fe4fca",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-routine.js",
+      "sourceSha": "6d617de2d9e8e6bbd1000a758bb7ebdafedb45daea4915f77492da7b793a8143",
+      "normalizedSha": "5adbe66e9ccca3f6de681e86cb0fc09c6630768012c97d628e10813ec93d2770",
+      "blobSha": "1b9aeab524741fe1e3687aac9291223b18aa1e0a",
+      "originalBlob": "1b9aeab524741fe1e3687aac9291223b18aa1e0a",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-existing-manifest.js",
+      "sourceSha": "7d456a36a37bd8d7059694dbdda1a1c4bb09f68aa06e98fbe8723aaf81f4b51b",
+      "normalizedSha": "7d456a36a37bd8d7059694dbdda1a1c4bb09f68aa06e98fbe8723aaf81f4b51b",
+      "blobSha": "5db80777ec41686f372f7bb9b91b1c5cf2d82ef1",
+      "originalBlob": "5db80777ec41686f372f7bb9b91b1c5cf2d82ef1",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-existing.js",
+      "sourceSha": "42763d694933c32d17fdb4155a6af22175d9f6964e737d5ba61aa2d59461e33e",
+      "normalizedSha": "42763d694933c32d17fdb4155a6af22175d9f6964e737d5ba61aa2d59461e33e",
+      "blobSha": "f100764444fc38439bda84678650c3b3ebba8ee2",
+      "originalBlob": "f100764444fc38439bda84678650c3b3ebba8ee2",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-family-interior.js",
+      "sourceSha": "c72514d1f0256eb28539f5dbef3004279cb2d37468074e12c8d387a37b8582a7",
+      "normalizedSha": "c72514d1f0256eb28539f5dbef3004279cb2d37468074e12c8d387a37b8582a7",
+      "blobSha": "2a8cc130e006a713e8d365a72efe1e2e885c4fa7",
+      "originalBlob": "2a8cc130e006a713e8d365a72efe1e2e885c4fa7",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-feeder-manifest.js",
+      "sourceSha": "6275441c5f7ec6995ff243a18f2844bf99bbe8bbd4fcbd11810cfebfd34fa61d",
+      "normalizedSha": "6275441c5f7ec6995ff243a18f2844bf99bbe8bbd4fcbd11810cfebfd34fa61d",
+      "blobSha": "b67dae02fd1e146736da8cd90630dd0d5023a2bb",
+      "originalBlob": "b67dae02fd1e146736da8cd90630dd0d5023a2bb",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-feeder-mount.js",
+      "sourceSha": "23cc9b26e5d638d44c496e0b9001734a04177aad72b22ac21cadbc07298ae68b",
+      "normalizedSha": "a25fb25f09dc42f5ee9961fb8af571081d7643c8a475a49d19f9c77aed31b745",
+      "blobSha": "ac75c0ad92278882a72a9063fcec9d49a23a5088",
+      "originalBlob": "ac75c0ad92278882a72a9063fcec9d49a23a5088",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-feeder.js",
+      "sourceSha": "bf7d943f53e5cd1b6662ed8c7fb226649055671a3b5ee87a46e484fee9575f74",
+      "normalizedSha": "21e0e21e9464da92448447b5ea88b575b3db4fd4cd2c19352f86c8430c70bb36",
+      "blobSha": "8cebee01be995dc02c6673b954c31adf9a5c5af5",
+      "originalBlob": "8cebee01be995dc02c6673b954c31adf9a5c5af5",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-housing-manifest.js",
+      "sourceSha": "09132cb40b99aaa82bd543e1910a6121ebda38a31e83f261b12c21224330ab75",
+      "normalizedSha": "09132cb40b99aaa82bd543e1910a6121ebda38a31e83f261b12c21224330ab75",
+      "blobSha": "f0c891e863b8b0b017dbfa7bbbfe19f73efe7945",
+      "originalBlob": "f0c891e863b8b0b017dbfa7bbbfe19f73efe7945",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-housing-mount.js",
+      "sourceSha": "fc23c19da7169a598409031ac1a1e3a805d95ea3b7526b0ca05b6fea3df83887",
+      "normalizedSha": "c28bda27d9785dfd9ca55096dc9caa3ba8ba3d9c2baa5ea99fad07f9c984f786",
+      "blobSha": "231aaf7d4072c4a581466bba5cdfecc995ac8a87",
+      "originalBlob": "231aaf7d4072c4a581466bba5cdfecc995ac8a87",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-housing.js",
+      "sourceSha": "a3b65b4002c15368e3b70313ff468cbfcda7ed5a4e0b5dd967cf0996b6997f80",
+      "normalizedSha": "e031c52ef5175c47fd59d0a814990a3cb203fddfc2e23d3834e9d4bbf09d1b51",
+      "blobSha": "302eace68c89cb750735b9e0f977797e30a99617",
+      "originalBlob": "302eace68c89cb750735b9e0f977797e30a99617",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-interior.js",
+      "sourceSha": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e",
+      "normalizedSha": "e8e4b902d9475897fa620476dfa988e921d0816b1852a93951990f6f5d88a802",
+      "blobSha": "7a94d0c383e2645e49df5f02872fed399240f849",
+      "originalBlob": "7a94d0c383e2645e49df5f02872fed399240f849",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-rural-parcel-mount.js",
+      "sourceSha": "bf56124ea59d4ff5914d8cf9f13de3227046d19700ac911c09d26ec52d2d552c",
+      "normalizedSha": "180eec1d811509cdf9530db8683dea93b3ca7a26a2a09d05d6c1a84cc32f9653",
+      "blobSha": "8a0b985cede0024246688da3bffb96e86ee349aa",
+      "originalBlob": "8a0b985cede0024246688da3bffb96e86ee349aa",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-schools.js",
+      "sourceSha": "e35385c22eaecc977997023b28953a9b747e23864aba0242fb58ec015a7aca9e",
+      "normalizedSha": "e35385c22eaecc977997023b28953a9b747e23864aba0242fb58ec015a7aca9e",
+      "blobSha": "6192ffcb0f3d8e0a8733210a979c9515247276e7",
+      "originalBlob": "6192ffcb0f3d8e0a8733210a979c9515247276e7",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-service.js",
+      "sourceSha": "8a83d7317ff3a4ac11b0df9b233443a7f9089981e83b900138fd918457730466",
+      "normalizedSha": "8a83d7317ff3a4ac11b0df9b233443a7f9089981e83b900138fd918457730466",
+      "blobSha": "2c6a9f7e6a9f0c42737ddad583cbe7f675356afb",
+      "originalBlob": "2c6a9f7e6a9f0c42737ddad583cbe7f675356afb",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-settlement-population.js",
+      "sourceSha": "1344866da154e64a9e923bda3cc2807eaf3bdcd9c6c85da9d9cedbaa534ec0b3",
+      "normalizedSha": "1344866da154e64a9e923bda3cc2807eaf3bdcd9c6c85da9d9cedbaa534ec0b3",
+      "blobSha": "1476d8d3fdd3435fc0fee909c49eda33c18f529b",
+      "originalBlob": "1476d8d3fdd3435fc0fee909c49eda33c18f529b",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-streets.js",
+      "sourceSha": "f96853f444975e070776a80975d22e4d69ae1e9563d152fa9efac1efae5c43ce",
+      "normalizedSha": "f96853f444975e070776a80975d22e4d69ae1e9563d152fa9efac1efae5c43ce",
+      "blobSha": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "originalBlob": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-territories.js",
+      "sourceSha": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+      "normalizedSha": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+      "blobSha": "c2c59f11d02a3af352c4090daadff0bbffcc36fd",
+      "originalBlob": "c2c59f11d02a3af352c4090daadff0bbffcc36fd",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-towers.js",
+      "sourceSha": "43d11d5f6b8b23ff6311a03f563b44e4a4330db1ba467b3da59f0af2f95c6728",
+      "normalizedSha": "43d11d5f6b8b23ff6311a03f563b44e4a4330db1ba467b3da59f0af2f95c6728",
+      "blobSha": "102899fdaf21512d7549cf242c59ff5ac0e21e1a",
+      "originalBlob": "102899fdaf21512d7549cf242c59ff5ac0e21e1a",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-traffic-panic.js",
+      "sourceSha": "02e842ed13d55632439f11e94bdbd897b2e8cbe5eaa2b5eee5e61c9165c8c83d",
+      "normalizedSha": "02e842ed13d55632439f11e94bdbd897b2e8cbe5eaa2b5eee5e61c9165c8c83d",
+      "blobSha": "229ff56c7a655ce6385b83c122f7a317043f0e31",
+      "originalBlob": "229ff56c7a655ce6385b83c122f7a317043f0e31",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-traffic.js",
+      "sourceSha": "3b43c7030d34058b9b4dd9645bdacfb4d6ccad544307248e0416253899b5dd69",
+      "normalizedSha": "3b43c7030d34058b9b4dd9645bdacfb4d6ccad544307248e0416253899b5dd69",
+      "blobSha": "557b338857e26d3542393cbb08d2d3c4485a2179",
+      "originalBlob": "557b338857e26d3542393cbb08d2d3c4485a2179",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-vehicle-lights.js",
+      "sourceSha": "2fb96e9d89eed4cf45f993f85283edba1cf47fd8fb51563f4dc67a519c60fdc1",
+      "normalizedSha": "2fb96e9d89eed4cf45f993f85283edba1cf47fd8fb51563f4dc67a519c60fdc1",
+      "blobSha": "9259e5a590eacdfa651af22f8139e554a5493163",
+      "originalBlob": "9259e5a590eacdfa651af22f8139e554a5493163",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-vehicles.js",
+      "sourceSha": "afffd635ea399dfa1867fdb0d15a1c0f9e1c5913dc95dfd950c8dbca3c2cfb46",
+      "normalizedSha": "afffd635ea399dfa1867fdb0d15a1c0f9e1c5913dc95dfd950c8dbca3c2cfb46",
+      "blobSha": "67d0b26fb97c1482879bf2cc9844e1c9ed8375fa",
+      "originalBlob": "67d0b26fb97c1482879bf2cc9844e1c9ed8375fa",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "site/city2d-works.js",
+      "sourceSha": "a83676c6910780819c5b20793008d3f92f4bde2c1056025001dccb24eba1155a",
+      "normalizedSha": "a83676c6910780819c5b20793008d3f92f4bde2c1056025001dccb24eba1155a",
+      "blobSha": "789560855a7f74539ddbee23ce39a378ee17a334",
+      "originalBlob": "789560855a7f74539ddbee23ce39a378ee17a334",
+      "ref": "integration/xl-63-single-signup-cutover"
+    }
+  ],
+  "schemas": [
+    {
+      "path": "world63-occupation-pilot-identity-d1.sql",
+      "sourceSha": "84ed3db1cd8d043e7cfd2c4a97a567cbc279e2716bd2e5cf12e555e764407808",
+      "blobSha": "b68ad1905ac1da803ed4d0cca7a8fe39266bd14d",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "world63-occupation-economy-pilot.sql",
+      "sourceSha": "982e06432bf1b4fd5c9825e0ab1c5f275fed224d2e959454d7c9c9fe2abfe90c",
+      "blobSha": "0e3db35ea5d86717d30660a5040fff228d42f203",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "world63-occupation-duty-d1.sql",
+      "sourceSha": "8de87bdfc3919b9e35892731a68d107002be6c0ad4f10a3b03c4de4b2f5bdd36",
+      "blobSha": "3ded8d5bf74bf498889c0f09dbf17bd035c66b25",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "world63-occupation-pilot-scene.sql",
+      "sourceSha": "c44324fa954b3d10af30e4110d49870710e5517ac396202ec12ad863c6caf706",
+      "blobSha": "63fde3338c840be7b49fe4d0ee985414bff93d29",
+      "ref": "integration/xl-63-single-signup-cutover"
+    },
+    {
+      "path": "world63-occupation-pilot-scene-v2.sql",
+      "sourceSha": "aac86560ed703f74b8ed7bf9597cb02bea7d36e90d4331b9c6950c85f9dbc31a",
+      "blobSha": "7765bf09557eab2fa3b303aa680e619457d0ffb5",
+      "ref": "ff8982bbb534df41c72fc61f6c876fb89f34e903"
+    },
+    {
+      "path": "world63-pop-research-ledger.sql",
+      "sourceSha": "35ef657d153a6626b2ce16d69a93cbe9d3f5e2c156e98ca4afaec87a8f1bb97e",
+      "blobSha": "74b016cb4c2c57ce706728fe38214446fe609c6e",
+      "ref": "774bad9c1bde02519eab89de82e33bcc9962a94b"
+    }
+  ],
+  "task": "#561 complete isolated candidate (not activated)",
+  "main": {
+    "active": {
+      "number": 825,
+      "id": "49b4d26a-4dde-4a3c-8963-25a34454f680",
+      "dep": "032e63bb-ebaf-4ee5-b480-f1825d45f2d3",
+      "pct": 100
+    },
+    "main": "77d26475a9bcfd02cd4e03ed522acc9b9080707e6a6765ee41aab8f8ca2ff024",
+    "candidate": "29493511521cedb4ff0ae72492147664cfe91a1454c412c710a0186f0c250602",
+    "inverse": "77d26475a9bcfd02cd4e03ed522acc9b9080707e6a6765ee41aab8f8ca2ff024",
+    "modules": 37,
+    "assets": 266,
+    "staticAssetsChanged": 0,
+    "bindings": 73,
+    "mainPatchCount": 2
+  },
+  "bindingPlan": {
+    "newD1": "POP_RESEARCH_DB",
+    "flags": {
+      "WORLD63_POP_RESEARCH_ACTIVE": "isolated-nonplayer-v1"
+    },
+    "secretUidNames": [
+      "WORLD63_POP_RESEARCH_RESEARCHER_UID",
+      "WORLD63_POP_RESEARCH_REVIEWER_UID"
+    ],
+    "qaHosts": {
+      "researcher": "qa1.xn--fjqs1p.shop",
+      "reviewer": "qa5.xn--fjqs1p.shop"
+    },
+    "requirePhysicalSeparation": true,
+    "requireTwoVerifiedNonAdminSessions": true,
+    "activation": false
+  },
+  "nativeEvidence": {
+    "runtime": "Node 24.24.0 VM ESM+real SQLite :memory:",
+    "caseCount": 2,
+    "verifiedModules": 91,
+    "roles": {
+      "researcher": {
+        "distance": 77.07765439172546,
+        "seq": 8,
+        "doors": 2
+      },
+      "reviewer": {
+        "distance": 121.35799295601691,
+        "seq": 13,
+        "doors": 2
+      }
+    },
+    "approved": {
+      "revenue": 8,
+      "cost": 6,
+      "refund": 0,
+      "receipts": 3,
+      "attendance": 2
+    },
+    "rejected": {
+      "revenue": 0,
+      "cost": 6,
+      "refund": 8,
+      "receipts": 3,
+      "attendance": 2
+    },
+    "authCases": [
+      "no login",
+      "wrong role",
+      "wrong QA host",
+      "main domain",
+      "administrator",
+      "stale role header",
+      "client price",
+      "early action",
+      "repeat"
+    ],
+    "formalCanaryUnchanged": true,
+    "actualWorkerdCurrent": false,
+    "oldOriginalWorkerdEvidence": "PR #561 original candidate 2/2 native + Chromium 1/1, not current package",
+    "officialBrowser": false
+  },
+  "setup": {
+    "schemaOrder": [
+      "world63-occupation-pilot-identity-d1.sql",
+      "world63-occupation-economy-pilot.sql",
+      "world63-occupation-duty-d1.sql",
+      "world63-occupation-pilot-scene.sql",
+      "world63-occupation-pilot-scene-v2.sql",
+      "world63-pop-research-ledger.sql"
+    ],
+    "newEmptyD1Only": true,
+    "scope": {
+      "pilotId": "trial-research-city1",
+      "epoch": "synthetic.pop.research.city1.v1",
+      "mode": "isolated-nonplayer-v1"
+    },
+    "bootstrapModule": "development/society/world63-pop-research-bootstrap.mjs",
+    "bootstrapFunction": "bootstrapResearchScene(db,5,approvedResearchSceneBootstrap)",
+    "neverExposeBootstrapHttp": true,
+    "bootstrapReplay": "A separate attempted captured SQL replay failed pop_economy_revision on fresh fixture; do not use or bypass. Use original internal bootstrap, verified actual native two cases. Current exact Workerd and formal two-session acceptance remain deployment prerequisites."
+  }
+}

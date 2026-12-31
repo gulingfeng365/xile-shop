@@ -1,0 +1,35 @@
+{
+  "baseline": "4d3b8ed94fac03e5c92001b459173790915dfa837a75ff360c6bea28d168f0f0",
+  "candidate": "395b12e897564d7e058563883016c191822dfe083da5a28ec38d3675489098dd",
+  "allAnchors": true,
+  "assets": 188,
+  "changed": {
+    "/city2d-drive-ground.js": "2e58066ea37c12380abab1213eec7acfee9766ef0f30c834c988fb02d5cfac6a",
+    "/city2d.js": "b6ba95862193f3ced1ac39e1d558578e63c364b13c9478bb68b1d38f2709f9bf",
+    "/open-world.html": "6b66bce692a98fea124db111e7a93f788c3a622fa08bdf4cecec9f29858e2835",
+    "/city2d-road-view.js": "dc4919caff7dfca6b9476215d915f25b6d4b19b46a8ce2649392a32a51032dbd",
+    "/city2d-combat-parking.js": "0c2b148602c61ad5c15f770f4589be30229875f0668b0df6db3e51e6a7c4411d",
+    "/city2d-ambient-motion.js": "4ea9d5007aefc89308d8ea8fb0a1fac4d14d2929bafc68cd10870caf95b21bca",
+    "/city2d-depot-bays.js": "46021f568939e310c26a17017782ef8b11da0857a38f794422146cf67297dc3b",
+    "/city2d-physical-bus.js": "69ea53bc7dd440e927ecb2febf6d7a0efe4b68a5d6ef2cbdfbc109113dc5d228",
+    "/city2d-xuelin-bus.js": "1d44118c1d9057f9005169b02e4fcb0359923af1a8c49d2dd1f56446f2597bbe",
+    "/city2d-bus-continuation.js": "1b66af9c7ade1dd7f3dc39c7f109893768252374be70d8ce1ad48d4794dd1469",
+    "/city2d-apricot-civic-bus.js": "6519b4b841abac96ebd0d3be53a51f008685ba532d4e3b00caf85d9efddba541",
+    "/city2d-bus-schedule.js": "b5a5f9ffc67472e7a9972e45a4bc840c19672becdc7279b3a47089182318e4b7",
+    "/city2d-apricot-short-bus.js": "022124b65a211465dae7d14aa516f5cdc0ec29429d218b1fbce54c09f8c0106c",
+    "/city2d-interlined-bus.js": "1e3a3f9ecaebfa7497c4e526e034d8ac5ff2964ff71d127f6eb282c8b3dc1ea1",
+    "/city2d-regional-bus.js": "a02d09bc28b7a223289206470e316cdfbc5249d0c8e73ddfc4102e6b2499d467",
+    "/city2d-apricot-network.js": "09a4ace069b53c5e921fc25eff9dd58f54ea99cb266dcd87ad8294232f048a74",
+    "/city2d-apricot-transfer.js": "5c9d3914aeae172b59595b10d3498b96b2f907610d27b0cd43c9059120194d8f",
+    "/city2d-apricot-previous.js": "535bc24eb6f456b566707b16f5c23efded9ad95d9e98f20b7b30e7fdd540fb68"
+  },
+  "unchanged": 170,
+  "deltaCount": 20,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "/city2d-drive-ground.js",
+    "/city2d.js"
+  ],
+  "highwayCompatibility": "city2d.js exact anchors unique on #648 81c04cfb0c46c71f31e09ff2c43151ccd3b0871a"
+}

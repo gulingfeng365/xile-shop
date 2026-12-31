@@ -1,0 +1,61 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "7915f125-6dd9-4e94-96f4-f1e39e6a4008",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 36,
+    "assetCount": 265,
+    "main": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+    "society": "cbdb7632e4926aa84717f026a507a69cfcd47f3b66cab6082cdddd8c32be74e4",
+    "city": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8",
+    "shell": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de",
+    "noteHash": "2ea4ceb233be5763dca59d3334f9a0bc26c0bb99375d3b2aeaf5247bd0ed4a2c",
+    "cache": [
+      "import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8"
+    ],
+    "helper": "ee5f81b07a1749a8b5917b88e028f6734abe27f09c2aa7da125f602ba95e7ac3"
+  },
+  "proof": {
+    "before": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+    "after": "629b6be2a90a87d1c189c772dd1c1127d9708970442ac19e0b67340a06b4c718",
+    "inverse": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+    "changes": [
+      {
+        "path": "/city2d-society.js",
+        "before": "cbdb7632e4926aa84717f026a507a69cfcd47f3b66cab6082cdddd8c32be74e4",
+        "after": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8",
+        "after": "c12fba0b46a2bf2ec94a22bf3bdb4efc515c05b7de704a0da53c36d79bf8ed29"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de",
+        "after": "115ea988883922ec6009e45985a2b2d2a830e7d55d38bf0ed200361e1166e133"
+      }
+    ],
+    "unchangedAssets": 262,
+    "unchangedModules": 35,
+    "readsNewEndpoint": false,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "activeStable": true,
+  "native": {
+    "actualNode": "v24.24.0",
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "canonicalFreightGitBlob": "ccdbcd65b8391816d92c9ff44b2c89e9cce5f0a3",
+    "sourceAndPackedFixtureOnly": true,
+    "actualProductionRecordsQueried": 0,
+    "officialBrowserTested": false,
+    "notes": "Exact canonical freight source/rebased read-only modules and exact published public note tested with native in-memory synthetic fixtures. Former #1093 original full 17/17 historical remains, not rerun current full browser."
+  }
+}

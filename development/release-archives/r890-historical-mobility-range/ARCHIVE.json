@@ -1,0 +1,336 @@
+{
+  "scope": "candidate source archive only; not deployed; no live code changes",
+  "sourceBase": "1675e45b1dabcf1c046d839b77bfaedf074e2285",
+  "sourcePRs": [
+    {
+      "number": 1589,
+      "head": "94b818bc29d05b119b9ac28debf883d4ef5c04cd"
+    },
+    {
+      "number": 1606,
+      "head": "481be12cb13da8cd4758ce1e9a0ed0f226644a15"
+    }
+  ],
+  "alreadyOfficialDay1Day2": "Do not replace #1582 or rerun it",
+  "exactBlobReadback": 18,
+  "files": [
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series-data.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series-data.mjs.source.txt",
+      "sourceBlob": "87da675ac7208a41c244d7c6341ff7e958fe8000",
+      "archiveBlob": "87da675ac7208a41c244d7c6341ff7e958fe8000",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series-manifest.json",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series-manifest.json.source.txt",
+      "sourceBlob": "99b67a28e13b2c2cbcc824ce7b493d1816d789c4",
+      "archiveBlob": "99b67a28e13b2c2cbcc824ce7b493d1816d789c4",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series-owner-compose.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series-owner-compose.mjs.source.txt",
+      "sourceBlob": "0fa7744efd332a890439bdff54c4cfd3f649248d",
+      "archiveBlob": "0fa7744efd332a890439bdff54c4cfd3f649248d",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series-workerd-proof.json",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series-workerd-proof.json.source.txt",
+      "sourceBlob": "89ecb06b186029e4fb8e61f05ef6000c083d363e",
+      "archiveBlob": "89ecb06b186029e4fb8e61f05ef6000c083d363e",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series.md",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series.md.source.txt",
+      "sourceBlob": "6b2dd55b77ee15e79d1c6aa59fec88397183826d",
+      "archiveBlob": "6b2dd55b77ee15e79d1c6aa59fec88397183826d",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series.mjs.source.txt",
+      "sourceBlob": "277be2d05d1a2294458132bee3395a6f9c0b73d5",
+      "archiveBlob": "277be2d05d1a2294458132bee3395a6f9c0b73d5",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series.test.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series.test.mjs.source.txt",
+      "sourceBlob": "bdf15845ee73318f555a1adf2e6ccd1b2fd28688",
+      "archiveBlob": "bdf15845ee73318f555a1adf2e6ccd1b2fd28688",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-historical-series.workerd.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-historical-series.workerd.mjs.source.txt",
+      "sourceBlob": "047fc85f8c74030d12fcdbdbe59e8cc2ca0376d5",
+      "archiveBlob": "047fc85f8c74030d12fcdbdbe59e8cc2ca0376d5",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-local-day3-proof.json",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-local-day3-proof.json.source.txt",
+      "sourceBlob": "068d34e6ef93513f94fe79168d48b96be482dbea",
+      "archiveBlob": "068d34e6ef93513f94fe79168d48b96be482dbea",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-local-day3-replay-proof.json",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-local-day3-replay-proof.json.source.txt",
+      "sourceBlob": "9597be025a4f8bf59b6c92d301a8bda9a7cacac3",
+      "archiveBlob": "9597be025a4f8bf59b6c92d301a8bda9a7cacac3",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-project-next-pre-month-day.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-project-next-pre-month-day.mjs.source.txt",
+      "sourceBlob": "229b266a1dc0bd0bb38b4672c9fecb212243d60f",
+      "archiveBlob": "229b266a1dc0bd0bb38b4672c9fecb212243d60f",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-national-life-mobility-replay-next-sealed-day.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-national-life-mobility-replay-next-sealed-day.mjs.source.txt",
+      "sourceBlob": "6967cfec20fd958e8a9b148fce276cba44e1990f",
+      "archiveBlob": "6967cfec20fd958e8a9b148fce276cba44e1990f",
+      "exact": true
+    },
+    {
+      "file": "development/society/r890-historical-mobility-range-proof.json",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/r890-historical-mobility-range-proof.json.source.txt",
+      "sourceBlob": "adaf6bd96bb4257be1af35dd6ecffb9adb6ce4ed",
+      "archiveBlob": "adaf6bd96bb4257be1af35dd6ecffb9adb6ce4ed",
+      "exact": true
+    },
+    {
+      "file": "development/society/r890-historical-mobility-range-queue-owner-compose.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/r890-historical-mobility-range-queue-owner-compose.mjs.source.txt",
+      "sourceBlob": "a49ab55149cacf13dab34e79a9cf3a5fb5e6b5ee",
+      "archiveBlob": "a49ab55149cacf13dab34e79a9cf3a5fb5e6b5ee",
+      "exact": true
+    },
+    {
+      "file": "development/society/r890-historical-mobility-range-statistics-compose.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/r890-historical-mobility-range-statistics-compose.mjs.source.txt",
+      "sourceBlob": "99a70174e50687ee079e7341bda4ab236f6d1134",
+      "archiveBlob": "99a70174e50687ee079e7341bda4ab236f6d1134",
+      "exact": true
+    },
+    {
+      "file": "development/society/r890-historical-mobility-range.md",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/r890-historical-mobility-range.md.source.txt",
+      "sourceBlob": "7498a97a733786d077df6e4178144198b4016ce1",
+      "archiveBlob": "7498a97a733786d077df6e4178144198b4016ce1",
+      "exact": true
+    },
+    {
+      "file": "development/society/r890-historical-mobility-range.test.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/r890-historical-mobility-range.test.mjs.source.txt",
+      "sourceBlob": "f7a30ae87999781a11aa8744c4c40bf07994b3f2",
+      "archiveBlob": "f7a30ae87999781a11aa8744c4c40bf07994b3f2",
+      "exact": true
+    },
+    {
+      "file": "development/society/world63-history-mobility-series-owner-read.mjs",
+      "archive": "development/release-archives/r890-historical-mobility-range/source/development/society/world63-history-mobility-series-owner-read.mjs.source.txt",
+      "sourceBlob": "8ca7060592fe42936d4a42c82fd8083360f94756",
+      "archiveBlob": "8ca7060592fe42936d4a42c82fd8083360f94756",
+      "exact": true
+    }
+  ],
+  "dependencyBoundary": {
+    "direct": [
+      {
+        "path": "development/society/world63-national-life-report.mjs",
+        "source": "b4bd5636e64f946a7c47916f73607438ccb4dfa5",
+        "baseError": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos"
+      },
+      {
+        "path": "development/society/world63-national-life-closure.mjs",
+        "source": "a77d1a1f9b7c9ee44902394b1c6d9a1b88b603c0",
+        "baseError": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos"
+      },
+      {
+        "path": "development/society/world63-national-life-mobility-overlay.mjs",
+        "source": "018e18cec8ff7d2deaa000212b0662afc5408c0f",
+        "baseError": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos"
+      },
+      {
+        "path": "development/society/world63-national-life-mobility-checkpoint.mjs",
+        "source": "37d519982f1d7f693c8f4b6f47803b07b48126a1",
+        "baseError": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos"
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-roster.mjs",
+        "source": "039a97c1a5428226ac934025242d64980489269a",
+        "baseError": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos"
+      }
+    ],
+    "traced": [
+      {
+        "path": "development/society/world63-national-life-report.mjs",
+        "sourceBlob": "b4bd5636e64f946a7c47916f73607438ccb4dfa5",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-closure.mjs",
+        "sourceBlob": "a77d1a1f9b7c9ee44902394b1c6d9a1b88b603c0",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-mobility-overlay.mjs",
+        "sourceBlob": "018e18cec8ff7d2deaa000212b0662afc5408c0f",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-mobility-checkpoint.mjs",
+        "sourceBlob": "37d519982f1d7f693c8f4b6f47803b07b48126a1",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-roster.mjs",
+        "sourceBlob": "039a97c1a5428226ac934025242d64980489269a",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-income.mjs",
+        "sourceBlob": "5a629389900e8b81479a1f3a64f09790a852df49",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-evening.mjs",
+        "sourceBlob": "4ddc926649e1a299e98ca9cb570959f5f8f486c4",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-traveller.mjs",
+        "sourceBlob": "b97daa9c004aa0270a21370d5ac00e7a2eb1b060",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-family.mjs",
+        "sourceBlob": "8d0364d0727ab69b61d398a521b2251a62c5a730",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-street.mjs",
+        "sourceBlob": "719a8913fbcd6cb348d04b546f168e573eb60370",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-pop-generated-index.mjs",
+        "sourceBlob": "4a2ede3ee77123f12dd58a776401238a96e8dfeb",
+        "integrationBlob": "81fdb07f4300e40b34d92f268e40cb0b1389af31",
+        "missing": false,
+        "conflict": true
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-income.mjs",
+        "sourceBlob": "2896d31a2ac185d7e8c35aa17458fd856f93b520",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-dining.mjs",
+        "sourceBlob": "3da7c310bb7ccf5d3a13409c2f2648ddb9e77dbf",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-national-life-checkpoint.mjs",
+        "sourceBlob": "eee54f1044b40d0eacf629d654750356b78387ff",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-wallets.mjs",
+        "sourceBlob": "051707833a95da006ccbb4f2897a96e4a5276c40",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-c38-income-distribution.mjs",
+        "sourceBlob": "3b7bdc9877f44948f4871bdb2459c143c5722f28",
+        "integrationBlob": "3b7bdc9877f44948f4871bdb2459c143c5722f28",
+        "missing": false,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-columns.mjs",
+        "sourceBlob": "0a62d00ac8e2cc3b816da2df847467886b9b3b54",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-editions.mjs",
+        "sourceBlob": "ca1742f497c1c06f262a6598a228c200d77883a1",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "site/city2d-employment.js",
+        "sourceBlob": "cf06ef120aa155e45f45a69d4bc0fac58a901d49",
+        "integrationBlob": "0b75dab9555de5af9cb7013a611036d0a0d223bc",
+        "missing": false,
+        "conflict": true
+      },
+      {
+        "path": "site/city2d-jobs.js",
+        "sourceBlob": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+        "integrationBlob": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+        "missing": false,
+        "conflict": false
+      },
+      {
+        "path": "site/city2d-national-life-motion.js",
+        "sourceBlob": "e3b7b25bc3952ebd99c5e4e8e809aa5130680762",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/offline-district-cycle/national-meal-trips.mjs",
+        "sourceBlob": "e68d330cc27cd27a35a6ef67a7ca9cc8e7ef8742",
+        "missing": true,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-visual-return.mjs",
+        "sourceBlob": "d536e3315bae91f1bf29054e865f4fb4da4b1a41",
+        "integrationBlob": "d536e3315bae91f1bf29054e865f4fb4da4b1a41",
+        "missing": false,
+        "conflict": false
+      },
+      {
+        "path": "development/society/world63-pop-generated-baseline-v1.mjs",
+        "sourceBlob": "cd7c0e0a3e5578f67ef7cf7b751b953001f2137d",
+        "integrationBlob": "cd7c0e0a3e5578f67ef7cf7b751b953001f2137d",
+        "missing": false,
+        "conflict": false
+      },
+      {
+        "path": "site/city2d-market.js",
+        "sourceBlob": "12dfb7800643b3c725173d545ca805fb18841a26",
+        "integrationBlob": "12dfb7800643b3c725173d545ca805fb18841a26",
+        "missing": false,
+        "conflict": false
+      }
+    ],
+    "closureComplete": false,
+    "reason": "Missing original-model deps and genuine divergent shared source files. Stop; archive not directly executable. Continue via isolated original source refs with exact dependencies; do not copy over live shared modules."
+  },
+  "testEvidence": "PR #1589 prior isolated Workerd verified 3 historical days; PR #1606 in-memory candidate behavior and exact inverse only; no new combined Workerd, homepage QA or deployment.",
+  "productionWrites": 0
+}

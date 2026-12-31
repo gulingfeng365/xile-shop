@@ -1,0 +1,89 @@
+{
+  "base": "f567ee0c498207990e7943f7c364b31742e1bb4a31d48705c5687e0fbcbdb11e",
+  "candidate": "b7adb5f74dec38521bdcee3404fd1db948042b49454d5b00c42d9af8c9591c8d",
+  "bytes": 5753061,
+  "exactAssetObject": true,
+  "assetObjectSha": "1f1dc4074d3cb76691de8d9997681369b707dab291db685310f16d8e40f06cd7",
+  "assetCount": 271,
+  "inverseExact": true,
+  "oldStatic": true,
+  "newStatic": false,
+  "newDynamic": true,
+  "exactIsolatedPilot": {
+    "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+    "bytes": 1290042,
+    "fullWorker": false,
+    "samples": {
+      "old": [
+        {
+          "bootMs": 4586,
+          "cpuMs": 1450
+        },
+        {
+          "bootMs": 4178,
+          "cpuMs": 990
+        },
+        {
+          "bootMs": 3696,
+          "cpuMs": 700
+        },
+        {
+          "bootMs": 1627,
+          "cpuMs": 1460
+        },
+        {
+          "bootMs": 1972,
+          "cpuMs": 2080
+        }
+      ],
+      "lazy": [
+        {
+          "bootMs": 3531,
+          "cpuMs": 420
+        },
+        {
+          "bootMs": 3291,
+          "cpuMs": 150
+        },
+        {
+          "bootMs": 2659,
+          "cpuMs": 410
+        },
+        {
+          "bootMs": 913,
+          "cpuMs": 600
+        },
+        {
+          "bootMs": 1385,
+          "cpuMs": 650
+        }
+      ]
+    },
+    "median": {
+      "old": {
+        "wallMs": 3696,
+        "childCpuMs": 1450
+      },
+      "lazy": {
+        "wallMs": 2659,
+        "childCpuMs": 420
+      }
+    },
+    "oldHealthImports": 1,
+    "lazyHealthImports": 0,
+    "lazyFirstPilotImports": 1,
+    "oldFirstRequestAndGatesMs": 159,
+    "lazyFirstRequestAndGatesMs": 501,
+    "gates": [
+      404,
+      403,
+      405,
+      400,
+      403,
+      404
+    ],
+    "originalGateResponsesIdentical": true,
+    "formalWrites": 0
+  },
+  "limitation": "Full 58-module transfer refused Transport closed; no full graph test or production deployment. Isolated exact static pilot module Workerd child process CPU measured from Linux /proc stat during fresh Miniflare startup. Not Cloudflare startup resource metric; production must verify candidate upload before activating."
+}

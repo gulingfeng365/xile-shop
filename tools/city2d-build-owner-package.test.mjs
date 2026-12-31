@@ -1,3 +1,4 @@
+import {activeHousing as verifiedHousing,matchesHomeAddress} from '../site/city2d-housing-return.js';
 import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,8 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  assert.doesNotMatch(page,/data-build\s*=\s*["']sandbox["']|trial_id|TRIAL_DEPOSIT/i);
  assert.match(page,/\/world63-assets\/city2d\.js\?v=/);
  assert.match(main,/findMapDestination/);
- assert.match(main,/regionalBus\.requestFinder\(world,normalized\)/);
+ assert.match(main,/const lookup=line\?destinationSearchTerm\(cityNames\[line.city\]\+line.query\):normalized;/);
+ assert.match(main,/regionalBus\.requestFinder\(world,lookup\);requestCampusFinder\(lookup\)/);
  assert.match(main,/findOwnedVehicle/);
  assert.doesNotMatch(main,/^\s*import\s+[^()\n]+['"][^'"]*\/city2d-home-interior\.js/m,
   'the home editor may not become a required initial map module');
@@ -53,6 +55,7 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  const society={live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>'b'.repeat(64)};
  const ctx={
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
+  x:ordinary.exit[0],y:ordinary.exit[1],verifiedHousing,matchesHomeAddress,
   society,wards:{[unit]:true},apartment,homeLeaseTiming,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
   path:[],paused:()=>false,officialHomeRead:null,
   sameOfficialHome:()=>true,applyOfficialHome:()=>{changes++;return true},
@@ -68,6 +71,11 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  assert.equal(await run(lot,1,ordinary,ordinaryArt),false);
  assert.deepEqual({imports,requestCount,changes},{imports:0,requestCount:0,changes:0});
  state.me.lease.until=800;
+ state.me.homeTitle={unit,city,serial:5};
+ state.me.homeRevision=6;
+ assert.equal(await run(lot,1,ordinary,ordinaryArt),false);
+ assert.deepEqual({imports,requestCount,changes},{imports:0,requestCount:0,changes:0});
+ delete state.me.homeTitle;
  assert.equal(await run(lot,1,ordinary,ordinaryArt),false);
  assert.deepEqual({imports,requestCount,changes},{imports:1,requestCount:1,changes:0});
 });

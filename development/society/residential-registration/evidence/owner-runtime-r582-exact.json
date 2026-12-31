@@ -1,0 +1,324 @@
+{
+  "candidateBase": "R582 Worker594 a2f1b0f6-2a9f-4f04-b336-9ea0f78b7df2 Git b6e6f6fdb04c47b59600293f4e1abd7716fd8ef3",
+  "module": "world63-initial-housing-runtime.mjs",
+  "moduleBytes": 1220135,
+  "moduleSha256": "78fc3a4c51571d2eaf41cbc53a247b4ff6de629ddcc958e75a8ac535362f1dea",
+  "encoding": "gzip-base64",
+  "artifact": "development/society/residential-registration/evidence/world63-initial-housing-runtime.mjs.gz.b64",
+  "splices": [
+    {
+      "anchor": "let XileFormalEntryEmployerPromise;",
+      "replacement": "let XileFormalInitialHousingPromise;const XileFormalInitialHousing=()=>XileFormalInitialHousingPromise??=Promise.all([import(\"./world63-initial-housing-runtime.mjs\"),XileFormalPop600k(),XileFormalC38()]).then(([M,P,C])=>M.createInitialHousingRuntime(P,C,{authorize:A2,readClock:m2}));let XileFormalEntryEmployerPromise;"
+    },
+    {
+      "anchor": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);",
+      "replacement": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);if([\"/api/world/world63/owner-initial-housing\",\"/api/world/world63/owner-initial-housing/page\",\"/api/world/world63/owner-initial-housing/panel.js\"].includes(i.pathname)){try{return await (await XileFormalInitialHousing()).fetch(r,o)}catch{return j0(\"住宅初始化暂不可用。\",503)}}"
+    },
+    {
+      "anchor": "OR (o.soldDoor=door AND o.title IS NULL))\n  ORDER BY r.key LIMIT 1",
+      "replacement": "OR (o.soldDoor=door AND o.title IS NULL))\n  AND NOT EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 registered USING(epoch_id,epoch_at,home_id)\n    JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) current_epoch ON current_epoch.request_id=a.epoch_id AND current_epoch.world_ms=a.epoch_at\n    WHERE registered.door_id=request.door AND registered.floor=CAST(r.value AS INTEGER)/100)\n  ORDER BY r.key LIMIT 1"
+    }
+  ],
+  "requiredRoutes": [
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing",
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing/page",
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing/panel.js"
+  ],
+  "newBindings": [
+    "WORLD63_INITIAL_HOUSING_CONFIG",
+    "WORLD63_INITIAL_HOUSING_SIGNER"
+  ],
+  "existingBindings": [
+    "XILE_DB",
+    "XILE_OWNER_UID",
+    "WORLD63_OWNER_ROLLOUT",
+    "C38_FORMAL_ORIGIN"
+  ],
+  "defaultOff": "missing config→404",
+  "ddl": [
+    "world63-residential-unit-registration-candidate.sql",
+    "world63-residential-urban-quota-candidate.sql",
+    "world63-c38-initial-household-candidate.sql",
+    "world63-initial-housing-batch-candidate.sql"
+  ],
+  "actualProof": {
+    "localNodeNativeSqlite": true,
+    "compiledAuxExact": true,
+    "livePublicD1SnapshotVersion": 4274,
+    "mapActualDoors": 2,
+    "beds": 2,
+    "syntheticTestIdentities": 2,
+    "syntheticTestIssuer": true,
+    "GETWrites": 0,
+    "assigned": 2,
+    "residenceEvents": 2,
+    "walletCanary": 999,
+    "nonOwner403": true,
+    "anonymous401": true,
+    "defaultOff404": true,
+    "wrongHostOrQuery404": true,
+    "crossSite403": true,
+    "oldInspection409": true,
+    "refreshReadback": 2,
+    "productionWrites": 0,
+    "browser": "Actual Chromium exact page/panel at 1280×800 and 320×568 with fixture API; separate exact aux native HTTP-handler signed transaction",
+    "actualMoveInVerified": false,
+    "rebase": {
+      "actualR582CloudflareContent": true,
+      "mainSplicesAllUnique": true,
+      "untouchedModules": 20,
+      "generatedModuleUnchanged": true,
+      "c38ModuleUnchanged": true,
+      "changedByOtherReleases": [
+        "pop-formal-append-scene-runtime.mjs",
+        "pop-formal-income-runtime.mjs",
+        "pop-formal-local-scene-runtime.mjs"
+      ],
+      "remaining": "verify static map dependencies and actual live source/geometry/rights at protected GET after authorized setup; no writes yet"
+    }
+  },
+  "exact": {
+    "modules": [
+      {
+        "name": "pop-c38-formal-runtime.mjs",
+        "size": 55221,
+        "sha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+      },
+      {
+        "name": "pop-formal-append-scene-runtime.mjs",
+        "size": 6502,
+        "sha": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3"
+      },
+      {
+        "name": "pop-formal-economic-pressure-runtime.mjs",
+        "size": 282914,
+        "sha": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+      },
+      {
+        "name": "pop-formal-generated-runtime.mjs",
+        "size": 110740,
+        "sha": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88"
+      },
+      {
+        "name": "pop-formal-income-runtime.mjs",
+        "size": 374889,
+        "sha": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f"
+      },
+      {
+        "name": "pop-formal-local-scene-runtime.mjs",
+        "size": 1161535,
+        "sha": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897"
+      },
+      {
+        "name": "pop-national-runtime.mjs",
+        "size": 967072,
+        "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+      },
+      {
+        "name": "formal-household-economy.mjs",
+        "size": 107434,
+        "sha": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+      },
+      {
+        "name": "pop-lifecycle-pilot-runtime.mjs",
+        "size": 967904,
+        "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      },
+      {
+        "name": "pop-pilot-runtime.mjs",
+        "size": 1288467,
+        "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+      },
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "size": 1189214,
+        "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+      },
+      {
+        "name": "pop-formal-entry-employer-runtime.mjs",
+        "size": 1058466,
+        "sha": "931ec28a9d2fff318ef267cf2f8a0012fe64122d9b3f8d08b0b4e515e11180eb"
+      },
+      {
+        "name": "pop-named-market-runtime.mjs",
+        "size": 923069,
+        "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+      },
+      {
+        "name": "pop-service-pilot-runtime.mjs",
+        "size": 1355787,
+        "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+      },
+      {
+        "name": "public-services-runtime.mjs",
+        "size": 1234223,
+        "sha": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+      },
+      {
+        "name": "rescue-depot-bays-runtime.mjs",
+        "size": 309099,
+        "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs",
+        "size": 972035,
+        "sha": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+      },
+      {
+        "name": "worker.js",
+        "size": 4388659,
+        "sha": "21c2abb8c52cefd1fef4317b1196f0df551422342980a973e122cda2a4d78a25"
+      },
+      {
+        "name": "pop-formal-legacy-runtime.mjs",
+        "size": 18898,
+        "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      },
+      {
+        "name": "pop-formal-motion-encounter-runtime.mjs",
+        "size": 49548,
+        "sha": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+      },
+      {
+        "name": "pop-retail-pilot-runtime.mjs",
+        "size": 1340193,
+        "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+      }
+    ],
+    "delta": {
+      "name": "worker.js",
+      "before": "21c2abb8c52cefd1fef4317b1196f0df551422342980a973e122cda2a4d78a25",
+      "after": "f15795609c7968cf80d5603c8bf749036811406742b5a807a89bddcdb75d2334",
+      "splices": [
+        {
+          "offset": 2398380,
+          "anchor": "let XileFormalEntryEmployerPromise;",
+          "replacement": "let XileFormalInitialHousingPromise;const XileFormalInitialHousing=()=>XileFormalInitialHousingPromise??=Promise.all([import(\"./world63-initial-housing-runtime.mjs\"),XileFormalPop600k(),XileFormalC38()]).then(([M,P,C])=>M.createInitialHousingRuntime(P,C,{authorize:A2,readClock:m2}));let XileFormalEntryEmployerPromise;"
+        },
+        {
+          "offset": 2462524,
+          "anchor": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);",
+          "replacement": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);if([\"/api/world/world63/owner-initial-housing\",\"/api/world/world63/owner-initial-housing/page\",\"/api/world/world63/owner-initial-housing/panel.js\"].includes(i.pathname)){try{return await (await XileFormalInitialHousing()).fetch(r,o)}catch{return j0(\"住宅初始化暂不可用。\",503)}}"
+        },
+        {
+          "offset": 4246876,
+          "anchor": "OR (o.soldDoor=door AND o.title IS NULL))\n  ORDER BY r.key LIMIT 1",
+          "replacement": "OR (o.soldDoor=door AND o.title IS NULL))\n  AND NOT EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 registered USING(epoch_id,epoch_at,home_id)\n    JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) current_epoch ON current_epoch.request_id=a.epoch_id AND current_epoch.world_ms=a.epoch_at\n    WHERE registered.door_id=request.door AND registered.floor=CAST(r.value AS INTEGER)/100)\n  ORDER BY r.key LIMIT 1"
+        }
+      ],
+      "bytes": 4389866
+    }
+  },
+  "candidateModules": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "size": 55221,
+      "sha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "size": 6502,
+      "sha": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "size": 282914,
+      "sha": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "size": 110740,
+      "sha": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "size": 374889,
+      "sha": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "size": 1161535,
+      "sha": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "size": 967072,
+      "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "size": 107434,
+      "sha": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "size": 967904,
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "size": 1288467,
+      "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "size": 1189214,
+      "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "size": 1058466,
+      "sha": "931ec28a9d2fff318ef267cf2f8a0012fe64122d9b3f8d08b0b4e515e11180eb"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "size": 923069,
+      "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "size": 1355787,
+      "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "size": 1234223,
+      "sha": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "size": 309099,
+      "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "size": 972035,
+      "sha": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    {
+      "name": "worker.js",
+      "size": 4389866,
+      "sha": "f15795609c7968cf80d5603c8bf749036811406742b5a807a89bddcdb75d2334"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "size": 18898,
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "size": 49548,
+      "sha": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "size": 1340193,
+      "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "sha": "78fc3a4c51571d2eaf41cbc53a247b4ff6de629ddcc958e75a8ac535362f1dea",
+      "size": 1220135
+    }
+  ]
+}

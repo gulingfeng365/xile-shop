@@ -1,0 +1,119 @@
+{
+  "sourceBase": "05f72576b6cbb933ebaf637a272fffb67c41b7b5",
+  "base": "953becfc864eda4cfb1a35a848b0da0c4294c111db815a7f1cd2b2cc9c4cd4b2",
+  "main": "1ccdd675b2bdec8761f68e5802cd879d0c296af133eb8e421394c2a04a98751f",
+  "stats": {
+    "/city2d-society.js": {
+      "old": "ada228bf797d7dc43287037a7368b91c8f3f7626a761fb33e0baab8bf66c7764",
+      "new": "f52d07c50876beab393eac2beedfce2aaadf50a42e41f2c415ccdaf8fc65f527"
+    },
+    "/city2d.js": {
+      "old": "2c2142c452283b200b86ae77a7048992048403530e8a5820b8006a594e80984a",
+      "new": "56bdf675966ea9a9dd0c92fc7723f2cdbd4b150e9a1fec8e758fba8e3b23c402"
+    },
+    "/open-world.html": {
+      "old": "37d5f4026f602cb852402240cdf47558444da7e21ff113ea9c2cef8a995bb686",
+      "new": "2fa2209b8d5abd342ac74fcbfae6c31399fbfa49ca71d26d033a8617a583e72d"
+    }
+  },
+  "edits": [
+    [
+      4004701,
+      60791,
+      61051
+    ],
+    [
+      3024213,
+      270683,
+      270703
+    ],
+    [
+      2449801,
+      8917,
+      8945
+    ],
+    [
+      2216853,
+      31,
+      42
+    ],
+    [
+      2156944,
+      39,
+      170
+    ],
+    [
+      2156714,
+      79,
+      115
+    ],
+    [
+      2147854,
+      107,
+      295
+    ],
+    [
+      2147338,
+      208,
+      398
+    ],
+    [
+      2132869,
+      103,
+      9779
+    ],
+    [
+      2120440,
+      12,
+      22
+    ],
+    [
+      2120037,
+      19,
+      35
+    ],
+    [
+      2119682,
+      135,
+      310
+    ],
+    [
+      2117799,
+      15,
+      31
+    ]
+  ],
+  "modules": [
+    "pop-named-market-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "rescue-depot-bays-runtime.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-local-scene-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "worker.js",
+    "formal-household-economy.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs"
+  ],
+  "moduleHashes": {
+    "worker.js": "1ccdd675b2bdec8761f68e5802cd879d0c296af133eb8e421394c2a04a98751f",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "pop-c38-formal-runtime.mjs": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-local-scene-runtime.mjs": "7915d536c3b2d7c5fac4868ccaa06cdce908d574b6d5bb767736e7ad030812ef",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+  },
+  "test": "Previous R533 exact signed transaction passed, final changed R537 14-module repeat underway. No production deployment."
+}

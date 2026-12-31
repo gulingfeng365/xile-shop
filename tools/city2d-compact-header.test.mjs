@@ -22,7 +22,7 @@ test('official phone, roster, chat and home keep one real accessible action apie
  assert.match(header,/<a href="\/" id="world63HomeLink" aria-label="回首页"/);
  assert.match(header,/<button id="npcOpen" hidden [^>]*aria-label="找街坊聊天"/);
  assert.match(style,/\.mapHeaderShort\{display:none\}/);
- assert.match(style,/\(pointer:coarse\) and \(orientation:landscape\) and \(max-height:500px\)\{\s*body\[data-world63-owner-play\] \.frame>header/);
+ assert.match(style,/@media\s*\(max-width:680px\),\s*\(orientation:landscape\) and \(max-height:500px\)\{\s*body\[data-world63-owner-play\] \.frame>header/);
  assert.match(style,/align-items:center;flex-wrap:nowrap;height:44px;min-height:44px/);
  assert.match(style,/flex:0 0 44px;\s*min-width:44px;min-height:44px/);
  // Budget for all four actions, longest heading and widest horizontal

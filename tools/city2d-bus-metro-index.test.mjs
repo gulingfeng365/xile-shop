@@ -20,7 +20,7 @@ function transfer(legs,canWalk=true){
   busSeatScope:()=> 'same',canPlanAtFeet:()=>true,metroStreetGate:()=>({x:1,y:2}),
   startAutoWalk:p=>{walks.push(p.name);return canWalk},cancelAutoTrip:()=>{ctx.autoTrip=null},tell:()=>{},
   paused:()=>false,inMetro:()=>true,metro:{name:metro.to},path:[],near:()=> 'exit',interact:()=>{},
-  transportStops:new Map([[onward.from,{x:22,y:24}]]),transitPlatformPoint:p=>p,
+  routeStop:name=>ctx.transportStops.get(name),transportStops:new Map([[onward.from,{x:22,y:24}]]),transitPlatformPoint:p=>p,
   x:2,y:3,walkingStationDistance:()=>0,newLongWalkingBudget:()=>null,verifyBusConnector:()=>destination};
  runInNewContext(update+';updateAutoTrip()',ctx);
  return {trip,ctx,walks};

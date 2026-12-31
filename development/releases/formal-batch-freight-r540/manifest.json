@@ -1,0 +1,177 @@
+{
+  "baseGit": "55e434649112c77c0363134dd3054f7d7f63d3d4",
+  "baseMain": "389b0bf68f1d4648954bc50eafa0e0c694a66f3d9ed86c1f876801edafd5c5ef",
+  "candidateMain": "224106ef47fc7ad3d5d94cdedacb4199ccb6e2b65a914d91444fabf61d7cb401",
+  "baseWorker": "2e8a2374-8ab4-4e96-803a-150f3ef64f4f",
+  "modules": [
+    "pop-national-runtime.mjs",
+    "worker.js",
+    "formal-household-economy.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-formal-local-scene-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-motion-encounter-runtime.mjs",
+    "rescue-depot-bays-runtime.mjs",
+    "pop-formal-generated-runtime.mjs"
+  ],
+  "aux": [
+    [
+      "pop-national-runtime.mjs",
+      "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    ]
+  ],
+  "materialAssets": {
+    "/city2d-society.js": {
+      "old": "23c52a2f3faae3eb1a78f99ad68d52e58ee051938c8df6a92b9e5e01a32f4d2a",
+      "new": "93723c0e7d917df5dde2f90510eb627c254c0d34b9f5338d1d59093dda3e4c0f"
+    },
+    "/city2d.js": {
+      "old": "bc8ce73ff3b72b763be44676d81603d9dcef5fcd8f6befd726f62386b10bcf4e",
+      "new": "b1c1388a8182cd022dc9d9ecf19a8d1127335678b27ec4503d1295bf52a6649e"
+    },
+    "/open-world.html": {
+      "old": "2a8b9be9a78c3359600751ab7e5d88855a6865b2d5c832fd0c776652fa752673",
+      "new": "18ff6403db080674e95eb348d153ba2f3bf4abd1a39089a0e45d5543ca729864"
+    }
+  },
+  "edits": [
+    [
+      4031208,
+      61555,
+      61823
+    ],
+    [
+      3045239,
+      271143,
+      271155
+    ],
+    [
+      2470791,
+      8953,
+      8965
+    ],
+    [
+      2177284,
+      39,
+      150
+    ],
+    [
+      2176859,
+      39,
+      80
+    ],
+    [
+      2167743,
+      9,
+      16
+    ],
+    [
+      2166649,
+      14,
+      21
+    ],
+    [
+      2165976,
+      54,
+      356
+    ],
+    [
+      2150635,
+      57,
+      88
+    ],
+    [
+      2149264,
+      58,
+      94
+    ],
+    [
+      2142762,
+      29,
+      9811
+    ],
+    [
+      2119867,
+      9,
+      19
+    ],
+    [
+      2118099,
+      29,
+      39
+    ],
+    [
+      2116979,
+      544,
+      1037
+    ],
+    [
+      2107849,
+      215,
+      400
+    ]
+  ],
+  "bindingsRetained": 57,
+  "productionWrites": 0,
+  "scopeApproved": "Sentinel_33a55d7b19d48191872cb69a39aa2f62",
+  "sourcePrior": "#711 f07f0ea31ef648318dfba3caf9f4d568185e2b32",
+  "retained": "new R540 motion, updated C38 and local-scene exact aux, current open-world HTML and city2d cache tokens"
+}

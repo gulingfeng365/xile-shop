@@ -1,0 +1,83 @@
+{
+  "definition": "R806 observed misrouting of direction-only Finder selection / current R807 exact four-mode repair",
+  "actualOfficialReproBySolePublisher": {
+    "version": "R806",
+    "address": "辰湾区新村9",
+    "selectedLabel": "自驾指路，保留当前位置",
+    "observed": "步行导航中; navigation canceled immediately",
+    "formalWritesByThisCandidate": 0
+  },
+  "rootCause": {
+    "source": "actual R806 and R807 selectFormalDestination checks only autoPublicTrip, otherwise guideWalkingDestination; manual navigate ignored; motorway same city falls through; original arrow remains outside main fieldset hidden and previous query checked allowed transport checkbox",
+    "oldNativeReproduced": true
+  },
+  "sourceBase": {
+    "base": "eefdde9b028af192e6f9434df696739bc195f2fb",
+    "tree": "0707e87364f851c197e7ac8c76b6279c57eb6ae2"
+  },
+  "r806Pin": {
+    "mainSha": "430114f9d4f424a7728076ed24a4987e51fa7b353d04b138dd7d277a042f4eaa",
+    "moduleCount": 36,
+    "assetCount": 265,
+    "citySha": "6525748cc130fb78f77c973d64e0ef0878ca2cd7fe2bf93413f4443212dc1de9",
+    "shellSha": "6ad00bcbd749efbfa43b312c10faddd88d9f867ef0001ba6fa27f04f69153e17"
+  },
+  "r807Pin": {
+    "mainSha": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "moduleCount": 36,
+    "assetCount": 265,
+    "citySha": "817bfcec020aa5e721dc5b5a4679fb6b4c71489bb9c55d0d256479fe2ea13c8f",
+    "shellSha": "22500963a782feb71334dd84db032dee56c441241d7cac560462eeac0642c68e"
+  },
+  "packed": {
+    "before": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "after": "72be276458ea9a0864d1005e6fdd72656ec8b17eba4a2e8a349dfc96fb382d2c",
+    "inverse": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "changed": [
+      {
+        "name": "/city2d.js",
+        "before": "817bfcec020aa5e721dc5b5a4679fb6b4c71489bb9c55d0d256479fe2ea13c8f",
+        "after": "10d6db125c57066b608b1f037c56a8b59f871afde1b67abd8f5083be7df20c7a"
+      },
+      {
+        "name": "/open-world.html",
+        "before": "22500963a782feb71334dd84db032dee56c441241d7cac560462eeac0642c68e",
+        "after": "0de58f61ca018ff4020c29d3d76f6f0c7f6f36f13fff05386352257fe6d5e261"
+      }
+    ],
+    "unchangedModules": 35,
+    "unchangedAssets": 263,
+    "modeChoices": 4,
+    "formalWrites": 0
+  },
+  "currentCacheOnlyDelta": "-bakery-handoff-visible-v1 in city and shell; existing society logistics module code retained",
+  "static": {
+    "pairs": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allUnchanged": true
+  },
+  "preserved": {
+    "ruralFinder": true,
+    "railGuard": true,
+    "otherWorkerModules": 35,
+    "oldStaticAssets": 263
+  },
+  "native": {
+    "mode": "Node24.24.0, exact R807 city/shell and actual initializer/controller/selection chunks executed; minimal DOM model not Chromium; complete candidate ESM parsed via native vm.SourceTextModule",
+    "rawResult": "ACTUAL_FINDER_MODE_QA {\"exactInputs\":true,\"oldManualStartsWalk\":true,\"fourRadioSameFieldset\":true,\"eachModeRestoredDespiteCheckedFilters\":4,\"explicitModeRouting\":4,\"oldAndNewExactSelect\":true,\"crossCityRoadOnly\":2,\"selectedOtherModesHandoff\":6,\"mixedMissingDisabledRejected\":3,\"activeTravelRejected\":8,\"blockedDestinationRejected\":1,\"manualDriverPointerOnly\":true,\"walkingPublicBlockedWhileDriving\":2,\"sameCityMotorwayDirectionOnly\":true,\"actualNewCityESMSyntax\":true,\"movementExecuted\":0,\"feeExecuted\":0,\"formalWrites\":0,\"domMode\":\"native minimal DOM model and actual controller, not Chromium\"}\n(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "fourExplicitRadioSameGroup": true,
+    "fourModeRestore": true,
+    "fourModeSelection": true,
+    "crossCityRoadOnlyHandoffs": 2,
+    "otherNormalHandoffs": 6,
+    "invalidMixedDisabled": 3,
+    "activeTripRejected": 8,
+    "blockedDestinationRejected": 1,
+    "drivingWalkPublicRejected": 2,
+    "manualDriverPointerOnly": true,
+    "actualMovement": 0,
+    "fee": 0,
+    "formalWrites": 0
+  },
+  "limits": "Existing official road planner/vehicle/authorization/pickup/charging rules unchanged; tests controller handoff only, not real driving. Root must verify actual four options and manual direction without movement on low-right QA account. Non-owner legacy behavior and existing fail-closed active ride maintained. No browser claimed."
+}

@@ -1,0 +1,103 @@
+{
+  "baseWorker": "79855541-7add-4e7a-9e67-f53ea68f60f1",
+  "baseSha": "88d3c265df1be721a8809248a09219467d161391d7b78d689d712bad0ed38a7f",
+  "candidateSha": "c7087556873048fd4682991e16f23e66662a0ebeb8a019dc210b7d0a0d5762e8",
+  "baseUtf16": 4364794,
+  "candidateUtf16": 4365633,
+  "reverseExact": true,
+  "edits": [
+    {
+      "old": "if(i.pathname===\"/api/world/world63/pop-generated-admit\"){",
+      "next": "if(i.pathname===\"/api/world/world63/society/formal-entry-employer\"){if(![\"owner-inspection-entry-v1\",\"owner-approved-entry-v1\",\"owner-cleanup-entry-v1\"].includes(o.WORLD63_NPC_ENTRY_ACTIVE))return Response.json({error:\"not-open\"},{status:404,headers:{\"Cache-Control\":\"private, no-store\",\"Vary\":\"Cookie\"}});try{return await(await XileFormalEntryEmployer())(r,o)}catch{return Response.json({error:\"entry-employer-runtime-unavailable\"},{status:503,headers:{\"Cache-Control\":\"private, no-store\",\"Vary\":\"Cookie\"}})}}if(i.pathname===\"/api/world/world63/pop-generated-admit\"){",
+      "at": 2453879
+    },
+    {
+      "old": "let XileFormalMotionEncounterPromise;",
+      "next": "let XileFormalEntryEmployerPromise;const XileFormalEntryEmployer=()=>XileFormalEntryEmployerPromise??=Promise.all([import(\"./pop-formal-entry-employer-runtime.mjs\"),XileFormalPop600k(),XileFormalC38()]).then(([M,P,C])=>M.createFormalEntryEmployerRuntime(P,C,{readClock:m2,authorize:A2}));\nlet XileFormalMotionEncounterPromise;",
+      "at": 2393219
+    },
+    {
+      "old": "formalSanitation:_xlCleanRaw,...m",
+      "next": "formalSanitation:_xlCleanRaw,formalPopPosts:_xlPrivateGeneratedPosts,...m",
+      "at": 2188244
+    }
+  ],
+  "baseGit": "269206a9661f3c0dd40a36f8a05cf8726c643ff9",
+  "newModule": {
+    "name": "pop-formal-entry-employer-runtime.mjs",
+    "rawBytes": 1052686,
+    "sha256": "4cecaf076dc76f674d59f5f8ce6623312e007b842774a288b8fac5f633d51f84",
+    "gzipBytes": 308933,
+    "gzipSha256": "d796e3c33f56b5cebc0e7a4050d6606c967a0326980d092ba16479c76caeb59a",
+    "parts": [
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-0.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-1.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-2.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-3.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-4.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-5.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-6.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-7.b64",
+        "base64Chars": 50000
+      },
+      {
+        "path": "development/releases/r569-formal-entry-employer/runtime-part-8.b64",
+        "base64Chars": 11912
+      }
+    ]
+  },
+  "existingModules": 18,
+  "existingBindings": 59,
+  "retainExistingModules": true,
+  "actualPopRuntimeSha": "c8d493db94b0a916c4e48ef09d1cfe64089d98160b5ebcc8acfbe1dddc172fc4",
+  "actualC38RuntimeSha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+  "actualStaticPilotSha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+  "newRoutes": [],
+  "defaultClosedNoNewBindings": true,
+  "activationBindings": [
+    {
+      "name": "WORLD63_NPC_ENTRY_ACTIVE",
+      "mode": "owner-inspection-entry-v1|owner-approved-entry-v1|owner-cleanup-entry-v1"
+    },
+    {
+      "name": "WORLD63_NPC_ENTRY_OWNER_KEY",
+      "value": "approved actual Ed25519 raw public key hex only"
+    },
+    {
+      "name": "WORLD63_NPC_ENTRY_SCOPE",
+      "value": "signed exact scope secret; no fixture keys"
+    }
+  ],
+  "ddl": [
+    {
+      "path": "development/society/world63-formal-job-choice-candidate.sql",
+      "sha256": "7ed25d1a7d3ddd6d71e10dfd17adaba1cec9fc0396408eaa89cf6d1ba5672237"
+    },
+    {
+      "path": "development/society/world63-formal-entry-employer-candidate.sql",
+      "sha256": "21771b50b7131eeea62d3ba3b6278fd1c37f0dbb980f6a034d169ca23294f82d"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "proposalOnly": true,
+  "notRunnableUntilActualStateAndApprovalsVerified": true,
+  "activity": {
+    "jobId": "owner-c38-formal-activity-20261227-national600k-v1",
+    "migrationApprovalReceipt": null,
+    "activityApprovalReceipt": null,
+    "issuedRealMs": null,
+    "expiresRealMs": null,
+    "endWorldMs": null
+  },
+  "initializationManifest": null,
+  "initializationDeploymentPin": null,
+  "actualInitializerJob": {
+    "jobId": "owner-c38-formal-initialization-20261227-national600k-v1",
+    "scopeDigest": null,
+    "createdRealMs": null,
+    "approvedCount": 600000,
+    "unresolvedWaves": null,
+    "revoked": null
+  },
+  "actualStateSnapshot": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "baseRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+    "appendTrancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+    "initializationApprovalId": "owner-c38-formal-initialization-20261227-national600k-v1",
+    "formalDatabaseHash": "5f4f47bc7c1f61a2e3fc11e7dd89ba936a41a003f1b4271d888f484817f7f0f6",
+    "actualSnapshotVerified": false,
+    "eligiblePersisted": null,
+    "coveredInitializedOrCanonicalReserve": null,
+    "initializedSimulationActors": null,
+    "canonicalReserve": null,
+    "initializationWorldMsMin": null,
+    "initializationWorldMsMax": null,
+    "processedWorldMs": null,
+    "worldVersion": null,
+    "clockRevision": null,
+    "paused": null,
+    "authoritativeWorldMs": null
+  },
+  "instruction": "Replace nulls only with exact approved, read-only actual verified initializer job/scope/pin and current processed clock/state aggregate. Historical full logical manifest must retain original scopeDigest; compact wire does not substitute for immutable manifest_json. Separate approval; proposal builder emits verified:false, not authority."
+}

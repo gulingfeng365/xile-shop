@@ -1,5 +1,5 @@
 import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
-import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js';
+import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js?v=obliqueCross1340';
 import {budgetExpired} from './city2d-path-budget.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
@@ -145,7 +145,7 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=Infinity,maxWalk=Infinity,maxTransfer=Infinity,maxBoardings=6,verifiedLongWalking=null,verifiedLongAccess=true,stopWalkLimit=(_name,base)=>base,pathBudget=null,maxWalks=480}){
+ maxAccess=Infinity,maxWalk=Infinity,maxTransfer=Infinity,maxBoardings=6,verifiedLongWalking=null,verifiedLongAccess=true,stopWalkLimit=(_name,base)=>base,pathBudget=null,maxWalks=480,prioritizeDirectWalk=false}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -175,6 +175,19 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   }
   return longCache.get(key);
  }
+ // The early bus checks must not starve a fresh short cross-district walk
+ // on every repeated UI slice. Keep only a proof from this exact invocation.
+ let directChecked=false,shortDirect=Infinity,directProof=null;
+ function checkDirectWalk(){
+  if(directChecked)return;
+  directChecked=true;
+  shortDirect=connection(from,destination,maxWalk);
+  directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
+ }
+ const shortRegionalWalk=!!pathBudget&&!!verifiedLongWalking&&modes?.has('公交')&&straight>3400&&straight<=4800;
+ // A repeated preview slice may be dedicated to fresh walking evidence if
+ // the preceding order exhausted the budget. This is ordering only.
+ if(shortRegionalWalk&&prioritizeDirectWalk)checkDirectWalk();
  // A cross-town walking proof can exhaust the UI slice before a rider
  // already at a platform gets a chance to check the two short connectors.
  // A verified walk shorter than straight-line distance beats any all-foot path.
@@ -195,6 +208,11 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
    if(walk<leastWalk){leastWalk=walk;directRide=leg}
   }
   if(directRide)return {kind:'bus',...directRide,legs:[directRide],walkingDistance:leastWalk,accessProof:undefined};
+  // 142–200m at the current map scale can otherwise enter all expensive
+  // regional transfer scans first. Retain a real verified all-foot proof
+  // before those scans, not a straight-line guess. A nearby proven bus
+  // above still wins; any later verified shorter trip can still replace it.
+  if(shortRegionalWalk)checkDirectWalk();
   // Match a single shared platform before an expensive city-wide walk.
   // Keep the same walking proofs and route-reuse constraints as the queue.
   if(maxBoardings>=2){
@@ -296,8 +314,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   }
   if(offer)return offer;
  }
- const shortDirect=connection(from,destination,maxWalk);
- const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
+ checkDirectWalk();
  const direct=directProof?.distance??shortDirect;
  const walkPlan=directProof?{kind:'walk',walkingProof:directProof}:{kind:'walk'};
  let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null,longBus=null;
@@ -381,7 +398,8 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  if(!best){
   if(!partial)return budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
-  return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,walkCandidate:false}
+  return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,
+   walkCandidate:false,walkable:false,lastStop:legs.at(-1).to}
  }
  const legs=best.path.map(p=>p.leg);
  const longEgress=best.lastWalk>1700;
@@ -434,10 +452,20 @@ export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,se
  return point?{kind:next?'transfer':'last',point,next}:{kind:'hold',next};
 }
 export function currentTripPlanner(position,options){
+ // Keep only the most recent ordering hint, never route, proof or authority.
+ // Identical short previews otherwise repeat an exhausted bus-first slice.
+ let lastOrder=null;
  const sample=(destination,modes)=>{
   const raw=position(),from={x:raw?.[0],y:raw?.[1]};
   const settings=options(from,destination,modes),plan=settings.verifiedWalking?planVerifiedPublicTrip:planPhysicalBusTrip;
-  return {from,plan:plan({...settings,from,destination,modes})}
+  const gap=Math.hypot(destination?.x-from.x,destination?.y-from.y);
+  const short=!!settings.pathBudget&&!!settings.verifiedLongWalking&&modes?.has('公交')&&gap>3400&&gap<=4800;
+  const orderKey=short?JSON.stringify([from.x,from.y,destination.x,destination.y,[...modes].sort()]):null;
+  const same=short&&lastOrder?.key===orderKey;
+  const prioritizeDirectWalk=!!(same&&(lastOrder.kind==='walk'||['pending','unavailable'].includes(lastOrder.kind)&&!lastOrder.walkFirst));
+  const result=plan({...settings,from,destination,modes,prioritizeDirectWalk});
+  lastOrder=short?{key:orderKey,kind:result.kind,walkFirst:prioritizeDirectWalk}:null;
+  return {from,plan:result}
  };
  const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate,p.longEgress,p.legs?.map(l=>[l.from,l.to,l.line.route])]);
  return {sample,confirm(destination,modes,previous){
@@ -545,8 +573,11 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkC
   }
   return risk
  }):null;
+ // A kilometre-scale detour needs fewer nodes and swept edges. The
+ // collision checks below still sample every three ground units.
+ const distant=!budget&&span>24000;
  const search=(cell,costAt=null)=>{
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt,deadline:budget?.deadline??null});
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt||distant&&!!costAt,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
   if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;
@@ -580,8 +611,8 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkC
  // A crossing remains legal. Discourage walking along live vehicle lanes
  // without treating a missing sidewalk as a wall.
  weighted=true;
- const cell=span<=900?12:span<=1700?24:span>9000?96:48;
- const roadAware=search(cell,(x,y)=>5*cell*walkCost(x,y));
+ const cell=span<=900?12:span<=1700?24:distant?240:span>9000?96:48;
+ const roadAware=search(cell,(x,y)=>(distant ? .4 : 5)*cell*walkCost(x,y));
  if(!roadAware||roadAware.distance+5*exposure(roadAware.points)>=baseline.distance+5*priorRisk)
   return baseline;
  // Never call a weighted cost metres or exaggerate savings against a route

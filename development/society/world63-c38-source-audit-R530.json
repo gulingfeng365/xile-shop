@@ -1,0 +1,149 @@
+{
+  "sourcePins": {
+    "manifest": "3b82451f01288fd0d7e67bf9520a6af791d42a212283e892fba91f6930adaf10",
+    "identity_root": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+    "cutoff_world_ms": 1799643629042,
+    "census_manifest": "5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e",
+    "station_seal_root": "0871b7cdd5a621ef8dcaccf6bdf82bce9a8f91d4964ed75fce6b7dbbbfd5b2f5"
+  },
+  "catalog": {
+    "name": "verified-c38-origin-catalog.mjs",
+    "sha256": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "bytes": 80149
+  },
+  "archiveVerification": {
+    "archiveSignature": true,
+    "stationSignature": true,
+    "packageHashMatches": true,
+    "sourceActive": true,
+    "permanent": true,
+    "population": 25000000,
+    "registered": 19176433,
+    "headers": 500,
+    "stationAndPackageManifestMatch": true,
+    "stationAndPackageBasisMatch": true,
+    "stationSealMatchesArchive": true,
+    "identityNamespace": "political-cid",
+    "signedDirectoryScope": "nationwide-referendum-only"
+  },
+  "formal": {
+    "rangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "population": 25000000,
+    "generatedCount": 600000,
+    "linkedOld": 0,
+    "materialized": 0,
+    "districts": 296,
+    "currentExistingPN": 0,
+    "legacyExistingPN": 0,
+    "memberExistingPN": 0,
+    "districtRangesHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f"
+  },
+  "sourceCivic": {
+    "births": 0,
+    "events": 0,
+    "affected": 0,
+    "deceased": 0,
+    "verifiedResidentNPC": 25000000,
+    "archiveFenceBirthHighWater": 0,
+    "archiveFenceEventHighWater": 0,
+    "archiveFenceDistricts": 8,
+    "archiveRevoked": 0
+  },
+  "allocation": {
+    "groups": 592,
+    "corrected": 292,
+    "swaps": 407,
+    "manifestBytes": 65457,
+    "sourceIntervals": 1324,
+    "boundaryAndMidpointRoundTrips": 3207,
+    "maxInverseSteps": 25,
+    "excludedSourcePN": true,
+    "fullDomainPopulation": 25000000,
+    "admitted": 600000,
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280"
+  },
+  "actualSource600k": {
+    "persons": 600000,
+    "formalPaired": 600000,
+    "sourceDistinctOrdered": true,
+    "adult": 460429,
+    "ageMin": 1,
+    "ageMax": 90,
+    "employedBoolean": 386442,
+    "sourceHouseholds": 317487,
+    "splitSourceHouseholdAcrossNewDistricts": 0,
+    "oldDistrictCounts": [
+      74930,
+      75461,
+      74669,
+      74848,
+      74342,
+      75279,
+      74602,
+      75869
+    ],
+    "sourceOccupationCounts": {
+      "农业": 25650,
+      "学龄前": 57065,
+      "公共服务": 25565,
+      "制造": 56363,
+      "建筑": 25898,
+      "退休": 66145,
+      "在校": 90348,
+      "软件": 25803,
+      "教育": 10588,
+      "零售": 25859,
+      "临床": 10657,
+      "公共交通": 40870,
+      "物流": 40566,
+      "设计": 25746,
+      "餐饮": 26101,
+      "自由职业": 25622,
+      "法律": 10676,
+      "研究": 10478
+    },
+    "sourceHouseholdSizeCounts": {
+      "1": 131122,
+      "2": 107649,
+      "3": 61284,
+      "4": 17432
+    },
+    "all296DistrictsAdmittedQuotaExact": true,
+    "oldSnapshotWorldMs": 1799643629042,
+    "ageBands": {
+      "0-5": 57065,
+      "6-11": 49217,
+      "12-14": 18026,
+      "15-17": 15263,
+      "18-22": 23802,
+      "23-59": 328226,
+      "60+": 108401
+    },
+    "educationCounts": {
+      "中等教育": 144316,
+      "职业教育": 145730,
+      "学龄前": 57065,
+      "高等教育": 151661,
+      "基础教育": 67243,
+      "研究生": 33985
+    },
+    "ageAtLeast18": 460429
+  },
+  "test": {
+    "nativeSQLiteAndEd25519": 2,
+    "passed": 2,
+    "persistentRestart": true,
+    "unadmittedHistoricalReadWithoutCID": true,
+    "revokedAndWrongOwnerScopeDenied": true
+  },
+  "migrationAuthorized": false,
+  "productionWrites": 0,
+  "limitations": [
+    "C38 source historical station scopes have no mapping to actual World63 districts; new allocation is proposed game setting.",
+    "Source model household and occupation/education are historical generated data, not actual familial relationship, current job, wages or eligibility approval.",
+    "Signed archive is election-only; approve separate owner identity allocation manifest, private source RPC, formal range authority, revocation and same-state guards before deployment.",
+    "No per-person voter record/ballot was read."
+  ]
+}

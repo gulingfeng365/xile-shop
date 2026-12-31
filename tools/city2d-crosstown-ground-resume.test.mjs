@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {survey} from '../site/city2d-crosstown-survey.js';
 import {crosstown} from '../site/city2d-crosstown.js';
+import {assemblyBounds} from '../site/city2d-associations.js';
 import {national,blockKey,streetTop,streetInset} from '../site/city2d-grid.js';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -63,6 +64,58 @@ test('真实6路 survey：无关地块 revision 变化可复核同车，封路�
  assert.equal(net.arrived(w,ride.arrivalPhase+500,ride,[closure]),null);
  assert.equal(net.rideIdentity(w,ride,null),null,'unknown current closure set cannot confirm a stale segment');
  assert.equal(net.rideIdentity(w,ride,[]).vehicleId,before.vehicleId);
+});
+
+test('R463实际6路原班次：同页面临时封路与跨刷新一致，邻路不阻断，解除可恢复原车',{skip:!national},()=>{
+ const stations=new Map(),net=crosstown({list},stations),key='ct329/2|6/-1/15',leg=net.service(key);
+ assert.deepEqual([leg.from,leg.to],['鹿鸣田园·西口西行','鹿鸣田园·西街西行']);
+ const w={busGroundRevision:()=>7,at:(x,y)=>{
+  const i=Math.floor(x/840),row=stations.get(leg.from).j;
+  return {key:blockKey(i,row),x:i*840,y:streetTop(row),dy:streetInset(row),fourLane:true,
+   boxes:[],streetLights:[],streetSection:()=>({half:144})}
+ }};
+ const t=36738515401,bus=net.at(w,t,key);
+ assert.equal(bus.vehicleId,'ct329/2|6/-1/51023');
+ const ride={key,from:leg.from,to:leg.to,line:leg.line,cycle:bus.cycle,vehicleId:bus.vehicleId,
+  arrivalPhase:bus.arrivalPhase,serviceRevision:7,lastPhase:t,wallAt:1000};
+ const restored=restoreBoardedRide({...ride,scope},scope);
+ const phase=t+25000,p=net.point(stations.get(leg.from)),q=net.point(stations.get(leg.to)),
+  middle=(p.x+q.x)/2;
+ // Both rectangles change without touching the terrain revision.
+ const closure={l:middle-40,r:middle+40,t:p.y+20,b:p.y+130};
+ const adjacent={...closure,t:p.y+300,b:p.y+400};
+ for(const r of [ride,restored]){
+  assert.equal(net.rideIdentity(w,r,[]).vehicleId,bus.vehicleId);
+  assert.equal(net.rideAt(w,phase,r,[]).vehicleId,bus.vehicleId);
+  assert.equal(net.rideIdentity(w,r,[adjacent]).vehicleId,bus.vehicleId);
+  assert.equal(net.rideAt(w,phase,r,[adjacent]).vehicleId,bus.vehicleId);
+  assert.deepEqual(net.arrived(w,ride.arrivalPhase+500,r,[adjacent]),q);
+  assert.equal(net.rideIdentity(w,r,[closure]),null,'live changing event must never be bypassed by same-page fast path');
+  assert.equal(net.rideAt(w,phase,r,[closure]),null);
+  assert.equal(net.arrived(w,ride.arrivalPhase+500,r,[closure]),null,'elapsed time cannot prove arrival through current closure');
+  assert.equal(net.rideIdentity(w,r,null),null,'pending current closure snapshot cannot confirm the ride');
+  const recovered=net.rideIdentity(w,r,[]);
+  assert.equal(recovered.vehicleId,bus.vehicleId);assert.equal(recovered.cycle,ride.cycle);
+  assert.equal(recovered.arrivalPhase,ride.arrivalPhase);
+  assert.equal(net.rideAt(w,phase,r,[]).vehicleId,bus.vehicleId);
+  assert.equal(net.arrived(w,ride.arrivalPhase-1,r,[]),null);
+ }
+ assert.equal(w.busGroundRevision(),7);
+});
+
+test('实际公共活动边界：同页公交受真实生成的沿线活动影响而非外城市活动',{skip:!national},()=>{
+ const stations=new Map(),net=crosstown({list:[{city:3,number:2,name:'2路',hub:'测试站'}]},stations),
+  key='ct329/3|2/1/9',leg=net.service(key),w={busGroundRevision:()=>0};
+ const t=net.next(1e9,key,leg.from),b=net.at(w,t+1,key),
+  ride={key,from:leg.from,to:leg.to,arrivalPhase:b.arrivalPhase,serviceRevision:0,cycle:b.cycle,vehicleId:b.vehicleId};
+ const event={city:3,start:0,end:6000000,turnout:1000,kind:0};
+ const closures=(events,now)=>events.map(e=>assemblyBounds(e,now)).filter(Boolean);
+ assert.equal(net.rideIdentity(w,ride,closures([event],-1)).vehicleId,b.vehicleId);
+ assert.equal(net.rideIdentity(w,ride,closures([{...event,city:2}],3000000)).vehicleId,b.vehicleId);
+ assert.equal(net.rideIdentity(w,ride,closures([event],3000000)),null);
+ assert.equal(net.rideAt(w,t+25000,ride,closures([event],3000000)),null);
+ assert.equal(net.arrived(w,b.arrivalPhase+500,ride,closures([event],3000000)),null);
+ assert.equal(net.rideIdentity(w,ride,closures([event],6000000)).vehicleId,b.vehicleId);
 });
 
 test('实际生成地图：隔离无关施工变更可重认6路，实际原路段封闭必须拒绝',{skip:!national},()=>{

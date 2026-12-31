@@ -1,0 +1,65 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';import {readFileSync} from 'node:fs';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {composeFormalEncounterGetRecheck} from '../world63-formal-encounter-get-recheck-packed.mjs';
+const f=JSON.parse(readFileSync(new URL('./world63-static-motion-guard-r797-proof.json',import.meta.url),'utf8'));
+const sha=s=>createHash('sha256').update(s).digest('hex'),H=c=>c.repeat(64),ep='national-initial-world.formal.v2',at=1000000000000,world=at+100000,uid='fixture-player',cid='fixture-cid',point=[13561084,5643640],badAnchor=[13561084,5643502];
+const packedDir=process.env.R799_FORMAL_MOTION_PACKED_DIR,scenePin='6e8dde998c6f850ebb86f324401a71234e520fa7efec6a311c5d6c2253282ae0',motionPin='6e53d8bf24866563d46c088a53b0e945e6cc97415656931cb869ca686d3d91e3',nextPin='770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106';
+const src=readFileSync(new URL('../../development/society/world63-static-motion-reanchor-candidate.mjs',import.meta.url),'utf8').replace(/^import .*?;\n/gm,'').replace(/^export /gm,'');
+const guard=f.actual.find(x=>x.name.endsWith('guard')),apply=f.actual.find(x=>x.name.endsWith('apply'));
+const base=readFileSync(new URL('../../development/society/world63-formal-motion-encounter-candidate.sql',import.meta.url),'utf8').replace(/^\s*--.*$/gm,'').replace(/CREATE TRIGGER world63_formal_motion_guard[\s\S]*?(?=CREATE TRIGGER world63_formal_motion_apply)/,guard.sql+';\n'),offsets=[...base.matchAll(/^CREATE (?:TABLE|TRIGGER|INDEX) /gm)].map(x=>x.index),schema=offsets.map((x,i)=>base.slice(x,offsets[i+1]??base.length).trim());
+const tables=['CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at TEXT)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,body TEXT,PRIMARY KEY(kind,entity_id))','CREATE TABLE society_pop_members(epoch_id TEXT,epoch_at INTEGER,ordinal INTEGER,cid TEXT,generation INTEGER,current_json TEXT)','CREATE TABLE society_pop_events(epoch_id TEXT,epoch_at INTEGER,request_id TEXT,ordinal INTEGER,cid TEXT)','CREATE TABLE world63_c38_allocation_manifest(manifest_id TEXT,epoch_id TEXT,epoch_at INTEGER,range_plan_hash TEXT,allocation_hash TEXT)','CREATE TABLE world63_c38_allocation_revocations(manifest_id TEXT)','CREATE TABLE society_pop_generated_ranges(epoch_id TEXT,epoch_at INTEGER,ranges_json TEXT)','CREATE TABLE society_pop_append_tranche_scope(tranche_id TEXT,epoch_id TEXT,epoch_at INTEGER,c38_manifest_id TEXT,old_range_plan_hash TEXT,old_allocation_hash TEXT)','CREATE TABLE society_pop_append_tranche_activations(tranche_id TEXT,approval_id TEXT,epoch_id TEXT,epoch_at INTEGER)','CREATE TABLE society_pop_append_tranche_approvals(approval_id TEXT,tranche_id TEXT)','CREATE TABLE society_pop_append_tranche_shards(tranche_id TEXT,ordinal_first INTEGER,ordinal_last INTEGER,bitmap_blob BLOB)','CREATE TABLE society_pop_append_tranche_revocations(approval_id TEXT)'];
+const options={host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('isolated')}}",d1Databases:{DB:'r799-actual-get-fence'}};
+test('R799 packed actual v2 activated owner: normal zero reanchor and protected GET native race regression',{timeout:120000,skip:!packedDir},async t=>{
+ const scenePath=resolve(packedDir,'pop-formal-local-scene-runtime.mjs'),oldPath=resolve(packedDir,'pop-formal-motion-encounter-runtime.mjs'),oldSource=readFileSync(oldPath,'utf8');assert.equal(sha(readFileSync(scenePath)),scenePin);assert.equal(sha(oldSource),motionPin);
+ const patch=await composeFormalEncounterGetRecheck(oldSource);assert.equal(patch.after,nextPin);assert.equal(patch.inverse,true);
+ const scene=await import(pathToFileURL(scenePath).href),old=await import(pathToFileURL(oldPath).href),next=await import('data:text/javascript;base64,'+Buffer.from(patch.module).toString('base64'));
+ const api=new Function('blocker','pedestrianRoadPlace',src+'\nreturn {proposeStaticMotionReanchorMigration,describeStaticMotionActivation,staticMotionReanchorAuthority,formalMotionTopologyV2}')(scene.blocker,scene.pedestrianRoadPlace),owner=api.staticMotionReanchorAuthority;
+ const mf=new Miniflare(convertV4MiniflareOptions?convertV4MiniflareOptions(options):options);t.after(()=>mf.dispose());
+ const native=await mf.getD1Database('DB'),run=(q,...a)=>native.prepare(q).bind(...a).run(),first=(q,...a)=>native.prepare(q).bind(...a).first(),count=async()=> (await first('SELECT count(*) n FROM world63_formal_motion_receipts')).n;
+ await native.batch([...tables,...schema].map(x=>native.prepare(x)));
+ assert.equal(sha((await first("SELECT sql FROM sqlite_schema WHERE name='world63_formal_motion_guard'")).sql),guard.sha);
+ const tokenHash=sha('fixture-test-token'),person=(x=cid,g=1)=>JSON.stringify({cid:x,generation:g});
+ let worksOn=false,markerRevision=1,clock={worldMs:world,paused:false},fault=null,triggered=0;
+ const body=(now=world)=>JSON.stringify({format:2,now,...(worksOn?{works:{}}:{})});
+ await run('INSERT INTO users VALUES(?)',uid);await run('INSERT INTO sessions VALUES(?,?,?)',tokenHash,uid,'2099-01-01T00:00:00.000Z');await run('INSERT INTO society_world VALUES(1,?,?)',3,body());await run('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)','',ep,'initial-national-world',0,2,at);await run('INSERT INTO society_entities VALUES(?,?,?)','people',uid,person());
+ await run('INSERT INTO world63_c38_allocation_manifest VALUES(?,?,?,?,?)','fixture-manifest',ep,at,H('c'),H('d'));await run('INSERT INTO society_pop_generated_ranges VALUES(?,?,?)',ep,at,'[[1,1]]');
+ const db={prepare(q){const s=native.prepare(q);if(!q.includes('FROM world63_formal_encounter_receipts e WHERE'))return s;return{bind(...a){const row=s.bind(...a);return{async first(...p){const r=await row.first(...p);if(fault){const change=fault;fault=null;triggered++;await change()}return r}}}}},batch:x=>native.batch(x)},env={XILE_DB:db};
+ const auth=async(r)=>{const tok=r.headers.get('Cookie')?.slice('__Host-xile_session='.length);const a=await first('SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?',sha(tok??''),new Date().toISOString());return a?.user_id??Response.json({error:'sign-in-required'},{status:401})};
+ const readAuthority=async(_env,u)=>{const r=await first("SELECT version,json_extract(body,'$.now') processedMs FROM society_world WHERE singleton=1");return{ok:true,uid:u,world:r,clock:{...clock}}};
+ const sceneRT=scene.createFormalLocalSceneRuntime(),staticRev=sceneRT.staticMotionReleaseRuntime.compiledStaticMapRevision,context=async()=>sceneRT.readFormalMotionContext(env,uid,await readAuthority(env,uid),sceneRT.formalMotionContextAuthority);
+ assert.equal(staticRev,'39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c');
+ const legacy=await context();assert.equal(legacy.source,'formal-motion-context-v1');
+ const insert='INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',r=Date.now()-1000;
+ await run(insert,ep,at,'player',uid,cid,1,'fixture-player-old',-1,'verified-arrival-anchor',3,world,r,legacy.topologyHash,...point,...point,'fixture-old-source',H('a'));
+ await run(insert,ep,at,'generated-npc','1','fixture-npc-cid',1,'fixture-npc-old',-1,'generated-scene-anchor',3,world,r,legacy.topologyHash,13561084,5643628,13561084,5643628,'fixture-npc-source',H('b'));
+ const m=await api.proposeStaticMotionReanchorMigration(guard.sql,apply.sql,{verifiedGuardSHA256:guard.sha,verifiedApplySHA256:apply.sha});await native.batch(m.statements.map(s=>native.prepare(s)));
+ const topo=await api.formalMotionTopologyV2({staticMapRevision:staticRev,epochId:ep,epochAt:at});
+ const proposed=await api.describeStaticMotionActivation(env,{...legacy,source:'formal-motion-context-v2',staticMapRevision:staticRev,topologyHash:topo.topologyHash},{revision:1,priorTopologyHash:legacy.topologyHash,verifiedReleaseProof:H('e')},owner);assert.ok(proposed);await run(proposed.sql,...proposed.bind);
+ env.WORLD63_STATIC_MOTION_ACTIVE='owner-approved-static-motion-v2';env.WORLD63_FORMAL_ENCOUNTER_ACTIVE='owner-approved-formal-encounter-v1';env.WORLD63_FORMAL_ENCOUNTER_SCOPE=JSON.stringify({approvalId:'fixture-original-approval',uid,cid,generation:1,epochId:ep,epochAt:at,anchorPosition:badAnchor,topologyHash:topo.topologyHash,targetOrdinal:1});
+ const pop={appendFormalPopEvent:async()=>{throw Error('unexpected population write')}},c38={ensureC38GeneratedMember:async()=>{throw Error('unexpected C38 write')}},entry=m=>m.createFormalMotionEncounterRuntime(pop,c38,scene,{authorize:auth,readAuthority}).fetchFormalEncounter;
+ const url='https://fixture.invalid/api/world/world63/society/formal-encounter',get=()=>new Request(url,{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session=fixture-test-token'}});
+ const post=new Request(url,{method:'POST',headers:{'Content-Type':'application/json','Origin':'https://fixture.invalid','Sec-Fetch-Site':'same-origin','X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session=fixture-test-token'},body:JSON.stringify({op:'start',requestId:'fixture-reanchor-once'})});
+ const start=await entry(old)(post,env),started=await start.json();assert.equal(start.status,200,JSON.stringify(started));assert.equal(started.reanchored,true);assert.equal(started.actualPositionChanged,false);assert.deepEqual(started.head.position,point);assert.equal(await count(),3);
+ // An unrelated ordinary signed-in synthetic account cannot enter the approved scope, even after the patch.
+ await run('INSERT INTO users VALUES(?)','fixture-unrelated');await run('INSERT INTO sessions VALUES(?,?,?)',sha('fixture-ordinary-token'),'fixture-unrelated','2099-01-01T00:00:00.000Z');
+ for(const m of [old,next]){const rejected=await entry(m)(new Request(url,{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session=fixture-ordinary-token'}}),env),body=await rejected.json();assert.equal(rejected.status,403);assert.equal(Object.hasOwn(body,'position'),false);assert.equal(await count(),3);}
+ const markerProof=()=>H(markerRevision===2?'f':'9');
+ async function changeStaticSameHash(){const before=await context();worksOn=!worksOn;await run('UPDATE society_world SET body=? WHERE singleton=1',body());
+  const topo2=await api.formalMotionTopologyV2({staticMapRevision:staticRev,epochId:ep,epochAt:at,works:{}});assert.equal(topo2.topologyHash,before.topologyHash);markerRevision++;
+  const p=await api.describeStaticMotionActivation(env,{...before,nowMs:Date.now()},{revision:markerRevision,priorTopologyHash:before.topologyHash,verifiedReleaseProof:markerProof()},owner);assert.ok(p);await run(p.sql,...p.bind);
+ }
+ async function exercise(module,kind){
+  await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?)',tokenHash,uid,'2099-01-01T00:00:00.000Z');await run('UPDATE society_entities SET body=? WHERE kind=? AND entity_id=?',person(),'people',uid);await run('UPDATE society_world SET version=3,body=? WHERE singleton=1',body());clock={worldMs:world,paused:false};const prev=triggered;
+  fault=async()=>{if(kind==='session')await run('DELETE FROM sessions WHERE token_hash=?',tokenHash);if(kind==='generation')await run('UPDATE society_entities SET body=? WHERE kind=? AND entity_id=?',person('fixture-successor',2),'people',uid);if(kind==='pause')clock={worldMs:world,paused:true};if(kind==='frame'){await run('UPDATE society_world SET version=4,body=? WHERE singleton=1',body(world+1));clock={worldMs:world+1,paused:false}}if(kind==='revision')await changeStaticSameHash()};
+  const res=await entry(module)(get(),env),json=await res.json();assert.equal(triggered,prev+1);assert.equal(await count(),3);return{status:res.status,json};
+ }
+ for(const kind of ['none','session','generation','pause','frame','revision']){
+  const a=await exercise(old,kind),b=await exercise(next,kind);
+  assert.equal(a.status,200,kind);assert.deepEqual(a.json.position.position,point);assert.equal(a.json.historicalNpc?.historicalOnly,true);
+  if(kind==='none'){assert.equal(b.status,200);assert.deepEqual(a.json,b.json)}
+  else{assert.equal(b.status,kind==='session'?401:409,kind);for(const key of ['position','historicalNpc','npcs','candidates','pendingEncounter'])assert.equal(Object.hasOwn(b.json,key),false,kind);}
+ }
+ assert.equal((await first('SELECT count(*) n FROM world63_formal_motion_static_reanchor_intent_v1')).n,1);
+ t.diagnostic('Actual R799 compiled scene+motion Native Workerd: start old head legal reanchor once without anchor teleport; current GET normal, old NPC historical; five changed final frames old 200→new 401/409; old+new receipts unchanged, productionWrites=0');
+});

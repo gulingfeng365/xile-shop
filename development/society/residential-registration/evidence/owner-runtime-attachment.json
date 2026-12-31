@@ -1,0 +1,67 @@
+{
+  "candidateBase": "R576 main 4346aa48 (same R575); verify actual version before use",
+  "module": "world63-initial-housing-runtime.mjs",
+  "moduleBytes": 1220135,
+  "moduleSha256": "78fc3a4c51571d2eaf41cbc53a247b4ff6de629ddcc958e75a8ac535362f1dea",
+  "encoding": "gzip-base64",
+  "artifact": "development/society/residential-registration/evidence/world63-initial-housing-runtime.mjs.gz.b64",
+  "splices": [
+    {
+      "anchor": "let XileFormalEntryEmployerPromise;",
+      "replacement": "let XileFormalInitialHousingPromise;const XileFormalInitialHousing=()=>XileFormalInitialHousingPromise??=Promise.all([import(\"./world63-initial-housing-runtime.mjs\"),XileFormalPop600k(),XileFormalC38()]).then(([M,P,C])=>M.createInitialHousingRuntime(P,C,{authorize:A2,readClock:m2}));let XileFormalEntryEmployerPromise;"
+    },
+    {
+      "anchor": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);",
+      "replacement": "if(i.pathname===\"/api/world/world63/pop-pilot\")return _xileProtectedPopPilot(r,o);if([\"/api/world/world63/owner-initial-housing\",\"/api/world/world63/owner-initial-housing/page\",\"/api/world/world63/owner-initial-housing/panel.js\"].includes(i.pathname)){try{return await (await XileFormalInitialHousing()).fetch(r,o)}catch{return j0(\"住宅初始化暂不可用。\",503)}}"
+    },
+    {
+      "anchor": "OR (o.soldDoor=door AND o.title IS NULL))\n  ORDER BY r.key LIMIT 1",
+      "replacement": "OR (o.soldDoor=door AND o.title IS NULL))\n  AND NOT EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 registered USING(epoch_id,epoch_at,home_id)\n    JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) current_epoch ON current_epoch.request_id=a.epoch_id AND current_epoch.world_ms=a.epoch_at\n    WHERE registered.door_id=request.door AND registered.floor=CAST(r.value AS INTEGER)/100)\n  ORDER BY r.key LIMIT 1"
+    }
+  ],
+  "requiredRoutes": [
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing",
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing/page",
+    "xn--fjqs1p.shop/api/world/world63/owner-initial-housing/panel.js"
+  ],
+  "newBindings": [
+    "WORLD63_INITIAL_HOUSING_CONFIG",
+    "WORLD63_INITIAL_HOUSING_SIGNER"
+  ],
+  "existingBindings": [
+    "XILE_DB",
+    "XILE_OWNER_UID",
+    "WORLD63_OWNER_ROLLOUT",
+    "C38_FORMAL_ORIGIN"
+  ],
+  "defaultOff": "missing config→404",
+  "ddl": [
+    "world63-residential-unit-registration-candidate.sql",
+    "world63-residential-urban-quota-candidate.sql",
+    "world63-c38-initial-household-candidate.sql",
+    "world63-initial-housing-batch-candidate.sql"
+  ],
+  "actualProof": {
+    "localNodeNativeSqlite": true,
+    "compiledAuxExact": true,
+    "livePublicD1SnapshotVersion": 4274,
+    "mapActualDoors": 2,
+    "beds": 2,
+    "syntheticTestIdentities": 2,
+    "syntheticTestIssuer": true,
+    "GETWrites": 0,
+    "assigned": 2,
+    "residenceEvents": 2,
+    "walletCanary": 999,
+    "nonOwner403": true,
+    "anonymous401": true,
+    "defaultOff404": true,
+    "wrongHostOrQuery404": true,
+    "crossSite403": true,
+    "oldInspection409": true,
+    "refreshReadback": 2,
+    "productionWrites": 0,
+    "browser": "not-run",
+    "actualMoveInVerified": false
+  }
+}

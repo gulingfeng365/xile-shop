@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {gzipSync,gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {patchCrosstownClosureSource,composeCrosstownClosurePacked,crosstownClosureR759} from './compose-world63-g10-crosstown-closure-packed.mjs';
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const source=readFileSync(new URL('../site/city2d-crosstown.js',import.meta.url),'utf8');
+const gzip=gzipSync(Buffer.from(source),{level:9}),entry='"/city2d-crosstown.js":"'+gzip.toString('base64')+'"';
+const main='const ASSETS={"/unaffected.js":"eHl6",'+entry+'};\n// unrelated original text\n';
+const pins={expectedMainSha:sha(main),expectedSourceSha:sha(source),expectedGzipSha:sha(gzip)};
+test('exact source-only ordering change, unchanged surrounding bytes and guarded inverse',()=>{
+ const r=composeCrosstownClosurePacked(main,pins);
+ assert.equal(r.manifest.mainSha,pins.expectedMainSha);assert.equal(r.manifest.exactReverse,true);
+ const neo='"/city2d-crosstown.js":"'+r.candidateEncoded+'"';
+ assert.equal(r.main.replace(neo,entry),main);
+ const changed=gunzipSync(Buffer.from(r.candidateEncoded,'base64')).toString('utf8');
+ assert.equal(changed,patchCrosstownClosureSource(source,{expectedSourceSha:sha(source)}));
+ const fast='if(ride.serviceRevision===revision&&!ride.routeGroundProof&&!ride.routeGroundNeedsProof)return identity;',guard='if(!Array.isArray(closures)||closures.some(c=>';
+ assert.equal(source.indexOf(fast)<source.indexOf(guard),true);assert.equal(changed.indexOf(fast)>changed.indexOf(guard),true);
+ assert.equal(changed.length,source.length);assert.match(r.main,/"\/unaffected\.js":"eHl6"/);
+});
+test('refuse old or changed main, asset pin, repeated path, or already-fixed source',()=>{
+ assert.throws(()=>composeCrosstownClosurePacked(main,{...pins,expectedMainSha:'0'.repeat(64)}),/packed main unverified/);
+ assert.throws(()=>composeCrosstownClosurePacked(main,{...pins,expectedGzipSha:'0'.repeat(64)}),/gzip SHA mismatch/);
+ assert.throws(()=>composeCrosstownClosurePacked(main,{...pins,expectedSourceSha:'0'.repeat(64)}),/source SHA mismatch/);
+ const dup=main+'\n'+entry;
+ assert.throws(()=>composeCrosstownClosurePacked(dup,{...pins,expectedMainSha:sha(dup)}),/unique/);
+ const fixed=patchCrosstownClosureSource(source,{expectedSourceSha:sha(source)});
+ assert.throws(()=>patchCrosstownClosureSource(fixed,{expectedSourceSha:sha(fixed)}),/unique pinned guard/);
+ assert.equal(crosstownClosureR759.patchedSource.length,64);
+});

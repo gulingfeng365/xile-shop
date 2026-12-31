@@ -1,0 +1,42 @@
+{
+  "mainSha": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+  "candidateMainSha": "766e7d3e330eb24aea10c163dad208812c4cfc693732fc86dfb14aad7dca3709",
+  "assetCount": 265,
+  "unchangedAssets": 262,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-perspective.js"
+  ],
+  "sourceAndPackedHashes": [
+    {
+      "path": "/city2d-perspective.js",
+      "beforeSha": "697e91c0a982880e2e3e90ce7f997dcfea03fd90cc494a3c3395d9b691ab15d4",
+      "afterSha": "1e7763b06a5114cca5ad11c710bd23b4abf21844c49f637b411f9c091eb7686d",
+      "beforePackedSha": "467e2ae35510f1e6ca5d82a054acdb45eaac6cd1fe1270e73a67d28a41aa8c8f",
+      "afterPackedSha": "494914a55f8b33b4cf96eab4ca5fb214c68134f2ffb82c580d44e9518ac6c581"
+    },
+    {
+      "path": "/city2d.js",
+      "beforeSha": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8",
+      "afterSha": "a0e8cbe77ac565784f83af8a8d64dd739e67b671abc5efd7630614f2b37bed97",
+      "beforePackedSha": "c394f985726b952cee2acd128fafe39ade8ef0ed341eaa37c390aa68d9320c29",
+      "afterPackedSha": "0bff9b738718212fcd44893c2d47574deb47720d47ac6c179598d5b375c9c732"
+    },
+    {
+      "path": "/open-world.html",
+      "beforeSha": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de",
+      "afterSha": "bc2841178cfe5ec37c3ee606672f39298888cd2a640eb84670194639a1e90c00",
+      "beforePackedSha": "21b84ae37a5326bdcdefd57a5fd2ca9ae565de31667561f66fc30756c0926272",
+      "afterPackedSha": "9e4e2fcfbd492a8ed7e71f3324ac130bc2f2c74d1e8520a800bee1d160d4f795"
+    }
+  ],
+  "sourceInverseExact": true,
+  "mainInverseExact": true,
+  "cacheSuffix": "-perspective-touch-v1",
+  "deployment": "c5dd8dd2-44e1-463d-800f-80dd69aee79c",
+  "activeVersion": "7915f125-6dd9-4e94-96f4-f1e39e6a4008",
+  "modules": 36,
+  "externalMainUnchanged": true,
+  "evidence": "Actual R804 Worker read-only packed composition; no deployment or production writes. Existing source test covers the real perspective input handlers; official browser verification remains separate."
+}

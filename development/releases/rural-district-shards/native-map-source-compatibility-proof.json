@@ -1,0 +1,12 @@
+{
+  "nativeExplicitPreload": true,
+  "actualHomesPrepared": 528,
+  "actualAddress": "road-1029277893#101",
+  "bedPlaces": 4,
+  "doorPoint": [
+    7422956,
+    8894268
+  ],
+  "productionWrites": 0,
+  "scope": "native/source compiler helper only, never imported by active browser"
+}

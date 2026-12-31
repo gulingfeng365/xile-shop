@@ -46,7 +46,16 @@ test('actual final curb revalidates a partial walking connector or holds without
  assert.equal(searched,1);
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,verifiedLongWalking:()=>null}),{kind:'hold',next:null});
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,verifiedLongWalking:()=>({distance:2200,points:[[200,20]]})}),{kind:'hold',next:null});
- assert.deepEqual(verifyBusContinuation({...plan,destination:{...destination,x:48100}},from,opts),{kind:'hold',next:null});
+ // The former 48,000-unit cap is now an explicit caller option. Both
+ // policies must hold without a proof, but only the default can search.
+ const distant={...plan,destination:{...destination,x:48100}};
+ assert.deepEqual(verifyBusContinuation(distant,from,{...opts,maxLongWalk:48000}),{kind:'hold',next:null});
+ let probes=0;
+ const unbounded={...opts,verifiedLongWalking:(a,b)=>{
+  probes++;assert.equal(a,from);assert.equal(b,distant.destination);return null
+ }};
+ assert.deepEqual(verifyBusContinuation(distant,from,unbounded),{kind:'hold',next:null});
+ assert.equal(probes,1);
  assert.deepEqual(verifyBusContinuation(plan,{x:100,y:100},opts),{kind:'invalid'});
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,currentScope:'b'.repeat(64)}),{kind:'invalid'});
  assert.deepEqual(verifyBusContinuation({...plan,actualAlight:null},from,opts),{kind:'invalid'});

@@ -1,4 +1,4 @@
-import {crops,beds,cropInfo,farmTime,farmSeedSource} from './city2d-farm-crops.js';
+import {crops,beds,cropInfo,farmTime,farmSeedSource,outdoorFarm,farmLotSite} from './city2d-farm-crops.js';
 import {towns,address} from './city2d-jobs.js';
 
 // Draw directly from the same confirmed lot used by the harvest button.
@@ -43,13 +43,15 @@ function bedArt(parent,crop,stage){
 }
 
 const lastChoice=new WeakMap();
-export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,current,reading}){
+export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,current,reading,fieldMode=false}){
  const me=data?.me;
  if(!me||!towns[city]||!data.farmAccess||(!data.preview&&(!scope||scope!==data.farmAccess.scope)))return;
+ const outside=fieldMode&&city===outdoorFarm.city;
+ const site=outside?outdoorFarm.id:'indoor';
  const farm=data.firms?.[city*12+10],open=farm?.open&&!farm.sealed;
- const box=card(towns[city]+'农场 · 种植与收购','在农场一楼展示台旁操作。作物按游戏时间生长，离开后仍可回原农场收获。');
+ const box=card(towns[city]+(outside?'室外农田 · 种植与收获':'农场 · 种植与收购'),outside?'在实际田边使用菜篮种子，回原田收获。购种和收购仍在农场柜台。':'在农场一楼展示台旁操作。作物按游戏时间生长，离开后仍可回原农场收获。');
  const visit=target=>{dialog.close();travel(address(target,10))};
- button(box,'去本市农场',()=>visit(city));
+ button(box,'去本市农场柜台',()=>visit(city));
  const retry=button(box,'刷新田地',()=>sync());
  const revision=me.farmRevision??0,slots=me.farmBeds??{},basket=me.basket??{};
  const controls=new Set();
@@ -70,22 +72,40 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
    retry.focus({preventScroll:true});
    for(const control of controls)control.disabled=true;
    feedback.textContent='正在核对位置与库存…';
+   let interrupted=false,resumed=false;
+   const visibility=()=>{
+    if(document.hidden){interrupted=true;resumed=false}
+    else if(interrupted)resumed=true;
+   };
+   document.addEventListener('visibilitychange',visibility);
+   const stillOpen=()=>box.isConnected&&dialog.open&&!document.hidden;
    try{
     // Hold the current card while a pending read drains. Do not queue money
     // commands behind an unrelated request or post after the user leaves.
-    const visible=()=>box.isConnected&&dialog.open&&!document.hidden;
+    const visible=()=>stillOpen()&&!interrupted;
     const until=performance.now()+5000;
     while(reading()&&visible()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
     if(!visible())return;
     const refreshed=(!data.preview&&online.confirmedFooting())||await online.refresh();
-    if(!box.isConnected||!dialog.open||document.hidden)return;
+    if(!visible())return;
     if(!refreshed||!current(data,scope)||(!data.preview&&!online.confirmedFooting())){
      feedback.textContent='位置或田块状态已变化，未提交。请刷新田地。';return;
     }
-    const result=await sync({type:'produce',...params,city,revision,...(scope?{scope}:{})});
+    const result=await sync({type:'produce',...params,city,revision,...(outside?{site}:{}),...(scope?{scope}:{})});
     if(box.isConnected)feedback.textContent=result?.error||result?.me?.history?.[0]||'请刷新核对结果。';
    }catch{feedback.textContent='未确认操作结果，请刷新田地。'}
-   finally{delete box.dataset.farmPending}
+   finally{
+    document.removeEventListener('visibilitychange',visibility);
+    delete box.dataset.farmPending;
+    // The ordinary foreground read is suppressed while this card is held.
+    // If the player left and returned before preflight/POST settled, recover
+    // from a fresh server read, never resume an abandoned produce command.
+    if(resumed&&stillOpen()){
+     const until=performance.now()+5000;
+     while(reading()&&stillOpen()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
+     if(stillOpen()&&!reading()&&current(data,scope))void sync();
+    }
+   }
   },Boolean(data.paused||disabled));
   controls.add(b);return b;
  }
@@ -115,6 +135,7 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
   progress.max=plot.readyAt-plot.startedAt;
   progress.value=Math.min(progress.max,worldMs-plot.startedAt);progress.setAttribute('aria-label',title+'生长进度');
   if(plot.city!==city)button(row,'回'+towns[plot.city]+'农场',()=>visit(plot.city));
+  else if(farmLotSite(plot)!==site)el(row,'p',farmLotSite(plot)===outdoorFarm.id?'请到室外农田收获':'请回农场一楼收获');
   else if(!t.left)action(row,'收获'+c.name,{op:'reap',slot,item:c.name,batch:plot.batch});
  }
  // Schedule a fresh read at a stage boundary, never unlock on a timer.
@@ -158,12 +179,12 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
    for(const old of buttons.children)controls.delete(old);
    buttons.replaceChildren();
    const common={op:'plant',item:c.name,slot:free[0]};
-   action(buttons,'购种并播种 · '+c.cost+' 联邦币',{...common,price:c.cost,source:'farm'},!open||noSeed||data.account?.frozen||!(data.account?.deposit>=c.cost));
+   if(!outside)action(buttons,'购种并播种 · '+c.cost+' 联邦币',{...common,price:c.cost,source:'farm'},!open||noSeed||data.account?.frozen||!(data.account?.deposit>=c.cost));
    action(buttons,'用菜篮 1 份留种',{...common,source:'basket',expected:held,price:0},!open||held<1);
   };
   select.onchange=choose;choose();
  }else el(box,'p','四块田都已播种，收获后可以复种。');
- for(const c of crops){
+ if(!outside)for(const c of crops){
   const held=basket[c.name];
   if(!Number.isSafeInteger(held)||held<1)continue;
   const row=el(box,'div','');

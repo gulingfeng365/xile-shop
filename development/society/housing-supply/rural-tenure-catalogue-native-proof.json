@@ -1,0 +1,19 @@
+{
+  "scope": "actual native Workerd D1 and exact published R615 national physical map, executed by root",
+  "publishedPhysicalCatalogue": 17298,
+  "sourceRawSha": "fc60a9f0363b27e1c36eea50e2a053dbff379daf7f9c7f0edea640546ebeffbb",
+  "shards": 18,
+  "beds": 51307,
+  "rooms": 46017,
+  "cityNational": 1,
+  "actualMapReleaseSamples": 5,
+  "currentActualFixtureMapVerified": 1000,
+  "nativeD1Rights": true,
+  "wholeBuildingExistingTitleProtected": true,
+  "wrongManifestRejected": true,
+  "changedMapRejected": true,
+  "actualNewOccupants": 0,
+  "productionWrites": 0,
+  "exitCode": 0,
+  "formalStatus": "source-only candidate; no official rights or lease created"
+}

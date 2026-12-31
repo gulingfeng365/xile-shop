@@ -1,0 +1,20 @@
+{
+  "base": "a4e2a69566ac39885e17c6a2ef46a99fc8c4bea851fa6d5bbfb6de5c1f9fe4e5",
+  "candidate": "34595f484b340c9f39d92c9d0392b7844cb546fee717182eb765d772c91b5d43",
+  "oldRaw": "e7448d981dbb3c04a3b31f8fddfd4724fc9c20984b57fd6989de8371e00db647",
+  "newRaw": "7859abdc31fbfa0dc12724a000c07edfe313bd58015d5310dbd0ba441b837e93",
+  "oldGz": "4a694a6395a9899d906a561cb35df5346c0c16eb358f0fe584a2c7b4e52ea272",
+  "newGz": "9c755ea95ef891bc76a84e3db53684d302d4306430e9cc504558040d44087800",
+  "moduleCount": 59,
+  "otherModules": 58,
+  "assetCount": 271,
+  "bindings": 84,
+  "syncHash": "a69d77b1ce2a55297fc74b93f82a3ff76fc62e4524d1fdb8fd64f9ae95850099",
+  "exactInverse": true,
+  "nativeChecks": 63,
+  "onlyOneAsset": true,
+  "automaticRequests": 0,
+  "productionWrites": 0,
+  "browser": false,
+  "status": "candidate"
+}

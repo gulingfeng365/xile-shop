@@ -125,3 +125,29 @@ test('mixed official and pilot marker tables are refused even with the correct p
  f.hooks.beforeBatch=()=>f.sqlite.exec('CREATE TABLE society_world(id TEXT)');
  assert.equal((await f.adapter.checkIn(f.i,'mixed-race')).ok,false);assert.equal(count(f,'pop_pilot_duty_receipt'),0);
 });
+// Both protected readers may issue the same live JavaScript object. A second
+// source update must not rewrite the first observed frame by reference.
+test('mutable clock and independent scene head must agree before advancing a private fixed-seat frame',async t=>{
+ for(const field of ['worldVersion','sceneRevision','worldMs','motionMs']){
+  const f=fixture(t),{i,h,opts,sqlite}=f;
+  const head=()=>sqlite.prepare('SELECT * FROM pop_pilot_duty_head').get();
+  const previous=head();let race=true;
+  const readers={...opts.readers,readClock:async()=>h,readHead:async()=>{
+   if(race){race=false;h[field]++;}return h;
+  }};
+  const adapter=openD1DutyPilot({...opts,readers});
+  const rejected=await adapter.advanceHead();
+  assert.equal(rejected.ok,false,'mutated '+field+' cannot mint a mixed head');
+  assert.equal(rejected.code,'clock-or-scene-unverified');
+  assert.deepEqual(head(),previous,'rejection retains the exact persisted frame');
+  assert.equal(count(f,'pop_pilot_duty_binding'),0);assert.equal(count(f,'pop_pilot_duty_receipt'),0);
+  // A new independent observation of the now stable frame remains legitimate.
+  assert.ok((await adapter.advanceHead()).ok);
+  assert.ok((await adapter.bind(i)).ok);
+  assert.ok((await adapter.checkIn(i,'stable-'+field)).ok);
+  assert.equal((await adapter.checkIn(i,'stable-'+field)).replayed,true);
+  assert.equal(count(f,'pop_pilot_duty_binding'),1);assert.equal(count(f,'pop_pilot_duty_receipt'),1);
+  const view=await adapter.view(i);assert.equal(view.formal,false);
+  assert.equal(view.payable,false);assert.equal(view.dispatchEligible,false);
+ }
+});

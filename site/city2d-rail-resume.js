@@ -18,6 +18,28 @@ export function railwayPassage(journey,line,generation){
     !natural(line.seconds*1000)||![line.seconds*1000,previousRunMs(journey,line)].includes(journey.arriveMotion-journey.departMotion))return null;
  return journey;
 }
+// Old unbound tickets remain valid under their original evidence. A partially
+// bound ticket is not legacy: require the precise authenticated CID, generation
+// and server-derived world scope; neither the train id nor generation alone suffices.
+const railScope=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export const hasRailwayRoleBinding=entry=>!!entry&&(Object.hasOwn(entry,'cid')||Object.hasOwn(entry,'worldScope'));
+export function railwayRoleBinding(role,scope){
+ const cid=role?.cid,generation=role?.generation;
+ return typeof cid==='string'&&cid.length>0&&cid.length<=128&&cid.trim()===cid&&natural(generation)&&generation>0&&railScope(scope)?
+  {cid,generation,worldScope:scope}:null
+}
+export function sameRailwayRole(entry,role,scope){
+ const binding=railwayRoleBinding(role,scope);
+ return !!binding&&!!entry&&Object.entries(binding).every(([k,v])=>Object.hasOwn(entry,k)&&entry[k]===v)
+}
+export function railwayRestorablePassage(journey,line,role,scope){
+ return railwayPassage(journey,line,role?.generation)&&(!hasRailwayRoleBinding(journey)||sameRailwayRole(journey,role,scope))?journey:null
+}
+export function railwayReceiptConfirms(journey,receipt){
+ if(hasRailwayRoleBinding(journey)!==hasRailwayRoleBinding(receipt))return false;
+ return !hasRailwayRoleBinding(journey)||sameRailwayRole(receipt,journey,journey.worldScope)&&
+  natural(journey.arriveMotion)&&natural(receipt.confirmedMotion)&&receipt.confirmedMotion>=journey.arriveMotion
+}
 export function railwayElapsed(journey,motion){
  if(!natural(journey?.departMotion)||!natural(journey.arriveMotion)||journey.arriveMotion<=journey.departMotion||
     !Number.isFinite(motion)||motion<journey.departMotion)return null;
@@ -43,7 +65,7 @@ export function railCameraControls({inside,setInside,repaint}){
 // Legacy actions have a calendar deadline only. This gate says whether the
 // existing receipt may be checked; it never projects an in-flight position.
 export function legacyRailArrival(journey,line,clock){
- if(!line||!journey||journey.motionProtocol||journey.id!=null||
+ if(!line||!journey||hasRailwayRoleBinding(journey)||journey.motionProtocol||journey.id!=null||
    !['高铁','普通铁路'].includes(line.mode)||line.name!==journey.line||
    !line.path.includes(journey.from)||!line.path.includes(journey.to)||journey.from===journey.to||
    !natural(journey.departedAt)||!natural(journey.until)||journey.until-journey.departedAt!==(journey.timing==='distance-v2'?
@@ -76,7 +98,7 @@ export function misplacedRailArrival(pose,me,now,lines,gates){
  if(pose?.scene!=='street'||!Number.isFinite(pose.at)||pose.at>=Date.UTC(2026,11,20,17)||!gates.some(g=>
     Math.hypot(pose.x-g.x,pose.y-g.y)<g.radius))return null;
  const q=me?.railHistory?.[0];
- if(!q||me.railJourney||me.metro2Journey||me.tram||me.ride||me.incident||
+ if(!q||hasRailwayRoleBinding(q)||me.railJourney||me.metro2Journey||me.tram||me.ride||me.incident||
     typeof q.id!=='string'||!q.id||q.generation!==(me.generation??0)||
     !natural(q.arrivedAt)||!natural(q.departedAt)||q.departedAt>=q.arrivedAt||
     !natural(now)||now<q.arrivedAt||now-q.arrivedAt>3600000||q.from===q.to)return null;
@@ -88,13 +110,12 @@ export function misplacedRailArrival(pose,me,now,lines,gates){
 // Same-tab pending physical arrival: intent is not a receipt. Recover only
 // after the latest authenticated server history confirms this exact journey.
 const pendingRailArrivalKey='xile.world63.rail-arrival.v1';
-const railScope=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 export function checkpointRailArrival(storage,scope,journey,me,line){
- if(!railScope(scope)||!natural(journey?.departedAt)||!railwayPassage(journey,line,me?.generation))return false;
+ if(!railScope(scope)||!natural(journey?.departedAt)||!railwayRestorablePassage(journey,line,me,scope))return false;
  try{
   storage().setItem(pendingRailArrivalKey,JSON.stringify({scope,id:journey.id,
    cid:me.cid??null,generation:journey.generation,line:journey.line,from:journey.from,to:journey.to,
-   departedAt:journey.departedAt}));
+   departedAt:journey.departedAt,...(hasRailwayRoleBinding(journey)?{worldScope:scope,arriveMotion:journey.arriveMotion}:{})}));
   return true
  }catch{return false}
 }
@@ -111,7 +132,8 @@ export function confirmedPendingRailArrival(storage,scope,me,lines){
   }
   if(me.railJourney){
    // An id alone cannot carry a pending exit across a changed train or direction.
-   if(!matchesPending(me.railJourney))clearPendingRailArrival(storage);
+   if(!matchesPending(me.railJourney)||hasRailwayRoleBinding(me.railJourney)!==Object.hasOwn(pending,'worldScope')||
+      hasRailwayRoleBinding(me.railJourney)&&(!sameRailwayRole(me.railJourney,me,scope)||me.railJourney.arriveMotion!==pending.arriveMotion))clearPendingRailArrival(storage);
    return null
   }
   function matchesPending(entry){
@@ -121,7 +143,8 @@ export function confirmedPendingRailArrival(storage,scope,me,lines){
   const line=lines.find(l=>l.name===pending.line&&['高铁','普通铁路'].includes(l.mode));
   if(!line||!line.path.includes(pending.from)||!line.path.includes(pending.to)||pending.from===pending.to||
      typeof pending.id!=='string'||!pending.id||!natural(pending.departedAt)||
-     !matchesPending(receipt)||
+     !matchesPending(receipt)||hasRailwayRoleBinding(receipt)!==Object.hasOwn(pending,'worldScope')||
+     hasRailwayRoleBinding(receipt)&&(!sameRailwayRole(receipt,me,scope)||!railwayReceiptConfirms(pending,receipt))||
      !natural(receipt.arrivedAt)||receipt.arrivedAt<=pending.departedAt){
    clearPendingRailArrival(storage);return null
   }

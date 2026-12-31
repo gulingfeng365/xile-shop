@@ -1,0 +1,84 @@
+{
+  "pin": {
+    "mainSha": "71afc47b6b6bf9cf8e9ac295f22b1c1379bc60fbf841deb97d48affe0bb9e5c2",
+    "moduleCount": 37,
+    "assetCount": 266,
+    "citySha": "3569941305d87bc092c9bf6c96438020e85d482a40d7fd2ea946640ff7bce0c2",
+    "shellSha": "82716cf02912815fbfa79ef5aeb0dc9c446788eb07ab095cc4e19faa983e8143"
+  },
+  "parentRebase": [
+    [
+      "function openManualBusMenu(){",
+      true
+    ],
+    [
+      "function stationWaitText(",
+      true
+    ],
+    [
+      "function manualBusChoices(){",
+      true
+    ],
+    [
+      "function silverTraffic(",
+      true
+    ],
+    [
+      "function canEnterSilver(",
+      true
+    ],
+    [
+      "function formalFinderMode(",
+      true
+    ]
+  ],
+  "proof": {
+    "before": "71afc47b6b6bf9cf8e9ac295f22b1c1379bc60fbf841deb97d48affe0bb9e5c2",
+    "after": "87f39842a81cd89a50ccf51d33e1a3a1f2fbe8fdffc0410f4f7b32c9260e339b",
+    "inverse": "71afc47b6b6bf9cf8e9ac295f22b1c1379bc60fbf841deb97d48affe0bb9e5c2",
+    "changed": [
+      {
+        "name": "/city2d.js",
+        "before": "3569941305d87bc092c9bf6c96438020e85d482a40d7fd2ea946640ff7bce0c2",
+        "after": "dc9a92ddd42c006eb908432a2ecb9e6270a01697aff9cb1b9bb4361673dc2c19"
+      },
+      {
+        "name": "/open-world.html",
+        "before": "82716cf02912815fbfa79ef5aeb0dc9c446788eb07ab095cc4e19faa983e8143",
+        "after": "e98f9a446cb5a67227e2c0074348a3efcec7b9e6dc9ec05f99aeee502ed8a973"
+      }
+    ],
+    "unchangedModules": 36,
+    "unchangedAssets": 264,
+    "scope": "station-display-only",
+    "formalWrites": 0
+  },
+  "recoveredDepot": true,
+  "otherNavigation": true,
+  "originalPR": 995,
+  "originalSource": "offline-district-cycle/",
+  "testedRelease": "R810",
+  "testedNative": {
+    "oldFalseAtStop": true,
+    "oldScheduleExactUnchanged": true,
+    "newSameRunProjection": true,
+    "exactDirection": true,
+    "mismatchRejected": 13,
+    "alightOnly": true,
+    "eta": true,
+    "unknownEta": true,
+    "missingClockRejected": 6,
+    "dedupPerSecond": true,
+    "explicitOccupancyUnknown": true,
+    "originalClickPreserved": true,
+    "timerCleared": true,
+    "actualCityESMSyntax": true,
+    "formalWrites": 0,
+    "boarded": 0,
+    "fees": 0,
+    "domMode": "native minimal DOM using actual menu and station wait code; no Chromium or production scene"
+  },
+  "publishedParent": "R811",
+  "parentVersion": "77c277c2",
+  "remaining": "No authoritative passenger flow or full capacity / boarding admission. Archived offline model is not production observation."
+}

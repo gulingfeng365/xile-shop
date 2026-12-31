@@ -1,0 +1,141 @@
+{
+  "definition": "R804/805 exact two existing physical rural visitor destinations",
+  "source": "#1219 / #1208 / #1082 already published physical indoor visitor; prior #1188 independent existing Finder pattern",
+  "observedOfficialBySolePublisher": {
+    "version": "R804",
+    "result": "Both exact names not in official Find Place while original map works; actual door visit remains pending"
+  },
+  "currentGit": {
+    "base": "5c18aa1b67172949c9957edd10ca3c28d33188ed",
+    "tree": "10ca4e2e16653b32c277823d325e749e5e121334"
+  },
+  "r804NativeBase": {
+    "pin": {
+      "mainSha": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+      "moduleCount": 36,
+      "assetCount": 265,
+      "citySha": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8",
+      "shellSha": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de",
+      "visitSha": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+    },
+    "packed": {
+      "before": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+      "after": "d9d50fbf536349098755d6a021c2b23bbe3963550e25da3807fa063f76e7bcc2",
+      "inverse": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+      "changed": [
+        {
+          "name": "/city2d.js",
+          "before": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8",
+          "after": "ee9391037d5ca8adefb4f64c311282237a95a6b90cfddd3bebae1631d38fe8d6"
+        },
+        {
+          "name": "/open-world.html",
+          "before": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de",
+          "after": "49c870cabe7bc7e9c6f7271e0c39814a8524c8094a11a9000c07da878e789daa"
+        }
+      ],
+      "unchangedAssets": 263,
+      "unchangedModules": 35,
+      "physicalAddresses": 2,
+      "formalRegistrations": 0,
+      "formalWrites": 0
+    },
+    "actualStaticMapDigest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "actualSearchAndVisitModuleHashes": [
+      [
+        "/city2d-destination-search.js",
+        "d81d0588cce6df98be87ad9755d240de3d4845af417d5dd5892dcf29fc94cb18"
+      ],
+      [
+        "/city2d-rural-visit.js",
+        "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+      ],
+      [
+        "/city2d-rural-visit-layout.js",
+        "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8"
+      ]
+    ]
+  },
+  "r805Rebase": {
+    "publisherVerified100Percent": "a435dd73-c17a-4ea1-b203-096d6a01e60c",
+    "actualContentPin": {
+      "mainSha": "766e7d3e330eb24aea10c163dad208812c4cfc693732fc86dfb14aad7dca3709",
+      "moduleCount": 36,
+      "assetCount": 265,
+      "citySha": "a0e8cbe77ac565784f83af8a8d64dd739e67b671abc5efd7630614f2b37bed97",
+      "shellSha": "bc2841178cfe5ec37c3ee606672f39298888cd2a640eb84670194639a1e90c00",
+      "visitSha": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+    },
+    "packed": {
+      "before": "766e7d3e330eb24aea10c163dad208812c4cfc693732fc86dfb14aad7dca3709",
+      "after": "430114f9d4f424a7728076ed24a4987e51fa7b353d04b138dd7d277a042f4eaa",
+      "inverse": "766e7d3e330eb24aea10c163dad208812c4cfc693732fc86dfb14aad7dca3709",
+      "changed": [
+        {
+          "name": "/city2d.js",
+          "before": "a0e8cbe77ac565784f83af8a8d64dd739e67b671abc5efd7630614f2b37bed97",
+          "after": "6525748cc130fb78f77c973d64e0ef0878ca2cd7fe2bf93413f4443212dc1de9"
+        },
+        {
+          "name": "/open-world.html",
+          "before": "bc2841178cfe5ec37c3ee606672f39298888cd2a640eb84670194639a1e90c00",
+          "after": "6ad00bcbd749efbfa43b312c10faddd88d9f867ef0001ba6fa27f04f69153e17"
+        }
+      ],
+      "unchangedAssets": 263,
+      "unchangedModules": 35,
+      "physicalAddresses": 2,
+      "formalRegistrations": 0,
+      "formalWrites": 0
+    },
+    "staticMapDigest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "actualSearchAndVisitModuleHashes": [
+      [
+        "/city2d-destination-search.js",
+        "d81d0588cce6df98be87ad9755d240de3d4845af417d5dd5892dcf29fc94cb18"
+      ],
+      [
+        "/city2d-rural-visit.js",
+        "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+      ],
+      [
+        "/city2d-rural-visit-layout.js",
+        "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8"
+      ]
+    ],
+    "cityOnlyCacheDelta": {
+      "removed": "",
+      "added": "-perspective-touch-v1"
+    },
+    "shellOnlyCacheDelta": {
+      "removed": "",
+      "added": "-perspective-touch-v1"
+    },
+    "explanation": "Exact content new #1220 cache-only rebase; root confirmed new active version; actual test evidence remains applicable."
+  },
+  "native": {
+    "mode": "Node24.24.0 native vm.SourceTextModule, exact current 66 public static gzip plus actual search/visit modules, real map physical endpoints and actual existing finder search/access code. Current select body run with planner handoff mocks, not an actual cross-city route or travel",
+    "rawResult": "ACTUAL_RURAL_FINDER_QA {\"actualStaticAssets\":66,\"loadedNativeModules\":77,\"actualPublicHomes\":2,\"actualCurrentSearchExact\":2,\"cityAliases\":2,\"checkedRuralEntrances\":2,\"blockedOrMissingDoorRejected\":4,\"strictNoApproximation\":true,\"ordinaryPlannerHandoff\":1,\"motorwayPlannerHandoff\":1,\"staleClosedIndoorCallbacksRejected\":3,\"failedPointCaption\":true,\"travelExecuted\":0,\"formalReads\":0,\"formalWrites\":0}\n(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "actualStaticAssets": 66,
+    "loadedNativeModules": 77,
+    "actualPublicHomes": 2,
+    "actualExactNameSearches": 2,
+    "actualCityAliasSearches": 2,
+    "physicalEntryChecks": 2,
+    "blockedMissingDoorRejections": 4,
+    "strictNoApproximation": true,
+    "ordinaryPlannerHandoff": 1,
+    "motorwayPlannerHandoff": 1,
+    "staleClosedIndoorRejections": 3,
+    "failedPointCaption": true
+  },
+  "privacy": {
+    "formalDataReads": 0,
+    "formalWrites": 0,
+    "registrations": 0,
+    "travelExecuted": 0,
+    "ownershipClaim": false,
+    "staticMapChanged": false
+  },
+  "delivery": "Source-only, no deploy. Root sole publisher; test actual official two names now find exactly same public physical homes; if selected routes start then actually follow legitimate traffic or walking path to exact door. If route unavailable, report actual error; do not claim arrival/ride or change account position."
+}

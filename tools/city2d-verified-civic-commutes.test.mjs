@@ -4,7 +4,7 @@ import {create,view} from '../development/society/model.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {blocker} from '../site/city2d-geometry.js';
-import {identity,locate,roomTile,routinePhase,routineScene,day} from '../site/city2d-routine.js';
+import {sceneCompaniesFromCrew,identity,locate,roomTile,routinePhase,routineScene,day} from '../site/city2d-routine.js';
 import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {createWorldSceneClock} from '../site/city2d-world-calendar.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
@@ -18,7 +18,7 @@ for(const [i,index] of actors.entries()){
  official.set(p.id,{p,on:arrivals[i]});
  if(index!==51)ledger.npcs[index].plan={visit:'home'}; // existing direct-to-home plan, not a new status
 }
-const firms=view(ledger,'guest').firms;
+const firms=sceneCompaniesFromCrew(view(ledger,'guest').firms);
 function verifyMove(w,p,seconds,end,lo,crew=firms,west=false){
  let first,last,entries=0,inMotion=false,seams=0,distanceTravelled=0;
  const safe=(x,y)=>{
@@ -99,7 +99,7 @@ test('a real existing direct-home plan walks two residents from the bakery to th
 test('western government precinct takes real curb-to-zebra joins and completes both walks home without duplicating staff',()=>{
  const w=map(),state=create(midnight);
  for(const i of [0,5])state.npcs[i].plan={visit:'home'};
- const crew=view(state,'guest').firms;
+ const crew=sceneCompaniesFromCrew(view(state,'guest').firms);
  let totalSeams=0;
  for(const [index,on,firm] of [[0,30480,0],[5,30505,1]]){
   const p=identity('civic-'+index),home=get(w,p,crew,on-90);

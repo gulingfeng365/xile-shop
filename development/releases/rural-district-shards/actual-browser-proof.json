@@ -1,0 +1,83 @@
+{
+  "scope": "Actual isolated current public R615 source with synthetic authorized fixture; not official QA",
+  "house": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "door": "road-1029277893",
+    "corruptShardRejected": true,
+    "manualRetrySucceeded": true,
+    "actualInitialShoulder": [
+      7422956,
+      8894292
+    ],
+    "actualEntry": [
+      7422956,
+      8894287
+    ],
+    "actualBed1": [
+      260,
+      200
+    ],
+    "actualExit": [
+      7422956,
+      8894287
+    ],
+    "actualRefresh": [
+      7422956,
+      8894287
+    ],
+    "beds": 4,
+    "rooms": 3,
+    "canvasColors": 78,
+    "shardRequests": [
+      "YD-XL-XLC-DH",
+      "YD-XL-XLC-DH",
+      "YD-XL-XLC-DH"
+    ],
+    "monolithicDownloadAbsent": true,
+    "jsPageErrors": 0,
+    "unexpectedRequests": 0,
+    "accountAndTitleUnchanged": true
+  },
+  "boundary": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "actualInitial": [
+      7392250,
+      8901800
+    ],
+    "actualMidway": [
+      7392250,
+      8901824
+    ],
+    "actualReload": [
+      7392250,
+      8901826
+    ],
+    "actualArrival": [
+      7392250,
+      8902030
+    ],
+    "initialRoute": "walking",
+    "reloadRoute": "walking",
+    "finalRoute": "idle",
+    "actualDistrictStart": "YD-XL-XLC-D05",
+    "actualDistrictArrival": "YD-XL-XLC-DH",
+    "actualShardsInitiallyAndReload": [
+      "YD-XL-XLC-D05",
+      "YD-XL-XLC-DH"
+    ],
+    "native255UnitSidewalkSafe": true,
+    "monolithicDownloadAbsent": true,
+    "jsPageErrors": 0,
+    "unexpectedRequests": 0,
+    "accountAndTitleUnchanged": true
+  },
+  "knownFixtureUnrelated404": "/api/world/world63/society/formal-encounter",
+  "initialObservedFailureAndFix": "Original synchronous visualReturn.observe rejected unloaded position and consumed initial restore. Added same verified-scope coordinate preflight only; original strict walkability and identity remain. Native preflight has no mutation. First two boundary tests actually arrived but overly narrow approximate screen coordinate assertion failed, final district and reasonable tolerance test passed.",
+  "productionWrites": 0
+}

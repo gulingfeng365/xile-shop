@@ -1,0 +1,94 @@
+{
+  "actualNativeChromium": "158.0.8127.0",
+  "desktop": {
+    "view": [
+      1280,
+      800
+    ],
+    "start": [
+      7908020,
+      8368600
+    ],
+    "final": [
+      7894954,
+      8350748
+    ],
+    "segments": 166,
+    "checked": 17318,
+    "waiting": 33,
+    "blocked": 0,
+    "slices": 261,
+    "routeLength": 34614.30318153345,
+    "ordinaryRoadExposure": 2419.1196384181258,
+    "remaining": 0,
+    "elapsedMs": 26301.7
+  },
+  "mobile": {
+    "view": [
+      390,
+      844
+    ],
+    "start": [
+      7907773.440810742,
+      8368227.42139838
+    ],
+    "final": [
+      7907852,
+      8367670
+    ],
+    "segments": 3,
+    "checked": 533,
+    "waiting": 1,
+    "blocked": 0,
+    "slices": 35,
+    "routeLength": 1065.3979004182074,
+    "ordinaryRoadExposure": 0,
+    "remaining": 21277.04133567447,
+    "elapsedMs": 723.4,
+    "full": false
+  },
+  "originalMapRepro": {
+    "tested6": 6,
+    "blocked6": 6
+  },
+  "newEscapes": {
+    "tested": 5,
+    "passed": 5,
+    "netGainU": [
+      224.9256,
+      228.7106,
+      227.1188,
+      229.8579,
+      224.9509
+    ],
+    "ordinaryRoadU": [
+      0,
+      0,
+      0,
+      146,
+      0
+    ],
+    "ordinaryCrossing": "146u perpendicular crossing of actual vertical street, horizontal egress dry ends, actual blocker sweep; not proof of marked zebra"
+  },
+  "fullNodeRoute": {
+    "threePassed": true,
+    "segments": [
+      166,
+      161,
+      160
+    ],
+    "end": [
+      7894954,
+      8350748
+    ],
+    "remaining": [
+      0,
+      0,
+      0
+    ],
+    "allEdgesSwept": true
+  },
+  "productionWrites": 0,
+  "productionWebsiteAcceptance": false,
+  "interpretation": "Isolated test uses actual national map and exact controller, advances fixture positions by swept 2u steps, not natural real-time walking. Existing upstream path retains some ordinary road exposure; no claim entire route marked zebra. First browser fixture attempt used legacy map due missing html root dataset; fixed and reran actual national map."
+}

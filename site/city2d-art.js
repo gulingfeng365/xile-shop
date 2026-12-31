@@ -1502,20 +1502,29 @@ export function streetMeeting(ctx,event,t){
 // the roadway, falling drops fill the screen independently of camera zoom.
 export function weatherLayer(ctx,sky,t,w,h,d){
  if(!sky||sky==='晴')return;
+ // Use the existing backing-pixel budget, not elapsed/game time. Retain
+ // the original full-detail weather at modest viewport sizes.
+ const pixels=Math.max(0,w)*Math.max(0,h)*Math.max(1,d)**2;
+ const density=pixels>3500000?.35:pixels>1250000?.65:1;
+ const fogLayers=pixels>3500000?3:pixels>1250000?5:8;
  ctx.save();ctx.setTransform(d,0,0,d,0,0);
  ctx.fillStyle=sky==='阴天'?'#567a9215':'#385d8028';ctx.fillRect(0,0,w,h);
  if(sky==='浓雾'){
-  for(let n=0;n<8;n++){
+  for(let i=0;i<fogLayers;i++){
+   const n=Math.floor(i*8/fogLayers);
    const x=(n*133+t*.018)%(w+420)-210,y=(n*317)%h;
    const g=ctx.createRadialGradient(x,y,10,x,y,320);
    g.addColorStop(0,'#fff3d787');g.addColorStop(1,'#f7f2df00');
    ctx.fillStyle=g;ctx.fillRect(x-320,y-320,640,640)
   }
  }else if(sky!=='阴天'){
-  const count=sky==='小雨'?36:sky==='大雨'?100:165;
+  const base=sky==='小雨'?36:sky==='大雨'?100:165,count=Math.floor(base*density);
   ctx.lineCap='round';ctx.strokeStyle='#e8f8ffd6';ctx.lineWidth=1.3;
   ctx.beginPath();
-  for(let n=1;n<=count;n++){
+  // Evenly sample the original deterministic particle pattern. Position,
+  // velocity, tint and simulation timing are unchanged.
+  for(let i=0;i<count;i++){
+   const n=1+Math.floor(i*base/count);
    const x=(n*3737+t*.12)%(w+40)-20,y=(n*2371+t*(.43+n%6*.03))%(h+40)-20;
    ctx.moveTo(x,y);ctx.lineTo(x+3,y+10+n%6)
   }

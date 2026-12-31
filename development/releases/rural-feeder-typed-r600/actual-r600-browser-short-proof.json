@@ -1,0 +1,65 @@
+{
+  "candidate": "dbe65d81eab5a15349132f313a432d226d37ccc3505fa71d97e31b6906058c53",
+  "scope": "actual R600 latest exact static candidate, isolated older auth API; shared urban entry and #831 scene element rendered, actual rural floor round trip",
+  "latestCityEntry": true,
+  "cacheMarker": true,
+  "sceneElementText": "居民日程推演：正在核对当前街景",
+  "out": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "door": "road-203880457",
+      "beds": 6,
+      "actualInitialShoulder": [
+        10399916,
+        1761412
+      ],
+      "actualEntry": [
+        10399916,
+        1761402
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 260,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-1",
+          "floor": 2,
+          "x": 260,
+          "y": 200
+        }
+      ],
+      "actualExit": [
+        10399916,
+        1761402
+      ],
+      "rendered": {
+        "width": 374,
+        "height": 678,
+        "colors": 67
+      },
+      "canvasPixelSHA256": {
+        "outdoor": "dd041acf80481f54f2fc1a07e8d2337ae4ffa1470213afffec0e8386246d8345",
+        "interior": "acb7482a124886780f1302074aba67c53929724608ec71641bf4971a50648182"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "httpErrors": [
+        [
+          "/api/world/world63/society/formal-encounter",
+          404
+        ]
+      ],
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    }
+  ],
+  "productionWrites": 0
+}

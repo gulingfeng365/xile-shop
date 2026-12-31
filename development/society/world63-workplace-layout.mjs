@@ -132,6 +132,13 @@ export function workplaceLayout(lot, floor, {services, counters, seat, schools,
     station('assistant', '助教', [298,225], 'staff', extra(['assistant-teacher']));
     station('research', '实验记录', [616,258], 'staff', ['base:2',...extra(['lab-assistant','research-assistant'])]);
   }
+  if (plotId === 'road-964043736' && floor === 1) {
+    // Named-school reception and guardian waiting points are distinct physical slots.
+    // Geometry does NOT confer appointment or enrollment authority.
+    station('registration-staff','教务登记',[420,274],'staff',extra(['campus-administrator']));
+    station('registration-guardian','监护人登记等候',[396,250],'visitor');
+    station('lesson-guardian','陪同等候',[193,274],'visitor');
+  }
   if (school && !library) {
     const stage = plotId === 'school' ? 1 : schools[lot.schoolIndex].stage;
     const subject = stage === 0 ? 'primary-teacher' : stage <= 2 ? 'secondary-teacher' : 'research-assistant';

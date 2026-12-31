@@ -208,3 +208,14 @@ test('hidden or busy first frame preserves the next passenger read, including di
   assert.equal(calls,3);assert.equal(live.model.riding(),false);
  }finally{release?.();live.model.dispose()}
 });
+
+test('the city adapter checks pedestrians at the door and throughout the physical exit',()=>{
+ const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const start=city.indexOf('cabPilotMap=installCabPilotMap'),end=city.indexOf('onStatus:tell',start);
+ assert.ok(start>=0&&end>start);
+ const adapter=city.slice(start,end);
+ assert.ok(adapter.includes('recoveryFeet:()=>streetFootScene()&&!streetTramRide'));
+ assert.ok(adapter.includes('!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)'));
+ assert.ok(adapter.includes('curbEgressPath=path=points'));
+ assert.ok(city.includes('path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)'));
+});

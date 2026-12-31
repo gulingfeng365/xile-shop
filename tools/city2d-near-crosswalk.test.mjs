@@ -4,7 +4,7 @@ import {simulate,region} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {pedestrianRoadPlace,pedestrianWalkingPenalty,localFootwaySpan} from '../site/city2d-streets.js';
 import {blocker} from '../site/city2d-geometry.js';
-import {findFootPath,nextFootSegment,roadsideWalkingPath,preferPedestrianPath} from '../site/city2d-journey-guide.js';
+import {findFootPath,nextFootSegment,roadsideWalkingPath,preferPedestrianPath,createProgressFootQueue} from '../site/city2d-journey-guide.js';
 import {longWalkingConnection,nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
 
 const world=expand(region(simulate(0)),0,()=>{});
@@ -204,14 +204,14 @@ test('R451 actual startFootSegment waits for a car on zebra and resumes same tar
  // It blocks the proven marked crossing, not the tempting direct lane.
  assert.equal(pedestrianVehicleBlocked([car],...from,...to),false);
  const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
- const context={x:from[0],y:from[1],watching:false,roadBodies:[car],world,walkable,
+ const context={x:from[0],y:from[1],watching:false,createProgressFootQueue,roadBodies:[car],world,walkable,
   pedestrianVehicleBlocked,occupiedLanding,roadsideWalkingPath,localMarkedCrossing,
   pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
   waypoint:{mode:'步行'},silverRightSurvey:survey,silverRightWalkFor,silverRightBus,
   silverRightPlatform:()=>null,society:{visualReturnScope:()=>'qa'},nav:'',path:[],
   refresh:()=>{},route:()=>{throw Error('must not enter the unmarked grid fallback')},
   performance};
- const run=source.slice(source.indexOf('function startFootSegment(target){'),source.indexOf('function updateBridgeApproach(manual){'));
+ const run=source.slice(source.indexOf('const footEscapeQueue='),source.indexOf('function updateBridgeApproach(manual){'));
  const start=runInNewContext(run+'\nstartFootSegment',context),target={x:to[0],y:to[1]};
  assert.equal(start(target),null,'blocked marked crossing must wait, not choose unmarked approach');
  assert.deepEqual(context.path,[]);

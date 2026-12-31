@@ -1,0 +1,13 @@
+{
+  "candidate": "c879f7c2abdf1b5219a4ab370adc830ef9a34e4654c28afb23af7c7c93ef026c",
+  "signedPage": true,
+  "signedSociety": true,
+  "actualStaticHashesAndSyntax": 20,
+  "ownerRuralDefaultDenied": 404,
+  "linkedModules": [
+    "worker.js",
+    "pop-pilot-runtime.mjs"
+  ],
+  "accountUnchanged": true,
+  "productionWrites": 0
+}

@@ -1,0 +1,110 @@
+{
+  "active": "2edd7efb-66e2-4114-9a42-2f90bebbb6ab",
+  "dep": "1d1f0e6b-c93a-4a30-8584-958d08404d8d",
+  "parent": {
+    "main": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "assets": {
+      "/open-world.html": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035",
+      "/city2d-occupation-panel.js": "862f37f6814b968023482fb4b673b60f0375469e0fc98b054b353680b416e460",
+      "/city2d-public-service-panel.js": "6560e21d61b3b2172b62ad762388b01526222fc04d985ec0472e4a068a5b360e",
+      "/city2d.js": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+      "/city2d-society.js": "7eb5d5751f96f39325b410aa7d98e8ddbc22fdedfb8fbd73ed08e52be8db0ee4"
+    },
+    "references": [
+      {
+        "owner": "/open-world.html",
+        "dep": "/city2d.js"
+      },
+      {
+        "owner": "/city2d-occupation-panel.js",
+        "dep": "/city2d-public-service-panel.js"
+      },
+      {
+        "owner": "/city2d.js",
+        "dep": "/city2d-society.js"
+      },
+      {
+        "owner": "/city2d-society.js",
+        "dep": "/city2d-occupation-panel.js"
+      }
+    ]
+  },
+  "candidate": "62fca0be395b9f5ed02f5394c5b26cf263764236f0486d60c2b7f1229ad93236",
+  "edits": [
+    {
+      "path": "/city2d-public-service-panel.js",
+      "oldSHA256": "6560e21d61b3b2172b62ad762388b01526222fc04d985ec0472e4a068a5b360e",
+      "newSHA256": "59f4b8303188956c5a99f702d88fdd84b6293ee5bbe578e3e3ff11a53cde75f1"
+    },
+    {
+      "path": "/city2d-occupation-panel.js",
+      "oldSHA256": "862f37f6814b968023482fb4b673b60f0375469e0fc98b054b353680b416e460",
+      "newSHA256": "a07199c1cff359ea89ddeb05b8524bbf386858ac0b97692f248ed5d6dc80f4d7"
+    },
+    {
+      "path": "/city2d-society.js",
+      "oldSHA256": "7eb5d5751f96f39325b410aa7d98e8ddbc22fdedfb8fbd73ed08e52be8db0ee4",
+      "newSHA256": "599c4eda9dd19878076442697a921d532da3c7bf9ee45f4b3c3fc2bd7ef18648"
+    },
+    {
+      "path": "/city2d.js",
+      "oldSHA256": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+      "newSHA256": "3cd8ac1ad432bf414e67d9d214f61c380266fee74c478782324f65587f48c040"
+    },
+    {
+      "path": "/open-world.html",
+      "oldSHA256": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035",
+      "newSHA256": "656d4b755ae4434164cf1f2a63f5d52d8abbc537230e611c341d9e0ad8fd6e2f"
+    }
+  ],
+  "totalAssets": 267,
+  "staticInputsUnchanged": 66,
+  "exactInverse": true,
+  "planningLedger": {
+    "repositoryBlob": "55c96853a7944d40389a8454f7865b5970b4b9a4",
+    "originalModelHead": "a850eb5d6f3e1b0ec423f8e7b8647e26f890b45e",
+    "originalModelBlob": "79621cf1a7518600ed698720072d56f1b996c990",
+    "cities": 63,
+    "districts": 296,
+    "baselinePopulation": 25000000,
+    "plannedBuildings": 3374342,
+    "waterLDay": 3964456450,
+    "powerKWhDay": 422132616,
+    "wasteKgDay": 24049209,
+    "roadCrewMinutesDay": 2479381,
+    "fireStandbyCrewsPerShift": 984,
+    "actualSupply": null,
+    "actualAttendance": null,
+    "actualDispatch": null,
+    "first": {
+      "city": 0,
+      "cityName": "喜乐城",
+      "baselineDistricts": 6,
+      "baselinePopulation": 3000000,
+      "plannedBuildings": 266832,
+      "waterLDay": 495000000,
+      "powerKWhDay": 54153024,
+      "wasteKgDay": 2720198,
+      "roadCrewMinutesDay": 77982,
+      "fireStandbyCrewsPerShift": 90
+    }
+  },
+  "native": {
+    "originalModel9of9": "PASS",
+    "currentPanel2of2": "PASS",
+    "actualPanelESM": "native synthetic DOM and current source",
+    "all63scopeMatching": true,
+    "staleCityResponseRejected": true,
+    "actualGETMockOnly": true,
+    "productionRequests": 0,
+    "browserAcceptance": "pending formal release; local Chromium executable absent"
+  },
+  "releaseBoundary": {
+    "formalBackendModulesChanged": 0,
+    "bindingsChanged": 0,
+    "productionWrites": 0,
+    "assetChangesOnly": 5,
+    "modelOnly": true,
+    "staticInputsUnchanged": 66
+  }
+}

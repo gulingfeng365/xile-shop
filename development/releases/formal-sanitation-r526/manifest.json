@@ -1,0 +1,83 @@
+{
+  "base": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+  "main": "e0429c489e61536e019969850499b2dd0c3ea86bcc4a83c824e9473a71f6971c",
+  "stats": {
+    "/city2d-society.js": {
+      "old": "c1c7787c17ab8b008f06244f77285b791da72c3ddde444fab4121a7e421f0e86",
+      "new": "a45ab25653522d391c57ac448858e55462660b595614fc73ba62cc12b7fb79e9"
+    },
+    "/city2d.js": {
+      "old": "d7a52cf8b93d03a7234d2413ecb2fc40a65afe55b0bc0b295325f8837751e5fc",
+      "new": "45829e43eaa832893195839daff0b704c809e1632e6dd17a96395562d60b207b"
+    },
+    "/open-world.html": {
+      "old": "8e4dd35408f6f6ea32db56b6ea70fd2b43303b77038d616655bfc204569e2466",
+      "new": "f0c072c6f68b8d1004982e1d1f0a73157bc95092bba816b07d847d8728224325"
+    }
+  },
+  "edits": [
+    [
+      3912039,
+      58339,
+      58679
+    ],
+    [
+      2978224,
+      268971,
+      268979
+    ],
+    [
+      2407360,
+      8721,
+      8733
+    ],
+    [
+      2149185,
+      39,
+      144
+    ],
+    [
+      2149089,
+      79,
+      108
+    ],
+    [
+      2146868,
+      28,
+      138
+    ],
+    [
+      2146182,
+      67,
+      155
+    ],
+    [
+      2131972,
+      40,
+      100
+    ],
+    [
+      2131571,
+      131,
+      656
+    ],
+    [
+      2120790,
+      28,
+      5822
+    ]
+  ],
+  "modules": [
+    "pop-named-market-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "worker.js",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs"
+  ],
+  "sourceBase": "a51a8ca475ca5bc853f96b94d46df876327fb8ac",
+  "test": "Exact R526 current host recompose, previous native transaction/unit evidence; fresh exact HTTP follows. Not deployed."
+}

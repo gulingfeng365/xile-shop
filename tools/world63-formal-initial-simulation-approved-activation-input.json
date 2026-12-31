@@ -1,0 +1,23 @@
+{
+  "contract": "formal-national-initialization-approved-input-template-v1",
+  "notAnActualTimeBoundScope": true,
+  "actualPinCompiled": false,
+  "jobId": "owner-c38-formal-initialization-20261227-national600k-v1",
+  "formalDatabaseHash": "5f4f47bc7c1f61a2e3fc11e7dd89ba936a41a003f1b4271d888f484817f7f0f6",
+  "migrationApprovalReceipt": "Sentinel_b98a4cb6e030819199c5ad67e49f0a01/migration",
+  "initializationApprovalReceipt": "Sentinel_b98a4cb6e030819199c5ad67e49f0a01/initialization",
+  "issuedRealMs": null,
+  "expiresRealMs": null,
+  "epochId": "national-initial-world.formal.v2",
+  "epochAt": 1802479753842,
+  "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+  "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+  "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+  "baseRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+  "appendTrancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+  "exactPriorPeople": 32256,
+  "exactNewPeople": 567744,
+  "exactTargetPeople": 600000,
+  "staticRangeDigest": "44959f617d4ce370298d0702c5cdd6331162102c1a3e50b33a7067eed9b35422",
+  "exactReceiptPartitions": 1322
+}

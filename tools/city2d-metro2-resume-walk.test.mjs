@@ -66,7 +66,7 @@ test('a confirmed metro arrival starts only a walk to the real bus stop, not an 
  const ticket={metro2History:{id:'different',to}};
  const ctx={paused:()=>false,society:{visualReturnScope:()=>scope,tradeSnapshot:()=>({me:ticket})},
   inMetro:()=>true,metro:{name:to},path:[],near:()=> 'exit',interact:()=>calls.push('exit'),
-  canPlanAtFeet:()=>true,transportStops:new Map([[bus.from,{x:21,y:32}]]),
+  canPlanAtFeet:()=>true,routeStop:name=>ctx.transportStops.get(name),transportStops:new Map([[bus.from,{x:21,y:32}]]),
   transitPlatformPoint:p=>p,startAutoWalk:(p,exact)=>{calls.push([p.name,p.x,p.y,exact]);return true},restored};
  const step=()=>runInNewContext(fn+';updateAutomaticMetro(restored)',ctx);
  step();assert.deepEqual(calls,[]);

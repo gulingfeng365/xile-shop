@@ -1,0 +1,22 @@
+{
+  "baseSha": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d",
+  "targetSha": "eb0499d7d65c493ccc98e97b7b9bc1eb693741e740ab59c39cdbf7516cca76b5",
+  "oldRuntimeSha": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+  "newRuntimeSha": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+  "oldSourceSha": "0d42e459df6a66a93f730a09b84eafe567dae1137db59cb651e6d9364bae597e",
+  "newSourceSha": "ed33213e574a19ec0d96ec169aef22afc60cb70033e7ddf09ec38f54d2950709",
+  "oldPackedSha": "0537caac30f6ddba7eba3ce5af157b9e6b2ba897a0f857d5ac5b6a9678e82bac",
+  "newPackedSha": "20eb8856239b814403fc9f393e5f945aef3d1e67b284c520dd82c04326b5c9df",
+  "oldMainBytes": 4367701,
+  "newMainBytes": 4369225,
+  "assetsBefore": 198,
+  "assetsAfter": 198,
+  "modules": 18,
+  "assetPath": "/city2d-society.js",
+  "newPackedParts": [
+    "development/releases/formal-economic-pressure-full-r561/city2d-society.0.b64",
+    "development/releases/formal-economic-pressure-full-r561/city2d-society.1.b64"
+  ],
+  "newPackedLength": 66708,
+  "runtimePath": "development/releases/formal-economic-pressure-full-r561/pop-formal-economic-pressure-runtime.mjs"
+}

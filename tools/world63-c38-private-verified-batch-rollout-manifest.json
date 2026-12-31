@@ -1,0 +1,55 @@
+{
+  "service": "xile-private-c38-world-origin",
+  "currentWorker": "a489b085-c017-4b45-b4fd-2ad42c74d0a7",
+  "rollbackDeployment": "2e585273-54ed-4404-a206-4c7c2ca9cd7a",
+  "gitBase": "a92b6147812639667913be8547b70c5f473649e5",
+  "module": "official-c38-world-entry.mjs",
+  "oldSha": "c60a3b079701f2c48677b39ffce689de35e81e29b29c058591f588d2e25f9117",
+  "newSha": "cf09961bcbab4a7c52b4cdf5ea97a1a77d3f0eebf18435ec8005b4469e3ed511",
+  "baseModules": {
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-entry.mjs": "c60a3b079701f2c48677b39ffce689de35e81e29b29c058591f588d2e25f9117",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547"
+  },
+  "targetModules": {
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-entry.mjs": "cf09961bcbab4a7c52b4cdf5ea97a1a77d3f0eebf18435ec8005b4469e3ed511",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547"
+  },
+  "edits": [
+    {
+      "old": " async readArchiveReceipt(scope){return createC38PrivateArchiveReceiptReader",
+      "new": " async readIdentityBatchVerified(query){\n  const scope=parseC38IdentitySourceScope(this.env.C38_FORMAL_POP_READ_SCOPE);\n  if(!scope||!query||Object.keys(query).length!==6||!['manifestId','sourceArchiveManifest','sourceIdentityRoot','sourceCatalogManifest','sourceCutoffWorldMs'].every(k=>query[k]===scope[k])||!Array.isArray(query.ordinals)||query.ordinals.length<1||query.ordinals.length>512||!Array.from(query.ordinals).every(x=>Number.isSafeInteger(x)&&x>=1&&x<=25000000)||new Set(query.ordinals).size!==query.ordinals.length)return null;\n  const receipt=await this.readArchiveReceipt(scope);if(!receipt?.verified)return null;\n  const batch=await createC38OriginIdentityRead({source,approvedScope:scope}).readIdentityBatch(query);\n  return batch?{...batch,archiveReceipt:receipt}:null;\n }\n async readArchiveReceipt(scope){return createC38PrivateArchiveReceiptReader"
+    }
+  ],
+  "bindings": "retain all 14, no new binding/secret/source scope/route",
+  "privateMethod": "C38FormalPopulationIdentityRead.readIdentityBatchVerified(query)",
+  "maxRows": 512,
+  "productionWrites": 0,
+  "proof": {
+    "actualWorkerdNamedRpc": "{\"status\":0,\"stdout\":\"EXACT_PRIVATE_RPC_RECEIPT_PASS 512; 1 archive; five wrong scope/limit denied before read; revoked denied; old RPC unchanged; no production\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] test\\nworkerd/server/server.c++:6957: debug: [ PASS ] test (133.90211ms)\\n\"}\n",
+    "isolatedArchiveReceiptFixture": true,
+    "existingRealPrivateD1VerifierUnchanged": true,
+    "oldMethodsUnchanged": true
+  }
+}

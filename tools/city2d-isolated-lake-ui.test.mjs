@@ -27,10 +27,10 @@ function setup(...responses){
    const reply=responses.shift();assert.ok(reply,'unexpected HTTP request');return typeof reply==='function'?reply():reply
   }});
  const [entry]=host.children,[dialog]=d.body.children;
- const [title,note,canvas,position,stats,message,motion,help,stop,check,close]=dialog.children;
+ const [title,note,canvas,position,origin,stats,message,motion,help,stop,check,close]=dialog.children;
  const [health,hpBar,shield,shieldBar,stamina,training]=stats.children;
  const [west,north,south,east,hold]=motion.children;
- return {d,ui,entry,dialog,canvas,health,hpBar,shield,shieldBar,stamina,training,message,west,east,hold,help,stop,check,close,calls,
+ return {d,ui,entry,dialog,canvas,origin,health,hpBar,shield,shieldBar,stamina,training,message,west,east,hold,help,stop,check,close,calls,
  painted:()=>painted,timer:()=>schedule,change:()=>{scope='b'.repeat(64)},busyMap:()=>{canEnter=false}}
 }
 for(const response of [Response.json({code:'outside-park'},{status:409}),Response.json({},{status:401}),
@@ -118,4 +118,59 @@ test('only a signed bounded dry park approach can expose the adjacent entry dire
  for(const wrong of [{...approach,approach:{direction:'west',distance:4}},{...approach,approach:{direction:'east',distance:13}},{...approach,zone:'shore'}]){
   const bad=setup(r(wrong));bad.ui.refresh();await tick();assert.equal(bad.entry.hidden,true);
  }
+});
+
+// The reason describes the prior server operation. It is not alone proof of
+// the current position after reconnect or another scene owner progresses it.
+test('only a current signed dry, stopped, unassisted frame can confirm ashore',async()=>{
+ const deep={...sample,x:baseX-75,zone:'deep',sequence:12,reason:'ashore'};
+ const shore={...sample,x:baseX-2,zone:'shore',sequence:13,reason:'ashore'};
+ const moving={...sample,sequence:14,reason:'ashore',running:true};
+ const assisting={...sample,sequence:15,reason:'ashore',assisting:true};
+ const rescueMarker={...sample,sequence:16,reason:'ashore',condition:{...sample.condition,waterRescue:'assisted-return'}};
+ for(const frame of [deep,shore,moving,assisting,rescueMarker]){
+  const h=setup(r(frame),r(frame));h.ui.refresh();await tick();assert.ok(await h.entry.onclick());
+  assert.equal(h.canvas.dataset.state,frame.zone);
+  assert.doesNotMatch(h.message.textContent,/服务器确认已经返岸/,'stale reason must not contradict the current authoritative frame');
+  if(!frame.assisting&&frame.condition.waterRescue!=='assisted-return')assert.match(h.message.textContent,/尚未确认本次返岸完成/);
+  assert.equal(!!h.help.disabled,frame.zone==='dry'||frame.assisting&&frame.running);
+  assert.deepEqual(h.calls,['GET','GET']);h.close.onclick();assert.deepEqual(h.calls,['GET','GET']);
+ }
+ const dry={...sample,sequence:17,reason:'ashore'};
+ const h=setup(r(dry),r(dry));h.ui.refresh();await tick();assert.ok(await h.entry.onclick());
+ assert.match(h.message.textContent,/服务器确认已经返岸/);assert.equal(h.canvas.dataset.state,'dry');
+ h.close.onclick();assert.deepEqual(h.calls,['GET','GET']);
+});
+
+const shoreReceipt={kind:'QA_SHORE_START_NOT_BIRTH_NOT_TRAVEL',x:baseX,y:baseY,receipt:'qa-shore-start:12345678-1234-4abc-8123-123456789abc'};
+test('scoped GET preserves verified QA origin apart from current foot, never equates it with completed travel or birth',async()=>{
+ const s={...sample,x:baseX+9,scenarioOrigin:shoreReceipt},h=setup(r(),r(s),r({...s,x:baseX+12,sequence:14}));
+ h.ui.refresh();await tick();assert.ok(await h.entry.onclick());assert.equal(h.origin.hidden,false);
+ assert.match(h.origin.textContent,new RegExp('湖岸 '+baseX+', '+baseY));assert.match(h.origin.textContent,/不是角色出生点，也不是步行或乘车抵达记录/);
+ assert.equal(h.canvas.dataset.x,String(baseX+9));assert.ok(!h.origin.textContent.includes(shoreReceipt.receipt));
+ await h.check.onclick();assert.equal(h.canvas.dataset.x,String(baseX+12));assert.ok(h.origin.textContent.includes(String(baseX)));
+ h.close.onclick();assert.equal(h.origin.textContent,'');assert.ok(h.origin.hidden);
+});
+test('matching admission or acknowledgement alone is not proof; unknown kind, missing/malformed receipt, and invalid foot never claim an origin',async()=>{
+ const stamped={...sample,scenarioOrigin:shoreReceipt};
+ const h=setup(r(stamped),r(),r({...stamped},202),r());h.ui.refresh();await tick();await h.entry.onclick();
+ assert.ok(h.origin.hidden);assert.ok(await h.east.onclick());assert.ok(h.origin.hidden);assert.equal(h.origin.textContent,'');h.close.onclick();
+ for(const partial of [{kind:'birth'},{receipt:null},{receipt:'qa-shore-start:placeholder'},{x:null},{y:baseY+10*width}]){
+  const x=setup(r(),r({...sample,scenarioOrigin:{...shoreReceipt,...partial}}));x.ui.refresh();await tick();
+  assert.ok(await x.entry.onclick());assert.equal(x.origin.textContent,'');assert.ok(x.origin.hidden);x.close.onclick();
+ }
+});
+test('background clears provenance and foreground requires a new matching reply; late previous-role response cannot redisplay',async()=>{
+ const stamped={...sample,scenarioOrigin:shoreReceipt};let finish;
+ const h=setup(r(),r(stamped),r(),()=>new Promise(resolve=>finish=resolve),r({...sample,pilotScope:'b'.repeat(64)}));
+ h.ui.refresh();await tick();await h.entry.onclick();assert.ok(!h.origin.hidden);
+ h.d.hidden=true;h.d.dispatchEvent(new Event('visibilitychange'));assert.ok(h.origin.hidden);
+ h.d.hidden=false;h.d.dispatchEvent(new Event('visibilitychange'));await tick();assert.ok(h.origin.hidden);
+ const pending=h.check.onclick();h.change();h.ui.refresh();finish(r(stamped));await pending;await tick();
+ assert.ok(h.origin.hidden);assert.equal(h.origin.textContent,'');assert.ok(!h.dialog.open);
+});
+test('new pilot scope in fresh GET clears the visible origin and revokes old controls',async()=>{
+ const stamped={...sample,scenarioOrigin:shoreReceipt},h=setup(r(),r(stamped),r({...stamped,pilotScope:'e'.repeat(64)}));
+ h.ui.refresh();await tick();await h.entry.onclick();assert.ok(!h.origin.hidden);await h.check.onclick();
+ assert.ok(h.origin.hidden);assert.ok(!h.dialog.open);assert.ok(h.entry.hidden);
 });

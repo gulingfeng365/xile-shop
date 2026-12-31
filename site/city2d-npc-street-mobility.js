@@ -260,7 +260,7 @@ export function sampleNpcStreetMobility({
   const other=choose(journey+1)||bay;
   const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);
   const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);
-  const driver=crowd.find(p=>p&&!p.child&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
+  const driver=crowd.find(p=>p&&!p.child&&!p.modelOnly&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
    ||{id,name:'街坊司机',job:'司机',color:'#3d6b8a',dir:1,step:0};
   used.add(driver.id);
   const door=doorBeside(bay);

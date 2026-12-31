@@ -1,0 +1,59 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "acae067e-1b87-492d-8b14-0057bfe4cdb1",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 36,
+    "assetCount": 265,
+    "main": "72be276458ea9a0864d1005e6fdd72656ec8b17eba4a2e8a349dfc96fb382d2c",
+    "panel": "2a16e88c70f619aa79530aa380dcd8cfe78cfa6d16e3c6db3609856ffdb882ad",
+    "panelNext": "4bb28e72779c42d23604e71a671221eaa2731eb5aa61ff23c3aa2fedf585551b",
+    "society": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d",
+    "city": "10d6db125c57066b608b1f037c56a8b59f871afde1b67abd8f5083be7df20c7a",
+    "shell": "0de58f61ca018ff4020c29d3d76f6f0c7f6f36f13fff05386352257fe6d5e261"
+  },
+  "proof": {
+    "before": "72be276458ea9a0864d1005e6fdd72656ec8b17eba4a2e8a349dfc96fb382d2c",
+    "after": "dfe77dc76491c3bc2ee8836f3bfe37c02d18e954e4458bf22e9dbc1f8ebcbbc5",
+    "inverse": "72be276458ea9a0864d1005e6fdd72656ec8b17eba4a2e8a349dfc96fb382d2c",
+    "changes": [
+      {
+        "path": "/city2d-municipal-panel.js",
+        "before": "2a16e88c70f619aa79530aa380dcd8cfe78cfa6d16e3c6db3609856ffdb882ad",
+        "after": "4bb28e72779c42d23604e71a671221eaa2731eb5aa61ff23c3aa2fedf585551b"
+      },
+      {
+        "path": "/city2d-society.js",
+        "before": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d",
+        "after": "87ea449689f4a668c08e472380000e3ac4bdd96ba7bf1d346e6cf3c6c3f408eb"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "10d6db125c57066b608b1f037c56a8b59f871afde1b67abd8f5083be7df20c7a",
+        "after": "774c6e9cafe7fb862e48263f564301e4695ae903f1b8815338cfe3bbdbf53da9"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "0de58f61ca018ff4020c29d3d76f6f0c7f6f36f13fff05386352257fe6d5e261",
+        "after": "46335f9f962a1a0ac5f53ede6ba9de80d0022ecca624bffc7bcd530cf25c0fd2"
+      }
+    ],
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "noNewNetwork": true,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "actualPanelEqualsGitParent": true,
+  "activeStable": true,
+  "static66": {
+    "count": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allGzipUnchanged": true,
+    "allUncompressedHashesVerified": true
+  }
+}

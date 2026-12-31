@@ -1,0 +1,133 @@
+{
+  "scope": "R776 exact public browser-map Finder extension; no deployment or production writes",
+  "base": {
+    "version": "2ca66983-1206-4874-a4cb-7200823e3056",
+    "main": "2ba3a772e918ee734d7e86a0a3cd89a7746e32c6db07c27fa7359d737a3e7d82",
+    "modules": 36,
+    "bindings": 63,
+    "expected": {
+      "moduleCount": 36,
+      "assetCount": 263,
+      "mainSha": "2ba3a772e918ee734d7e86a0a3cd89a7746e32c6db07c27fa7359d737a3e7d82",
+      "citySha": "4b11d67170d927f2203326b6c99a8569ccaa0bec08769727e4f20db2230dff59",
+      "shellSha": "1880795159ee82945d2d556a607406db0edea077d039c9ac143357d897622848",
+      "manifestSha": "336186d011e50a200a65912d8579a28a7ee9cb768b71dd59a57b750a08b9fcf1",
+      "manifestRef": "./city2d-district-infill-manifest.js?v=districtInfill692-8e069f14-housing1060-v1"
+    }
+  },
+  "candidate": {
+    "mother": "2ba3a772e918ee734d7e86a0a3cd89a7746e32c6db07c27fa7359d737a3e7d82",
+    "candidate": "7eea4571796c5a0ebc4acae8490b4b1314360110fc15b2a32887868635db8ba5",
+    "inverse": "2ba3a772e918ee734d7e86a0a3cd89a7746e32c6db07c27fa7359d737a3e7d82",
+    "changed": [
+      {
+        "name": "/city2d.js",
+        "oldSha": "4b11d67170d927f2203326b6c99a8569ccaa0bec08769727e4f20db2230dff59",
+        "newSha": "02205cd617af83f86a05d0b9c8b8c02d604b4a7d94c449a4141e50a6203cf116"
+      },
+      {
+        "name": "/open-world.html",
+        "oldSha": "1880795159ee82945d2d556a607406db0edea077d039c9ac143357d897622848",
+        "newSha": "171394be0490dc6436f0a8231728ab86a5f3f3a1dbf2fd2e321c806bb5817310"
+      }
+    ],
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "oldAnchors": 233,
+    "physicalFinderRows": 20,
+    "formalRegistrations": 0
+  },
+  "fullInverse": true,
+  "actualMapGraph": {
+    "publicGzipResources": 67,
+    "loadedNodeModules": 72,
+    "missingDeps": [],
+    "tests": 2,
+    "physicalEntries": 20,
+    "originalAnchors": 233,
+    "verifiedActualDoors": 20,
+    "verifiedActualWalkPaths": 20,
+    "sample": {
+      "name": "南湾区卫星城1 · 扩建片区",
+      "meters": 25.804737854124376
+    },
+    "formalRegistrations": 0
+  },
+  "actualCandidateScript": {
+    "tests": 3,
+    "parse": true,
+    "singleIndex": true,
+    "liveManifestRef": true,
+    "cacheReference": true,
+    "deferAndRecheck": true,
+    "closedOrChangedSelectionNoRoute": true,
+    "noApproximateDoor": true
+  },
+  "officialPriorBlocker": {
+    "role": "QA1",
+    "location": "喜乐西站街道",
+    "queries": [
+      "扩建片区",
+      "南湾区卫星城1"
+    ],
+    "result": "未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。",
+    "routeStarted": false,
+    "arrived": false,
+    "feeOperation": false
+  },
+  "acceptance": "After release, use normal find place and legal route from unchanged QA1; report search, departure and actual arrival separately.",
+  "r778Repin": {
+    "bindingCount": 64,
+    "expected": {
+      "moduleCount": 36,
+      "assetCount": 263,
+      "mainSha": "157ffb676b3cdc3dd2ef500ecffe573778a7d93066bbbe25dcfcfd552299e9b8",
+      "citySha": "4b11d67170d927f2203326b6c99a8569ccaa0bec08769727e4f20db2230dff59",
+      "shellSha": "1880795159ee82945d2d556a607406db0edea077d039c9ac143357d897622848",
+      "manifestSha": "336186d011e50a200a65912d8579a28a7ee9cb768b71dd59a57b750a08b9fcf1",
+      "manifestRef": "./city2d-district-infill-manifest.js?v=districtInfill692-8e069f14-housing1060-v1"
+    },
+    "composition": {
+      "mother": "157ffb676b3cdc3dd2ef500ecffe573778a7d93066bbbe25dcfcfd552299e9b8",
+      "candidate": "9b3852504965ecb08804b31dda70293f6212c9306a6db53ba5736941fd620eeb",
+      "inverse": "157ffb676b3cdc3dd2ef500ecffe573778a7d93066bbbe25dcfcfd552299e9b8",
+      "changed": [
+        {
+          "name": "/city2d.js",
+          "oldSha": "4b11d67170d927f2203326b6c99a8569ccaa0bec08769727e4f20db2230dff59",
+          "newSha": "02205cd617af83f86a05d0b9c8b8c02d604b4a7d94c449a4141e50a6203cf116"
+        },
+        {
+          "name": "/open-world.html",
+          "oldSha": "1880795159ee82945d2d556a607406db0edea077d039c9ac143357d897622848",
+          "newSha": "171394be0490dc6436f0a8231728ab86a5f3f3a1dbf2fd2e321c806bb5817310"
+        }
+      ],
+      "unchangedAssets": 261,
+      "unchangedModules": 35,
+      "oldAnchors": 233,
+      "physicalFinderRows": 20,
+      "formalRegistrations": 0
+    },
+    "fullInverse": true,
+    "retainedModules": [
+      {
+        "name": "world63-rural-rights-catalogue-data.mjs",
+        "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+      },
+      {
+        "name": "pop-catalog-demand-runtime.mjs",
+        "sha": "2c4ddc4c6a6d572998f63821efc750a5a5e42077875a257e42fbeef3ddeb0522"
+      },
+      {
+        "name": "pop-formal-economic-pressure-runtime.mjs",
+        "sha": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+      },
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "sha": "9c130cccb3cdf2b4d7a457a539f33c915bf7712f99216a90c73fd9c32ee64bb8"
+      }
+    ],
+    "newRoutePreservedByExactMainInverse": true
+  }
+}

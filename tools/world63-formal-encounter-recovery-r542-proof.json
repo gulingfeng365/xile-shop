@@ -1,0 +1,113 @@
+{
+  "base": "da4ec224e98ff2ef7458d5519e79926422885732fb84c5d32667def3a9c1677f",
+  "target": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+  "targetLength": 4328156,
+  "baseModules": {
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3",
+    "pop-formal-motion-encounter-runtime.mjs": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "worker.js": "da4ec224e98ff2ef7458d5519e79926422885732fb84c5d32667def3a9c1677f",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+  },
+  "targetModules": {
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3",
+    "pop-formal-motion-encounter-runtime.mjs": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "worker.js": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+  },
+  "edits": [
+    {
+      "label": "/city2d-formal-encounter.js",
+      "offset": 3331766,
+      "length": 4988,
+      "oldSha": "58029eed3146beb65a1cc538bae47a8ca136588cefd8da15925ba040df9c9ede",
+      "newSha": "fc29a0d8728b2aadc389dc69448b6a0ed39fb39ccbf65aa4511a737258be19e1",
+      "oldSourceSha": "de2a1163b4021bba322c801857a38f656f72d1b9405a8436f381dd532b31a4e1",
+      "newSourceSha": "b0a7548e0d6f1fce35efa75e38b64a5786d58fd14dd5eb604ea07826601f200d"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 3056300,
+      "length": 271200,
+      "oldSha": "b59c352bcf92468477df21dcbefb0c393d8b5ca5c17e1cafe2f88b2616b4c80a",
+      "newSha": "7dd75c1376cc1114944eaa516246db57aee06bf97602bd5730daec050241a3b7",
+      "oldSourceSha": "15a9eae492bba5875b6a71a70951334a06f4ce6dbb904a4000efec3fd9018624",
+      "newSourceSha": "3b3a17dfc99216cf89070109694d6bbff4a3db6c6f1d7ffbd8be281614c751ab"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2481826,
+      "length": 8964,
+      "oldSha": "4929f4bba2147f6d5c5d230c4575fdbc9278b8b11c0a3a5d09a64f61bf4bed38",
+      "newSha": "495cca451c4a30969d3d53575a55aa87f443488d38942916cbbfe53aabda6f5d",
+      "oldSourceSha": "74dab9f14f1e49b8b3a6f4b1b3d23c3beb8fd418a1d515410bff903ac888064b",
+      "newSourceSha": "5eb775cb05375f66dce9670ace60575e4fb147c4ef182b585e8de791c34f1d19"
+    },
+    {
+      "label": "auth before runtime",
+      "offset": 2439924,
+      "length": 275,
+      "oldSha": "ab3dba413a0ce2dbb94a1eb8a6f28de1a2862795ff9f886be9419622332aae7a",
+      "newSha": "81aae32711ceda34db518feb04e8611faf24cac4a3cfafad9c734fc2c53be141"
+    }
+  ],
+  "uiSha": "b0a7548e0d6f1fce35efa75e38b64a5786d58fd14dd5eb604ea07826601f200d",
+  "allOldModulesPreserved": true,
+  "routeExactlyOne": true,
+  "browserRegression": {
+    "realChromium": 2,
+    "ordinaryHidden": true,
+    "unknown503Hidden": true,
+    "boundedRecovery": true,
+    "approved503Visible": true,
+    "noPost": true,
+    "explicitRecovery": true
+  },
+  "failedStagedCorrection": {
+    "oldStage": "0b4816702781ae6adfde2d3b3300f5d9094526d606a585995b7af12ff7109821",
+    "newTarget": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+    "offset": 2439924,
+    "oldLength": 975,
+    "newLength": 1374,
+    "oldSha": "ef32d6dbc9bfd94f60694f79b194db8c427673525276511fed7005473546fef2",
+    "newSha": "81aae32711ceda34db518feb04e8611faf24cac4a3cfafad9c734fc2c53be141",
+    "originalBaselineDispatchHash": "ab3dba413a0ce2dbb94a1eb8a6f28de1a2862795ff9f886be9419622332aae7a",
+    "originalBaselineLength": 275
+  },
+  "signedDispatchRegression": {
+    "exactCompiledDispatch": true,
+    "exactA2CookieDigest": true,
+    "nativeSQLite": true,
+    "ordinary403BeforeImport": true,
+    "unauth401": true,
+    "disabled404": true,
+    "malformed404": true,
+    "header400": true,
+    "approvedFactory503": true,
+    "authFailure503": true,
+    "approvedRecovery200": true,
+    "noProductionWrite": true,
+    "fullRuntimeUnchangedAndPreviouslyPassedR540": true
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "native": {
+    "exactCurrentJourneyGuide": true,
+    "mapRoamRegionEngineExact": true,
+    "syntheticMappedCrossing": true,
+    "waitDurationMs": 4000,
+    "initialReplans": 1,
+    "afterClearReplans": 2,
+    "firstExit": [
+      7891541,
+      8344360
+    ],
+    "states": [
+      "waiting",
+      "walking",
+      null
+    ],
+    "boundedOriginalExitProbe": true,
+    "ownerPositionScopeCancellation": true,
+    "noFakeArrival": true
+  },
+  "timetableUi": {
+    "actualAssetHelpers": true,
+    "ordinary": [
+      "G102",
+      "G101",
+      "K102"
+    ],
+    "expressOptions": 9,
+    "route": [
+      "G102",
+      "G121"
+    ],
+    "boardingWindowMs": 80000,
+    "headwayMs": 3720000,
+    "gateBefore": false,
+    "gateDuring": true,
+    "gateAfter": false,
+    "isolatedDomFixture": true
+  },
+  "browser": {
+    "attempted": true,
+    "success": false,
+    "reason": "Chromium wrapper present but underlying executable absent; no browser acceptance claim"
+  },
+  "productionWrites": 0
+}

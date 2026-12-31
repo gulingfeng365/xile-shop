@@ -1,0 +1,13 @@
+{
+  "basePublicFixture": "097bc960f94980cc4867e00c230f25b4967c5906",
+  "assets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-formal-local-scene-render.js",
+    "/city2d-formal-local-scene-overlay.js",
+    "/city2d-society.js"
+  ],
+  "chars": 366592,
+  "parts": 6,
+  "scope": "public static game assets only, current R600 candidate exact diff"
+}

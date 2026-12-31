@@ -1,0 +1,69 @@
+{
+  "module": "pop-formal-national-activity-owner-runtime.mjs",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 438195,
+  "runtimeSHA256": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc",
+  "compressedBytes": 150475,
+  "compressedSHA256": "d2f913b6dac7d6c9189ec78dee15f9cc11e02c226b6293ca1e95564298387aef",
+  "base64Characters": 200636,
+  "base64SHA256": "f9bd3c98ee88ee545cafefff0c87d5e14bcc5e0abba918e50595eedc199cd672",
+  "parts": [
+    {
+      "path": "world63-formal-national-activity-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "413b00ee09a9806a920b0c0b7d06babcd3fc28cb0236b718b852ef2bd4ae08f5"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "2c2460fca4c247492edafe7266a6d0f6af85d0301a581f65ea62f7ea25dbda70"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "60e561777edc9e6ca496cd848953082de2de87f7087f01c74b3b871214c72795"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "1d46f0a21a08ab52f1b74adc1d9cefaa2566e661d152cdaf6c79b376223d0493"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part5.txt",
+      "characters": 20000,
+      "sha256": "36fb2513264955d0e8335ac13d3fae0136793b400fd381a9819ca5e491d7f2c9"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part6.txt",
+      "characters": 20000,
+      "sha256": "bc57e1540838d85048dde01a2acdcf10c2231d9d39e010cd5422da5b4dd481e9"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part7.txt",
+      "characters": 20000,
+      "sha256": "ee887b03a61ca5b6ac4e446015bf63d6c44591160ffd8e0c34c45bc9ea4e69d5"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part8.txt",
+      "characters": 20000,
+      "sha256": "4b187d47d7ac3093a443f1af8e9aa79ab5a356bf9c78a1fc0969e34a5b76fc38"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part9.txt",
+      "characters": 20000,
+      "sha256": "8511c6fb5483d6ea1a0078adb9dac0959d55281e218df383f464a670c10101e2"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part10.txt",
+      "characters": 20000,
+      "sha256": "8dc67e7ba122e6640e59f78bb832b91ff6ac78f905761bbf06e0e9ab3b4d2c9d"
+    },
+    {
+      "path": "world63-formal-national-activity-runtime.part11.txt",
+      "characters": 636,
+      "sha256": "1e2eeb7c777d89827ab27d4f3c4fbf528e4d75a678386424a4e12d41175a96a3"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true
+}

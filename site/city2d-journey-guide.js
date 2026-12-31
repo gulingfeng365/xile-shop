@@ -20,7 +20,7 @@ export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false,allowPocket
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
- startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,now=()=>performance.now()}){
+ startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,planningPending=()=>false,advancePlanning=()=>true,now=()=>performance.now()}){
  let job=null;
  function view(state){
   if(job.state===state)return;
@@ -51,6 +51,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   else if(Math.hypot(pos[0]-job.retryAnchor[0],pos[1]-job.retryAnchor[1])>96){
    job.retryAnchor=[...pos];job.retries=0
   }
+  if(planningPending(job.marker)){job.retryAt=now()+250;view('waiting');return true}
   if(job.retries<4){
    job.retryAt=now()+250;
    view('waiting');return true
@@ -107,6 +108,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
+   if(planningPending(job.marker)){if(!advancePlanning(job.marker))return;job.retryAt=0}
    const tickAt=now();
    if(tickAt<job.retryAt){
     if(job.state!=='blocked'||!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
@@ -184,6 +186,48 @@ export function outwardFootSegment([x,y],{walkable,occupied,edgePassable}){
   }
  }
  return best;
+}
+
+// The current four-lane rural painter uses a ±17-centred 30u footway
+// outside roadHalf(), but the next 280/1350u target may already overlap
+// an unmarked transverse junction. Use the existing strip and stop before
+// that junction. No map edit, new crossing or destination substitution.
+export function surveyedRuralShoulderPath(tile,from,target,{layout,localFootwaySpan,roadPlace,groundPassable,edgePassable}){
+ if(!tile?.fourLane||!tile.rural||tile.place||tile.water||tile.lake||tile.harbor||
+    tile.network||tile.avenue||tile.busCourt||tile.footwayRail?.length||
+    !Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||
+    target.exactBusPoint||target.exactFootPoint||target.station?.point?.exactBusPoint||
+    target.station?.point?.exactFootPoint||roadPlace(...from)!=='road')return null;
+ const [x,y]=from,dx=target.x-x,dy=target.y-y,vertical=Math.abs(dy)>Math.abs(dx);
+ const along=vertical?dy:dx,across=vertical?dx:dy;
+ if(Math.abs(along)<320||Math.abs(across)>Math.abs(along)*.22)return null;
+ const axis=vertical?'vertical':'horizontal',start=vertical?y-tile.y:x-tile.x;
+ const {cy,end}=layout(tile),cross=vertical?cy:420,bound=vertical?end:840,direction=Math.sign(along);
+ if(Math.abs(start-cross)<=161||start<14||start>bound-14)return null;
+ const run=Math.min(280,direction>0?bound-14-start:start-14,
+  direction*(cross-start)>0?Math.abs(cross-start)-161:Infinity);
+ if(run<24)return null;
+ const at=(a,b)=>vertical?[tile.x+b,tile.y+a]:[tile.x+a,tile.y+b];
+ const before=Math.hypot(dx,dy),choices=[];
+ for(const side of [1,-1]){
+  const strip=localFootwaySpan(tile,axis,start,side);
+  if(!strip)continue;
+  const centre=(strip[0]+strip[1])/2,entry=at(start,centre),finish=at(start+direction*run,centre);
+  const lateral=Math.hypot(entry[0]-x,entry[1]-y);
+  if(lateral>192||lateral<8||roadPlace(...entry)!==null||!groundPassable(x,y,...entry))continue;
+  const gain=before-Math.hypot(target.x-finish[0],target.y-finish[1]);
+  if(gain<16||!groundPassable(...entry,...finish))continue;
+  let clear=true;
+  for(let i=0,n=Math.ceil(run/2);i<=n;i++){
+   const a=start+direction*run*i/n,p=at(a,centre),span=localFootwaySpan(tile,axis,a,side);
+   if(!span||centre<span[0]+7||centre>span[1]-7||roadPlace(...p)!==null){clear=false;break}
+  }
+  if(clear)choices.push({path:[entry,finish],score:lateral-gain});
+ }
+ for(const {path} of choices.sort((a,b)=>a.score-b.score)){
+  if(edgePassable(x,y,...path[0])&&edgePassable(...path[0],...path[1]))return {path,waiting:false};
+ }
+ return choices.length?{path:null,waiting:true}:null;
 }
 
 // This is an optional, bounded preference, not a new network/sidewalk.
@@ -308,8 +352,9 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
 // an unmarked lane just because a parked/moving actor masks that crossing.
 export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePassable}){
  const dx=target[0]-from[0],dy=target[1]-from[1],span=Math.hypot(dx,dy);
- if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null||
-  Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
+ if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null)return null;
+ const oblique=Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22;
+ if(oblique&&roadPlace(...target)!=null)return null;
  const measure=path=>{
   let road=0,zebra=0,a=from;
   for(const b of path){
@@ -328,6 +373,52 @@ export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePa
   return m.zebra>=Math.max(24,direct*.65)&&m.road+12<direct
  };
  const clear=(path,edge)=>path.every((p,i)=>edge(...(i?path[i-1]:from),...p));
+ // A diagonal destination on the opposite pavement previously skipped this
+ // entire marked-crossing guard (and could fall through to an unmarked road).
+ // Try both physical axes, but only in the bounded local crossing envelope.
+ // A candidate must have dry approach and exit along the two pavements,
+ // a continuous surveyed zebra, and the same swept static/dynamic checks.
+ if(oblique){
+  const choices=[];
+  for(const horizontal of [Math.abs(dx)>=Math.abs(dy),Math.abs(dx)<Math.abs(dy)]){
+   const side=horizontal?1:0,axis=1-side;
+   const low=Math.min(from[side],target[side]),high=Math.max(from[side],target[side]);
+   const midpoint=(from[axis]+target[axis])/2;
+   // Sample the actual paint bands, group adjacent samples, and test the
+   // centre before edges. Never let repeated samples of one band exhaust
+   // every candidate before another open crossing is considered.
+   let band=[];
+   const flush=()=>{
+    if(!band.length)return;
+    const middle=band[Math.floor(band.length/2)];
+    for(const value of new Set([middle,band[0],band.at(-1)])){
+     const entry=[...from],exit=[...target];entry[side]=exit[side]=value;
+     choices.push({entry,exit,score:Math.abs(value-from[side])+Math.abs(value-target[side])+Math.abs(dx)+Math.abs(dy)});
+    }
+    band=[];
+   };
+   const sideOffset=96;
+   for(let value=low-sideOffset;value<=high+sideOffset;value+=4){
+    const p=horizontal?[midpoint,value]:[value,midpoint];
+    if(roadPlace(...p)==='zebra')band.push(value);else flush();
+   }flush();
+  }
+  choices.sort((a,b)=>a.score-b.score);
+  let known=false;
+  for(const {entry,exit} of choices.slice(0,24)){
+   if(roadPlace(...entry)!=null||roadPlace(...exit)!=null)continue;
+   const path=[entry,exit,target].filter((p,i,a)=>p[0]!== (i?a[i-1][0]:from[0])||p[1]!== (i?a[i-1][1]:from[1]));
+   const m=measure(path);
+   // Refuse a path that merely touches stripes while cutting traffic on
+   // another leg. Small curb classification margins only (same policy as
+   // the ordinary roadside marked-crossing branch).
+   if(m.zebra<Math.max(24,direct*.65)||m.road>Math.min(12,m.zebra*.08))continue;
+   if(!clear(path,groundPassable))continue;
+   known=true;
+   if(clear(path,edgePassable))return {path,waiting:false};
+  }
+  return known?{path:null,waiting:true}:null;
+ }
  const horizontal=Math.abs(dx)>=Math.abs(dy),dir=Math.sign(horizontal?dx:dy);
  let proved=false;
  // A two-unit curb-side shift can clear a fixed planter/stone without
@@ -710,4 +801,69 @@ export function markedDetour([x,y],target,{roadPlace,clear}){
   }
  }
  return null
+}
+
+// A bounded, resumable local escape search. It does not move actors and never
+// infers traversability from a painted road. Each actual edge is collision-swept
+// by the caller; the result ends on verified dry non-carriageway ground and
+// makes strictly positive progress even if the first steps go sideways/back.
+export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,metroApproach=false,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
+ if(!Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||typeof passable!=='function'||typeof edgePassable!=='function'||typeof roadPlace!=='function'||typeof walkCost!=='function')return null;
+ const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=(metroApproach?24:320)||!passable(x,y))return null;
+ // The last approach may be shorter than the usual 96-unit objective.
+ // Leave the exact gate to the regular final sweep, with no radius change.
+ const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,d0-8,Math.max(96,d0-80));
+ // Local lattice relative to the actual starting point; no snap/identity
+ // collision at nationwide coordinates. Keep only cardinal checked edges.
+ const key=(i,j)=>(i+1024)*2049+(j+1024),coords=(i,j)=>[x+i*cell,y+j*cell];
+ const queue=[],seen=new Map(),closed=new Set(),pointCache=new Map();
+ function push(q){queue.push(q);let i=queue.length-1;while(i){let p=(i-1)>>1;if(queue[p].score<=q.score)break;queue[i]=queue[p];i=p}queue[i]=q}
+ function pop(){let a=queue[0],q=queue.pop();if(queue.length){let i=0;while(i*2+1<queue.length){let p=i*2+1;if(p+1<queue.length&&queue[p+1].score<queue[p].score)p++;if(queue[p].score>=q.score)break;queue[i]=queue[p];i=p}queue[i]=q}return a}
+ const ok=(i,j)=>{const k=key(i,j);if(!pointCache.has(k))pointCache.set(k,passable(...coords(i,j)));return pointCache.get(k)};
+ const score=(cost,g)=>cost+1.6*Math.max(0,desired-g);
+ const source={i:0,j:0,k:key(0,0),cost:0,score:score(0,0),prior:null};seen.set(source.k,source);push(source);
+ let best=null,bestValue=-Infinity,expanded=0,until=now()+sliceMs;
+ function finish(node){if(!node)return null;const raw=[];for(let q=node;q?.prior;q=q.prior)raw.push(coords(q.i,q.j));raw.reverse();const result=[];
+  for(const p of raw){const b=result.at(-1),a=result.at(-2)??from;if(b&&(a[0]===b[0]&&b[0]===p[0]||a[1]===b[1]&&b[1]===p[1]))result[result.length-1]=p;else result.push(p)}
+  return result.length?result:null;
+ }
+ while(queue.length&&expanded<maxNodes){
+  if(now()>=until){yield {expanded,frontier:queue.length};until=now()+sliceMs}
+  const q=pop();if(closed.has(q.k)||seen.get(q.k)!==q)continue;closed.add(q.k);expanded++;
+  const a=coords(q.i,q.j),g=gain(...a);
+  if(q.prior&&roadPlace(...a)==null&&g>=16){
+   const value=g*2-q.cost*.45;if(value>bestValue){bestValue=value;best=q}
+   if(g>=desired)return finish(q)
+  }
+  for(const [di,dj] of [[0,-1],[-1,0],[1,0],[0,1]]){
+   const i=q.i+di,j=q.j+dj,k=key(i,j);if(Math.hypot(i*cell,j*cell)>radius||closed.has(k)||!ok(i,j))continue;
+   const b=coords(i,j),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   if(!edgePassable(...a,...b))continue;
+   // A marked zebra is inexpensive; ordinary vehicle lanes are penalized.
+   const penalty=Math.max(walkCost(...mid),walkCost(...b)),cost=q.cost+cell*(1+5*penalty);
+   if(cost>=(seen.get(k)?.cost??Infinity))continue;
+   const node={i,j,k,cost,score:score(cost,gain(...b)),prior:q};seen.set(k,node);push(node)
+  }
+ }
+ return finish(best)
+}
+
+// The journey controller advances one bounded slice per existing movement
+// tick, never on a new timer. Cancel/position/scene/target change invalidates
+// all pending data. A completed path is returned only to the original owner.
+export function createProgressFootQueue(){
+ let job=null;
+ const matches=c=>!!job&&c&&job.owner===c.owner&&job.scene===c.scene&&job.from[0]===c.from[0]&&job.from[1]===c.from[1]&&job.target.x===c.target.x&&job.target.y===c.target.y;
+ const get=c=>matches(c)?job:(job=null);
+ return {
+  request(c,options){if(!c?.owner||!c.scene||get(c))return false;job={owner:c.owner,scene:c.scene,from:[...c.from],target:{x:c.target.x,y:c.target.y},generator:progressFootEscape(c.from,c.target,options),done:false,path:null};return true},
+  pending(c){const j=get(c);return !!j&&!j.done},
+  advance(c){const j=get(c);if(!j||j.done)return true;const r=j.generator.next();if(!r.done)return false;j.done=true;j.path=r.value;return true},
+  // Completed search output is single-use, even when it failed or the
+  // caller's fresh collision sweep rejects it. Drop that spent job so a
+  // later ordinary bounded retry at the same feet may search current
+  // ground again after pedestrians/vehicles clear. No new timer.
+  take(c){const j=get(c);if(!j)return null;if(!j.done)return {pending:true};const path=j.path;job=null;return {pending:false,failed:!path,path}},
+  reset(){job=null}
+ }
 }

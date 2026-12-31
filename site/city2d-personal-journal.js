@@ -50,11 +50,20 @@ const reviewText=new Map([
 export function courtReviewGuide(row,trafficClock,calendar,sceneWorldMs){
  const clock=readPublicClock(trafficClock);
  if(!clock||!number(row?.docket)||row.docket===0||row.checkedAt!==clock.worldMs||!number(row.until)||
-    !reviewText.has(row.status)||(row.status==='open'&&(clock.paused||row.until<=row.checkedAt))||
-    (row.status==='paused'&&!clock.paused)||(row.status==='expired'&&row.until>row.checkedAt))return null;
- const status=row.status==='open'&&Number.isFinite(sceneWorldMs)&&sceneWorldMs>=row.until?'expired':row.status;
- const cutoff=status==='open'?gameStamp(row.until,clock,calendar,19):'';
- return {title:'本人法院复核 · 第 '+row.docket+' 号',detail:reviewText.get(status),
+    !reviewText.has(row.status))return null;
+ // Match ownCourtReview's snapshot priority. A completed review takes
+ // precedence over both a paused world and a past deadline.
+ const unreviewed=row.status!=='reviewed';
+ const elapsed=row.until<=row.checkedAt;
+ if(unreviewed&&(elapsed?row.status!=='expired':
+    row.status==='expired'||(clock.paused?row.status!=='paused':row.status==='paused')))return null;
+ const ongoing=unreviewed&&!elapsed;
+ // Map time is an interpolation, not a new court status from the server.
+ // This also matters for a concurrent event: resolving it does not stop time.
+ const estimatedPast=ongoing&&!clock.paused&&Number.isFinite(sceneWorldMs)&&sceneWorldMs>=row.until;
+ const cutoff=ongoing?gameStamp(row.until,clock,calendar,19):'';
+ const detail=estimatedPast?'按当前地图时钟估算，复核期限已过。请刷新办理状态，以正式世界最新记录为准。':reviewText.get(row.status);
+ return {title:'本人法院复核 · 第 '+row.docket+' 号',detail,
   ...(cutoff?{deadline:'游戏内办理截止：'+cutoff+'。'}:{})};
 }
 

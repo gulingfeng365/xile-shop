@@ -1,0 +1,440 @@
+{
+  "deployment": "a219708f-63f8-41c5-aca6-5b9e08081a77",
+  "version": "6e98cdd5-41b4-412b-8d11-6f730cd2efc6",
+  "percentage": 100,
+  "mainBefore": "96c8150086aea1df3dd988a46bf0e1375e192d9dd78b8d7c5adc6e559b2251d6",
+  "mainAfter": "de316d149399d256de07c7e08cf50a38789c7f5cdbdb256aa9cb7ad61f7cf7b2",
+  "housingBefore": "a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3",
+  "housingAfter": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106",
+  "inverse": true,
+  "assets": 266,
+  "assetEqual": true,
+  "originalModules": [
+    [
+      "pop-formal-workforce-capacity-runtime.mjs",
+      "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    ],
+    [
+      "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    ],
+    [
+      "pop-formal-initial-simulation-runtime.mjs",
+      "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    ],
+    [
+      "pop-formal-world-catchup-runtime.mjs",
+      "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    ],
+    [
+      "vehicle-parking-runtime.mjs",
+      "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    ],
+    [
+      "pop-campus-vocational-runtime.mjs",
+      "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    ],
+    [
+      "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    ],
+    [
+      "pop-formal-economic-pressure-runtime.mjs",
+      "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    ],
+    [
+      "pop-formal-national-600k-runtime.mjs",
+      "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    ],
+    [
+      "world63-initial-housing-runtime.mjs",
+      "a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3"
+    ],
+    [
+      "world63-rural-rights-extension-data.mjs",
+      "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    ],
+    [
+      "pop-formal-population-review-inspection-runtime.mjs",
+      "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    ],
+    [
+      "worker.js",
+      "96c8150086aea1df3dd988a46bf0e1375e192d9dd78b8d7c5adc6e559b2251d6"
+    ],
+    [
+      "world63-owner-rural-rights-runtime.mjs",
+      "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    ],
+    [
+      "world63-rural-rights-catalogue-data.mjs",
+      "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    ],
+    [
+      "pop-formal-append-scene-runtime.mjs",
+      "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "93d27fe2ab0df784d4b4a70c5b7387a19bafe2c40cca000f77588c25c21c379f"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    ],
+    [
+      "pop-formal-entry-employer-runtime.mjs",
+      "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    ],
+    [
+      "pop-formal-physical-worksites-runtime.mjs",
+      "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    ],
+    [
+      "world63-statistics-runtime.mjs",
+      "9419b30b003cab7a0b4a54b5900c8b7a1c0a501931fcc7bf6eb1be81c51a50af"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    ],
+    [
+      "pop-catalog-demand-runtime.mjs",
+      "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    ],
+    [
+      "pop-formal-income-runtime.mjs",
+      "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "987ac33203a36c4f565040280ae9eb808f8a3ec94fe782f0b74853d6679b768b"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-formal-national-activity-owner-runtime.mjs",
+      "f14c41760cb7277afd8b8829fc72900cacdc2e0b30a79d48a7946637d390f813"
+    ]
+  ],
+  "finalModules": 43,
+  "unchangedOtherModules": 35,
+  "newModules": {
+    "world63-address-inventory-runtime.mjs": {
+      "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f",
+      "bytes": 106075
+    },
+    "world63-address-inventory-control.mjs": {
+      "sha": "ca618fbe6ee557e8e04d4fea354f5683b102fcd4d7620f69d6b8f4ff9ba8e373",
+      "bytes": 20717
+    },
+    "world63-address-inventory-owner-core.mjs": {
+      "sha": "73a5582078c80b296df1a91e7436fd468073d66338116c2e892b0d7e93dad054",
+      "bytes": 22176
+    },
+    "world63-residential-inventory-preflight-core.mjs": {
+      "sha": "a1f713c034781f9ef02aa07ba7ebb966b93fb05ab0554af284b77e500fb798bc",
+      "bytes": 8470
+    },
+    "world63-residential-inventory-manifest.mjs": {
+      "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c",
+      "bytes": 11244
+    },
+    "world63-address-inventory-current-frame.mjs": {
+      "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252",
+      "bytes": 5162
+    }
+  },
+  "manifestSha": "c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3",
+  "manifestAnchor": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "worldVersion": 6560,
+    "worldMs": 1804905320899
+  },
+  "currentRead": {
+    "version": 6565,
+    "worldMs": 1804905469036,
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "publicGeometryIdenticalToAnchor": true,
+    "geometryDigest": "6f16e4bc99cec7aad9ee46eae566bb3653152bc6b65510fc99af8240382e4d29"
+  },
+  "rightsRead": {
+    "total": 5746,
+    "groups": [
+      {
+        "offset": 0,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22596,
+        "blockedCount": 3,
+        "conflictFlags": {
+          "registered": 2,
+          "assigned": 2,
+          "changed": 0,
+          "legacy": 1,
+          "typed": 0,
+          "pop": 2
+        }
+      },
+      {
+        "offset": 512,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 1024,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 1536,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 2048,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 2560,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 3072,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 3584,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 4096,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 4608,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 5120,
+        "count": 512,
+        "rowsWritten": 0,
+        "rowsRead": 22594,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      },
+      {
+        "offset": 5632,
+        "count": 114,
+        "rowsWritten": 0,
+        "rowsRead": 17818,
+        "blockedCount": 0,
+        "conflictFlags": {
+          "registered": 0,
+          "assigned": 0,
+          "changed": 0,
+          "legacy": 0,
+          "typed": 0,
+          "pop": 0
+        }
+      }
+    ],
+    "excludedCount": 3,
+    "sameOriginalExcludes": true,
+    "scope5743": true,
+    "rowsWritten": 0
+  },
+  "schema": {
+    "objects": [
+      {
+        "type": "table",
+        "name": "world63_residential_family_assignment_v1"
+      },
+      {
+        "type": "table",
+        "name": "world63_residential_unit_registration_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_family_assignment_guard_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_family_assignment_immutable_delete_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_family_assignment_immutable_update_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_unit_registration_guard_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_unit_registration_immutable_delete_v1"
+      },
+      {
+        "type": "trigger",
+        "name": "world63_residential_unit_registration_immutable_update_v1"
+      }
+    ],
+    "counts": {
+      "registered": 2,
+      "assigned": 2,
+      "addressObjects": 0
+    },
+    "rowsWritten": 0
+  },
+  "priorActualWorkerdStage": "Root #1313 actual isolated v2 stage PASS, anchor6560/activation6561, 4 address-only records/0 assignments, two waves 38/35 calls; same six modules preserved (root separately holds stage evidence)",
+  "productionWrites": 0,
+  "productionDeployment": false,
+  "productionKeysOrBinding": false
+}

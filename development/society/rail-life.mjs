@@ -6,7 +6,7 @@ import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
 import {g102LuggageCooldown,g102LuggageRelief,g102NearbyRack,g102RackApproaches} from '../../site/city2d-g102-cabin.js';
-import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,hasRailwayRoleBinding,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 import {serviceRate} from '../../site/city2d-rail-time.js';
@@ -73,16 +73,21 @@ export function commuter(s,line,from,roll=Math.random){
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
 }
-function completeJourney(p,worldNow){
+function completeJourney(p,worldNow,motionNow){
  const journey=p.railJourney;
  const {line,from,to,until,departedAt}=journey;
  const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
  if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
+ if(hasRailwayRoleBinding(journey))Object.assign(entry,{cid:journey.cid,worldScope:journey.worldScope,confirmedMotion:motionNow});
  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
  delete p.railJourney
 }
 
+export function formalHighSpeedBoard(command,clock){
+ return command?.type==='railLife'&&command.op==='board'&&clock?.protocol===railMotionProtocol&&trains.some(t=>
+  t.mode==='高铁'&&t.name===command.line&&command.from!==command.to&&t.path.includes(command.from)&&t.path.includes(command.to));
+}
 const validMotion=clock=>clock?.protocol===railMotionProtocol&&Number.isSafeInteger(clock.motionMs)&&clock.motionMs>=0&&clock.paused===false;
 function railInProgress(journey,worldNow,clock){
  if(!journey)return false;
@@ -252,7 +257,7 @@ function g102Luggage(active){
   check(journey?.line===a.line,'车次不匹配');
   if(journey.motionProtocol)check(validMotion(clock)&&journey.id===a.journey&&journey.generation===(p.generation??0),'未找到此行程');
   check(!railInProgress(journey,s.now,clock),'列车尚未到站');
-  completeJourney(p,s.now);return [0,'已下车']
+  completeJourney(p,s.now,clock?.motionMs);return [0,'已下车']
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
  check(p.lighter>0||p.matches>0,'需要打火机或火柴');

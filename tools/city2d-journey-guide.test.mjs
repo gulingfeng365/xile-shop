@@ -185,13 +185,15 @@ test('national street: an approaching car interrupts a walking route; retry as i
  assert.ok(now<5000,'The approaching lane car never entered the pedestrian crossing');
  while(now<5000&&stemIsBlocked())now+=25;
  assert.ok(now<5000,'The same traffic phase never cleared the pedestrian crossing');
- const intercept=now-1200;
+ // The crossing lasts less than 1,200 ms at the current traffic pace.
+ // Start exactly three real retries before the observed rear clearance.
+ const clearAt=now,intercept=clearAt-3*250;
  now=intercept;
  assert.ok(now>0&&stemIsBlocked(),'The pedestrian route was not intercepted before retrying');
  assert.equal(guide.obstruct(path),true);assert.equal(views.at(-1),'waiting');
- now+=250;guide.tick();assert.equal(path,null);
- now+=250;guide.tick();assert.equal(views.at(-1),'waiting');
- now+=250;guide.tick();assert.equal(views.at(-1),'walking');
+ now+=250;assert.ok(stemIsBlocked());guide.tick();assert.equal(path,null);
+ now+=250;assert.ok(stemIsBlocked());guide.tick();assert.equal(views.at(-1),'waiting');
+ now+=250;assert.equal(now,clearAt);assert.equal(stemIsBlocked(),false);guide.tick();assert.equal(views.at(-1),'walking');
  assert.deepEqual(attempts,[0,intercept+250,intercept+500,intercept+750]);assert.deepEqual(path[0],pos);
  for(let frame=0;frame<24&&views.at(-1)!=='arrived';frame++){
   if(path?.length){

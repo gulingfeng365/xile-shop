@@ -1,0 +1,16 @@
+{
+  "actualDistricts": 31,
+  "actualParcels": 13252,
+  "actualHomes": 16822,
+  "beds": 50327,
+  "rooms": 44875,
+  "realHTTPRequests": 32,
+  "actualReadBytes": 1929188,
+  "maxResident": 2,
+  "globalUnique": true,
+  "allActualMapAddresses": true,
+  "evictedHomeReverified": true,
+  "elapsedMs": 226411,
+  "productionWrites": 0,
+  "firstLocalFixtureFailure": "HTTP keepalive stale connection ECONNRESET after long synchronous map pass; fixture Connection:close; actual loader guard unchanged."
+}

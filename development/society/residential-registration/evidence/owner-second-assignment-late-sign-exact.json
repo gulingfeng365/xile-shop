@@ -1,0 +1,34 @@
+{
+  "oldSha": "4db0d545503c19d9503c711e0e3bdddc5c48a788bb81ca22c33bd9ecffc8221c",
+  "newSha": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+  "oldBytes": 1353316,
+  "newBytes": 1355237,
+  "splices": [
+    {
+      "offset": 1108803,
+      "anchor": "readAdmittedGenerated:V,quotaOwner:q,now:t4=()=>Date.now()}={})",
+      "replacement": "readAdmittedGenerated:V,quotaOwner:q,refreshAssignment:housingRefreshAssignment=null,now:t4=()=>Date.now()}={})"
+    },
+    {
+      "offset": 1108976,
+      "anchor": "![s4,X,Z,V,t4].every(B=>typeof B==\"function\"))throw Error(\"verified residential owner dependencies required\")",
+      "replacement": "![s4,X,Z,V,t4].every(B=>typeof B==\"function\")||housingRefreshAssignment!==null&&typeof housingRefreshAssignment!==\"function\")throw Error(\"verified residential owner dependencies required\")"
+    },
+    {
+      "offset": 1114145,
+      "anchor": "let n4=[];for(let F of b4){let u4={epochId:B.epochId,epochAt:B.epochAt,ordinal:F.ordinal},p4=await d(E,u4,c),R4=await V(u4);",
+      "replacement": "const memberStates=[];for(let F of b4){let u4={epochId:B.epochId,epochAt:B.epochAt,ordinal:F.ordinal},p4=await d(E,u4,c),R4=await V(u4);"
+    },
+    {
+      "offset": 1114763,
+      "anchor": "return b(\"current-member-unverified-or-housed\");let m2=await G([B.assignmentId,F.ordinal,F.cid,F.generation])",
+      "replacement": "return b(\"current-member-unverified-or-housed\");memberStates.push({F,u4,p4})}\nif(housingRefreshAssignment){const z=await housingRefreshAssignment(B,$);if(z){const next=z.grant,mutable=new Set([\"worldVersion\",\"worldMs\",\"issuedAt\",\"expiresAt\"]);if(!next||!v(next,D)||!Object.keys(B).every(k=>mutable.has(k)||x(B[k])===x(next[k]))||!p(next.worldVersion)||next.worldVersion<B.worldVersion||!p(next.worldMs)||next.worldMs<B.worldMs)return b(\"late-assignment-business-scope-changed\");const nv=await d4(next,z.signature,\"assign\");if(!nv||!a4(next,nv))return b(\"late-assignment-signature-invalid\");const freshGeometry=await M(next,W);if(!freshGeometry||freshGeometry.sleepingPlacesVerified<b4.length)return b(\"late-assignment-geometry-unverified\");const freshDecision=await Z(next,\"assign\");if(freshDecision?.valid!==!0||freshDecision.decisionReceipt!==next.decisionReceipt||freshDecision.homeId!==next.homeId||freshDecision.basis!==next.basis||freshDecision.worldVersion!==next.worldVersion||freshDecision.publicAvailabilityReceipt!==next.publicAvailabilityReceipt||freshDecision.householdId!==next.householdId||freshDecision.publicOccupancyAuthorized!==!0)return b(\"late-public-housing-right-unverified\");B=next;$=z.signature;C=nv;}}\nlet n4=[];for(const {F,u4,p4} of memberStates){let m2=await G([B.assignmentId,F.ordinal,F.cid,F.generation])"
+    },
+    {
+      "offset": 1066003,
+      "anchor": "readTrustedIssuer:c.issuer,readLegalDecision:p=>bo.decision(p,l),\n   readAdmittedGenerated:",
+      "replacement": "readTrustedIssuer:c.issuer,readLegalDecision:p=>bo.decision(p,l),\n   refreshAssignment:async p=>{\n    if(p.homeId!==U9[1])return null;\n    if(!stage||stage.r.v.homeId!==p.homeId||p.householdId!==stage.r.v.householdId||p.batchApprovalId!==scope.approvalId||p.worldVersion!==stage.base.worldVersion||p.worldMs!==stage.worldMs)throw Error('late-assignment-scope-changed');\n    const st=await fresh(stage.r);if(!st)throw Error('business-snapshot-changed');\n    return sign({...p,worldVersion:st.base.worldVersion,worldMs:st.worldMs,issuedAt:st.base.issuedAt,expiresAt:st.base.expiresAt},moduleR.residentialGrantBytes);\n   },\n   readAdmittedGenerated:"
+    }
+  ],
+  "apply": "Exact anchors once descending JS UTF16 offset; verify UTF8 input/output SHA256. No main or binding change."
+}

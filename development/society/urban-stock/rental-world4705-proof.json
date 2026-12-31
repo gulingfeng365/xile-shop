@@ -1,0 +1,35 @@
+{
+  "worldVersion": 4705,
+  "readOnly": true,
+  "zeroProductionWrites": true,
+  "source": "native XILE_DB existing market + housing public registry; no person IDs",
+  "d1Ms": 6.3775,
+  "nativeTests": "2/2 PASS",
+  "cities": 63,
+  "totals": {
+    "listed": 1890,
+    "ownedRecorded": 0,
+    "activeRentedRecorded": 1,
+    "unverifiedHeld": 0,
+    "birthReserved": 0,
+    "closedProviderUnits": 0,
+    "marketUnitsEligibleForQuote": 1889,
+    "temporaryGuestSharingFlags": 0,
+    "registeredPhysicalUnits": 1,
+    "confirmedBedsAtRegistration": 1,
+    "recordedPublicOccupancyAssignments": 0,
+    "assignedMembersAtReceipt": 0
+  },
+  "quotes": {
+    "min": 54,
+    "max": 66
+  },
+  "publicRent": null,
+  "actualCoTenancies": null,
+  "actualVacantUnits": null,
+  "activeRentQuoteIsNotSigned": true,
+  "invalid": 0,
+  "quoteTermShifts": 42,
+  "publicRentalPolicyUnknown": true,
+  "affordabilityRequiresVerifiedSamePeriodIncomeAndQuote": true
+}

@@ -1,4 +1,4 @@
-import {rotate} from './city2d-orbit.js';
+import {rotate} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch} from './city2d-projection.js';
 
 const labels=['右','右下','下','左下','左','左上','上','右上'];

@@ -1,0 +1,1000 @@
+{
+  "cities": 63,
+  "unique": 63,
+  "scope": "actual named wards only; ordinary residential safe exterior; exterior footprint fit; no rights conversion",
+  "worldVersion": 4672,
+  "totals": {
+    "tiles": 272160,
+    "verifiedDoorBuildings": 436286,
+    "actualDwellingFloors": 1283890,
+    "numberedRooms": 5135560,
+    "footprintSingleStudioFitFloors": 791113,
+    "splitCapableFloors": 644635,
+    "proposedIndependentStudios": 1289270,
+    "additionalStudiosComparedWithSingle": 644635,
+    "unfitOrUnverifiedFloors": 492777
+  },
+  "combinedFitCandidate": 1435748,
+  "workMs": 209528,
+  "citiesRows": [
+    {
+      "city": 0,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6114,
+        "actualDwellingFloors": 15934,
+        "numberedRooms": 63736,
+        "footprintSingleStudioFitFloors": 9187,
+        "splitCapableFloors": 8086,
+        "proposedIndependentStudios": 16172,
+        "additionalStudiosComparedWithSingle": 8086,
+        "unfitOrUnverifiedFloors": 6747
+      },
+      "ms": 4911
+    },
+    {
+      "city": 1,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6844,
+        "actualDwellingFloors": 15992,
+        "numberedRooms": 63968,
+        "footprintSingleStudioFitFloors": 8153,
+        "splitCapableFloors": 6072,
+        "proposedIndependentStudios": 12144,
+        "additionalStudiosComparedWithSingle": 6072,
+        "unfitOrUnverifiedFloors": 7839
+      },
+      "ms": 5100
+    },
+    {
+      "city": 2,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7968,
+        "actualDwellingFloors": 18656,
+        "numberedRooms": 74624,
+        "footprintSingleStudioFitFloors": 10594,
+        "splitCapableFloors": 9904,
+        "proposedIndependentStudios": 19808,
+        "additionalStudiosComparedWithSingle": 9904,
+        "unfitOrUnverifiedFloors": 8062
+      },
+      "ms": 5774
+    },
+    {
+      "city": 3,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8010,
+        "actualDwellingFloors": 21110,
+        "numberedRooms": 84440,
+        "footprintSingleStudioFitFloors": 12946,
+        "splitCapableFloors": 10589,
+        "proposedIndependentStudios": 21178,
+        "additionalStudiosComparedWithSingle": 10589,
+        "unfitOrUnverifiedFloors": 8164
+      },
+      "ms": 5417
+    },
+    {
+      "city": 4,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 18958,
+        "numberedRooms": 75832,
+        "footprintSingleStudioFitFloors": 10858,
+        "splitCapableFloors": 8065,
+        "proposedIndependentStudios": 16130,
+        "additionalStudiosComparedWithSingle": 8065,
+        "unfitOrUnverifiedFloors": 8100
+      },
+      "ms": 2854
+    },
+    {
+      "city": 5,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8061,
+        "actualDwellingFloors": 20900,
+        "numberedRooms": 83600,
+        "footprintSingleStudioFitFloors": 12562,
+        "splitCapableFloors": 11091,
+        "proposedIndependentStudios": 22182,
+        "additionalStudiosComparedWithSingle": 11091,
+        "unfitOrUnverifiedFloors": 8338
+      },
+      "ms": 3285
+    },
+    {
+      "city": 6,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6060,
+        "actualDwellingFloors": 19722,
+        "numberedRooms": 78888,
+        "footprintSingleStudioFitFloors": 13127,
+        "splitCapableFloors": 11219,
+        "proposedIndependentStudios": 22438,
+        "additionalStudiosComparedWithSingle": 11219,
+        "unfitOrUnverifiedFloors": 6595
+      },
+      "ms": 2909
+    },
+    {
+      "city": 7,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 5609,
+        "actualDwellingFloors": 20121,
+        "numberedRooms": 80484,
+        "footprintSingleStudioFitFloors": 12900,
+        "splitCapableFloors": 10269,
+        "proposedIndependentStudios": 20538,
+        "additionalStudiosComparedWithSingle": 10269,
+        "unfitOrUnverifiedFloors": 7221
+      },
+      "ms": 3050
+    },
+    {
+      "city": 8,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6630,
+        "actualDwellingFloors": 19619,
+        "numberedRooms": 78476,
+        "footprintSingleStudioFitFloors": 11490,
+        "splitCapableFloors": 9267,
+        "proposedIndependentStudios": 18534,
+        "additionalStudiosComparedWithSingle": 9267,
+        "unfitOrUnverifiedFloors": 8129
+      },
+      "ms": 2836
+    },
+    {
+      "city": 9,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6677,
+        "actualDwellingFloors": 19047,
+        "numberedRooms": 76188,
+        "footprintSingleStudioFitFloors": 11115,
+        "splitCapableFloors": 8267,
+        "proposedIndependentStudios": 16534,
+        "additionalStudiosComparedWithSingle": 8267,
+        "unfitOrUnverifiedFloors": 7932
+      },
+      "ms": 2924
+    },
+    {
+      "city": 10,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6701,
+        "actualDwellingFloors": 20165,
+        "numberedRooms": 80660,
+        "footprintSingleStudioFitFloors": 12220,
+        "splitCapableFloors": 9533,
+        "proposedIndependentStudios": 19066,
+        "additionalStudiosComparedWithSingle": 9533,
+        "unfitOrUnverifiedFloors": 7945
+      },
+      "ms": 3529
+    },
+    {
+      "city": 11,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6591,
+        "actualDwellingFloors": 21055,
+        "numberedRooms": 84220,
+        "footprintSingleStudioFitFloors": 13328,
+        "splitCapableFloors": 10789,
+        "proposedIndependentStudios": 21578,
+        "additionalStudiosComparedWithSingle": 10789,
+        "unfitOrUnverifiedFloors": 7727
+      },
+      "ms": 3193
+    },
+    {
+      "city": 12,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6518,
+        "actualDwellingFloors": 20335,
+        "numberedRooms": 81340,
+        "footprintSingleStudioFitFloors": 12681,
+        "splitCapableFloors": 10600,
+        "proposedIndependentStudios": 21200,
+        "additionalStudiosComparedWithSingle": 10600,
+        "unfitOrUnverifiedFloors": 7654
+      },
+      "ms": 3745
+    },
+    {
+      "city": 13,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7919,
+        "actualDwellingFloors": 20615,
+        "numberedRooms": 82460,
+        "footprintSingleStudioFitFloors": 12593,
+        "splitCapableFloors": 11271,
+        "proposedIndependentStudios": 22542,
+        "additionalStudiosComparedWithSingle": 11271,
+        "unfitOrUnverifiedFloors": 8022
+      },
+      "ms": 3929
+    },
+    {
+      "city": 14,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6649,
+        "actualDwellingFloors": 20764,
+        "numberedRooms": 83056,
+        "footprintSingleStudioFitFloors": 13004,
+        "splitCapableFloors": 10716,
+        "proposedIndependentStudios": 21432,
+        "additionalStudiosComparedWithSingle": 10716,
+        "unfitOrUnverifiedFloors": 7760
+      },
+      "ms": 3171
+    },
+    {
+      "city": 15,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6583,
+        "actualDwellingFloors": 20827,
+        "numberedRooms": 83308,
+        "footprintSingleStudioFitFloors": 13197,
+        "splitCapableFloors": 10272,
+        "proposedIndependentStudios": 20544,
+        "additionalStudiosComparedWithSingle": 10272,
+        "unfitOrUnverifiedFloors": 7630
+      },
+      "ms": 3688
+    },
+    {
+      "city": 16,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7835,
+        "actualDwellingFloors": 20856,
+        "numberedRooms": 83424,
+        "footprintSingleStudioFitFloors": 12915,
+        "splitCapableFloors": 11473,
+        "proposedIndependentStudios": 22946,
+        "additionalStudiosComparedWithSingle": 11473,
+        "unfitOrUnverifiedFloors": 7941
+      },
+      "ms": 3789
+    },
+    {
+      "city": 17,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6558,
+        "actualDwellingFloors": 20759,
+        "numberedRooms": 83036,
+        "footprintSingleStudioFitFloors": 13087,
+        "splitCapableFloors": 10957,
+        "proposedIndependentStudios": 21914,
+        "additionalStudiosComparedWithSingle": 10957,
+        "unfitOrUnverifiedFloors": 7672
+      },
+      "ms": 3186
+    },
+    {
+      "city": 18,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6607,
+        "actualDwellingFloors": 21339,
+        "numberedRooms": 85356,
+        "footprintSingleStudioFitFloors": 13566,
+        "splitCapableFloors": 10958,
+        "proposedIndependentStudios": 21916,
+        "additionalStudiosComparedWithSingle": 10958,
+        "unfitOrUnverifiedFloors": 7773
+      },
+      "ms": 2975
+    },
+    {
+      "city": 19,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6685,
+        "actualDwellingFloors": 21332,
+        "numberedRooms": 85328,
+        "footprintSingleStudioFitFloors": 13450,
+        "splitCapableFloors": 10276,
+        "proposedIndependentStudios": 20552,
+        "additionalStudiosComparedWithSingle": 10276,
+        "unfitOrUnverifiedFloors": 7882
+      },
+      "ms": 3605
+    },
+    {
+      "city": 20,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6503,
+        "actualDwellingFloors": 20979,
+        "numberedRooms": 83916,
+        "footprintSingleStudioFitFloors": 13402,
+        "splitCapableFloors": 11014,
+        "proposedIndependentStudios": 22028,
+        "additionalStudiosComparedWithSingle": 11014,
+        "unfitOrUnverifiedFloors": 7577
+      },
+      "ms": 5549
+    },
+    {
+      "city": 21,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7876,
+        "actualDwellingFloors": 20914,
+        "numberedRooms": 83656,
+        "footprintSingleStudioFitFloors": 12984,
+        "splitCapableFloors": 11683,
+        "proposedIndependentStudios": 23366,
+        "additionalStudiosComparedWithSingle": 11683,
+        "unfitOrUnverifiedFloors": 7930
+      },
+      "ms": 6256
+    },
+    {
+      "city": 22,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6509,
+        "actualDwellingFloors": 20929,
+        "numberedRooms": 83716,
+        "footprintSingleStudioFitFloors": 13352,
+        "splitCapableFloors": 10760,
+        "proposedIndependentStudios": 21520,
+        "additionalStudiosComparedWithSingle": 10760,
+        "unfitOrUnverifiedFloors": 7577
+      },
+      "ms": 5985
+    },
+    {
+      "city": 23,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6613,
+        "actualDwellingFloors": 21245,
+        "numberedRooms": 84980,
+        "footprintSingleStudioFitFloors": 13521,
+        "splitCapableFloors": 10103,
+        "proposedIndependentStudios": 20206,
+        "additionalStudiosComparedWithSingle": 10103,
+        "unfitOrUnverifiedFloors": 7724
+      },
+      "ms": 5538
+    },
+    {
+      "city": 24,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8004,
+        "actualDwellingFloors": 20994,
+        "numberedRooms": 83976,
+        "footprintSingleStudioFitFloors": 12768,
+        "splitCapableFloors": 11360,
+        "proposedIndependentStudios": 22720,
+        "additionalStudiosComparedWithSingle": 11360,
+        "unfitOrUnverifiedFloors": 8226
+      },
+      "ms": 2873
+    },
+    {
+      "city": 25,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6700,
+        "actualDwellingFloors": 19419,
+        "numberedRooms": 77676,
+        "footprintSingleStudioFitFloors": 11466,
+        "splitCapableFloors": 8904,
+        "proposedIndependentStudios": 17808,
+        "additionalStudiosComparedWithSingle": 8904,
+        "unfitOrUnverifiedFloors": 7953
+      },
+      "ms": 2702
+    },
+    {
+      "city": 26,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6757,
+        "actualDwellingFloors": 19592,
+        "numberedRooms": 78368,
+        "footprintSingleStudioFitFloors": 11546,
+        "splitCapableFloors": 8827,
+        "proposedIndependentStudios": 17654,
+        "additionalStudiosComparedWithSingle": 8827,
+        "unfitOrUnverifiedFloors": 8046
+      },
+      "ms": 3059
+    },
+    {
+      "city": 27,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6516,
+        "actualDwellingFloors": 21042,
+        "numberedRooms": 84168,
+        "footprintSingleStudioFitFloors": 13521,
+        "splitCapableFloors": 10499,
+        "proposedIndependentStudios": 20998,
+        "additionalStudiosComparedWithSingle": 10499,
+        "unfitOrUnverifiedFloors": 7521
+      },
+      "ms": 2789
+    },
+    {
+      "city": 28,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6538,
+        "actualDwellingFloors": 21103,
+        "numberedRooms": 84412,
+        "footprintSingleStudioFitFloors": 13447,
+        "splitCapableFloors": 10956,
+        "proposedIndependentStudios": 21912,
+        "additionalStudiosComparedWithSingle": 10956,
+        "unfitOrUnverifiedFloors": 7656
+      },
+      "ms": 2742
+    },
+    {
+      "city": 29,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6567,
+        "actualDwellingFloors": 21447,
+        "numberedRooms": 85788,
+        "footprintSingleStudioFitFloors": 13806,
+        "splitCapableFloors": 10957,
+        "proposedIndependentStudios": 21914,
+        "additionalStudiosComparedWithSingle": 10957,
+        "unfitOrUnverifiedFloors": 7641
+      },
+      "ms": 2854
+    },
+    {
+      "city": 30,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7974,
+        "actualDwellingFloors": 21065,
+        "numberedRooms": 84260,
+        "footprintSingleStudioFitFloors": 12930,
+        "splitCapableFloors": 11427,
+        "proposedIndependentStudios": 22854,
+        "additionalStudiosComparedWithSingle": 11427,
+        "unfitOrUnverifiedFloors": 8135
+      },
+      "ms": 3618
+    },
+    {
+      "city": 31,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6810,
+        "actualDwellingFloors": 19141,
+        "numberedRooms": 76564,
+        "footprintSingleStudioFitFloors": 11111,
+        "splitCapableFloors": 7386,
+        "proposedIndependentStudios": 14772,
+        "additionalStudiosComparedWithSingle": 7386,
+        "unfitOrUnverifiedFloors": 8030
+      },
+      "ms": 3984
+    },
+    {
+      "city": 32,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6597,
+        "actualDwellingFloors": 21088,
+        "numberedRooms": 84352,
+        "footprintSingleStudioFitFloors": 13288,
+        "splitCapableFloors": 10863,
+        "proposedIndependentStudios": 21726,
+        "additionalStudiosComparedWithSingle": 10863,
+        "unfitOrUnverifiedFloors": 7800
+      },
+      "ms": 3194
+    },
+    {
+      "city": 33,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6546,
+        "actualDwellingFloors": 20733,
+        "numberedRooms": 82932,
+        "footprintSingleStudioFitFloors": 13062,
+        "splitCapableFloors": 10819,
+        "proposedIndependentStudios": 21638,
+        "additionalStudiosComparedWithSingle": 10819,
+        "unfitOrUnverifiedFloors": 7671
+      },
+      "ms": 2454
+    },
+    {
+      "city": 34,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8005,
+        "actualDwellingFloors": 21059,
+        "numberedRooms": 84236,
+        "footprintSingleStudioFitFloors": 12903,
+        "splitCapableFloors": 11568,
+        "proposedIndependentStudios": 23136,
+        "additionalStudiosComparedWithSingle": 11568,
+        "unfitOrUnverifiedFloors": 8156
+      },
+      "ms": 2256
+    },
+    {
+      "city": 35,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6513,
+        "actualDwellingFloors": 21159,
+        "numberedRooms": 84636,
+        "footprintSingleStudioFitFloors": 13752,
+        "splitCapableFloors": 10329,
+        "proposedIndependentStudios": 20658,
+        "additionalStudiosComparedWithSingle": 10329,
+        "unfitOrUnverifiedFloors": 7407
+      },
+      "ms": 1937
+    },
+    {
+      "city": 36,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6566,
+        "actualDwellingFloors": 21029,
+        "numberedRooms": 84116,
+        "footprintSingleStudioFitFloors": 13161,
+        "splitCapableFloors": 10556,
+        "proposedIndependentStudios": 21112,
+        "additionalStudiosComparedWithSingle": 10556,
+        "unfitOrUnverifiedFloors": 7868
+      },
+      "ms": 1769
+    },
+    {
+      "city": 37,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7959,
+        "actualDwellingFloors": 20966,
+        "numberedRooms": 83864,
+        "footprintSingleStudioFitFloors": 12908,
+        "splitCapableFloors": 11450,
+        "proposedIndependentStudios": 22900,
+        "additionalStudiosComparedWithSingle": 11450,
+        "unfitOrUnverifiedFloors": 8058
+      },
+      "ms": 1799
+    },
+    {
+      "city": 38,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7972,
+        "actualDwellingFloors": 21327,
+        "numberedRooms": 85308,
+        "footprintSingleStudioFitFloors": 13187,
+        "splitCapableFloors": 11527,
+        "proposedIndependentStudios": 23054,
+        "additionalStudiosComparedWithSingle": 11527,
+        "unfitOrUnverifiedFloors": 8140
+      },
+      "ms": 1906
+    },
+    {
+      "city": 39,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6819,
+        "actualDwellingFloors": 20143,
+        "numberedRooms": 80572,
+        "footprintSingleStudioFitFloors": 11990,
+        "splitCapableFloors": 8299,
+        "proposedIndependentStudios": 16598,
+        "additionalStudiosComparedWithSingle": 8299,
+        "unfitOrUnverifiedFloors": 8153
+      },
+      "ms": 1973
+    },
+    {
+      "city": 40,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7794,
+        "actualDwellingFloors": 20842,
+        "numberedRooms": 83368,
+        "footprintSingleStudioFitFloors": 13038,
+        "splitCapableFloors": 11498,
+        "proposedIndependentStudios": 22996,
+        "additionalStudiosComparedWithSingle": 11498,
+        "unfitOrUnverifiedFloors": 7804
+      },
+      "ms": 1815
+    },
+    {
+      "city": 41,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7834,
+        "actualDwellingFloors": 20768,
+        "numberedRooms": 83072,
+        "footprintSingleStudioFitFloors": 12926,
+        "splitCapableFloors": 11594,
+        "proposedIndependentStudios": 23188,
+        "additionalStudiosComparedWithSingle": 11594,
+        "unfitOrUnverifiedFloors": 7842
+      },
+      "ms": 1853
+    },
+    {
+      "city": 42,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6495,
+        "actualDwellingFloors": 21147,
+        "numberedRooms": 84588,
+        "footprintSingleStudioFitFloors": 13543,
+        "splitCapableFloors": 11161,
+        "proposedIndependentStudios": 22322,
+        "additionalStudiosComparedWithSingle": 11161,
+        "unfitOrUnverifiedFloors": 7604
+      },
+      "ms": 1702
+    },
+    {
+      "city": 43,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7900,
+        "actualDwellingFloors": 20864,
+        "numberedRooms": 83456,
+        "footprintSingleStudioFitFloors": 12802,
+        "splitCapableFloors": 11340,
+        "proposedIndependentStudios": 22680,
+        "additionalStudiosComparedWithSingle": 11340,
+        "unfitOrUnverifiedFloors": 8062
+      },
+      "ms": 1858
+    },
+    {
+      "city": 44,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6791,
+        "actualDwellingFloors": 19519,
+        "numberedRooms": 78076,
+        "footprintSingleStudioFitFloors": 11328,
+        "splitCapableFloors": 8461,
+        "proposedIndependentStudios": 16922,
+        "additionalStudiosComparedWithSingle": 8461,
+        "unfitOrUnverifiedFloors": 8191
+      },
+      "ms": 2120
+    },
+    {
+      "city": 45,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6588,
+        "actualDwellingFloors": 20444,
+        "numberedRooms": 81776,
+        "footprintSingleStudioFitFloors": 12774,
+        "splitCapableFloors": 10312,
+        "proposedIndependentStudios": 20624,
+        "additionalStudiosComparedWithSingle": 10312,
+        "unfitOrUnverifiedFloors": 7670
+      },
+      "ms": 2458
+    },
+    {
+      "city": 46,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7983,
+        "actualDwellingFloors": 21078,
+        "numberedRooms": 84312,
+        "footprintSingleStudioFitFloors": 12941,
+        "splitCapableFloors": 11248,
+        "proposedIndependentStudios": 22496,
+        "additionalStudiosComparedWithSingle": 11248,
+        "unfitOrUnverifiedFloors": 8137
+      },
+      "ms": 2591
+    },
+    {
+      "city": 47,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 19638,
+        "numberedRooms": 78552,
+        "footprintSingleStudioFitFloors": 11842,
+        "splitCapableFloors": 9244,
+        "proposedIndependentStudios": 18488,
+        "additionalStudiosComparedWithSingle": 9244,
+        "unfitOrUnverifiedFloors": 7796
+      },
+      "ms": 2572
+    },
+    {
+      "city": 48,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6494,
+        "actualDwellingFloors": 20766,
+        "numberedRooms": 83064,
+        "footprintSingleStudioFitFloors": 13188,
+        "splitCapableFloors": 10825,
+        "proposedIndependentStudios": 21650,
+        "additionalStudiosComparedWithSingle": 10825,
+        "unfitOrUnverifiedFloors": 7578
+      },
+      "ms": 2759
+    },
+    {
+      "city": 49,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6803,
+        "actualDwellingFloors": 19568,
+        "numberedRooms": 78272,
+        "footprintSingleStudioFitFloors": 11436,
+        "splitCapableFloors": 8585,
+        "proposedIndependentStudios": 17170,
+        "additionalStudiosComparedWithSingle": 8585,
+        "unfitOrUnverifiedFloors": 8132
+      },
+      "ms": 1859
+    },
+    {
+      "city": 50,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6767,
+        "actualDwellingFloors": 19319,
+        "numberedRooms": 77276,
+        "footprintSingleStudioFitFloors": 11246,
+        "splitCapableFloors": 8302,
+        "proposedIndependentStudios": 16604,
+        "additionalStudiosComparedWithSingle": 8302,
+        "unfitOrUnverifiedFloors": 8073
+      },
+      "ms": 3311
+    },
+    {
+      "city": 51,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6544,
+        "actualDwellingFloors": 21082,
+        "numberedRooms": 84328,
+        "footprintSingleStudioFitFloors": 13433,
+        "splitCapableFloors": 11168,
+        "proposedIndependentStudios": 22336,
+        "additionalStudiosComparedWithSingle": 11168,
+        "unfitOrUnverifiedFloors": 7649
+      },
+      "ms": 2674
+    },
+    {
+      "city": 52,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 19407,
+        "numberedRooms": 77628,
+        "footprintSingleStudioFitFloors": 11594,
+        "splitCapableFloors": 8987,
+        "proposedIndependentStudios": 17974,
+        "additionalStudiosComparedWithSingle": 8987,
+        "unfitOrUnverifiedFloors": 7813
+      },
+      "ms": 2589
+    },
+    {
+      "city": 53,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6634,
+        "actualDwellingFloors": 20983,
+        "numberedRooms": 83932,
+        "footprintSingleStudioFitFloors": 13190,
+        "splitCapableFloors": 10751,
+        "proposedIndependentStudios": 21502,
+        "additionalStudiosComparedWithSingle": 10751,
+        "unfitOrUnverifiedFloors": 7793
+      },
+      "ms": 3054
+    },
+    {
+      "city": 54,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6763,
+        "actualDwellingFloors": 19410,
+        "numberedRooms": 77640,
+        "footprintSingleStudioFitFloors": 11393,
+        "splitCapableFloors": 8112,
+        "proposedIndependentStudios": 16224,
+        "additionalStudiosComparedWithSingle": 8112,
+        "unfitOrUnverifiedFloors": 8017
+      },
+      "ms": 3360
+    },
+    {
+      "city": 55,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6543,
+        "actualDwellingFloors": 20540,
+        "numberedRooms": 82160,
+        "footprintSingleStudioFitFloors": 12839,
+        "splitCapableFloors": 10705,
+        "proposedIndependentStudios": 21410,
+        "additionalStudiosComparedWithSingle": 10705,
+        "unfitOrUnverifiedFloors": 7701
+      },
+      "ms": 4095
+    },
+    {
+      "city": 56,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6429,
+        "actualDwellingFloors": 20476,
+        "numberedRooms": 81904,
+        "footprintSingleStudioFitFloors": 13118,
+        "splitCapableFloors": 10772,
+        "proposedIndependentStudios": 21544,
+        "additionalStudiosComparedWithSingle": 10772,
+        "unfitOrUnverifiedFloors": 7358
+      },
+      "ms": 3415
+    },
+    {
+      "city": 57,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6738,
+        "actualDwellingFloors": 19572,
+        "numberedRooms": 78288,
+        "footprintSingleStudioFitFloors": 11556,
+        "splitCapableFloors": 8659,
+        "proposedIndependentStudios": 17318,
+        "additionalStudiosComparedWithSingle": 8659,
+        "unfitOrUnverifiedFloors": 8016
+      },
+      "ms": 2855
+    },
+    {
+      "city": 58,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6600,
+        "actualDwellingFloors": 20730,
+        "numberedRooms": 82920,
+        "footprintSingleStudioFitFloors": 13004,
+        "splitCapableFloors": 10436,
+        "proposedIndependentStudios": 20872,
+        "additionalStudiosComparedWithSingle": 10436,
+        "unfitOrUnverifiedFloors": 7726
+      },
+      "ms": 5047
+    },
+    {
+      "city": 59,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7948,
+        "actualDwellingFloors": 21006,
+        "numberedRooms": 84024,
+        "footprintSingleStudioFitFloors": 12813,
+        "splitCapableFloors": 11401,
+        "proposedIndependentStudios": 22802,
+        "additionalStudiosComparedWithSingle": 11401,
+        "unfitOrUnverifiedFloors": 8193
+      },
+      "ms": 4539
+    },
+    {
+      "city": 60,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6554,
+        "actualDwellingFloors": 20843,
+        "numberedRooms": 83372,
+        "footprintSingleStudioFitFloors": 13119,
+        "splitCapableFloors": 10657,
+        "proposedIndependentStudios": 21314,
+        "additionalStudiosComparedWithSingle": 10657,
+        "unfitOrUnverifiedFloors": 7724
+      },
+      "ms": 4260
+    },
+    {
+      "city": 61,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6589,
+        "actualDwellingFloors": 21096,
+        "numberedRooms": 84384,
+        "footprintSingleStudioFitFloors": 13413,
+        "splitCapableFloors": 11127,
+        "proposedIndependentStudios": 22254,
+        "additionalStudiosComparedWithSingle": 11127,
+        "unfitOrUnverifiedFloors": 7683
+      },
+      "ms": 5564
+    },
+    {
+      "city": 62,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6651,
+        "actualDwellingFloors": 21312,
+        "numberedRooms": 85248,
+        "footprintSingleStudioFitFloors": 13499,
+        "splitCapableFloors": 10329,
+        "proposedIndependentStudios": 20658,
+        "additionalStudiosComparedWithSingle": 10329,
+        "unfitOrUnverifiedFloors": 7813
+      },
+      "ms": 4071
+    }
+  ],
+  "nativeTests": "2/2 PASS, 63-city real sample 1980 buildings,373 split-capable,746 units, validated corridor portals, distinct keys, stale/legacy negative",
+  "browser": {
+    "version": "158.0.8127.0",
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 800,
+        "distinctRoomKeys": true,
+        "oldFloorKeyPreserved": true,
+        "canvasActuallyDrawn": true,
+        "previewOnly": true,
+        "noOverflow": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "distinctRoomKeys": true,
+        "oldFloorKeyPreserved": true,
+        "canvasActuallyDrawn": true,
+        "previewOnly": true,
+        "noOverflow": true
+      },
+      {
+        "width": 320,
+        "height": 568,
+        "distinctRoomKeys": true,
+        "oldFloorKeyPreserved": true,
+        "canvasActuallyDrawn": true,
+        "previewOnly": true,
+        "noOverflow": true
+      }
+    ],
+    "officialWebsite": false
+  }
+}

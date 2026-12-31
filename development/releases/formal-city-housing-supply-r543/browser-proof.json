@@ -1,0 +1,151 @@
+{
+  "browserVersion": "141.0.7390.0",
+  "actualThreeViewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "actualBrowserVersion": "141.0.7390.0",
+      "hits": [
+        {
+          "path": "/api/world/world63/household-economy/page",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy/panel.js",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=0",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=1",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        }
+      ],
+      "switches": 3,
+      "refreshes": 1,
+      "horizontalOverflow": false,
+      "errors": [],
+      "readOnly": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "actualBrowserVersion": "141.0.7390.0",
+      "hits": [
+        {
+          "path": "/api/world/world63/household-economy/page",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy/panel.js",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=0",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=1",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        }
+      ],
+      "switches": 3,
+      "refreshes": 1,
+      "horizontalOverflow": false,
+      "errors": [],
+      "readOnly": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "actualBrowserVersion": "141.0.7390.0",
+      "hits": [
+        {
+          "path": "/api/world/world63/household-economy/page",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy/panel.js",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=0",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=1",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        },
+        {
+          "path": "/api/world/world63/household-economy",
+          "search": "?view=housing-supply&city=62",
+          "status": 200
+        }
+      ],
+      "switches": 3,
+      "refreshes": 1,
+      "horizontalOverflow": false,
+      "errors": [],
+      "readOnly": true
+    }
+  ],
+  "scopeRevocationHidesPlan": true,
+  "sessionRevocationClearsOldCity": true,
+  "formalWrites": 0,
+  "isolatedSignedNativeHTTP": true,
+  "notOfficialWebsite": true
+}

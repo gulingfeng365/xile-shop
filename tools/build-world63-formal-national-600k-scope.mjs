@@ -1,0 +1,22 @@
+// Pure compact national scope construction; no signer, deployment, database
+// access or inferred owner approval. Inputs are independently verified release
+// evidence and actual user approval receipts. Runtime separately checks them.
+import {nationalJobId,nationalQualificationRangeDigest,makeNationalQualificationRanges,previousRequired,nationalQualificationTarget,nationalNewTarget} from '../development/society/world63-pop-national-600k-ranges.mjs';
+import {formalBulkManifestHash} from '../development/society/world63-pop-bulk-scheduler.mjs';
+import {formalBulkSchedulerPilotScopeDigest,parseFormalBulkSchedulerPilotScope} from '../development/society/world63-pop-formal-national-600k-control.mjs';
+const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
+const physicalFormalHash='5f4f47bc7c1f61a2e3fc11e7dd89ba936a41a003f1b4271d888f484817f7f0f6',expectedRangeHash='4ff6a92ceec823cb09967e40d1c93b5e7f42d64c95006341c3cafbf5340312e6';
+const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x),N=x=>Number.isSafeInteger(x)&&x>=0;
+export async function buildNational600kScope(e,{now,ttlMs=5*3600000}={}){
+ if(!Object.isFrozen(e)||e?.verifiedIndependentOwnerApproval!==true||e.verifiedPhysicalFormalDatabase!==true||e.verifiedCurrentClosedRelease!==true||e.verifiedPriorExactUnrevokedCoverage!==true||e.verifiedNoNewRangeOverlap!==true||e.verifiedNoUnresolvedOlderJob!==true||e.formalDatabaseHash!==physicalFormalHash||e.priorCoverage!==previousRequired||e.approvedNewCount!==nationalNewTarget||e.approvedNationalTarget!==nationalQualificationTarget||e.rangeDigest!==expectedRangeHash||!N(e.worldVersion)||e.worldVersion<5163||!N(e.worldMs)||e.worldMs<1804738168682||e.epochId!=='national-initial-world.formal.v2'||e.epochAt!==1802479753842||!pins.slice(2).every(k=>H(e[k]))||!N(now)||!N(ttlMs)||ttlMs<60000||ttlMs>6*3600000)throw Error('independently verified current exact formal scope and owner approval required');
+ const expected={manifestId:'abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde',sourceIdentityRoot:'4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274',allocationHash:'59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280',baseRangePlanHash:'12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116',appendTrancheId:'e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62'};
+ if(!Object.keys(expected).every(k=>e[k]===expected[k]))throw Error('formal canonical source changed');
+ const labels=['migrationApprovalReceipt','identityReviewApprovalReceipt','simulationApprovalReceipt','bulkApprovalReceipt'],tags=['/migration','/review','/scheduler','/bulk-job'];
+ if(!labels.every((k,i)=>K(e[k])&&e[k].endsWith(tags[i]))||new Set(labels.map(k=>e[k])).size!==4)throw Error('distinct verified receipt labels required');
+ const ranges=makeNationalQualificationRanges(),rangeDigest=await nationalQualificationRangeDigest(ranges);if(rangeDigest!==expectedRangeHash)throw Error('candidate drift');
+ const m={mode:'formal-bulk-scheduler-eligibility-v1',jobId:nationalJobId,formalDatabaseHash:e.formalDatabaseHash,migrationApprovalReceipt:e.migrationApprovalReceipt,bulkApprovalReceipt:e.bulkApprovalReceipt,issuedRealMs:now,expiresRealMs:now+ttlMs,...Object.fromEntries(pins.map(k=>[k,e[k]])),worldVersion:e.worldVersion,worldMs:e.worldMs,ranges};
+ const scope={mode:'formal-national-600k-control-v2',manifest:m,identityReviewApprovalReceipt:e.identityReviewApprovalReceipt,simulationApprovalReceipt:e.simulationApprovalReceipt};scope.scopeDigest=await formalBulkSchedulerPilotScopeDigest(scope);
+ const deploymentApproval=Object.freeze({verified:true,verifiedFormalDatabase:true,scopeDigest:scope.scopeDigest,manifestHash:await formalBulkManifestHash(m),...Object.fromEntries(labels.map(k=>[k,e[k]])),jobId:m.jobId,formalDatabaseHash:m.formalDatabaseHash,issuedRealMs:m.issuedRealMs,expiresRealMs:m.expiresRealMs});
+ const {ranges:omit,...manifest}=m,scopeText=JSON.stringify({...scope,manifest,rangeDigest});if(new TextEncoder().encode(scopeText).length>5000||!(await parseFormalBulkSchedulerPilotScope(scopeText,now)))throw Error('compiled envelope cannot be parsed');
+ return Object.freeze({scopeText,deploymentApproval,rangeDigest,qualifiedPriorRequired:previousRequired,newApprovedCount:nationalNewTarget,nationalTarget:nationalQualificationTarget,approvalMustBeVerifiedExternally:true})
+}

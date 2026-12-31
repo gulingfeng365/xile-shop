@@ -1,0 +1,17 @@
+# #1304 R833 exact live-parent repin (2026-12-28)
+
+This is source/acceptance evidence only. It requires the serialized #32 publication queue and does not deploy, write game data, change permissions, or assert official browser acceptance.
+
+Actual Cloudflare read-only production artifact exact parent: R833 main `0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e`, scene `93d27fe2ab0df784d4b4a70c5b7387a19bafe2c40cca000f77588c25c21c379f`, static map revision 2 `664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6`. #1304 was already source merged at this checkpoint; R833 new zebra geometry is not rolled back. Existing original activity and C38 modules and three original content hashes still match R832. The R833 concrete code has all original exact slots. The full static-prefix comparison and full inverse return the original artifact byte for byte.
+
+| module | R833 exact source | candidate |
+|---|---|---|
+| `pop-formal-local-scene-runtime.mjs` | `93d27fe2ab0df784d4b4a70c5b7387a19bafe2c40cca000f77588c25c21c379f` | `ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7` |
+| `pop-formal-national-activity-owner-runtime.mjs` | `f14c41760cb7277afd8b8829fc72900cacdc2e0b30a79d48a7946637d390f813` | `07cdf4ee4a4809c2908462b14f90af845555c65007847d35aec74b26822653eb` |
+| `worker.js` | `0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e` | `fbe3b44ddc8b804a6faf22181242b77a1c8c5fa756469b02299d29f6d9aaab30` |
+
+37 modules / 34 untouched, 266 gzip assets / 263 untouched original packed strings exactly. Existing #1304 changed three raw assets only, same hashes as previous isolated candidate. No new endpoint or binding. Exact read-only CF in-memory candidate succeeded. Composer rejects any other complete parent set/hash and preserves the R833 static scene prefix before the authorization read slot, all unchanged module contents, all other gzip bytes, and the complete inverse. Native gzip byte representation can vary; the exact CF packed main pin is a release gate, not authorization to repin unknown content.
+
+Actual Node v24 native SQLite test of same existing #1304 signed synthetic C38/compact eligibility/admission/init and real committed activity at **R833's static revision** ran with 1 pass, 0 fail, 0 skip, 59.04 s. Same 8 selected original visual plans, 1 evidence/7 unknown, actual authenticated read 525.96 ms (isolated synthetic measurement, no production latency claim), revoke/stale/replay/CID/duplicates/final scope/timeout protected, no capability/real presence/actor rights, existing 12/1500 cap, zero production writes. No fresh private account, location, or physical presence records read. Existing renderer/asset and source owners remained byte-identical and are covered by the original #1304 evidence; same integrated positive/negative overlay test reran with R833 map.
+
+Native rerun reused the exact #1304 test graph and replaced only its R832 static packed scene fixture with the full R833 extracted scene, with test assertions for the new static revision on both sides. All other prior exact fixture modules remained unchanged. Test-only fixture exports do not form part of candidate. The existing durable R832 test is unchanged. Ordinary runtime proof is still model activity evidence, not actual residents, attendance, jobs, ownership, or navigation. Official version and website QA remain the sole release owner's next gate.

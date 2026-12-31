@@ -1,0 +1,182 @@
+{
+  "active": {
+    "number": 816,
+    "id": "2edd7efb-66e2-4114-9a42-2f90bebbb6ab",
+    "dep": "1d1f0e6b-c93a-4a30-8584-958d08404d8d"
+  },
+  "bindings": 68,
+  "pin": {
+    "main": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "moduleCount": 37,
+    "assetCount": 266,
+    "assets": {
+      "/city2d-society.js": "7eb5d5751f96f39325b410aa7d98e8ddbc22fdedfb8fbd73ed08e52be8db0ee4",
+      "/city2d.js": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+      "/open-world.html": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035"
+    },
+    "quoteDependencies": {
+      "/city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+      "/city2d-territories.js": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+      "/city2d-catalog.js": "8cedfd753d7803281a9855af7cc10c259f33bf8a559a6e27b94fab78d47760c8",
+      "/city2d-atlas.js": "7462c69bfcc2e28cd8a112aad83b463948cf395b2527f04836e3660f75a38da6",
+      "/city2d-cities.js": "ce24498a40079708772395d79d0be664a1229033e20a5ac14d19a71049be1e6e",
+      "/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+    }
+  },
+  "proof": {
+    "before": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "after": "cb59b226962e2fcf4bcab5abe80df1be5547f5b67ee8b485e1ec3ed6787b1000",
+    "inverse": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "changes": [
+      {
+        "path": "/city2d-society.js",
+        "before": "7eb5d5751f96f39325b410aa7d98e8ddbc22fdedfb8fbd73ed08e52be8db0ee4",
+        "after": "43598e0878b5275cfbc22d2debd74e8f2a1d869a0b4ab6e8a785095d64c69bac"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+        "after": "6d7599bb893d5083225d9febfdb579697e0f7f6a357721f95934128480b8292c"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035",
+        "after": "d84639334e6cab405a674ef5c649f5f23059109d0614b6a3894dd385a9ae9b20"
+      }
+    ],
+    "unchangedAssets": 263,
+    "unchangedModules": 36,
+    "formalWrites": 0,
+    "serverChanges": 0,
+    "planningOnly": true
+  },
+  "fragments": {
+    "old": "    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为联邦币。购车含首年保险和上牌。'+rentalTerms);",
+    "candidate": "    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为联邦币。购车含首年保险和上牌。'+rentalTerms);\n    if(world63OwnerPlay){\n     const planning={\"sourceProof\":\"284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9\",\"people\":25000000,\"households\":13227834,\"compactName\":\"云雀小车\",\"compactPrice\":67422,\"benchmarks\":{\"urban\":{\"householdsWithCar\":0.694,\"peopleWithMultiple\":0.289,\"referenceTransit\":0.7},\"rural\":{\"householdsWithCar\":0.863,\"peopleWithMultiple\":0.595,\"referenceTransit\":0.25}},\"urban\":{\"households\":10206376,\"people\":19289129,\"zero\":3123151.056000001,\"one\":4879172.681230078,\"twoOrMore\":2204052.2627699208,\"peopleWithMultiple\":5574558.281},\"rural\":{\"households\":3021458,\"people\":5710871,\"zero\":413939.7459999998,\"one\":1261316.7151885524,\"twoOrMore\":1346201.5388114478,\"peopleWithMultiple\":3397968.2450000006},\"scenarioExpected\":13240996.999581369,\"writes\":0,\"measurement\":\"planning-only\"};\n     const pane=el(body,'details');el(pane,'summary','全国家庭私家车需求参考（模型）');\n     if(quoteCar(1)?.total!==planning.compactPrice){\n      el(pane,'p','参考车型正式报价已变动，当前情景需重新校准；原车行报价和交易入口不受影响。');\n     }else{\n      const qty=n=>Math.round(n).toLocaleString('zh-CN');\n      el(pane,'p','全国设计截面 '+qty(planning.people)+' 人、'+qty(planning.households)+' 户；参考车型 '+planning.compactName+' 落地 '+qty(planning.compactPrice)+' 联邦币。');\n      for(const [label,key]of [['城市','urban'],['乡村','rural']]){\n       const q=planning[key];\n       el(pane,'p',label+' '+qty(q.households)+' 户：无车需求约 '+qty(q.zero)+' 户，一车需求约 '+qty(q.one)+' 户，多车需求约 '+qty(q.twoOrMore)+' 户。');\n      }\n      el(pane,'p','按多车户两辆折算，理论车辆需求约 '+qty(planning.scenarioExpected)+' 辆；尚未应用每户驾驶员、车位与预算上限。');\n      el(pane,'p','校准基准：波兰统计局2024家庭有车比例（城乡69.4%/86.3%），Eurostat 2025两辆及以上可用车辆家庭中的人口比例（城乡28.9%/59.5%）；两种不同统计口径分别拟合。交通可达度采用参考值，并非当前个人实际出行条件。');\n      el(pane,'p','这是历史人口模型的需求期望，不是已登记车辆、库存或当前已初始化人口；本人家庭成员、产权、停车、收入与生活支出未完整核验，不能据此判断本人买车、租车或贷款资格。');\n     }\n    }"
+  },
+  "otherImporters": 0,
+  "reference": {
+    "sourceProof": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+    "people": 25000000,
+    "households": 13227834,
+    "compactName": "云雀小车",
+    "compactPrice": 67422,
+    "benchmarks": {
+      "urban": {
+        "householdsWithCar": 0.694,
+        "peopleWithMultiple": 0.289,
+        "referenceTransit": 0.7
+      },
+      "rural": {
+        "householdsWithCar": 0.863,
+        "peopleWithMultiple": 0.595,
+        "referenceTransit": 0.25
+      }
+    },
+    "urban": {
+      "households": 10206376,
+      "people": 19289129,
+      "zero": 3123151.056000001,
+      "one": 4879172.681230078,
+      "twoOrMore": 2204052.2627699208,
+      "peopleWithMultiple": 5574558.281
+    },
+    "rural": {
+      "households": 3021458,
+      "people": 5710871,
+      "zero": 413939.7459999998,
+      "one": 1261316.7151885524,
+      "twoOrMore": 1346201.5388114478,
+      "peopleWithMultiple": 3397968.2450000006
+    },
+    "scenarioExpected": 13240996.999581369,
+    "writes": 0,
+    "measurement": "planning-only"
+  },
+  "sourceInputs": {
+    "originalDemandPR": 990,
+    "originalHead": "a5835523c9d3724fcbaa3485232e6814dfbceb28",
+    "C38ModuleGitBlob": "3b7bdc9877f44948f4871bdb2459c143c5722f28",
+    "C38ProofGitBlob": "fc24070d79d896eb36e6b7b86ad608c9a4ff462d",
+    "packedFleetModules": 7,
+    "proofSource": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+    "rawSourceHashes": {
+      "calibration": "743d24d69610a0d73fdbb2fb497c2792d996254297decaf25dfce780bcd0332d",
+      "c38": "526da2341ae3ad08c01a0cd1c6219090409e8e8a691e030ae607066a74575498",
+      "proof": "179ce32a3150e99b8fe10bf89fd7e0c5f469602275759a5ed76a38afde6668d9"
+    }
+  },
+  "nativeCalibration": {
+    "main": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "verifiedFleetModules": 7,
+    "compact": {
+      "retail": 59800,
+      "tax": 5292,
+      "insurance": 2210,
+      "registration": 120,
+      "total": 67422,
+      "daily": 110,
+      "service": 300,
+      "category": "常规动力"
+    },
+    "compactName": "云雀小车",
+    "benchmarks": {
+      "urban": {
+        "householdsWithCar": 0.694,
+        "peopleWithMultiple": 0.289,
+        "referenceTransit": 0.7
+      },
+      "rural": {
+        "householdsWithCar": 0.863,
+        "peopleWithMultiple": 0.595,
+        "referenceTransit": 0.25
+      }
+    },
+    "proofSource": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+    "forecast": {
+      "offset": {
+        "urban": {
+          "first": 0.930916871461937,
+          "second": -0.8184002909996796,
+          "reference": {
+            "households": 10206376,
+            "people": 19289129,
+            "zero": 3123151.056000001,
+            "one": 4879172.681230078,
+            "twoOrMore": 2204052.2627699208,
+            "peopleWithMultiple": 5574558.281
+          }
+        },
+        "rural": {
+          "first": 1.8098877019120914,
+          "second": 0.7761180372917786,
+          "reference": {
+            "households": 3021458,
+            "people": 5710871,
+            "zero": 413939.7459999998,
+            "one": 1261316.7151885524,
+            "twoOrMore": 1346201.5388114478,
+            "peopleWithMultiple": 3397968.2450000006
+          }
+        }
+      },
+      "scenarioExpected": 13240996.999581369,
+      "writes": 0
+    },
+    "sourceHashes": {
+      "calibration": "743d24d69610a0d73fdbb2fb497c2792d996254297decaf25dfce780bcd0332d",
+      "c38": "526da2341ae3ad08c01a0cd1c6219090409e8e8a691e030ae607066a74575498",
+      "proof": "179ce32a3150e99b8fe10bf89fd7e0c5f469602275759a5ed76a38afde6668d9"
+    },
+    "checks": "R816 actual fleet + existing C38 source + original #990 pure calibrate; zero writes"
+  },
+  "nativeUI": {
+    "node": "24.24.0",
+    "tests": 3,
+    "passed": 3,
+    "failed": 0,
+    "officialBrowser": false
+  },
+  "scope": "Model-only national reference panel; no live household demand, assets, population state, credit, purchase or loan"
+}

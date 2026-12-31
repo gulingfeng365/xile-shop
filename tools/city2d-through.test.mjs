@@ -8,7 +8,7 @@ import {onRoad} from '../site/city2d-streets.js';
 import {interlinedCityBus,qingheSpecs} from '../site/city2d-interlined-bus.js';
 
 const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const {cityBusBook,continueCityBus}=Function(js.slice(js.indexOf('function cityBusBook'),js.indexOf('const cityBuses='))+
+const {cityBusBook,continueCityBus}=Function(js.slice(js.indexOf('function cityBusBook'),js.indexOf('if(world63OwnerPlay)for(const line of apricotLines)'))+
  ';return {cityBusBook,continueCityBus}')();
 const national=process.env.CITY_NATIONAL==='1';
 const map=()=>{

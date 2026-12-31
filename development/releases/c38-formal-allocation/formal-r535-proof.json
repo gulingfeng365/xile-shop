@@ -1,0 +1,108 @@
+{
+  "baseDeployment": "49be3057-8c7b-4507-a398-6c13f4782463",
+  "baseVersion": "ec39eab7-23ac-474b-a6a6-a6a2c0d337f7",
+  "baseModules": {
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "worker.js": "3fa16c63d0259f0b91d38cf05bb34e1e4a9558a723b3475c22d78e387f752e39"
+  },
+  "baseModuleBytes": {
+    "pop-catalog-staffing-runtime.mjs": 1189214,
+    "pop-formal-generated-runtime.mjs": 48588,
+    "pop-formal-legacy-runtime.mjs": 18898,
+    "pop-national-runtime.mjs": 967072,
+    "pop-pilot-runtime.mjs": 1288467,
+    "pop-retail-pilot-runtime.mjs": 1340193,
+    "pop-service-pilot-runtime.mjs": 1355787,
+    "formal-household-economy.mjs": 11859,
+    "pop-lifecycle-pilot-runtime.mjs": 967904,
+    "pop-named-market-runtime.mjs": 923069,
+    "rescue-depot-bays-runtime.mjs": 304382,
+    "worker.js": 4285079
+  },
+  "targetMain": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+  "targetBytes": 4287783,
+  "newModule": "pop-c38-formal-runtime.mjs",
+  "newModuleSha": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9",
+  "newModuleBytes": 49632,
+  "assets": 194,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-society.js",
+    "/city2d-occupation-panel.js",
+    "/city2d-formal-population-panel.js"
+  ],
+  "unchangedAssets": 189,
+  "deltaSha": "9e579a3c7b6349646f164a98054db2108173703cc3f6d1f8a82428d1fccc42a4",
+  "deltaBytes": 360761,
+  "encodedLength": 362100,
+  "reversible": true,
+  "patches": [
+    {
+      "label": "/city2d-society.js",
+      "offset": 3996711,
+      "length": 60791,
+      "oldSha": "b51db6edc313319119dfd618d91b56ff415507f9db46130c40986b8e8870de62",
+      "newSha": "03934116a564c94c3d0e7960c0d52c30664715015762b494385f36cca11807d4"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 3021320,
+      "length": 269819,
+      "oldSha": "287e36177f690ba8ebbb8c9070ebf23bd9d79370b0135351cfa981edd942f1b6",
+      "newSha": "3b61c0a0f04f9cfdf4b34e4fc86bd70de6a0f353e156c2bfdaf54bcfd2acc9b4"
+    },
+    {
+      "label": "/city2d-formal-population-panel.js",
+      "offset": 2609204,
+      "length": 7587,
+      "oldSha": "4b84f27f93337e707a4e41bb0efb002cd15a623d4ba6ecaa0490d659f91eb08d",
+      "newSha": "19faa716cfee22bdf82006318157555146d45fc592f48d3031dbf9d00440df74"
+    },
+    {
+      "label": "/city2d-occupation-panel.js",
+      "offset": 2599531,
+      "length": 9672,
+      "oldSha": "63e447478620dc9e001a4487ced5cad233a10ce2ed599d1a257a6b433b93bbea",
+      "newSha": "ef5fbccabba6fc77af094f79492bd803b1a2449038eac6ffc40e11fcf994879d"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2448700,
+      "length": 8893,
+      "oldSha": "3385bbf5e9f9f1ab4a418dc1cfe6a7d23418c91c9bb9ae44aa190fa84c079832",
+      "newSha": "5d80303cfbcd5f5b4934316931bbff41ac187db0617846606d1d144d20637f81"
+    },
+    {
+      "label": "signed population index with optional approved historical PN/birth lookup",
+      "offset": 2355806,
+      "length": 708,
+      "oldSha": "456322cbc02f6de7c012c4d6b4edfaaff4efe61303462efe4e212be42b4683c9",
+      "newSha": "4b391e6fcbf6e5319154a78f65123d7d98b3550e97eb13dd9f9ce5542bf13464"
+    },
+    {
+      "label": "separate C38 identity runtime factory",
+      "offset": 2355665,
+      "length": 34,
+      "oldSha": "1a70c97c48c8e649d7346ff08397f00840802983bdf67f305248a07aff90ef28",
+      "newSha": "b90b5d9e687b0ff2b3a5af61307ea2b4b3ff46df86291e466adf71532832f457"
+    }
+  ],
+  "newAssetSha": {
+    "/open-world.html": "72e5203f6cc6061dd61902b460d33cccbf75d8da7c8a928fbc82e9bc4e08e41b",
+    "/city2d.js": "0e4ac010868133a857c2a082029526fc2d7bad1dbf0d41bb69386b85f6a7f655",
+    "/city2d-society.js": "ada228bf797d7dc43287037a7368b91c8f3f7626a761fb33e0baab8bf66c7764",
+    "/city2d-occupation-panel.js": "3cdba12f133c52c630d6945fe5866224a728c7ff243852783da0649311f704d4",
+    "/city2d-formal-population-panel.js": "6df0d1cc7c0978e96ce8b2899dd53599f4b187304e7198e382b909c69e6d6346"
+  }
+}

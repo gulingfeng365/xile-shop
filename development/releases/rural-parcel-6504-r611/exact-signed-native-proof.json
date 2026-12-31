@@ -1,0 +1,21 @@
+{
+  "exactMain": "f2ac7a40a6cd6c00c3a5bb4a2ec056356bc547775bd09540670c201751e20bfb",
+  "verifiedRuntimeInputModules": 2,
+  "allCurrentModuleHashesChecked": 24,
+  "actuallyLinkedModules": [
+    "worker.js",
+    "pop-pilot-runtime.mjs"
+  ],
+  "actualSignedOwnerPage": true,
+  "actualSignedAPI": true,
+  "actualStaticHashesAndSyntax": 18,
+  "incomeAssetUnchanged": true,
+  "streetModelGuardRetained": true,
+  "newSceneOverlayRetained": true,
+  "ruralCacheChain": true,
+  "typesAndStairs": true,
+  "physicalParcelSupply": true,
+  "accountUnchanged": true,
+  "productionWrites": 0,
+  "reusedR611NativeProof": "R612 same exact main and static/linked pilot; generated aux changed independently, preserve latest digest."
+}

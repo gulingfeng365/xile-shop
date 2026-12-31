@@ -1,0 +1,165 @@
+{
+  "task": "#58 residual local placement marker race",
+  "historical": {
+    "oldPR": 58,
+    "oldHead": "31f316386cc834a0fe6352cd0f367b819a1ad9f9",
+    "rebase419": {
+      "head": "aba51a1d7c64f3e12c012d38a89fde6a472f9d7f",
+      "merge": "830d29ee48e09a7ed9111d7eeee0954040e745d1",
+      "officialVersion": "f70e7e3d-9531-498c-b01d-6d5d7b46f6fa",
+      "deployment": "4ed7cf7f-a9a3-445d-9669-0f67300c0ca4",
+      "officialEvidence": "https://github.com/gulingfeng365/xile-shop/pull/419#issuecomment-8062421869",
+      "scope": "Official G102 outbound, active same-ride refresh and two arrival hall refreshes; interrupted response was isolated only."
+    },
+    "rebase1183": {
+      "merge": "d1b1d9df3ea7da3c155e6b7ac5fa61fbc89d6adb",
+      "officialVersion": "d788fd36-d056-479b-adfb-d1ab462dc978",
+      "deployment": "f9f6b748-3b23-4aa7-94b2-c63a5471c94b",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8128795331",
+      "scope": "New high-speed trip CID/generation/epoch and confirmedMotion in formal original transaction; actual website reached ticket gate only, no ride/current full acceptance. Native isolated 14+2+12."
+    }
+  },
+  "actualR797": {
+    "main": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "moduleCount": 36,
+    "assetCount": 263,
+    "city": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c",
+    "shell": "ceaf0799bcfb1ed11b6f76464515b95ddf0dcbc60c326167c24b9f99a6875b0e",
+    "rail": "4a776554959697b8a3039a70f24e7033bd8a63c84b3e236809336993c1b57cbe",
+    "transit": "140c5225f4247c033f6571c57e2f6a3db8e0fb3e02debb5e7b3e696e99cec928",
+    "parking": "71a80339b8b09545f008c654c85b8f800f2f0aa7f1187fd96ad0000170a665aa"
+  },
+  "codeCoverage": {
+    "oldServerHallRestoreCurrent": false,
+    "localResumeBodyExactGitAndPacked": true,
+    "railHelperExactExceptImportCacheQuery": true,
+    "originalRailBackendCurrent": true,
+    "parkingBindingCurrent": true
+  },
+  "oldFailure": {
+    "mode": "actual R797 browser source isolated synthetic state; no production data or actual browser",
+    "preCommitRetainsMarker": true,
+    "failedLocalSaveRetainsMarker": true,
+    "laterLocalPose": {
+      "scene": "street",
+      "x": 500,
+      "y": 600,
+      "at": 9999
+    },
+    "reentryResult": true,
+    "applied": [
+      {
+        "scene": "indoor",
+        "locationId": "metro-222",
+        "floor": 1,
+        "x": 420,
+        "y": 470
+      }
+    ],
+    "markerRemaining": 0,
+    "staleMarkerOverridesNewerLocal": true
+  },
+  "finalCandidate": {
+    "mode": "final city-only patched controller using actual byte-unchanged R797 railway helper; isolated scoped synthetic receipt/pose, no API calls or actual browser",
+    "passed": 18,
+    "checks": [
+      "placed and later valid street wins",
+      "unplaced cannot prefer newer arbitrary",
+      "older pose does not override destination",
+      "newer blocked street rejected",
+      "reject later visual absent auth {\"packet\":{\"readOnly\":false}}",
+      "reject later visual absent auth {\"packet\":{\"preview\":true}}",
+      "reject later visual absent auth {\"packet\":{\"visualReturnScope\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}",
+      "reject later visual absent auth {\"rejected\":true}",
+      "reject later visual absent auth {\"live\":false}",
+      "newer legitimate other indoor recovered",
+      "old cabin not legal later view",
+      "invalid indoor keeps confirmed arrival",
+      "session marker write fails conservatively",
+      "ordinary persisted destination clears marker",
+      "no real hall proof cannot mark",
+      "same marker replay keeps, new trip resets",
+      "uncommitted remains pending",
+      "in-flight bus never overridden"
+    ],
+    "oldRepro": {
+      "mode": "actual R797 browser source isolated synthetic state; no production data or actual browser",
+      "preCommitRetainsMarker": true,
+      "failedLocalSaveRetainsMarker": true,
+      "laterLocalPose": {
+        "scene": "street",
+        "x": 500,
+        "y": 600,
+        "at": 9999
+      },
+      "reentryResult": true,
+      "applied": [
+        {
+          "scene": "indoor",
+          "locationId": "metro-222",
+          "floor": 1,
+          "x": 420,
+          "y": 470
+        }
+      ],
+      "markerRemaining": 0,
+      "staleMarkerOverridesNewerLocal": true
+    },
+    "formalWrites": 0,
+    "railResumeChanged": false
+  },
+  "packedComposition": {
+    "before": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "after": "7bc6f2533c54a9092a3983b947ed480d13ebb7cfaece8bf0bc9eb7e8feac4a2a",
+    "inverse": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "changes": [
+      {
+        "path": "/city2d.js",
+        "before": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c",
+        "after": "ca05c076c2c6a23447670b6fa7afe09d28cd5e5dfc6f5689b4aad22de1df7332"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "ceaf0799bcfb1ed11b6f76464515b95ddf0dcbc60c326167c24b9f99a6875b0e",
+        "after": "36d59427f26b8fd28145312df8857b9a310dc75e27b9a87ec4bcfca10c4d5bdb"
+      }
+    ],
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "railResumeSha": "4a776554959697b8a3039a70f24e7033bd8a63c84b3e236809336993c1b57cbe",
+    "transitSha": "140c5225f4247c033f6571c57e2f6a3db8e0fb3e02debb5e7b3e696e99cec928",
+    "parkingSha": "71a80339b8b09545f008c654c85b8f800f2f0aa7f1187fd96ad0000170a665aa",
+    "staticMapChanged": false,
+    "formalWrites": 0
+  },
+  "syntax": {
+    "mode": "Hosted V8 full old/new city source body syntax after removal of 136 static import statements, not native ESM linking nor browser",
+    "oldChars": 637073,
+    "newChars": 640980,
+    "pass": true
+  },
+  "remaining": [
+    "Actual current candidate native and website verification pending; cloud environment offline. No old PR full merge; only minimal local visual repair.",
+    "R771 new-bound train and actual response-loss browser scenario not yet verified; preserve prior R460 verified normal ride evidence, no fake transit.",
+    "Original #58 placed-marker residual is fixed in isolated candidate, not yet released."
+  ],
+  "sourceBase": {
+    "sha": "7cd5d0f4bf03a5be101d4b93031fb8c842c3e047",
+    "tree": "5b2dd704664c9c472fe4d065ed0b1831f430358a",
+    "exactRelevantBlobs": [
+      {
+        "name": "city2d-rail-resume.js",
+        "sha": "901988897e37042222d2e7136b740fc3bfb3cf99"
+      },
+      {
+        "name": "city2d.js",
+        "sha": "e0dab07a236b43e5fd3c54908331d982e3fce7ba"
+      },
+      {
+        "name": "open-world.html",
+        "sha": "d6024242e17aa045f3e35e7aa1c9a5250af02773"
+      }
+    ],
+    "unchangedSince": "50769765bbd1294d37f3c4d3fd1e6067bcefb848"
+  }
+}

@@ -1,0 +1,891 @@
+{
+  "source": "read-only actual packed public-services runtime shared map bindings native evaluation, no production world or patient state",
+  "moduleSha256": "38a7370ead0b35ed7c26653bb20976eac6d7a00cbb183a3ec48318f62be766b8",
+  "spaces": [
+    {
+      "scope": "world63-workplace-v1",
+      "plotId": "district-0-4",
+      "city": 0,
+      "sector": 4,
+      "room": "district-0-4:1",
+      "floor": 1,
+      "type": "district",
+      "formalPresence": false,
+      "entrance": {
+        "room": "street",
+        "position": [
+          7893688,
+          8350736
+        ],
+        "facing": "S",
+        "approach": [
+          7893688,
+          8350760
+        ]
+      },
+      "stations": [
+        {
+          "id": "district-0-4:1/service",
+          "key": "service",
+          "title": "导诊台",
+          "room": "district-0-4:1",
+          "kind": "service",
+          "position": [
+            420,
+            250
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0"
+          ],
+          "action": "service",
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/counter",
+          "key": "counter",
+          "title": "药房",
+          "room": "district-0-4:1",
+          "kind": "service",
+          "position": [
+            166,
+            236
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": "counter",
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/base-0",
+          "key": "base-0",
+          "title": "门诊",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            420,
+            153
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0",
+            "extra:family-doctor",
+            "extra:surgeon"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/base-1",
+          "key": "base-1",
+          "title": "护理",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            244
+          ],
+          "role": "base:1",
+          "roles": [
+            "base:1",
+            "extra:medical-care-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/base-2",
+          "key": "base-2",
+          "title": "药房核验",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            244
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/base-3",
+          "key": "base-3",
+          "title": "急救交接",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            297
+          ],
+          "role": "base:3",
+          "roles": [
+            "base:3",
+            "extra:public-health-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/base-4",
+          "key": "base-4",
+          "title": "院务",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            297
+          ],
+          "role": "base:4",
+          "roles": [
+            "base:4",
+            "extra:clinic-manager",
+            "extra:medical-records-clerk"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/waiting",
+          "key": "waiting",
+          "title": "候诊",
+          "room": "district-0-4:1",
+          "kind": "visitor",
+          "position": [
+            420,
+            290
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/child",
+          "key": "child",
+          "title": "儿科候诊",
+          "room": "district-0-4:1",
+          "kind": "visitor",
+          "position": [
+            210,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/companion",
+          "key": "companion",
+          "title": "陪同席",
+          "room": "district-0-4:1",
+          "kind": "visitor",
+          "position": [
+            246,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/dental-wait",
+          "key": "dental-wait",
+          "title": "口腔候诊",
+          "room": "district-0-4:1",
+          "kind": "visitor",
+          "position": [
+            644,
+            276
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/intake",
+          "key": "intake",
+          "title": "导诊",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            396,
+            250
+          ],
+          "role": "extra:medical-receptionist",
+          "roles": [
+            "extra:medical-receptionist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/pediatrics",
+          "key": "pediatrics",
+          "title": "儿科诊室",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            210,
+            244
+          ],
+          "role": "extra:pediatrician",
+          "roles": [
+            "extra:pediatrician"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/dental",
+          "key": "dental",
+          "title": "口腔诊室",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            644,
+            244
+          ],
+          "role": "extra:dentist",
+          "roles": [
+            "extra:dentist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/lab",
+          "key": "lab",
+          "title": "检验交接",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            640,
+            297
+          ],
+          "role": "extra:lab-technician",
+          "roles": [
+            "extra:lab-technician",
+            "extra:radiographer"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-0-4:1/rehab",
+          "key": "rehab",
+          "title": "康复接待",
+          "room": "district-0-4:1",
+          "kind": "staff",
+          "position": [
+            170,
+            297
+          ],
+          "role": "extra:physiotherapist",
+          "roles": [
+            "extra:physiotherapist"
+          ],
+          "action": null,
+          "capacity": 1
+        }
+      ]
+    },
+    {
+      "scope": "world63-workplace-v1",
+      "plotId": "district-1-4",
+      "city": 1,
+      "sector": 4,
+      "room": "district-1-4:1",
+      "floor": 1,
+      "type": "district",
+      "formalPresence": false,
+      "entrance": {
+        "room": "street",
+        "position": [
+          8931086,
+          7697856
+        ],
+        "facing": "S",
+        "approach": [
+          8931086,
+          7697880
+        ]
+      },
+      "stations": [
+        {
+          "id": "district-1-4:1/service",
+          "key": "service",
+          "title": "导诊台",
+          "room": "district-1-4:1",
+          "kind": "service",
+          "position": [
+            420,
+            250
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0"
+          ],
+          "action": "service",
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/counter",
+          "key": "counter",
+          "title": "药房",
+          "room": "district-1-4:1",
+          "kind": "service",
+          "position": [
+            166,
+            236
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": "counter",
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/base-0",
+          "key": "base-0",
+          "title": "门诊",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            420,
+            153
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0",
+            "extra:family-doctor",
+            "extra:surgeon"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/base-1",
+          "key": "base-1",
+          "title": "护理",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            244
+          ],
+          "role": "base:1",
+          "roles": [
+            "base:1",
+            "extra:medical-care-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/base-2",
+          "key": "base-2",
+          "title": "药房核验",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            244
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/base-3",
+          "key": "base-3",
+          "title": "急救交接",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            297
+          ],
+          "role": "base:3",
+          "roles": [
+            "base:3",
+            "extra:public-health-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/base-4",
+          "key": "base-4",
+          "title": "院务",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            297
+          ],
+          "role": "base:4",
+          "roles": [
+            "base:4",
+            "extra:clinic-manager",
+            "extra:medical-records-clerk"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/waiting",
+          "key": "waiting",
+          "title": "候诊",
+          "room": "district-1-4:1",
+          "kind": "visitor",
+          "position": [
+            420,
+            290
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/child",
+          "key": "child",
+          "title": "儿科候诊",
+          "room": "district-1-4:1",
+          "kind": "visitor",
+          "position": [
+            210,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/companion",
+          "key": "companion",
+          "title": "陪同席",
+          "room": "district-1-4:1",
+          "kind": "visitor",
+          "position": [
+            246,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/dental-wait",
+          "key": "dental-wait",
+          "title": "口腔候诊",
+          "room": "district-1-4:1",
+          "kind": "visitor",
+          "position": [
+            644,
+            276
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/intake",
+          "key": "intake",
+          "title": "导诊",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            396,
+            250
+          ],
+          "role": "extra:medical-receptionist",
+          "roles": [
+            "extra:medical-receptionist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/pediatrics",
+          "key": "pediatrics",
+          "title": "儿科诊室",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            210,
+            244
+          ],
+          "role": "extra:pediatrician",
+          "roles": [
+            "extra:pediatrician"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/dental",
+          "key": "dental",
+          "title": "口腔诊室",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            644,
+            244
+          ],
+          "role": "extra:dentist",
+          "roles": [
+            "extra:dentist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/lab",
+          "key": "lab",
+          "title": "检验交接",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            640,
+            297
+          ],
+          "role": "extra:lab-technician",
+          "roles": [
+            "extra:lab-technician",
+            "extra:radiographer"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-1-4:1/rehab",
+          "key": "rehab",
+          "title": "康复接待",
+          "room": "district-1-4:1",
+          "kind": "staff",
+          "position": [
+            170,
+            297
+          ],
+          "role": "extra:physiotherapist",
+          "roles": [
+            "extra:physiotherapist"
+          ],
+          "action": null,
+          "capacity": 1
+        }
+      ]
+    },
+    {
+      "scope": "world63-workplace-v1",
+      "plotId": "district-62-4",
+      "city": 62,
+      "sector": 4,
+      "room": "district-62-4:1",
+      "floor": 1,
+      "type": "district",
+      "formalPresence": false,
+      "entrance": {
+        "room": "street",
+        "position": [
+          5645838.5,
+          12063776
+        ],
+        "facing": "S",
+        "approach": [
+          5645838.5,
+          12063800
+        ]
+      },
+      "stations": [
+        {
+          "id": "district-62-4:1/service",
+          "key": "service",
+          "title": "导诊台",
+          "room": "district-62-4:1",
+          "kind": "service",
+          "position": [
+            420,
+            250
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0"
+          ],
+          "action": "service",
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/counter",
+          "key": "counter",
+          "title": "药房",
+          "room": "district-62-4:1",
+          "kind": "service",
+          "position": [
+            166,
+            236
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": "counter",
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/base-0",
+          "key": "base-0",
+          "title": "门诊",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            420,
+            153
+          ],
+          "role": "base:0",
+          "roles": [
+            "base:0",
+            "extra:family-doctor",
+            "extra:surgeon"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/base-1",
+          "key": "base-1",
+          "title": "护理",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            244
+          ],
+          "role": "base:1",
+          "roles": [
+            "base:1",
+            "extra:medical-care-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/base-2",
+          "key": "base-2",
+          "title": "药房核验",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            244
+          ],
+          "role": "base:2",
+          "roles": [
+            "base:2"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/base-3",
+          "key": "base-3",
+          "title": "急救交接",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            107,
+            297
+          ],
+          "role": "base:3",
+          "roles": [
+            "base:3",
+            "extra:public-health-worker"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/base-4",
+          "key": "base-4",
+          "title": "院务",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            704,
+            297
+          ],
+          "role": "base:4",
+          "roles": [
+            "base:4",
+            "extra:clinic-manager",
+            "extra:medical-records-clerk"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/waiting",
+          "key": "waiting",
+          "title": "候诊",
+          "room": "district-62-4:1",
+          "kind": "visitor",
+          "position": [
+            420,
+            290
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/child",
+          "key": "child",
+          "title": "儿科候诊",
+          "room": "district-62-4:1",
+          "kind": "visitor",
+          "position": [
+            210,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/companion",
+          "key": "companion",
+          "title": "陪同席",
+          "room": "district-62-4:1",
+          "kind": "visitor",
+          "position": [
+            246,
+            294
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/dental-wait",
+          "key": "dental-wait",
+          "title": "口腔候诊",
+          "room": "district-62-4:1",
+          "kind": "visitor",
+          "position": [
+            644,
+            276
+          ],
+          "role": null,
+          "roles": [],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/intake",
+          "key": "intake",
+          "title": "导诊",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            396,
+            250
+          ],
+          "role": "extra:medical-receptionist",
+          "roles": [
+            "extra:medical-receptionist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/pediatrics",
+          "key": "pediatrics",
+          "title": "儿科诊室",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            210,
+            244
+          ],
+          "role": "extra:pediatrician",
+          "roles": [
+            "extra:pediatrician"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/dental",
+          "key": "dental",
+          "title": "口腔诊室",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            644,
+            244
+          ],
+          "role": "extra:dentist",
+          "roles": [
+            "extra:dentist"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/lab",
+          "key": "lab",
+          "title": "检验交接",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            640,
+            297
+          ],
+          "role": "extra:lab-technician",
+          "roles": [
+            "extra:lab-technician",
+            "extra:radiographer"
+          ],
+          "action": null,
+          "capacity": 1
+        },
+        {
+          "id": "district-62-4:1/rehab",
+          "key": "rehab",
+          "title": "康复接待",
+          "room": "district-62-4:1",
+          "kind": "staff",
+          "position": [
+            170,
+            297
+          ],
+          "role": "extra:physiotherapist",
+          "roles": [
+            "extra:physiotherapist"
+          ],
+          "action": null,
+          "capacity": 1
+        }
+      ]
+    }
+  ]
+}

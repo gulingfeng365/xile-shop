@@ -1,0 +1,175 @@
+{
+  "baseline": "fe303ba0d6477274a285cde20f02c351fb605dbf328b49e5a34588548d7952ea",
+  "candidate": "8b1e5326f502eec7b198217e9b6f8c55635d8e8a2aff66a054acf0b2c9511292",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d-depot-aprons.js": "caba4c829a2510d83b68765c8e238e0e3f58076ede5010bb3750e3e404545c97",
+    "/city2d-depot-bays.js": "61381f4c2465149559a78ee74f136a51eab85507dbc07dda1902826920dfba05",
+    "/city2d.js": "03d57e7b730d3077e97f7e20cefdd8e3e1dc047cf1ca69afef22ed6a78082721",
+    "/open-world.html": "580b461479eebfdfeb5e0e8c476e96fa84b9b0593eae635f47290dffe3b769ae",
+    "/city2d-combat-parking.js": "9d106e32b7bc30c372315ab9a2948df9c49127e6334a7f50f58bb91f0dcab8a6"
+  },
+  "unchanged": 193,
+  "deltaCount": 7,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-depot-aprons.js",
+    "site/city2d-depot-bays.js",
+    "site/city2d.js"
+  ],
+  "gitBase": "a2ef150aa308af93f213ce1fa89bb8a746a99533",
+  "candidateModule": "rescue-depot-bays-runtime.mjs",
+  "helperOld": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+  "helperNew": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+  "modules": [
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "baseline": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "candidate": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "baseline": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "candidate": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "baseline": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+      "candidate": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "baseline": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+      "candidate": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "baseline": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "candidate": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "baseline": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+      "candidate": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "baseline": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+      "candidate": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "baseline": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+      "candidate": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "baseline": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+      "candidate": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "baseline": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+      "candidate": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "baseline": "3a0fd1be0fe8bbbf1737737c4393bd6297aa53cc22fc7adf55db4b437c69f369",
+      "candidate": "3a0fd1be0fe8bbbf1737737c4393bd6297aa53cc22fc7adf55db4b437c69f369"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "baseline": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "candidate": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "worker.js",
+      "baseline": "fe303ba0d6477274a285cde20f02c351fb605dbf328b49e5a34588548d7952ea",
+      "candidate": "8b1e5326f502eec7b198217e9b6f8c55635d8e8a2aff66a054acf0b2c9511292"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "baseline": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "candidate": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "baseline": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "candidate": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "baseline": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "candidate": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "baseline": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "candidate": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    }
+  ],
+  "qa2Path": {
+    "from": [
+      7899625,
+      8330276
+    ],
+    "to": [
+      7899500,
+      8330276
+    ],
+    "sampleCount": 126,
+    "allWalkable": true,
+    "allYardSourceRuntimeParity": 63,
+    "nearestYardEdge": 20541.989192870296,
+    "nearestApproach": 20566.746850194857
+  },
+  "verificationStatus": "PASS same exact main/helper heavy signed native Worker with R552 original17 modules 10129.751605ms exit0. Actual R553 read-only all17 current SHA verified; only unrelated motion aux changed, not evaluated by heavy signed route; main and all other modules exact unchanged. No duplicated full test of unrelated motion.",
+  "signedHttp": {
+    "test": "tools/xl32-heavy-depot-runtime.test.mjs",
+    "fixture": "native Node24 vm SourceTextModule + local test D1",
+    "actualReceipt": "✔ signed Worker HTTP: actual heavy registered titles, new verified depot and durable heavy haul (10129.751605ms)",
+    "testPass": 1,
+    "covered": [
+      "signed rental owner and tow titles",
+      "real large registered bay",
+      "actual claim/arrival/beginHaul/four lawful incremental haul requests",
+      "unloadDepot before movement denied",
+      "repeated/no movement haul denied",
+      "actual depot endpoint and durable victim position",
+      "condition78 preserved, original accounts and fees unchanged",
+      "unrelated actor board empty"
+    ],
+    "actualExit": 0,
+    "lazyCheck": "actual initial signed rental/claim/arrival no helper; authorized first beginHaul evaluates helper before real position selection"
+  },
+  "startupRepair": {
+    "priorRejectedCandidate": "dcc56a4e87384e78d4fada595a25ff3085fd16226279130e6b27a2f5bd1ee885",
+    "cloudflareErrorCode": 10021,
+    "cloudflareError": "Script startup exceeded CPU time limit",
+    "change": "Index construction is lazy in client/source/helper. Actual packed host replaces static import of same module with literal dynamic import, invoked solely for authenticated vehicleWater beginHaul after scope check. Existing synchronous choose contract fulfilled only after successful await; failure rejects no fallback. No new bindings or public API. Source model remains synchronous for existing callers; packing glue defers module initialization.",
+    "localVm": {
+      "linkedAtStartup": 2,
+      "heavyLoaded": false,
+      "wallMs": 3226.200100000002,
+      "cpuMs": 4144.087,
+      "note": "local shared CPU; not Cloudflare startup timing or proof of stage",
+      "actualNormalSignedRentalAndClaimArrivalHeavyLoaded": false,
+      "authorizedBeginHaulLoaded": true
+    },
+    "sourceGeometry": {
+      "testPass": 2,
+      "realFixedRoutePoints": 126,
+      "sourceRuntimeCities": 63
+    },
+    "startupHarness": "tools/xl32-heavy-depot-startup-vm.mjs"
+  },
+  "r552Startup": {
+    "heavyLoaded": false,
+    "linkedModules": 2,
+    "wallMs": 3608.8995539999887,
+    "cpuMs": 4637.56,
+    "authorizedBeginHaulLoaded": true
+  }
+}

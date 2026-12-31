@@ -1,0 +1,88 @@
+{
+  "schema": "r837-local-apricot-original-run-v1",
+  "active": [
+    {
+      "version_id": "b4d0f67f-f4ed-47a2-ab1b-156af42959aa",
+      "percentage": 100
+    }
+  ],
+  "dep": "ac51a1e9-66d2-4ec3-81c7-f7a91a2b8ce6",
+  "proof": {
+    "mainBefore": "de316d149399d256de07c7e08cf50a38789c7f5cdbdb256aa9cb7ad61f7cf7b2",
+    "mainAfter": "bb509889a2b6cca5307b889001f29a6cae109935491f33c9893739d588c0ffe7",
+    "assets": [
+      {
+        "name": "/city2d-apricot-network.js",
+        "oldSha": "8b30e759ea4f9dc6075313d531a6f0146d0c5cec4d4a4f259a9fa1163ba2aa15",
+        "newSha": "ea67d8b5f2eec18ab48bdea522b3788178a9e95c2e77d3d8374649a9c9395ea6"
+      },
+      {
+        "name": "/city2d-bus-ride-resume.js",
+        "oldSha": "aa1d6cd05b2e30d5b95183682fc28115e153b64b1e246373374012bb5c0644f2",
+        "newSha": "8a42e3e8bf7924dfcf4a54ce9e7bb485a8bac831e79154d533ab1c33b94357c1"
+      },
+      {
+        "name": "/city2d.js",
+        "oldSha": "c3f99d3cbf40c00c0efe7992c4f23ed1112c364bb136d30374e29f685390b052",
+        "newSha": "4559b30c54dfd68867211b0f6c4ff5102828ee9703568f740ff389cb830a0015"
+      },
+      {
+        "name": "/open-world.html",
+        "oldSha": "a3b8160579ddd80edd58ea9127937ffc26267e766d531cc0f7c2588f460247c7",
+        "newSha": "402f36312e0aa965fc5fc6508c0e9f62f9b8766127b882c60b276ce7b805634c"
+      }
+    ],
+    "unchangedAssets": 262,
+    "assetCount": 266,
+    "inverseExact": true,
+    "staticGeometryAssetsChanged": 0,
+    "writes": 0
+  },
+  "native": [
+    {
+      "line": 6,
+      "fleetCount": 4,
+      "original": "apricot-city-v2/6#1",
+      "originalCycle": 2,
+      "laterVehicle": "apricot-city-v2/6#2",
+      "laterCycle": 2,
+      "originalHeld": true,
+      "legacyRecovered": true,
+      "badStampRejected": 6,
+      "throughVehiclePreserved": true,
+      "formalWrites": 0
+    },
+    {
+      "results": [
+        {
+          "name": "exact R837 physical Apricot survey, original run across storage and next fleet cycle",
+          "pass": true
+        }
+      ],
+      "modules": 85,
+      "actualMapSources": 78,
+      "auth": "exact R837 public map/physical vehicle timeline and browser storage fixture"
+    }
+  ],
+  "syntax": {
+    "candidate4Hashes": true,
+    "fullCityESMSyntax": true,
+    "allChangedJSParse": true,
+    "writes": 0
+  },
+  "publicMapRecheck": {
+    "count": 77,
+    "changed": [
+      [
+        "/city2d-streets.js",
+        "4d0cf160bec88cef00596136e27e2f571a67946cb559ee4649abf54b95e4a265",
+        "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6"
+      ]
+    ]
+  },
+  "isolatedOnly": true,
+  "formalFareAuthority": false,
+  "formalSeatAuthority": false,
+  "formalWrites": 0,
+  "deployed": false
+}

@@ -1,0 +1,129 @@
+{
+  "pins": {
+    "expectedMainSha": "8b29916355a325790730dd9fb6e7c9dcbfac0e20ba7fdff25e85e7a6a6142337",
+    "expectedAssetCount": 266,
+    "expectedSourceHashes": {
+      "/city2d-crosstown.js": "b3e53ddf6ccb82ad91b2f09200a44c71c583521a0b95afe2f5931f225c0b6e87",
+      "/city2d.js": "b5f7739f025dea085e7ddbf7013fc0912993b4f86e25a12fdfe2d464d7babe7b",
+      "/open-world.html": "95c82d6de5fa73e05315838fb233c2b19ce2b29bf956fc827a0f384837bcce81"
+    }
+  },
+  "proof": {
+    "mainSha": "8b29916355a325790730dd9fb6e7c9dcbfac0e20ba7fdff25e85e7a6a6142337",
+    "candidate": "997269c0cba6a70ccc47227490e7fe79fe35fd2c31bff13887abbe0705da6c29",
+    "assets": 266,
+    "unchanged": 263,
+    "changed": [
+      {
+        "path": "/city2d-crosstown.js",
+        "before": "b3e53ddf6ccb82ad91b2f09200a44c71c583521a0b95afe2f5931f225c0b6e87",
+        "after": "51372bd9c87641e35080a7e3954748704bbb3fa7505039c10112126cca014137",
+        "beforePacked": "0d81bf5e197f5f2a4db5ff0064fa0daa93f0d54e8c2dc0a64635e0d06c92aacd",
+        "afterPacked": "65de9daa6c0fb1aa0c7d79e75e415fa8b185f41e6c1ae16766bbef40fa498b61"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "b5f7739f025dea085e7ddbf7013fc0912993b4f86e25a12fdfe2d464d7babe7b",
+        "after": "1825a32fdffad8663e22aabb2d790aa4528b7653d7feb6aa42ad6af0e4b4419f",
+        "beforePacked": "babfa701e16a68bab3c5808489dc69aa49ef1143858a28262612ddbafbcf957a",
+        "afterPacked": "c468ec2ae9bc305e75aa7f55d6eb4a09c58e2c036c0c96ec5f7064bedfe6d171"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "95c82d6de5fa73e05315838fb233c2b19ce2b29bf956fc827a0f384837bcce81",
+        "after": "c466b7def96da3c83a7097abd07445c0e5783e07f27eec93d47d4d1f59dcee21",
+        "beforePacked": "e67f063f384a7a5cd9625d14e9717240fc34ea2dd7de870af90bb710165c4f95",
+        "afterPacked": "0111355811f9d556f255da86e7f52e5c5c59863d309a6076cb2206870ae6386b"
+      }
+    ],
+    "inverse": true
+  },
+  "activeVersion": "0385bca5-bcde-443d-92c6-abc492d0754f",
+  "deployment": "562b0d38-aa62-422d-92a1-38691ac95832",
+  "native": {
+    "old": {
+      "rows": [
+        {
+          "name": "R463实际6路原班次：同页面临时封路与跨刷新一致，邻路不阻断，解除可恢复原车",
+          "pass": false,
+          "error": "AssertionError [ERR_ASSERTION]: live changing event must never be bypassed by same-page fast path\n+ actual - expected\n\n+ {\n+   arrivalPhase: 36738604467.61905,\n+   cycle: 51023,\n+   start: 36738508467.61905,\n+   vehicleId: 'ct329/2|6/-1/51023'\n+ }\n- null\n\n    at Object.fn (https://xile.invalid/tools/city2d-crosstown-ground-resume.test.mjs:93:10)\n    at runCross ([eval]:23:179)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+        },
+        {
+          "name": "实际公共活动边界：同页公交受真实生成的沿线活动影响而非外城市活动",
+          "pass": false,
+          "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ {\n+   arrivalPhase: 1000596467.6190476,\n+   cycle: 1388,\n+   start: 1000500467.6190476,\n+   vehicleId: 'ct329/3|2/1/1388'\n+ }\n- null\n\n    at Object.fn (https://xile.invalid/tools/city2d-crosstown-ground-resume.test.mjs:115:9)\n    at runCross ([eval]:23:179)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+        },
+        {
+          "name": "same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution",
+          "pass": false,
+          "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'ct329/0|4/1/50952'\n- undefined\n\n    at Object.fn (https://xile.invalid/tools/city2d-crosstown-ride-identity.test.mjs:126:9)\n    at runCross ([eval]:23:179)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+        }
+      ],
+      "modules": 95
+    },
+    "new": {
+      "rows": [
+        {
+          "name": "真实6路 survey：无关地块 revision 变化可复核同车，封路、错车和提前到站拒绝",
+          "pass": true
+        },
+        {
+          "name": "R463实际6路原班次：同页面临时封路与跨刷新一致，邻路不阻断，解除可恢复原车",
+          "pass": true
+        },
+        {
+          "name": "实际公共活动边界：同页公交受真实生成的沿线活动影响而非外城市活动",
+          "pass": true
+        },
+        {
+          "name": "实际生成地图：隔离无关施工变更可重认6路，实际原路段封闭必须拒绝",
+          "pass": true
+        },
+        {
+          "name": "跨段续乘若真实地面复核拒绝，不把旧段标成新段或跳站",
+          "pass": true
+        },
+        {
+          "name": "R450 measured positions match same timetable instance before reload, after reload and one later leg",
+          "pass": true
+        },
+        {
+          "name": "real boarding gate, pagehide, cold restore, confirmed clock and later route segment keep the actual vehicle ID",
+          "pass": true
+        },
+        {
+          "name": "pre-patch manual save with no vehicle or cycle restores only the exact original arrival stamp",
+          "pass": true
+        },
+        {
+          "name": "same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution",
+          "pass": true
+        },
+        {
+          "name": "hiding a boarded bus for 10-20s keeps the rider forward on the same vehicle, not back at the boarding stop",
+          "pass": true
+        },
+        {
+          "name": "returning after the planned alight stop gets off at the destination, never the boarding stop",
+          "pass": true
+        },
+        {
+          "name": "a resumed ride never rewinds behind the last boarded phase, and a same-tab reload restores the seat",
+          "pass": true
+        },
+        {
+          "name": "跨区线双向里程、车门、全程同车、时钟恢复和到站凭据",
+          "pass": true
+        },
+        {
+          "name": "起步时前缘及车身中心经过停车线均为绿灯",
+          "pass": true
+        }
+      ],
+      "modules": 95
+    }
+  },
+  "formalReads": 0,
+  "formalWrites": 0,
+  "officialBrowser": false
+}

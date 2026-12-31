@@ -1,0 +1,134 @@
+{
+  "definition": "world63-residential-unit-registration-and-first-family-occupancy-candidate-v1",
+  "baseGit": "0aa8bf1c13161075494194e429f5835941c84fcc",
+  "geometrySourceGit": "77067b81e60557cf892d1f6e403407b87ff87dc1",
+  "mapPins": [
+    {
+      "path": "site/city2d-roam.js",
+      "sha": "451214e7c988d63df0da287b0e412dded63a6a01",
+      "len": 69203,
+      "local": "451214e7c988d63df0da287b0e412dded63a6a01",
+      "same": true
+    },
+    {
+      "path": "site/city2d-region.js",
+      "sha": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "len": 10065,
+      "local": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "same": true
+    },
+    {
+      "path": "site/city2d-streets.js",
+      "sha": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "len": 37441,
+      "local": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "same": true
+    },
+    {
+      "path": "site/city2d-geometry.js",
+      "sha": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "len": 8994,
+      "local": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "same": true
+    },
+    {
+      "path": "site/city2d-atlas.js",
+      "sha": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "len": 7016,
+      "local": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "same": true
+    },
+    {
+      "path": "site/city2d-residential-units.js",
+      "sha": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "len": 1376,
+      "local": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "same": true
+    },
+    {
+      "path": "site/city2d-build-model.js",
+      "sha": "0bbceca157c22cde6a0f6756a0c15e61e2851be3",
+      "len": 7814,
+      "local": "0bbceca157c22cde6a0f6756a0c15e61e2851be3",
+      "same": true
+    },
+    {
+      "path": "site/city2d-district-infill.js",
+      "sha": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "len": 6427,
+      "local": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "same": true
+    },
+    {
+      "path": "site/city2d-district-infill-geography.js",
+      "sha": "30100c159e0e8c044a53ccfd38c5e4ea9337fdc7",
+      "len": 1301,
+      "local": "30100c159e0e8c044a53ccfd38c5e4ea9337fdc7",
+      "same": true
+    },
+    {
+      "path": "site/city2d-nation.js",
+      "sha": "5157845610de85ad0a005daaa3934d9fb0843c27",
+      "len": 3887,
+      "local": "5157845610de85ad0a005daaa3934d9fb0843c27",
+      "same": true
+    },
+    {
+      "path": "development/society/home-market.mjs",
+      "sha": "277a71f7679333108783d2177739d190da878792",
+      "len": 6933,
+      "local": "277a71f7679333108783d2177739d190da878792",
+      "same": true
+    },
+    {
+      "path": "development/society/world63-home-build.mjs",
+      "sha": "bfe00d4c4f28b5fbc14cb56a4556953b96e0ddb6",
+      "len": 10814,
+      "local": "bfe00d4c4f28b5fbc14cb56a4556953b96e0ddb6",
+      "same": true
+    },
+    {
+      "path": "development/society/birth-trial.mjs",
+      "sha": "2ab7a60b422f14eb679adc23e3388675f61e0ad0",
+      "len": 15254,
+      "local": "2ab7a60b422f14eb679adc23e3388675f61e0ad0",
+      "same": true
+    }
+  ],
+  "geometry": {
+    "oldListings": 1890,
+    "floorTotal": 7636,
+    "extraFloorCandidates": 5746,
+    "excluded": {},
+    "uniqueLayoutChecks": 9,
+    "allLayoutPass": true,
+    "cities": 63,
+    "sha": "5feb0d523d20f50414f9137eacd07460efa5a23f9b994fa8260e771e53eba1e4",
+    "bytes": 925364
+  },
+  "actualSQLiteFixture": {
+    "actualDurableSchema": true,
+    "actualMapFloorVerified": true,
+    "registeredWithoutAllocation": true,
+    "existingBirthConflictDenied": true,
+    "batchSecondMemberRollback": true,
+    "actualResidenceEvents": 2,
+    "sameFamilyMembers": 2,
+    "replay": true,
+    "subsequentSameFloorDenied": true,
+    "anotherFloorAllowed": true,
+    "actualBirthRoomsGuard": true,
+    "c38RevocationDenied": true,
+    "secondFamilyDenied": true,
+    "foreignPopResidenceDenied": true,
+    "unchangedWallet": true,
+    "syntheticLegalIssuer": true,
+    "syntheticAdmittedPopulationOnly": true
+  },
+  "formalWrites": 0,
+  "productionDeployment": null,
+  "physicalUnitRights": "not a title, sale, lease or existing residence; 5746 candidate floors only, max one concrete #floor01 per independent door:floor; no new market listings",
+  "dependency": "Before actual first allocation: separately confirm real domain owner authority and valid signed public vacant housing right, current canonical server map/context, actual current complete formal C38 family household proof and alive identities; migration+exact birth selection guard must both be in force, production account/rights untouched. No historical-model household substituted for formal event.",
+  "reverse": "Before any actual registrations or assignments, roll back code and leave additive unused tables or approved empty-schema reversal. After registration/assignment, stop further writes; retain immutable receipts and POP events; do not delete homes or undo wallets. Forward lawful household relocation/release requires formal-residence owner support (existing event requires actual nonempty homeId). Never restore stale whole database over later players.",
+  "sourceOwnership": "Only birth-trial.mjs shared file changed, common rooms CTE skip for actual current-epoch assigned floor; coordinated #772 owner, no original selected UPDATE or birth fields changed."
+}

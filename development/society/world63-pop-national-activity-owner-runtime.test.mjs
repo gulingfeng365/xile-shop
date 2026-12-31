@@ -1,0 +1,20 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
+import {createActivityInitializationJobVerifier} from './world63-pop-national-activity-owner-runtime.mjs';
+import {makeNationalInitializationRanges,initializationScopeDigest,makeInitializationPlan} from './world63-pop-initial-simulation-control.mjs';
+import {previousWindows,makeNationalQualificationRanges,nationalQualificationRangeDigest} from './world63-pop-national-600k-ranges.mjs';
+test('historical exact approved initializer can supply READ proof only, previous writer not reopened',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE world63_pop_simulation_admission_v1(receipt_id TEXT PRIMARY KEY); CREATE TABLE world63_pop_initial_simulation_partition_v1(receipt_id TEXT PRIMARY KEY,initialization_approval_id TEXT,initialized_count INTEGER,reserved_count INTEGER);CREATE TABLE world63_pop_initial_simulation_revocation_v1(initialization_approval_id TEXT PRIMARY KEY);');
+ db.exec(readFileSync(new URL('./world63-pop-initial-simulation-control-candidate.sql',import.meta.url),'utf8'));
+ const h=x=>x.repeat(64),p={epochId:'national-initial-world.formal.v2',epochAt:1111111110000,manifestId:h('a'),sourceIdentityRoot:h('b'),allocationHash:h('c'),baseRangePlanHash:h('d'),appendTrancheId:h('e')};
+ const m={mode:'formal-pop-initialization-control-v1',jobId:'historical-fixture-init',formalDatabaseHash:h('f'),migrationApprovalReceipt:'fixture-schema',initializationApprovalReceipt:'fixture-init',issuedRealMs:1000000,expiresRealMs:2000000,...p,approvedCount:600000,ranges:makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges())};m.scopeDigest=await initializationScopeDigest(m);
+ const pin=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs'].map(k=>[k,m[k]]))});
+ db.prepare('INSERT INTO world63_pop_initial_simulation_job_v1 VALUES(?,?,?,?,?)').run(m.jobId,m.scopeDigest,JSON.stringify(m),600000,1500000);
+ const XILE_DB={prepare(sql){let args=[];return {bind(...v){args=v;return this},all:async()=>({results:db.prepare(sql).all(...args)})}},batch:async rows=>Promise.all(rows.map(x=>x.all()))};
+ const read=createActivityInitializationJobVerifier({initializationDeploymentApproval:pin}),q={jobId:m.jobId,initializationApprovalId:m.jobId,formalDatabaseHash:m.formalDatabaseHash,...p};
+ const got=await read({XILE_DB},q);assert.ok(got);assert.equal(got.sourcePlanDigest,await nationalQualificationRangeDigest());assert.equal(got.slotProofs.reduce((n,v)=>n+v.lastOrdinal-v.firstOrdinal+1,0),600000);const slots=await makeInitializationPlan(m);assert.equal(got.slotProofs[0].receiptId,slots[0].receiptId);assert.equal(got.slotProofs[0].approvalHash,slots[0].approvalHash);
+ assert.equal(await read({XILE_DB},{...q,formalDatabaseHash:h('1')}),null);assert.equal(await createActivityInitializationJobVerifier({initializationDeploymentApproval:{...pin}})({XILE_DB},q),null);
+ const receipt=slots[0].receiptId;db.prepare('INSERT INTO world63_pop_simulation_admission_v1 VALUES(?)').run(receipt);db.prepare('INSERT INTO world63_pop_initial_simulation_wave_v1 VALUES(?,?,?,?,?)').run(h('1'),m.jobId,1,JSON.stringify([receipt]),1500001);assert.equal(await read({XILE_DB},q),null);
+ db.prepare('INSERT INTO world63_pop_initial_simulation_wave_outcome_v1 VALUES(?,?,?,?,?,?)').run(h('1'),'blocked',1500002,0,0,0);assert.equal(await read({XILE_DB},q),null);
+ db.prepare('INSERT INTO world63_pop_initial_simulation_revocation_v1 VALUES(?)').run(m.jobId);assert.equal(await read({XILE_DB},q),null);
+ db.close();
+});

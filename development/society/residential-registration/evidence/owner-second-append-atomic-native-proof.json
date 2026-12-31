@@ -1,0 +1,21 @@
+{
+  "scope": "Actual root isolated Workerd D1 native test of exact tested housing auxiliary, using existing canonical resolver injected in test, signed synthetic C38 source and actual map geometry. Not official website result.",
+  "runtimeSeconds": 88,
+  "exitCode": 0,
+  "actualRootVerified": true,
+  "firstResidenceBefore": 1,
+  "secondPhysicalRegisteredBefore": true,
+  "forcedAtomicClockRollback": true,
+  "firstResidentUnchanged": true,
+  "duplicateRejected": true,
+  "final": {
+    "registrations": 2,
+    "households": 2,
+    "residenceEvents": 2,
+    "lifeEvents": 2,
+    "aliases": 2,
+    "walletUnchanged": true
+  },
+  "productionWritesByTest": 0,
+  "exactAuxiliarySha": "4db0d545503c19d9503c711e0e3bdddc5c48a788bb81ca22c33bd9ecffc8221c"
+}

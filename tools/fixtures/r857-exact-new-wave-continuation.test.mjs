@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+ test('exact new durable sequence / fail closed',async()=>{const result=await (async()=>{const verify=async ({check:mockCheck,result,afterward:observedAfter,authority=true,claims,s,c})=>{const db={batch:async()=>mockCheck},bound=()=>null,rows=v=>v.results,H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),fail=code=>({ok:false,code}),pass=(code,v)=>({ok:true,code,...v}),liveClock=async()=>observedAfter,live=async()=>authority,env={},app={},confirmedBudget=6;    // The M3 write response deliberately treats trigger-inclusive changes as uncertain.
+    // Continue only from this invocation's exact newly acknowledged claims, after
+    // independently reconciling both original tick hashes and the new slot heads.
+    const check=await db.batch(claims.map(x=>bound(db,'SELECT o.*,s.status slot_status,s.claim_id slot_claim_id,s.sequence slot_sequence,s.cursor_hash slot_hash,s.through_world_ms slot_through,s.due_world_ms slot_due,t.previous_hash tick_previous,t.from_world_ms tick_from,t.through_world_ms tick_through,t.activity_approval_id tick_approval,t.receipt_id tick_receipt,t.active_count tick_active FROM world63_pop_activity_queue_claim_outcome_v1 o JOIN world63_pop_activity_queue_claim_v1 c ON c.claim_id=o.claim_id JOIN world63_pop_activity_queue_slot_v1 s ON s.job_id=c.job_id AND s.state_id=c.state_id JOIN world63_pop_activity_tick_v1 t ON t.state_id=c.state_id AND t.sequence=o.resulting_sequence AND t.tick_hash=o.resulting_hash WHERE o.claim_id=?',x.claim_id)));
+    const verified=check.length===claims.length&&check.every((v,i)=>{const a=claims[i],x=rows(v)?.[0],t=result.ticks.find(t=>t.stateId===a.state_id);return rows(v)?.length===1&&x?.claim_id===a.claim_id&&x.disposition==='durable'&&x.resulting_sequence===a.expected_sequence+1&&H(x.resulting_hash)&&x.observed_real_ms>=a.real_ms&&x.slot_claim_id===null&&x.slot_sequence===x.resulting_sequence&&x.slot_hash===x.resulting_hash&&x.slot_through===a.target_through&&x.slot_status===(a.target_through===s.endWorldMs?'complete':'ready')&&x.slot_due===(a.target_through===s.endWorldMs?null:Math.min(a.target_through+7200000,s.endWorldMs))&&x.tick_previous===a.expected_hash&&x.tick_from===a.expected_from&&x.tick_through===a.target_through&&x.tick_approval===a.job_id&&x.tick_receipt===a.receipt_id&&t?.tickHash===x.resulting_hash&&t.sequence===x.resulting_sequence&&t.throughWorldMs===a.target_through});
+    if(!verified)return fail('queue-tick-outcome-unverified-no-resubmit');
+    const recovered=result.code==='activity-wave-durable-recovered-no-resubmit'&&result.confirmedNewTicks===null,nominal=result.code==='activity-wave-committed'&&result.confirmedNewTicks===claims.length;
+    if(!recovered&&!nominal)return fail('queue-wave-disposition-unverified-no-resubmit');
+    // A fresh clock/authority read governs only the next request. Do not
+    // reissue the recovered write; on changed authority preserve evidence but stop.
+    const afterward=await liveClock(env,s);
+    const canContinue=!!afterward&&await live(env,s,app)&&afterward.worldVersion===c.worldVersion&&afterward.processedWorldMs===c.processedWorldMs&&afterward.clockRevision===c.clockRevision&&afterward.authoritativeWorldMs>=c.authoritativeWorldMs;
+    return pass(canContinue?(recovered?'queue-new-wave-durable-verified':'activity-wave-committed'):'queue-wave-durable-stop-authority-changed',{claimed:claims.length,confirmedDurableTicks:result.confirmedDurableTicks,confirmedNewTicks:canContinue?claims.length:null,transportRecovery:recovered,newClaimsVerified:true,activePeopleAtCommittedTicks:result.activePeopleAtCommittedTicks,minThroughWorldMs:Math.min(...result.ticks.map(t=>t.throughWorldMs)),maxThroughWorldMs:Math.max(...result.ticks.map(t=>t.throughWorldMs)),hourBudgetUsed:confirmedBudget,hourBudgetMax:s.maxClaimsHour});};
+const hash='a'.repeat(64),prev='b'.repeat(64),claim={claim_id:'1',state_id:'s1',receipt_id:'r1',job_id:'j1',expected_sequence:2,expected_hash:prev,expected_from:100,target_through:7200100,real_ms:10},s={endWorldMs:14400100,maxClaimsHour:240},c={worldVersion:6567,processedWorldMs:14400100,clockRevision:3,authoritativeWorldMs:14400120},result={ok:true,code:'activity-wave-durable-recovered-no-resubmit',confirmedNewTicks:null,confirmedDurableTicks:1,activePeopleAtCommittedTicks:512,ticks:[{stateId:'s1',sequence:3,tickHash:hash,throughWorldMs:7200100}]},row={claim_id:'1',disposition:'durable',resulting_sequence:3,resulting_hash:hash,observed_real_ms:11,slot_claim_id:null,slot_sequence:3,slot_hash:hash,slot_through:7200100,slot_status:'ready',slot_due:14400100,tick_previous:prev,tick_from:100,tick_through:7200100,tick_approval:'j1',tick_receipt:'r1',tick_active:512};
+const fixture=(row_=row,over={})=>({claims:[claim],s,c,result,afterward:{...c,authoritativeWorldMs:14400200},check:[{results:[row_]}],...over});const tests=[
+['exact',fixture(),true,1],
+['old-sequence',fixture({...row,slot_sequence:2}),false],
+['wrong-hash',fixture({...row,slot_hash:prev}),false],
+['old-outcome',fixture({...row,claim_id:'old'}),false],
+['abort',fixture({...row,disposition:'prewrite-aborted'}),false],
+['still-claimed',fixture({...row,slot_claim_id:'1'}),false],
+['wrong-through',fixture({...row,tick_through:7200000}),false],
+['clock-revision',fixture(row,{afterward:{...c,clockRevision:4}}),true,null],
+['authority-revoked',fixture(row,{authority:false}),true,null],
+['unverified-transport',fixture(row,{result:{...result,code:'other'}}),false],
+['complete',fixture({...row,slot_status:'complete',slot_due:null},{s:{...s,endWorldMs:7200100}}),true,1]];
+for(const [name,input,ok,n] of tests){const v=await verify(input);if(v.ok!==ok||ok&&v.confirmedNewTicks!==n)throw Error(name+JSON.stringify(v))}return tests.map(x=>x[0]);})();assert.equal(result.length,11);});

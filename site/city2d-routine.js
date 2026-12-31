@@ -1,20 +1,52 @@
-import {coreX,coreY,national} from './city2d-grid.js';
-import {localJob} from './city2d-cities.js';
-import {visitor,visitorAt,passers} from './city2d-footfall.js';
-import {pastime} from './city2d-leisure.js';
-import {appearance,uniforms} from './city2d-crowd.js';
+import {coreX,coreY,national} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {localJob} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {visitor,visitorAt,passers} from './city2d-footfall.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+import {pastime} from './city2d-leisure.js?v=w63owner2-r149-pr71';
+import {appearance,uniforms} from './city2d-crowd.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 // Positions are sampled from world time. The server and renderer use the same
 // address book and walking geometry; no tick or saved row per distant walker.
-import {width,originY,column,row} from './city2d-region.js';
-import {streetStops as coreStops,blocker} from './city2d-geometry.js';
-import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-jobs.js';
-import {areaAt} from './city2d-atlas.js';
-import {blockCoords} from './city2d-grid.js';
-import {findFootPath} from './city2d-journey-guide.js';
-import {pedestrianRoadPlace} from './city2d-streets.js';
-import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js';
-import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION} from './city2d-settlement-population.js';
+import {width,originY,column,row} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {streetStops as coreStops,blocker} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {areaAt} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {blockCoords} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {findFootPath} from './city2d-journey-guide.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-obliqueCross1340';
+import {layout as streetLayout,localFootwaySpan,parkingBays,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js?v=w63owner2-r361-legacy-street-density-v1';
 
+// Verify the same fixed resident, name and exact slot before restoring the
+// existing economic ID for the local renderer. No authority follows from this.
+const standardCrewActivities=new Set(['在岗','代班','通勤中','返家','外出','休息中','求职中','待命','暂不在场']);
+export function publicCandidate(entry,firm,slot){
+ if(!Number.isSafeInteger(firm)||firm<0||!Number.isSafeInteger(slot)||slot<0||slot>=5||
+    entry?.index!==firm*5+slot)return null;
+ const known=resident(firm,slot);
+ if(entry.name!==known.name||entry.id!==undefined&&entry.id!==known.id)return null;
+ return {index:entry.index,name:known.name,activity:standardCrewActivities.has(entry.activity)?entry.activity:'待命'};
+}
+export function sceneCompaniesFromCrew(firms){
+ return firms.map((f,i)=>{
+  if(!Array.isArray(f?.crew))return f;
+  if(f.crew.length!==5)return {...f,crew:undefined};
+  const crew=Array.from(f.crew,(entry,slot)=>{
+   const q=publicCandidate(entry,i,slot);
+   if(!q)return null;
+   const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
+    entry.detained===true||entry.resting===true;
+   const start=scene?.coverStart,until=scene?.coverUntil;
+   const cover=Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(until)&&until>0&&Number.isSafeInteger(until*14_400_000)&&start<until*14_400_000;
+   const activity=q.activity==='通勤中'?'出门通勤':q.activity==='休息中'?'在家休息':
+    q.activity==='外出'&&scene?.shopWalk===true?'购买晚餐':q.activity;
+   return {...q,id:resident(i,slot).id,activity,
+    // The original street code suppresses resting slots. Do not disclose a reason.
+    ...(hidden?{resting:true}:{}),
+    ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
+    ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
+  });
+  return {...f,crew:crew.every(Boolean)?crew:undefined};
+ });
+}
 export const populationPerBlock=19;
 export const sceneResidentCap=SCENE_RESIDENT_CAP;
 export const second=50000,day=86400000;
@@ -253,6 +285,29 @@ function precinctDoor(map,city,sector){
  // Only the actual mapped public destination of each known sector.
  return lot?.use===industries[sector].use&&!lot.closed?door(tile,lot):null
 }
+// The existing Yunbu station is separated from the longer public doors by
+// unchecked street crossings. Only its already painted same-side frontage
+// is eligible for this short fallback. It is not a new sidewalk or callout.
+function precinctFrontage(map,station){
+ const [x,y]=station.at,tile=map.at(x,y);
+ if(!tile?.key||tile.water||tile.network?.tunnel)return null;
+ const key='police-frontage:'+station.room+':'+station.at.join(','),paths=memo(map).commutes;
+ const rail=tile.footwayRail,lots=tile.lots,old=paths.get(key);
+ if(old?.tile===tile&&old.rail===rail&&old.lots===lots)return old.plan;
+ const remember=plan=>bounded(paths,key,{tile,rail,lots,plan},16).plan;
+ const v=y-tile.y,side=Math.sign(v-streetLayout(tile).cy),bays=parkingBays(tile);
+ const walkable=a=>{
+  const u=a-tile.x,span=localFootwaySpan(tile,'horizontal',u,side,bays);
+  return u>=14&&u<=width-14&&span&&v>=span[0]+3&&v<=span[1]-3&&map.at(a,y)===tile&&
+   pedestrianRoadPlace(tile,a,y)===null&&!blocker('street',a,y,map,true)&&
+   !rail?.some(clear=>!clear(u,v,8));
+ };
+ const total=128; // surveyed west segment; do not switch sides mid-appointment
+ for(let i=0;i<=total;i++)if(!walkable(x-i))return remember(null);
+ const at=[x-total,y];
+ return remember({checkpoint:{name:'警局外人行道',room:'street',at},
+  route:{pts:[station.at,at],lengths:[0,total],total}});
+}
 const patrolStarts=[180,420]; // two appointments within the existing on-duty phase, not extra work shifts
 const patrolWindow=20*60*1000,checkpointDwell=5*60*1000;
 // Local scheduled-scene decisions only; never a durable dispatch or actual
@@ -277,7 +332,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  // A fixed public-service frontage is selected only when the actual pedestrian
  // path is verifiable. The city-0 bakery curb seam is the already surveyed
  // police-station→shop route used by civic-5, not a new blanket road exception.
- let checkpoint,route,surveyedWest=false;
+ let checkpoint,route,surveyedWest=false,frontage=false;
  for(const sector of [0,2,4,8,6]){
   const candidate=precinctDoor(map,p.city,sector);
   if(!candidate||candidate.room===station.room)continue;
@@ -288,7 +343,11 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
    checkpoint=candidate;route=path;surveyedWest=surveyed;break
   }
  }
- // No fallback to a visual-only sidewalk or a fabricated curb/checkpoint.
+ if(!route&&p.city===1){
+  const short=precinctFrontage(map,station);
+  if(short){checkpoint=short.checkpoint;route=short.route;frontage=true}
+ }
+ // No fallback to an imaginary sidewalk or an unverified crossing.
  if(!route)return null;
  const travel=route.total/commutePace*1000,total=2*travel+checkpointDwell;
  if(total>patrolWindow||elapsed>=total)return null;
@@ -318,10 +377,10 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  if(back)pos.dir*=-1;
  const end=back?station:checkpoint,stage=atCheckpoint?'checkpoint':back?'return':'outbound';
  return {pos:{room:'street',...pos},end,origin:back?checkpoint:station,progress,moving:!atCheckpoint,
-  activity:atCheckpoint?'日常巡查停留':back?'日常巡逻后回岗':'日常步行巡逻',
+  activity:atCheckpoint?frontage?'警局门前巡查停留':'日常巡查停留':back?'日常巡逻后回岗':frontage?'警局门前短巡':'日常步行巡逻',
   // This is a reproducible scheduled scene position, not an authoritative
   // receipt from a police dispatcher or proof of response to a citizen.
-  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(!deskAvailable?{deskCoverageLost:true}:{})}}
+  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(frontage?{frontage:true}:{}),...(!deskAvailable?{deskCoverageLost:true}:{})}}
 }
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
@@ -600,7 +659,7 @@ function neighborhood(map,tiles,size){
   visible.add(tile.key);
   if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
   const i=column(tile.x),j=row(tile.y);
-  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<Math.min(cap,blockResidentCount(u,j));k++)ids.add('local-'+u+'-'+j+'-'+k);
+  for(const u of [i-1,i])if(areaAt(u,j))for(const k of sceneResidentSlots(u,j,cap))ids.add('local-'+u+'-'+j+'-'+k);
   for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
  }
  for(const city of cities)for(let k=0;k<60;k++)ids.add('civic-'+(city*60+k));
@@ -615,8 +674,20 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
    const f=companies[p.firm],n=f?.crew?.[p.slot];
    if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
   }
+  // Expanded slots are model residents with actual frontage anchors, not
+  // registered new households. Do not conjure a house on a vacant plot.
+  if(p.index==null&&p.i!=null&&p.slot>=LEGACY_BLOCK_POPULATION){
+   const tile=tileAt(map,p.i,p.j);
+   if(!tile?.lots?.some(l=>l.use==='residential'&&!l.closed&&!l.site&&tile.stops?.[l.plotId]))continue;
+  }
   const q=locate(map,p,now,companies,changes,false,true);
-  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
+  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key))){
+   if(p.index==null&&p.i!=null&&p.slot>=LEGACY_BLOCK_POPULATION){
+    if(room==='street'&&(blocker(room,q.x,q.y,map,true)||pedestrianRoadPlace(map.at(q.x,q.y),q.x,q.y)==='road'))continue;
+    Object.assign(q,{activitySource:'legacy-settlement-model-v1',formalPresence:false,actualDuty:false,modelOnly:true});
+   }
+   out.push(q)
+  }
  }
  return out;
 }
@@ -632,11 +703,12 @@ export function fillScene(map,tiles,room,companies,now,changes,people,rate){
   for(const area of areas){
    // Only materialize scheduled shoppers near their own block.
    if(!tiles.some(t=>t&&[area.i,area.i+1].includes(column(t.x))&&row(t.y)===area.j))continue;
-   for(let k=0;k<5;k++){
+   for(const k of sceneOccasionalSlots(area)){
     const p=identity('occasional-'+area.i+'-'+area.j+'-'+k);
-    if(!p||p.seed%5<0||p.seed%5>1||!occasionalSchedule(p,now).active)continue;
+    if(!p||!occasionalSchedule(p,now).active)continue;
     const q=occasionalLocate(map,p,now,rate);
-    if(!q||q.room!==room||room==='street'&&!tiles.some(t=>t&&t.key===map.at(q.x,q.y)?.key))continue;
+    if(!q||q.room!==room||room==='street'&&(!tiles.some(t=>t&&t.key===map.at(q.x,q.y)?.key)||pedestrianRoadPlace(map.at(q.x,q.y),q.x,q.y)==='road'))continue;
+    Object.assign(q,{activitySource:'legacy-settlement-model-v1',formalPresence:false,actualDuty:false,modelOnly:true});
     const taken=({x,y})=>blocker(room,x,y,map)||local.some(n=>Math.hypot(n.x-x,n.y-y)<12)||
       people.some(n=>Math.hypot(n.x-x,n.y-y)<12);
     if(taken(q)){
@@ -653,8 +725,34 @@ export function fillScene(map,tiles,room,companies,now,changes,people,rate){
    }
   }
  }
- if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
- return people.filter(n=>!scheduled(n.id)).concat(local).map(n=>{
+ const original=people.filter(n=>!scheduled(n.id));
+ // Existing server roster is independently observed. If the richer route
+ // cannot be reconstructed on this view, keep only its lawful frontage
+ // projection instead of silently deleting the entire observed worker.
+ // This does not prove their current address, duty or actual position.
+ if(room==='street'){
+  const ids=new Set([...original,...local].map(n=>n.id)),buckets=new Map();
+  const key=(x,y)=>Math.floor(x/16)+','+Math.floor(y/16),mark=n=>{const k=key(n.x,n.y),p=buckets.get(k)||[];p.push(n);buckets.set(k,p)};
+  for(const p of original)mark(p);for(const p of local)mark(p);
+  const overlaps=n=>{const x=Math.floor(n.x/16),y=Math.floor(n.y/16);for(let a=x-1;a<=x+1;a++)for(let b=y-1;b<=y+1;b++)if(buckets.get(a+','+b)?.some(p=>Math.hypot(p.x-n.x,p.y-n.y)<13))return true;return false};
+  for(const n of people){
+   if(!n.worker||!scheduled(n.id)||ids.has(n.id)||!Number.isInteger(n.firm))continue;
+   const f=companies[n.firm],q=f?.crew?.find(q=>q.id===n.id&&q.name===n.name);
+   if(!q||!f.open||f.sealed||q.detained||q.resting||!['出门通勤','购买晚餐'].includes(q.activity))continue;
+   const tile=map.at(n.x,n.y);
+   if(!tiles.some(t=>t?.key===tile?.key)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||blocker(room,n.x,n.y,map,true)||pedestrianRoadPlace(tile,n.x,n.y)==='road')continue;
+   if(overlaps(n))continue;
+   local.push({...n,activity:q.activity,intent:q.activity==='购买晚餐'?'shop':'commute_work',activitySource:'legacy-roster-visual-projection-v1',formalPresence:false,actualDuty:false,origin:null,destination:null,home:null,workplace:null,step:0});ids.add(n.id);mark(n)
+  }
+  for(const tile of tiles)if(tile){
+   const candidates=[];passers(tile,now,changes||{},delayAt,candidates);
+   for(const n of candidates){
+    if(n.modelOnly&&(ids.has(n.id)||overlaps(n)))continue;
+    local.push(n);ids.add(n.id);mark(n)
+   }
+  }
+ }
+ return original.concat(local).map(n=>{
   if(n.intent)return n;
   const trace=inspectActivity(n,now);
   return trace?{...n,intent:trace.intent,phase:n.phase??n.activity??trace.phase,origin:n.origin??null,

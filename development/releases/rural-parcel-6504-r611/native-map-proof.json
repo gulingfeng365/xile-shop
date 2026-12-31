@@ -1,0 +1,19 @@
+{
+  "actualLazyMapParcels": 4975,
+  "actualUniqueHomeAddresses": 6504,
+  "newHomes": 5122,
+  "actualBedCapacity": 18607,
+  "actualRooms": 16932,
+  "sharedModuleIdentityAligned": true,
+  "reverseTraversalAndEviction": true,
+  "compactRelativeGeometryRoundtrip": true,
+  "prior6Retained": true,
+  "streetRegistration": true,
+  "physicalAddressLookup": true,
+  "rentOfferUnknownNotListed": true,
+  "oldCanonicalUnchanged": true,
+  "elapsedMs": 91600,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "productionWrites": 0
+}

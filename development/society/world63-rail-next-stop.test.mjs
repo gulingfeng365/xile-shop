@@ -34,7 +34,9 @@ for(const reversed of [false,true])test('G102 '+(reversed?'return':'outward')+' 
   act(state,who.id,{type:'shop',firm:6,price:18});
   Object.assign(state.people[who.id],{cid:'test-'+who.id,generation:2,energy:97});
  }
- db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
+ db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));
+ db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','national-initial-world.formal.v2','initial-national-world',0,2,state.now-100000);
+ db.prepare('UPDATE society_world SET version=7 WHERE singleton=1').run();
  const clock={protocol:railMotionProtocol,revision:3,motionMs:baseMotion,worldMs:baseWorld,paused:false,rate:1.5};
  const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
  const app=world63OwnerEntry({});

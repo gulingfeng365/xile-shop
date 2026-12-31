@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 process.env.CITY_NATIONAL='1';
-const {apartment}=await import('../../site/city2d-atlas.js');
+const {apartment,wards}=await import('../../site/city2d-atlas.js');
+const {activeHousing,matchesHomeAddress}=await import('../../site/city2d-housing-return.js');
 const {shiftMs}=await import('../../site/city2d-jobs.js');
 const {homeLeaseTiming,homeLeaseTimingText}=await import('../../site/city2d-world-calendar.js');
 const {create,act}=await import('./model.mjs');
@@ -14,20 +15,31 @@ const {world63OwnerEntry}=await import('./world63-owner-entry.mjs');
 const origin='https://rental-clock-audit.invalid';
 const society='/api/world/world63/society',homeBuild='/api/world/world63/home-build';
 const app=world63CutoverRouter(world63OwnerEntry({}));
-const ui=readFileSync(new URL('../../site/city2d-society.js',import.meta.url),'utf8');
-const city=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');
+const ui=readFileSync(process.env.STICK_SOCIAL||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
+const city=readFileSync(process.env.STICK_CITY||new URL('../../site/city2d.js',import.meta.url),'utf8');
 const from=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+1));
 const bindingSource=from(city,'function officialHomeBinding(){','function officialRentalExit(){');
 const bindingAt=({data,id})=>Function('world63OwnerPlay','indoor','floor','inStore','inMetro','inDetention','society',
- 'homeLeaseTiming','wards','apartment','here','roomKey',bindingSource+'\nreturn officialHomeBinding()')(
+ 'homeLeaseTiming','wards','apartment','here','roomKey','verifiedHousing','matchesHomeAddress',bindingSource+'\nreturn officialHomeBinding()')(
   true,()=>true,1,()=>false,()=>false,()=>false,
   {live:()=>!data.paused,sessionRejected:()=>false,tradeSnapshot:()=>data,visualReturnScope:()=>data.visualReturnScope},
-  homeLeaseTiming,[true],apartment,()=>id,()=>id+':1');
+  homeLeaseTiming,wards,apartment,()=>id,()=>id+':1',activeHousing,matchesHomeAddress);
 const quoteBlock=from(ui,'   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;','    const rent=card(');
-const shownLease=Function('world63OwnerPlay','data','me','homeLeaseTiming','homeLeaseTimingText',
- 'apartment','cityNames','card','button','action','el','row','work','let text;const sink=card,stamp=el;card=(a,b)=>{text=b;return sink(a,b)};el=(a,b,c)=>{text=c;return stamp(a,b,c)};'+
- quoteBlock+'}\nreturn text;');
-const quote=data=>shownLease(true,data,data.me,homeLeaseTiming,homeLeaseTimingText,apartment,['喜乐城'],()=>{},()=>{},()=>{},(_r,_tag,text)=>text,{},null);
+// 现有房源卡会再追加门牌、报价和确认区域。只读取它呈现的租期行。
+const shownLease=Function('env','const {data,me,homeLeaseTiming,homeLeaseTimingText,apartment,wards,card,el,action,button}=env;'+
+ 'const world63OwnerPlay=true,document={hidden:false},visualReturnScope=data.visualReturnScope,city=0,cityNames=["喜乐城"],work=null,row={};let currentListing;'+
+ quoteBlock+'}');
+function marketView(data){
+ const lines=[],buttons=[],node=()=>({append(){},replaceChildren(){},setAttribute(){}});
+ shownLease({data,me:data.me,homeLeaseTiming,homeLeaseTimingText,apartment,wards,button:(_,label)=>{buttons.push(label);return node()},action:(_,label)=>{buttons.push(label);return node()},
+  card:(_,text)=>{lines.push(text);return node()},
+  el:(_,tag,text)=>{if(tag==='p'||tag==='small')lines.push(text);return node()}
+ });
+ return {lines,buttons}
+}
+function quote(data){
+ return marketView(data).lines.find(line=>/^(已租住 |原租约|租期暂未核实|截至同步|世界已暂停)/.test(line))?.replace(/^已租住 .*? · /,'')
+}
 const table=(db,name)=>db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all();
 
 test('official lease display, editor and service share the exact resumed-clock boundary, without a local timer',async t=>{
@@ -84,6 +96,15 @@ test('official lease display, editor and service share the exact resumed-clock b
  assert.equal((await refusal.json()).code,'lease');
  assert.equal(Math.floor(expired.trafficClock.worldMs/shiftMs),expired.me.lease.until);
  assert.equal(quote(expired),'原租约已到期。');
+ assert.deepEqual(marketView(near).buttons,['回公寓','休息']);
+ assert.deepEqual(marketView(expired).buttons,[],'expired market must offer no stale trip or rest action');
+ assert.ok(!marketView(expired).lines.some(s=>s?.startsWith('已租住 ')));
+ assert.deepEqual(marketView({...near,trafficClock:undefined}).buttons,[],'uncertain lease never creates access');
+ assert.deepEqual(marketView({...near,preview:true,trafficClock:undefined}).buttons,['回公寓','休息']);
+ assert.deepEqual(marketView({...expired,preview:true}).buttons,['回公寓','休息']);
+ assert.deepEqual(marketView({...near,homeMarket:{...near.homeMarket,sale:{unit:0,price:90,serial:1}}}).buttons,
+  ['回公寓','休息','售回 90 元']);
+ t.diagnostic(JSON.stringify({near:quote(near),expired:quote(expired),hiddenStaleControls:true,readTablesUnchanged:4}));
  assert.equal(bindingAt({data:expired,id}),null);
  assert.equal(homeLeaseTiming({...expired,trafficClock:undefined}),null);
  assert.match(quote({...near,trafficClock:undefined}),/租期暂未核实/);

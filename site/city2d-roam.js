@@ -1,25 +1,30 @@
-import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
-import {cartBay} from './city2d-market.js';
-import {coreStops} from './city2d-geometry.js';
-import {workLayer,replacePlots} from './city2d-works.js';
-import {landmarks} from './city2d-institutions.js';
-import {sites,structure,byDoor} from './city2d-development.js';
-import {assignedLandscape} from './city2d-landscape.js';
-import {countryside,urbanFootprint,project} from './city2d-nation.js';
-import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
-import {capitals,expansion,regionStyle,reserveAt} from './city2d-cities.js';
-import {schoolSites} from './city2d-schools.js';
-import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
-import {planRoads,prepareRoad} from './city2d-network.js';
-import {skyline} from './city2d-towers.js';
-import {corridor,shapeAvenue} from './city2d-corridors.js';
-import {post} from './city2d-service.js';
-import {areaAt,districtPlan} from './city2d-atlas.js';
-import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
+import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {cartBay} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {coreStops,blocker} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {workLayer,replacePlots} from './city2d-works.js?v=w63owner2-r149-pr71';
+import {landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
+import {sites,structure,byDoor,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
+import {assignedLandscape} from './city2d-landscape.js?v=w63owner2-r149-pr71';
+import {countryside,urbanFootprint,project} from './city2d-nation.js?v=w63owner2-r149-pr71';
+import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {capitals,expansion,regionStyle,reserveAt} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {schoolSites} from './city2d-schools.js?v=w63owner2-r149-pr71';
+import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {planRoads,prepareRoad} from './city2d-network.js?v=w63owner2-r149-pr71';
+import {skyline} from './city2d-towers.js?v=w63owner2-r149-pr71';
+import {corridor,shapeAvenue} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+import {post} from './city2d-service.js?v=w63owner2-r149-pr71';
+import {areaAt,districtPlan} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {mountVerifiedDistrictInfill} from './city2d-district-infill.js?v=districtInfill692-8e069f14';
+import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
+import {layouts,towns,industries,address,frontage} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 // A permanent address is independent of exploration order and cache eviction.
-import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js';
+import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js?v=w63owner2-r149-pr71';
 export {across,deep,north,speed};
 export const districts=[
   ['银杏路',0,0,'urban','银杏路站'],
@@ -75,7 +80,7 @@ layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
  const portBasin=national&&city===1&&i===capitals[1].i&&j===capitals[1].j;
  neighborhoods.set(i+','+j,{city,n,bend,pond:national&&city===2&&n===5,portBasin,cover:national?(n+city)%4:undefined})
 }));
-import {pairs} from './city2d-rail-land.js';
+import {pairs} from './city2d-rail-land.js?v=w63owner2-r149-pr71';
 const relocation=new Map();
 if(!national)for(const [a,b,flags] of pairs){relocation.set(a,[b,flags>>1]);relocation.set(b,[a,flags&1])}
 // R296. Surveyed passenger curbs keep their existing frontage except for
@@ -88,14 +93,70 @@ const narrowFrontage=new Set(),busCourts=new Set([221911937, 222411809, 22241182
 // Generated buildings used a fixed 30-unit setback even when the road is
 // closer. Reconcile ordinary residential entrances against the final street
 // envelope without relocating parcels or changing their address/room IDs.
-function repairResidentialEntrances(tile){
- // Limit this pass to the fixed employment-neighborhood recipe, whose
- // residences are generated in makeBlock. Leave separately surveyed rental
- // apartment entrances, player rebuilding and ordinary cadastral lots alone.
- if(!Number.isInteger(tile.place?.n)||!Number.isInteger(tile.place?.city)||tile.place.area||tile.avenue||tile.network?.tunnel)return;
+function streetEntry(map, resolved, position=resolved.door.slice(0,2)) {
+  const {tile,facing} = resolved;
+  const clear = p => p.every(Number.isFinite) && map.at(...p)?.key === tile.key &&
+    !blocker('street',...p,map,true) && pedestrianRoadPlace(tile,...p) !== 'road';
+  const direction = {S:[0,1],N:[0,-1],W:[-1,0],E:[1,0]}[facing];
+  if (!Array.isArray(direction) || !clear(position)) return null;
+  const [dx,dy] = direction;
+  // A connected pedestrian run, not a single unblocked pixel. Keep the
+  // original door ID, collision footprint, and interaction radius.
+  for (const [a,b] of [[dx,dy],[dy,-dx],[-dy,dx]]) {
+    let reach = 0;
+    while (reach < 24 && clear([position[0]+(reach+1)*a,position[1]+(reach+1)*b])) reach++;
+    if (reach >= 18) return {room:'street',position,facing,approach:[position[0]+a*reach,position[1]+b*reach]};
+  }
+  return null;
+}
+function repairWorkplaceFrontage(tile,development,world){
+  const pair=sites.get(tile.key);
+  if(!pair || tile.water || tile.terminal || tile.roadWorks || !tile.lots || pair.length!==2) return 0;
+  const records=pair.map(q=>development?.[q.id]);
+  const open=records.map(r=>r?.phase==='open');
+  if(open[0]===open[1])return 0;
+  const index=open[0]?0:1,q=pair[index],kind=records[index].kind;
+  if(kind!==1 && kind!==2)return 0;
+  const lots=tile.lots.filter(l=>l.plotId===q.id);
+  const lot=lots[0],door=tile.stops?.[q.id],side=q.slot===2?'E':'W';
+  if(lots.length!==1 || !Array.isArray(door) || !lot || lot.site || lot.closed || lot.rebuilt ||
+     lot.tower || lot.terminal || lot.officeCode || lot.firm!=null || lot.levels!==2 ||
+     lot.use!==builds[kind].use || lot.name!==builds[kind].name || door[2]!==lot.name ||
+     lot.facing!==side || lot.city!==q.city || lot.id!==q.key*4+q.slot ||
+     (tile.place?.area?.city??tile.place?.city??tile.urbanCity)!==q.city)return 0;
+  const {u,v,w,footprint}=lot;
+  if(![u,v,w,footprint].every(Number.isFinite))return 0;
+  const center=tile.x+u,base=tile.y+v,direction=side==='E'?1:-1;
+  const edge=center+direction*w/2;
+  if(door[0]!==edge+direction*30 || door[1]!==base-footprint/2 ||
+     pedestrianRoadPlace(tile,door[0],door[1])!=='road')return 0;
+  // Limit all collision checks to the tile being assembled. Existing
+  // side doors with a usable street approach retain their original pose.
+  const view={w:world.w,h:world.h,top:world.top,at:(x,y)=>
+    x>=tile.x&&x<tile.x+840&&y>=tile.y&&y<tile.y+560+tile.dy?tile:null};
+  if(streetEntry(view,{tile,door,facing:side},[edge+direction*12,door[1]]))return 0;
+  const point=[center,base+30];
+  if(Object.entries(tile.stops).some(([id,p])=>id!==q.id&&Math.hypot(p[0]-point[0],p[1]-point[1])<58))return 0;
+  const access=streetEntry(view,{tile,door:point,facing:'S'});
+  if(!access || Math.hypot(access.approach[0]-point[0],access.approach[1]-point[1])<18)return 0;
+  // The painter and interaction owner both derive the entrance from this
+  // stop. Do not change the plot, survey rectangle, structure or road.
+  lot.facing='S';
+  [door[0],door[1]]=point;
+  return 1;
+}
+function repairResidentialEntrances(tile,record){
+ // Also check completed residential replacements: makeBlock regenerates
+ // their original setback. Leave unrelated plots and surveyed rentals alone.
+ const neighborhood=Number.isInteger(tile.place?.n)&&Number.isInteger(tile.place?.city)&&!tile.place.area;
+ if((!neighborhood&&!record?.lots)||tile.avenue||tile.network?.tunnel)return;
  const localInside=(u,v,[x,y,w,h])=>u>=x-8&&u<=x+w+8&&v>=y-8&&v<=y+h+8;
- for(const lot of tile.lots){
-  if(lot.use!=='residential'||lot.site||lot.rebuilt||lot.tower)continue;
+ for(const [slot,lot] of tile.lots.entries()){
+  if(lot.use!=='residential'||lot.site||lot.tower)continue;
+  if(lot.rebuilt){
+   const job=record?.lots?.[slot];
+   if(job?.phase!=='done'||job.kind!=='residential'||job.door!==lot.plotId)continue;
+  }else if(!neighborhood)continue;
   const stop=tile.stops[lot.plotId];
   if(!stop||pedestrianRoadPlace(tile,stop[0],stop[1])!=='road')continue;
   const point=(face,d)=>[lot.u+(face==='E'?lot.w/2+d:face==='W'?-lot.w/2-d:0),
@@ -105,12 +166,13 @@ function repairResidentialEntrances(tile){
    !tile.boxes.some(b=>localInside(u,v,b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b))&&
    !tile.streetLights?.some(q=>localInside(u,v,q.base))&&
    !tile.water;
-  // Keep the intended facade if there is sufficient room; otherwise try the
-  // parcel exterior away from its local vertical driving lane before
-  // the opposite courtyard and remaining sides.
+  // For rebuilt homes try the facing side and the two streets inside
+  // the block before the courtyard. A shorter setback can still clear
+  // both the curb and the original eight-unit collision margin.
   const opposite={N:'S',S:'N',E:'W',W:'E'}[lot.facing];
-  for(const face of [...new Set([lot.facing,lot.u<420?'W':'E',opposite,'N','E','W','S'])]){
-   const candidate=Array.from({length:6},(_,i)=>point(face,30-i*2)).find(clear);
+  const streets=lot.rebuilt?[lot.u<420?'E':'W','N']:[];
+  for(const face of new Set([lot.facing,...streets,lot.u<420?'W':'E',opposite,'N','E','W','S'])){
+   const candidate=Array.from({length:lot.rebuilt?10:6},(_,i)=>point(face,30-i*2)).find(clear);
    if(candidate){lot.facing=face;stop[0]=tile.x+candidate[0];stop[1]=tile.y+candidate[1];break}
   }
  }
@@ -220,7 +282,8 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     if(!sites.size)return;
     const changed=new Set();
     for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
-      if(records[id]?.phase!==development[id]?.phase&&byDoor.has(id))changed.add(byDoor.get(id).key)
+      if(byDoor.has(id)&&(records[id]?.phase!==development[id]?.phase||
+          records[id]?.phase==='open'&&records[id].kind!==development[id]?.kind))changed.add(byDoor.get(id).key)
     }
     development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
     if(changed.size)busGroundRevision++;
@@ -272,7 +335,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       return tile
     }
     const i=column(x),j=row(y),key=blockKey(i,j);
-    if(cache.has(key))return cache.get(key);
+    if(cache.has(key)){const previous=cache.get(key);if(!probe&&national&&!survey&&shouldRetryRuralParcel(previous,world)){const next=mountVerifiedRuralParcel(previous,world);if(next!==previous){register(previous,false);cache.set(key,next);register(next,true);return next}}return previous}
     const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
     const unplanned=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j);
     const urban=unplanned&&(urbanFootprint(i,j)??(national&&fringe&&!works.has(key)&&!sites.has(key)&&
@@ -376,7 +439,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
-    const tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
+    let tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
     // Regrade local approaches after parcel and curb placement. Retain
     // original building entrances, bus signs and reserved road works.
     if(national&&area?.city>0&&!area.village&&!arterial&&!network?.spine&&!network?.closed&&
@@ -435,6 +498,11 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     }
     for(const lot of tile.lots)lot.zone=zone;
     if(national&&!record&&!terminal&&!place&&!harbor&&!shops.has(key)&&!school&&!office&&reserve?.name!=='境外水域')widenDistrict(tile);
+    // A planned pedestrian closure must have its matching opposite end. Preserve explicit construction works.
+    if(national&&!record&&network?.closed){
+      const end=j+network.closed;
+      if(corridor(i,end)||neighborhoods.has(i+','+end))tile.network=undefined
+    }
     if(national&&place?.n===5&&tile.stops['district-'+place.city+'-10']){
       const {x,y,id}=cartBay(place.city);
       tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]
@@ -455,7 +523,17 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
-    if(national){linkRoads(tile);repairResidentialEntrances(tile)}
+    if(national){linkRoads(tile);repairResidentialEntrances(tile,record);repairWorkplaceFrontage(tile,development,world)}
+    // Candidate district expansion is restricted to independently surveyed
+    // existing unbuilt parcels; do not touch any live work/site/business,
+    // existing building, terminal, water, corridor or old named ward.
+    if(national&&!survey)tile=markVerifiedExistingRuralHousing(tile,world);
+    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域'){
+      tile=mountVerifiedDistrictInfill(tile,world);
+      tile=mountVerifiedRuralHousing(tile,world);
+      tile=mountVerifiedRuralFeederHousing(tile,world);
+      tile=mountVerifiedRuralParcel(tile,world);
+    }
     cache.set(key,tile);register(tile,true);
     return tile
   }

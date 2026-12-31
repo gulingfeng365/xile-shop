@@ -1,0 +1,15 @@
+{
+  "actualLazyMapParcels": 863,
+  "actualUniqueHomeAddresses": 1382,
+  "actualBedCapacity": 2888,
+  "actualRooms": 3092,
+  "reverseTraversalAndEviction": true,
+  "streetRegistration": true,
+  "physicalAddressLookup": true,
+  "rentOfferUnknownNotListed": true,
+  "oldCanonicalUnchanged": true,
+  "elapsedMs": 21578,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "productionWrites": 0
+}

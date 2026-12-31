@@ -1,3 +1,4 @@
+import {_xileG10PoliceProjectionV2} from './world63-g10-police-reference-display.mjs';
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
 import {clearWantedIfImmune,confinementAction,freshArmory,hasWantedImmunity,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
@@ -39,13 +40,15 @@ export function armoryView(s){
   if((n.health??100)<100||n.combatInjuredAt||n.combatKnockdown)npcCombat[id]=combatSnapshot(n);
  }
  const policeUnits=[];
- for(const p of Object.values(s.people||{})){
-  const c=p.armory?.case;
-  if(!c||inCustody(c))continue;
+ for(const [owner,p] of Object.entries(s.people||{})){
+  const c=p?.armory?.case;
+  if(!c||inCustody(c)||!_xileG10PoliceProjectionV2.room(c.room))continue;
   const stars=Math.max(0,Math.min(5,Number(c.level)||0));
-  for(const unit of c.units||[])policeUnits.push({...combatSnapshot(unit),id:unit.id,x:unit.x,y:unit.y,armed:!!unit.armed,room:c.room,siren:true,level:stars,role:unit.role||(stars>=3?'tactical':unit.armed?'armed':'patrol')});
-  if(c.leadOfficer)policeUnits.push({...combatSnapshot(c.leadOfficer),id:c.leadOfficer.id||c.leadId,x:c.leadOfficer.x,y:c.leadOfficer.y,armed:!!c.leadOfficer.armed,room:c.room,siren:true,lead:true,level:stars,role:c.leadOfficer.role||'patrol'});
-  if(c.cruiser)policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
+  for(const [slot,unit] of _xileG10PoliceProjectionV2.list(c.units).entries()){
+   const projected=_xileG10PoliceProjectionV2.publicUnit(unit,owner,slot,c,stars,combatSnapshot);if(projected)policeUnits.push(projected);
+  }
+  if(c.leadOfficer){const projected=_xileG10PoliceProjectionV2.publicUnit(c.leadOfficer,owner,null,c,stars,combatSnapshot);if(projected)policeUnits.push(projected)}
+  if(_xileG10PoliceProjectionV2.pose(c.cruiser))policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
  }
  return {npcPolicing:s.npcs.flatMap(n=>{
   const c=n.armory?.case;
@@ -60,6 +63,20 @@ function signal(s,spot,kind,extra={}){
  return key;
 }
 export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=null){
+ const {op,model}=command;
+ if(op==='release'&&!p.armory?.case){
+  // The authoritative world pulse may have ended this actor's confinement
+  // just before dispatching the same request. Acknowledge only the exact
+  // automatic release record emitted at this world head by armory-law.
+  // Same-request retries at a later head use the normal server receipt.
+  const last=p.armory?.records?.[0];
+  const finished=Number.isSafeInteger(s.now)&&s.now>=0&&last?.at===s.now&&(
+   last.classification==='行政处置'&&last.label==='行政拘留期满，自动离所'||
+   last.classification==='刑事判决'&&last.label==='刑期届满，自动离所');
+  check(typeof actor==='string'&&s.people?.[actor]===p&&finished&&
+   p.deceased!==true&&p.lifeStatus!=='deceased'&&p.incident?.stage!=='dead','没有可确认的本次到期离所记录');
+  return [0,'期限已满，已自动办理离所'];
+ }
  const a=p.armory??=freshArmory();
  sanitizeHandheldVehicles(a);
  if(spot)a.lastSpot={room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,at:s.now};
@@ -67,7 +84,6 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   a.case.lastSeen=s.now;
   ensurePoliceUnits(s,p,actor,spot);
  }
- const {op,model}=command;
  const item=Object.hasOwn(models,model)?a.items[model]:null;
  const spec=Object.hasOwn(models,model)?models[model]:null;
  const police=a.case;

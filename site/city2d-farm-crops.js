@@ -8,6 +8,10 @@ export const crops=Object.freeze([
 ].map(([name,minutes,yieldUnits,cost,bid])=>Object.freeze({name,minutes,yieldUnits,cost,bid})));
 export const beds=4;
 export const farmDesk=Object.freeze({x:420,y:250,radius:62});
+// The existing mapped, walkable field; only city 0 currently has this verified outdoor site.
+export const outdoorFarm=Object.freeze({id:'plot-ginkgo-1440',city:0,room:'street',minX:7893185,maxX:7893395,minY:8350937,maxY:8351048});
+export const farmLotSite=plot=>plot?.site===undefined?'indoor':plot.site;
+export const atOutdoorFarm=spot=>Boolean(spot&&!spot.vehicle&&spot.room===outdoorFarm.room&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&spot.x>=outdoorFarm.minX&&spot.x<=outdoorFarm.maxX&&spot.y>=outdoorFarm.minY&&spot.y<=outdoorFarm.maxY);
 export const cropInfo=name=>crops.find(c=>c.name===name);
 export function farmTime(plot,now){
  const c=cropInfo(plot?.item);

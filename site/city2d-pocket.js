@@ -1,8 +1,10 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {cityNames} from './city2d-cities.js';
 import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {counters as marketBasketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
+const marketBasketGoods=Object.freeze(marketBasketStands.flatMap(stand=>stand.goods));
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -293,6 +295,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  for(const b of byId('kitNav').querySelectorAll('[data-jump]'))b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
 
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
+ const bag=official?sheet:dialog;
+ let bagView;
+ const closeBag=()=>bag.close();
  const closeForm=dialog.querySelector(':scope > form'),heading=dialog.querySelector(':scope > h2');
  if(closeForm&&heading){
   const header=document.createElement('header');header.className='inventoryHeading';
@@ -322,7 +327,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function set(item){
   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
-  reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
+  reset();key=item;cutUntil=0;closeBag();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
   open.textContent=official?'背包':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
@@ -351,7 +356,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
   }
-  if(!official||!ownerGear||!(dialog.open||sheet.open))return;
+  bagView?.reconcile();
+  if(!official||!ownerGear||!bagView?.current(bagView.token()))return;
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -407,9 +413,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   action.setAttribute('aria-pressed',String(superWalkOn))
  }
  function renderMapBag(){
+  if(!bagView?.current(bagView.token()))return;
   syncOwnerEquipment();
   const data=state();
-  counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
+  counts(mapItems,mapBackpackRows(data,industries,marketBasketGoods),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
   equipment.replaceChildren();
@@ -418,7 +425,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
   const runMapAction=async command=>{
    if(!localEnabled||state()?.paused!==false)return;
-   if(await save(command)&&dialog.open)renderMapBag()
+   const token=bagView.token();
+   if(await save(command)&&bagView.current(token))renderMapBag()
   };
   const me=data?.me;
   if(me?.servings>0){
@@ -453,15 +461,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     const step=make(equipment,'p','协作单 · '+task.title+' · '+dest.name+' · '+
      (done?'本班已完成协作':q.packed?'取出后可协作':!dest.open||dest.sealed?'暂时停业':'到一楼物品柜帮忙，体力 −4'));
     if(!done&&!q.packed&&dest.open&&!dest.sealed&&!atCounter(task.firm))
-     mapAction(step,'前往协作',()=>{dialog.close();travel(task.city,task.to)});
+     mapAction(step,'前往协作',()=>{closeBag();travel(task.city,task.to)});
    }
    if(canManage&&!atCounter(q.firm))
-    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
+    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{closeBag();travel(Math.floor(q.firm/12),q.firm%12)});
   }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
-  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
+  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{closeBag();visitCounter()});
   if(canManage){
-   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
+   if(!publicKit.childElementCount)publicKit.append(catalogue(data,closeBag,'map'))
   }else publicKit.replaceChildren();
   dialog.querySelector('.supplies')?.remove();
   if(localEnabled)supplies(dialog)
@@ -477,7 +485,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
   list.replaceChildren();
-  const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
+  const pending=officialUse.pending(activeScope()),busy=officialUse.busy(activeScope());
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
@@ -486,10 +494,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     const equipped=key===notebookKey&&notebook.current();
     useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
      if(equipped){clearNotebook();renderOfficialRows();return}
-     const button=event.currentTarget;button.disabled=true;
+     const button=event.currentTarget,token=bagView.token();button.disabled=true;
      try{
       const ok=await notebook.hold();
-      if(ok&&dialog.open&&notebook.current())set(notebookKey);
+      if(!bagView.current(token)||!button.isConnected)return;
+      if(ok&&notebook.current())set(notebookKey);
       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
      }finally{if(button.isConnected)button.disabled=false}
     },!equipped&&!notebookEligible());
@@ -506,14 +515,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    '当前无法确认官网饮食状态；不会变更地图体力。';
  }
  async function useOfficial(productId,kind,retry=false){
-  const scope=activeScope(),message=shelf.querySelector('[role=status]');
+  const scope=activeScope(),token=bagView.token(),message=shelf.querySelector('[role=status]');
+  if(!bagView.current(token))return;
   if(!canConsume()){message.textContent='当前只可查看商品；正式世界暂停或账号尚未同步。';return}
   const pending=officialUse.pending(scope);
   const name=officialRows.find(q=>q.id===(retry?pending?.productId:productId))?.name;
   const request=officialUse.use({scope,productId,kind,retry,allowed:true});
   renderOfficialRows();
   const result=await request;
-  if(activeScope()!==scope||!(dialog.open||sheet.open))return;
+  if(!bagView.current(token)){
+   if(activeScope()===scope&&bagView.current(bagView.token()))void refreshShelf();
+   return
+  }
   if(result.state==='used'){
    feedbackScope=scope;completedUse=(result.kind==='drink'?'已喝':'已吃')+'一份'+(name?'「'+name+'」':'官网商品')+'，从官网购买库存扣除。';
    if(nutrition)nutrition={...nutrition,status:result.status};
@@ -528,15 +541,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   renderOfficialRows()
  }
  async function refreshShelf(){
+  const token=bagView.token();
+  if(!bagView.current(token))return;
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
   const scope=activeScope();
   ownerCollection.clear();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
+  shelf.querySelector('[data-official-actions]').replaceChildren();
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
    const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
-   if(load!==pending||!(dialog.open||sheet.open))return;
+   if(load!==pending||!bagView.current(token))return;
    if(activeScope()!==scope){
     items.replaceChildren();
     message.textContent='角色状态已更新，请刷新官网商品。';
@@ -551,7 +567,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
     !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
   }catch(e){
-   if(load===pending&&(dialog.open||sheet.open)){
+   if(load===pending&&bagView.current(token)){
     officialRows=[];renderOfficialRows();
     items.replaceChildren();
     message.textContent=[scope===feedbackScope?completedUse:'',e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'].filter(Boolean).join(' ');
@@ -575,7 +591,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const collection=make(profile,'div','');collection.hidden=true;
   const collectionVisible=()=>(dialog.open||sheet.open)&&!document.hidden;
   const install=createOwnerFootlightMount({identity:activeScope,visible:collectionVisible,onGround:ownerAk47Ground,
-   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
+   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){closeBag();tell('AK-47：已显示脚下光效。')}},
    notice});
   ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
   const protection=make(profile,'p','');protection.hidden=true;
@@ -591,43 +607,38 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(kit&&!kit.contains(profile))kit.append(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
-   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
-   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
+   if(key!==notebookKey)notebook.reset();
+   load?.abort();load=null;nutrition=null;officialRows=[];feedbackScope=null;completedUse='';
+   shelf.querySelector('ul').replaceChildren();shelf.querySelector('[data-official-actions]').replaceChildren();
+   shelf.querySelector('[data-nutrition-status]').textContent='';
+   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('[data-shelf-refresh]').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    ownerCollection.clear();wornProtection.clear();
   }
-  dialog.addEventListener('close',()=>{
-   if(key!==notebookKey)notebook.reset();
-   clearOfficial();
-  });
-  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
-   if(!dialog.open&&!sheet.open)return;
-   if(document.hidden)clearOfficial();
-   else {
-    wornProtection.suspend(state());
-    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
-   }
-  });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
-  window.addEventListener('pageshow',event=>{
-   if(event.persisted&&dialog.open&&!document.hidden){
-    wornProtection.suspend(state());
-    if(!load)void refreshShelf();
-    void refreshOwnerEquipment(true)
-   }
+  bagView=bindOfficialBackpackView({sheet:bag,identity:activeScope,clear:clearOfficial,
+   suspend:()=>{clearNotebook();wornProtection.suspend(state())},
+   renew:()=>refreshOwnerEquipment(true),
+   refresh:()=>{refreshKit();renderMapBag();void refreshShelf()}
   });
  }
- open.onclick=()=>{
+ // Both direct shortcuts read the same existing scoped private backpack.
+ // The owned-items tab is restored before selecting its category, including
+ // after a user previously viewed the catalog; neither shortcut equips items.
+ const equipmentShortcut=byId('equipmentShortcut');
+ function openOfficialBag(category='pocket'){
   clear();
-  if(official){
-   const pocketTab=byId('kitCategoryTabs')?.querySelector('[data-kit-tab="pocket"]');
-   pocketTab?.click();
-   if(!sheet.open)sheet.showModal();
-   refreshKit();
-   renderMapBag();refreshShelf();void refreshOwnerEquipment();return
-  }
-  supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
+  byId('armoryTabs')?.querySelector('[data-armory-tab="owned"]')?.click();
+  byId('kitCategoryTabs')?.querySelector('[data-kit-tab="'+category+'"]')?.click();
+  if(!sheet.open)sheet.showModal();
+  sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();
+ }
+ if(official&&equipmentShortcut&&!document.body.hasAttribute('data-world63-auth-readonly')){
+  equipmentShortcut.hidden=false;
+  equipmentShortcut.onclick=()=>openOfficialBag('armor');
+ }
+ open.onclick=()=>{
+  if(official){openOfficialBag();return}
+  clear();supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
@@ -883,6 +894,18 @@ function dispatchTimeline(call){
  if(call.interruptedAt!=null)return false;
  return call.status==='dispatch-completed'?policeAfter(call.resolvedAt,previous):call.resolvedAt==null
 }
+// Never project prior officer/position/route fields. Validate old terminal
+// milestones against the same call before making them visible to its caller.
+function normalizePreviousDispatches(items,call){
+ if(!Array.isArray(items)||items.length>5||!call?.locationAttached||Object.hasOwn(call,'intakeRoute'))return [];
+ return items.flatMap(d=>{
+  if(!d||!['dispatch-interrupted','dispatch-completed'].includes(d.status))return [];
+  const q={status:d.status,dispatchAt:d.dispatchAt,...(d.departedAt!=null?{departedAt:d.departedAt}:{}),
+   ...(d.arrivedAt!=null?{arrivedAt:d.arrivedAt}:{}),...(d.interruptedAt!=null?{interruptedAt:d.interruptedAt}:{}),
+   ...(d.resolvedAt!=null?{resolvedAt:d.resolvedAt}:{})};
+  return dispatchTimeline({at:call.at,locationAttached:true,...q})?[q]:[];
+ });
+}
 function normalizeFieldAssignment(field){
  if(field==null)return null;
  if(typeof field!=='object'||!Number.isSafeInteger(field.number)||field.number<1||
@@ -901,20 +924,24 @@ export function normalizeMapPoliceDesk(data){
     !Number.isSafeInteger(data?.revision))return null;
  const call=data.call;
  if(call!=null&&(!policeTime(call.at)||!policeReason(call.reason)||typeof call.status!=='string'||!Object.hasOwn(dispatchCallLabels,call.status)||
-    typeof call.locationAttached!=='boolean'||call.status==='review-assigned'&&
+    typeof call.locationAttached!=='boolean'||call.intakeRoute!==undefined&&(!['station-desk','unassigned-location'].includes(call.intakeRoute)||!call.locationAttached||call.intakeRoute==='station-desk'&&call.status.startsWith('dispatch-'))||call.status==='review-assigned'&&
     (!call.locationAttached||!policeAfter(call.assignedAt,call.at))||
     call.status==='review-completed'&&(!call.locationAttached||!policeAfter(call.completedAt,call.at))||
     call.status.startsWith('dispatch-')&&!dispatchTimeline(call)))return null;
+ if(call?.reviewDeskConfirmed!==undefined&&(call.reviewDeskConfirmed!==false||call.status!=='review-assigned'))return null;
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
-  q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true)))return null;
+  q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true||q.fieldDispatchAvailable!==undefined&&q.fieldDispatchAvailable!==false)))return null;
  const field=normalizeFieldAssignment(data.fieldAssignment);
  if(data.fieldAssignment!=null&&!field)return null;
  // A caller sees receipt milestones, never the officer or exact scene coordinates.
- const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+ const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached,...(call.intakeRoute!==undefined?{intakeRoute:call.intakeRoute}:{})};
+ if(own&&call.reviewDeskConfirmed===false)own.reviewDeskConfirmed=false;
  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
   if(policeTime(call[key]))own[key]=call[key];
- return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
+ const previous=own?normalizePreviousDispatches(call.previousDispatches,own):[];
+ if(previous.length)own.previousDispatches=previous;
+ return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine,fieldDispatchAvailable})=>({number,at,reason,...(mine===true?{mine}: {}),...(fieldDispatchAvailable===false?{fieldDispatchAvailable}: {})}))??null,fieldAssignment:field};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
@@ -932,23 +959,37 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const panel=node('section','',{id:'world63PolicePanel','aria-labelledby':'world63PoliceTitle'});
  const telecom=node('a','打开站内电话与短信 ↗',{href:'/phone?app=calls',target:'_blank',rel:'noopener noreferrer'});
  const title=node('h2','游戏接警台',{id:'world63PoliceTitle'});
- const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；出警、到场和处置状态以服务端正式回执为准。');
+ const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；警局一楼室内求助只进入初核，出警、到场和处置状态以服务端正式回执为准。');
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
+ const past=node('section','',{id:'world63PolicePreviousDispatches',hidden:''});past.hidden=true;
  const choices=node('div','',{id:'world63PoliceReasons'});
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
- panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
+ panel.append(telecom,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
- const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
+ const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true;past.replaceChildren();past.hidden=true};
  function render(){
   for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
   refresh.disabled=!!posting||!same();
   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
-  receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置')+(call.intakeRoute==='station-desk'?' · 警局室内问询，仅初核，不派警':call.intakeRoute==='unassigned-location'?' · 暂未归属可接手辖区':''):'';
+  if(call?.reviewDeskConfirmed===false)receipt.textContent+=' · 已有人接手，值班台暂未确认可继续核实';
   desk.hidden=(!data?.queue&&!field)||!same();
+  const history=same()?(call?.previousDispatches??[]):[];
+  past.replaceChildren();past.hidden=!history.length;
+  if(history.length){
+   past.append(node('h3','同一来电此前出警记录'));
+   for(const [i,d] of history.entries()){
+    const stages=['此前第'+(i+1)+'次','已派警'];
+    if(d.departedAt!=null)stages.push('已确认出发');
+    if(d.arrivedAt!=null)stages.push('已确认到场');
+    stages.push(dispatchCallLabels[d.status]);
+    past.append(node('p',stages.join(' · ')));
+   }
+  }
   desk.replaceChildren();
   if(!desk.hidden){
    const disabled=!!posting||data.paused||!same();
@@ -978,12 +1019,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     desk.append(node('h3','在岗核实台'));
     if(!data.queue.length)desk.append(node('p','本市暂无可接手的来电。'));
     for(const entry of data.queue){
-     const stillMine=()=>same(viewSequence)&&data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine);
+     const stillMine=()=>same(viewSequence)&&data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine&&q.fieldDispatchAvailable===entry.fieldDispatchAvailable);
      const take=button((entry.mine?'完成来电初核 #':'接手核实 #')+entry.number+' · '+entry.reason,()=>{
       return send(stillMine()?{type:'legal',op:entry.mine?'finishCallReview':'reviewCall',number:entry.number}:null)
      });
      take.disabled=disabled;desk.append(take);
-     if(entry.mine&&!field){
+     if(entry.fieldDispatchAvailable===false)desk.append(node('p','此记录为警局室内问询，仅初核，不直接派警。'));
+     if(entry.mine&&!field&&entry.fieldDispatchAvailable!==false){
       const dispatch=button('派警并领取现场任务 #'+entry.number,()=>{
        return send(stillMine()&&!data?.fieldAssignment?{type:'legal',op:'dispatchCall',number:entry.number}:null)
       });
@@ -995,7 +1037,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  }
  async function read(fallback=''){
   const n=++sequence;clear();render();
-  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
+  if(!same(n)){status.textContent='正在等待确认正式登录与当前角色；确认后会自动读取接警记录。若一直未确认，请关闭手机并重新进入正式地图。';return false}
   status.textContent='正在读取正式接警记录…';
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
@@ -1012,15 +1054,28 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  async function send(command){
   if(!command||posting||data?.paused!==false||!same())return;
   const token=Symbol();posting=token;render();
-  const n=sequence;
+  const n=sequence;let sent=false;
   try{
-   await refreshPosition();
+   // The assigned officer can explicitly release away from the scene.
+   // Do not make that existing action wait for location synchronization.
+   const release=command.type==='legal'&&command.op==='releaseCall';
+   const position=release?null:await refreshPosition();
    if(!same(n))return;
+   // Stages requiring presence still need a positively acknowledged
+   // refresh. The ordinary call's location submission is unchanged.
+   if(command.type==='legal'&&['reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall'].includes(command.op)&&position!==true){
+    status.textContent='尚未确认当前位置，未提交本次勤务操作。请在所需地点重试。';
+    return
+   }
+   sent=true;
    const result=await submit(command);
    if(!same(n))return;
    await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
   }catch{
-   if(same(n))await read('未确认提交结果，请查看正式记录。');
+   if(same(n)){
+    if(sent)await read('未确认提交结果，请查看正式记录。');
+    else status.textContent='位置同步暂不可用，未提交请求。请稍后重试。'
+   }
   }finally{
    if(posting===token){posting=null;render()}
   }
@@ -1035,7 +1090,19 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   e.preventDefault();if(dialog.open)return;
   openedScope=scope();posting=null;dialog.showModal();void read();
  });
- return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
+ return ()=>{
+  if(!dialog.open)return;
+  const current=scope();
+  // The first opening may precede the accepted map/role snapshot.
+  // Only an initially unbound window may adopt the first verified scope.
+  // Bound role changes or loss still close; do not repurpose a private view.
+  if(openedScope){if(openedScope!==current)dialog.close();return}
+  if(!current)return;
+  openedScope=current;
+  // The existing map reconciliation invokes this. Latch before reading,
+  // so repeated frame calls cannot repeat the GET or send any command.
+  void read(posting?'已有请求尚待确认，请勿重复提交；以下以正式记录为准。':'')
+ };
 }
 
 // Only disclosure and UI focus. Never cancel a walk, board, pause or refocus the map.
@@ -1047,6 +1114,11 @@ export function installCompactMapTools(view,tools,toggle,inventory){
   view.toggleAttribute('data-map-tools-open',open);
   toggle.setAttribute('aria-expanded',String(open));
  };
+ // New official shell has two direct item shortcuts, so the old disclosure
+ // has no remaining content. Keep the legacy shell behavior unchanged.
+ if(tools.querySelector?.('#equipmentShortcut')&&doc.body?.hasAttribute('data-world63-owner-play')){
+  set(false);toggle.hidden=true;return;
+ }
  toggle.addEventListener('click',()=>set(!expanded()));
  tools.addEventListener('click',e=>{
   const tapped=e.target.closest?.('button');

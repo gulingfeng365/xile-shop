@@ -1,4 +1,4 @@
-import {beds,cropInfo,farmSeedSource,farmDesk,farmTime} from '../../site/city2d-farm-crops.js';
+import {beds,cropInfo,farmSeedSource,farmDesk,farmTime,outdoorFarm,farmLotSite,atOutdoorFarm} from '../../site/city2d-farm-crops.js';
 
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -21,8 +21,12 @@ export async function farmAllowed(env,user){
 export function farmTrade(s,p,a,spot,check){
  const {city,item,op,slot,revision}=a,f=s.firms[city*12+10],c=cropInfo(item);
  check(farmAction(a)&&count(city)&&city<63&&f?.city===city&&f.sector===10&&c,'农场或作物无效');
- check(spot?.room===roomOf(city)&&!spot.vehicle&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&
-  Math.hypot(spot.x-farmDesk.x,spot.y-farmDesk.y)<=farmDesk.radius,'请步行到本市农场一楼展示台旁');
+ const site=a.site===undefined?'indoor':a.site,outside=site===outdoorFarm.id;
+ check(site==='indoor'||(outside&&city===outdoorFarm.city),'农场田块位置无效');
+ check(outside?atOutdoorFarm(spot):spot?.room===roomOf(city)&&!spot.vehicle&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&
+  Math.hypot(spot.x-farmDesk.x,spot.y-farmDesk.y)<=farmDesk.radius,'请步行到对应农场田块或柜台旁');
+ // Outdoor farming uses owned seeds. The formal buyback/seed-sale counter remains indoors.
+ check(!outside||op==='reap'||(op==='plant'&&a.source==='basket'),'请到农场柜台办理购种或收购');
  check(count(s.now)&&count(revision)&&revision=== (p.farmRevision??0)&&count(revision+1),'农场记录已更新，请刷新');
  const plots=p.farmBeds??{},basket=p.basket??{},stock=f.farmProduce??{};
  check(record(plots)&&record(basket)&&record(stock),'农场库存待核对');
@@ -62,10 +66,10 @@ export function farmTrade(s,p,a,spot,check){
     }
     delta=-c.cost;f.cash+=c.cost;
    }
-   plots[slot]={city,item,startedAt:s.now,readyAt,batch:revision+1};
+   plots[slot]={city,item,startedAt:s.now,readyAt,batch:revision+1,...(outside?{site}:{})};
    message='已种下'+item+'，'+c.minutes+' 游戏分钟后可收获';
   }else{
-   check(record(lot)&&lot.city===city&&lot.item===item&&count(lot.batch)&&lot.batch===a.batch,'请回原农场重新核对批次');
+   check(record(lot)&&lot.city===city&&farmLotSite(lot)===site&&lot.item===item&&count(lot.batch)&&lot.batch===a.batch,'请回原农场重新核对批次');
    check(farmTime(lot,s.now)?.stage===4,'作物尚未成熟或记录异常');
    check(count(held+c.yieldUnits),'菜篮容量不足');
    basket[item]=held+c.yieldUnits;

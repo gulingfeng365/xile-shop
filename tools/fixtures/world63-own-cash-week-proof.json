@@ -1,0 +1,50 @@
+{
+  "definition": "world63-own-account-receipt-week-v1",
+  "derivedFrom": {
+    "pr": 1010,
+    "head": "845a66de29f20638dd7c1367a875e6da8baea78e",
+    "oldModule": "development/society/world63-linked-budget.mjs",
+    "sourceBlob": "533047fc3ea5d6b18bc04f08eab46a9b288bcfdf",
+    "independentOnly": true,
+    "notLinkedSettlement": "#1044 contract settlement requires unconnected #1010 financial domain, no new contracts or activation"
+  },
+  "gitBase": {
+    "base": "9ab47b1846673aa57ff17aa51f5a89a82e1ab4a0",
+    "tree": "f129328e86f3d06e538581ac81819bcbdf85e30a",
+    "sourceSha": "de000eb447faf95788de8cf6517a00cabc909ba2"
+  },
+  "actualPacked": {
+    "name": "formal-household-economy.mjs",
+    "mainSha": "8da0697744f2f4bbadeda7fc85cac98c8463c17c21aeae895ee982b1532bac0b",
+    "before": "bfe840ed96aed8559bab1f4bdffb677f1cb41789c4749b76c6a18400c84185e8",
+    "after": "873ad00236688bf0f01c2528e92138543659814a9db1b90b7dd837748115a5a5",
+    "unchangedModules": 35,
+    "inverse": true,
+    "productionReads": 0,
+    "productionWrites": 0
+  },
+  "sourceCandidateSHA256": "13fd16475525fdffa1f3b0883a69c2e612dc50431b0983a73c8ca28dc1df0986",
+  "native": {
+    "runtime": "Node v24.24.0, native node:sqlite in memory",
+    "mode": "Exact current source and exact live household module fed read-only by stdin; readFileSync/import URI adapted only, assertions and candidate actual logic same; regression #653 original test file unchanged",
+    "oldHouseholdTestBlob": "b6a893386dec5e68c21cfaf68499d57a98672eb0",
+    "passed": 16,
+    "failed": 0,
+    "durationsMilliseconds": 250.880666,
+    "newCasesPerBaseline": 5,
+    "originalCasesPerBaseline": 3,
+    "result": "GIT/LIVE EXACT=3/3\nREGISTERED git 13fd16475525fdffa1f3b0883a69c2e612dc50431b0983a73c8ca28dc1df0986\nREGISTERED packed 873ad00236688bf0f01c2528e92138543659814a9db1b90b7dd837748115a5a5\n✔ git exact source slots / inverse and standard existing read structure retained (35.734134ms)\n✔ git same-epoch seven game days, signed posted deltas and category honesty, exact lower-exclusive and upper-inclusive boundary (17.90474ms)\n✔ git cap and epoch are distinct partial scopes; no partial observation is a proved full week (44.195814ms)\n✔ git clock rewind, invalid timestamp/delta, unsafe accumulation and input fail closed without destroying old household data (12.890597ms)\n✔ git existing endpoint enforces ordinary current actor, GET and private response; absence/rejected account never obtains statement; no writes (16.264648ms)\n✔ git original same formal actor, native residence and real posted receipts; no rights inferred from marriage or profile (3.338775ms)\n✔ git original expired, invalid, dead, ungenerated identity fail closed; no implicit tenancy from birth profile (13.573648ms)\n✔ git original authenticated exact GET, no request-selected UID, no writes, origin and session rechecked (8.54656ms)\n✔ packed exact source slots / inverse and standard existing read structure retained (6.883625ms)\n✔ packed same-epoch seven game days, signed posted deltas and category honesty, exact lower-exclusive and upper-inclusive boundary (3.198224ms)\n✔ packed cap and epoch are distinct partial scopes; no partial observation is a proved full week (13.803536ms)\n✔ packed clock rewind, invalid timestamp/delta, unsafe accumulation and input fail closed without destroying old household data (10.431969ms)\n✔ packed existing endpoint enforces ordinary current actor, GET and private response; absence/rejected account never obtains statement; no writes (8.841639ms)\n✔ packed original same formal actor, native residence and real posted receipts; no rights inferred from marriage or profile (3.213802ms)\n✔ packed original expired, invalid, dead, ungenerated identity fail closed; no implicit tenancy from birth profile (13.520469ms)\n✔ packed original authenticated exact GET, no request-selected UID, no writes, origin and session rechecked (8.518518ms)\nℹ tests 16\nℹ suites 0\nℹ pass 16\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 250.880666\n"
+  },
+  "scope": {
+    "readFrom": "native society_receipts same authenticated account, same world head and current epoch in existing formal household read; original bank/role/life/session checks preserved",
+    "window": "rolling seven game days (lower-exclusive, upper-inclusive), maximum 128 actual nonzero receipt deltas, no actor or receipt identifiers or raw command in projection",
+    "coverage": "complete-native-window only if valid and full epoch; epoch/cap partial; malformed/clock rewind/unsafe integer sums return unverified",
+    "not": "income/whole-household/cross-life/entire banking ledger/derived balance",
+    "routesAdded": 0,
+    "permissionsAdded": 0,
+    "bindingsAdded": 0,
+    "productionDataReads": 0,
+    "productionWrites": 0
+  },
+  "outstanding": "Source-only independent tool/test; no deployment, no official browser. Root and existing household owner must re-pin live main/household exactly and verify on existing low-right test account route before delivered."
+}

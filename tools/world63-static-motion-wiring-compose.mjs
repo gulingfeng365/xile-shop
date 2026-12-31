@@ -1,0 +1,77 @@
+// Source and exact packed composition only. No network, Cloudflare mutation,
+// data migration, or activation. Caller supplies exact reviewed source texts
+// and previously verified R797/#1206 in-memory package.
+const wireNames={scene:'pop-formal-local-scene-runtime.mjs',motion:'pop-formal-motion-encounter-runtime.mjs',parking:'vehicle-parking-runtime.mjs',main:'worker.js'};
+const wirePins={
+ old:{revision:'a02a62d0f473275e79e419c174964cffbde1b755cc30ab21e37b527dff2b7b1a',main:'c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8',scene:'5715b38922dab82f2e61c9579ccdab21ec47c655aea6134021692647fea93748',motion:'4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f',parking:'71a80339b8b09545f008c654c85b8f800f2f0aa7f1187fd96ad0000170a665aa'},
+ next:{revision:'39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c',main:'7f04f8ec818208ec385e4e872e99f79428d216d73d98604763194ed7d542222e',scene:'0210e8a40712bdd3a3a388cc4d9faf09918ff2300c3ac9d4dedf5100888f8570',motion:'4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f',parking:'f8a1ad134af69cf6386d0668ae637c16f19d9997a446fd9bd1089bb60fa8d060'}
+};
+const wireSHA=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+const wireCode=s=>s.replace(/^import .*?;\n/gm,'').replace(/^export /gm,'').trim();
+const wireNonblank=s=>s.trim().split('\n').filter(x=>x.trim()).join('\n');
+export function patchSharedStaticParkingWorkerSource(source){
+ const anchor="      if(Number.isSafeInteger(at.x)&&Number.isSafeInteger(at.y)){const {results}=await query(\x60SELECT p.x,p.y,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor<>? AND p.room='street' AND p.vehicle=1 AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ? LIMIT 64\x60,user,Date.now()-5000,at.x-400,at.x+400,at.y-400,at.y+400).all();peers=results;}";
+ const add="      if(at.parkingContext?.staticMotionFence){const {parkingContextFence,combineParkingFences}=await import('./world63-parking-foot-proof.mjs');parkingFence=combineParkingFences(parkingFence,parkingContextFence(at.parkingContext))}\n";
+ if(source.split(anchor).length!==2||source.includes(add))throw Error('shared worker anchor drift');
+ return {source:source.replace(anchor,add+anchor),inverse:next=>{if(next.split(add+anchor).length!==2)throw Error('shared worker changed');return next.replace(add+anchor,anchor)}};
+}
+export async function composeStaticMotionWiring(parts,stage,sources){
+ const pin=wirePins[stage];if(!pin||!(parts instanceof Map)||parts.size!==36)throw Error('exact 36 module map fixture required');
+ for(const [slot,name]of Object.entries(wireNames))if(await wireSHA(parts.get(name))!==pin[slot])throw Error('static wiring parent drift:'+slot);
+ const required=['reanchor','adapter','oldMotion','newMotion','oldGateway','newGateway'];
+ if(!required.every(k=>typeof sources?.[k]==='string'&&sources[k].length>100))throw Error('reviewed source texts required');
+ const next=new Map(parts),changes=[];
+ function change(slot,from,to){
+  const name=wireNames[slot],s=next.get(name);
+  if(!from||s.split(from).length!==2||s.includes(to))throw Error('unique exact wiring anchor:'+slot+':'+from.slice(0,80));
+  const patched=s.replace(from,()=>to);if(patched.replace(to,()=>from)!==s)throw Error('wiring inverse failed');
+  next.set(name,patched);changes.push({name,from,to});
+ }
+ const a=wireCode(sources.adapter);
+ const marker='const staticMotionReleaseRuntime=createStaticMotionReleaseRuntime(null);';
+ if(a.split(marker).length!==2)throw Error('default-off source marker drift');
+ const code=wireCode(sources.reanchor)+'\n'+a.replace(marker,'const staticMotionReleaseRuntime=createStaticMotionReleaseRuntime('+JSON.stringify(pin.revision)+');');
+ const injection='const __g10StaticMotion=(()=>{const blocker=(...x)=>m4(...x),pedestrianRoadPlace=(...x)=>o4(...x);\n'+code+'\nreturn staticMotionReleaseRuntime;})();\n';
+ change('scene','var T={env:{CITY_NATIONAL:"1"}};',injection+'var T={env:{CITY_NATIONAL:"1"}};');
+ change('scene','async function j2(t){','async function j2(t,__staticRev=null){');
+ change('scene','if(r.length>8e5)return null;if(H1?.raw===r)return H1;let A=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(r)))',
+ 'if(r.length>8e5)return null;const __cacheKey=__staticRev?__staticRev+"|"+r:r;if(H1?.cacheKey===__cacheKey)return H1;let A=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(__cacheKey)))');
+ change('scene','return H1={raw:r,digest:A,topologyRevision:s,map:i}','return H1={raw:r,cacheKey:__cacheKey,staticMapRevision:__staticRev,digest:A,topologyRevision:s,map:i}');
+ change('scene','async function w0(t){let[e,o,n,r,A]=JSON.parse(t.raw);return B1','async function w0(t){let[e,o,n,r,A]=JSON.parse(t.raw);if(t.staticMapRevision)return (await __g10StaticMotion.topology({staticMapRevision:t.staticMapRevision,epochId:e,epochAt:o,works:n,development:r,fronts:A}))?.topologyHash??null;return B1');
+ change('scene','let s=await j2(A);if(!s)return null;let i=await w0(s),d=await r.prepare(p2).bind(e).first();if(!Y2(d,e,o)||!S1(A,d))return null;let c=await j2(d);if(!c||await w0(c)!==i)return null;let a=Object.freeze({source:"formal-motion-context-v1",',
+ 'const __release=await __g10StaticMotion.resolve(t,A),__fields=__g10StaticMotion.contextFields(__release);if(!__fields)return null;let s=await j2(A,__fields.staticMapRevision??null);if(!s)return null;let i=await w0(s),d=await r.prepare(p2).bind(e).first();if(!i||!Y2(d,e,o)||!S1(A,d)||__release.phase==="active"&&__release.topologyHash!==i)return null;const __nextRelease=await __g10StaticMotion.resolve(t,d);if(!__g10StaticMotion.equal(__release,__nextRelease))return null;let c=await j2(d,__fields.staticMapRevision??null);if(!c||await w0(c)!==i)return null;let a=Object.freeze({...__fields,');
+ change('scene','let d=await j2(s);if(!d||await w0(d)!==e.topologyHash)return[];','const __release=await __g10StaticMotion.resolve(t,s);if(!__g10StaticMotion.matches(__release,e))return[];let d=await j2(s,e.staticMapRevision??null);if(!d||await w0(d)!==e.topologyHash)return[];');
+ change('scene','let a=await j2(d);if(!a||await w0(a)!==e.topologyHash)return null;','const __release=await __g10StaticMotion.resolve(t,d);if(!__g10StaticMotion.matches(__release,e))return null;let a=await j2(d,e.staticMapRevision??null);if(!a||await w0(a)!==e.topologyHash)return null;');
+ change('scene','readFixedInitialSceneCandidate:V5,blocker:m4,pedestrianRoadPlace:o4,footGait:f5})}','readFixedInitialSceneCandidate:V5,blocker:m4,pedestrianRoadPlace:o4,footGait:f5,staticMotionReleaseRuntime:__g10StaticMotion})}');
+ change('scene','const mapped=await j2(row);','const mapped=await j2(row,__g10StaticMotion.compiledStaticMapRevision);');
+ change('scene','const nextMap=await j2(next);','const nextMap=await j2(next,__g10StaticMotion.compiledStaticMapRevision);');
+ // Preserve all actual server functions; tracked old source matches every
+ // nonblank line in the exact packed motion block. Only blank-line formatting
+ // may differ. Gateway matches the exact old source byte-for-byte.
+ const currentMotion=next.get(wireNames.motion),oldMotion=wireCode(sources.oldMotion),newMotion=wireCode(sources.newMotion),
+  start=currentMotion.indexOf(oldMotion.slice(0,200)),end=currentMotion.indexOf('\n\nreturn {formalMotionEncounterAuthority,readOwnEncounterRecovery',start);
+ if(start<0||end<0)throw Error('motion boundary drift');
+ const oldBlock=currentMotion.slice(start,end);
+ if(wireNonblank(oldBlock)!==wireNonblank(oldMotion))throw Error('motion source meaning drift');
+ change('motion',oldBlock,'const staticMotionReleaseRuntime=scene.staticMotionReleaseRuntime,checkStaticMotionFence=(db,q)=>staticMotionReleaseRuntime.check(db,q);\n'+newMotion);
+ change('motion','return {formalMotionEncounterAuthority,readOwnEncounterRecovery,initializeFormalPlayerMotion','return {formalMotionEncounterAuthority,readOwnEncounterRecovery,readHistoricalGeneratedSceneStatus,initializeFormalPlayerMotion');
+ change('motion','const routes=(()=>{const {readOwnEncounterRecovery,initializeFormalPlayerMotion','const routes=(()=>{const {readOwnEncounterRecovery,readHistoricalGeneratedSceneStatus,initializeFormalPlayerMotion');
+ change('motion',wireCode(sources.oldGateway),wireCode(sources.newGateway));
+ // Existing parking authority consumes the same static scene context; no
+ // modification to commercial parking action, price, asset, or rail identity.
+ change('parking','function _o(t,e=null){','function __g10StaticParkingContextFence(p){if(!p?.staticMotionFence)return null;if(typeof $2?.staticMotionContextFence!=="function")throw Error("static parking release binding unavailable");return $2.staticMotionContextFence(p)}function __g10StaticParkingCombine(a,b){if(!b)return a??null;if(typeof $2?.combineStaticMotionFences!=="function")throw Error("static parking release binding unavailable");return $2.combineStaticMotionFences(a,b)}function _o(t,e=null){');
+ change('parking','throw Error("invalid parking proof fence");return{sql:','throw Error("invalid parking proof fence");let __old={sql:');
+ change('parking','...t.position,...e===null?[]:[e]]}}var e2=','...t.position,...e===null?[]:[e]]};return __g10StaticParkingCombine(__old,__g10StaticParkingContextFence(t))}var e2=');
+ change('parking','arrivedAt:s.arrivedAt,...h},map:c.map}}export{','arrivedAt:s.arrivedAt,...h,...(c.staticMotionFence?{staticMotionFence:c.staticMotionFence}:{})},map:c.map}}export{__g10StaticParkingContextFence as parkingContextFence,__g10StaticParkingCombine as combineParkingFences,');
+ // Existing shared Worker integration candidate (one authority binding and
+ // one proof→existing CAS fence addition); never replace its world/ledger.
+ change('main','runtime.bindRegisteredDepotChooser(_xileRescueDepotBay);runtime.bindParkingAuthority({',
+ 'runtime.bindRegisteredDepotChooser(_xileRescueDepotBay);const __g10ParkingStatic=(await import("./pop-formal-local-scene-runtime.mjs")).createFormalLocalSceneRuntime().staticMotionReleaseRuntime;runtime.bindParkingAuthority({staticMotionContextFence:__g10ParkingStatic.contextFence,combineStaticMotionFences:__g10ParkingStatic.combine,');
+ change('main','  if(Number.isSafeInteger(S.x)&&Number.isSafeInteger(S.y)){const {results}=await l(\x60SELECT p.x,p.y,json_extract(o.detail,\'$.style\') AS style',
+ '  if(S.parkingContext?.staticMotionFence)parkingFence=_xileParkingRuntime.combineParkingFences(parkingFence,_xileParkingRuntime.parkingContextFence(S.parkingContext));\n  if(Number.isSafeInteger(S.x)&&Number.isSafeInteger(S.y)){const {results}=await l(\x60SELECT p.x,p.y,json_extract(o.detail,\'$.style\') AS style');
+ const reverse=body=>{const restored=new Map(body);for(const c of [...changes].reverse()){const s=restored.get(c.name);if(s.split(c.to).length!==2)throw Error('newer wiring asset detected');restored.set(c.name,s.replace(c.to,()=>c.from))}return restored};
+ const restored=reverse(next);if([...parts].some(([n,s])=>restored.get(n)!==s))throw Error('full inverse failed');
+ if([...next].filter(([n,s])=>s!==parts.get(n)).length!==4)throw Error('unexpected module drift');
+ const after={};for(const [slot,n]of Object.entries(wireNames))after[slot]=await wireSHA(next.get(n));
+ return {next,reverse,proof:{sourceOnly:true,defaultOff:true,stage,staticMapRevision:pin.revision,parent:pin,after,changed:4,inverse:true,untouchedModules:32}};
+}

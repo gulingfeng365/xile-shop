@@ -1,0 +1,23 @@
+{
+  "warning": "UNSIGNED PLANNING TEMPLATE ONLY. Never deploy as config or activate without explicit production approval, fresh actual eligibility, live post capacity/cash and newly signed exact owner scope. No credentials included.",
+  "payloadDraft": {
+    "domain": "world63-formal-npc-entry-employer-v1",
+    "approvalId": "entry-first-npc-46-r572",
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "issuedRealMs": null,
+    "expiresRealMs": null,
+    "jobs": [
+      {
+        "ordinal": 46,
+        "firmKey": "402",
+        "shiftStart": 1804741582031,
+        "shiftEnd": 1804755982031,
+        "demandReceiptId": "npc-sale:bcfcf687230475e38c2c3ec34b1b6787eaa38fb2bb2c511580ed3cf18663b2c7",
+        "budgetMax": 12,
+        "demandSource": "legacy-npc-daybook-observed-v1"
+      }
+    ]
+  },
+  "signature": null
+}

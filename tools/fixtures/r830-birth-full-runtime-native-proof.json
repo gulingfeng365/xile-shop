@@ -1,0 +1,26 @@
+{
+  "scope": "exact-full-default-export-http-native-sqlite-isolated-v1",
+  "release": "R830",
+  "actualVersion": "f918d9e2-1466-4a05-b13d-1a50a3515593",
+  "mainSha256": "ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a",
+  "staticImportSha256": "c5d0eb63efa8ae00e8451dd1acd2f9d1dba18ae4f23368fa9af2dbfb858084cd",
+  "runtime": "Node 24.24.0 vm.SourceTextModule full default export, native SQLite isolated D1-shaped facade, actual auth and original birth handler/catalog; no mocked handler or layouts",
+  "results": [
+    "single eligible authenticated HTML and initial 3+36 registration, mutation replay original data",
+    "2 sessions consent same household, separate physical slots/stats, next independent different unit",
+    "3 sessions same closure",
+    "4 sessions same closure",
+    "wrong scope/changed roster/cancelled invitation fails to register",
+    "old generation/history/admin/preowned/lease/receipt/date denied",
+    "lease/title conflict avoided, actual formal family registered floor exclusion chose different floor (HTTP 200)",
+    "occupied building rejects complete two-person cohort, zero homes or character stats"
+  ],
+  "passed": 8,
+  "total": 8,
+  "checks": "original bank balances remain 100, no new business receipts, no title granted, world clock unchanged. No production account, role or data writes, no deployment, no live browser test.",
+  "historical": "#252 old preview and isolated prototype intentionally not restored. Existing #275/#282/#283/#288 and actual R830 lease/title/registered family exclusion implement tested behavioral scope. Actual catalogue selects only existing verified per-ward candidate buildings; not proof national all-residential capacity or real official multi-group registration.",
+  "source": {
+    "path": "development/society/birth-trial.mjs",
+    "blobSha": "d61abdea4195b404f7aac93186a78dca8cf2fcdb"
+  }
+}

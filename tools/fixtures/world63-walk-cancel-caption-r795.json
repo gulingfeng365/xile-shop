@@ -1,0 +1,59 @@
+{
+  "release": "R795 main (same map as R787)",
+  "pin": {
+    "mainSha": "86c5039f76c47b120074e8f9c98645cf1ca184572c8eca8474618dc8019cfd1d",
+    "moduleCount": 36,
+    "assetCount": 263,
+    "citySha": "02205cd617af83f86a05d0b9c8b8c02d604b4a7d94c449a4141e50a6203cf116",
+    "shellSha": "171394be0490dc6436f0a8231728ab86a5f3f3a1dbf2fd2e321c806bb5817310",
+    "guideSha": "a78cacbc54f759b29c6e3ac9de21bb256587d66a8bcfed5759ff23092319568c"
+  },
+  "proof": {
+    "mother": "86c5039f76c47b120074e8f9c98645cf1ca184572c8eca8474618dc8019cfd1d",
+    "candidate": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "inverse": "86c5039f76c47b120074e8f9c98645cf1ca184572c8eca8474618dc8019cfd1d",
+    "changed": [
+      {
+        "name": "/city2d.js",
+        "oldSha": "02205cd617af83f86a05d0b9c8b8c02d604b4a7d94c449a4141e50a6203cf116",
+        "newSha": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c"
+      },
+      {
+        "name": "/open-world.html",
+        "oldSha": "171394be0490dc6436f0a8231728ab86a5f3f3a1dbf2fd2e321c806bb5817310",
+        "newSha": "ceaf0799bcfb1ed11b6f76464515b95ddf0dcbc60c326167c24b9f99a6875b0e"
+      }
+    ],
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "guideSha": "a78cacbc54f759b29c6e3ac9de21bb256587d66a8bcfed5759ff23092319568c"
+  },
+  "oldClick": "$('bearing').onclick=()=>{\n const focused=document.activeElement===$('bearing');\n if(waypoint?.entry&&car&&Math.hypot(waypoint.x-x,waypoint.y-y)<=64){\n  const e=waypoint.entry;\n  if(e.vehicle===drivingRegistered&&!reverse&&Math.cos(bodyYaw-e.angle)>=.5){\n   beginRoad(e.destination,e.finish,e.expressId);return\n  }\n }\n if(waypoint?.transit){\n  if(!cancelAutoTrip())transitGuide?.cancel();\n }else setWaypoint(null);\n if(focused&&$('bearing').hidden)canvas.focus({preventScroll:true});\n};",
+  "newClick": "$('bearing').onclick=()=>{\n const focused=document.activeElement===$('bearing');\n if(waypoint?.entry&&car&&Math.hypot(waypoint.x-x,waypoint.y-y)<=64){\n  const e=waypoint.entry;\n  if(e.vehicle===drivingRegistered&&!reverse&&Math.cos(bodyYaw-e.angle)>=.5){\n   beginRoad(e.destination,e.finish,e.expressId);return\n  }\n }\n if(waypoint?.transit){\n  const previousWalkCopy=waypoint.mode==='步行'?journeyStatus.textContent:'';\n  if(!cancelAutoTrip()&&transitGuide?.cancel()&&previousWalkCopy&&!waypoint&&$('status').textContent===previousWalkCopy)\n   tell('已取消步行导航，可继续手动操作。');\n }else setWaypoint(null);\n if(focused&&$('bearing').hidden)canvas.focus({preventScroll:true});\n};",
+  "actualPublish": "update=>{\n  blockedFootApproach=update?.mode==='步行'&&update.state==='blocked';\n  personalWalkActive=update?.mode==='步行'&&['walking','waiting','blocked'].includes(update.state);\n  journeyHud.hidden=!update;\n  if(!update){retryJourney.hidden=true;return}\n  const {station,state,mode}=update;\n  retryJourney.hidden=mode!=='步行'||!['blocked','waiting'].includes(state);\n  const caption={waiting:'前方有障碍，正在绕行或等待空出。',walking:'步行导航中，跑步／慢走可切换，也可手动接管。',directions:mode==='步行'?'保留目的地方向，可接管继续步行。':'已标记方向，仍需到真实站点。',entrance:'已到站口，请进站前往对应站台。',blocked:mode==='步行'?'暂时没有可走的路。可以等候、点「重新找路」，或自行绕行。':'下一段没有可走的路线，请沿指引绕行。',arrived:mode==='步行'?'已到目的地。':'已到上车点，请打开交通查看班次。'}[state];\n  journeyStatus.textContent=station+' · '+caption;\n  tell(journeyStatus.textContent)\n }",
+  "guideFunction": "function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,\n startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,planningPending=()=>false,advancePlanning=()=>true,now=()=>performance.now()}){\n let job=null;\n function view(state){\n  if(job.state===state)return;\n  job.state=state;\n  publish({state,station:job.station.name,mode:job.mode});\n }\n function dropWalk(){\n  if(job?.walk!==null&&job?.walk!==undefined){stopWalk(job.walk);job.walk=null}\n }\n function cancel(){\n  if(!job)return false;\n  dropWalk();clearMarker(job.marker);job=null;publish(null);return true\n }\n function reached(){\n  dropWalk();clearMarker(job.marker);view('arrived');\n  // The planner may explicitly authorize a single existing free ride. The\n  // caller's guarded callback, not this controller, decides if it can start.\n  const action=job.onArrival;job.onArrival=null;\n  if(action&&canWalk()&&canDepart()&&atPlatform(job.station,job.mode))action()\n }\n // Recover only an explicitly opted-in personal walking route, never a\n // transport boarding callback. A new path is planned from the real feet.\n function waitForRoad(){\n  if(!job?.retryObstructions)return false;\n  dropWalk();job.onArrival=null;\n  const pos=currentPosition();\n  if(!job.retryAnchor)job.retryAnchor=[...pos];\n  else if(Math.hypot(pos[0]-job.retryAnchor[0],pos[1]-job.retryAnchor[1])>96){\n   job.retryAnchor=[...pos];job.retries=0\n  }\n  if(planningPending(job.marker)){job.retryAt=now()+250;view('waiting');return true}\n  if(job.retries<4){\n   job.retryAt=now()+250;\n   view('waiting');return true\n  }\n  job.retryAt=blockedRetryDelay&&job.retries<4+blockedRetryLimit?now()+blockedRetryDelay:Infinity;\n  job.nextEdgeProbe=now()+250;\n  view('blocked');return true\n }\n function obstruct(token,step){\n  if(!job?.retryObstructions||job.state!=='walking'||token!==job.walk)return false;\n  // Only the actually blocked step may shorten the normal backoff. A fixed\n  // prop, unrelated traffic by a remote destination, or no evidence cannot.\n  job.blockedEdge=Number.isFinite(step?.x)&&Number.isFinite(step?.y)&&retryWhen(step)?{x:step.x,y:step.y}:null;\n  return waitForRoad()\n }\n function replan(){\n  if(!canWalk())return false;\n  job.retries++;\n  const start=continueWalk||startWalk;\n  job.walk=start(job.marker)??null;\n  if(job.walk!==null){job.blockedEdge=null;view('walking');return true}\n  if(!waitForRoad())view('blocked');\n  return false\n }\n function retry(){\n  if(!job?.retryObstructions||!['blocked','waiting'].includes(job.state)||!canWalk())return false;\n  job.retries=0;\n  return replan()\n }\n function start(station,mode,point,{onArrival,retryObstructions=false}={}){\n  if(!station?.name||!Number.isFinite(point?.x)||!Number.isFinite(point?.y))return false;\n  cancel();\n  const marker={x:point.x,y:point.y,name:station.name,station,mode,transit:true};\n  job={station,mode,marker,walk:null,state:null,\n    checkpoint:point.checkpoint,retryObstructions:mode==='步行'&&retryObstructions===true,retries:0,retryAt:Infinity,onArrival:typeof onArrival==='function'?onArrival:null};\n  if(atPlatform(station,mode)){if(arrivalHeld(mode))view('walking');else reached();return true}\n  setMarker(marker);\n  if(!canWalk()){job.onArrival=null;view('directions');return true}\n  const [x,y]=currentPosition();\n  if(!continueWalk&&Math.hypot(x-point.x,y-point.y)>routeLimit){view('directions');return true}\n  job.walk=startWalk(point)??null;\n  if(job.walk!==null)view('walking');\n  else if(job.retryObstructions&&(retryWhen(point)||blockedRetryDelay)){\n   waitForRoad()\n  }else view('blocked');\n  return true\n }\n function tick({manual=false}={}){\n  if(!job)return;\n  if(manual&&(job.onArrival||['walking','waiting','blocked'].includes(job.state))){dropWalk();job.onArrival=null;view('directions');return}\n  // A manual stop during an overlay also revokes automatic departure.\n  if(suspended())return;\n  if(atPlatform(job.station,job.mode)){if(!arrivalHeld(job.mode))reached();return}\n  if(job.state==='arrived'){cancel();return}\n  if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){\n   if(!canWalk()){view('directions');return}\n   if(planningPending(job.marker)){if(!advancePlanning(job.marker))return;job.retryAt=0}\n   const tickAt=now();\n   if(tickAt<job.retryAt){\n    if(job.state!=='blocked'||!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;\n    job.nextEdgeProbe=tickAt+250;\n    if(retryWhen(job.blockedEdge))return;\n    job.blockedEdge=null; // one early search; static failure keeps the ordinary cooldown\n   }\n   replan();return\n  }\n  if(job.state!=='walking')return;\n  if(!canWalk()){dropWalk();job.onArrival=null;view('directions');return}\n  if(!walkActive(job.walk)){\n   const mayContinue=continueWalk&&segmentEnded(job.walk);\n   dropWalk();const [x,y]=currentPosition();\n   const remaining=Math.hypot(x-job.marker.x,y-job.marker.y);\n   // Do not restart after the user stopped the plan or a frame was blocked.\n   // A completed near-terminal leg waits at the real entrance.\n   // A grid segment can end between the real arrival radius and the old\n   // 18u cutoff (or less than 18u from a strict physical bus curb).\n   // The supplied pedestrian planner still verifies the swept last step.\n   if(mayContinue&&(remaining>(job.checkpoint?32:18)||\n      job.mode==='步行'&&!job.checkpoint&&remaining>.01)){\n    job.walk=continueWalk(job.marker)??null;\n    if(job.walk!==null)return;\n   }\n   if(mayContinue&&job.retryObstructions&&(retryWhen(job.marker)||blockedRetryDelay)){\n    if(!retryWhen(job.marker))job.retries=Math.max(4,job.retries);\n    waitForRoad();return\n   }\n   const entrance=job.checkpoint&&Math.hypot(x-job.marker.x,y-job.marker.y)<=32;\n   if(!entrance)job.onArrival=null;\n   view(entrance?'entrance':'blocked')\n  }\n }\n return {start,tick,cancel,obstruct,retry}\n}\n\n// Long travel never reserves/eagerly expands 63 cities. Plan one bounded\n// segment from the actor's real current location, continuing only on foot.",
+  "publishUnchanged": true,
+  "exactInverse": true,
+  "officialBefore": {
+    "version": "R787",
+    "evidence": "#32 comment 8129773065",
+    "observed": "ordinary walk cancel stops marker/path; old bottom navigation caption remains"
+  },
+  "productionWrites": 0,
+  "nativeTests": {
+    "tests": 6,
+    "passed": 6,
+    "actualController": true,
+    "scope": "synthetic DOM/route fixture; not official browser"
+  },
+  "fullEsm": {
+    "pass": true,
+    "packedOld": "02205cd617af83f86a05d0b9c8b8c02d604b4a7d94c449a4141e50a6203cf116",
+    "packedNew": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c",
+    "gitOld": "c91daad989c22a065d3c3fc8fd969f8b3b8441b4abfb6e898fe58292ed1a0cdf",
+    "gitNew": "e628a0ee2ec5a3466ba07a8d44237e29eb6243f78da9e5fcef5a00afc70afd21",
+    "fullEsmParsed": 4,
+    "exactInverse": true,
+    "productionWrites": 0
+  }
+}

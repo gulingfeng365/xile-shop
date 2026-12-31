@@ -1,0 +1,281 @@
+{
+  "versions": [
+    {
+      "version_id": "575dd562-ddba-4ca1-a4a8-5d68afe9e2c4",
+      "percentage": 100
+    }
+  ],
+  "mainParent": "cbaaab0ec5923204c0538088864e55256cef62c04e1ae382957b7a9cdbd232a6",
+  "mainCandidate": "1f619bfb3b5d6948095d57817e94047dde5e0686ff33c46c7239f3d148b0fe36",
+  "activityParent": "250b6e89603e241fc9750099fe88882ff856abdea8260caf39c2b8ea2cad534c",
+  "activityCandidate": "c3fa89101171c657a11c6b16c335a33b25d34715741cbc9dca957a84836323e0",
+  "changedMainAnchors": 2,
+  "changedOwnerAnchors": 21,
+  "moduleCount": 43,
+  "unchangedModules": 41,
+  "all267AssetsUnchanged": true,
+  "bindings": 77,
+  "bindingsUnchanged": true,
+  "fullInverse": true,
+  "historicalPinDefaultNull": true,
+  "existingScopeAndRealClockUnchanged": true,
+  "productionWrites": 0,
+  "modules": [
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "old": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+      "next": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    },
+    {
+      "name": "pop-formal-initial-simulation-runtime.mjs",
+      "old": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970",
+      "next": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "old": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "next": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "old": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18",
+      "next": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "old": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+      "next": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+    },
+    {
+      "name": "pop-formal-national-activity-owner-runtime.mjs",
+      "old": "250b6e89603e241fc9750099fe88882ff856abdea8260caf39c2b8ea2cad534c",
+      "next": "c3fa89101171c657a11c6b16c335a33b25d34715741cbc9dca957a84836323e0"
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "old": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "next": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "old": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+      "next": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "old": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+      "next": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "old": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9",
+      "next": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "old": "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956",
+      "next": "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "old": "eb39d37ceee353e0b0e69d79be351482e318d8ee9e6384d4a677778092d3e20a",
+      "next": "eb39d37ceee353e0b0e69d79be351482e318d8ee9e6384d4a677778092d3e20a"
+    },
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "old": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+      "next": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    },
+    {
+      "name": "pop-catalog-demand-runtime.mjs",
+      "old": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63",
+      "next": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "old": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b",
+      "next": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    },
+    {
+      "name": "pop-formal-national-600k-runtime.mjs",
+      "old": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
+      "next": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    },
+    {
+      "name": "worker.js",
+      "old": "cbaaab0ec5923204c0538088864e55256cef62c04e1ae382957b7a9cdbd232a6",
+      "next": "1f619bfb3b5d6948095d57817e94047dde5e0686ff33c46c7239f3d148b0fe36"
+    },
+    {
+      "name": "world63-address-inventory-owner-core.mjs",
+      "old": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1",
+      "next": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    },
+    {
+      "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "old": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
+      "next": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "old": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "next": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "old": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "next": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "old": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f",
+      "next": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    },
+    {
+      "name": "world63-address-inventory-control.mjs",
+      "old": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e",
+      "next": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    },
+    {
+      "name": "world63-residential-inventory-manifest.mjs",
+      "old": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c",
+      "next": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "old": "3f46d6fb1da53ee97a6b5f9fe07b3d0ce9f517e426b9ff8e8d5bb77ccd25727c",
+      "next": "3f46d6fb1da53ee97a6b5f9fe07b3d0ce9f517e426b9ff8e8d5bb77ccd25727c"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "old": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c",
+      "next": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "old": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "next": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "old": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "next": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "old": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106",
+      "next": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "old": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "next": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "old": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+      "next": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    },
+    {
+      "name": "pop-formal-world-catchup-runtime.mjs",
+      "old": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775",
+      "next": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "old": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442",
+      "next": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    },
+    {
+      "name": "world63-address-inventory-current-frame.mjs",
+      "old": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252",
+      "next": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "old": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "next": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    },
+    {
+      "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "old": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "next": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "old": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+      "next": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    },
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "old": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a",
+      "next": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    },
+    {
+      "name": "world63-residential-inventory-preflight-core.mjs",
+      "old": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2",
+      "next": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "old": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "next": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "old": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "next": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "world63-address-inventory-runtime.mjs",
+      "old": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f",
+      "next": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "old": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "next": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    }
+  ],
+  "mainNativeParse": {
+    "nonassetLength": 2734973,
+    "nonassetSha": "9a1b72f795971f8d1c4f566197449377e3a440f0a1a7541c11d4bedace032c43",
+    "exitCode": 0
+  },
+  "ownerNative": {
+    "node": "24.24.0",
+    "wholeModuleEvaluated": true,
+    "originalExportsKept": true,
+    "exitCode": 0,
+    "knownLagLiveRejectedHistoricalPreviewReached": true,
+    "negativePausedRevisionFutureExpiryRejected": true,
+    "displayCalendarIndependent": true,
+    "writeCalls": 0
+  },
+  "unitSource": 4,
+  "actualClockObservation": {
+    "worldVersion": 6567,
+    "processedWorldMs": 1804925430794,
+    "authoritativeWorldMs": 1804988479610,
+    "clockRevision": 3,
+    "lagGameMs": 63048816
+  },
+  "historicalPinFields": [
+    "mode",
+    "verified",
+    "simulationOnly",
+    "authorizesActualActivity",
+    "scopeDigest",
+    "jobId",
+    "historicalApprovalReceipt",
+    "epochId",
+    "epochAt",
+    "worldVersion",
+    "processedWorldMs",
+    "clockRevision",
+    "approvedCount",
+    "issuedRealMs",
+    "expiresRealMs"
+  ],
+  "note": "New compiled pin defaults null. Original live guard unchanged. No deployment or production write."
+}

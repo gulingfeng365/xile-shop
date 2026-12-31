@@ -1,0 +1,39 @@
+{
+  "module": "pop-formal-national-activity-owner-runtime.mjs",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 231251,
+  "runtimeSHA256": "b80ed87f2cf93d1534bd4baef017be3484775b335d7361beb6ed59868fb18157",
+  "compressedBytes": 73733,
+  "compressedSHA256": "6bc2ec5e5391c4b13e3032a0d23f1d2a589c102ac6e99cb65db66dffd5ce9a8e",
+  "base64Characters": 98312,
+  "base64SHA256": "b2c05633f6c338fc12be4e0f1d8cc7d791f8a1736604352168c653f4306615a6",
+  "parts": [
+    {
+      "path": "world63-formal-national-activity-browser-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "09af97421a322eb6e2324688dd70931067629ca876bb1e639434dc891d82f342"
+    },
+    {
+      "path": "world63-formal-national-activity-browser-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "571b9f2be402068781b78b5584a0aa53d00e98c078c06ff47c9fb754694673cc"
+    },
+    {
+      "path": "world63-formal-national-activity-browser-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "4f0ecd1a1be8bf32df326023db1b5ed12d39b1ebcddbdd9ac74211377ccfe6b8"
+    },
+    {
+      "path": "world63-formal-national-activity-browser-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "e5890e659a667c32d024ac3dde897d7fdf4cc5ba46297f1ab3290ac3a15a0df5"
+    },
+    {
+      "path": "world63-formal-national-activity-browser-runtime.part5.txt",
+      "characters": 18312,
+      "sha256": "0353ae0b46f3b3b7c500d9e4b4b9efb84b211e829e450df1d408420591542a43"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true
+}

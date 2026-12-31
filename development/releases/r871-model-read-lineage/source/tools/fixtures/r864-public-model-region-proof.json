@@ -1,0 +1,61 @@
+{
+  "base": {
+    "active": "e1b1487c-e537-474b-8ab2-cea8e776fb04",
+    "main": "48a7d6b18580e40aa127379922fd1ae5a2104e7c7f7bce227dbd2f9341f9608b",
+    "stats": "983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f",
+    "previousOwnerCandidate": "7dc5b42a42410c077670a70ffe637b94d773038e69d67b50023c11630f17380b",
+    "otherModulesUnchanged": 57,
+    "assetsUnchanged": 267,
+    "existingBindingsUnchanged": 80,
+    "previousFullInverse": true
+  },
+  "candidate": "fe2dad322980a4425916c8e823be58c9063f9c3e50783264aecc8a032b9e7db8",
+  "newBinding": {
+    "type": "plain_text",
+    "name": "WORLD63_NATIONAL_LIFE_PUBLIC_REGION",
+    "text": "owner-approved-model-region-v1"
+  },
+  "parentBinding": {
+    "type": "service",
+    "name": "WORLD63_NATIONAL_LIFE_ECONOMY",
+    "service": "xile-national-life-owner-v17",
+    "entrypoint": "NationalLifeEconomy"
+  },
+  "native": {
+    "packedCurrent": true,
+    "day1Seal": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+    "levels": [
+      "federal",
+      "state",
+      "city",
+      "district"
+    ],
+    "formalResponseDeepEqual": true,
+    "sameHeadOneRpc": true,
+    "missingGateNoRpc": true,
+    "unauthenticatedNoRpc": true,
+    "badHeadMissingAndTamperedNoModel": true,
+    "headChangedDuringRpcRejected": true,
+    "ttlRefresh": true,
+    "domPanelPassed": true,
+    "formalReceiptCountUnchanged": 1
+  },
+  "workerd": {
+    "exactOwner": "84e1036f993fd992ee861707085a70de6cb928449171f04ad0889b3e60f3736b",
+    "exactStats": "fe2dad322980a4425916c8e823be58c9063f9c3e50783264aecc8a032b9e7db8",
+    "actualDaySeals": [
+      "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+      "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820"
+    ],
+    "namedService": true,
+    "publicPopulationReportHttp": true,
+    "cachedSecondRequest": true,
+    "ordinaryEconomy403": true,
+    "ownerEconomy200": true,
+    "oldSummary200": true,
+    "privateRpcPublic404": true,
+    "tamperedSealAfterTtlWithheld": true,
+    "formalReceiptsUnchanged": 1
+  },
+  "publicBoundary": "No financial amounts or GDP, no member/person/trajectory/rights, no new URL or anonymous access, no deployment. Source uses only whitelisted aggregates from already validated sealed archive; selected region only, explicit mode; no publication before actual same-epoch seal."
+}

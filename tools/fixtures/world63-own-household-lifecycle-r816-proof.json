@@ -1,0 +1,69 @@
+{
+  "pin": {
+    "mainSha": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "moduleCount": 37,
+    "moduleSha": "ca340e6bdd5404e1a08167dcca5004da02e4a5d3b1adddb5239c874f60ef5d22"
+  },
+  "proof": {
+    "mainSha": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "before": "ca340e6bdd5404e1a08167dcca5004da02e4a5d3b1adddb5239c874f60ef5d22",
+    "after": "987ac33203a36c4f565040280ae9eb808f8a3ec94fe782f0b74853d6679b768b",
+    "inverse": "ca340e6bdd5404e1a08167dcca5004da02e4a5d3b1adddb5239c874f60ef5d22",
+    "unchangedModules": 36,
+    "formalWrites": 0,
+    "additionalQueries": 0,
+    "moduleOnly": true
+  },
+  "unchangedWorker": true,
+  "unchangedOriginalReads": true,
+  "originalPR": 994,
+  "originalFilesArchive": [
+    {
+      "path": "development/society/world63-family-lifecycle-activity.fixture.mjs",
+      "before": "0335f7be2f2db3a7f5c504e7ecd1f4efed2618ad",
+      "archive": "0335f7be2f2db3a7f5c504e7ecd1f4efed2618ad",
+      "same": true
+    },
+    {
+      "path": "development/society/world63-family-lifecycle-activity.mjs",
+      "before": "3c473bd2835ed48bd484bfce4ca3f57cfcba9068",
+      "archive": "0cd591f3bca3af4f757091aaa3cf2842215318c9",
+      "same": false
+    },
+    {
+      "path": "development/society/world63-family-lifecycle-activity.test.mjs",
+      "before": "14b72c0d143a19de7387e817f017c904e1399952",
+      "archive": "14b72c0d143a19de7387e817f017c904e1399952",
+      "same": true
+    },
+    {
+      "path": "development/society/world63-family-lifecycle.mjs",
+      "before": "0e48096358c5b6bc8cfff1856c53d79ddbadac5f",
+      "archive": "20f372d3add57b729ec15b70b40c95042d65681a",
+      "same": false
+    },
+    {
+      "path": "development/society/world63-family-lifecycle.test.mjs",
+      "before": "5d680634ecd7d8d71e09067812081bacf83074c0",
+      "archive": "5d680634ecd7d8d71e09067812081bacf83074c0",
+      "same": true
+    }
+  ],
+  "testedRelease": "R816",
+  "nativeQA": {
+    "actualNativeSQLite": true,
+    "issuedFound": true,
+    "knownAbsent": 6,
+    "malformedUnknown": 5,
+    "otherIdentityOrMissingProofRejected": true,
+    "ownLifeChangeDenied": true,
+    "noAdditionalQueries": true,
+    "allPreviousDTOExact": true,
+    "formalEndpointWrites": 0,
+    "externalPanelSyntax": true,
+    "realScriptMinimalDOM": true,
+    "hideResetsThenReRead": true,
+    "sourceInverse": true
+  },
+  "remaining": "Formal household lifecycle writes, verified co-resident registry/current-role marriage, relocation and parentage/employment transitions remain unconnected; archive is not formal NPC data."
+}

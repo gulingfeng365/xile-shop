@@ -1,0 +1,69 @@
+{
+  "baseline": "bc74a1c30dbb7f2ebf970e53408b1655492d0676ca835c44dd34503314c9d105",
+  "candidate": "7eb54802cd5764855d44153444cca1850eda690ee1dc8c724b38f5ab92584df7",
+  "allAnchors": true,
+  "assets": 190,
+  "changed": {
+    "/city2d-society.js": "6f5d13d80d7bd7c6ffbf5fa6cb5317e185f3acf21e5084cbdb86f8a6ee6f29dc",
+    "/city2d.js": "9c563c8f323a634353addfb374327abb38ac687dfbb0cd2c7c68d5a23ea8c351",
+    "/open-world.html": "92fd4c31ae7e7504626c40212a53025c07260a36a1ffcad0229045d738274155"
+  },
+  "unchanged": 187,
+  "deltaCount": 6,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-society.js",
+    "site/city2d.js"
+  ],
+  "modules": [
+    {
+      "name": "pop-national-runtime.mjs",
+      "hash": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "hash": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "worker.js",
+      "hash": "bc74a1c30dbb7f2ebf970e53408b1655492d0676ca835c44dd34503314c9d105"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "hash": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "hash": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "hash": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "hash": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "hash": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "hash": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "hash": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "hash": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    }
+  ],
+  "addedModule": {
+    "name": "rescue-depot-bays-runtime.mjs",
+    "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+  }
+}
