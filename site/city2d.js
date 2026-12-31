@@ -996,6 +996,7 @@ const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:stree
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('armory'));
 const stickViewport=installStickViewportSync({
+ afterSync:releaseDisplacedStick,
  world:worldViewport,stick:$('stick'),frame:worldViewport.closest('.frame'),doc:document,win:window,
  compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')
 });
@@ -3859,19 +3860,49 @@ function leverInput(v){
  }
  return true
 }
-function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+function release(){leverChoice='';stickPointer=null;stickPressLayout=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+let stickPressLayout=null;
+function stickLayoutNow(){
+ const rect=stickEl.getBoundingClientRect(),geometry=readStickGeometry(stickEl);
+ return {x:rect.left+geometry.radius,y:rect.top+geometry.radius,geometry}
+}
+function stickLayoutDisplaced(from,to){
+ return Math.hypot(to.x-from.x,to.y-from.y)>from.geometry.deadzone||
+        Math.abs(to.geometry.size-from.geometry.size)>4
+}
+function releaseDisplacedStick(){
+ // Before the HUD initializes there is no held pointer. Small reflows keep
+ // the original physical centre, but a stale layout must never manufacture
+ // a movement direction. Drop only that gesture, not a route or travel mode.
+ if(stickPointer===null||!stickPressLayout||!stickLayoutDisplaced(stickPressLayout,stickLayoutNow()))return;
+ const id=stickPointer;release();
+ try{if(stickEl.hasPointerCapture?.(id))stickEl.releasePointerCapture(id)}catch{}
+ rememberStreetView(true)
+}
 function clearInput(){brakePointer=null;streetControlBrake=false;cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   stickViewport.sync();
-  const rect=stickEl.getBoundingClientRect(),geometry=readStickGeometry(stickEl);
-  const dx=e.clientX-rect.left-geometry.radius,dy=e.clientY-rect.top-geometry.radius;
-  const next=stickFromDelta(dx,dy,geometry);
+  if(stickPointer!==e.pointerId||!stickPressLayout)return;
+  const {x:cx,y:cy,geometry}=stickPressLayout;
+  const next=stickFromDelta(e.clientX-cx,e.clientY-cy,geometry);
   stick=[next.x,next.y];
   leverInput(stick[1]);
-  stickEl.firstElementChild.style.transform='translate('+next.knobX+'px,'+next.knobY+'px)'
+  const travel=readStickGeometry(stickEl).visualTravel;
+  stickEl.firstElementChild.style.transform='translate('+next.x*travel+'px,'+next.y*travel+'px)'
 }
-stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
+stickEl.onpointerdown=e=>{
+ if(!mapEntryPainted||stickPointer!==null)return;
+ const pressedLayout=stickLayoutNow();stickViewport.sync();
+ if(stickLayoutDisplaced(pressedLayout,stickLayoutNow()))return;
+ try{
+  stickEl.setPointerCapture(e.pointerId);
+  // A pointer may have become inactive before the pending capture took
+  // effect. Only a real capture can own continuously held movement.
+  if(typeof stickEl.hasPointerCapture==='function'&&!stickEl.hasPointerCapture(e.pointerId))return
+ }catch{return}
+ stickPointer=e.pointerId;stickPressLayout=pressedLayout;joystick(e)
+};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};
 // Follow the resident's route, without moving the resident to the player.
