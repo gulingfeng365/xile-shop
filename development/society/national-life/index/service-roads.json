@@ -1,0 +1,1090 @@
+{
+  "serviceSha": "9172b9e377b96704ca498f597c0c7561850fe493d8ee4969b4e809041c27c7b2",
+  "protected": 1587802,
+  "buildings": 46252,
+  "blocks": 31622,
+  "faces": [
+    15747,
+    15684,
+    12099,
+    2722
+  ],
+  "schools": 3886,
+  "schoolBuildings": 41671,
+  "schoolSeats": 3000312,
+  "clinics": 4581,
+  "clinicVisits": 274860,
+  "cities": [
+    {
+      "city": 0,
+      "housingSha": "94c77c2aa05272109dd84419797fbda3eedaced83829653deeb83d2926670e59",
+      "verified": 6163,
+      "blocks": 4380,
+      "faces": [
+        2048,
+        2245,
+        1605,
+        265
+      ],
+      "schools": 482,
+      "schoolBuildings": 5624,
+      "schoolSeats": 404928,
+      "clinics": 539,
+      "clinicVisits": 32340
+    },
+    {
+      "city": 1,
+      "housingSha": "bfde9b2de60968e090b1aad404689bc4d570b45493d1126e5f56349128e33252",
+      "verified": 1052,
+      "blocks": 708,
+      "faces": [
+        320,
+        360,
+        305,
+        67
+      ],
+      "schools": 89,
+      "schoolBuildings": 952,
+      "schoolSeats": 68544,
+      "clinics": 100,
+      "clinicVisits": 6000
+    },
+    {
+      "city": 2,
+      "housingSha": "be003de1369ddd96491b4af17762c39a37fbf2a2e2a028a7fbf74faa25502391",
+      "verified": 901,
+      "blocks": 590,
+      "faces": [
+        297,
+        300,
+        235,
+        69
+      ],
+      "schools": 76,
+      "schoolBuildings": 814,
+      "schoolSeats": 58608,
+      "clinics": 87,
+      "clinicVisits": 5220
+    },
+    {
+      "city": 3,
+      "housingSha": "646f712a994bf7c856562dcc026c0aa058c6ab5e15b5f6e75fa8f913d5a4af20",
+      "verified": 381,
+      "blocks": 237,
+      "faces": [
+        136,
+        121,
+        96,
+        28
+      ],
+      "schools": 33,
+      "schoolBuildings": 339,
+      "schoolSeats": 24408,
+      "clinics": 42,
+      "clinicVisits": 2520
+    },
+    {
+      "city": 4,
+      "housingSha": "ed33d4b8b13c3894402a2d89fc2c21688b4062dfa493abee3d11ecdbe348c917",
+      "verified": 339,
+      "blocks": 208,
+      "faces": [
+        123,
+        93,
+        90,
+        33
+      ],
+      "schools": 30,
+      "schoolBuildings": 300,
+      "schoolSeats": 21600,
+      "clinics": 39,
+      "clinicVisits": 2340
+    },
+    {
+      "city": 5,
+      "housingSha": "519442f33e2a162334c679d5903cb9a9c27795923b866066e6bdd4a82dfe3444",
+      "verified": 72,
+      "blocks": 46,
+      "faces": [
+        29,
+        21,
+        18,
+        4
+      ],
+      "schools": 6,
+      "schoolBuildings": 57,
+      "schoolSeats": 4104,
+      "clinics": 15,
+      "clinicVisits": 900
+    },
+    {
+      "city": 6,
+      "housingSha": "5b6c85cc5cb512f8bfa1ef70943b4ac36b18c89aae5eeac64309473ddfe24fb7",
+      "verified": 3251,
+      "blocks": 2394,
+      "faces": [
+        1103,
+        1200,
+        828,
+        120
+      ],
+      "schools": 260,
+      "schoolBuildings": 2962,
+      "schoolSeats": 213264,
+      "clinics": 289,
+      "clinicVisits": 17340
+    },
+    {
+      "city": 7,
+      "housingSha": "53c176a4e64172b2a8ce502d9098716b5f32333d8c3bce06b3084eeb7bb28b35",
+      "verified": 947,
+      "blocks": 600,
+      "faces": [
+        332,
+        288,
+        247,
+        80
+      ],
+      "schools": 78,
+      "schoolBuildings": 856,
+      "schoolSeats": 61632,
+      "clinics": 91,
+      "clinicVisits": 5460
+    },
+    {
+      "city": 8,
+      "housingSha": "3eba05d25f85a7b81641a34b4abb674da4090db6ad14c0175c31ee81ba2182ed",
+      "verified": 778,
+      "blocks": 575,
+      "faces": [
+        281,
+        264,
+        203,
+        30
+      ],
+      "schools": 62,
+      "schoolBuildings": 701,
+      "schoolSeats": 50472,
+      "clinics": 77,
+      "clinicVisits": 4620
+    },
+    {
+      "city": 9,
+      "housingSha": "44c11673be9906409b946c745200c427f8d2e8a19e9a423f02f45d1f8cfc1af3",
+      "verified": 381,
+      "blocks": 258,
+      "faces": [
+        130,
+        124,
+        100,
+        27
+      ],
+      "schools": 33,
+      "schoolBuildings": 338,
+      "schoolSeats": 24336,
+      "clinics": 43,
+      "clinicVisits": 2580
+    },
+    {
+      "city": 10,
+      "housingSha": "9c96d7db6beddcd22d010f28792797faa501640f928e23ae6f418221e2715826",
+      "verified": 297,
+      "blocks": 200,
+      "faces": [
+        119,
+        102,
+        61,
+        15
+      ],
+      "schools": 27,
+      "schoolBuildings": 262,
+      "schoolSeats": 18864,
+      "clinics": 35,
+      "clinicVisits": 2100
+    },
+    {
+      "city": 11,
+      "housingSha": "f5f09a080d797e9d11efab83e568814e4879f1cf8ded974e8e87f23f2a0fbc4a",
+      "verified": 73,
+      "blocks": 48,
+      "faces": [
+        24,
+        22,
+        25,
+        2
+      ],
+      "schools": 6,
+      "schoolBuildings": 58,
+      "schoolSeats": 4176,
+      "clinics": 15,
+      "clinicVisits": 900
+    },
+    {
+      "city": 12,
+      "housingSha": "7104ee455ebec225c1d5518ea63a294083f6cc409d23412739521209b4e1950f",
+      "verified": 1990,
+      "blocks": 1322,
+      "faces": [
+        666,
+        684,
+        509,
+        131
+      ],
+      "schools": 158,
+      "schoolBuildings": 1810,
+      "schoolSeats": 130320,
+      "clinics": 180,
+      "clinicVisits": 10800
+    },
+    {
+      "city": 13,
+      "housingSha": "bb736a1267ff4fb1481cc877d64b196ee87cbb9706f10a699b8ff5ec03737570",
+      "verified": 613,
+      "blocks": 390,
+      "faces": [
+        217,
+        193,
+        157,
+        46
+      ],
+      "schools": 51,
+      "schoolBuildings": 550,
+      "schoolSeats": 39600,
+      "clinics": 63,
+      "clinicVisits": 3780
+    },
+    {
+      "city": 14,
+      "housingSha": "c88ecff6fb10e17af6be4773dfe6a1c58728705b41e9b3fa726373f65171a1a2",
+      "verified": 320,
+      "blocks": 196,
+      "faces": [
+        118,
+        93,
+        85,
+        24
+      ],
+      "schools": 31,
+      "schoolBuildings": 283,
+      "schoolSeats": 20376,
+      "clinics": 37,
+      "clinicVisits": 2220
+    },
+    {
+      "city": 15,
+      "housingSha": "df89fcbd81cd285a5c6b31aedbfccae28d3427c62556d8773519769194260ab6",
+      "verified": 232,
+      "blocks": 150,
+      "faces": [
+        73,
+        78,
+        66,
+        15
+      ],
+      "schools": 23,
+      "schoolBuildings": 203,
+      "schoolSeats": 14616,
+      "clinics": 29,
+      "clinicVisits": 1740
+    },
+    {
+      "city": 16,
+      "housingSha": "c826d3da1b7188ece3e93b8a390b2f4e62afd8a25415897a8775695536ddbf58",
+      "verified": 45,
+      "blocks": 30,
+      "faces": [
+        24,
+        11,
+        7,
+        3
+      ],
+      "schools": 5,
+      "schoolBuildings": 34,
+      "schoolSeats": 2448,
+      "clinics": 11,
+      "clinicVisits": 660
+    },
+    {
+      "city": 17,
+      "housingSha": "8f7c0ef2715d85c90ed78b91ac4903b30c58fbf9baa4ea4dbb98ddc3930a18d4",
+      "verified": 1467,
+      "blocks": 977,
+      "faces": [
+        492,
+        463,
+        417,
+        95
+      ],
+      "schools": 120,
+      "schoolBuildings": 1330,
+      "schoolSeats": 95760,
+      "clinics": 137,
+      "clinicVisits": 8220
+    },
+    {
+      "city": 18,
+      "housingSha": "e2eb2ad52d05ccd1d95cb4b53e2d6695e2007213a5c890ce0bfcba3dfe2131fd",
+      "verified": 509,
+      "blocks": 344,
+      "faces": [
+        165,
+        185,
+        137,
+        22
+      ],
+      "schools": 45,
+      "schoolBuildings": 455,
+      "schoolSeats": 32760,
+      "clinics": 54,
+      "clinicVisits": 3240
+    },
+    {
+      "city": 19,
+      "housingSha": "271d4b2f10518c2b0bd053a02e37165dabc480f8dfeead1db60fa9f05a3d561b",
+      "verified": 257,
+      "blocks": 175,
+      "faces": [
+        98,
+        67,
+        72,
+        20
+      ],
+      "schools": 28,
+      "schoolBuildings": 225,
+      "schoolSeats": 16200,
+      "clinics": 32,
+      "clinicVisits": 1920
+    },
+    {
+      "city": 20,
+      "housingSha": "e1e7d0c63474921ba67efff7dc291d92505b24a6afa4f2e4a7a914296e0e8bd5",
+      "verified": 192,
+      "blocks": 126,
+      "faces": [
+        68,
+        53,
+        51,
+        20
+      ],
+      "schools": 20,
+      "schoolBuildings": 166,
+      "schoolSeats": 11952,
+      "clinics": 26,
+      "clinicVisits": 1560
+    },
+    {
+      "city": 21,
+      "housingSha": "0f270b6c1744bfa6eeca324dd724cdbdda1a872991c1f90657aaf74aecb9c152",
+      "verified": 33,
+      "blocks": 25,
+      "faces": [
+        19,
+        9,
+        3,
+        2
+      ],
+      "schools": 4,
+      "schoolBuildings": 23,
+      "schoolSeats": 1656,
+      "clinics": 10,
+      "clinicVisits": 600
+    },
+    {
+      "city": 22,
+      "housingSha": "82ca6ab84b91f64649a37c9e7039596a6ba6de7c85784cf3a8be69385941f87f",
+      "verified": 2720,
+      "blocks": 1742,
+      "faces": [
+        912,
+        909,
+        695,
+        204
+      ],
+      "schools": 219,
+      "schoolBuildings": 2475,
+      "schoolSeats": 178200,
+      "clinics": 245,
+      "clinicVisits": 14700
+    },
+    {
+      "city": 23,
+      "housingSha": "f457622e13d0aeb23941f10cd1128be62fb7e774236e3b8d0ad06407d3a21392",
+      "verified": 700,
+      "blocks": 505,
+      "faces": [
+        253,
+        253,
+        167,
+        27
+      ],
+      "schools": 60,
+      "schoolBuildings": 629,
+      "schoolSeats": 45288,
+      "clinics": 71,
+      "clinicVisits": 4260
+    },
+    {
+      "city": 24,
+      "housingSha": "e92db5b6485069d4b3598ac6def559ae3f369edaa6f9fd035f7e3b30c67ac840",
+      "verified": 364,
+      "blocks": 240,
+      "faces": [
+        131,
+        109,
+        94,
+        30
+      ],
+      "schools": 32,
+      "schoolBuildings": 322,
+      "schoolSeats": 23184,
+      "clinics": 42,
+      "clinicVisits": 2520
+    },
+    {
+      "city": 25,
+      "housingSha": "d603b2667127b4671004a66d613a06d1819ef9b092322a6b97dfbe8f90024670",
+      "verified": 302,
+      "blocks": 185,
+      "faces": [
+        103,
+        80,
+        88,
+        31
+      ],
+      "schools": 27,
+      "schoolBuildings": 266,
+      "schoolSeats": 19152,
+      "clinics": 36,
+      "clinicVisits": 2160
+    },
+    {
+      "city": 26,
+      "housingSha": "dc76b04a53c24a3fea8301afa5d7242b522b303680a1d06a826ba060fe157611",
+      "verified": 60,
+      "blocks": 38,
+      "faces": [
+        26,
+        11,
+        16,
+        7
+      ],
+      "schools": 5,
+      "schoolBuildings": 45,
+      "schoolSeats": 3240,
+      "clinics": 15,
+      "clinicVisits": 900
+    },
+    {
+      "city": 27,
+      "housingSha": "de37257101869b7c22ed2703b42cb59994522f2767a2e7a29fee4b30109ba93f",
+      "verified": 1887,
+      "blocks": 1442,
+      "faces": [
+        618,
+        711,
+        495,
+        63
+      ],
+      "schools": 155,
+      "schoolBuildings": 1716,
+      "schoolSeats": 123552,
+      "clinics": 171,
+      "clinicVisits": 10260
+    },
+    {
+      "city": 28,
+      "housingSha": "1ab1fe65c22d36b344d8f54835be4d95ca940df96d7cb8dedfc17f34a2983314",
+      "verified": 882,
+      "blocks": 625,
+      "faces": [
+        309,
+        296,
+        229,
+        48
+      ],
+      "schools": 74,
+      "schoolBuildings": 796,
+      "schoolSeats": 57312,
+      "clinics": 86,
+      "clinicVisits": 5160
+    },
+    {
+      "city": 29,
+      "housingSha": "2e782b9c5a5dc0f8a914db8c42abcb7366a3772a7e69ccfeb1174df046460eed",
+      "verified": 719,
+      "blocks": 412,
+      "faces": [
+        242,
+        209,
+        194,
+        74
+      ],
+      "schools": 61,
+      "schoolBuildings": 647,
+      "schoolSeats": 46584,
+      "clinics": 72,
+      "clinicVisits": 4320
+    },
+    {
+      "city": 30,
+      "housingSha": "c5c4e5fbf5b099c843dabd51e0da82b9efd52557a78cb896d3788cef1654de41",
+      "verified": 341,
+      "blocks": 235,
+      "faces": [
+        117,
+        116,
+        91,
+        17
+      ],
+      "schools": 29,
+      "schoolBuildings": 302,
+      "schoolSeats": 21744,
+      "clinics": 39,
+      "clinicVisits": 2340
+    },
+    {
+      "city": 31,
+      "housingSha": "2b242c3b25b87c10276018b520fbb240e7b62e630c7c7f10f5385966adbbceba",
+      "verified": 280,
+      "blocks": 158,
+      "faces": [
+        100,
+        85,
+        67,
+        28
+      ],
+      "schools": 26,
+      "schoolBuildings": 247,
+      "schoolSeats": 17784,
+      "clinics": 33,
+      "clinicVisits": 1980
+    },
+    {
+      "city": 32,
+      "housingSha": "93f0e7c2f8de1debfd91c34eb1695f7b281f533cfd33fdd6e9384299e178817d",
+      "verified": 58,
+      "blocks": 40,
+      "faces": [
+        25,
+        18,
+        13,
+        2
+      ],
+      "schools": 5,
+      "schoolBuildings": 44,
+      "schoolSeats": 3168,
+      "clinics": 14,
+      "clinicVisits": 840
+    },
+    {
+      "city": 33,
+      "housingSha": "c40ae8b981a34d8f55c01bdf1ad59cac6084ee16f47e6c3c152a36848dae501e",
+      "verified": 1263,
+      "blocks": 842,
+      "faces": [
+        428,
+        417,
+        345,
+        73
+      ],
+      "schools": 104,
+      "schoolBuildings": 1144,
+      "schoolSeats": 82368,
+      "clinics": 119,
+      "clinicVisits": 7140
+    },
+    {
+      "city": 34,
+      "housingSha": "c46fc4a3cc1ac44f4ef332b1ce80424956a8eba033e31a0f647fb86a01d2e3d1",
+      "verified": 194,
+      "blocks": 129,
+      "faces": [
+        60,
+        61,
+        58,
+        15
+      ],
+      "schools": 23,
+      "schoolBuildings": 168,
+      "schoolSeats": 12096,
+      "clinics": 26,
+      "clinicVisits": 1560
+    },
+    {
+      "city": 35,
+      "housingSha": "187d67a701e35aaaf633211c0355aca0d48093ecc0567f348b2a3c0ad0ab7c3b",
+      "verified": 153,
+      "blocks": 103,
+      "faces": [
+        56,
+        42,
+        43,
+        12
+      ],
+      "schools": 21,
+      "schoolBuildings": 130,
+      "schoolSeats": 9360,
+      "clinics": 23,
+      "clinicVisits": 1380
+    },
+    {
+      "city": 36,
+      "housingSha": "00379a39dd7c7efd92a8258ddead4244b01bf9d91effeeedc78f42f04bc184ed",
+      "verified": 21,
+      "blocks": 18,
+      "faces": [
+        7,
+        3,
+        10,
+        1
+      ],
+      "schools": 4,
+      "schoolBuildings": 12,
+      "schoolSeats": 864,
+      "clinics": 9,
+      "clinicVisits": 540
+    },
+    {
+      "city": 37,
+      "housingSha": "6228aa0eecd508f4e5009203812bb7b1be4eef28a30c4a42ff6489901071dcc7",
+      "verified": 1160,
+      "blocks": 776,
+      "faces": [
+        387,
+        395,
+        308,
+        70
+      ],
+      "schools": 98,
+      "schoolBuildings": 1050,
+      "schoolSeats": 75600,
+      "clinics": 110,
+      "clinicVisits": 6600
+    },
+    {
+      "city": 38,
+      "housingSha": "4920a7819305cf73dda4f965db73785452c664bf8b21dbec18756b494a54661c",
+      "verified": 469,
+      "blocks": 299,
+      "faces": [
+        165,
+        147,
+        121,
+        36
+      ],
+      "schools": 42,
+      "schoolBuildings": 418,
+      "schoolSeats": 30096,
+      "clinics": 51,
+      "clinicVisits": 3060
+    },
+    {
+      "city": 39,
+      "housingSha": "afac3dd947657f4a794e2d09ffff281950c13f17c357017a1171668c39a8d352",
+      "verified": 238,
+      "blocks": 155,
+      "faces": [
+        87,
+        69,
+        59,
+        23
+      ],
+      "schools": 26,
+      "schoolBuildings": 208,
+      "schoolSeats": 14976,
+      "clinics": 30,
+      "clinicVisits": 1800
+    },
+    {
+      "city": 40,
+      "housingSha": "2fc0e812356bf395ae236c1a60e9268da986e2a8708dfaca3dc4cd9adc21897f",
+      "verified": 174,
+      "blocks": 109,
+      "faces": [
+        70,
+        51,
+        40,
+        13
+      ],
+      "schools": 21,
+      "schoolBuildings": 149,
+      "schoolSeats": 10728,
+      "clinics": 25,
+      "clinicVisits": 1500
+    },
+    {
+      "city": 41,
+      "housingSha": "23c7661d3ef7de68e9bdabee5266b7324f8a973f01c436fd2f685a81fbd1b415",
+      "verified": 34,
+      "blocks": 24,
+      "faces": [
+        9,
+        7,
+        18,
+        0
+      ],
+      "schools": 4,
+      "schoolBuildings": 23,
+      "schoolSeats": 1656,
+      "clinics": 11,
+      "clinicVisits": 660
+    },
+    {
+      "city": 42,
+      "housingSha": "7c8678ee88292dad5e3bc92aaba2235a70159d5294db02310786c329ce7d7ada",
+      "verified": 1672,
+      "blocks": 1304,
+      "faces": [
+        540,
+        651,
+        437,
+        44
+      ],
+      "schools": 143,
+      "schoolBuildings": 1518,
+      "schoolSeats": 109296,
+      "clinics": 154,
+      "clinicVisits": 9240
+    },
+    {
+      "city": 43,
+      "housingSha": "e568531f92311991b2028919a8ed7584e3a4517b8b48216dbaca95f4a989bf3c",
+      "verified": 617,
+      "blocks": 417,
+      "faces": [
+        219,
+        200,
+        152,
+        46
+      ],
+      "schools": 51,
+      "schoolBuildings": 554,
+      "schoolSeats": 39888,
+      "clinics": 63,
+      "clinicVisits": 3780
+    },
+    {
+      "city": 44,
+      "housingSha": "b13f69df157f27857ba1599113e4482ad3b25838b5485ce348d6412f7703d0a1",
+      "verified": 296,
+      "blocks": 198,
+      "faces": [
+        108,
+        82,
+        82,
+        24
+      ],
+      "schools": 29,
+      "schoolBuildings": 260,
+      "schoolSeats": 18720,
+      "clinics": 36,
+      "clinicVisits": 2160
+    },
+    {
+      "city": 45,
+      "housingSha": "a01294ef6fd5096d509edb71223167f16561cdd0773dfaacbf5b5ef6cfa85003",
+      "verified": 259,
+      "blocks": 169,
+      "faces": [
+        96,
+        83,
+        66,
+        14
+      ],
+      "schools": 25,
+      "schoolBuildings": 227,
+      "schoolSeats": 16344,
+      "clinics": 32,
+      "clinicVisits": 1920
+    },
+    {
+      "city": 46,
+      "housingSha": "fd7382bd6635d14bae951794a730228766a64636e6a4464bd3befc1d9a432b9f",
+      "verified": 48,
+      "blocks": 34,
+      "faces": [
+        20,
+        13,
+        12,
+        3
+      ],
+      "schools": 4,
+      "schoolBuildings": 36,
+      "schoolSeats": 2592,
+      "clinics": 12,
+      "clinicVisits": 720
+    },
+    {
+      "city": 47,
+      "housingSha": "c097532494868eeda4a55217493cb1115a12785f0679804966443a5ec74c0615",
+      "verified": 1686,
+      "blocks": 1132,
+      "faces": [
+        595,
+        581,
+        426,
+        84
+      ],
+      "schools": 136,
+      "schoolBuildings": 1532,
+      "schoolSeats": 110304,
+      "clinics": 154,
+      "clinicVisits": 9240
+    },
+    {
+      "city": 48,
+      "housingSha": "354079d6911a41beea9599be995458a67359f48a4c450a3ab6527a1842a73f9a",
+      "verified": 573,
+      "blocks": 425,
+      "faces": [
+        197,
+        184,
+        165,
+        27
+      ],
+      "schools": 48,
+      "schoolBuildings": 513,
+      "schoolSeats": 36936,
+      "clinics": 60,
+      "clinicVisits": 3600
+    },
+    {
+      "city": 49,
+      "housingSha": "ab9e998c4e197e11788813f03a1133ea8e0bbfb8f0a6cb606aae465c5abb45a2",
+      "verified": 281,
+      "blocks": 172,
+      "faces": [
+        108,
+        79,
+        70,
+        24
+      ],
+      "schools": 28,
+      "schoolBuildings": 247,
+      "schoolSeats": 17784,
+      "clinics": 34,
+      "clinicVisits": 2040
+    },
+    {
+      "city": 50,
+      "housingSha": "b6568ec1ce27b20565a66756ca970e98f17ef396a0b2b446e6287fcd73eaa183",
+      "verified": 217,
+      "blocks": 146,
+      "faces": [
+        81,
+        67,
+        51,
+        18
+      ],
+      "schools": 22,
+      "schoolBuildings": 188,
+      "schoolSeats": 13536,
+      "clinics": 29,
+      "clinicVisits": 1740
+    },
+    {
+      "city": 51,
+      "housingSha": "41845ca20ddde946d4bedc5a9b88fcde3fe8381b246baf11d87b05d859b73108",
+      "verified": 47,
+      "blocks": 31,
+      "faces": [
+        16,
+        10,
+        17,
+        4
+      ],
+      "schools": 4,
+      "schoolBuildings": 35,
+      "schoolSeats": 2520,
+      "clinics": 12,
+      "clinicVisits": 720
+    },
+    {
+      "city": 52,
+      "housingSha": "3d71b9e7877c4deb4ea01bccdcdba7b2a06e3e8268e6143b2028bc2657daf2dc",
+      "verified": 3134,
+      "blocks": 2075,
+      "faces": [
+        1036,
+        1067,
+        814,
+        217
+      ],
+      "schools": 250,
+      "schoolBuildings": 2854,
+      "schoolSeats": 205488,
+      "clinics": 280,
+      "clinicVisits": 16800
+    },
+    {
+      "city": 53,
+      "housingSha": "3ba35e0156a2f14dc50c5b99711d29d217fb70d0d5578441479035629a3c8caa",
+      "verified": 990,
+      "blocks": 608,
+      "faces": [
+        328,
+        312,
+        271,
+        79
+      ],
+      "schools": 82,
+      "schoolBuildings": 894,
+      "schoolSeats": 64368,
+      "clinics": 96,
+      "clinicVisits": 5760
+    },
+    {
+      "city": 54,
+      "housingSha": "0e3853f682b9e1ada1ab83d16a0cad52f0b0e119e840dc5cc21510c9ec670c1a",
+      "verified": 841,
+      "blocks": 521,
+      "faces": [
+        291,
+        260,
+        206,
+        84
+      ],
+      "schools": 69,
+      "schoolBuildings": 759,
+      "schoolSeats": 54648,
+      "clinics": 82,
+      "clinicVisits": 4920
+    },
+    {
+      "city": 55,
+      "housingSha": "c1b4e81ead063239afcd9929fb53295c867a65f5a4cef60dd6910ddada372468",
+      "verified": 400,
+      "blocks": 278,
+      "faces": [
+        127,
+        141,
+        115,
+        17
+      ],
+      "schools": 35,
+      "schoolBuildings": 357,
+      "schoolSeats": 25704,
+      "clinics": 43,
+      "clinicVisits": 2580
+    },
+    {
+      "city": 56,
+      "housingSha": "176143f225e7c79e0acfd7cb471bf14b23174dcfc17b54fdaccb63dc6bfa64bd",
+      "verified": 314,
+      "blocks": 214,
+      "faces": [
+        119,
+        109,
+        71,
+        15
+      ],
+      "schools": 29,
+      "schoolBuildings": 277,
+      "schoolSeats": 19944,
+      "clinics": 37,
+      "clinicVisits": 2220
+    },
+    {
+      "city": 57,
+      "housingSha": "a4d1548e6ff5fb37c99ccc8aa64e4a3b69b919e55992f15d027656c0e576aaa3",
+      "verified": 91,
+      "blocks": 61,
+      "faces": [
+        36,
+        24,
+        22,
+        9
+      ],
+      "schools": 11,
+      "schoolBuildings": 75,
+      "schoolSeats": 5400,
+      "clinics": 16,
+      "clinicVisits": 960
+    },
+    {
+      "city": 58,
+      "housingSha": "9686b9121218fbdf30270964aa5046a32425052205203d9e6d6636880e26e7a6",
+      "verified": 1473,
+      "blocks": 1085,
+      "faces": [
+        493,
+        544,
+        382,
+        54
+      ],
+      "schools": 120,
+      "schoolBuildings": 1337,
+      "schoolSeats": 96264,
+      "clinics": 136,
+      "clinicVisits": 8160
+    },
+    {
+      "city": 59,
+      "housingSha": "def62ca7189b2c50023ef30878bc8d764ba47058e2cf76ee3e499e534a9049f1",
+      "verified": 490,
+      "blocks": 337,
+      "faces": [
+        168,
+        162,
+        129,
+        31
+      ],
+      "schools": 44,
+      "schoolBuildings": 438,
+      "schoolSeats": 31536,
+      "clinics": 52,
+      "clinicVisits": 3120
+    },
+    {
+      "city": 60,
+      "housingSha": "b3ab414fd51d0071e8ae26c8dc1cec60e5dfb08689bb67d64350f0404d482b7d",
+      "verified": 259,
+      "blocks": 181,
+      "faces": [
+        88,
+        78,
+        78,
+        15
+      ],
+      "schools": 28,
+      "schoolBuildings": 226,
+      "schoolSeats": 16272,
+      "clinics": 33,
+      "clinicVisits": 1980
+    },
+    {
+      "city": 61,
+      "housingSha": "e34e5aab0995b4a5edbb30238fa435abd7964fc9f178746083b56462d5b01adc",
+      "verified": 192,
+      "blocks": 139,
+      "faces": [
+        69,
+        56,
+        51,
+        16
+      ],
+      "schools": 20,
+      "schoolBuildings": 165,
+      "schoolSeats": 11880,
+      "clinics": 27,
+      "clinicVisits": 1620
+    },
+    {
+      "city": 62,
+      "housingSha": "0a12a98ec72a57e825e91daea11bc632f8208c2b99662760c7c30adc2ea8b822",
+      "verified": 60,
+      "blocks": 39,
+      "faces": [
+        25,
+        16,
+        14,
+        5
+      ],
+      "schools": 5,
+      "schoolBuildings": 46,
+      "schoolSeats": 3312,
+      "clinics": 14,
+      "clinicVisits": 840
+    }
+  ]
+}

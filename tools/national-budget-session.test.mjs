@@ -1,6 +1,7 @@
 // Run the actual finder, budget panel and public price module. Only the DOM,
 // dynamic import timing, map position and authenticated read are simulated.
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {previewBudgetScene} from './national-map-assets.mjs';
 import {runInNewContext} from 'node:vm';
@@ -198,4 +199,11 @@ test('A write or foreground check suppresses the previous read until the session
  f.state.ready=true;f.poll();
  assert.match(f.get('offers').textContent,/本市可见挂牌/);
  assert.deepEqual(f.state.reads,[]);
+});
+
+test('the map exposes the same refresh gate as the budget reader',()=>{
+ const source=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
+ assert.match(source,/clinicReadGate,budgetReadReady,refreshResidents:/);
+ assert.match(source,/budgetReadReady=\(\)=>!busy&&!pending&&!visualReturnPending&&!sceneAsleep&&!sceneWakePending&&\s*!sessionRejected&&!document.hidden&&!overviewBlocked\(\)/);
+ assert.ok(source.includes('if(!command&&overviewBlocked())return;'));
 });
