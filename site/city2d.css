@@ -2347,3 +2347,32 @@ body.case-held #detentionBanner:not([hidden]){
  line-height:1.4;font-variant-numeric:tabular-nums;pointer-events:none
 }
 body.case-held #detentionBanner button{pointer-events:auto;white-space:nowrap}
+
+/* Keep the release controls separate from street actions. */
+#custodyHelp{display:none}
+body.case-admin :is(#stick,#thumb,#tools,#action,#status,#xlMapChoices,#meet,#useItem,#streetActions,#walkingAction,#bearing,#task,#streetBoard,#mapKeysToggle),
+body.case-held :is(#combatAutoTarget,#throwMode,#combatFire){display:none!important}
+body.case-admin #play .act #custodyHelp{display:block;flex:1;margin:0;padding:4px 8px;line-height:1.45;font-size:13px;color:#20443e}
+body.case-admin .world #detentionBanner:not([hidden]){
+ top:auto;bottom:clamp(52px,16%,92px);max-width:calc(100% - 20px);
+ box-shadow:0 3px 10px #0b241e42;border:1px solid #e1bf73;text-align:center
+}
+body.case-admin .world #wallet.sceneClock{bottom:12px}
+body.case-admin #play .act{min-width:0}
+body.case-admin .world #detentionBanner:not([hidden]) strong{min-width:0}
+body.case-admin #orderHud{display:none!important}
+body.case-held:not(.case-admin) #detentionBanner:not([hidden]){top:78px;text-align:center}
+body.case-held #detentionBanner button{min-height:44px}
+@media(max-width:768px){
+ body[data-world63-owner-play] .world[data-map-scene="street"] #tools:not(.inside):has(#equipmentShortcut:not([hidden])){
+  gap:4px;border-radius:18px;padding:3px 5px
+ }
+ body[data-world63-owner-play] .world[data-map-scene="street"] #tools:not(.inside) :is(#trip,#pocket,#equipmentShortcut){
+  box-sizing:border-box;padding:0 9px;min-width:48px;line-height:1.2;font-size:13px
+ }
+ body[data-world63-owner-play]:not(.case-admin) .world[data-map-scene="street"]:has(#tools:not([hidden])) #wallet.sceneClock{bottom:61px}
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#combatReload:not([hidden])) #orderHud:has(#surrender:not([hidden])){
+  bottom:clamp(92px,28%,168px)
+ }
+ body[data-world63-owner-play] .world #pin{white-space:nowrap;text-overflow:ellipsis}
+}
