@@ -73,16 +73,21 @@ export function createVehicleFuelBusinessReader(owners,authority){
  const {readApprovedVendor,readAtomicFuelSettlement}=owners;
  async function price(env,q,{firmKey,sku}={}){
   try{
+   const caller=q;
+   q=Object.freeze({...q});
    const ctx=await currentActor(env,q);
    if(!ctx||!nat(firmKey)||!Object.values(gameFuelCommodities).includes(sku))return deny('fuel-price-scope-unavailable');
    const v=await rawVendor(ctx.db,q,firmKey);
    if(!v||v.sku!==sku)return deny('formal-fuel-vendor-or-tariff-unavailable');
    const p=await readApprovedVendor(env,{scope:q,vendor:v});
    if(!vendorAuthorized(p,q,v))return deny('formal-fuel-vendor-authorization-unavailable');
+   const authorizationReceipt=p.authorizationReceipt;
    const proofDigest=await quoteHash(q,v);
-   const final=await rawVendor(ctx.db,q,firmKey),again=await readApprovedVendor(env,{scope:q,vendor:v});
-   if(!eq(final,v,vendorKeys)||!vendorAuthorized(again,q,v)||p.authorizationReceipt!==again.authorizationReceipt||
-      !await stillCurrent(env,q,ctx))return deny('fuel-vendor-or-tariff-changed');
+   const again=await readApprovedVendor(env,{scope:q,vendor:v});
+   const approvalStillValid=vendorAuthorized(again,q,v)&&authorizationReceipt===again.authorizationReceipt;
+   const final=await rawVendor(ctx.db,q,firmKey);
+   if(!eq(final,v,vendorKeys)||!approvalStillValid||
+      !await stillCurrent(env,q,ctx)||!eq(caller,q,scopeKeys))return deny('fuel-vendor-or-tariff-changed');
    return Object.freeze({...deny('voluntary-refuel-settlement-owner-unavailable'),priceVerified:true,catalogueOnly:true,sku,
     unitMilliLitres:1000,unitPrice:v.unitPrice,rateMilliCoinsPerLitre:v.unitPrice*1000,stockUnits:v.stockUnits,available:v.stockUnits>0,
     tariffRevision:v.tariffRevision,proofDigest,validUntilWorldMs:v.expiresWorldMs});
@@ -90,6 +95,8 @@ export function createVehicleFuelBusinessReader(owners,authority){
  }
  async function receipt(env,q,requestId){
   try{
+   const caller=q;
+   q=Object.freeze({...q});
    const ctx=await currentActor(env,q);
    if(!ctx||!token(requestId))return deny('fuel-receipt-scope-unavailable');
    const {db}=ctx;
@@ -100,7 +107,7 @@ export function createVehicleFuelBusinessReader(owners,authority){
      clock:{worldMs:q.worldMs,paused:false},expectedVersion:q.worldVersion});
    if(title?.tenure!=='owned'||title.vehicleInstanceId!==c.vehicleId)return deny('current-vehicle-title-unavailable');
    const commitDigest=await hash([q.uid,row.command,row.delta,row.version,row.world_ms]);
-   const input={scope:q,command:Object.freeze(c),postedVersion:row.version,postedWorldMs:row.world_ms,commitDigest};
+   const input=Object.freeze({scope:q,command:Object.freeze(c),postedVersion:row.version,postedWorldMs:row.world_ms,commitDigest});
    // NOT a substitute for the original actual atomic settlement owner.
    // The owner must prove same-batch immutable inventory decrement,
    // vendor cash credit (incl original tax if applicable), and actual
@@ -112,8 +119,11 @@ export function createVehicleFuelBusinessReader(owners,authority){
     p.vehicleId===c.vehicleId&&p.requestId===requestId&&p.firmKey===c.firmKey&&p.stationId===c.stationId&&p.sku===c.sku;
    const p=await readAtomicFuelSettlement(env,input);
    if(!check(p))return deny('atomic-fuel-owner-receipt-unavailable');
-   const final=await readReceipt(),again=await readAtomicFuelSettlement(env,input);
-   if(JSON.stringify(final)!==JSON.stringify(row)||!check(again)||!await stillCurrent(env,q,ctx))return deny('fuel-receipt-changed');
+   const {vendorNetCredit,taxCredit}=p;
+   const again=await readAtomicFuelSettlement(env,input);
+   if(!check(again)||again.vendorNetCredit!==vendorNetCredit||again.taxCredit!==taxCredit)return deny('fuel-receipt-changed');
+   const final=await readReceipt();
+   if(JSON.stringify(final)!==JSON.stringify(row)||!await stillCurrent(env,q,ctx)||!eq(caller,q,scopeKeys))return deny('fuel-receipt-changed');
    // This verifies voluntary units received and paid; not units consumed.
    return Object.freeze({...deny('received-fuel-not-consumption'),receiptVerified:true,receivedUnits:c.quantity,
     unitMilliLitres:1000,paid:-row.delta,sku:c.sku,postedVersion:row.version,postedWorldMs:row.world_ms,evidenceDigest:commitDigest});
@@ -121,4 +131,3 @@ export function createVehicleFuelBusinessReader(owners,authority){
  }
  return Object.freeze({price,receipt});
 }
-

@@ -119,6 +119,9 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  const record={domain:'world63-family-fuel-estimate-v1',keyId:'fixture-fuel-owner',receipt:'fixture-estimate',tariffReceipt:'fixture-tariff',forecastReceipt:'fixture-forecast',serviceReceipt:'fixture-service',scope:fuelScope,
   city:known.city,model:known.model,fuelKind:'petrol',rateMilliCoinsPerLitre:1600,consumptionMilliLitresPer100Km:7500,monthlyMetres:1234567,serviceVisitsPerYear:2,
   componentsDigest:known.proofDigest,issuedAt:fuelNow-1000,expiresAt:fuelNow+60000,validFromWorldMs:scope.worldMs,validUntilWorldMs:Math.min(scope.worldMs+day,known.until)};
+ // Model indices follow the zero-based catalogue, including the first sedan.
+ assert.ok(familyFuelEstimateBytes({...record,model:0}) instanceof Uint8Array);
+ for(const model of [-1,false,0.5,Number.MAX_SAFE_INTEGER])assert.equal(familyFuelEstimateBytes({...record,model}),null);
  const hashBytes=bytes=>sha(bytes);
  const signFuel=async r=>({record:r,signature:hex(await crypto.subtle.sign('Ed25519',fuelKeys.privateKey,familyFuelEstimateBytes(r)))});
  let fuelReply=await signFuel(record),revoked=false,activeKey=true,checks=0;
@@ -144,6 +147,13 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  activeKey=false;assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-owner-unavailable');activeKey=true;
  const racing=createFamilyFuelEstimateReader({...fuelConfig,readReceiptStatus:async(_e,{receipt,digest})=>({active:++checks===1,receipt,digest})},familyFuelEvidenceAuthority);
  assert.equal((await racing(env,scope)).reason,'fuel-estimate-changed');
+ const changingScope={...scope};
+ let statusReads=0;
+ const moved=createFamilyFuelEstimateReader({...fuelConfig,readReceiptStatus:async(...args)=>{
+  if(++statusReads===2)changingScope.worldVersion++;
+  return fuelConfig.readReceiptStatus(...args);
+ }},familyFuelEvidenceAuthority);
+ assert.equal((await moved(env,changingScope)).reason,'fuel-estimate-changed');
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeFuel);
  const budget=await readClosedCashBudgetEvidence(env,scope,formalFamilyOperatingReadAuthority);assert.equal(budget.ready,false);assert.equal(budget.ledgerVerified,true);assert.equal(budget.observed.closedPayroll,80000);assert.equal(budget.approved,false);assert.equal(budget.observed.typedWorldCoverageComplete,false);
  assert.equal((await readClosedCashBudgetEvidence(env,{...scope,worldMs:scope.epochAt+29*day},formalFamilyOperatingReadAuthority)).reason,'closed-elapsed-period-unavailable');
@@ -294,6 +304,14 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  assert.equal((await fuelBusiness.price(env,{...postScope,cid:'other'},inputFuel)).reason,'fuel-price-scope-unavailable');
  const noGrant=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async()=>null},vehicleFuelBusinessAuthority);
  assert.equal((await noGrant.price(env,postScope,inputFuel)).reason,'formal-fuel-vendor-authorization-unavailable');
+ // A reused object must not overwrite the first authorization receipt.
+ let sharedApproval,readCount=0;
+ const swappedVendor=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async(...args)=>{
+  if(++readCount===1)sharedApproval={...await fuelBusinessOwners.readApprovedVendor(...args)};
+  else sharedApproval.authorizationReceipt='different-grant';
+  return sharedApproval;
+ }},vehicleFuelBusinessAuthority);
+ assert.equal((await swappedVendor.price(env,postScope,inputFuel)).reason,'fuel-vendor-or-tariff-changed');
  let fuelProofCalls=0;
  const revokedVendor=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async(...a)=>++fuelProofCalls===1?fuelBusinessOwners.readApprovedVendor(...a):null},vehicleFuelBusinessAuthority);
  assert.equal((await revokedVendor.price(env,postScope,inputFuel)).reason,'fuel-vendor-or-tariff-changed');
