@@ -7,6 +7,14 @@ from shapely.ops import substring
 def length(path):
     return sum(hypot(x-u,y-v) for (x,y),(u,v) in zip(path,path[1:]))
 
+def infrastructure_counts(track,grid,surface,nearest,lakes):
+    """Estimate river/lake crossings and steep sections for a surface route."""
+    line=LineString(track)
+    bridges=sum(line.crosses(LineString([q[:2] for q in r['path']])) for r in surface.streams)+int(lakes.intersects(line))
+    topo=[grid[k] for k in np.atleast_1d(nearest.query(track)[1])]
+    tunnels=sum(p['slopeDeg']>=19 and (i==0 or topo[i-1]['slopeDeg']<19) for i,p in enumerate(topo))
+    return bridges,tunnels,topo
+
 def fillet(chain,country):
     """Round each corner between two short tangent sections. Preserve both endpoints."""
     pts=[chain[0]]
@@ -92,10 +100,9 @@ def network(rows,geometry,nodes,surface,grid):
         u,v=table[a]['center'],table[b]['center']
         track=[u,v] if mode=='航空' else path(u,v)
         line=LineString(track)
-        topo=[grid[k] for k in np.atleast_1d(nearest.query(track)[1])]
+        bridges,tunnels,topo=infrastructure_counts(track,grid,surface,nearest,lakes)
         air=mode=='航空'
-        bridges=0 if air else sum(line.crosses(LineString([q[:2] for q in r['path']])) for r in surface.streams)+int(lakes.intersects(line))
-        tunnels=0 if air else sum(p['slopeDeg']>=19 and (i==0 or topo[i-1]['slopeDeg']<19) for i,p in enumerate(topo))
+        if air:bridges=tunnels=0
         penalty=sum(p['slopeDeg']/50+.6*(p['rock']=='石灰岩')+.6*(p['habitat']=='湿地') for p in topo)/len(topo)
         cost=1 if air else 1+penalty+(bridges*2+tunnels*6)/line.length
         rid='T%04d'%len(routes)
@@ -170,7 +177,11 @@ def network(rows,geometry,nodes,surface,grid):
             seg=LineString([(x+d*cos(t),y+d*sin(t)) for d in (-60,60)]).intersection(outline)
             if seg.geom_type!='LineString':seg=max(seg.geoms,key=lambda s:s.length)
             track=list(seg.coords)
-            routes.append(dict(id=c['id']+f'/urban/{k}',mode='城市轨道' if k>0 and c['main']>=360000 else '公交',
-                               cityId=c['id'],km=round(seg.length,6),path=track))
+            mode='城市轨道' if k>0 and c['main']>=360000 else '公交'
+            bridges,tunnels,topo=infrastructure_counts(track,grid,surface,nearest,lakes)
+            penalty=sum(p['slopeDeg']/50+.6*(p['rock']=='石灰岩')+.6*(p['habitat']=='湿地') for p in topo)/len(topo)
+            cost=1+penalty+(bridges*2+tunnels*6)/seg.length
+            routes.append(dict(id=c['id']+f'/urban/{k}',mode=mode,cityId=c['id'],km=round(seg.length,6),
+                               path=track,bridges=bridges,tunnels=tunnels,costIndex=round(cost,4)))
     return dict(version=VERSION,status='candidate',frame=FRAME,corridors=corridors,ports=ports,
                 routes=routes,feederFile='rural-links.json'),feeder,g.MultiLineString(street)

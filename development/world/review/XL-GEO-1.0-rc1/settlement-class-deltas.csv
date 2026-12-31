@@ -1,0 +1,7 @@
+kind,expectedCount,actualCount,countDelta,expectedResidents,actualResidents,residentDelta
+main,63,63,0,14384674,14384674,0
+satellite,49,49,0,1463279,1463279,0
+town,1451,1451,0,3441176,3441176,0
+village,12000,12000,0,4226941,4226941,0
+hamlet,3458,3458,0,994232,994232,0
+dispersed,1117,1117,0,489698,489698,0
