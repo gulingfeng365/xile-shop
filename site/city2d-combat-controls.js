@@ -233,3 +233,52 @@ export function releaseFireAction({model,gesture}={}){
  if(isReleaseFire(model))return 'fire';
  return gesture.dragged?'stop':'stop';
 }
+
+// Shared by the street and the official no-ammunition practice. The timer
+// recognizes intent only. Cadence and ammunition stay with the caller.
+export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
+ let press=null,armed=null;
+ const valid=key=>key!=null&&!document.hidden&&scope()===key;
+ const reset=()=>{
+  const g=press;press=null;armed=null;
+  if(g){clearTimeout(g.timer);if(g.started)stop()}
+ };
+ function tap(){
+  const key=scope();
+  if(!valid(key))return reset();
+  if(armed===key){fire();return}
+  armed=key;ready()
+ }
+ const on=(target,name,fn)=>target.addEventListener(name,fn,{signal});
+ on(surface,'pointerdown',e=>{
+  if(press||(primaryOnly&&!e.isPrimary)||e.button!==0){reset();return}
+  const key=scope();
+  if(!valid(key)||!canPress())return;
+  try{surface.setPointerCapture(e.pointerId)}catch{return}
+  if(!aim(e))return;
+  const g=press={id:e.pointerId,key,x:e.clientX,y:e.clientY,started:false};
+  if(auto())g.timer=setTimeout(()=>{
+   if(press!==g)return;
+   if(!valid(key)||!canPress()||!surface.hasPointerCapture(g.id)||!auto())return reset();
+   g.started=true;armed=key;start()
+  },300);
+ });
+ const moved=(e,g)=>Math.hypot(e.clientX-g.x,e.clientY-g.y)>9;
+ on(surface,'pointermove',e=>{
+  if(press?.id===e.pointerId&&(moved(e,press)||!valid(press.key)||!canPress()))reset()
+ });
+ on(surface,'pointerup',e=>{
+  const g=press;
+  if(e.pointerId!==g?.id)return;
+  if(!valid(g.key)||!canPress()||moved(e,g))return reset();
+  press=null;clearTimeout(g.timer);
+  if(g.started)stop();else tap()
+ });
+ for(const type of ['pointercancel','lostpointercapture'])on(surface,type,e=>{if(e.pointerId===press?.id)reset()});
+ on(window,'blur',reset);on(window,'pagehide',reset);
+ on(document,'visibilitychange',reset);
+ signal?.addEventListener('abort',reset,{once:true});
+ return {reset,tap,pressed:()=>press!==null,armed:()=>armed!==null&&valid(armed),check(){
+  if((press&&!valid(press.key))||(armed!==null&&!valid(armed)))reset()
+ }};
+}

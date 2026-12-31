@@ -44,7 +44,7 @@ import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63own
 import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,surveyedRuralShoulderPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561-metro-80b261ec9a69-rural-shoulder-4be610e06815-obliqueCross1340';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63owner2-r149-pr71';
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
-import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1-civil-bumper-v2';
+import {driverClosingSpeed,applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=street-dr-2';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1-road-clock-hold-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
+import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71-focus2';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -326,6 +326,56 @@ function deferRuralRoute(name,u,v,action,{keepRoute=false}={}){
 function ruralHullReady(u,v,a){if(!ruralTerrain)return true;const [l,w]=drivenStreetModel(),c=Math.cos(a),s=Math.sin(a);for(const i of [-l,0,l])for(const j of [-w,0,w])if(!ruralPointReady(u+i*c-j*s,v+i*s+j*c))return false;return true}
 
 const formalLocalScene=createFormalLocalSceneOverlay(),formalSceneReadout=document.getElementById('formalSceneStatus');
+// Leave the existing counters and all provenance qualifiers intact. Read
+// the complete snapshot only on demand, outside the street controls.
+const streetDetail=world63OwnerPlay&&national&&formalSceneReadout&&installStreetDetail();
+function installStreetDetail(){
+ const clock=document.getElementById('wallet');
+ if(!clock||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return null;
+ const sheet=document.createElement('dialog'),title=document.createElement('h2');
+ const close=document.createElement('button'),copy=document.createElement('p');
+ sheet.id='streetSceneDetail';title.id='streetSceneHeading';title.textContent='居民日程';
+ sheet.setAttribute('aria-labelledby',title.id);
+ close.type='button';close.textContent='关闭';close.onclick=()=>sheet.close();
+ sheet.append(title,close,copy);document.body.append(sheet);
+ let shownScope=null;
+ const scope=()=>society?.sessionRejected()?null:society?.visualReturnScope();
+ const checkScope=()=>{
+  if(sheet.open&&(!shownScope||shownScope!==scope()||document.hidden))sheet.close();
+ };
+ sheet.addEventListener('close',()=>{copy.textContent='';shownScope=null});
+ document.addEventListener('visibilitychange',checkScope);
+ function refresh(){
+  const active=!formalSceneReadout.hidden;
+  clock.classList.toggle('sceneClock',active);
+  if(active){
+   clock.setAttribute('aria-label','查看时间与居民日程');clock.tabIndex=0;clock.setAttribute('role','button');
+   clock.setAttribute('aria-haspopup','dialog');clock.setAttribute('aria-controls',sheet.id);
+  }else{
+   for(const attr of ['role','tabindex','aria-haspopup','aria-controls','aria-label'])clock.removeAttribute(attr);
+   if(sheet.open)sheet.close();
+  }
+ }
+ function open(){
+  if(formalSceneReadout.hidden||sheet.open||!scope())return;
+  shownScope=scope();
+  clearInput();
+  const sync=document.querySelector('#xlMapInformation.streetSyncHint:not([hidden])');
+  copy.textContent=[clock.textContent,sync?.textContent,formalSceneReadout.textContent||'当前街景尚未确认。'].filter(Boolean).join('\n\n');
+  sheet.showModal();
+ }
+ clock.addEventListener('click',open);
+ clock.addEventListener('keydown',e=>{
+  if(!clock.classList.contains('sceneClock')||e.repeat||!['Enter',' '].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();open()
+ });
+ const observer=new MutationObserver(refresh);
+ observer.observe(formalSceneReadout,{attributes:true,attributeFilter:['hidden']});
+ formalSceneReadout.classList.add('sceneSnapshot');
+ formalSceneReadout.setAttribute('aria-live','off');
+ refresh();return {get open(){return sheet.open},checkScope}
+}
+
 const transportStops=world63OwnerPlay&&national?new Map(baseTransportStops):baseTransportStops;
 const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
 let coastService=null,coastRide=null,coastRendered=null;
@@ -526,7 +576,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!!streetDetail?.open||motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -2068,7 +2118,18 @@ const streetImpactContinuity=createStreetImpactContinuity();
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const stolenNpcCars=new Set();
 const robberyMemory=createRobberyMemory();
+const driverFeedback=new Map();
 function recoverStreetImpacts(now){
+ for(const [id,stamp] of driverFeedback){
+  const current=crowd.find(p=>p.id===id);
+  const valid=world===stamp.world&&!indoor()&&society?.visualReturnScope?.()===stamp.scope&&
+   streetImpactIdentity(current,companyList)?.key===stamp.key;
+  if(valid&&now<stamp.due)continue;
+  driverFeedback.delete(id);
+  if(impactActors.get(id)===stamp.actor){impactActors.delete(id);impactOffsets.delete(id)}
+  const view=streetCombat.get(id);
+  if(!valid&&view?.recoverAt===stamp.due&&view.hitFlashAt===stamp.at)streetCombat.actors.delete(id)
+ }
  for(const [id,actor] of impactActors){
   const recovered=recoverImpactActor(actor,now);
   if(recovered.applied){impactActors.delete(id);impactOffsets.delete(id)}
@@ -2191,6 +2252,76 @@ function drawRoadChecks(actors,ctx,now){
   }});
  }
 }
+function showStreetImpact(body,person,pushed,speed,now,prior){
+ impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
+ const hit=applyImpactVitals(impactActors.get(person.id)||prior||{health:100,vitals:{natural:30}},speed,now);
+ if(hit.applied){
+  startRoadCheck(body,person,hit.hit,now);
+  impactActors.set(person.id,hit.actor);
+  const view=streetCombat.ensure(person.id);
+  view.hitFlashAt=now;view.health=hit.actor.health;view.shield=hit.actor.vitals?.natural??0;
+  view.injury=hit.actor.injury;view.downedAt=hit.actor.combatKnockdown?now:null;
+  view.recoverAt=hit.actor.combatRecoverAt;view.lastHitLabel=impactCaption(hit.hit);
+  streetCombat.float(impactCaption(hit.hit),pushed.x,pushed.y,now);
+ }
+ return hit.applied?hit.hit:null
+}
+// Painted rebuild walkers have no combat identity. A near car only changes
+// the drawing pose. Never add them to contacts, scene targets or snapshots.
+const ambientDodges=new Map();
+function ambientStep(p,vehicle,t){
+ if(!vehicle||p.activitySource!=='rebuild-ambient-model-v1'||!p.modelOnly||p.formalPresence!==false)return null;
+ let cue=ambientDodges.get(p.id);
+ if(!cue&&throttle>28&&ambientDodges.size<24){
+  const dx=p.x-vehicle.x,dy=p.y-vehicle.y;
+  const ahead=(dx*vehicle.c+dy*vehicle.s)*(reverse?-1:1)-vehicle.halfLength;
+  const side=dy*vehicle.c-dx*vehicle.s;
+  if(ahead< -8||ahead>Math.min(78,12+throttle*.2)||Math.abs(side)>vehicle.halfWidth+10)return null;
+  const sign=side<0?-1:1;
+  cue={at:t,x:-sign*vehicle.s,y:sign*vehicle.c};
+  ambientDodges.set(p.id,cue)
+ }
+ if(!cue)return null;
+ const age=t-cue.at;if(age<0||age>=880)return null;
+ const f=Math.min(1,age/210,(880-age)/360),wave=f*f*(3-2*f);
+ let u=p.x,v=p.y;
+ for(let i=1;i<=Math.ceil(17*wave);i++){
+  const r=Math.min(i,17*wave),a=p.x+r*cue.x,b=p.y+r*cue.y;
+  if(!walkable(a,b,0)||pedestrianRoadPlace(world.at(a,b),a,b)==='road'||
+     roadBodies.some(q=>q.level==='surface'&&vehiclePersonOverlap(q,{x:a,y:b},6)))break;
+  u=a;v=b
+ }
+ return [u,v,wave]
+}
+let driverSamples=new Map(),previousDriverSamples=null,driverScene=null;
+function resetDriverSamples(){
+ ambientDodges.clear();driverSamples=new Map();previousDriverSamples=driverScene=null
+}
+function driverHit(body,step,speed,now){
+ const sample=driverSamples.get(body.id),prior=previousDriverSamples?.get(body.id);
+ if(!sample||!prior||sample.body!==body||prior.key!==sample.key||!step||
+    !driverScene||!car||indoor()||document.hidden||society?.sessionRejected?.()||
+    !driverScene.scope||driverScene.world!==world||driverScene.room!==roomKey()||
+    driverScene.scope!==society?.visualReturnScope?.()||driverScene.revision!==world.busGroundRevision?.()||
+    now<sample.at||now-sample.at>250||sample.down||impactActors.has(body.id)||
+    pedestrianRoadPlace(world.at(body.x,body.y),body.x,body.y)!=='road')return null;
+ const from=driverBody(x,y,step.angle),to=driverBody(step.x,step.y,step.angle);
+ const pace=driverClosingSpeed(from,to,body,prior.body,sample.at-prior.at,speed);
+ if(!pace||!impactTracker.allow('local-driver',body.id,now))return null;
+ const pushed=knockbackPerson(from,body,{speed:pace,walkable:(u,v)=>{
+  if(!walkable(u,v,0))return false;
+  const next={...body,x:u,y:v};
+  return !stationaryRoadOverlap(from,next)&&!roadBodies.some(q=>stationaryRoadOverlap(q,next))&&
+   !roadWalkers.some(q=>q!==body&&stationaryRoadOverlap(q,next))
+ }});
+ const hit=showStreetImpact(from,{id:body.id,base:sample.base},pushed,pace,now,sample.vitals);
+ if(!hit)return null;
+ const actor=impactActors.get(body.id);
+ driverFeedback.set(body.id,{actor,at:now,due:actor.combatRecoverAt,world,scope:driverScene.scope,key:sample.key});
+ body.x=pushed.x;body.y=pushed.y;
+ // Abort this step. The next step still has to pass all road guards.
+ return {hit,clear:!stationaryRoadOverlap(to,body)}
+}
 function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car||document.hidden){streetImpactContinuity.clear();return}
  // Newly rendered models, old ambient walkers and unverified frontage
@@ -2217,17 +2348,7 @@ function resolveVehicleImpacts(now){
    const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
    if(hit.applied){playerImpact=hit.actor;tell(impactCaption(hit.hit));startRoadCheck(body,person,hit.hit,now)}
   }else{
-   impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
-   const hit=applyImpactVitals(impactActors.get(person.id)||{health:100,vitals:{natural:30}},speed,now);
-   if(hit.applied){
-    startRoadCheck(body,person,hit.hit,now);
-    impactActors.set(person.id,hit.actor);
-    const view=streetCombat.ensure(person.id);
-    view.health=hit.actor.health;view.shield=hit.actor.vitals?.natural??0;
-    view.injury=hit.actor.injury;view.downedAt=hit.actor.combatKnockdown?now:null;
-    view.recoverAt=hit.actor.combatRecoverAt;view.lastHitLabel=impactCaption(hit.hit);
-    streetCombat.float(impactCaption(hit.hit),pushed.x,pushed.y,now);
-   }
+   showStreetImpact(body,person,pushed,speed,now);
   }
  }
 }
@@ -2483,19 +2604,23 @@ function carContactAt(a,b,angle,prior=bodyYaw){
  roadContactEpisodes.observe(from,roadWalkers);
  return roadVehicleContact(roads,from,to,{ignoreSelfParked:!civil})||roadVehicleContact(roadWalkers,from,to)
 }
-function stopOnVehicleContact(body){
+function stopOnVehicleContact(body,step=null){
  const now=performance.now();
  const speed=throttle;
  throttle=0;yawRate=0;
- brakeUntil=Math.max(brakeUntil,now+420);
+ const priorBrake=brakeUntil;
+ brakeUntil=Math.max(priorBrake,now+420);
  const fresh=roadContactEpisodes.enter(body);
  // Physical stopping still applies to every probe, but a single continuing
  // contact must not repeatedly pin the independent camera.
  if(fresh===true||fresh===null&&now>=contactUntil){
+  const result=body.kind==='pedestrian'&&fresh===true&&step&&driverHit(body,step,speed,now);
+  if(result?.clear){throttle=speed*.45;brakeUntil=Math.max(priorBrake,now+100)}
   driveCameraContactUntil=now+550;
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
-  tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
+  if(result)tell(impactCaption(result.hit)+(result.clear?'，车辆已减速。':'，车辆已停稳。'));
+  else tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
    '，车辆已停下。请确认周围情况后再继续。');
   // Presentation hook only; never a verified crash, repair, fine or payment.
   canvas.dispatchEvent(new CustomEvent('xile:local-vehicle-contact',{
@@ -2602,7 +2727,7 @@ function joinWalk(e){
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
 let sprintCaption=false,directionAt=null;
-import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=street-dr-2';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2630,9 +2755,9 @@ function update(dt){
   if(pedestrianRoadFramePending&&world63OwnerPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!trainRide&&!streetTramRide&&!roadTrip)return;
   const [inputX,inputY]=streetMovementInput(stick,down);
   const civilController=car&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());
-  // A real ordinary-car joystick gesture always owns automatic D/R;
+  // On city streets a physical joystick requests automatic D/R;
   // the stored selector is a keyboard preference, not a touch lockout.
-  const joystickAuto=civilController&&stickPointer!==null&&Boolean(stick[0]||stick[1]);
+  const joystickAuto=(civilController||world63OwnerPlay&&car&&!roadTrip)&&stickPointer!==null&&Boolean(stick[0]||stick[1]);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
    const explicitBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
@@ -2748,7 +2873,8 @@ function update(dt){
     if(world63OwnerPlay||joystickAuto){
      const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,
       enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
-      keys:down,inputX:civilController?inputX:null,inputY:civilController?inputY:null,
+      keys:down,inputX:civilController||joystickAuto?inputX:null,inputY:civilController||joystickAuto?inputY:null,
+      touchTime:joystickAuto?performance.now():null,
       touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
      control=automatic.input;
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
@@ -2847,7 +2973,11 @@ function update(dt){
        throttle=0;break
       }
       const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
-      if(contact){stopOnVehicleContact(contact);break}
+      if(contact){
+       stopOnVehicleContact(contact,!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending?
+        {x:nx,y:ny,angle:hullAngle}:null);
+       break
+      }
       tangent=Math.atan2(dy*direction,dx*direction);
       const travelled=Math.hypot(dx,dy);
       x=nx;y=ny;garage.distance+=travelled;wheelRoll+=direction*travelled
@@ -3272,6 +3402,14 @@ function draw(t){
   const crossers=footScene&&lastFootFrame!==null
    ?crossingWalkers(outerCrossings.length||wideTrafficCrossings.length?roadWalkers.concat(outerCrossings,wideTrafficCrossings):roadWalkers,elapsed,
     (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),sameCrossingScene(lastFootScene,footScene,elapsed)):[];
+  const revision=car&&footScene?world.busGroundRevision?.():null;
+  if(ambientDodges.size){
+   if(!car||!sameCrossingScene(driverScene,footScene,elapsed))ambientDodges.clear();
+   else for(const [key,cue] of ambientDodges)if(t<cue.at||t-cue.at>1400)ambientDodges.delete(key)
+  }
+  previousDriverSamples=car&&footScene&&driverScene?.revision===revision&&sameCrossingScene(driverScene,footScene,elapsed)
+   ?driverSamples:null;
+  driverScene=car&&footScene?{...footScene,revision}:null;driverSamples=new Map();
   lastFootFrame=footScene?t:null;lastFootScene=footScene;
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
@@ -4090,6 +4228,8 @@ function draw(t){
   resolveVehicleImpacts(performance.now());
   if(roadsideChecks.size)drawRoadChecks(actors,ctx,performance.now());
   crowd.sort((a,b)=>a.y-b.y);
+  const approaching=driverScene&&!roadTrip&&!ramp&&!parking&&!operating?driverBody():null;
+  const surfaceCar=approaching?.level==='surface'?approaching:null;
   let visiblePeople=0,visibleVisitors=0,visibleStreetArtwork=0;
   for(const p of crowd){
    const knock=impactOffsets.get(p.id);
@@ -4101,13 +4241,23 @@ function draw(t){
    const dance=!p.gesture&&(p.hobby===3||gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175);
    const impact=combat.hits.get(p.id);
    const persist=combatStateFor(p.id);
-   const [u,v,otherBounce]=paintOffset(p,impact);
+   const [u,v,otherBounce]=ambientStep(p,surfaceCar,t)??paintOffset(p,impact);
    const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
    const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
    const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
    if(world63OwnerPlay&&!indoor()&&interactiveNpc(p)&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
-    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
+   {
+    const close=Math.abs(u-x)<225&&Math.abs(v-y)<225;
+    const body={x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'};
+    (close?roadWalkers:outerCrossings).push(body);
+    if(close&&driverScene){
+     const proof=streetImpactIdentity(p,companyList),base=originalPositions.get(p.id);
+     const valid=proof?.kind==='legacy-roster'&&base&&!driverSamples.has(p.id);
+     driverSamples.set(p.id,valid?{body,key:proof.key,base:{x:base[0],y:base[1]},at:t,down:downed,
+      vitals:{health:persist?.health??100,vitals:{natural:persist?.shield??30}}}:null)
+    }
+   }
    if(interactiveNpc(p))aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
@@ -4132,8 +4282,9 @@ function draw(t){
      drawCombatBars(ctx,persist||{health:100,shield:30,shieldMax:30});
      const line=persist?.label||impact?.line||impact?.label&&((impact.label)+' · '+(impact.location||hitLocationLabel(impact.feedback?.location)));
      if(line&&(impact?.age<1400||persist?.label))drawFloatingCombatText(ctx,line,impact?.age??200);
-     if(persist?.recoverAt&&data?.now){
-      const remain=Math.max(0,Math.ceil((persist.recoverAt-data.now)/50/1000));
+     if(persist?.recoverAt&&(panic?.recoverAt===persist.recoverAt||data?.now)){
+      const local=panic?.recoverAt===persist.recoverAt;
+      const remain=Math.max(0,Math.ceil(local?(persist.recoverAt-performance.now())/1000:(persist.recoverAt-data.now)/50000));
       if(remain>0)drawFloatingCombatText(ctx,(persist.down?'倒地':'受伤')+' · '+remain+'秒',200);
      }
      ctx.restore();
@@ -4762,7 +4913,7 @@ function leverInput(v){
  }
  return true
 }
-function release(){leverChoice='';stickPointer=null;stickPressLayout=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+function release(){if(stickPointer!==null&&car)streetTransmission.reset();leverChoice='';stickPointer=null;stickPressLayout=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
 let stickPressLayout=null;
 function stickLayoutNow(){
  const rect=stickEl.getBoundingClientRect(),geometry=readStickGeometry(stickEl);
@@ -4781,7 +4932,7 @@ function releaseDisplacedStick(){
  try{if(stickEl.hasPointerCapture?.(id))stickEl.releasePointerCapture(id)}catch{}
  rememberStreetView(true)
 }
-function clearInput(){brakePointer=null;streetControlBrake=false;cab?.stop();gear?.release();release();down.clear()}
+function clearInput(){resetDriverSamples();brakePointer=null;streetControlBrake=false;cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   stickViewport.sync();
@@ -5080,6 +5231,10 @@ canvas.onclick=e=>{
      flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
+  if(!pickingDestination&&armory.tapMode?.()){
+   if(ordinaryTap){armory.choose([a,b]);dir=a>=x?1:-1}
+   return
+  }
   if(rebuilt&&!indoor()&&!pickingDestination){
    const id=rebuilt.hit(a,b);
    if(id){if(!ordinaryTap)return;return near()===id&&!path.length?interact():plan(id)}
@@ -5126,7 +5281,7 @@ canvas.onclick=e=>{
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
 addEventListener('keydown',e=>{
-  if(motionModalActive())return;
+  if(streetDetail?.open||motionModalActive())return;
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
   if(rebuilt?.active()){
@@ -5667,7 +5822,7 @@ function reviewedNativeDriveBoot(scope){
   garage.selected=q.title.model;garage.paint=paintFor(garage,q.title.model);
   car=true;throttle=wheelTurn=0;reverse=false;air=-1000;trail=[];
   registeredPickupPermit=null;registeredParkAwaiting=null;registeredParkingReady=null;
-  streetTransmission.reset();streetControlBrake=false;resetRamp();drivingLook.reset();roadContactEpisodes.reset();driveCameraContactUntil=0;
+  streetTransmission.reset();streetControlBrake=false;resetRamp();drivingLook.reset();roadContactEpisodes.reset();resetDriverSamples();driveCameraContactUntil=0;
   clearInput();stop();setWaypoint(null);lastPaint='';groundView='';delete canvas.dataset.tunnel;
   canvas.dataset.car='true';canvas.dataset.model=drivenStreetStyle();$('dashboard').hidden=false;drivingDashboard?.driving(true);
   $('vehicle').textContent='下车';$('run').textContent='计时赛';$('jump').textContent='刹车';
@@ -6140,6 +6295,7 @@ function paintReviewedLawHud(allow=true){
   wanted:$('wantedHud'),status:$('orderStatus')});
 }
 function frame(t){
+ streetDetail?.checkScope();
  retireMapPickOutsideStreet();
  if(reviewedScopeFrame(t)){paintReviewedLawHud(false);return;}
  if(reviewedRegisteredReleaseFrame(t))return;
@@ -7357,7 +7513,7 @@ function toggleReverse(){
  if(roadTrip&&world63OwnerPlay)setHighwayTransmissionReason(highwayManualReason(roadTrip));
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
- tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
+ tell(reverse?(roadTrip?'已挂倒挡。':'已挂倒挡，摇杆下拉倒车，上推停稳后前进。'):'已挂前进挡。')
 }
 function currentVehicleLights(t,below=false,road=world.at(x,y)){
  const h=hour();
@@ -7732,9 +7888,9 @@ function fillRoadGuide(){
   else line('营运车辆 · 当前没有购入或租用的营运车');
  }
  if(!world63OwnerPlay&&example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
- if(!world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
+ box.append(button('驾驶练习 · 自动换挡与刹车',async()=>{
   try{
-   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=w63-r310');
+   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=street-dr-2');
    if($('travel').open)openDrivePractice()
   }catch{tell('驾驶练习未能加载，请稍后重试。')}
  }));
@@ -8339,7 +8495,7 @@ async function reviewRegisteredDriveGap(){
   // An explicit confirmation of a changed last owner position is required.
   // Do not turn the travel gap into a path or a pedestrian checkpoint.
   x=u;y=v;heading=bodyYaw=angle;throttle=wheelTurn=yawRate=0;reverse=false;
-  resetRamp();stopParking();streetTransmission.reset();drivingLook.reset();roadContactEpisodes.reset();fixedFixtureCue.reset();
+  resetRamp();stopParking();streetTransmission.reset();drivingLook.reset();roadContactEpisodes.reset();resetDriverSamples();fixedFixtureCue.reset();
   driveCameraContactUntil=0;clearInput();lastPaint='';groundView='';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
   hold.offer=null;hold.stage='anchor';
   if(!await online.refresh()||!current()){tell('原车同位同步尚未确认，仍保持暂停。');return false}
@@ -8942,7 +9098,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
-  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();driveCameraContactUntil=0;if(car!==on){roadContactEpisodes.reset();resetDriverSamples();fixedFixtureCue.reset()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(ownNativeAlight&&!car){
@@ -14032,6 +14188,11 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
+ canMapPress:()=>!indoor()&&!perspective&&!rebuilt?.inside(),
+ mapScope:()=>world63OwnerPlay&&!pickingDestination&&!car&&!cab&&!bridgeRide&&!passage&&
+  !cycleRide&&!silverRide&&!coastRide&&!trainRide&&!streetTramRide&&!roadTrip&&
+  pointers.size<2&&performance.now()>=blockTap&&mapEntryPainted&&!society?.sessionRejected()
+   ?society?.visualReturnScope():null,
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),

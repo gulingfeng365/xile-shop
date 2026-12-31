@@ -88,9 +88,9 @@ export function saveTransmissionPreference(storage,mode){
  try{storage?.setItem('xile-street-transmission-v1',mode);return true}catch{return false}
 }
 export function createStreetTransmission(){
- let pending=null,still=0;
- const reset=()=>{pending=null;still=0};
- return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null,touchWheelbase=null}){
+ let pending=null,still=0,heldSince=null;
+ const reset=()=>{pending=null;still=0;heldSince=null};
+ return {reset,frame({mode,enabled,keys,a,b,heading,reverse,speed,dt,brake=false,inputX=null,inputY=null,touchWheelbase=null,touchTime=null}){
   const prior=streetInput(keys,a,b);
   if(mode!=='auto'||!enabled||![a,b,heading,speed,dt].every(Number.isFinite)){reset();return {input:prior,shiftTo:null}}
   const f=keys.has('KeyW'),r=keys.has('KeyS'),manualSteering=keys.has('KeyA')||keys.has('KeyD')||f||r;
@@ -126,6 +126,16 @@ export function createStreetTransmission(){
   if(brake||keys.has('Space')||opposed){reset();return {input:hold(),shiftTo:null}}
   if(desired===null){reset();return {input:{...prior,direct,steer,strength:0,target:null,brake:false,...profile},shiftTo:null}}
   if(desired!==reverse){
+   // A physical stick can remain held through braking. Count that intent
+   // once in real time, even when the renderer slices one frame into steps.
+   // Never apply traction or change gear while the car is still rolling.
+   if(analog&&Number.isFinite(touchTime)){
+    if(pending!==desired||heldSince===null||touchTime<heldSince){
+     pending=desired;heldSince=touchTime;still=0
+    }
+    if(speed>0||touchTime-heldSince<120)return {input:hold(),shiftTo:null};
+    reset();return {input:hold(),shiftTo:desired}
+   }
    if(speed>0){reset();return {input:hold(),shiftTo:null}}
    if(pending!==desired){pending=desired;still=0}
    still+=Math.max(0,Math.min(dt,.1));
