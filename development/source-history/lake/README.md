@@ -22,8 +22,14 @@
 | [#398 的五个文件](https://github.com/gulingfeng365/xile-shop/commit/e0165765ce5be40bd1cfd40e63c16e455ca897e7) | world63-isolated-shore-scene.mjs 同一写入核对出生登记、角色、余额、未出现过的脚点与 100 毫秒时限。配套 SQL 阻止修改或删除起点凭据。[4df7cd237](https://github.com/gulingfeng365/xile-shop/commit/4df7cd237b20d6f2e261db05335b4bdc7fc3058b) 后入口经专用 RPC，场景测试仍核对出生登记、来源与重复请求。 |
 | [#400 的两个文件](https://github.com/gulingfeng365/xile-shop/commit/47f660351b1bdc07cdabd6e45679f58b79e73286) | world63-independent-lake-owner.mjs 的 runLake 在普通帧中用 run.nextStart 计入上帧耗时并让出控制权。world63-isolated-lake-latency.test.mjs 保留超时静止、及时移动与延迟写入拒绝的断言，并加入[重新采样](https://github.com/gulingfeng365/xile-shop/commit/0a628c6f33cbaa4f718e67bf72d16649fa7539e8)。 |
 
-## 覆盖边界
+## 5400233e9 时的覆盖边界
 
 - 分段请求另由 world63-placed-lake-writer.mjs 按帧安排 130 毫秒的目标间隔。对于仍需继续的请求，外层 runLake 另设 350 毫秒的窗口间隔。这些调度值不能证明实际移动时长。
 - 5400233e9 的入口仍要求计划时间精确匹配。[a2c059c4b](https://github.com/gulingfeng365/xile-shop/commit/a2c059c4bfd3b6d5268615707f1864e61e4e00ad) 的同一 UTC 分钟内偏移处理与 #409 的可选操作入口均在另一条分支，本表未涵盖。
 - #412 仍保留后续工作。这里不接入官网，不修改存档、身份、绑定或定时任务。若以后出现获批官网入口，仍需按当时规则独立复核并记录实际回执。
+
+## 后续源码整合
+
+在 dcea958f2 基线上保留 #412 分段写入所需的执行上下文，整合 #408 同分钟交付处理与 #409 默认关闭的独立方案。两个入口都要求有效的整数毫秒时间，受理请求的五分钟上限从配置的 UTC 整分起算。异步读取与重采样后，最终写入另查样本是否在 100 毫秒内，不能保证整笔提交也在上述五分钟内完成。两条路径互斥。旧流程的操作说明仍已失效。
+
+本次合并仅用于保留与复核源码。没有配置定时器、发布入口或接触任何数据库。#412 继续跟踪尚未完成的正式接线与验收。

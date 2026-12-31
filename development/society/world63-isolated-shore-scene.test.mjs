@@ -16,7 +16,7 @@ import {buildIsolatedBootstrap,fixtureDB} from '../../tools/build-world63-isolat
 import {IndependentLakeOwner} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv} from './world63-isolated-independent-clock.mjs';
 import {withIsolatedMotionGateway,withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
-import {shore,scheduledShoreStart,shoreSchedule,isolatedOwnerName,withShoreProvenance} from './world63-isolated-shore-scene.mjs';
+import {shore,scheduledShoreStart,scheduledShoreAuthorized,shoreSchedule,isolatedOwnerName,withShoreProvenance} from './world63-isolated-shore-scene.mjs';
 import {hash} from './worker.mjs';
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),ms=1802480205842;
 test('fixed private scheduled start, same D1 wall, authenticated gateway swimming and nonfatal rescue',async t=>{
@@ -30,7 +30,9 @@ test('fixed private scheduled start, same D1 wall, authenticated gateway swimmin
   return !q.includes('INSERT INTO isolated_qa_shore_start SELECT')?s:{bind(...args){
    return {first:async()=>{if(delay)await pause(130);return s.bind(...args).first()}}
   }}},batch:r=>rawdb.batch(r)};
- const minute=new Date(Math.floor(Date.now()/60000)*60000).toISOString(),event={scheduledTime:Date.parse(minute),cron:shoreSchedule(minute)};
+ const minute=new Date(Math.floor(Date.now()/60000)*60000-60000).toISOString(),
+  canonical=shoreSchedule(minute),event={scheduledTime:Date.parse(minute)+16000,
+   cron:canonical.split(' ').map((x,i)=>i<4?x.padStart(2,'0'):x).join(' ')};
  const raw={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:sim,
   WORLD63_ISOLATED_SCENE_DB:fixtureDB(reg),WORLD63_ISOLATED_SCENE_DOMAIN:shore.domain,
   WORLD63_ISOLATED_CLOCK_ROLLOUT:'independent-d1-wall-v1',WORLD63_ISOLATED_LAKE_ROLLOUT:'independent-d1-lake-v1',
@@ -38,6 +40,21 @@ test('fixed private scheduled start, same D1 wall, authenticated gateway swimmin
   WORLD63_ISOLATED_CLOCK_BOOTSTRAP:'owner-approved-once-v1',WORLD63_ISOLATED_SHORE_SCENE:'lake-20261225-v1',
   WORLD63_ISOLATED_SHORE_ONCE:'owner-approved-shore-v1',WORLD63_ISOLATED_SHORE_START_UTC:minute,
   WORLD63_ISOLATED_SCOPE_KEY:crypto.randomUUID()};
+ // Cover a 16-second offset within the configured UTC minute and the five-minute bound.
+ const start=Date.parse(minute);
+ assert.equal(scheduledShoreAuthorized(event,raw,start+16000),true);
+ assert.equal(scheduledShoreAuthorized(event,raw,start+300000),true);
+ assert.equal(scheduledShoreAuthorized(event,raw,start+300001),false);
+ assert.equal(scheduledShoreAuthorized(event,raw,start+15999),false);
+ assert.equal(scheduledShoreAuthorized({...event,scheduledTime:start+60000},raw,start+60000),false);
+ assert.equal(scheduledShoreAuthorized({...event,scheduledTime:start-1},raw,start+16000),false);
+ assert.equal(scheduledShoreAuthorized({...event,scheduledTime:start+365*86400000},raw,start+365*86400000+16000),false);
+ for(const cron of ['* * * * *',canonical.replace(/ \*$/,' ?'),canonical.replace(/ \*$/,' 1')])
+  assert.equal(scheduledShoreAuthorized({...event,cron},raw,start+16000),false);
+ for(const invalidNow of [NaN,Infinity,String(start+16000),start+16000.5])
+  assert.equal(scheduledShoreAuthorized(event,raw,invalidNow),false);
+ assert.equal(scheduledShoreAuthorized({...event,scheduledTime:start+59999},raw,start+59999),true);
+ assert.equal(scheduledShoreAuthorized(event,{...raw,WORLD63_ISOLATED_SHORE_START_UTC:[minute]},start+16000),false);
  const targets=[],stubContexts=new Map();
  const namespace={idFromName:name=>({toString:()=>name}),get:(id,opts)=>{
   targets.push({name:id.toString(),opts});
@@ -58,10 +75,12 @@ test('fixed private scheduled start, same D1 wall, authenticated gateway swimmin
  delay=true;const late=await scheduledShoreStart(event,raw);
  assert.equal(late.code,'guarded-first-foot-not-committed',JSON.stringify(late));
  assert.equal(cursor(),undefined);delay=false;
- // Cron is the only dispatch path. RPC accepts only the signed exact event,
+ // In scheduled mode only cron dispatches. RPC accepts the signed exact event,
  // bound to its fixed instance. Public requests cannot trigger an admission.
  const badEvent={...event,scheduledTime:event.scheduledTime-60000};
  assert.equal((await dispatchScheduledShore(badEvent,raw)).code,'disabled-or-not-scheduled');
+ assert.equal(targets.length,0);
+ await assert.rejects(worker.scheduled(badEvent,raw),/shore-scheduled-gate:event-minute-mismatch/);
  assert.equal(targets.length,0);
  const stub=isolatedOwnerStub(raw);
  assert.deepEqual(targets.at(-1),{name:'apricot-north-exclusive-lake-qa-v1',opts:{locationHint:'apac'}});
