@@ -1,0 +1,26 @@
+.g07-public-pilot {
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow: auto;
+}
+
+.g07-public-pilot h2 {
+  margin: 0 0 0.7rem;
+}
+
+.g07-public-pilot p {
+  margin: 0 0 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.g07-public-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.g07-public-pilot button {
+  min-height: 44px;
+}
