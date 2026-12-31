@@ -2,6 +2,7 @@
 // formula, alternate wallet or cash advance endpoint in this module.
 import {readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
 import {readMarketSelection,familyMarketOffice,takeStock,playerBankTerms,withdrawFamilyOrder} from './world63-family-mobility-market.mjs';
+import {readPostedDealerSale} from './world63-family-dealer-formal-bridge-core.mjs';
 import {fleet} from '../../site/city2d-fleet.js';
 import {prepareFamilyTrade} from './world63-family-mobility.mjs';
 import {confirmFooting} from './world63-family-mobility-footing.mjs';
@@ -85,8 +86,10 @@ function lender(q,readLoan){
   return {kind:'bank',principal,down,peak,termWeeks,totalDue,installment,lastInstallment,periods,aprBps:1200};
  };
 }
+const withdrawalRef=(q,approval)=>digest(['family-voluntary-withdrawal-v1',q.epochId,q.epochAt,q.manifestId,q.householdId,
+ q.ordinal,q.uid,q.cid,q.generation,approval]);
 async function latestApproval(db,q){
- const row=await read(db,`SELECT approval,json_extract(terms,'$.finance.kind') funding,
+ const row=await read(db,`SELECT approval,json_extract(terms,'$.finance.kind') funding,json_type(terms,'$.finance') financeType,
    json_extract(terms,'$.model') model,json_extract(terms,'$.listing') listing FROM world63_family_market_v1 a
   WHERE a.epoch_id=? AND a.epoch_at=? AND a.ordinal=? AND a.cid=? AND a.generation=? AND a.manifest_id=?
    AND a.household_id=? AND a.source_kind='player' AND issued_version<=? AND a.issued_ms<=? AND a.until_ms>?
@@ -94,8 +97,7 @@ async function latestApproval(db,q){
    AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 s WHERE s.approval=a.approval)
   ORDER BY seq DESC LIMIT 1`,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.manifestId,q.householdId,q.worldVersion,q.worldMs,q.worldMs);
  if(!row)return null;
- const actionRef=await digest(['family-voluntary-withdrawal-v1',q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,
-   q.uid,q.cid,q.generation,row.approval]);
+ const actionRef=await withdrawalRef(q,row.approval);
  const name=(row.listing===null?'新车 · ':'二手车 · ')+fleet[row.model][0];
  return {...row,withdrawal:{name,actionRef}};
 }
@@ -109,7 +111,7 @@ async function purchase(db,q,readLoan,row){
  const {name,condition,total,monthlyCost}=s.quote;
  return {s,offer:{actionRef,name,condition,total,monthlyCost,loan:s.payment}};
 }
-async function buy(db,q,{s,offer}){
+async function buy(db,q,{s,offer},authorizeCommit){
  const {uid}=q,request='family-order-'+offer.actionRef;
  const context={...s.context,request,consent:true,vacancy:s.vacancy};
  const trade=await prepareFamilyTrade(db,context,s.chosen.order,s.family);
@@ -134,6 +136,7 @@ async function buy(db,q,{s,offer}){
    WHERE actor=? AND request_id=? AND price=?),?,?)`)
    .bind(uid,request,loan,uid,request,s.chosen.total,q.cid,q.generation));
  }
+ if(authorizeCommit)ok(await authorizeCommit()===true);
  await db.batch([...funding,...trade,familyCheckoutEvidence(db,context,{...s,deposit}),takeStock(db,s,uid,request,true),...pledge]);
 }
 
@@ -197,35 +200,46 @@ async function replay(db,q,ref){
 // receipt. It cannot replay a loan, parking payment or financed purchase.
 async function cashReplay(db,q,ref){
  if(!ref)return false;
- return !!await read(db,`SELECT 1 posted
- FROM world63_family_vehicle_checkout_v1 c
- JOIN world63_family_stock_sales_v1 s USING(actor,request_id)
- JOIN world63_family_market_v1 a USING(approval)
- JOIN society_receipts r USING(actor,request_id)
- WHERE c.actor=? AND c.request_id=? AND c.cid=? AND c.generation=? AND c.epoch_id=? AND c.epoch_at=? AND c.household_id=?
- AND a.source_kind='player' AND a.ordinal=? AND a.manifest_id=? AND a.cid=c.cid AND a.generation=c.generation
- AND a.household_id=c.household_id AND a.epoch_id=c.epoch_id AND a.epoch_at=c.epoch_at
- AND json_type(a.terms,'$.finance') IS NULL AND NOT EXISTS(SELECT 1 FROM world63_family_bank_cars_v1 l WHERE l.actor=c.actor AND l.request_id=c.request_id)
- AND r.version<=? AND r.world_ms<=? AND r.delta=-c.price AND c.price>0 AND json_extract(r.command,'$.type')='familyTrade'
- AND json_extract(r.command,'$.epochId')=c.epoch_id AND json_extract(r.command,'$.epochAt')=c.epoch_at
- AND json_extract(r.command,'$.owner.cid')=c.cid AND json_extract(r.command,'$.owner.generation')=c.generation
- AND json_extract(r.command,'$.order.type') IN ('registerCar','buyUsed') AND json_extract(r.command,'$.order.price')=c.price
- UNION ALL SELECT 1 FROM world63_family_market_cancel_v1 d JOIN world63_family_market_v1 a USING(approval)
- WHERE d.evidence=? AND a.epoch_id=? AND a.epoch_at=? AND a.manifest_id=? AND a.household_id=? AND a.ordinal=?
- AND a.cid=? AND a.generation=? AND a.source_kind='player' AND json_type(a.terms,'$.finance') IS NULL LIMIT 1`,
- q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.householdId,q.ordinal,q.manifestId,q.worldVersion,q.worldMs,
- 'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,q.cid,q.generation);
+ // Detect ambiguous evidence before checking scope. A mismatched or
+ // incomplete existing record must never fall through to a new purchase.
+ const {results}=await db.prepare(`WITH matched(approval,kind) AS (
+  SELECT approval,'sale' FROM world63_family_stock_sales_v1 WHERE actor=? AND request_id=?
+  UNION ALL SELECT approval,'withdrawal' FROM world63_family_market_cancel_v1 WHERE evidence=?
+ ) SELECT m.approval,m.kind,a.approval verified FROM matched m LEFT JOIN world63_family_market_v1 a
+ ON a.approval=m.approval AND a.epoch_id=? AND a.epoch_at=? AND a.manifest_id=? AND a.household_id=?
+ AND a.ordinal=? AND a.cid=? AND a.generation=? AND a.source_kind='player'
+ AND a.issued_version<=? AND a.issued_ms<=? AND json_type(a.terms,'$.finance') IS NULL
+ AND NOT EXISTS(SELECT 1 FROM world63_family_market_cancel_v1 d
+  JOIN world63_family_stock_sales_v1 s USING(approval) WHERE d.approval=m.approval) LIMIT 2`)
+ .bind(q.uid,'family-order-'+ref,'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,
+  q.cid,q.generation,q.worldVersion,q.worldMs).all();
+ if(results.length===0)return false;
+ const [record]=results;
+ ok(results.length===1&&record.verified===record.approval);
+ if(record.kind==='withdrawal'){
+  ok(await withdrawalRef(q,record.approval)===ref);
+ }else{
+  const sale=await readPostedDealerSale(db,{...q,sourceKind:'player'},record.approval);
+  ok(sale?.paymentSource==='cash'&&sale.financed===0&&sale.paidAtSale===sale.price);
+ }
+ return true;
 }
 async function settleCashOnly(env,identity,q,ref,readLoan,readPeers,authorizeIdentity){
  const db=env.XILE_DB,done=replayed=>reply({ok:true,replayed});
- const posted=()=>cashReplay(db,q,ref);
- if(await posted())return done(true);
+ const authorizeCommit=()=>!authorizeIdentity||authorizeIdentity(env,identity);
+ const posted=async()=>{
+  if(!await cashReplay(db,q,ref))return false;
+  ok(await authorizeCommit()===true);
+  return true;
+ };
+ try{if(await posted())return done(true)}catch{return reply({error:'check-again'},409)}
  try{
   const approved=await latestApproval(db,q);
-  if(!approved||approved.funding!==null)return ref?reply({error:'check-again'},409):reply({bill:null,offer:null});
+  if(!approved||approved.financeType!==null)return ref?reply({error:'check-again'},409):reply({bill:null,offer:null});
   if(ref&&approved.withdrawal.actionRef===ref){
    ok(!authorizeIdentity||await authorizeIdentity(env,identity)===true);
-   const result=await withdrawFamilyOrder(db,{...q,sourceKind:'player'}, {approval:approved.approval,evidence:'self-'+ref},familyMarketOffice);
+   const result=await withdrawFamilyOrder(db,{...q,sourceKind:'player'}, {approval:approved.approval,evidence:'self-'+ref},familyMarketOffice,authorizeCommit);
+   if(result.replayed)ok(await posted());
    return done(result.replayed);
   }
   const extras={withdrawal:approved.withdrawal};
@@ -249,9 +263,12 @@ async function settleCashOnly(env,identity,q,ref,readLoan,readPeers,authorizeIde
   }
   if(!ref)return reply({bill:null,offer:order.offer,...extras});
   ok(order.offer.actionRef===ref&&(!authorizeIdentity||await authorizeIdentity(env,identity)===true));
-  await buy(db,q,order);
+  await buy(db,q,order,authorizeCommit);
   return done(false);
- }catch{if(await posted())return done(true);return reply({error:'check-again'},409)}
+ }catch{
+  try{if(await posted())return done(true)}catch{/* No verified receipt. */}
+  return reply({error:'check-again'},409);
+ }
 }
 export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cashOnly=false,authorizeIdentity}={},authority){
  if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function'||typeof cashOnly!=='boolean'||cashOnly&&mapLink!==true)return null;
@@ -323,6 +340,7 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cas
   const pending=inflight.get(db),key=JSON.stringify([identity.subject,input.actionRef]);
   if(pending.has(key)){
    const first=await pending.get(key);
+   if(cashOnly&&authorizeIdentity&&await authorizeIdentity(env,identity)!==true)return reply({error:'check-again'},409);
    return first.ok?reply({ok:true,replayed:true,...(first.stationary?{stationary:true}:{})}):reply({error:'check-again'},409);
   }
   const result=settle(env,identity,input,request);

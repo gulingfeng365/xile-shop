@@ -112,7 +112,7 @@ export async function cancelFamilyPurchase(db,{approval,evidence},authority){
 
 // A withdrawal is only for an unspent application. It never unwinds a
 // vehicle title, loan or fee. The receipt must be unique across applications.
-export async function withdrawFamilyOrder(db,q,{approval,evidence},authority){
+export async function withdrawFamilyOrder(db,q,{approval,evidence},authority,authorizeCommit){
  ok(authority===familyMarketOffice&&code(approval)&&code(evidence)&&approval!==evidence);
  const family=await readFamily(db,q),m=family?.members.find(v=>v.ordinal===q.ordinal);
  ok(m&&m.cid===q.cid&&m.generation===q.generation&&m.sourceKind===q.sourceKind&&m.lifeState==='active'&&
@@ -122,6 +122,7 @@ export async function withdrawFamilyOrder(db,q,{approval,evidence},authority){
  const civil=familyCivilFence(db,family);
  const args=[approval,...key(q,m),q.worldVersion,q.worldMs];
  const original=`a.approval=? AND ${where} AND issued_version<=? AND issued_ms<=?`;
+ if(authorizeCommit)ok(await authorizeCommit()===true);
  const row=await read(db,`INSERT INTO ${withdrawals}(approval,evidence)
   SELECT a.approval,? FROM ${orders} a WHERE ${original} AND ${unspent} AND (${civil.sql}) RETURNING approval`,
   evidence,...args,...civil.bind);

@@ -39,16 +39,19 @@ export async function openNativeFamilyCashConsentMount(env,{site,installation,ow
  // offer callback. The independent older enrollment read may remain mounted
  // by its own owner, but this new cash path is all-or-nothing.
  const readVerifiedPlayerOffer=actualFamilyCashOfferReader(owners,authority);
- if(!readVerifiedPlayerOffer)return null;
+ if(!readVerifiedPlayerOffer||authorizeIdentity!==undefined&&typeof authorizeIdentity!=='function')return null;
  const bound=env.XILE_DB,origin=env.C38_FORMAL_ORIGIN,alias=JSON.stringify(env.WORLD63_C38_ALIAS_SCOPE);
- const enabled=e=>e?.WORLD63_FAMILY_CASH_APPLICATION===mode&&e.XILE_DB===bound&&e.C38_FORMAL_ORIGIN===origin&&
+ const enabled=e=>e?.WORLD63_OWNER_ROLLOUT==='owner-approved-v1'&&
+  e.WORLD63_FAMILY_CONSENT_ROLLOUT==='owner-approved-family-consent-v1'&&
+  e.WORLD63_FAMILY_CASH_APPLICATION===mode&&e.XILE_DB===bound&&e.C38_FORMAL_ORIGIN===origin&&
   JSON.stringify(e.WORLD63_C38_ALIAS_SCOPE)===alias;
  const checkoutEnabled=e=>enabled(e)&&e.WORLD63_FAMILY_CASH_CHECKOUT===checkoutMode;
+ const guard=allowed=>async(e,identity)=>allowed(e)&&(!authorizeIdentity||await authorizeIdentity(e,identity)===true)&&allowed(e);
  let cash=null;
  if(checkoutEnabled(env)){
   const original=await readFormalC38Bridge(env),bank=openNativeFamilyBank(bound,familyNativeBankAuthority);
   if(!original||!bank)return null;
-  cash=createFamilyFinance({manifestId:original.manifestId,bank,readPeers:readOriginalDealerPeers,mapLink:true,cashOnly:true,authorizeIdentity},familyFinanceAuthority);
+  cash=createFamilyFinance({manifestId:original.manifestId,bank,readPeers:readOriginalDealerPeers,mapLink:true,cashOnly:true,authorizeIdentity:guard(checkoutEnabled)},familyFinanceAuthority);
   if(!cash)return null;
  }
  const siteWithCash=Object.freeze({...site,async fetch(request,current,ctx){
@@ -57,7 +60,7 @@ export async function openNativeFamilyCashConsentMount(env,{site,installation,ow
   const page=await site.fetch(request,current,ctx);
   return path==='/open-world'&&cash&&checkoutEnabled(current)?checkoutPolicy(page,request):page;
  }});
- const host=await openFamilyCivilConsentMount(env,{site:siteWithCash,installation,readVerifiedPlayerOffer,authorizeIdentity},familyCivilConsentMountAuthority);
+ const host=await openFamilyCivilConsentMount(env,{site:siteWithCash,installation,readVerifiedPlayerOffer,authorizeIdentity:guard(enabled)},familyCivilConsentMountAuthority);
  if(!host||host.readOnly!==false)return null;
  const worker=Object.freeze({...host.worker,async fetch(request,current,ctx){
   if(enabled(current))return host.worker.fetch(request,current,ctx);

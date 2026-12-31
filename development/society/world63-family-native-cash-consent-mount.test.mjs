@@ -121,7 +121,15 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  // reuses the original finance owner's cash CAS, never its bank-debt branch.
  assert.equal((await call('/finance')).status,404);
  env.WORLD63_FAMILY_CASH_CHECKOUT='owner-approved-family-cash-checkout-v1';
- const checkoutMount=await openNativeFamilyCashConsentMount(env,{site,installation:plan.expected,owners},auth);assert.ok(checkoutMount?.checkoutMounted);
+ let revokeAfter=0,commitChecks=0;
+ const authorizeIdentity=async(current,identity)=>{
+  // Only the originating POST carries readAtConfirmation. Ignore the
+  // separate motion identity if a stationary hold was needed.
+  if(commitChecks&&identity.readAtConfirmation&&--commitChecks===0)current.WORLD63_FAMILY_CASH_CHECKOUT='off';
+  if(revokeAfter>0&&--revokeAfter===0)current.WORLD63_FAMILY_CASH_CHECKOUT='off';
+  return true;
+ };
+ const checkoutMount=await openNativeFamilyCashConsentMount(env,{site,installation:plan.expected,owners,authorizeIdentity},auth);assert.ok(checkoutMount?.checkoutMounted);
  assert.equal(checkoutMount.financeEnabled,false);
  const finance=(body,other={})=>checkoutMount.worker.fetch(new Request(origin+root+'/finance',{headers:{cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63',...(body?{origin,'Content-Type':'application/json'}:{}),...other},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
  const p=await checkoutMount.worker.fetch(new Request(origin+'/open-world'),env);assert.ok(p.headers.get('Content-Security-Policy').includes(root+'/finance'));
@@ -159,6 +167,27 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  assert.equal((await finance({actionRef:offer.actionRef,price:1})).status,400);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before);
  await fresh();cashOffer=await finance();assert.equal(cashOffer.status,200);offer=(await cashOffer.json()).offer;assert.ok(offer);
+ const checkoutFlag=env.WORLD63_FAMILY_CASH_CHECKOUT;
+ for(const flag of ['WORLD63_OWNER_ROLLOUT','WORLD63_FAMILY_CONSENT_ROLLOUT','WORLD63_FAMILY_CASH_APPLICATION']){
+  const value=env[flag];env[flag]='off';
+  try{assert.equal((await finance({actionRef:offer.actionRef})).status,404)}finally{env[flag]=value}
+ }
+ // Revoke at the final GET check, then after authenticating a valid POST.
+ revokeAfter=2;
+ try{assert.equal((await finance()).status,403)}finally{env.WORLD63_FAMILY_CASH_CHECKOUT=checkoutFlag}
+ assert.equal(revokeAfter,0);
+ const {withdrawal}=await (await finance()).json();
+ for(const actionRef of [withdrawal.actionRef,offer.actionRef]){
+  await fresh();
+  // Pass the preflight, revoke only at the final write check.
+  commitChecks=2;
+  try{assert.equal((await finance({actionRef})).status,409)}finally{env.WORLD63_FAMILY_CASH_CHECKOUT=checkoutFlag}
+  assert.equal(commitChecks,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM world63_family_market_cancel_v1 WHERE approval='fixture-cash-approval'").get().n,0);
+ }
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_family_stock_sales_v1').get().n,0);
+ await fresh();offer=(await (await finance()).json()).offer;assert.ok(offer);
  const settlement=await finance({actionRef:offer.actionRef});assert.equal(settlement.status,200,await settlement.clone().text());assert.equal((await settlement.json()).ok,true);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
  const title=JSON.parse(db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).body).caravan;
@@ -174,6 +203,35 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  assert.equal(posted?.paidAtSale,offer.total);assert.equal(posted?.financed,0);
  assert.equal(await readPostedDealerSale(store,{...postScope,uid:'wrong-user'},'fixture-cash-approval'),null);
  assert.equal(await readPostedDealerSale(store,{...postScope,worldVersion:scope.worldVersion},'fixture-cash-approval'),null);
+ // Distort only the read projection. Never update an immutable sale.
+ for(const key of ['city','model']){
+  let corrupt=true,changes=0;
+  const wrapped=new Proxy({},{get(_,prop){
+   const target=store;
+   if(prop==='prepare')return sql=>{
+    const stmt=target.prepare(sql);
+    if(!corrupt||!sql.includes('s.stock_ref,g.principal'))return stmt;
+    return {bind(...args){return {async first(){
+     const row=await stmt.bind(...args).first(),command=JSON.parse(row.command);
+     command.order[key]++;changes++;
+     return {...row,command:JSON.stringify(command)};
+    }}}};
+   };
+   const v=target[prop];return typeof v==='function'?v.bind(target):v;
+  }});
+  const other={...env,XILE_DB:wrapped};
+  const check=await openNativeFamilyCashConsentMount(other,{site,installation:plan.expected,owners},auth);
+  assert.ok(check?.checkoutMounted);
+  const retry=()=>check.worker.fetch(new Request(origin+root+'/finance',{method:'POST',
+   headers:{origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','Content-Type':'application/json'},
+   body:JSON.stringify({actionRef:offer.actionRef})}),other);
+  assert.equal((await retry()).status,409);assert.equal(changes,1);
+  corrupt=false;
+  const control=await retry();assert.equal(control.status,200);assert.equal((await control.json()).replayed,true);
+ }
+ revokeAfter=2;
+ try{assert.equal((await finance({actionRef:offer.actionRef})).status,409)}finally{env.WORLD63_FAMILY_CASH_CHECKOUT=checkoutFlag}
+ assert.equal(revokeAfter,0);
  const replayCash=await finance({actionRef:offer.actionRef});assert.equal(replayCash.status,200);assert.equal((await replayCash.json()).replayed,true);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
  const after=await finance();assert.equal(after.status,200);assert.equal((await after.json()).offer,null);

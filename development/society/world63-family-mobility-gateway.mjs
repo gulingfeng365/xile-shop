@@ -122,6 +122,7 @@ export function createFamilySessionHandler(operation,serve,capability,{authorize
    const current=await env.XILE_DB.prepare(memberSQL).bind(pin.epochId,pin.epochAt,uid,subject.cid,subject.generation,
     pin.worldVersion,pin.worldMs).first();
    if(!current||!same(subject,current))return blocked(409);
+   if(authorizeIdentity&&await authorizeIdentity(env,identity)!==true)return blocked(403);
    return response;
   }catch{return blocked(post?409:503)}
  };
