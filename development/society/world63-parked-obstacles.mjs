@@ -39,11 +39,22 @@ ${durable?`LEFT JOIN r78_depot_motion m ON m.uid=p.uid AND m.cid=p.cid AND m.gen
  AND m.epoch=p.epoch AND m.epoch_at=p.epoch_at AND m.title=p.title AND m.instance_id=p.instance_id AND m.city=p.city AND m.model=p.model`:''}
 WHERE e.command='initial-national-world' AND e.request_id||':'||e.world_ms=?2
 LIMIT 257`;
-async function readVehicleEvidence(db,world,key,durable){
+// Only hold scalar frame labels across external and D1 calls.
+function captureFrame(input,strict=false){
+ const {epoch,revision,worldVersion,worldMs,motionMs,vehicleId}=input;
+ if(strict&&(Object.keys(input).length!==6||
+   !['epoch','revision','worldVersion','worldMs','motionMs','vehicleId'].every(k=>Object.hasOwn(input,k))||
+   !(vehicleId===null||typeof vehicleId==='string'&&vehicleId.length>0)))return null;
+ return {epoch,revision,worldVersion,worldMs,motionMs,vehicleId};
+}
+async function readVehicleEvidence(db,world,input,durable){
+ let key;
+ try{key=captureFrame(input)}catch{return null}
  if(!key||!nat(key.worldVersion)||!key.worldVersion||!nat(key.worldMs)||!nat(key.motionMs)||
     !nat(key.revision)||typeof key.epoch!=='string'||typeof world?.at!=='function')return null;
  try{
-  const {results:rows}=await db.prepare(sql(durable)).bind(key.worldVersion,key.epoch).all();
+  const sample=async()=>(await db.prepare(sql(durable)).bind(key.worldVersion,key.epoch).all()).results;
+  const rows=await sample();
   if(!Array.isArray(rows)||!rows.length||rows.length>256)return null;
   const parked=[],vehicles=[],ids=new Set(),instances=new Set();
   for(const r of rows){
@@ -97,6 +108,13 @@ async function readVehicleEvidence(db,world,key,durable){
    if([...parked,...vehicles].some(q=>stationaryRoadOverlap(q,b)))return null;
    ids.add(id);(moving?vehicles:parked).push(b);
   }
+  // A parked car may start moving, or a new anchor appear, while a
+  // read is in flight. Neither requires the global version to change.
+  if(durable){
+   const latest=await sample();
+   if(!Array.isArray(latest)||latest.length!==rows.length||
+      rows.some((row,i)=>Object.keys(row).some(k=>row[k]!==latest[i]?.[k])))return null;
+  }
   return durable?{parked,vehicles}:{parked};
  }catch{return null}
 }
@@ -108,8 +126,12 @@ export const readRegisteredVehicleSurface=(db,world,key)=>readVehicleEvidence(db
 // Compatible with #343's readExternalSnapshot wrapper. Only this namespace is
 // owned here. No five-part coverage bit may be upgraded by a partial source.
 function withVehicleEvidence(db,world,external,durable){
- return async key=>{
-  let snap;try{snap=structuredClone(await external(key))}catch{return null}
+ return async input=>{
+  let key,snap;
+  try{
+   key=captureFrame(input,true);if(!key)return null;
+   snap=structuredClone(await external({...key}));
+  }catch{return null}
   if(!snap||Object.keys(key).some(k=>snap[k]!==key[k])||!nat(snap.version)||
      !kinds.every(k=>snap.coverage?.[k]===true&&Array.isArray(snap[k]))||
      snap.coverage?.seats!==true||!Array.isArray(snap.occupiedSeats))return null;
@@ -120,7 +142,7 @@ function withVehicleEvidence(db,world,external,durable){
   for(const k of kinds)for(const b of snap[k]){
    if(typeof b?.id!=='string'||!(b.id.startsWith(ns)||durable&&b.id.startsWith(motionNS)))continue;
    const want=own.get(b.id);
-   if(!want||want.k!==k||seen.has(b.id)||!geom.every(p=>want.b[p]===b[p]))return null;
+   if(!want||want.k!==k||seen.has(b.id)||Object.hasOwn(b,'actor')||!geom.every(p=>want.b[p]===b[p]))return null;
    seen.add(b.id);
   }
   for(const k of groups)snap[k].push(...evidence[k].filter(b=>!seen.has(b.id)));

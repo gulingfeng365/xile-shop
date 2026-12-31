@@ -114,6 +114,15 @@ test('real purchase anchor → persisted departure → restart during motion →
  assert.deepEqual([parked.parked[0].x,parked.parked[0].y],[bay.x,bay.y]);
  assert.equal(f.env.db.prepare("SELECT count(*) n FROM r74_depot_frames").get().n,3);
  assert.equal(f.env.db.prepare("SELECT deposit FROM bank_accounts WHERE user_id=?").get(f.u.id).deposit,500000-price);
+ // Report saturation only at the capacity query, without manufacturing any
+ // other vehicle or changing the completed parking receipt.
+ const saturated=f.scene({db:{exec:sql=>d.db.exec(sql),prepare:sql=>
+  sql.includes('COUNT(*) AS n FROM r78_depot_motion')?{get:()=>({n:32})}:d.db.prepare(sql)}});
+ now.motionMs+=20;
+ const completed=f.motion();
+ assert.equal(saturated.start(scope).code,'scene-capacity');
+ assert.deepEqual(f.motion(),completed);
+ assert.equal(last.start(scope).ok,true);
 });
 test('gap or missing frame stays unresolved, cannot fabricate a departure pose or static bay',async t=>{
  const f=await fixture(t),{scope,now}=f,a=f.open(),s=f.scene(a);
@@ -156,4 +165,64 @@ test('durable vehicle surface fails closed on wrong identity, authority revision
  f.setSpan(q=>({...q,cid:'wrong',complete:true,cells:[]}));
  now.motionMs+=50;assert.equal(s.step(scope,{gear:0}).code,'missing-authoritative-span');
  assert.equal(await f.read(),null);assert.equal(JSON.parse(f.motion().body).broken,true);
+});
+
+test('a durable departure cannot reuse a prior world head with the same motion time',async t=>{
+ const f=await fixture(t),s=f.scene(f.env),{now,scope}=f;
+ now.motionMs+=20;
+ assert.equal(s.start(scope).ok,true);
+ f.advance(s,f.direction);f.advance(s,f.direction);
+ const expected={...scope,op:'depart',event:crypto.randomUUID(),version:f.head(),revision:now.revision,rev:f.row().rev};
+ assert.ok(s.observe(expected));
+ const saved=f.motion(),row=f.row();
+ f.env.db.exec('UPDATE society_world SET version=version+1 WHERE singleton=1');
+ assert.equal(s.observe({...expected,version:f.head()}),null);
+ assert.equal(s.view(scope).state,'awaiting-scene');
+ now.motionMs+=50;
+ assert.equal(s.step(scope,{gear:f.direction}).code,'awaiting-scene');
+ assert.equal(s.view(scope).state,'awaiting-scene');
+ assert.equal(await f.read(),null);
+ assert.deepEqual(f.motion(),saved);
+ assert.deepEqual(f.row(),row);
+});
+test('caller reuse and a same-head drive change during the read cannot move an earlier vehicle to a later frame',async t=>{
+ const f=await fixture(t),s=f.scene(f.env),{scope,now}=f;
+ now.motionMs+=20;assert.equal(s.start(scope).ok,true);
+ f.advance(s,f.direction);
+ const key=f.key(),original={...key},db=f.env.XILE_DB;
+ const pending=readRegisteredVehicleSurface(db,f.world,key);
+ key.motionMs++;
+ const stable=await pending;
+ assert.equal(stable.vehicles.length,1);
+ const wrap=external=>withRegisteredVehicleEvidence(db,f.world,external);
+ assert.equal(await wrap(k=>{k.motionMs++;return ext(k)})(original),null);
+ assert.deepEqual(original,f.key());
+ assert.equal(await wrap(k=>({...ext(k),vehicles:[{...stable.vehicles[0],actor:{uid:'unexpected'}}]}))(original),null);
+ let reads=0;
+ const race={prepare(sql){return {bind(...args){return {all:async()=>{
+  const result=await db.prepare(sql).bind(...args).all();
+  if(++reads===1)f.advance(s,f.direction);
+  return result;
+ }}}}}};
+ assert.equal(await readRegisteredVehicleSurface(race,f.world,original),null);
+ assert.equal(reads,2);
+ assert.equal((await f.read()).vehicles.length,1);
+});
+
+test('the same head cannot report a parked body after its owner has started leaving',async t=>{
+ const f=await fixture(t),s=f.scene(f.env),db=f.env.XILE_DB;
+ f.now.motionMs+=20;
+ const key=f.key();
+ let reads=0;
+ const race={prepare(sql){return {bind(...args){return {all:async()=>{
+  const result=await db.prepare(sql).bind(...args).all();
+  if(++reads===1)assert.equal(s.start(f.scope).ok,true);
+  return result;
+ }}}}}};
+ assert.equal(await readRegisteredVehicleSurface(race,f.world,key),null);
+ assert.equal(reads,2);
+ assert.deepEqual(f.key(),key);
+ const current=await f.read();
+ assert.equal(current.vehicles.length,1);
+ assert.equal(current.parked.length,0);
 });

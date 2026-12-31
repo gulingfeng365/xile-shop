@@ -81,7 +81,9 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   if(!row?.occupied||row.motion>=c.motion)return fail('no-parked-anchor');
   const prior=get(scope);
   if(prior&&prior.anchorRev>=row.rev&&(storage||prior.revision===c.revision))return fail('scene-in-use');
-  if(!prior&&count()>=capacity)return fail('scene-capacity');
+  // Closed durable journals do not occupy capacity. Starting another
+  // drive from such a bay needs a new slot like any first departure.
+  if((storage||!prior)&&count()>=capacity)return fail('scene-capacity');
   const title={city:scope.city,model:scope.model},shape=fleet[scope.model]?.[4],model=models[shape];
   const bay=chooseRegisteredDepotBay(world,title).pickup;
   const p=model&&bay&&verifiedDepotParkingPose(world,title,row.bay,row);
@@ -102,6 +104,8 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   const s=scopeOk(scope)&&get(scope),c=running(),row=s&&current(s,c);
   if(!s||!row)return fail('no-current-scene');
   if(row.rev===s.anchorRev+2)return fail('scene-closed');
+  if(storage&&s.worldVersion!==db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version)
+   return fail('awaiting-scene');
   if(s.stage==='depart'&&row.rev===s.anchorRev+1){s.stage='park';s.haltSince=null}
   const p=s.ticks.at(-1),dt=c.motion-p.motion;
   if(![-1,0,1].includes(gear)||![-1,0,1].includes(steer)||typeof exit!=='boolean'||(exit&&(gear||steer)))
@@ -148,6 +152,9 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
  function observe(expected){
   if(!scopeOk(expected))return null;
   const s=get(expected),c=running(),row=s&&current(s,c),last=s?.ticks.at(-1);
+  // The terminal receipt cannot re-label a persisted interval as a
+  // different world version, even at an identical motion timestamp.
+  if(storage&&s?.worldVersion!==expected.version)return null;
   if(!row||s.broken||s.stage!==expected.op||row.rev!==expected.rev||expected.revision!==s.revision||
    expected.version!==db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version||
    c.motion!==last.motion||last.motion<=row.motion)return null;

@@ -123,8 +123,9 @@ validated actor/session control integration.
 Use `readRegisteredVehicleSurface(db,world,key)` and
 `withRegisteredVehicleEvidence(db,world,external)` in place of
 `readParkedObstacles`/`withParkedEvidence` **only** in this durable mode.
-One SQL snapshot reads the valid parking receipt and exact same-head
-moving frame. During departure, a still-reserved bay must not contribute
+Each bounded SQL snapshot joins the parking receipt and same-head
+moving frame. The durable reader compares a second snapshot before it
+returns, including when there were no cars or only parked cars. During departure, a still-reserved bay must not contribute
 a duplicate static car. During return, the current moving/stopped body is
 not replaced by a parked body until the physical park CAS succeeds. An
 older departed row without a matching frame is an unknown obstacle and
@@ -150,3 +151,12 @@ an approved production durable schema and D1 concurrency verification.
 This candidate is an increment, not evidence that all private cars or
 the whole world are already covered. Rollback is removal of the optional
 mode and isolated test schema; no production data changes.
+
+### Source integration in #347
+
+This remains unmounted. No migration or trial is enabled. A change in
+world version invalidates the persisted motion interval even when motion
+time has not advanced. Observation, stepping and storage must agree on
+that version. An unresolved scene keeps its journal for a later authorized
+reconciliation. Do not drop the journal or place a replacement vehicle.
+Historical isolated runs above do not validate the integrated source.

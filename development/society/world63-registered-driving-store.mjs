@@ -69,6 +69,7 @@ export function createDurableDrivingStore(db,world){
  function put(s){
   const version=db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version;
   if(!nat(version)||!version)throw Error('world head unavailable');
+  if(s.worldVersion!==undefined&&s.worldVersion!==version)throw Error('driving frame changed');
   const last=s.ticks.at(-1),body=JSON.stringify({stage:s.stage,haltSince:s.haltSince,broken:s.broken===true,ticks:s.ticks});
   const result=db.prepare(`INSERT INTO r78_depot_motion(uid,cid,generation,epoch,epoch_at,title,instance_id,city,model,
     bay,anchor_rev,clock_revision,world_version,last_motion,body) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -76,7 +77,8 @@ export function createDurableDrivingStore(db,world){
     DO UPDATE SET bay=excluded.bay,anchor_rev=excluded.anchor_rev,clock_revision=excluded.clock_revision,
     world_version=excluded.world_version,last_motion=excluded.last_motion,body=excluded.body
     WHERE (excluded.anchor_rev>r78_depot_motion.anchor_rev OR
-     excluded.anchor_rev=r78_depot_motion.anchor_rev AND excluded.clock_revision=r78_depot_motion.clock_revision
+     excluded.anchor_rev=r78_depot_motion.anchor_rev AND excluded.world_version=r78_depot_motion.world_version
+      AND excluded.clock_revision=r78_depot_motion.clock_revision
       AND excluded.last_motion>=r78_depot_motion.last_motion)`).run(...args(s.scope),s.bay.key,s.anchorRev,s.revision,version,last.motion,body);
   if(result.changes!==1)throw Error('driving evidence conflict');
  }
