@@ -15,7 +15,16 @@ export async function setupSectorBrowser(t,sector){
  const {chromium}=await import(process.env.PLAYWRIGHT_PACKAGE?pathToFileURL(process.env.PLAYWRIGHT_PACKAGE).href:'playwright');const br=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});t.after(()=>br.close());
  const origin=(await mf.ready).origin,ctx=[],pg=[],metres=[];const anon=await br.newContext();assert.equal((await (await anon.newPage()).goto(origin+path+'/ui')).status(),404);await anon.close();
  for(let i=0;i<3;i++){const c=await br.newContext({viewport:[{width:390,height:844},{width:844,height:390},{width:1440,height:900}][i]});ctx.push(c);await c.addCookies([{name:'synthetic',value:cookies[i],url:origin}]);const p=await c.newPage();pg.push(p);await p.goto(origin+path+'/ui');if(i!==2||!isMedia)await p.getByRole('button',{name:'开始通勤',exact:true}).waitFor();assert.equal(await p.title(),(isMedia?'传媒采编':'物流转运站')+' · 独立试点');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
- async function act(i,label,want=200){const p=pg[i],wait=p.waitForResponse(r=>r.url()===origin+path&&r.request().method()==='POST',{timeout:10000});await p.getByRole('button',{name:label,exact:true}).click({timeout:10000});const r=await wait,o=await r.json();assert.equal(r.status(),want,label+':'+JSON.stringify(o));if(want===200)assert.equal(o.ok,true);return o.view;}
+ async function act(i,label,want=200){const p=pg[i],wait=p.waitForResponse(r=>r.url()===origin+path&&r.request().method()==='POST',{timeout:10000});await p.getByRole('button',{name:label,exact:true}).click({timeout:10000});const r=await wait,o=await r.json();assert.equal(r.status(),want,label+':'+JSON.stringify(o));if(want===200)assert.equal(o.ok,true);
+  if(want===409){
+   await p.locator('output').filter({hasText:'请刷新核对回执'}).waitFor();
+   await p.locator('section:empty').waitFor({state:'attached'});
+   assert.equal(await p.locator('pre').textContent(),'');
+   await p.getByRole('button',{name:'刷新',exact:true}).click();
+   await p.locator('section button').first().waitFor();
+  }
+  return o.view;
+ }
  async function arrival(i,label){let v=await act(i,label);for(let j=0;j<95&&v.scene.phase!=='arrived';j++)v=await act(i,'继续通勤');assert.equal(v.scene.phase,'arrived',JSON.stringify({role:i,label,phase:v.scene.phase,walked:v.scene.walkedMetres,route:v.scene.routeMetres,x:v.scene.x,y:v.scene.y,seq:v.scene.seq,blocked:v.scene.blocked,keys:Object.keys(v.scene)}));return v;}
  return {act,arrival,pg,ctx,db,formal,metres,br};
 }
