@@ -4,7 +4,7 @@
 import {planPopulationReviewPartitions,reconcilePopulationReviewPartitionReceipts,acknowledgePopulationReviewPartitions,populationReviewPartitionAuthority as PA} from './world63-population-review-partitions.mjs';
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 export const populationReviewQueueCandidateAuthority=Symbol('isolated population review queue candidate');
-const U={actualEmployment:null,realVacancies:null,approvedPayrollBudget:null,authorizesEmployment:false,authorizesPay:false,productionWrites:0};
+const U={actualEmployment:null,realVacancies:null,approvedPayrollBudget:null,authorizesEmployment:false,authorizesPay:false,authorizesAttendance:false,productionWrites:0};
 const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&x.length>0&&x.length<=160&&x.trim()===x,H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const base=populationBaselineV1.map(r=>r.slice(0,3)),fields=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const scopeFields=['epochId','epochAt','worldVersion','worldMs','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
@@ -18,7 +18,10 @@ function planOf(c,cursor){return scoped(c)?planPopulationReviewPartitions({scope
 const configJSON=c=>asJSON({campaignId:c.campaignId,scope:c.scope,identityScope:Object.fromEntries(scopeFields.map(k=>[k,c.identityScope[k]])),target:c.target,batchSize:c.batchSize});
 const rowScope=(v,c)=>same(v,c.identityScope,fields)&&N(v.worldVersion)&&v.worldVersion>=c.identityScope.worldVersion&&N(v.worldMs)&&v.worldMs>=c.identityScope.worldMs;
 const matchCounts=(x,n)=>x&&Object.keys(x).join(',')===outcomes.join(',')&&outcomes.every(k=>N(x[k]))&&outcomes.reduce((a,k)=>a+x[k],0)===n;
-const countScope=(x,n)=>matchCounts(x?.counts,n)&&N(x.checkedAge)&&N(x.checkedAdults)&&x.checkedAdults<=x.checkedAge&&x.checkedAge<=n&&N(x.verifiedOpportunitySlots)&&H(x.identityBatchReceipt)&&K(x.offerSnapshotReceipt);
+// #849 and #1440 accept snapshot receipts up to 180 characters. Keep
+// local request and campaign IDs on their independent 160 character limit.
+const validOfferReceipt=x=>typeof x==='string'&&x.length>0&&x.length<=180&&x.trim()===x;
+const countScope=(x,n)=>matchCounts(x?.counts,n)&&N(x.checkedAge)&&N(x.checkedAdults)&&x.checkedAdults<=x.checkedAge&&x.checkedAge<=n&&N(x.verifiedOpportunitySlots)&&x.verifiedOpportunitySlots<=512&&H(x.identityBatchReceipt)&&validOfferReceipt(x.offerSnapshotReceipt);
 const queryFor=(c,s)=>({...c.identityScope,campaignId:c.campaignId,partitionId:s.sliceId,originDistrict:s.originDistrict,city:s.city,firstOrdinal:s.first,count:s.count});
 async function assessmentDigest(c,s,v){return digest([scopeFields.map(k=>v.scope[k]),c.campaignId,s.sliceId,s.originDistrict,s.city,s.first,s.count,v.identityBatchReceipt,v.offerSnapshotReceipt,v.verifiedOpportunitySlots,v.counts,v.checkedAge,v.checkedAdults])}
 function matchingPartition(p,c,s,complete){return p&&p.partition_id===s.sliceId&&p.origin_district===s.originDistrict&&p.city===s.city&&p.first_ordinal===s.first&&p.last_ordinal===s.last&&asJSON(read(p.scope_json))===asJSON(c.identityScope)&&p.next_ordinal===(complete?s.last+1:s.first)&&p.processed===(complete?s.count:0)&&N(p.last_world_version)&&N(p.last_world_ms)&&p.last_world_version>=c.identityScope.worldVersion&&p.last_world_ms>=c.identityScope.worldMs}
@@ -65,8 +68,8 @@ export async function runPopulationReviewQueueCandidate({db,campaignId,expectedR
   const offset=existing.missing.length?attemptOffset%existing.missing.length:0,window=existing.missing.slice(offset).concat(existing.missing.slice(0,offset)).slice(0,maxSlices);
   for(const s of window){
    attempted++;let o;try{o=await readAssessment(queryFor(c,s))}catch{held++;continue}
-   const v=o?.assessment;if(o?.ok!==true||o.contract!=='formal-assessment-owner-preflight-v1'||o.state!=='assessment-candidate'||o.checkpointPermitted!==true||o.actualEmploymentAdded!==0||o.authorizesEmployment!==false||o.authorizesPay!==false||o.approvedPayrollBudget!==null||!v){held++;continue}
-   if(v.ok!==true||v.contract!=='formal-job-assessment-batch-v1'||v.actualEmploymentAdded!==0||v.writes!==0||v.authorizesEmployment!==false||v.authorizesPay!==false||v.authorizesAttendance!==false||v.campaignId!==c.campaignId||v.partitionId!==s.sliceId||v.originDistrict!==s.originDistrict||v.city!==s.city||v.firstOrdinal!==s.first||v.count!==s.count||!rowScope(v.scope,c)||!countScope(v,s.count)||knownIdentity.has(v.identityBatchReceipt)||v.digest!==await assessmentDigest(c,s,v)){held++;continue}
+   const v=o?.assessment;if(o?.ok!==true||o.contract!=='formal-assessment-owner-preflight-v1'||o.state!=='assessment-candidate'||o.checkpointPermitted!==true||o.actualEmploymentAdded!==0||o.authorizesEmployment!==false||o.authorizesPay!==false||o.approvedPayrollBudget!==null||o.actualAvailableVacancies!==null||o.writes!==0||o.authorizesAttendance!==false||!v){held++;continue}
+   if(v.ok!==true||v.contract!=='formal-job-assessment-batch-v1'||v.actualEmploymentAdded!==0||v.writes!==0||v.authorizesEmployment!==false||v.authorizesPay!==false||v.authorizesAttendance!==false||v.campaignId!==c.campaignId||v.partitionId!==s.sliceId||v.originDistrict!==s.originDistrict||v.city!==s.city||v.firstOrdinal!==s.first||v.count!==s.count||!rowScope(v.scope,c)||!countScope(v,s.count)||o.qualifiedToApply!==v.counts['eligible-to-apply']||knownIdentity.has(v.identityBatchReceipt)||v.digest!==await assessmentDigest(c,s,v)){held++;continue}
    // Register a one-slice partition; this lets independent out-of-order
    // results recover while the round cursor stays unchanged. Existing owner
    // checkpoint schema guards overlap, immutability, exact cursor and digest.
@@ -81,7 +84,15 @@ export async function runPopulationReviewQueueCandidate({db,campaignId,expectedR
   }
   const final=await listReceipts(db,c,plan.slices),check=reconcilePopulationReviewPartitionReceipts(plan,final.receipts,PA);
   if(!check.ok)return {...fail('review-receipt-conflict'),writes};
-  if(!check.complete)return {ok:true,revision:row.revision,cursor,cursorAdvanced:false,actualReviewed:0,verifiedInPendingRound:check.verifiedReviewed,newVerifiedInPendingRound:newVerified,remainingSlices:check.pending.length,nextAttemptOffset:check.pending.length?(offset+attempted)%check.pending.length:0,attempted,held,writes,...U};
+  // Rotate over the remaining slices. Successful items disappeared from
+  // the list, so adding 'attempted' to the old offset would skip work.
+  const pendingIndex=new Map(check.pending.map((s,i)=>[s.sliceId,i]));
+  let nextAttemptOffset=0;
+  for(let i=0;i<existing.missing.length&&pendingIndex.size;i++){
+   const id=existing.missing[(offset+attempted+i)%existing.missing.length].sliceId;
+   if(pendingIndex.has(id)){nextAttemptOffset=pendingIndex.get(id);break}
+  }
+  if(!check.complete)return {ok:true,revision:row.revision,cursor,cursorAdvanced:false,actualReviewed:0,verifiedInPendingRound:check.verifiedReviewed,newVerifiedInPendingRound:newVerified,remainingSlices:check.pending.length,nextAttemptOffset,attempted,held,writes,...U};
   const a=acknowledgePopulationReviewPartitions(plan,final.receipts,PA);if(!a.ok||a.actualReviewed!==plan.planned)return {...fail('round-incomplete'),writes};
   const next=asJSON(a.cursor);let advanced;
   try{advanced=await get(db,'UPDATE formal_review_queue_candidate SET cursor_json=?,revision=revision+1,last_request=?,last_reviewed=? WHERE campaign_id=? AND revision=? AND cursor_json=? RETURNING revision',next,requestId,a.actualReviewed,campaignId,row.revision,row.cursor_json)}catch{}

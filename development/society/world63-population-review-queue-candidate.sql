@@ -1,5 +1,9 @@
 -- Candidate SQLite queue only; never run as a production migration.
 -- Requires the independent #849 isolated assessment partition/batch schema.
+-- Two dispatchers can read the same empty round. Reject a duplicate
+-- identity proof before an immutable batch advances either partition.
+CREATE UNIQUE INDEX formal_review_queue_candidate_identity_once
+ ON formal_assessment_batch(campaign_id,json_extract(summary_json,'$.identityBatchReceipt'));
 CREATE TABLE formal_review_queue_candidate (
  campaign_id TEXT PRIMARY KEY, config_json TEXT NOT NULL CHECK(json_valid(config_json)),
  cursor_json TEXT NOT NULL CHECK(json_valid(cursor_json)),
