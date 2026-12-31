@@ -34,11 +34,13 @@ n.prepare('INSERT INTO society_npc_economic_authorizations VALUES(?,?,?,?,?)').r
 receipt(na.actor,'pay','npc-wage',2000,12,when);
 receipt(na.actor,'care','npc-vehicle-service',-120,13,when);
 receipt(na.actor,'early','npc-rent',-900,9,period.from-1);
-receipt(pa.actor,'metro-b',{type:'metro2',op:'board',service:'M1',from:'A',to:'B'},-3,14,when);
-receipt(pa.actor,'metro-a',{type:'metro2',op:'arrive',service:'M1'},0,15,when+1000);
-receipt(pa.actor,'rail-b',{type:'railLife',op:'board',line:'G',request:'train1'},-7,16,when+1000);
-receipt(pa.actor,'rail-a',{type:'railLife',op:'arrive',journey:'train1'},0,17,when+2000);
-receipt(pa.actor,'unmatched',{type:'metro2',op:'arrive',service:'M2'},0,18,when+3000);
+receipt(pa.actor,'other-001',{type:'other'},-3,7,when);
+receipt(pa.actor,'other-002',{type:'other'},-7,8,when);
+receipt(pa.actor,'metro-b-01',{type:'metro2',op:'board',request:'metro-b-01',service:'M1',from:'A',to:'B'},0,14,when);
+receipt(pa.actor,'metro-a-01',{type:'metro2',op:'arrive',request:'metro-a-01',service:'M1'},0,15,when+1000);
+receipt(pa.actor,'rail-b-01',{type:'railLife',op:'board',line:'G',request:'rail-b-01',from:'A',to:'B'},0,16,when+1000);
+receipt(pa.actor,'rail-a-01',{type:'railLife',op:'arrive',journey:'rail-b-01',line:'G',request:'rail-a-01'},0,17,when+2000);
+receipt(pa.actor,'unmatched',{type:'metro2',op:'arrive',request:'unmatched',service:'M2'},0,18,when+3000);
 const addAttendance=(rev,duty,stamp,proof=true)=>{
  const p='p'+rev,h='h'+rev;
  n.prepare('INSERT INTO society_pop_events VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(q.epochId,epoch,npc.ordinal,npc.cid,npc.generation,p,h,rev-1,20+rev,stamp,rev,JSON.stringify({attendance:{assignmentId:'job',siteId:'site',duty,worldMs:stamp,revision:rev}}),'attendance');
@@ -50,6 +52,38 @@ assert.deepEqual(await readSettledOutgoings(db,q,npc,na,period),{observedNonFlee
 assert.deepEqual(await readSettledOutgoings(db,q,player,pa,period),{observedNonFleetDebit:10,observedFleetDebit:0,debitReceipts:2,coverage:'partial-world-ledger'});
 assert.deepEqual(await readAttendanceEvidence(db,q,npc,period),{onDuty:1,completedShifts:1,observedOnly:true});
 assert.deepEqual(await readTransitEvidence(db,q,player,pa,period),{completedRail:1,completedMetro:1,unmatched:1,observedOnly:true});
+// Exercise the signed-in actor's original command envelope, not a raw
+// registerCar. Neither an unrelated line nor missing IDs can close a trip.
+receipt(pa.actor,'park','family-vehicle-parking',-8,24,when+3000);
+receipt(pa.actor,'replace',{type:'familyLifecycle',op:'replace'},-800,25,when+3000);
+receipt(pa.actor,'purchase',{type:'familyTrade',order:{type:'registerCar'}},-500,26,when+4000);
+receipt(pa.actor,'insurance',{type:'insureCar'},-20,27,when+4000);
+assert.deepEqual(await readSettledOutgoings(db,q,player,pa,period),
+ {observedNonFleetDebit:10,observedFleetDebit:1328,debitReceipts:6,coverage:'partial-world-ledger'});
+const board={type:'railLife',op:'board',line:'G',from:'A',to:'B'};
+const trip=(id,command,version,offset=version)=>receipt(pa.actor,id,{request:id,...command},0,version,when+offset*1000);
+const travel=()=>readTransitEvidence(db,q,player,pa,period);
+trip('board-02',board,28);
+trip('wrong-line',{type:'railLife',op:'arrive',journey:'board-02',line:'Z'},29);
+trip('wrong-time',{type:'railLife',op:'arrive',journey:'board-02',line:'G'},30,27);
+assert.deepEqual(await travel(),{completedRail:1,completedMetro:1,unmatched:4,observedOnly:true});
+trip('correct-01',{type:'railLife',op:'arrive',journey:'board-02',line:'G'},31);
+trip('mismatched',{...board,request:'not-the-key'},32);
+trip('fake-arrival',{type:'railLife',op:'arrive',line:'G',journey:'not-the-key'},33);
+trip('no-service',{type:'metro2',op:'board',service:'',from:'A',to:'B'},34);
+trip('no-service-end',{type:'metro2',op:'arrive',service:''},35);
+assert.deepEqual(await travel(),{completedRail:2,completedMetro:1,unmatched:7,observedOnly:true});
+trip('old-board',board,36);
+const legacy={...board,op:'legacyArrive',departedAt:when+36000};
+trip('wrong-stop',{...legacy,to:'C'},37);
+trip('old-end-01',legacy,38);
+trip('duplicate-1',board,39);
+trip('duplicate-2',board,40,39);
+trip('ambiguous-end',{...legacy,departedAt:when+39000},41);
+assert.deepEqual(await travel(),{completedRail:3,completedMetro:1,unmatched:11,observedOnly:true});
+trip('real-trip',board,42);
+receipt(pa.actor,'wrong-fee',{type:'railLife',op:'arrive',request:'wrong-fee',journey:'real-trip',line:'G'},-1,43,when+43000);
+assert.deepEqual(await travel(),{completedRail:3,completedMetro:1,unmatched:13,observedOnly:true});
 receipt(na.actor,'bad','npc-rent',-1,25,when);
 assert.equal(await readSettledOutgoings(db,q,npc,na,period),null);
 console.log('PASS: elapsed interval, native bank identity, real settled debit scope, typed authorization, signed attendance, paired transit, partial coverage, stale head and missing receipts');
