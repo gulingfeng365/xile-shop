@@ -2482,6 +2482,12 @@ function steer(a,b,manual=false){
   const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
   const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
   const fits=(u,v)=>{
+   // A map update may have restored an old facade around an actual saved
+   // public street point. Only actual player foot input may use its exact
+   // original exit; ordinary vehicle/indoor/route checks remain unchanged.
+   if(manual&&world63OwnerPlay&&world63ScopedPlay&&rebuilt&&!indoor()&&!car&&!cycleRide&&!cab&&
+      !passage&&!bridgeRide&&!trainRide&&!silverRide&&!streetTramRide&&!coastRide&&!inDetention()&&
+      world?.historicExit?.([x,y],[u,v])===true)return true;
    const wet=world63OwnerPlay&&manual&&!indoor()&&!car?currentWetVehicle():null;
    // Only the affected driver may wade/swim along the short verified exit
    // corridor towards the dry entry; other pedestrian rules stay unchanged.

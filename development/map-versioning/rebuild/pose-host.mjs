@@ -9,6 +9,7 @@ import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {contains} from '../../../site/city2d-rebuild-block.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {nativeHistoricExit,nativeHistoricStoredOrigin} from '../../../site/city2d-rebuild-native.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {cityEntrance,serviceLift} from '../../../site/city2d-rebuild-metro-city.js';
 import {originalTerminal,terminalHall} from '../../../site/city2d-rebuild-transit-station.js';
@@ -83,7 +84,8 @@ function nativeReachedFoot(tile,a,b){
   };
   for(const q of tile.boxes??[])add(q);
   for(const lamp of tile.streetLights??[])add(lamp.base);
-  if(!terrainClear({solids},a,b,{radius:8}))return false;
+  if(!terrainClear({solids},a,b,{radius:8})&&
+      !(same(a,b)?nativeHistoricStoredOrigin(tile,a,8):nativeHistoricExit(tile,a,b,8)))return false;
   // The original manual avatar can swim in its authored park lake;
   // all other real water retains the original centre-foot collision.
   // Tangent ground contact is dry, not a failed saved position.
