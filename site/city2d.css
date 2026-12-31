@@ -2385,7 +2385,7 @@ body.case-held #detentionBanner button{min-height:44px}
 }
 @media(max-width:389px) and (orientation:portrait){
  body[data-world63-owner-play] .world[data-map-scene="street"]:has(#surrender:not([hidden])) #combatReload{
-  box-sizing:border-box;max-width:96px;min-width:0;padding:2px;font-size:12px;overflow-wrap:anywhere
+  box-sizing:border-box;max-width:96px;min-width:0;min-height:44px;padding:2px;font-size:12px;overflow-wrap:anywhere
  }
  body[data-world63-owner-play] .world[data-map-scene="street"] #orderHud #surrender{
   box-sizing:border-box;min-height:44px;min-width:0;width:76px;padding:0 2px;font-size:13px
@@ -2395,7 +2395,24 @@ body.case-held #detentionBanner button{min-height:44px}
  body[data-world63-owner-play] .world[data-map-scene="street"]:has(#combatReload:not([hidden])) #orderHud:has(#surrender:not([hidden])){
   top:0;bottom:94px;justify-content:flex-end
  }
- body[data-world63-owner-play] .world[data-map-scene="street"]:has(#combatReload:not([hidden])) #orderHud:has(#surrender:not([hidden])) #orderStatus{
-  position:absolute;left:0;top:78px;max-width:calc(100% - 108px);box-sizing:border-box;padding:4px 6px
+
+}
+
+@media(max-height:660px) and (orientation:portrait){
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#surrender:not([hidden])) > #xlMapChoices{
+  translate:0 -10px
+ }
+}
+/* Keep the complete case description accessible beside a compact visual
+   during an actionable pursuit. Leave all unconfirmed states alone. */
+@media(max-width:768px) and (orientation:portrait){
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#surrender:not([hidden])) #wantedHud[data-pursuit]:not([hidden]){
+  top:60px;right:8px;padding:5px 7px;font-size:12px;line-height:17px;letter-spacing:0
+ }
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#surrender:not([hidden])) #wantedHud[data-pursuit]:not([hidden])::before{
+  content:attr(data-pursuit);color:#fff7dc;margin-right:5px;font-weight:700
+ }
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#wantedHud[data-pursuit]:not([hidden])) #orderHud:has(#surrender:not([hidden])) #orderStatus{
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap
  }
 }

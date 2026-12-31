@@ -1031,13 +1031,16 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const canvasAim=document.getElementById('game');
   if(canvasAim)canvasAim.dataset.combatAim=combatHud?'aim':mapTapIntent(inventory());
   if(hudOnly===true)return;
-  surrender.hidden=true;status.hidden=!c;
+  if(!c||detained)surrender.hidden=true;
+  status.hidden=!c;
   const wantedHud=document.getElementById('wantedHud');
   const detentionBanner=document.getElementById('detentionBanner');
   const stars=Math.max(0,Math.min(5,c?.level||0));
   if(wantedHud){
    wantedHud.hidden=!c||inCustody(c);
-   wantedHud.textContent=c&&!inCustody(c)?('★'.repeat(stars)+'☆'.repeat(Math.max(0,5-stars))):'';
+   const rating=c&&!detained?('★'.repeat(stars)+'☆'.repeat(Math.max(0,5-stars))):'';
+   if(wantedHud.textContent!==rating)wantedHud.textContent=rating;
+   if(!rating&&wantedHud.hasAttribute('data-pursuit'))delete wantedHud.dataset.pursuit;
   }
   const detainedRoom=String(pos?.room||'').startsWith('detention-');
   if(!c&&!detainedRoom){
@@ -1084,6 +1087,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
    label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':!arrived?'报警已受理，警员赶来中':'警员正在追捕');
    surrender.hidden=!same||!arrived||range>SURRENDER_RANGE||!available();
+   if(wantedHud&&!surrender.hidden){
+    const pursuit=c.criminal?'刑事追捕':'追捕中';
+    if(wantedHud.dataset.pursuit!==pursuit)wantedHud.dataset.pursuit=pursuit;
+   }
    surrender.textContent=caseSubmitting?'正在配合…':'停下配合';
    const confirmedNow=snapshot()?.now;
    if(arrived&&same&&available()&&!caseSubmitting&&!holdingFire&&!combatInFlight&&!pending&&
