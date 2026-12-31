@@ -5,7 +5,7 @@
   if(!api||window.XileNpcInteractionHud)return;
   let host=null,current=null;
   const root=()=>document.getElementById('exp-view')||document.body;
-  const fixedNow=()=>window.XileWorldTime?.state?.()?.worldMs||Date.now();
+  const fixedNow=()=>window.XileWorldTime?.state?.()?.worldMs??Date.now();
   function create(){
     if(host)return host;
     host=document.createElement('section');host.id='npc-interaction-hud';host.className='npc-interaction-hud';host.setAttribute('role','dialog');host.setAttribute('aria-modal','false');host.setAttribute('aria-labelledby','npc-hud-title');
@@ -46,7 +46,7 @@
     let place=placeOrNpc,npc=npcOrOptions,options={};
     if(placeOrNpc&&typeof placeOrNpc==='object'){options={...placeOrNpc};place=options.place;npc=options.npc||options.uid;}
     else if(npcOrOptions&&typeof npcOrOptions==='object'){options={...npcOrOptions};npc=options.npc||options.uid;}
-    options.place=place;options.worldMs=options.worldMs||fixedNow();return draw(api.open(place,npc||options));
+    options.place=place;options.worldMs=options.worldMs??fixedNow();return draw(api.open(npc||place,options));
   }
   function close(){host?.remove();host=null;current=null;}
   window.XileNpcInteractionHud=Object.freeze({open,close});

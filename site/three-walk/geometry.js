@@ -784,7 +784,11 @@ import {lots,obstacles} from './lots.js?v=south1';
     [5.1,-24.6,6.2,6.0,'blue',[[15.6,1,1],[4.2,.63,.66]],'mast'],
     [14.1,-24.0,6.9,6.5,'stone',[[12.5,1,1],[3.1,.74,.71]],'terrace'],
   ];
-  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>towerOver(x,z,w,d,0,key,levels,crown,i*19+390));
+  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>{
+    // The former south horizon is now inside the residential district.
+    if(x+w/2>world.left&&x-w/2<world.right&&z+d/2>world.south&&z-d/2<world.north)return;
+    towerOver(x,z,w,d,0,key,levels,crown,i*19+390);
+  });
   for(const b of places.filter(b=>!b.south)){
     const mark=mesh.length;
     b.kind==='court'?buildCourt(b):buildOffice(b);

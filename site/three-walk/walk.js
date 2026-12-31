@@ -8,32 +8,54 @@
  let scene=null,source=null,running=false,epoch=0,drag=null,pending=0,stamp=0,dirty=false,resize=false;
  let noticeTimeout=0,hadNative=false,clockTimer=0,parked=null;
  const inspect=$('inspect-walker'),phone=$('exp-phone-dialog');
- let walker=null,watch=0,sedan=null,brakePointer=null,brakeTap=false,interior=null,interiorPlace=null;
+ let walker=null,watch=0,sedan=null,brakePointer=null,brakeTap=false,interior=null,openingRoom=null;
  const driveButton=$('exp-drive-toggle'),driveView=$('exp-drive-view'),driveBrake=$('exp-drive-brake');
  const driving=()=>!!parked?.isDriving();
  let routes=null,streetProps=[],nearbyPlace=null;
- function exitInterior(){
-   const active=interior;interior=null;interiorPlace=null;
-   active?.close();
-   $('interior-view').hidden=true;view.dataset.interior='false';$('hud').hidden=false;
-   if(scene){position();request();}
+ function restoreStreet(){
+   interior=null;$('top').hidden=false;
+   $('interior-service').removeAttribute('href');$('interior-service').hidden=true;
+   window.XileNpcInteractionHud?.close();
+   $('interior-view').hidden=true;view.dataset.interior='false';
+   if(!running||!scene)return;
+   resetKeys();$('hud').hidden=false;position();request();
+   if(!$('door').hidden)$('door').focus({preventScroll:true});
  }
  async function enterInterior(place,event){
-   event?.preventDefault();
-   if(!running||!scene||watch||driving()||interior||document.fullscreenElement!==view)return;
-   resetKeys();if(document.pointerLockElement===canvas)document.exitPointerLock();
+   event.preventDefault();
+   const ticket=epoch;
+   const eligible=()=>currentView(ticket)&&scene&&!watch&&!driving()&&!interior&&
+     !document.hidden&&!view.querySelector('dialog[open]')&&nearbyPlace===place&&!$('door').hidden;
+   if(openingRoom||!eligible())return;
+   const token=openingRoom={};
    try{
-     const module=await import('./interior.js?v=m46');
-     if(!running||!scene||document.fullscreenElement!==view)return;
-     const buildingId=place.lotId||place.id||place.url;
-     window.dispatchEvent(new CustomEvent('xile:building-entered',{detail:{buildingId,place}}));
-     $('interior-view').hidden=false;view.dataset.interior='true';$('hud').hidden=true;
+     resetKeys();if(document.pointerLockElement===canvas)document.exitPointerLock();
+     const module=await import('./interior.js?v=m47-room1');
+     if(openingRoom!==token||!eligible())return;
+     resetKeys();
      let controller;
      controller=module.openInterior({canvas:$('interior-world'),overlay:$('interior-view'),place,
-       onExit:()=>{if(interior===controller){interior=null;interiorPlace=null;view.dataset.interior='false';$('interior-view').hidden=true;$('hud').hidden=false;if(scene){position();request();}}},
-       onInteract:detail=>{window.dispatchEvent(new CustomEvent('xile:interior-interact',{detail}));const hud=window.XileNpcInteractionHud?.open?.(place.url,detail.npcId);setTimeout(()=>document.getElementById('npc-interaction-hud')?.style.setProperty('z-index','20'),0);if(hud===undefined)$('edge').textContent='已记录与'+place.name+'接待人员的交流。';}});
-     interior=controller;interiorPlace=place;
-   }catch(error){$('interior-view').hidden=true;view.dataset.interior='false';$('hud').hidden=false;$('edge').textContent='室内空间暂时不可用，可继续街景漫游。';console.warn('室内加载失败',error);}
+       onExit:()=>{if(controller&&interior===controller)restoreStreet()},
+       onInteract:detail=>{
+         if(interior!==controller)return;
+         window.dispatchEvent(new CustomEvent('xile:interior-interact',{detail}));
+         window.XileNpcInteractionHud?.open?.(place.url,detail.npcId);
+       }});
+     if(!eligible()||openingRoom!==token){controller.close();return}
+     interior=controller;
+     view.dataset.interior='true';$('hud').hidden=true;$('top').hidden=true;
+     const service=$('interior-service');
+     service.hidden=!!place.lotId;
+     if(!service.hidden){service.href=place.url;service.textContent='前往'+place.name+'页面'}
+     $('interior-exit').focus({preventScroll:true});
+     const buildingId=place.lotId||place.id||place.url;
+     window.dispatchEvent(new CustomEvent('xile:building-entered',{detail:{buildingId,place}}));
+   }catch(error){
+     if(openingRoom!==token||!currentView(ticket))return;
+     if(interior)interior.close();else restoreStreet();
+     $('edge').textContent='室内空间暂时不可用，可继续街景漫游。';
+     console.warn('室内加载失败',error);
+   }finally{if(openingRoom===token)openingRoom=null}
  }
  function driveUI(){
    const on=driving();
@@ -103,23 +125,24 @@
    canvas.dataset.personWeight=s.weight.toFixed(4);
    canvas.dataset.personGroundError=s.groundError.toFixed(5);
  }
+ const currentView=ticket=>ticket===epoch&&running&&document.fullscreenElement===view;
  async function addWalker(ticket){
    const query=new URLSearchParams(location.search);
    if(query.get('people')==='off'){canvas.dataset.person='off';return;}
    canvas.dataset.person='loading';
    try{
      const {loadPedestrian}=await import('./pedestrian.js?v=m45');
-     if(ticket!==epoch||!running||!scene)return;
+     if(!currentView(ticket)||!scene)return;
      const fixed=query.has('peopleAt')?Number(query.get('peopleAt')):null;
      const loaded=await loadPedestrian({fixed});
-     if(ticket!==epoch||!running||!scene){loaded.dispose();return;}
+     if(!currentView(ticket)||!scene){loaded.dispose();return;}
      walker=loaded;scene.mountWalker(walker);
      canvas.dataset.person='ready';
      canvas.dataset.personView='0';
      canvas.dataset.personHeight=walker.snapshot().height.toFixed(3);
      inspect.hidden=false;describeWalk();request();
    }catch(error){
-     if(ticket!==epoch||!running)return;
+     if(!currentView(ticket))return;
      canvas.dataset.person='failed';inspect.hidden=true;
      $('edge').textContent='行人模型暂时不可用，可继续步行。';
      console.warn('银杏路行人未加载',error);
@@ -131,14 +154,15 @@
    drag=null;stamp=0;
  };
  function dispose(){
-   interior?.close();interior=null;interiorPlace=null;
+   if($('weather-panel').open)$('weather-panel').close();
+   running=false;openingRoom=null;nearbyPlace=null;interior?.close();
    hands?.dispose();hands=null;
-   epoch++;running=false;hadNative=false;clearInterval(clockTimer);window.XileWorldTime?.stop();
+   epoch++;hadNative=false;clearInterval(clockTimer);window.XileWorldTime?.stop();
    if(document.pointerLockElement===canvas)document.exitPointerLock();
    hadNative=false;clearTimeout(noticeTimeout);cancelAnimationFrame(pending);pending=0;
    resetKeys();if(phone?.open)phone.close();
    routes?.dispose();routes=null;streetProps=[];
-   scene?.dispose();scene=null;parked=null;delete canvas.dataset.parkedCar;
+   scene?.dispose();scene=null;parked=null;delete canvas.dataset.parkedCar;delete canvas.dataset.martAsset;delete canvas.dataset.martMeshes;
    sedan=null;driveUI();
    walker=null;watch=0;inspect.hidden=true;inspect.textContent='看行人';
    inspect.setAttribute('aria-pressed','false');canvas.dataset.person='off';canvas.dataset.personView='0';
@@ -255,22 +279,25 @@
      return;
    }
    try{
-     const handsModule=import('./hands.js?v=m45').catch(()=>null);
+     const handsModule=import('./hands.js?v=m47-room1').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
-     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m40'),import('./geometry.js?v=m40'),import('./route39.js?v=m40'),atlas.decode()]);
+     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m47-room1'),import('./geometry.js?v=m47-room1'),import('./route39.js?v=m47-room1'),atlas.decode()]);
      if(ticket!==epoch)return;
+     if(document.fullscreenElement!==view){dispose();return}
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
      let candidate=null;
      if(opt){
-       try{candidate=await (await import('./asset-mart.js?v=m45')).loadMart();}
-       catch{ $('edge').textContent='新超市模型未加载，使用旧街景。'; }
+       try{
+         const {loadMart}=await import('./asset-mart.js?v=m45-street3');
+         if(currentView(ticket))candidate=await loadMart();
+       }catch{if(currentView(ticket))$('edge').textContent='新超市模型未加载，使用旧街景。'}
      }
-     if(ticket!==epoch){candidate?.model.traverse(o=>{
+     if(ticket!==epoch||document.fullscreenElement!==view){candidate?.model.traverse(o=>{
        if(!o.isMesh)return;
        o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){
-         for(const v of Object.values(mat))if(v?.isTexture)v.dispose();mat.dispose();
+         for(const v of Object.values(mat))if(v?.isTexture){v.image?.close?.();v.dispose()}mat.dispose();
        }
-     });return;}
+     });if(ticket===epoch)dispose();return;}
      canvas.dataset.martAsset=candidate?'blender-glb':'legacy';
      if(candidate)canvas.dataset.martMeshes=String(candidate.meshes);
      source=data;scene=renderer.createScene(canvas,atlas,candidate);
@@ -282,7 +309,7 @@
      routes.isLocal=nav.isLocal;
      const incoming=transfer||doorEntry;
      const doorValid=!doorEntry||source.places.some(b=>b.url===doorEntry.href&&
-       doorEntry.z<b.front-.045&&Math.hypot(doorEntry.x-b.doorX,doorEntry.z-b.front)<=3.1);
+       (b.south?doorEntry.z-b.front:b.front-doorEntry.z)>.045&&Math.hypot(doorEntry.x-b.doorX,doorEntry.z-b.front)<=3.1);
      if(incoming&&doorValid){
        let spawn=floorTest(incoming.x,incoming.z)?incoming:null;
        if(!spawn&&transfer){
@@ -321,21 +348,22 @@
      addWalker(ticket);
 
      if(!new URLSearchParams(location.search).has('noCar')){
-       Promise.all([import('./parked-car.js?v=m45'),import('./drive.js?v=36')]).then(async ([mod,drive])=>{
+       Promise.all([import('./parked-car.js?v=m45-street3'),import('./drive.js?v=m47-room1')]).then(async ([mod,drive])=>{
+         if(!currentView(ticket)||!scene)return;
          const model=await mod.loadCar();
-         if(ticket!==epoch||!scene){
+         if(!currentView(ticket)||!scene){
            const resources=new Set();
            model.traverse(o=>{if(!o.isMesh)return;resources.add(o.geometry);
             for(const m of Array.isArray(o.material)?o.material:[o.material]){
              resources.add(m);for(const prop of Object.values(m))if(prop?.isTexture)resources.add(prop);
             }});
-           resources.forEach(resource=>resource.dispose?.());return;
+           resources.forEach(resource=>{if(resource.isTexture)resource.image?.close?.();resource.dispose?.()});return;
          }
          const controller=drive.createDrive({parking:mod.parking,colliders:source.colliders,bounds:source.world});
          sedan=drive.bindSedan(model,controller);parked=controller;
          if(parked.carBlocks(scene.pose.x,scene.pose.z))Object.assign(scene.pose,parked.dismount(floorTest)||source.home);
          scene.installParkedCar(model,sedan);canvas.dataset.parkedCar='ready';request();
-       }).catch(()=>{if(ticket===epoch)canvas.dataset.parkedCar='unavailable';});
+       }).catch(()=>{if(currentView(ticket))canvas.dataset.parkedCar='unavailable';});
      }
      noticeTimeout=setTimeout(()=>{$('tips').hidden=true},4300);
    }catch(error){if(ticket===epoch)lost();}
@@ -347,6 +375,17 @@
      if(place){enterInterior(place,event);return;}
      window.XileStreetReturn?.save($('door').getAttribute('href'),scene.pose,'three');
    }
+ });
+ $('interior-service').addEventListener('click',event=>{
+   if(!scene||!interior||interior.place.lotId){event.preventDefault();return}
+   if(!event.button&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey)
+     window.XileStreetReturn?.save(interior.place.url,scene.pose,'three');
+ });
+ $('weather-open').addEventListener('click',()=>{
+   if(!running||!scene||interior||view.querySelector('dialog[open]'))return;
+   resetKeys();secureStop();
+   if(document.pointerLockElement===canvas)document.exitPointerLock();
+   $('weather-panel').showModal();
  });
  enter.addEventListener('click',boot);
  $('exit').addEventListener('click',back);
@@ -383,16 +422,15 @@
  });
  for(const k of ['lostpointercapture','pointerup','pointercancel'])canvas.addEventListener(k,e=>{if(e.pointerId===drag?.id)drag=null;});
  addEventListener('keydown',e=>{
-   if(!running||view.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.defaultPrevented||interior||!running||view.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
    if(e.key.toLowerCase()==='p'){resetKeys();secureStop();if(document.pointerLockElement===canvas)document.exitPointerLock();}
    if(e.key==='Escape'){if(document.pointerLockElement===canvas)return;e.preventDefault();back();return;}
-   if(interior)return;
    if(!scene)return;
    const key=e.key.toLowerCase();
    if(key==='f'&&!driveButton.hidden){e.preventDefault();if(!e.repeat)toggleDrive();return;}
    if(key==='c'&&driving()){e.preventDefault();if(!e.repeat)switchDriveView();return;}
    if(key===' '&&driving()){e.preventDefault();keys.add(key);queue();return;}
-   if(key==='e'&&!$('door').hidden){e.preventDefault();$('door').click();return;}
+   if(key==='e'&&!$('door').hidden){e.preventDefault();if(!e.repeat)$('door').click();return;}
    if(held.has(key)){e.preventDefault();keys.add(key);queue();}
  });
  addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());if(driving()||hands)request();});
@@ -401,7 +439,7 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)secureStop();});
  $('exp-phone')?.addEventListener('click',secureStop);
  addEventListener('blur',resetKeys);addEventListener('resize',size);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKeys();else if(running)size()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){openingRoom=null;resetKeys()}else if(running)size()});
  addEventListener('pagehide',dispose);
- document.addEventListener('fullscreenchange',()=>{if(hadNative&&!document.fullscreenElement&&running)back();else size();});
+ document.addEventListener('fullscreenchange',()=>{if(hadNative&&running&&document.fullscreenElement!==view)back();else size();});
 })();
