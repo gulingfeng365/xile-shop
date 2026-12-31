@@ -1,4 +1,5 @@
 // Private server-side planning; there is no asset, purchase, or loan authority here.
+import {completeProjection} from './world63-family-mobility-projection.mjs';
 import {GROUPS,TARGET,groupOf,equivalenceScale,observedHouseholdIncome} from './world63-c38-income-distribution.mjs';
 import {registeredOwner} from '../../site/city2d-registered-owner.js';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
@@ -79,7 +80,7 @@ export function calibrateDemand(proof){
  if(v?.ok!==true||v.national?.people!==25000000||v.national.households!==13227834||
     v.urban?.people+v.rural?.people!==v.national.people||
     v.urban?.households+v.rural?.households!==v.national.households||
-    v.sha!==proof.sourceScan?.rawSha||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
+    !completeProjection(proof)||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
     !Number.isFinite(c.s80s20)||Math.abs(c.s80s20-TARGET.s80s20)>.025||c.median!==TARGET.median)
   throw Error('C38 coverage');
  const urban=fitArea(v.urban,benchmarks.urban),rural=fitArea(v.rural,benchmarks.rural);
@@ -94,11 +95,19 @@ function quantile(id){
  return (h>>>0)/2**32;
 }
 
-function listingQuote(listing,model,now){
- if(listing?.model!==model||!vehicleInstanceId(listing.vehicleInstanceId)||
-  registeredOwner(listing,parseFleetPlate(listing.plate)?.city)?.role!=='stock'||
+// The depot chooser can assign a marked street pickup. It has no city
+// component, so only the map owner can validate its actual location.
+function pickupKey(value,city){
+ if(!key(value))return false;
+ const [kind,...parts]=value.split(':');
+ if(kind==='depot')return parts.length===2&&parts[0]===String(city)&&/^[a-z0-9_-]{1,64}$/.test(parts[1]);
+ return kind==='street'&&parts.length===4&&parts.every(v=>Number.isFinite(Number(v))&&String(Number(v))===v);
+}
+export function listingQuote(listing,model,now,city=parseFleetPlate(listing?.plate)?.city){
+ if(!natural(city)||!natural(now)||!passenger(model)||listing?.model!==model||!vehicleInstanceId(listing.vehicleInstanceId)||
+  registeredOwner(listing,city)?.role!=='stock'||
   listing.lien||listing.loan||listing.lease||listing.stolen||listing.impounded||
-  listing.vehicleParking?.status!=='parked'||listing.vehicleParking.kind!=='depot'||!key(listing.vehicleParking.key)||
+  listing.vehicleParking?.status!=='parked'||listing.vehicleParking.kind!=='depot'||!pickupKey(listing.vehicleParking.key,city)||
   !natural(listing.invoice?.retail)||listing.invoice.retail===0||
   !natural(listing.condition)||listing.condition<1||listing.condition>100||
   !natural(listing.purchased)||listing.purchased>now||!natural(listing.insuredUntil)||

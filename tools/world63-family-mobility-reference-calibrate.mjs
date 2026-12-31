@@ -1,5 +1,6 @@
 // Pure national reference projection, copied narrowly from #990 original calibrated model.
 // Formula and denominator semantics unchanged: no household identity or transaction.
+import {completeProjection} from '../development/society/world63-family-mobility-projection.mjs';
 import {GROUPS,TARGET} from '../development/society/world63-c38-income-distribution.mjs';
 import {quoteCar} from '../site/city2d-fleet.js';
 const natural=x=>Number.isSafeInteger(x)&&x>=0;
@@ -86,7 +87,7 @@ export function calibrateDemand(proof){
  if(v?.ok!==true||v.national?.people!==25000000||v.national.households!==13227834||
     v.urban?.people+v.rural?.people!==v.national.people||
     v.urban?.households+v.rural?.households!==v.national.households||
-    v.sha!==proof.sourceScan?.rawSha||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
+    !completeProjection(proof)||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
     !Number.isFinite(c.s80s20)||Math.abs(c.s80s20-TARGET.s80s20)>.025||c.median!==TARGET.median)
   throw Error('C38 coverage');
  const urban=fitArea(v.urban,benchmarks.urban),rural=fitArea(v.rural,benchmarks.rural);
