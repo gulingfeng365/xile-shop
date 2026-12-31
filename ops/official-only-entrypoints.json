@@ -1,0 +1,26 @@
+{
+  "description": "禁用替代玩法。各阶段只追加对应规则，保留其他规则。回退时按对应 ref 删除此次新增项，不重建规则集，不改玩家资产。",
+  "http_request_dynamic_redirect": {
+    "ref": "xile_official_only_pages",
+    "description": "喜乐.shop 旧练习和预览页面返回正式街道",
+    "expression": "(http.host in {\"xn--fjqs1p.shop\" \"www.xn--fjqs1p.shop\"} and http.request.method in {\"GET\" \"HEAD\"} and lower(http.request.uri.path) in {\"/range\" \"/range/\" \"/range.html\" \"/duel\" \"/duel/\" \"/duel.html\" \"/lab\" \"/lab/\" \"/lab.html\" \"/city-lab\" \"/city-lab/\" \"/city-lab.html\" \"/stocking-practice\" \"/stocking-practice/\" \"/stocking-practice.html\" \"/test-referendum\" \"/test-referendum/\" \"/test-referendum.html\"})",
+    "action": "redirect",
+    "action_parameters": {
+      "from_value": {
+        "target_url": {
+          "value": "https://xn--fjqs1p.shop/open-world"
+        },
+        "status_code": 302,
+        "preserve_query_string": false
+      }
+    },
+    "enabled": true
+  },
+  "http_request_firewall_custom": {
+    "ref": "xile_retired_exercises",
+    "description": "喜乐.shop 停用旧练习脚本、隔离和试验服务",
+    "expression": "(http.host in {\"xn--fjqs1p.shop\" \"www.xn--fjqs1p.shop\"} and (lower(http.request.uri.path) in {\"/range.js\" \"/duel.js\" \"/lab.js\" \"/test-referendum.json\" \"/api/practice-rounds\" \"/api/practice-rounds/\" \"/api/world/lab-access\" \"/api/game/stocking-practice\" \"/api/world/world63/isolated-motion-v1\" \"/_labs\" \"/stocking-practice.js\"} or starts_with(lower(http.request.uri.path), \"/_labs/\") or starts_with(lower(http.request.uri.path), \"/stocking-practice/\") or starts_with(lower(http.request.uri.path), \"/api/game/stocking-practice/\") or starts_with(lower(http.request.uri.path), \"/api/world/world63/isolated-motion-v1/\") or starts_with(lower(http.request.uri.path), \"/city-lab/\")))",
+    "action": "block",
+    "enabled": true
+  }
+}
