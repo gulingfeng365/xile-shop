@@ -6,7 +6,7 @@ import {sandbox,guest} from './preview.mjs';
 import {localFamily,familyWorldMs} from './world63-family-mobility-fixture.mjs';
 import {principalMigrationDDL,openFormalNpcPrincipal,commitFormalNpcEconomicReceipt,readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority as E} from './world63-formal-npc-economy-principal.mjs';
 import {formalNpcWorkCompletionDDL,reserveFormalNpcWage,formalNpcWorkCompletionAuthority as W,readFormalNpcScheduledReservations,formalNpcScheduledReadAuthority as S} from './world63-formal-npc-work-completion-owner.mjs';
-import {readFamilyFutureCommuteEvidence,familyFutureCommuteEvidenceAuthority as F} from './world63-family-future-commute-evidence.mjs';
+import {readFamilyFutureCommuteEvidence,familyFutureCommuteEvidenceAuthority as F,createFamilyPlannedCommuteReader,familyPlannedCommuteAuthority as R} from './world63-family-future-commute-evidence.mjs';
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {readState,writeState} from './storage.mjs';
 import {homeInventory,homeQuote} from './home-market.mjs';
@@ -70,6 +70,29 @@ test('actual isolated native source: formal appointment, actual paid rental, ori
  const observed=await readFamilyFutureCommuteEvidence(e,pin,F);
  assert.equal(observed.verifiedScheduledShifts,1,JSON.stringify(observed));assert.equal(observed.verifiedHolderRight,true,JSON.stringify(observed));
  assert.equal(observed.verifiedHomeDoor,true,JSON.stringify(observed));assert.equal(observed.verifiedHomeWorkPairs,1,JSON.stringify(observed));
+ assert.equal(observed.verifiedIndoorApproaches,1,JSON.stringify(observed));assert.equal(observed.verifiedPlannedRoutes,0);
+ assert.equal(createFamilyPlannedCommuteReader(null,R),null);
+ assert.equal(createFamilyPlannedCommuteReader({readApprovedHomeWorkRoute:async()=>null},Symbol()),null);
+ let ownerSaw=0;
+ const historical=createFamilyPlannedCommuteReader({readApprovedHomeWorkRoute:async(_env,scope)=>{
+  assert.equal(scope.reservationId,approved.reservationId);
+  assert.equal(scope.shiftStart,shiftStart);
+  assert.equal(scope.workStation,siteId);
+  assert.ok(Object.isFrozen(scope));
+  ownerSaw++;return {source:'verified-initial-legal-scene-origin-not-prior-travel',verified:true}}},R);
+ assert.equal((await historical(e,pin)).verifiedPlannedRoutes,0);
+ assert.equal(ownerSaw,1);
+ const changing={...pin};
+ const changedWhileReading=createFamilyPlannedCommuteReader({readApprovedHomeWorkRoute:async()=>{
+  changing.sourceKind='player';
+  return null;
+ }},R);
+ const stale=await changedWhileReading(e,changing);
+ assert.equal(stale.reason,'future-commute-evidence-changed');
+ assert.equal(stale.verifiedHomeWorkPairs,undefined);
+ assert.equal(stale.requiredTrips,null);
+ const invalid=createFamilyPlannedCommuteReader({readApprovedHomeWorkRoute:async(_env,scope)=>({source:'original-approved-home-work-route-v1',verified:true,approved:true,revoked:false,mode:'walk',purpose:'work',scope:{...scope,shiftStart:scope.shiftStart+1},receipt:'fixture-not-valid',departWorldMs:now,arriveWorldMs:shiftStart,path:[[0,0],[1,0]]})},R);
+ assert.equal((await invalid(e,pin)).verifiedPlannedRoutes,0);
  assert.equal(observed.ready,false);assert.equal(observed.requiredTrips,null);assert.equal(observed.actualTripsVerified,false);
  assert.equal(await readFamilyFutureCommuteEvidence(e,pin,Symbol()),null);
  assert.equal((await readFamilyFutureCommuteEvidence(e,{...pin,householdId:'wrong'},F)).verifiedScheduledShifts,undefined);
@@ -81,4 +104,3 @@ test('actual isolated native source: formal appointment, actual paid rental, ori
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,ledger);
  assert.equal((await readFormalNpcPrincipal(store,q0,E)).deposit,3000-price);
 });
-
