@@ -1,5 +1,5 @@
 import {aimZone,relativeAim} from './city2d-aim-gesture.js';
-import {fireJoystickIntent,weaponFireDelayMs} from './city2d-combat-controls.js';
+import {bindTapAim,fireJoystickIntent,weaponFireDelayMs} from './city2d-combat-controls.js?v=w63owner2-r149-pr71-tap-aim-1';
 
 let activePractice=null;
 // This modal owns its timers and never reads or modifies the player's loadout.
@@ -18,7 +18,7 @@ export function openAimPractice(){
  const title=make('h2','射击练习','font-size:19px;margin:0'),score=make('strong','','color:#ffdb89');
  dialog.setAttribute('aria-label',title.textContent);head.append(title,score);
  const canvas=make('canvas','','display:block;position:static;width:100%;height:auto;cursor:crosshair;touch-action:none;margin:10px auto;border-radius:12px');
- canvas.width=800;canvas.height=550;canvas.setAttribute('aria-label','圆靶练习区，点击圆靶射击');
+ canvas.width=800;canvas.height=550;canvas.setAttribute('aria-label','圆靶练习区，轻点瞄准，再点发射');
  const ctx=canvas.getContext('2d');
  if(!ctx)throw new Error('practice canvas unavailable');
  const btn=label=>{
@@ -30,7 +30,7 @@ export function openAimPractice(){
  pad.replaceChildren(knob);pad.style.cssText+=';display:grid;place-items:center;width:96px;height:96px;padding:0;background:#285456;border:1px solid #85c8bb;border-radius:50%';
  const status=make('div','','font-size:14px;margin-bottom:5px;min-height:21px');
  status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
- const note=make('p','可点击靶面、用键盘激活开火按钮，或按 J 开火。轻拖摇杆瞄准，推到外圈开火，收回中心取消。连发模式下按住中心也可连续射击。练习不消耗弹药。','margin:8px 0 0;color:#b8cece;font-size:13px');
+ const note=make('p','轻点靶面瞄准，再点发射。连发模式按住靶面持续发射，松手停止。也可按 J 开火。轻拖摇杆瞄准，推到外圈开火，收回中心取消。连发模式下按住中心也可连续射击。练习不消耗弹药。','margin:8px 0 0;color:#b8cece;font-size:13px');
  buttons.append(mode,reset,back,pad);dialog.append(head,canvas,status,buttons,note);
  const events=new AbortController();
  const on=(el,type,fn)=>el.addEventListener(type,fn,{capture:true,signal:events.signal});
@@ -96,7 +96,7 @@ export function openAimPractice(){
   repeat()
  }
  function clear(){
-  stop();clearTimeout(gesture?.timer);gesture=null;knob.style.transform=''
+  taps.reset();stop();clearTimeout(gesture?.timer);gesture=null;knob.style.transform=''
  }
  function aim(e){
   const r=canvas.getBoundingClientRect();
@@ -104,15 +104,15 @@ export function openAimPractice(){
   point={x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*550/r.height};
   paint();return true
  }
- on(canvas,'pointermove',e=>{if(!gesture&&(e.pointerType==='mouse'||source===e.pointerId))aim(e)});
- on(canvas,'pointerdown',e=>{
-  if(e.button!==0||gesture||source!==null)return;
-  if(!aim(e))return;
-  e.preventDefault();canvas.setPointerCapture(e.pointerId);start(e.pointerId)
+ const taps=bindTapAim(canvas,{
+  scope:()=>dialog.open&&(source===null||source==='map')?(auto?'auto':'single'):null,
+  canPress:()=>!gesture,auto:()=>auto,aim,fire:shoot,start:()=>start('map'),stop:()=>{if(source==='map')stop()},
+  ready:()=>{status.textContent='已瞄准，再点发射。';paint()},signal:events.signal
  });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])on(canvas,type,e=>{if(source===e.pointerId)stop()});
+ on(canvas,'pointermove',e=>{if(!gesture&&e.pointerType==='mouse'&&source===null)aim(e)});
  on(pad,'pointerdown',e=>{
   if(e.button!==0||gesture||source!==null)return;
+  if(taps.pressed()){taps.reset();return}
   e.preventDefault();pad.setPointerCapture(e.pointerId);
   const g=gesture={id:e.pointerId,start:{x:e.clientX,y:e.clientY},zone:'idle',dragged:false,used:false};
   if(auto)g.timer=setTimeout(()=>{if(gesture===g&&!g.dragged){g.used=true;start('pad')}},210)
@@ -138,13 +138,14 @@ export function openAimPractice(){
  });
  for(const type of ['pointerup','pointercancel','lostpointercapture'])on(pad,type,e=>{
   if(gesture?.id!==e.pointerId)return;
-  if(type==='pointerup'&&!gesture.used&&!gesture.dragged)shoot();
-  clear()
+  if(type==='pointerup'&&!gesture.used&&!gesture.dragged){
+   clearTimeout(gesture.timer);gesture=null;taps.tap()
+  }else clear()
  });
  on(window,'keydown',e=>{
   if(!dialog.open||e.code!=='KeyJ'||e.ctrlKey||e.metaKey||e.altKey)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!e.repeat&&!gesture)start('J')
+  if(!e.repeat&&!gesture&&!taps.pressed())start('J')
  });
  on(window,'keyup',e=>{if(e.code==='KeyJ'&&source==='J')stop()});
  on(window,'blur',clear);
@@ -154,7 +155,7 @@ export function openAimPractice(){
   else if(dialog.open)paint();
  });
  mode.onclick=()=>{clear();auto=!auto;mode.textContent=auto?'连发':'单发';status.textContent='已切换至'+mode.textContent;paint()};
- reset.onclick=()=>{clear();until=total=hits=0;last=null;point={x:400,y:132};status.textContent='瞄准圆靶，进度条回满后可再次开火';paint()};
+ reset.onclick=()=>{clear();until=total=hits=0;last=null;point={x:400,y:132};status.textContent='轻点瞄准，再点发射，按住可连发';paint()};
  // Keyboard/assistive activation of the real button. Pointer events
  // already handle this input; a later generated click must not count twice.
  pad.onclick=e=>{if(e.detail===0)shoot()};

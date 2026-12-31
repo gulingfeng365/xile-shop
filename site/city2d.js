@@ -5129,6 +5129,10 @@ canvas.onclick=e=>{
      flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
+  if(!pickingDestination&&armory.tapMode?.()){
+   if(ordinaryTap){armory.choose([a,b]);dir=a>=x?1:-1}
+   return
+  }
   if(rebuilt&&!indoor()&&!pickingDestination){
    const id=rebuilt.hit(a,b);
    if(id){if(!ordinaryTap)return;return near()===id&&!path.length?interact():plan(id)}
@@ -13942,6 +13946,11 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
+ canMapPress:()=>!indoor()&&!perspective&&!rebuilt?.inside(),
+ mapScope:()=>world63OwnerPlay&&!pickingDestination&&!car&&!cab&&!bridgeRide&&!passage&&
+  !cycleRide&&!silverRide&&!coastRide&&!trainRide&&!streetTramRide&&!roadTrip&&
+  pointers.size<2&&performance.now()>=blockTap&&mapEntryPainted&&!society?.sessionRejected()
+   ?society?.visualReturnScope():null,
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),

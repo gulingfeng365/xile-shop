@@ -4,10 +4,10 @@ import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidue
 import {finishes,models,nearMarket,officerAt,seconds,throwRange,nearestPoliceDistance,SURRENDER_RANGE} from './city2d-armory.js';
 import {catalogCategories,catalogItem,catalogOwnershipLabel,itemsByCategory,reserveAmmo} from './city2d-gear-catalog.js';
 import {
- AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,fireButtonState,
+ bindTapAim,AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,fireButtonState,
  fireJoystickIntent,isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
  magazineSize,resolveCombatAim,selectAutoTarget,throwPreview,weaponFireDelayMs
-} from './city2d-combat-controls.js';
+} from './city2d-combat-controls.js?v=w63owner2-r149-pr71-tap-aim-1';
 import {groundPitch,heightFactor} from './city2d-projection.js';
 import {cannonPoints} from './city2d-rebuild-armor-art.js';
 import {arrivalTime,createImpactDisplay} from './city2d-rebuild-impact-art.js';
@@ -60,7 +60,7 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
  ctx.restore();
 }
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
+export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -662,6 +662,24 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   lockTarget=null;
   cursor=null;
  }
+ const twoStep=()=>!standalone&&!drivingCannon()&&!throwing()&&!melee()&&!tossing;
+ const tapScope=()=>{
+  if(standalone||!canUse()||!holdingCombat()||throwing()||melee()||tossing||drivingCannon())return null;
+  const owner=mapScope(),item=combatHeld();
+  if(!owner||!item||item.pending)return null;
+  return JSON.stringify([owner,position().room,item.model,item.id??null])
+ };
+ const mapTrigger=standalone?null:bindTapAim(document.getElementById('game'),{
+  scope:tapScope,primaryOnly:false,canPress:()=>canMapPress()&&!fireGesture&&(!holdingFire||fireSource==='map'),auto:()=>isAutoFire(combatHeld()?.model),
+  aim:e=>{
+   if(holdingFire||fireGesture)return false;
+   const point=aimPoint(e);
+   if(!point?.every(Number.isFinite))return false;
+   choose(point);return true
+  },
+  fire,start:()=>startAuto('map'),stop:()=>stopAuto('map'),
+  ready:()=>{notice(isAutoFire(combatHeld()?.model)?'已瞄准，再点发射，按住连发。':'已瞄准，再点发射。');update()}
+ });
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||dragAim||!autoTargetEnabled?raw:lockPoint(raw);
   let dx=target[0]-pos.x,dy=target[1]-pos.y;
@@ -746,13 +764,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  // Schedule against the actual local cooldown. setInterval could arrive
  // fractionally early, miss a shot and then wait a whole extra period.
  function startAuto(source='stick'){
-  if(holdingFire||!canUse()||document.hidden||(fireGesture&&source!=='stick'))return;
-  const model=combatHeld()?.model,room=position().room;
+  if(holdingFire||!canUse()||document.hidden||(source!=='map'&&mapTrigger?.pressed())||(fireGesture&&source!=='stick'))return;
+  const model=combatHeld()?.model,room=position().room,scope=source==='map'?tapScope():null;
   if(!model||!isAutoFire(model)||tossing||throwing()||melee()){fire();return}
   holdingFire=true;fireSource=source;
   const pulse=()=>{
    if(!holdingFire||fireSource!==source)return;
-   if(document.hidden||!canUse()||tossing||combatHeld()?.model!==model||position().room!==room){stopAuto();return}
+   if((source==='map'&&(!scope||scope!==tapScope()||!canMapPress()))||(source==='stick'&&!validGesture(fireGesture))||document.hidden||!canUse()||tossing||combatHeld()?.model!==model||position().room!==room){stopAuto();return}
    // Bound prediction under slow acknowledgements. No queued burst on release.
    if(combatInFlight<2&&performance.now()>=nextLocalShot)fire();
    if(holdingFire&&fireSource===source)
@@ -799,12 +817,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function validGesture(g){
   return !!g&&g===fireGesture&&!document.hidden&&canUse()&&g.model===combatHeld()?.model&&
-    g.room===position().room&&g.tossing===tossing
+    g.room===position().room&&g.tossing===tossing&&g.guarded===twoStep()&&(!g.guarded||g.originScope===tapScope())
  }
  function beginFireGesture(e){
   if(holdingFire||firePointer!==null)return;
+  if(mapTrigger?.pressed()){mapTrigger.reset();return}
+  const guarded=twoStep(),originScope=guarded?tapScope():null;
+  if(guarded&&!originScope)return;
   firePointer=e.pointerId;
-  const g=fireGesture={id:e.pointerId,start:{x:e.clientX,y:e.clientY},dragged:false,zone:'idle',
+  const g=fireGesture={guarded,originScope,id:e.pointerId,start:{x:e.clientX,y:e.clientY},dragged:false,zone:'idle',
    model:combatHeld()?.model,room:position().room,tossing,used:false,delay:null};
   firePad?.setPointerCapture?.(e.pointerId);
   triggerLatched=false;
@@ -853,11 +874,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   stopAuto('stick');
   triggerLatched=false;
   setJoystickVisual('idle');
-  if(release)fire();
+  if(release){
+   if(g.guarded)mapTrigger.tap();else fire()
+  }
   fireGesture=null;firePointer=null;dragAim=null;
  }
  pad.addEventListener('pointerdown',e=>{
-  if(!canUse()||e.button>0||holdingFire||fireGesture)return;
+  if(!canUse()||e.button>0||holdingFire||fireGesture||mapTrigger?.pressed())return;
   e.stopImmediatePropagation();
   pad.setPointerCapture?.(e.pointerId);
   if(isAutoFire(combatHeld()?.model)&&!throwing()&&!melee())startAuto(e.pointerId);
@@ -890,7 +913,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
  function cancelInput(){
-  stopAuto();
+  mapTrigger?.reset();stopAuto();
   if(fireGesture)endFireGesture(null,true);
  }
  addEventListener('blur',cancelInput);
@@ -908,6 +931,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   post(inCustody(inventory()?.case)?'release':'surrender');
  };
  function update(){
+  mapTrigger?.check();
   const frame=snapshot();
   if(panel.open&&frame!==renderedEquipmentSnapshot){
    renderedEquipmentSnapshot=frame;
@@ -946,11 +970,12 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(firePad){
    firePad.hidden=!combatHud;
    firePad.style.display=combatHud?'block':'none';
-   firePad.setAttribute('aria-label',fireState.label||'射击');
+   const captionText=mapTrigger&&tapScope()&&!mapTrigger.armed()?'瞄准':fireState.label||'射击';
+   firePad.setAttribute('aria-label',captionText);
    const badge=firePad.querySelector('[data-ammo]');
    if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)):'';
    const caption=firePad.querySelector('span');
-   if(caption)caption.textContent=fireState.label||'射击';
+   if(caption)caption.textContent=captionText;
   }
   if(reloadPad){
    reloadPad.hidden=!combatHud||!fireState.reload;
@@ -1115,5 +1140,5 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
+ return {held,canUse,aiming,holdingCombat,tapMode:()=>twoStep()&&holdingCombat(),choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
 }
