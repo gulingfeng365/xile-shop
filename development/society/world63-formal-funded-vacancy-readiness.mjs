@@ -28,22 +28,22 @@ const FIRM=`SELECT entity_id firmKey,revision,body FROM society_entities f WHERE
 // scalar facts. Actor/CID/ordinal and raw receipts never leave the server audit.
 const POST_SQL=`WITH h AS(${HEAD}),f AS(${FIRM})
  SELECT f.firmKey,f.revision,json_extract(f.body,'$.city') city,json_extract(f.body,'$.name') name,
- json_extract(f.body,'$.open') opened,json_extract(f.body,'$.hiring') hiring,COALESCE(json_extract(f.body,'$.sealed'),0) sealed,
- json_extract(f.body,'$.cash') cash,json_extract(f.body,'$.stock') stock,
+ json_type(f.body,'$.open')='true' opened,json_type(f.body,'$.hiring')='true' hiring,COALESCE(json_extract(f.body,'$.sealed'),0) sealed,
+ CASE WHEN json_type(f.body,'$.cash') IN ('integer','real') THEN json_extract(f.body,'$.cash') END cash,CASE WHEN json_type(f.body,'$.stock') IN ('integer','real') THEN json_extract(f.body,'$.stock') END stock,
  CASE WHEN json_type(f.body,'$.staff')='array' THEN json_array_length(f.body,'$.staff') END staffCount,
- j.value post,(SELECT COUNT(*) FROM json_each(f.body,'$.formalPopPosts') k WHERE json_extract(k.value,'$.requestId')=json_extract(j.value,'$.requestId')) offerCount,
- (SELECT COUNT(*) FROM json_each(f.body,'$.formalPopPosts') k WHERE json_extract(k.value,'$.demandProof.reference')=json_extract(j.value,'$.demandProof.reference')) demandCount,
+ j.type postType,j.value post,(SELECT COUNT(*) FROM json_each(f.body,'$.formalPopPosts') k WHERE json_extract(CASE WHEN k.type='object' THEN k.value END,'$.requestId')=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.requestId')) offerCount,
+ (SELECT COUNT(*) FROM json_each(f.body,'$.formalPopPosts') k WHERE json_extract(CASE WHEN k.type='object' THEN k.value END,'$.demandProof.reference')=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.demandProof.reference')) demandCount,
  r.command,r.delta,r.version receiptVersion,r.world_ms receiptWorldMs,
- EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts z WHERE z.epoch_id=h.epochId AND z.epoch_at=h.epochAt AND z.outcome='candidate-selected' AND (z.ordinal=json_extract(j.value,'$.ordinal') OR z.post_receipt=json_extract(j.value,'$.requestId'))) selected,
+ EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts z WHERE z.epoch_id=h.epochId AND z.epoch_at=h.epochAt AND z.outcome='candidate-selected' AND (z.ordinal=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.ordinal') OR z.post_receipt=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.requestId'))) selected,
  EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts z LEFT JOIN society_pop_members m ON m.epoch_id=z.epoch_id AND m.epoch_at=z.epoch_at AND m.ordinal=z.ordinal AND m.cid=z.cid AND m.generation=z.generation
  WHERE z.epoch_id=h.epochId AND z.epoch_at=h.epochAt AND z.outcome='candidate-selected' AND z.firm_key=f.firmKey AND z.role_key='base:0' AND (m.ordinal IS NULL OR json_type(m.current_json,'$.occupation') IS NULL OR (json_extract(m.current_json,'$.occupation.roleKey')='base:0' AND json_extract(m.current_json,'$.occupation.employerId')=z.employer_id))) occupiedOrUnknown,
- n.revision legacyRevision,json_extract(n.body,'$.coverUntil') legacyCoverUntil
+ n.revision legacyRevision,CASE WHEN json_type(n.body,'$.coverUntil') IN ('integer','real') THEN json_extract(n.body,'$.coverUntil') END legacyCoverUntil
  FROM f CROSS JOIN h JOIN json_each(f.body,'$.formalPopPosts') j
- LEFT JOIN society_receipts r ON r.actor=json_extract(j.value,'$.employerUid') AND r.request_id=json_extract(j.value,'$.requestId')
+ LEFT JOIN society_receipts r ON r.actor=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.employerUid') AND r.request_id=json_extract(CASE WHEN j.type='object' THEN j.value END,'$.requestId')
  LEFT JOIN society_entities n ON n.kind='npcs' AND n.entity_id=CAST(CAST(f.firmKey AS INTEGER)*5 AS TEXT)
- WHERE json_type(f.body,'$.formalPopPosts')='array' ORDER BY f.firmKey,json_extract(j.value,'$.requestId') LIMIT ${max+1}`;
+ WHERE json_type(f.body,'$.formalPopPosts')='array' ORDER BY f.firmKey,json_extract(CASE WHEN j.type='object' THEN j.value END,'$.requestId') LIMIT ${max+1}`;
 const FIRM_COUNT=`WITH f AS(${FIRM}) SELECT COUNT(*) total,
- COALESCE(SUM(CASE WHEN json_extract(body,'$.open')=1 AND json_extract(body,'$.hiring')=1 AND COALESCE(json_extract(body,'$.sealed'),0)=0 THEN 1 ELSE 0 END),0) advertising,
+ COALESCE(SUM(CASE WHEN json_type(body,'$.open')='true' AND json_type(body,'$.hiring')='true' AND COALESCE(json_extract(body,'$.sealed'),0)=0 THEN 1 ELSE 0 END),0) advertising,
  COALESCE(SUM(CASE WHEN json_type(body,'$.formalPopPosts') IS NOT NULL AND json_type(body,'$.formalPopPosts')<>'array' THEN 1 ELSE 0 END),0) malformed
  FROM f`;
 async function schema(db){
@@ -57,8 +57,22 @@ async function snapshot(db){
  if(!h||!N(h.worldVersion)||h.worldVersion<1||!N(h.worldMs)||!N(h.tick)||!K(h.epochId)||!N(h.epochAt)||!firms||!N(firms.total)||firms.total>63||!N(firms.advertising)||firms.advertising>firms.total||!N(firms.malformed)||firms.malformed||!Array.isArray(rows)||rows.length>max)throw Error('invalid readiness snapshot');
  return {h,firms,rows};
 }
+// The funded provider checks *all* posts of this firm before accepting
+// a shift. Inspect the same bounded snapshot, including unsupported sources.
+// Half-open shifts can touch. Ambiguous or malformed schedules cannot qualify.
+function schedules(rows){
+ const byFirm=new Map();
+ for(const row of rows){
+  if(!byFirm.has(row.firmKey))byFirm.set(row.firmKey,[]);
+  byFirm.get(row.firmKey).push(row.postType==='object'?parse(row.post):null);
+ }
+ return (firm,p)=>byFirm.get(firm).every(q=>
+  K(q?.requestId)&&K(q.siteId)&&N(q.ordinal)&&N(q.shiftStart)&&N(q.shiftEnd)&&q.shiftStart<q.shiftEnd&&
+  (q.requestId===p.requestId||(q.siteId!==p.siteId&&q.ordinal!==p.ordinal)||
+   q.shiftEnd<=p.shiftStart||p.shiftEnd<=q.shiftStart));
+}
 function record(row,h,B){
- const p=parse(row.post),c=parse(row.command);if(!p||!c||row.offerCount!==1||row.demandCount!==1||!N(row.revision)||row.revision>h.worldVersion||!N(row.city)||row.city>62||row.firmKey!==String(row.city*12+6)||row.name!==B.address(row.city,6)?.name||
+ const p=parse(row.post),c=parse(row.command);if(row.postType!=='object'||!p||!c||row.offerCount!==1||row.demandCount!==1||!N(row.revision)||row.revision>h.worldVersion||!N(row.city)||row.city>62||row.firmKey!==String(row.city*12+6)||row.name!==B.address(row.city,6)?.name||
  p.source!=='world63-formal-npc-entry-employer-v1'||p.employerUid!=='npc-entry-employer:'+row.firmKey||!K(p.requestId)||!N(p.ordinal)||p.ordinal<1||p.ordinal>25000000||p.baseRole!==0||p.roleKey!=='base:0'||!K(p.siteId)||!K(p.rangeApprovalId)||!N(p.issuedAt)||p.issuedAt>h.worldMs||
  !N(p.shiftStart)||p.shiftEnd-p.shiftStart!==B.shiftMs||!N(p.shiftEnd)||p.budgetPlan?.kind!=='conditional-entry-earmark-no-wage-claim'||!N(p.budgetPlan.amount)||p.budgetPlan.amount<1||p.demandProof?.source!=='player-shop-ledger-v1'||!K(p.demandProof.reference)||
  c.type!=='works'||c.op!=='formal-post-generated'||c.request!==p.requestId||c.firm!==Number(row.firmKey)||c.roleIndex!==0||c.roleKey!==p.roleKey||c.ordinal!==p.ordinal||c.city!==row.city||c.rangeApprovalId!==p.rangeApprovalId||c.shiftStart!==p.shiftStart||c.shiftEnd!==p.shiftEnd||c.demandReceiptId!==p.demandProof.reference||
@@ -77,12 +91,13 @@ export async function readFormalFundedVacancyReadiness(db,{mapBindings:B}={},aut
  try{
   const s=await schema(db);if(s.missingCore.length)return {...fail('formal-source-schema-missing'),missingCore:s.missingCore,missingWageObligationTables:s.missingObligations};
   const first=await snapshot(db),{h,firms,rows}=first;
-  const counts={recordedTargetPosts:rows.length,recordedAlreadySelectedPosts:0,unsupportedDemandSourcePosts:0,exactRecordedPostReceipts:0,selectedPosts:0,expiredOrStartedPosts:0,openFutureUnselectedPosts:0,verifiedActualPurchaseDemand:0,physicalStationCompatible:0,clearLegacySchedule:0,cashCanCoverQuotedWage:0,allReadOnlyPrereqs:0,malformedOrUnsupportedPosts:0,occupiedOrUnknownPosts:0,unverifiedDemand:0};
-  const verified=[];let map;
+  const counts={recordedTargetPosts:rows.length,recordedAlreadySelectedPosts:0,unsupportedDemandSourcePosts:0,exactRecordedPostReceipts:0,selectedPosts:0,expiredOrStartedPosts:0,scheduleBlockedPosts:0,openFutureUnselectedPosts:0,verifiedActualPurchaseDemand:0,physicalStationCompatible:0,clearLegacySchedule:0,cashCanCoverQuotedWage:0,allReadOnlyPrereqs:0,malformedOrUnsupportedPosts:0,occupiedOrUnknownPosts:0,unverifiedDemand:0};
+  const verified=[],available=schedules(rows);let map;
   for(const row of rows){if(row.selected===1)counts.recordedAlreadySelectedPosts++;const raw=parse(row.post);
-   if(K(raw?.demandProof?.source)&&raw.demandProof.source!=='player-shop-ledger-v1'){counts.unsupportedDemandSourcePosts++;continue}
+   if(row.postType==='object'&&K(raw?.demandProof?.source)&&raw.demandProof.source!=='player-shop-ledger-v1'){counts.unsupportedDemandSourcePosts++;continue}
    const p=record(row,h,B);if(!p){counts.malformedOrUnsupportedPosts++;continue}counts.exactRecordedPostReceipts++;
    if(row.selected===1){counts.selectedPosts++;continue}if(p.shiftStart<=h.worldMs){counts.expiredOrStartedPosts++;continue}
+   if(!available(row.firmKey,p)){counts.scheduleBlockedPosts++;continue}
    if(row.opened!==1||row.hiring!==1||row.sealed!==0||row.staffCount!==0||row.occupiedOrUnknown!==0||p.shiftStart-h.worldMs>86400000){counts.occupiedOrUnknownPosts++;continue}
    counts.openFutureUnselectedPosts++;const quote=B.jobAt({sector:6,city:row.city},0);
    if(!quote||!N(quote.pay)||quote.pay!==p.budgetPlan.amount||quote.requires!==0)continue;

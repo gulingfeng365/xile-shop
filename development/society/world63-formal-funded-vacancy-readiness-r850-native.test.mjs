@@ -4,7 +4,7 @@ const schemaRows=[{"name":"society_entities","sql":"CREATE TABLE society_entitie
 import {readFileSync} from 'node:fs';
 const file=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
 const adapterSource=file('world63-formal-funded-vacancy-readiness.mjs'),ownerSource=file('world63-formal-entry-employer-owner.mjs'),providerSource=file('world63-formal-funded-vacancy-provider.mjs');
-assert.equal(sha(adapterSource),'0bbf6934242172ad132c52ee1193bac9788cedf51c17b9227572013bde9ad478');assert.equal(sha(ownerSource),'0bebcee261f3687d947d30fdb1da695bcdd78f348cc44e2a93ea9aa61097900f');assert.equal(sha(providerSource),'e7848a31bb61f458a1851b399d5825ac8cf5297ad037a01704b4cb481b1407e4');
+assert.equal(sha(adapterSource),'d92d84e5ee182aaf87065268d1b1c9d47fd031aba3507a0b75701f4904d5cb83');assert.equal(sha(ownerSource),'0bebcee261f3687d947d30fdb1da695bcdd78f348cc44e2a93ea9aa61097900f');assert.equal(sha(providerSource),'e7848a31bb61f458a1851b399d5825ac8cf5297ad037a01704b4cb481b1407e4');
 const exactPart=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return s.slice(i,j)};
 const demandSource=exactPart(ownerSource,'export async function readEntryPlayerShopDemand','\nconst headSQL');
 const schemaSource=exactPart(providerSource,'const guards=','\nconst N=')+'\n'+exactPart(providerSource,'export async function formalFundedVacancySchemaHash','\nexport function createFormalFundedVacancyProviders');
@@ -39,6 +39,26 @@ async function run(pubSource){
  let r=await check();assert.equal(r.ok,true);assert.equal(r.recordedTargetPosts,0);assert.equal(r.allReadOnlyPrereqs,0);
  setFirm(firm);r=await check();assert.equal(r.ok,true);assert.equal(r.exactRecordedPostReceipts,1);assert.equal(r.verifiedActualPurchaseDemand,1);assert.equal(r.physicalStationCompatible,1);assert.equal(r.clearLegacySchedule,1);assert.equal(r.cashCanCoverQuotedWage,1);assert.equal(r.allReadOnlyPrereqs,1);assert.equal(r.candidateHoldSchemaComplete,false);assert.equal(r.fundedHoldSchemaVerified,false);assert.equal(r.missingWageObligationTables.length,3);
  const positive=r;
+ // Different demand IDs used to hide a conflict on the site or person.
+ const other={...post,requestId:'parallel',ordinal:2,demandProof:{...post.demandProof,reference:'different-sale'}};
+ const pair=async additional=>{setFirm({...firm,formalPopPosts:[post,additional]});return check()};
+ assert.equal((await pair('invalid')).scheduleBlockedPosts,1);
+ assert.equal((await pair({...other,siteId:'another-site'})).allReadOnlyPrereqs,1);
+ const unsupported=await pair({...other,demandProof:{...other.demandProof,source:'legacy-npc-daybook-observed-v1'}});
+ assert.equal(unsupported.unsupportedDemandSourcePosts,1);assert.equal(unsupported.scheduleBlockedPosts,1);
+ const overlapping=await pair(other);
+ assert.equal(overlapping.allReadOnlyPrereqs,0);assert.equal(overlapping.scheduleBlockedPosts,1);
+ assert.equal(overlapping.exactRecordedPostReceipts,1);
+ assert.equal((await pair({...other,siteId:'another-site',ordinal})).allReadOnlyPrereqs,0);
+ assert.equal((await pair({...other,shiftStart:shiftEnd,shiftEnd:shiftEnd+B.shiftMs})).allReadOnlyPrereqs,1);
+ assert.equal((await pair({...other,shiftStart:'unknown'})).allReadOnlyPrereqs,0);
+ setFirm({...firm,formalPopPosts:[JSON.stringify(post)]});assert.equal((await check()).exactRecordedPostReceipts,0);
+ assert.equal((await pair(JSON.stringify({...other,shiftStart:shiftEnd,shiftEnd:shiftEnd+B.shiftMs}))).scheduleBlockedPosts,1);
+ setFirm({...firm,stock:true});assert.equal((await check()).cashCanCoverQuotedWage,0);
+ setFirm(firm);legacy(false);assert.equal((await check()).clearLegacySchedule,0);legacy(0);
+ setFirm({...firm,open:1});r=await check();assert.equal(r.allReadOnlyPrereqs,0);assert.equal(r.advertisingBakeries,0);
+ setFirm({...firm,hiring:1});r=await check();assert.equal(r.allReadOnlyPrereqs,0);assert.equal(r.advertisingBakeries,0);
+ setFirm(firm);
  setFirm({...firm,cash:1});r=await check();assert.equal(r.allReadOnlyPrereqs,0);assert.equal(r.cashCanCoverQuotedWage,0);assert.equal(r.physicalStationCompatible,1);setFirm(firm);
  legacy(21);r=await check();assert.equal(r.clearLegacySchedule,0);assert.equal(r.allReadOnlyPrereqs,0);legacy(0);
  setFirm({...firm,formalPopPosts:[{...post,siteId:'district-33-6:1/no-station'}]});r=await check();assert.equal(r.physicalStationCompatible,0);assert.equal(r.allReadOnlyPrereqs,0);setFirm(firm);
@@ -55,7 +75,7 @@ async function run(pubSource){
  const stale=await read(ro,{mapBindings:racing},A);assert.equal(stale.ok,false);assert.equal(stale.reason,'readiness-source-changed');assert.equal(stale.approvedPayrollBudget,null);legacy(0);
  const invalid=await read(ro,{mapBindings:B},Symbol());assert.equal(invalid.ok,false);assert.equal(invalid.reason,'readiness-authority');
  db.exec('CREATE TABLE world63_formal_vacancy_hold_v1(hold_id TEXT PRIMARY KEY)');r=await check();assert.equal(r.candidateHoldSchemaComplete,false);assert.equal(r.fundedHoldSchemaVerified,false);
- db.close();console.log(JSON.stringify({actualR850PublicMap:sha(pubSource),tests:12,positive,sourceReadOnly:true,sqlReads:reads,unknownPayroll:true,unknownVacancy:true,selectedExcluded:true,duplicateRejected:true,staleSourceRejected:true,productionWrites:0}));
+ db.close();console.log(JSON.stringify({actualR850PublicMap:sha(pubSource),tests:25,positive,sourceReadOnly:true,sqlReads:reads,unknownPayroll:true,unknownVacancy:true,selectedExcluded:true,duplicateRejected:true,staleSourceRejected:true,productionWrites:0}));
 }
 // Run against a read-only captured exact R850 public-services-runtime.mjs, or
 // stream gzip base64 lines and END. No production queries occur in this test.
