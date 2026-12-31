@@ -8,7 +8,7 @@ import {createNationalVehicleRegister} from './world63-family-vehicle-feed-natio
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {readFamilyParking} from './world63-family-mobility-rights.mjs';
-import {familyDemand,familyVehicleTarget,calibrateDemand,passenger} from './world63-family-mobility-demand.mjs';
+import {familyDemand,familyVehicleTarget,calibrateDemand,passenger,listingQuote} from './world63-family-mobility-demand.mjs';
 import {readFamilyWagePeriod} from './world63-family-mobility-income.mjs';
 import {openFamilyCoverage,familyCoverageAuthority} from './world63-family-mobility-coverage.mjs';
 
@@ -68,8 +68,11 @@ async function readListing(db,family,world,city,model,listing){
   .bind('$.districts['+city+'].preowned',family.worldVersion,listing).all();
  if(results.length!==1)return null;
  const c=JSON.parse(results[0].value);
- return c.model===model&&c.vehicleParking?.key&&
-  legalRegisteredPark(world,{...c,city},c.vehicleParking.pose)?.key===c.vehicleParking.key?c:null;
+ // The owning district is authoritative even for a street pickup whose
+ // key does not encode a city. Do not silently substitute a new car.
+ if(listingQuote(c,model,family.worldMs,city)===null)return null;
+ const bay=legalRegisteredPark(world,{...c,city},c.vehicleParking.pose);
+ return bay?.kind==='depot'&&bay.key===c.vehicleParking.key?c:null;
 }
 
 async function marketInputs(db,family,world,basis){

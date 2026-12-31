@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import proof from './world63-c38-income-projection-proof.json' with {type:'json'};
 import {initialIncomeForScore,actualIncomeReadAuthority} from './world63-c38-income-distribution.mjs';
+import {calibrateDemand as calibrateReference} from '../../tools/world63-family-mobility-reference-calibrate.mjs';
 import {readFileSync} from 'node:fs';
 import {fleetPlate} from '../../site/city2d-fleet.js';
 import {guest,sandbox} from './preview.mjs';
 import bank from '../../site/_worker.js';
-import {calibrateDemand,familyDemand,passenger,familyVehicleTarget,readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
+import {calibrateDemand,familyDemand,passenger,listingQuote,familyVehicleTarget,readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
 
 const {offset,scenarioExpected}=calibrateDemand(proof);
 const member={age:30,licensed:true,lifeState:'active'};
@@ -42,6 +43,15 @@ test('market choices use dealer quote and matching loan only',()=>{
   vehicleInstanceId:crypto.randomUUID(),listing:1,plate:fleetPlate(0,1),
   vehicleParking:{status:'parked',kind:'depot',key:'depot:0:freight-apron'}};
  assert.equal(familyDemand({...q,listing}).intent,'used');
+ const street={...listing,vehicleParking:{...listing.vehicleParking,key:'street:-720:0:12.5:42'}};
+ assert.ok(listingQuote(street,1,q.now,0)>0);
+ assert.equal(listingQuote(street,1,q.now,1),null);
+ assert.equal(listingQuote({...street,plate:fleetPlate(1,1)},1,q.now,0),null);
+ const plan=key=>familyDemand({...q,listing:{...listing,vehicleParking:{...listing.vehicleParking,key}}});
+ for(const key of ['depot:1:freight-apron','depot:00:id','depot:0:','depot:0:a:b','street:1:2:3','street:0:0:NaN:1','any'])
+  assert.equal(plan(key).intent,'new',key);
+ assert.equal(plan('street:-720:0:12.5:42').intent,'used');
+ assert.equal(plan('depot:0:pickup_2').intent,'used');
  for(const patch of [{vehicleInstanceId:null},{listing:null},{plate:null},{stolen:true},
   {vehicleParking:undefined},{impounded:true},{loan:{}},{rentedUntil:1500}])
   assert.equal(familyDemand({...q,listing:{...listing,...patch}}).intent,'new');
@@ -55,9 +65,19 @@ test('separate GUS household and Eurostat person denominators, no stock assumpti
   assert.ok(x.twoOrMore<=proof.validation[area].multiHouseholds);
  }
  for(const damage of [p=>p.validation.urban.groups.pop(),p=>p.calibration.gini=.35,
-   p=>p.validation.rural.groups[1].households++,p=>p.validation.sha='other']){
+   p=>p.validation.rural.groups[1].households++,p=>p.validation.sha='other',
+   p=>{delete p.validation.sha;delete p.sourceScan.rawSha},
+   p=>{p.validation.sha=p.sourceScan.rawSha=''},
+   p=>{const g=p.validation.rural.groups[0];g.householdTotal=String(g.householdTotal)},
+   p=>{const g=p.validation.urban.groups[1];g.householdTotal+=100;g.meanHousehold=g.householdTotal/g.households},
+   p=>{for(const [i,delta] of [[0,100],[1,-100]]){
+    const g=p.validation.urban.groups[i];g.householdTotal+=delta;g.meanHousehold=g.householdTotal/g.households;
+   }},
+   p=>p.sourceScan.exit=1,p=>p.validation.cityCount--,p=>p.validation.districtCount--,
+   p=>p.validation.urban.singleHouseholds++,p=>p.validation.urban.groups[0].meanHousehold++,
+   p=>{p.validation.national.groups[0].people++;p.validation.national.groups[1].people--}]){
   const p=structuredClone(proof);damage(p);
-  assert.throws(()=>calibrateDemand(p),/C38/);
+  for(const fn of [calibrateDemand,calibrateReference])assert.throws(()=>fn(p),/C38/);
  }
 });
 test('type and provenance checks, no default car from missing evidence',()=>{
