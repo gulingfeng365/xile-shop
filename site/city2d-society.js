@@ -281,11 +281,18 @@ function publicCandidate(entry,firm,slot){
 }
 function sceneCompaniesFromCrew(firms){
  return firms.map((f,i)=>{
-  if(!Array.isArray(f?.crew))return f;
-  if(f.crew.length!==5)return {...f,crew:undefined};
-  const crew=Array.from(f.crew,(entry,slot)=>{
-   const q=publicCandidate(entry,i,slot);
-   if(!q)return null;
+  // A malformed DTO must not leak a truthy non-array into any scene.
+  if(f?.crew==null)return f;
+  if(!Array.isArray(f.crew)||i%12===1&&(f.sector!==1||f.city!==Math.floor(i/12)))
+   return {...f,crew:undefined};
+  // Police observations can be partial. Keep each verified fixed slot,
+  // distinguish an explicit null entry from missing/invalid evidence, and
+  // never convert either into an occupied slot or proof of vacancy.
+  const police=f.sector===1&&i%12===1&&f.city===Math.floor(i/12);
+  if(f.crew.length!==5&&(!police||f.crew.length>5))return {...f,crew:undefined};
+  const crew=Array.from(police?{length:5}:f.crew,(_,slot)=>{
+   const entry=f.crew[slot],q=publicCandidate(entry,i,slot);
+   if(!q)return police?(entry===null?null:undefined):null;
    const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
     entry.detained===true||entry.resting===true;
    const start=scene?.coverStart,until=scene?.coverUntil;
@@ -298,7 +305,7 @@ function sceneCompaniesFromCrew(firms){
     ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
     ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
   });
-  return {...f,crew:crew.every(Boolean)?crew:undefined};
+  return {...f,crew:police?crew:crew.every(Boolean)?crew:undefined};
  });
 }
 import {describe} from './city2d-sport.js?v=w63owner2-r149-pr71';
@@ -3940,7 +3947,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},blocked);
       return
      }
-     const npc=publicCandidate(f.crew?.[i],firm,i);
+     const roster=f.crew;
+     const validStation=firm%12!==1||f.sector===1&&f.city===Math.floor(firm/12);
+     const npc=validStation&&Array.isArray(roster)&&roster.length<=5?publicCandidate(roster[i],firm,i):null;
      if(npc){
       el(row,'small','候补 '+npc.name+'　'+npc.activity);
       const index=npc.index;

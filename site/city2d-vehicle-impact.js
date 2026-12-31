@@ -121,7 +121,7 @@ export function streetImpactIdentity(p,companies=[]){
  if(p.player===true)return {kind:'player',key:String(p.scopeKey??'local-player')};
  if(!p.worker||!Number.isSafeInteger(p.firm)||typeof p.id!=='string'||!/^civic-[0-9]+$/.test(p.id))return null;
  const firm=companies[p.firm];if(!Array.isArray(firm?.crew))return null;
- const q=firm.crew.find(q=>q.id===p.id&&q.name===p.name);
+ const q=firm.crew.find(q=>q?.id===p.id&&q.name===p.name);
  if(!q||!firm.open||firm.sealed||q.detained||q.resting||
    !Number.isSafeInteger(q.index)||q.id!=='civic-'+q.index||
    p.index!==undefined&&p.index!==q.index)return null;
