@@ -1,0 +1,203 @@
+{
+  "target": "0e32005e7fe27e7832b342768a5c5c9e2e7c4c10",
+  "scope": "Four consecutive source increments. Reverse application in a disposable index reproduces each parent tree. No operation or launch approval.",
+  "chain": [
+    {
+      "pr": 340,
+      "source": "f22a72aa7641b2cb19938c03464af09a60d23887",
+      "base": "5f3ea598e5cf71df82b1d4d533ff28188a08f679",
+      "baseTree": "2516dea5b0810e7c7d26e150e7a9854a0dea1237",
+      "paths": [
+        "development/society/world63-bus-service.test.mjs",
+        "development/society/world63-motion-host.mjs"
+      ]
+    },
+    {
+      "pr": 341,
+      "source": "66cb858e1271a658f76b1d7440a206e77180d8d1",
+      "base": "f22a72aa7641b2cb19938c03464af09a60d23887",
+      "baseTree": "a6c32f48df69f9ba419841455789129fcbfee35c",
+      "paths": [
+        "development/society/world63-bus-fleet.mjs",
+        "development/society/world63-bus-service.mjs",
+        "development/society/world63-bus-service.test.mjs",
+        "development/society/world63-motion-host.mjs",
+        "development/society/world63-regional-motion-entry.mjs",
+        "development/society/world63-regional-motion-owner.mjs",
+        "tools/build-world63-cutover.sh"
+      ]
+    },
+    {
+      "pr": 343,
+      "source": "f4eb83a8dddda37accbdb29c338873f16d2e0987",
+      "base": "66cb858e1271a658f76b1d7440a206e77180d8d1",
+      "baseTree": "8e72b17829a3fda7c2c84a221a06ae8cc3703765",
+      "paths": [
+        "development/society/WORLD63_PRIVATE_BUS_SERVICE.md",
+        "development/society/world63-civic-obstacles.mjs",
+        "development/society/world63-civic-obstacles.test.mjs",
+        "development/society/world63-regional-motion-owner.mjs",
+        "development/society/world63-scene-authority.mjs",
+        "development/society/world63-scene-authority.test.mjs"
+      ]
+    },
+    {
+      "pr": 346,
+      "source": "50822d15d9100eaa8863da7781a24cc6f48d8338",
+      "base": "f4eb83a8dddda37accbdb29c338873f16d2e0987",
+      "baseTree": "07a32f078c560cf8b65ebade76c79de07e930229",
+      "paths": [
+        "development/society/world63-bus-fleet.mjs",
+        "development/society/world63-bus-service.test.mjs",
+        "development/society/world63-municipal-road-ground.mjs",
+        "development/society/world63-municipal-road-ground.test.mjs",
+        "development/society/world63-regional-motion-owner.mjs"
+      ]
+    }
+  ],
+  "civic": {
+    "through": 343,
+    "witness": "a09d73578c152bd24024f4e3de4728e537fed2df",
+    "files": {
+      "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": {
+        "source": "b9b6df313585073cb8493cd936f6099d769d7bff",
+        "integrated": "71ea6b21df8282dbe02b09f1f0710ce4ad1eb507",
+        "current": "1cabfa252b311b8841257cb276e2c205f4c2cc27"
+      },
+      "development/society/world63-bus-fleet.mjs": {
+        "source": "72bd4199830379cf713a39b93d07e9469bde4bc4",
+        "integrated": "72bd4199830379cf713a39b93d07e9469bde4bc4",
+        "current": "447c4ca7420f25da9d1b5b9da81603d710218075"
+      },
+      "development/society/world63-bus-service.mjs": {
+        "source": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7",
+        "integrated": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7",
+        "current": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7"
+      },
+      "development/society/world63-bus-service.test.mjs": {
+        "source": "9614e885ffa25865b5bcb4113e699506e59aa7cb",
+        "integrated": "9614e885ffa25865b5bcb4113e699506e59aa7cb",
+        "current": "75eff3ab33534a0a875d319b6b0c690c46ef1445"
+      },
+      "development/society/world63-civic-obstacles.mjs": {
+        "source": "ad1ed77c20212bb08ac7c91532be796a79b5be06",
+        "integrated": "ad1ed77c20212bb08ac7c91532be796a79b5be06",
+        "current": "ad1ed77c20212bb08ac7c91532be796a79b5be06"
+      },
+      "development/society/world63-civic-obstacles.test.mjs": {
+        "source": "2e95447f3d712e764ffd4cd786323567b218ffae",
+        "integrated": "2e95447f3d712e764ffd4cd786323567b218ffae",
+        "current": "2e95447f3d712e764ffd4cd786323567b218ffae"
+      },
+      "development/society/world63-motion-host.mjs": {
+        "source": "e581c168c9133d53aa47d4ae50fa5ca23cb2f97c",
+        "integrated": "e581c168c9133d53aa47d4ae50fa5ca23cb2f97c",
+        "current": "694860f90385e4bd350f9f20c63f6478f27bd5c8"
+      },
+      "development/society/world63-regional-motion-entry.mjs": {
+        "source": "70891a89cacdea7066494c40cb5a8ca8d0827000",
+        "integrated": "70891a89cacdea7066494c40cb5a8ca8d0827000",
+        "current": "70891a89cacdea7066494c40cb5a8ca8d0827000"
+      },
+      "development/society/world63-regional-motion-owner.mjs": {
+        "source": "dc76c410b765b64a02beed83a10d8bede3f581d8",
+        "integrated": "dc76c410b765b64a02beed83a10d8bede3f581d8",
+        "current": "e8eafea01efccee663cb9fa0ca5592914dc2a1b2"
+      },
+      "development/society/world63-scene-authority.mjs": {
+        "source": "aa5768796f98f3e492a83241fc88608a023348c5",
+        "integrated": "aa5768796f98f3e492a83241fc88608a023348c5",
+        "current": "aa5768796f98f3e492a83241fc88608a023348c5"
+      },
+      "development/society/world63-scene-authority.test.mjs": {
+        "source": "29a89343d61a8e7b0f7252302fa5a5832d377cf8",
+        "integrated": "29a89343d61a8e7b0f7252302fa5a5832d377cf8",
+        "current": "29a89343d61a8e7b0f7252302fa5a5832d377cf8"
+      },
+      "tools/build-world63-cutover.sh": {
+        "source": "fc4d6fa48b517e99a6125de8d81ddd9b47b517a7",
+        "integrated": "fc4d6fa48b517e99a6125de8d81ddd9b47b517a7",
+        "current": "01ad28407cb7d4eb809e73c2f5b0a5d00cc6f38f"
+      }
+    },
+    "note": "Full combined source. Bus service notes retained verbatim with an appended integration report."
+  },
+  "roads": {
+    "through": 346,
+    "witness": "e4695b7f81d09727de344caa4b0f8243310c5885",
+    "files": {
+      "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": {
+        "source": "b9b6df313585073cb8493cd936f6099d769d7bff",
+        "integrated": "64c1b7a49d4c0fc296290a36617aea912aaf211c",
+        "current": "1cabfa252b311b8841257cb276e2c205f4c2cc27"
+      },
+      "development/society/world63-bus-fleet.mjs": {
+        "source": "69dbd238b6ff442fcd964673703cc055e3f7b4e3",
+        "integrated": "69dbd238b6ff442fcd964673703cc055e3f7b4e3",
+        "current": "447c4ca7420f25da9d1b5b9da81603d710218075"
+      },
+      "development/society/world63-bus-service.mjs": {
+        "source": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7",
+        "integrated": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7",
+        "current": "d612cdfe02dee8afdcaa241f0f0fd18a72de6ea7"
+      },
+      "development/society/world63-bus-service.test.mjs": {
+        "source": "75eff3ab33534a0a875d319b6b0c690c46ef1445",
+        "integrated": "75eff3ab33534a0a875d319b6b0c690c46ef1445",
+        "current": "75eff3ab33534a0a875d319b6b0c690c46ef1445"
+      },
+      "development/society/world63-civic-obstacles.mjs": {
+        "source": "ad1ed77c20212bb08ac7c91532be796a79b5be06",
+        "integrated": "ad1ed77c20212bb08ac7c91532be796a79b5be06",
+        "current": "ad1ed77c20212bb08ac7c91532be796a79b5be06"
+      },
+      "development/society/world63-civic-obstacles.test.mjs": {
+        "source": "2e95447f3d712e764ffd4cd786323567b218ffae",
+        "integrated": "2e95447f3d712e764ffd4cd786323567b218ffae",
+        "current": "2e95447f3d712e764ffd4cd786323567b218ffae"
+      },
+      "development/society/world63-motion-host.mjs": {
+        "source": "e581c168c9133d53aa47d4ae50fa5ca23cb2f97c",
+        "integrated": "e581c168c9133d53aa47d4ae50fa5ca23cb2f97c",
+        "current": "694860f90385e4bd350f9f20c63f6478f27bd5c8"
+      },
+      "development/society/world63-municipal-road-ground.mjs": {
+        "source": "f800a477e047eb9f2987ea4fbce140fecb55392f",
+        "integrated": "f800a477e047eb9f2987ea4fbce140fecb55392f",
+        "current": "f800a477e047eb9f2987ea4fbce140fecb55392f"
+      },
+      "development/society/world63-municipal-road-ground.test.mjs": {
+        "source": "a345d0818f108efc22fb3569a234fe5abf5d39c0",
+        "integrated": "a345d0818f108efc22fb3569a234fe5abf5d39c0",
+        "current": "a345d0818f108efc22fb3569a234fe5abf5d39c0"
+      },
+      "development/society/world63-regional-motion-entry.mjs": {
+        "source": "70891a89cacdea7066494c40cb5a8ca8d0827000",
+        "integrated": "70891a89cacdea7066494c40cb5a8ca8d0827000",
+        "current": "70891a89cacdea7066494c40cb5a8ca8d0827000"
+      },
+      "development/society/world63-regional-motion-owner.mjs": {
+        "source": "1340055789907995259d8b04a43842c488842c9d",
+        "integrated": "e8eafea01efccee663cb9fa0ca5592914dc2a1b2",
+        "current": "e8eafea01efccee663cb9fa0ca5592914dc2a1b2"
+      },
+      "development/society/world63-scene-authority.mjs": {
+        "source": "aa5768796f98f3e492a83241fc88608a023348c5",
+        "integrated": "aa5768796f98f3e492a83241fc88608a023348c5",
+        "current": "aa5768796f98f3e492a83241fc88608a023348c5"
+      },
+      "development/society/world63-scene-authority.test.mjs": {
+        "source": "29a89343d61a8e7b0f7252302fa5a5832d377cf8",
+        "integrated": "29a89343d61a8e7b0f7252302fa5a5832d377cf8",
+        "current": "29a89343d61a8e7b0f7252302fa5a5832d377cf8"
+      },
+      "tools/build-world63-cutover.sh": {
+        "source": "fc4d6fa48b517e99a6125de8d81ddd9b47b517a7",
+        "integrated": "fc4d6fa48b517e99a6125de8d81ddd9b47b517a7",
+        "current": "01ad28407cb7d4eb809e73c2f5b0a5d00cc6f38f"
+      }
+    },
+    "note": "Documentation extended. Regional owner adds a configuration check and routes through regionalSceneReader, which always includes withCivicObstacles on admitted frames."
+  },
+  "retained": "3d9a1b632 adds a host-local scene reader. 1a9066db8 adds a restricted first placement. Build changes retain explicit WORLD63_BUILD_MOTION_OWNER. Preserve these later changes. Source only. Complete road, vehicle, foot and seat coverage is still a separate requirement."
+}
