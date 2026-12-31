@@ -1,0 +1,29 @@
+{
+  "baseline": "5b5bff5d5054162e69955a755665f4ce37c95a94",
+  "scope": "World 1159. Only /city2d-society.js. Expedite one initial read after a confirmed offline failure.",
+  "version": "d04bbb40-2b25-43ea-ac78-0b24d28a3bc8",
+  "deployment": "71143719-934d-4963-8fdc-970c992cdda1",
+  "baseTree": "d58229813bc435db0d4ed403098e368367b2a88a683b78f623c8931a5b095289",
+  "oldEntry": "47be657280b9f6ef37ecacc547abdd367b8cdcc1df9768856aed425eb321e7c2",
+  "entrySha256": "2fc63eadf44804dded9464a7bccc23c513394b2674b32c320e7085c27d3badfa",
+  "releaseDigest": "4d26b60128745e9be6aab9f2a1ef28f8415af39797f82788c11bb957a8ae4038",
+  "modules": 71,
+  "tree": "b675eee16702e14b5ece9fa6293ad6cc98970a39122105cd82a66abda84603d3",
+  "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "d04bbb40-2b25-43ea-ac78-0b24d28a3bc8",
+  "updated": {
+    "/city2d-society.js": {
+      "before": "c92383ab700ee22fee819c0485a69f39a3c6a2546414a03f708c6b49f419cc36",
+      "after": "a44aca9132b9e4214086a842e10bb2b890ad6f2107950d5d9a3d959dc8cb71ad"
+    }
+  }
+}
