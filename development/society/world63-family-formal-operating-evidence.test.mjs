@@ -1,3 +1,4 @@
+import {createVehicleFuelBusinessReader,vehicleFuelBusinessAuthority,gameFuelCommodities} from './world63-vehicle-fuel-business-evidence.mjs';
 import {createFamilyFuelEstimateReader,familyFuelEstimateBytes,familyFuelEvidenceAuthority} from './world63-family-signed-fuel-evidence.mjs';
 import test from 'node:test';
 import {readProspectiveCashOperatingEvidence,readClosedCashBudgetEvidence,createExistingCashOperatingOfferReader,formalFamilyOperatingReadAuthority} from './world63-family-formal-operating-evidence.mjs';
@@ -118,6 +119,9 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  const record={domain:'world63-family-fuel-estimate-v1',keyId:'fixture-fuel-owner',receipt:'fixture-estimate',tariffReceipt:'fixture-tariff',forecastReceipt:'fixture-forecast',serviceReceipt:'fixture-service',scope:fuelScope,
   city:known.city,model:known.model,fuelKind:'petrol',rateMilliCoinsPerLitre:1600,consumptionMilliLitresPer100Km:7500,monthlyMetres:1234567,serviceVisitsPerYear:2,
   componentsDigest:known.proofDigest,issuedAt:fuelNow-1000,expiresAt:fuelNow+60000,validFromWorldMs:scope.worldMs,validUntilWorldMs:Math.min(scope.worldMs+day,known.until)};
+ // Model indices follow the zero-based catalogue, including the first sedan.
+ assert.ok(familyFuelEstimateBytes({...record,model:0}) instanceof Uint8Array);
+ for(const model of [-1,false,0.5,Number.MAX_SAFE_INTEGER])assert.equal(familyFuelEstimateBytes({...record,model}),null);
  const hashBytes=bytes=>sha(bytes);
  const signFuel=async r=>({record:r,signature:hex(await crypto.subtle.sign('Ed25519',fuelKeys.privateKey,familyFuelEstimateBytes(r)))});
  let fuelReply=await signFuel(record),revoked=false,activeKey=true,checks=0;
@@ -143,6 +147,13 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  activeKey=false;assert.equal((await fuelReader(env,scope)).reason,'fuel-estimate-owner-unavailable');activeKey=true;
  const racing=createFamilyFuelEstimateReader({...fuelConfig,readReceiptStatus:async(_e,{receipt,digest})=>({active:++checks===1,receipt,digest})},familyFuelEvidenceAuthority);
  assert.equal((await racing(env,scope)).reason,'fuel-estimate-changed');
+ const changingScope={...scope};
+ let statusReads=0;
+ const moved=createFamilyFuelEstimateReader({...fuelConfig,readReceiptStatus:async(...args)=>{
+  if(++statusReads===2)changingScope.worldVersion++;
+  return fuelConfig.readReceiptStatus(...args);
+ }},familyFuelEvidenceAuthority);
+ assert.equal((await moved(env,changingScope)).reason,'fuel-estimate-changed');
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeFuel);
  const budget=await readClosedCashBudgetEvidence(env,scope,formalFamilyOperatingReadAuthority);assert.equal(budget.ready,false);assert.equal(budget.ledgerVerified,true);assert.equal(budget.observed.closedPayroll,80000);assert.equal(budget.approved,false);assert.equal(budget.observed.typedWorldCoverageComplete,false);
  assert.equal((await readClosedCashBudgetEvidence(env,{...scope,worldMs:scope.epochAt+29*day},formalFamilyOperatingReadAuthority)).reason,'closed-elapsed-period-unavailable');
@@ -269,6 +280,45 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  const replayCash=await finance({actionRef:offer.actionRef});assert.equal(replayCash.status,200);assert.equal((await replayCash.json()).replayed,true);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
  const after=await finance();assert.equal(after.status,200);assert.equal((await after.json()).offer,null);
+ // Existing original registered title and bank receipts are not fuel.
+ const fuelBusinessOwners={readApprovedVendor:async(_env,{scope,vendor})=>({verified:true,active:true,stationVerified:true,tariffApproved:true,source:'world63-fuel-retail-v1',scope,vendor,authorizationReceipt:'isolated-test-only'}),
+  readAtomicFuelSettlement:async()=>{throw Error('no original fuel settlement owner')}};
+ assert.equal(createVehicleFuelBusinessReader(null,vehicleFuelBusinessAuthority),null);
+ assert.equal(createVehicleFuelBusinessReader(fuelBusinessOwners,Symbol()),null);
+ const fuelBusiness=createVehicleFuelBusinessReader(fuelBusinessOwners,vehicleFuelBusinessAuthority);
+ const inputFuel={firmKey:8,sku:gameFuelCommodities.petrol};
+ assert.equal((await fuelBusiness.price(env,postScope,inputFuel)).reason,'formal-fuel-vendor-or-tariff-unavailable');
+ assert.equal((await fuelBusiness.receipt(env,postScope,receipt.request_id)).reason,'typed-fuel-bank-receipt-unavailable');
+ assert.equal((await fuelBusiness.receipt(env,postScope,'missing-fuel-request')).reason,'typed-fuel-bank-receipt-unavailable');
+ const oldVendor=db.prepare("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='8'").get();assert.ok(oldVendor);
+ // This hypothetical future fuel extension tests price ingestion only. No
+ // installed fuel owner, no station grant or actual refuelling transaction.
+ const fuelBook={domain:'world63-fuel-retail-v1',stationId:'fixture-fuel-station',sku:gameFuelCommodities.petrol,tariffReceipt:'fixture-fuel-tariff',tariffRevision:1,unitPrice:3,stockUnits:40,expiresWorldMs:postScope.worldMs+day};
+ const originalFirm=JSON.parse(oldVendor.body);
+ db.prepare("UPDATE society_entities SET body=? WHERE kind='firms' AND entity_id='8'").run(JSON.stringify({...originalFirm,owner:uid,fuelRetail:fuelBook}));
+ const rowCountBefore=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
+ const priceEvidence=await fuelBusiness.price(env,postScope,inputFuel);assert.equal(priceEvidence.priceVerified,true);
+ assert.equal(priceEvidence.ready,false);assert.equal(priceEvidence.rateMilliCoinsPerLitre,3000);
+ assert.equal(priceEvidence.stockUnits,40);assert.equal(priceEvidence.authorizesRefuel,false);
+ assert.equal((await fuelBusiness.price(env,postScope,{...inputFuel,sku:'food'})).reason,'fuel-price-scope-unavailable');
+ assert.equal((await fuelBusiness.price(env,{...postScope,cid:'other'},inputFuel)).reason,'fuel-price-scope-unavailable');
+ const noGrant=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async()=>null},vehicleFuelBusinessAuthority);
+ assert.equal((await noGrant.price(env,postScope,inputFuel)).reason,'formal-fuel-vendor-authorization-unavailable');
+ // A reused object must not overwrite the first authorization receipt.
+ let sharedApproval,readCount=0;
+ const swappedVendor=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async(...args)=>{
+  if(++readCount===1)sharedApproval={...await fuelBusinessOwners.readApprovedVendor(...args)};
+  else sharedApproval.authorizationReceipt='different-grant';
+  return sharedApproval;
+ }},vehicleFuelBusinessAuthority);
+ assert.equal((await swappedVendor.price(env,postScope,inputFuel)).reason,'fuel-vendor-or-tariff-changed');
+ let fuelProofCalls=0;
+ const revokedVendor=createVehicleFuelBusinessReader({...fuelBusinessOwners,readApprovedVendor:async(...a)=>++fuelProofCalls===1?fuelBusinessOwners.readApprovedVendor(...a):null},vehicleFuelBusinessAuthority);
+ assert.equal((await revokedVendor.price(env,postScope,inputFuel)).reason,'fuel-vendor-or-tariff-changed');
+ db.prepare("UPDATE society_entities SET body=? WHERE kind='firms' AND entity_id='8'").run(oldVendor.body);
+ assert.equal((await fuelBusiness.price(env,postScope,inputFuel)).reason,'formal-fuel-vendor-or-tariff-unavailable');
+ assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,rowCountBefore);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
  const off=await checkoutMount.worker.fetch(new Request(origin+root+'/finance',{headers:{cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63'}}),{...env,WORLD63_FAMILY_CASH_CHECKOUT:'off'});
  assert.equal(off.status,404);
  const disabled=await mount.worker.fetch(new Request(origin+root+'/application',{headers:{'X-Xile-Map-Mode':'national-63'}}),{...env,WORLD63_FAMILY_CASH_APPLICATION:'disabled'});assert.equal(disabled.status,404);
