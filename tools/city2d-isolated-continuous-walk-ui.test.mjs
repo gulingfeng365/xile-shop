@@ -165,3 +165,57 @@ test('a stale position after a terminal job cannot replace the last verified foo
  assert.equal(h.manual.children[0].disabled,true);
  h.ui.close();h.verify()
 });
+
+test('terminal cursor rejects a partial catch-up and conflicting point until the actual head arrives',async()=>{
+ for(const late of [foot(17),foot(19,{x:7949050})]){
+  const h=setup({motion:[foot(),foot(),late,foot(19)],walk:[job('completed',4),job('completed',4)]});
+  const c=await h.open();await flush();
+  assert.equal(h.canvas.dataset.x,undefined);
+  assert.equal(c.start.disabled,true);
+  assert.equal(await h.manual.children[0].onclick(),false);
+  await h.bus.children[2].onclick();await flush();
+  assert.equal(h.canvas.dataset.x,'7949048');
+  assert.equal(c.start.disabled,false);
+  assert.equal(h.calls.every(call=>call.intent==='GET'),true);
+  h.ui.close();h.verify()
+ }
+});
+test('a terminal job cannot be reopened by an old reply at the same point',async()=>{
+ const h=setup({motion:[foot(16),foot(16)],walk:[job('stopped',1),job('active',1)]});
+ const c=await h.open();assert.equal(await c.check.onclick(),false);
+ assert.equal(c.pause.disabled,true);assert.equal(c.stop.disabled,true);
+ assert.equal(h.timers.size,0);h.ui.close();h.verify()
+});
+
+test('failed terminal recheck preserves the job floor across 503, stale GET and absent job',async()=>{
+ const h=setup({motion:[foot(),foot(),new Response(null,{status:503}),foot(17),foot(19)],
+  walk:[job('completed',4),none(),job('completed',4)]});
+ const c=await h.open();await flush();
+ assert.equal(h.continuous.hidden,true);
+ for(const x of [undefined,'7949048']){
+  await h.bus.children[2].onclick();await flush();
+  assert.equal(h.canvas.dataset.x,x);assert.equal(h.manual.children[0].disabled,true)
+ }
+ assert.ok(await c.check.onclick());assert.equal(h.manual.children[0].disabled,false);
+ assert.ok(h.calls.every(call=>call.intent==='GET'));h.ui.close();h.verify()
+});
+test('changing job ID cannot rewind the cursor or replace a confirmed point',async()=>{
+ const h=setup({motion:[foot(),foot()],walk:[job('active',2),job('stopped',0,{jobId:'previous-job'}),
+  job('stopped',2,{jobId:'previous-job',x:7949050})]});
+ const c=await h.open();
+ for(let i=0;i<2;i++){
+  await h.tick();assert.equal(h.canvas.dataset.x,'7949024');
+  assert.equal(c.start.disabled,true);assert.equal(h.manual.children[0].disabled,true)
+ }
+ h.ui.close();h.verify()
+});
+test('timed out START body is ignored even when JSON decoding eventually succeeds',async t=>{
+ const h=setup({motion:[foot(),foot()],walk:[none(),()=>({status:200,json:()=>new Promise(r=>finish=r)}),job('active',1)]});
+ let finish;const c=await h.open();c.direction.value='east';
+ t.mock.timers.enable({apis:['setTimeout']});
+ const pending=c.start.onclick();await flush();
+ t.mock.timers.tick(10000);assert.equal(await pending,false);
+ finish(await job('active',3).json());await flush();
+ assert.equal(h.canvas.dataset.x,'7949012');assert.deepEqual(h.walkCalls(),['GET',exactStart,'GET']);
+ h.ui.close();h.verify()
+});

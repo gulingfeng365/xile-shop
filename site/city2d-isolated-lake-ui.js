@@ -1,5 +1,6 @@
 // One isolated lake panel, on the same separate world and life as the transit
 // pilot. Never read or write ordinary map coordinates, saves or credentials.
+import {boundedMotionReply} from './city2d-confirmed-bus.js';
 import {coreI,coreJ,streetTop} from './city2d-grid.js';
 import {width} from './city2d-region.js';
 export const isolatedLakePath='/api/world/world63/isolated-motion-v1/lake';
@@ -119,12 +120,12 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
   if(life!==current)return;admission=null;entry.hidden=true;leave()
  }
  close.onclick=leave;dialog.addEventListener('close',leave);
- async function sample(signal,expected,msg){
+ const sample=(parent,expected,msg)=>boundedMotionReply(parent,async signal=>{
   const r=await request(isolatedLakePath,options(signal,expected,msg));
   if(signal.aborted)return null;
   let data;try{data=await r.json()}catch{return {status:r.status,data:null}}
   return {status:r.status,data}
- }
+ });
  function refresh(force=false){
   const ordinary=scope();
   if(life&&life.ordinary!==ordinary)leave();

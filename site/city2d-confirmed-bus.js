@@ -32,7 +32,21 @@ function normalize(r){
  if(!routeKey(route)||!str(from)||!str(to)||from===to)return null;
  return Object.assign(point,{route,from,to})
 }
-export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckConflict=false}){
+// Cover both response headers and JSON decoding. Abort also invalidates
+// transports that finish after the timer, a scope change or a hidden page.
+export async function boundedMotionReply(parent,read){
+ if(parent.aborted)throw Error('movement suspended');
+ const child=new AbortController();
+ let stop;
+ const cancelled=new Promise((_,reject)=>{
+  stop=()=>{child.abort();reject(Error('movement read interrupted'))}
+ });
+ parent.addEventListener('abort',stop,{once:true});
+ const timer=setTimeout(stop,10000);
+ try{return await Promise.race([read(child.signal),cancelled])}
+ finally{clearTimeout(timer);parent.removeEventListener('abort',stop)}
+}
+export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckConflict=false,validateFoot=()=>true}){
  if(typeof endpoint!=='string'||!/^\/[A-Za-z0-9/_-]+$/.test(endpoint)||endpoint.includes('//'))throw Error('same-origin path required');
  const owner=scope();
  let current=null,seat=null,foot=null,paused=false,closed=false,controller=null,unplaced=false;
@@ -60,11 +74,11 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
   try{
    unplaced=false;emit(current,'checking');
    if(!valid()){clear();return false}
-   const read=async body=>{
+   const read=body=>boundedMotionReply(active.signal,async signal=>{
     const res=await request(endpoint,{credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',
-     signal:active.signal,headers:{'X-Xile-Map-Mode':'national-63',...(body?{'Content-Type':'application/json'}:{})},
+     signal,headers:{'X-Xile-Map-Mode':'national-63',...(body?{'Content-Type':'application/json'}:{})},
      ...(body?{method:'POST',body:JSON.stringify(body)}:{method:'GET'})});
-    if(active.signal.aborted)return null;
+    if(signal.aborted)return null;
     if(res.status===401||res.status===403||res.status===404){clear();return null}
     if(!res.ok){
      // A rejected isolated mutation never proves a position. A new signed
@@ -79,7 +93,7 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
      return null
     }
     return res.json()
-   };
+   });
    let raw=await read(intent);
    const conflict=raw?.conflict===true;
    if(active.signal.aborted)return false;
@@ -96,6 +110,9 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
    if(previous?.state==='awaiting-exit'&&next.state==='riding')return emit(null,'recheck');
    // Retain observed foot cursor through transient failure and visibility changes.
    if(!next.leaseId&&foot&&(next.seq<foot.seq||next.seq===foot.seq&&['state','x','y','route','from','to'].some(k=>next[k]!==foot[k])))return emit(null,'recheck');
+   // Check the job floor before committing. A conflicting point must not
+   // poison the same-sequence check for the subsequent corrected reply.
+   if(!next.leaseId&&!validateFoot(next))return emit(null,'recheck');
    foot=next.leaseId?null:next;
    // Keep the last verified seat across failed reads, never the door permission.
    seat=next.leaseId?next:null;

@@ -1,4 +1,4 @@
-import {confirmedBusPanel} from './city2d-confirmed-bus.js';
+import {confirmedBusPanel,boundedMotionReply} from './city2d-confirmed-bus.js';
 import {apricotLines} from './city2d-apricot-lines.js';
 export const isolatedMotionPath='/api/world/world63/isolated-motion-v1/motion';
 export const isolatedMotionDomain='isolated-motion-v1';
@@ -30,6 +30,7 @@ async function admitted(request,signal){
 // predicted character pose. Terminal jobs may be historical after other actions.
 const walkDirections={west:'西',north:'北',south:'南',east:'东'};
 const walkHeld=s=>['active','paused','awaiting-auth'].includes(s?.state);
+const conflicts=(point,job)=>point.seq===job.seq&&(point.x!==job.x||point.y!==job.y);
 const walkStates={active:'正在后台步行',paused:'已暂停','awaiting-auth':'需原会话确认后继续',
  completed:'已完成',stopped:'已停止',blocked:'遇阻结束',timeout:'已达时限',conflict:'状态冲突',
  'session-ended':'原会话已结束',unavailable:'服务暂不可用'};
@@ -59,7 +60,7 @@ function continuousWalkControls({element,container,identity,current,available,wa
  const visible=()=>enabled&&shown&&!closed&&current()&&available();
  const clearTimer=()=>{if(timer!==null){cancel(timer);timer=null}};
  const nSteps=()=>/^(?:[1-9]|[1-5][0-9]|6[0-4])$/.test(String(steps.value))?Number(steps.value):null;
- const blocks=()=>enabled&&(!known||!!flight||walkHeld(job));
+ const blocks=()=>walkHeld(job)||enabled&&(!known||!!flight);
  function controls(){
   const ready=visible()&&!flight&&known;
   start.disabled=!(ready&&!walkHeld(job)&&walking()&&nSteps()!==null);
@@ -90,20 +91,22 @@ function continuousWalkControls({element,container,identity,current,available,wa
  }
  function sync(on){
   if(closed)return;
-  if(!on){enabled=false;hide();job=null;container.hidden=true;return}
+  if(!on){enabled=false;hide();container.hidden=true;return}
   enabled=true;container.hidden=false;
   if(!available()||!current())return;
   shown=true;
   if(needsRead&&!flight){needsRead=false;void send()}else controls()
  }
  const accept=(nextJob)=>{
-  // A late older response cannot roll the known cursor back within a job.
-  if(job&&nextJob?.jobId===job.jobId&&(nextJob.seq<job.seq||nextJob.completed<job.completed||
+  // Sequence belongs to the same life even across job IDs. Only close()
+  // forgets this floor, never a transient failure, hide or lost capability.
+  if(job&&(!nextJob||nextJob.seq<job.seq||conflicts(nextJob,job)))return false;
+  if(job&&nextJob?.jobId===job.jobId&&(nextJob.completed<job.completed||
     nextJob.requested!==job.requested||nextJob.direction!==job.direction||
-    nextJob.seq-job.seq!==nextJob.completed-job.completed||
-    nextJob.seq===job.seq&&(nextJob.x!==job.x||nextJob.y!==job.y)))return false;
+    nextJob.seq-job.seq!==nextJob.completed-job.completed))return false;
+  if(job&&nextJob?.jobId===job.jobId&&!walkHeld(job)&&
+   (nextJob.state!==job.state||nextJob.seq!==job.seq))return false;
   const old=job;
-  if(old&&!nextJob)return false; // a known durable job cannot become absent within the same view
   job=nextJob;known=true;failures=0;
   if(job&&!walkHeld(job)&&(!old||walkHeld(old)||old.jobId!==job.jobId||old.seq!==job.seq))onTerminal(job);
   return true
@@ -113,14 +116,14 @@ function continuousWalkControls({element,container,identity,current,available,wa
   clearTimer();const pending=flight=new AbortController();known=false;controls();
   let accepted=false;
   const valid=()=>visible()&&!pending.signal.aborted&&flight===pending;
-  async function read(body){
-   const r=await request(isolatedContinuousWalkPath,{...privateRequest,signal:pending.signal,
+  const read=body=>boundedMotionReply(pending.signal,async signal=>{
+   const r=await request(isolatedContinuousWalkPath,{...privateRequest,signal,
     headers:{...privateRequest.headers,'X-Xile-Pilot-Scope':identity,...(body?{'Content-Type':'application/json'}:{})},
     ...(body?{method:'POST',body:JSON.stringify(body)}:{})});
-   if(!valid())return false;
+   if(signal.aborted||!valid())return false;
    if(r.status===401||r.status===403){revoke();return false}
    let data;try{data=await r.json()}catch{return false}
-   if(!valid())return false;
+   if(signal.aborted||!valid())return false;
    if(r.status===200){
     if(isolatedScope(data)!==identity){revoke();return false}
     const nextJob=walkSnapshot(data);if(!nextJob)return false;
@@ -135,7 +138,7 @@ function continuousWalkControls({element,container,identity,current,available,wa
     return accept(null)
    }
    return false
-  }
+  });
   try{accepted=await read(intent)}catch{}
   // A failed or uncertain mutation is never retried. A scoped GET alone can
   // determine whether it succeeded, without another start/stop/pause/resume.
@@ -200,14 +203,17 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  }
  function needsReconcile(){
   const job=session?.continuous?.job();
-  return !!job&&!walkHeld(job)&&session?.reconciledJob!==job.jobId&&(!replyState||replyState.state==='walking'&&job.seq>replyState.seq)
+  // A successful HTTP response can still be older than the terminal job.
+  return !!job&&(!replyState||['walking','waiting'].includes(replyState.state)&&
+   (conflicts(replyState,job)||!walkHeld(job)&&replyState.seq<job.seq))
  }
  function draw(s){
   const job=session?.continuous?.job();
   if(dialog.open&&!doc.hidden&&!asleep&&s?.state==='walking'&&walkHeld(job)&&job.seq>s.seq){
    s={...s,x:job.x,y:job.y,seq:job.seq};
   }
-  if(!dialog.open||doc.hidden||asleep)s=null;
+  const stale=needsReconcile();
+  if(!dialog.open||doc.hidden||asleep||stale)s=null;
   const confirmed=s&&Number.isFinite(s.x)&&Number.isFinite(s.y);
   canvas.dataset.state=s?.state??'unconfirmed';
   if(confirmed){
@@ -215,7 +221,7 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
    position.textContent=(s.state==='riding'?'隔离世界确认车辆位置：':'隔离世界确认脚点：')+s.x+', '+s.y;
   }else{
    delete canvas.dataset.x;delete canvas.dataset.y;paint(canvas,null);
-   position.textContent=s?.state==='awaiting-exit'?'到站位置尚未安全确认，点击核对尝试下车。':'隔离世界当前无已核实位置。'
+   position.textContent=stale?'位置尚未同步，请核对最新状态。':s?.state==='awaiting-exit'?'到站位置尚未安全确认，点击核对尝试下车。':'隔离世界当前无已核实位置。'
   }
  }
  function render(s){
@@ -265,7 +271,7 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
   probe?.abort();checkedScope=current;admissionScope=null;entry.hidden=true;
   if(!scopeId(current))return;
   const attempt=new AbortController();probe=attempt;
-  void admitted(request,attempt.signal).then(id=>{
+  void boundedMotionReply(attempt.signal,signal=>admitted(request,signal)).catch(()=>null).then(id=>{
    if(probe===attempt&&!attempt.signal.aborted&&!doc.hidden&&!asleep&&scope()===current){
     admissionScope=id;entry.hidden=!id
    }
@@ -318,15 +324,15 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
    available:()=>dialog.open&&!doc.hidden&&!asleep,walking:()=>!busyToken&&!needsReconcile()&&replyState?.state==='walking',
    request,schedule,cancel,repeated,makeNonce,revoke:()=>revoke(captured),
    onUpdate:()=>{if(session===captured){controls();draw(replyState)}},
-   onTerminal:job=>{
-    if(session===captured&&needsReconcile())void Promise.resolve(captured.client?.read()).then(ok=>{
-     if(ok&&session===captured&&captured.continuous?.job()?.jobId===job.jobId){
-      captured.reconciledJob=job.jobId;captured.continuous.controls()
-     }
-    })
+   onTerminal:()=>{
+    if(session===captured&&needsReconcile())void captured.client?.read()
    }});
   captured.client=confirmedBusPanel({endpoint:isolatedMotionPath,freePilot:true,recheckConflict:true,
    scope:()=>session===captured&&scope()===expected?identity:null,container:panel,
+   validateFoot:point=>{
+    const job=captured.continuous.job();
+    return !job||!conflicts(point,job)&&(point.seq>=job.seq||walkHeld(job)&&point.state==='walking')
+   },
    onPosition:s=>{if(session===captured)render(s)},request:observedRequest});
   await captured.client.read();
   if(session!==captured)return false;
