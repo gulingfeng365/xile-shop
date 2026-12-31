@@ -185,6 +185,18 @@ async function feed(t){
  }
  return {...f,tick,host,step};
 }
+test('a split water record cannot start a new stream as if sequence zero',async t=>{
+ const {host,tick,receipts}=await feed(t);
+ const mark={at:from,sequence:3,trained:false,exposure:100};
+ tick.player={...tick.player,sceneHazard:{cid:trial.cid,generation:trial.generation,water:mark},
+  lakeExposure:{cid:trial.cid,generation:trial.generation,...mark,sequence:4}};
+ assert.equal(host.begin(),false);
+ assert.deepEqual(receipts(),[]);
+ // Failed admission did not consume the tick. A valid old single record can begin.
+ delete tick.player.lakeExposure;
+ assert.equal(host.begin(),true);
+ host.cancel();
+});
 test('private stream binds server pose, life and 60 inputs, one concurrent settlement and guarded rollback',async t=>{
  const {host,read,receipts,step,tick}=await feed(t);
  const before=await read();

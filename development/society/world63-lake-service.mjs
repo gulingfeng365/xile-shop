@@ -1,9 +1,8 @@
 // One private, serial scene owner per trial. The host owns waitUntil and
 // readSurface. No client-selected identity, map, clock, scheduler or proof.
-import {createLakePatrol} from './world63-lake-patrol.mjs';
+import {createLakePatrol,lakePatrolCondition} from './world63-lake-patrol.mjs';
 import {hash,processWorld} from './worker.mjs';
 import {existingWorld63} from './world63-boundary.mjs';
-import {sceneCondition} from './player-scene-condition.mjs';
 import {waterClockRunning} from './world63-water-hazard.mjs';
 import {lakeFooting} from '../../site/city2d-geometry.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
@@ -127,7 +126,7 @@ export async function createPrivateLakeService({world,db,trial,sessionActor,read
    if(!m){
     const p=JSON.parse(row.body);
     return response({ok:true,sequence:row.seq,x:row.x,y:row.y,zone:water?.kind??'dry',
-     condition:sceneCondition(p,a.clock.worldMs,true),running:!!active,reason:active?null:lastReason,
+     condition:lakePatrolCondition(p,a.clock.worldMs),running:!!active,reason:active?null:lastReason,
      assisting:!!active?.help||p.sceneHazard?.lakeAssist?.receipt===row.receipt});
    }
    if(m.sequence!==row.seq)return reject('stale-control');

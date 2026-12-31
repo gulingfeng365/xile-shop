@@ -29,7 +29,7 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
     if(!f||f.tick<=high||!f.player||f.player.generation!==scope.generation||
        classifyLakeSample(officialWorld.at(...f.foot),...f.foot)!=='deep-lake')return false;
     const last=readWaterExposure(f.player);
-    if(last.rescue||last.at>f.clock.worldMs)return false;
+    if(last.conflict||last.rescue||last.at>f.clock.worldMs)return false;
     const exposureId=crypto.randomUUID(),sequence=last.sequence+1;
     const path=beginTrialLakeMotion({trial:scope,officialWorld,clock:f.clock,anchor:f.foot,
      player:f.player,version:f.version,exposureId,sequence});

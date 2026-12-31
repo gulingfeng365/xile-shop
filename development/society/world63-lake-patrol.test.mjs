@@ -6,7 +6,7 @@ import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
 import {region,simulate,width} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {dualPhaseV1} from './world-clock-contract.mjs';
-import {createLakePatrol} from './world63-lake-patrol.mjs';
+import {createLakePatrol,lakePatrolCondition} from './world63-lake-patrol.mjs';
 
 const world=expand(region(simulate(12)),12,()=>{});
 const x=(coreI+1)*width+420,y=streetTop(coreJ+1)+343;
@@ -38,6 +38,71 @@ function setup(t,opts={}){
  const read=async()=> (await readState(store)).state.people;
  return {a,db,clock,send,pose,tick,step,read};
 }
+
+test('conflicting exposure never restarts settlement or blocks a guarded return to shore',async t=>{
+ const identity={cid:trial.cid,generation:trial.generation};
+ const mark={at:start,sequence:4,trained:false,exposure:299000,zone:'deep-lake'};
+ const player={sceneHazard:{...identity,water:mark},lakeExposure:{...identity,...mark,sequence:5}};
+ const f=setup(t,{player});
+ const before=await f.read(),pose=f.pose();
+ f.tick();
+ const denied=await f.send('hold');
+ assert.deepEqual(denied,{ok:false,code:'water-cursor-conflict'});
+ assert.deepEqual(await f.read(),before);
+ assert.deepEqual(f.pose(),pose);
+ assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM society_receipts').get().n,0);
+ // Same unconsumed tick. No new time, destination or sequence from the client.
+ let step=await f.send('help');
+ assert.equal(step.assist,'returning');
+ for(let n=0;n<60&&step.assist!=='ashore';n++)step=await f.step('hold');
+ assert.equal(step.assist,'ashore');
+ const {u}=await f.read();
+ assert.deepEqual(u.lakeExposure,before.u.lakeExposure);
+ assert.deepEqual(u.sceneHazard.water,before.u.sceneHazard.water);
+ assert.equal(u.sceneHazard.lakeAssist,undefined);
+ assert.equal(u.health,before.u.health);
+ assert.deepEqual(u.vitals,before.u.vitals);
+});
+test('legacy dedicated rescue reaches shore once even if the other saved sequence disagrees',async t=>{
+ const id={cid:trial.cid,generation:trial.generation};
+ const mark={sequence:5,at:start,trained:false,exposure:0};
+ const player={health:1,lakeExposure:{...id,...mark,rescue:'assisted-return'},
+  sceneHazard:{...id,water:{...mark,sequence:4}}};
+ const f=setup(t,{player});
+ let result=await f.step('hold');
+ assert.equal(result.assist,'returning');
+ for(let n=0;n<60&&result.assist!=='ashore';n++)result=await f.step('hold');
+ assert.equal(result.assist,'ashore');
+ const {u}=await f.read();
+ assert.equal(u.health,36);
+ assert.equal(u.sceneHazard.care.sequence,1);
+ assert.equal(u.sceneHazard.water.sequence,4);
+ assert.equal(u.lakeExposure.sequence,5);
+ assert.equal(u.lakeExposure.at,start);
+ assert.equal(u.lakeExposure.rescue,null);
+ assert.equal(result.condition.waterRescue,undefined);
+ f.tick();
+ assert.equal((await f.send('help')).ok,false);
+ assert.deepEqual((await f.read()).u,u);
+});
+
+test('legacy rescue is private, current and cannot supersede a later recovery',()=>{
+ const id={cid:trial.cid,generation:trial.generation};
+ const mark={...id,sequence:3,at:start-10,rescue:'assisted-return'};
+ const p={...id,health:1,vitals:{natural:0},lakeExposure:mark};
+ const snapshot=JSON.stringify(p);
+ const view=actor=>lakePatrolCondition(actor,start);
+ assert.equal(view(p).waterRescue,'assisted-return');
+ assert.equal(view({...p,lakeExposure:null,sceneHazard:{...id,water:mark}}).waterRescue,'assisted-return');
+ for(const edit of [{generation:4},{health:2},{lakeExposure:{...mark,at:start+1}},
+  {sceneHazard:{...id,care:{sequence:1,at:start-5}}},
+  {formalClinicReceipts:[{...id,schema:'world63-formal-clinic-receipt-v1',formal:true,
+   hospitalPresenceVerified:true,careKind:'existing-hospital-care',settlement:'existing-society-receipt',
+   healthBefore:1,healthAfter:36,worldMs:start-3}]}])
+  assert.equal(view({...p,...edit}).waterRescue,undefined);
+ assert.equal(JSON.stringify(p),snapshot);
+ for(const key of ['sceneHazard','cid','generation','lakeExposure','formalClinicReceipts'])assert.equal(Object.hasOwn(view(p),key),false);
+});
 
 test('single-life emergency: server movement, shield then health, rescue across ticks and one care on dry ground',async t=>{
  const f=setup(t);

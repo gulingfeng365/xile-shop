@@ -5,9 +5,8 @@ import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs'
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {declaredIsolatedRoster} from './world63-exclusive-isolated-owner.mjs';
 import {lakePath} from './world63-regional-lake-owner.mjs';
-import {createLakePatrol} from './world63-lake-patrol.mjs';
+import {createLakePatrol,lakePatrolCondition} from './world63-lake-patrol.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
-import {sceneCondition} from './player-scene-condition.mjs';
 import {hash} from './worker.mjs';
 import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
 import {width} from '../../site/city2d-region.js';
@@ -219,7 +218,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(!res.ok)return fail('lake-clock-unavailable');
    const clock=await res.json();
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
-   const condition=sceneCondition(person,clock.worldMs,true);
+   const condition=lakePatrolCondition(person,clock.worldMs);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
     approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
