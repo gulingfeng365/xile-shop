@@ -2676,6 +2676,33 @@ function steer(a,b,manual=false){
   }
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
+// A car already across the paint can still be clearing it. Leave its
+// near corner room before stepping into its lane. This short anticipation
+// must never trap a foot already inside the lane or prolong a real wait.
+const zebraAnticipation=new WeakMap();
+function yieldAtZebra(i,j,d,s){
+ if(!roadBodies.length)return false;
+ const stripe=rebuilt.crossing.priority(path,x,y,world.at(x,y));
+ if(!stripe)return false;
+ // One budget for this crossing on this path, even with short strides
+ // or a moving queue. The physical collision guard remains independent.
+ const prior=zebraAnticipation.get(path);
+ const same=prior&&stripe.x===prior.x&&stripe.y===prior.y;
+ if(same&&performance.now()-prior.since>=2500)return false;
+ const ahead=Math.min(s+4,d)/d;
+ const pending=roadBodies.some(car=>{
+  if(!car.ordinary||car.parked||car.level!=='surface'||Math.abs(car.c*stripe.c+car.s*stripe.s)>.05||
+     !stationaryRoadOverlap(car,stripe))return false;
+  // Only the front needs a corridor to the far edge. Do not extend
+  // a tail back over a crossing that has already cleared.
+  const along=(stripe.x-car.x)*car.c+(stripe.y-car.y)*car.s;
+  const extend=Math.max(0,along+stripe.halfWidth-car.halfLength)/2;
+  const lane={...car,x:car.x+car.c*extend,y:car.y+car.s*extend,halfLength:car.halfLength+extend};
+  return !occupiedLanding([lane],x,y)&&pedestrianVehicleBlocked([lane],x,y,x+(i-x)*ahead,y+(j-y)*ahead);
+ });
+ if(pending&&!same)zebraAnticipation.set(path,{x:stripe.x,y:stripe.y,since:performance.now()});
+ return pending;
+}
 // A planned outdoor segment was swept along its actual line. Manual steer()
 // intentionally slides along one axis at a wall, but consuming an entire
 // navigation stride for such a slide loses distance and leaves that line.
@@ -3034,17 +3061,22 @@ function update(dt){
       const s=Math.min(m,d,fast.active?2:4);
       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
       const x0=x,y0=y;
-      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)){
+      const guided=rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath;
+      const yielding=guided&&yieldAtZebra(i,j,d,s);
+      if(yielding)canvas.dataset.blockedByVehicle='true';
+      else if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)){
        if(world63OwnerPlay&&!indoor())steerPlannedFoot(u-x,v-y);
        else steer(u-x,v-y);
       }
       m-=s;
       if(x0===x&&y0===y){
        noteStep();
-       if(rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath&&
-          pedestrianVehicleBlocked(roadBodies,x,y,u,v)&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;
+       const waiting=guided&&(yielding||pedestrianVehicleBlocked(roadBodies,x,y,u,v));
+       if(waiting&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
-       stop();tell('这里走不通，请换个方向。');return
+       const timedOut=waiting&&crossingWaitNotice?.route===path;
+       if(timedOut)crossingWaitNotice=null;
+       stop();tell(timedOut?'等车超时，步行已停止。车辆通过后请重新导航。':'这里走不通，请换个方向。');return
       }
       // This stride moved; only retire the notice owned by this same route.
       if(crossingWaitNotice?.route===path){
