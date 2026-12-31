@@ -1,4 +1,4 @@
-import {mountPoses} from './hand-poses.js?v=m45';
+import {mountPoses} from './hand-poses.js?v=m45-street3';
 const legacy=new Set(['dog','notes','postcard','bookmark','pair-bookmark','tea','soda','snack','noodles','letter-card','chapter-cover']);
 const art=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=m39';
 const phone={id:'carry-phone',name:'随身手机'};
@@ -197,7 +197,7 @@ export function install({view,resetKeys,driving,request,returnToStreet}){
  put.addEventListener('click',()=>{if(using)return;if(withPhone)withPhone=false;else held=null;sync();say('');show.focus({preventScroll:true});},opts);
  use.addEventListener('click',consume,opts);
  addEventListener('keydown',e=>{
-   if(!alive()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target?.matches?.('input,textarea,select,[contenteditable]'))return;
+   if(view.dataset.interior==='true'||!alive()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target?.matches?.('input,textarea,select,[contenteditable]'))return;
    const key=e.key.toLowerCase();
    if(key==='p'&&view.querySelector('dialog[open]:not(#exp-phone-dialog)')){e.preventDefault();e.stopImmediatePropagation();return;}
    if(dialog.open&&key==='b'){
@@ -210,7 +210,7 @@ export function install({view,resetKeys,driving,request,returnToStreet}){
  return {
   motion(moving){if((view.dataset.walking==='true')!==moving)view.dataset.walking=String(moving)},
   dispose(){
-   aborter.abort();clearTimeout(timer);model?.destroy();
+   aborter.abort();clearTimeout(timer);poses.dispose();model?.destroy();
    if(dialog.open)dialog.close();
    panel.remove();carrier.remove();dialog.remove();
    delete view.dataset.heldId;delete view.dataset.walking;

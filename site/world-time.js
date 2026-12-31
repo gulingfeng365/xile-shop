@@ -39,12 +39,14 @@
   async function sync() {
     if (!active) return null;
     controller?.abort();
-    controller = new AbortController();
+    const request = new AbortController();
+    controller = request;
+    const timeout = setTimeout(() => request.abort(), 10_000);
     try {
-      const options = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal };
+      const options = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: request.signal };
       const response = await fetch('/api/world/clock', options);
       const data = response.ok ? await response.json() : null;
-      if (valid(data)) {
+      if (active && request === controller && !request.signal.aborted && valid(data)) {
         snapshot = Object.freeze({
           worldMs: data.worldMs,
           serverMs: data.serverMs,
@@ -59,7 +61,11 @@
     } catch (_) {
       // Keep the last verified snapshot and retry. Rendering remains usable offline.
     } finally {
-      if (active) schedule();
+      clearTimeout(timeout);
+      if (request === controller) {
+        controller = null;
+        if (active) schedule();
+      }
     }
     return state();
   }

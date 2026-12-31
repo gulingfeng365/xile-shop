@@ -9,7 +9,7 @@ export function gripFrame(id){
 // of the walking transform applied by the existing stylesheet.
 export function gripMotion(svg){
  let lift,lower,release;
- const enabled=()=>typeof svg.animate==='function'&&CSS.supports('translate','0 1%')&&
+ const enabled=()=>typeof svg.animate==='function'&&globalThis.CSS?.supports('translate','0 1%')&&
   matchMedia('(prefers-reduced-motion: no-preference)').matches;
 
  function select(id,supported){
@@ -66,5 +66,11 @@ export function gripMotion(svg){
    };
   },{capture:true,once:true,signal:release.signal});
  }
- return {select};
+ function dispose(){
+  release?.abort();release=null;
+  lift?.cancel();lift=null;
+  lower?.effect?.target?.remove();
+  lower?.cancel();lower=null;
+ }
+ return {select,dispose};
 }

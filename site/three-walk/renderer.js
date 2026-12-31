@@ -1,9 +1,9 @@
 // Silver Ginkgo walking study. Coordinates are V29 x,y,-z.
 import * as T from './vendor/three.module.min.js';
-import {illuminate} from './daylight.js';
-import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m40';
+import {illuminate} from './daylight.js?v=m47-room1';
+import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m47-room1';
 import {draw as drawBay} from "./bays.js?v=m40";
-import {addSouth} from './south.js?v=south1';
+import {addSouth} from './south.js?v=m47-room1';
 import {mountVehicleFleet} from './vehicle-fleet.js?v=m47';
 export function createScene(canvas,atlas,mart=null){
 const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
@@ -179,9 +179,7 @@ const {sun,worldLight,setWeather}=lighting;
 const updateSouth=addSouth(scene,materials);
 const vehicleFleet=mountVehicleFleet(scene);
 let fleetNight=-1;
-let fleetTimer=setInterval(()=>{
- if(!disposed){vehicleFleet.update(performance.now());frame();}
-},80);
+let fleetTimer=setInterval(()=>frame(),80);
 const onWeather=event=>{
  const detail=event.detail;
  const style=detail?.style||detail?.weather||detail;
@@ -201,6 +199,8 @@ const mountWalker=person=>{walker=person;scene.add(walker.root);sun.shadow.needs
 const inspectWalker=mode=>{inspectMode=mode;};
 const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
 function frame(cameraPose=pose){
+ if(disposed||document.hidden||document.fullscreenElement?.dataset.interior==='true'||
+    !document.fullscreenElement?.contains(canvas))return;
  Object.assign(pose,cameraPose);
  updateSouth.setVisibleAround?.(pose.z);
  const night=materials.get('lens')?.emissiveIntensity||0;
@@ -222,8 +222,8 @@ function resize(width=innerWidth,height=innerHeight){
  camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();frame();
 }
 let disposed=false,stopDistrict;
-if(mart)import('./district-assets.js?v=street-r2').then(({mountDistrict})=>{
- if(!disposed)stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,
+if(mart)import('./district-assets.js?v=m47-room1').then(({mountDistrict})=>{
+ if(!disposed&&document.fullscreenElement?.contains(canvas))stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,
    redraw(){sun.shadow.needsUpdate=true;frame();}});
 }).catch(err=>console.warn('Keeping the base street',err));
 function dispose(){
@@ -243,7 +243,7 @@ function dispose(){
    }
    if(item.isInstancedMesh)item.dispose();
  });
- textures.forEach(t=>t.dispose());lighting.dispose();
+ textures.forEach(t=>{t.image?.close?.();t.dispose()});lighting.dispose();
  renderer.dispose();renderer.forceContextLoss();
 }
 return {mountWalker,inspectWalker,walkerMoved,frame,resize,dispose,pose,worldLight,installParkedCar};

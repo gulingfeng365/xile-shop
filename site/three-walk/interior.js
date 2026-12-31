@@ -97,7 +97,7 @@ export function openInterior({canvas,overlay,place,onExit,onInteract}={}){
   if(!canvas||!overlay||!place)throw Error('Interior requires canvas, overlay and place');
   const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
-  const scene=new T.Scene();const camera=new T.PerspectiveCamera(68,1,.1,60);const npc=buildRoom(scene,place);
+  const scene=new T.Scene();const camera=new T.PerspectiveCamera(68,1,.1,60);let npc;
   const keys=new Set();let raf=0,stamp=0,closed=false,drag=null,stickDrag=null;
   const stick=overlay.querySelector('#interior-stick'),stickThumb=overlay.querySelector('#interior-stick-thumb');
   const touchJoy={forward:0,side:0,active:false};
@@ -111,18 +111,107 @@ export function openInterior({canvas,overlay,place,onExit,onInteract}={}){
   function canWalk(x,z){return x> -3.75&&x<3.75&&z> -2.85&&z<2.85;}
   function interact(){if(nearNpc()){onInteract?.({place,npcId:npcFor(place),action:'talk'});setHint('正在与'+place.name+'的值班人员交流');}else setHint('靠近室内接待人员后按 E 交互');}
   function frame(){camera.position.set(pose.x,1.65,pose.z);camera.rotation.set(pose.pitch,pose.yaw,0,'YXZ');renderer.render(scene,camera);if(talk)talk.hidden=!nearNpc();}
-  function step(now){raf=0;if(closed||document.hidden)return;const dt=stamp?Math.min(.08,(now-stamp)/1000):1/60;stamp=now;const base=window.XileWalkStick?.read?.()||{forward:0,side:0,active:false};const joy=touchJoy.active?touchJoy:base;const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+joy.forward;const r=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.side;const len=Math.max(1,Math.hypot(f,r));const speed=2.25*dt/len;const nx=pose.x+(Math.sin(pose.yaw)*f+Math.cos(pose.yaw)*r)*speed,nz=pose.z+(Math.cos(pose.yaw)*f-Math.sin(pose.yaw)*r)*speed;if(canWalk(nx,pose.z))pose.x=nx;if(canWalk(pose.x,nz))pose.z=nz;frame();if(keys.size||joy.active)raf=requestAnimationFrame(step);}
-  function queue(){if(!raf&&!closed)raf=requestAnimationFrame(step);}
-  function close(){if(closed)return;closed=true;cancelAnimationFrame(raf);raf=0;keys.clear();remove();renderer.dispose();renderer.forceContextLoss();overlay.hidden=true;onExit?.();}
-  function keydown(e){if(e.altKey||e.ctrlKey||e.metaKey)return;const key=e.key.toLowerCase();if(key==='escape'){e.preventDefault();close();return;}if(key==='e'){e.preventDefault();if(!e.repeat)interact();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();keys.add(key);queue();}}
-  function keyup(e){keys.delete(e.key.toLowerCase());}
-  function pointerdown(e){if(e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);}
-  function pointermove(e){if(!drag||e.pointerId!==drag.id)return;pose.yaw=clamp(pose.yaw+(e.clientX-drag.x)*.006,-Math.PI,Math.PI);pose.pitch=clamp(pose.pitch-(e.clientY-drag.y)*.005,-.76,.76);drag.x=e.clientX;drag.y=e.clientY;queue();}
-  function pointerup(e){if(e.pointerId===drag?.id)drag=null;if(e.pointerId===stickDrag?.id){stickDrag=null;touchJoy.forward=touchJoy.side=0;touchJoy.active=false;if(stickThumb)stickThumb.style.transform='translate(0,0)';}}
-  function stickPoint(e){if(!stick||!stickDrag)return;const box=stick.getBoundingClientRect(),radius=Math.max(1,box.width*.34),dx=e.clientX-(box.left+box.width*.5),dy=e.clientY-(box.top+box.height*.5),length=Math.hypot(dx,dy),scale=length>radius?radius/length:1;const x=dx*scale,y=dy*scale;touchJoy.side=clamp(x/radius,-1,1);touchJoy.forward=clamp(-y/radius,-1,1);touchJoy.active=Math.hypot(touchJoy.side,touchJoy.forward)>.04;if(stickThumb)stickThumb.style.transform=`translate(${x}px,${y}px)`;queue();}
-  function stickDown(e){if(stickDrag)return;stickDrag={id:e.pointerId};stick.setPointerCapture?.(e.pointerId);stickPoint(e);}
-  function remove(){document.removeEventListener('keydown',keydown);document.removeEventListener('keyup',keyup);window.removeEventListener('resize',resize);canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointerup);stick?.removeEventListener('pointerdown',stickDown);stick?.removeEventListener('pointermove',stickPoint);stick?.removeEventListener('pointerup',pointerup);stick?.removeEventListener('pointercancel',pointerup);exit?.removeEventListener('click',close);talk?.removeEventListener('click',interact);}
-  document.addEventListener('keydown',keydown);document.addEventListener('keyup',keyup);window.addEventListener('resize',resize);canvas.addEventListener('pointerdown',pointerdown);canvas.addEventListener('pointermove',pointermove);canvas.addEventListener('pointerup',pointerup);canvas.addEventListener('pointercancel',pointerup);stick?.addEventListener('pointerdown',stickDown);stick?.addEventListener('pointermove',stickPoint);stick?.addEventListener('pointerup',pointerup);stick?.addEventListener('pointercancel',pointerup);exit?.addEventListener('click',close);talk?.addEventListener('click',interact);overlay.hidden=false;resize();frame();setHint('WASD 或室内摇杆移动，拖动画面转头，靠近接待人员按 E');
+  const events=new AbortController();
+  const listen=(target,type,fn)=>target?.addEventListener(type,fn,{signal:events.signal});
+  function step(now){
+    raf=0;if(closed||document.hidden)return;
+    const dt=stamp?Math.min(.08,(now-stamp)/1000):1/60;
+    const f=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'))+touchJoy.forward;
+    const r=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))+touchJoy.side;
+    const speed=2.25*dt/Math.max(1,Math.hypot(f,r));
+    // Camera looks along local -Z. Use its horizontal forward and right axes.
+    const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw);
+    const nx=pose.x+(-sin*f+cos*r)*speed,nz=pose.z+(-cos*f-sin*r)*speed;
+    if(canWalk(nx,pose.z))pose.x=nx;
+    if(canWalk(pose.x,nz))pose.z=nz;
+    frame();
+    if(keys.size||touchJoy.active){stamp=now;queue()}else stamp=0;
+  }
+  function queue(){if(!raf&&!closed&&!document.hidden)raf=requestAnimationFrame(step)}
+  function center(){
+    stickDrag=null;touchJoy.forward=touchJoy.side=0;touchJoy.active=false;
+    if(stickThumb)stickThumb.style.transform='translate(0,0)';
+  }
+  function reset(){
+    keys.clear();cancelAnimationFrame(raf);raf=0;stamp=0;
+    for(const [target,pointer] of [[canvas,drag],[stick,stickDrag]]){
+      if(pointer&&target?.hasPointerCapture?.(pointer.id))try{target.releasePointerCapture(pointer.id)}catch{}
+    }
+    drag=null;center();
+  }
+  function close(){
+    if(closed)return;
+    closed=true;events.abort();reset();overlay.hidden=true;
+    try{
+      scene.traverse(item=>{
+        item.geometry?.dispose();item.shadow?.dispose();
+        const materials=Array.isArray(item.material)?item.material:[item.material];
+        for(const material of materials)material?.dispose();
+      });
+      // Reopening uses the same canvas. Forcing context loss also breaks the next visit.
+      renderer.dispose();
+    }finally{onExit?.()}
+  }
+  function keydown(e){
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+    const key=e.key.toLowerCase();
+    if(key==='escape'){
+      e.preventDefault();e.stopPropagation();
+      if(document.getElementById('npc-interaction-hud'))window.XileNpcInteractionHud?.close();
+      else close();
+      return;
+    }
+    if(e.target?.closest?.('input,textarea,select,[contenteditable],#npc-interaction-hud'))return;
+    if(key==='e'){e.preventDefault();if(!e.repeat)interact();return}
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+      e.preventDefault();keys.add(key);queue();
+    }
+  }
+  function capture(target,e){
+    if(e.button!==0||!target.setPointerCapture)return false;
+    try{target.setPointerCapture(e.pointerId);return true}catch{return false}
+  }
+  function pointerdown(e){
+    if(!drag&&capture(canvas,e))drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  }
+  function pointermove(e){
+    if(e.pointerId!==drag?.id)return;
+    pose.yaw=(pose.yaw-(e.clientX-drag.x)*.006)%(2*Math.PI);
+    pose.pitch=clamp(pose.pitch-(e.clientY-drag.y)*.005,-.76,.76);
+    drag.x=e.clientX;drag.y=e.clientY;queue();
+  }
+  function pointerup(e){
+    if(e.pointerId===drag?.id)drag=null;
+    if(e.pointerId===stickDrag?.id)center();
+  }
+  function stickPoint(e){
+    if(e.pointerId!==stickDrag?.id)return;
+    const box=stick.getBoundingClientRect(),radius=Math.max(1,Math.min(box.width,box.height)*.34);
+    const dx=e.clientX-(box.left+box.width*.5),dy=e.clientY-(box.top+box.height*.5);
+    const length=Math.hypot(dx,dy),scale=length>radius?radius/length:1;
+    const x=dx*scale,y=dy*scale;
+    touchJoy.active=length>radius*.04;
+    touchJoy.side=touchJoy.active?x/radius:0;touchJoy.forward=touchJoy.active?-y/radius:0;
+    if(stickThumb)stickThumb.style.transform='translate('+x+'px,'+y+'px)';
+    queue();
+  }
+  function stickDown(e){
+    if(!stickDrag&&capture(stick,e)){stickDrag={id:e.pointerId};stickPoint(e)}
+  }
+  function redraw(){reset();if(!document.hidden&&!closed){resize();queue()}}
+  try{
+    npc=buildRoom(scene,place);
+    listen(document,'keydown',keydown);listen(document,'keyup',e=>keys.delete(e.key.toLowerCase()));
+    listen(window,'resize',redraw);listen(window,'blur',reset);listen(document,'visibilitychange',redraw);
+    listen(document,'focusin',e=>{if(e.target?.closest?.('#npc-interaction-hud'))reset()});
+    listen(canvas,'pointerdown',pointerdown);listen(canvas,'pointermove',pointermove);
+    listen(canvas,'webglcontextlost',close);
+    listen(stick,'pointerdown',stickDown);listen(stick,'pointermove',stickPoint);
+    for(const target of [canvas,stick])for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(target,type,pointerup);
+    listen(exit,'click',close);listen(talk,'click',interact);
+    overlay.hidden=false;resize();frame();
+    setHint('WASD 或室内摇杆移动，拖动画面转头，靠近接待人员按 E');
+  }catch(error){close();throw error}
   return Object.freeze({close,dispose:close,interact,isOpen:()=>!closed,place});
 }
 
