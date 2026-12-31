@@ -116,10 +116,16 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
+  // A successful surrender cannot also take return fire in its own tick.
+  // Validation failures abort the whole transaction. A replay cannot claim protection.
+  const priorCase=s.people[user]?.armory?.case;
+  const surrender=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='surrender';
+  const surrenderReceipt=surrender?await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first():null;
+  if(env[existingWorld63]===true)bindCaseTiming(s,clock,surrender&&!surrenderReceipt?s.people[user]:null);
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
   let delta=0,replay=false,payout,parkingFence,stagedParkFoot;
   if(command){
-   const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   const receipt=surrenderReceipt??await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(env[existingWorld63]===true&&command.type==='exam'&&command.op==='cancel'){
     const actor=s.people[user],scope=await world63VisualReturnScope(db,user,actor);
@@ -335,6 +341,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
+   if(posted&&env[existingWorld63]===true)finishDispatch(s,s.people[user],priorCase);
    try{
     await db.batch([
      ...(posted&&parkingFence&&stagedParkFoot?[stagedParkFoot]:[]),

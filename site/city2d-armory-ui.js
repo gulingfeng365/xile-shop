@@ -88,7 +88,7 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
  ctx.restore();
 }
 
-export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,projectAim,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
+export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>false,snapshot,clock,caseClock=()=>null,position,submit,available,clear,notice,aimPoint,projectAim,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -116,7 +116,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  const cueAge=createDisplayCueAges();
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
- let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false, armoryTab='owned', releasePosted=false;
+ let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false, armoryTab='owned', nextCaseAttempt=0,caseSubmitting=false;
  let renderedEquipmentSnapshot,renderedArmorStamp;
  for(const button of filters?.querySelectorAll('button')||[]){
   button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
@@ -519,7 +519,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(panel.open)render();
    else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
    if((op==='surrender'||op==='release')&&result?.error)notice(result.error);
-   if((op==='surrender'||op==='release')&&!result)notice('停下配合没有完成，请再试一次');
+   if((op==='surrender'||op==='release')&&!result)notice('案件状态尚未确认，请稍后重试');
    return result;
   }finally{
    if(!queued)pending=false;
@@ -692,7 +692,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
  }
  panel.addEventListener('close',()=>update(true));
- open.onclick=()=>{cancelInput();clear();render();panel.showModal()};
+ open.onclick=()=>{if(inCustody(inventory()?.case))return;cancelInput();clear();render();panel.showModal()};
  function choose(point){
   aim=[point[0],point[1]];
   aimRoom=position().room;
@@ -920,10 +920,32 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(!manualPinned)aim=null;
  });
  const surrender=document.getElementById('surrender');
- surrender.onclick=()=>{
-  notice(inCustody(inventory()?.case)?'正在办理离所…':'正在停下配合…');
-  post(inCustody(inventory()?.case)?'release':'surrender');
- };
+ async function cooperate(){
+  if(caseSubmitting||pending||document.hidden)return;
+  const c=inventory()?.case;
+  if(!c)return;
+  const leave=inCustody(c);
+  const hearing=c.stage==='criminalHold';
+  const due=hearing?c.hearing:leave?c.until:c.arrival;
+  const sample=caseClock();
+  if(!standalone&&(!sample||sample.paused||!Number.isFinite(due)||sample.confirmed<due))return;
+  cancelInput();clear();caseSubmitting=true;
+  notice(hearing?'正在核对审理结果…':leave?'正在办理离所…':'正在停下配合…');
+  try{
+   const result=await post(leave?'release':'surrender',hearing?{hearing:due}:{});
+   if(!result||result.error)refreshWorld();
+  }finally{
+   caseSubmitting=false;
+   nextCaseAttempt=performance.now()+4000;
+  }
+ }
+ surrender.onclick=cooperate;
+ for(const id of ['pocket','equipmentShortcut']){
+  document.getElementById(id)?.addEventListener('click',event=>{
+   if(!inCustody(inventory()?.case))return;
+   event.preventDefault();event.stopImmediatePropagation();
+  },true);
+ }
  function update(hudOnly=false){
   mapTrigger?.check();describeControls();
   const frame=snapshot();
@@ -931,7 +953,16 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    renderedEquipmentSnapshot=frame;
    if(armorStamp(frame)!==renderedArmorStamp)render();
   }
-  const a=inventory(), now=clock(), c=a?.case, pos=position();
+  const a=inventory(),c=a?.case,pos=position();
+  const sample=c&&!standalone?caseClock():null;
+  const now=sample?.world??(standalone?clock():frame?.now);
+  const confirmed=sample?.confirmed??(standalone?now:null);
+  const unit=sample?sample.rate*1000:standalone?seconds:0;
+  const ready=Number.isFinite(confirmed)&&unit>0&&!document.hidden;
+  const detained=inCustody(c);
+  document.body.classList.toggle('case-held',detained);
+  if(detained){if(holdingFire||mapTrigger?.pressed())cancelInput();optimistic=null}
+  surrender.disabled=caseSubmitting||pending;
   open.hidden=true;
   if(!carried()||combatHeld())tossing=false;
   throwMode.hidden=!available()||!carried()||!!combatHeld();
@@ -992,48 +1023,50 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const detainedRoom=String(pos?.room||'').startsWith('detention-');
   if(!c&&!detainedRoom){
    if(detentionBanner)detentionBanner.hidden=true;
-   releasePosted=false;
+   nextCaseAttempt=0;
    return;
   }
   let label;
   if(inCustody(c)||detainedRoom){
-   if(c?.stage==='criminalHold'){
-    label='刑事拘留 · '+Math.max(0,Math.ceil((c.hearing-now)/seconds))+' 秒后审理';
-   }else if(c){
-    const what=c.stage==='sentence'?'服刑':'拘留';
-    const remain=Math.max(0,Math.ceil((c.until-now)/seconds));
-    label=now<c.until?what+' · 剩余 '+remain+' 秒':what+'期满 · 正在离所';
-    surrender.hidden=now<c.until;
-    surrender.textContent='办理离所';
-    if(custodyExpired(c,now)&&!releasePosted){
-     releasePosted=true;
-     post('release');
-    }
-   }else label='羁押中';
+   const hearing=c?.stage==='criminalHold',sentence=c?.stage==='sentence';
+   const title=hearing?'待审':sentence?'服刑':'拘留';
+   const due=hearing?c.hearing:c?.until;
+   const known=detained&&ready&&Number.isSafeInteger(due);
+   const remain=known?Math.max(0,Math.ceil((due-now)/unit)):null;
+   const dueConfirmed=known&&confirmed>=due;
+   const text=remain>59?Math.floor(remain/60)+' 分 '+remain%60+' 秒':remain+' 秒';
+   label=title+' · '+(sample?.paused?'时钟暂停':!known?'核对期限中':remain>0?
+    (hearing?text+'后审理':'剩余 '+text):hearing?'核对判决中':'核对离所中');
+   surrender.hidden=true;
    if(detentionBanner){
     detentionBanner.hidden=false;
-    const remain=c?.stage==='criminalHold'?Math.max(0,Math.ceil((c.hearing-now)/seconds)):Math.max(0,Math.ceil(((c?.until??now)-now)/seconds));
-    const timeCopy=!c?'请等待案件状态同步'
-     :c.stage==='criminalHold'?('刑事拘留中 · '+remain+' 秒后审理，可到值班台提交陈述')
-     :(now<(c.until??0)?((c.stage==='sentence'?'服刑':'拘留')+'中 · 剩余 '+remain+' 秒'):'拘留期满，可以办理离所');
-    detentionBanner.querySelector('[data-detention-copy]').textContent='当前处于羁押状态，暂不可使用武器或装备。'+timeCopy;
+    const copy=detentionBanner.querySelector('[data-detention-copy]');
+    const line=label+(hearing?' · 可到值班台陈述':'');
+    if(copy.textContent!==line)copy.textContent=line;
     const leave=detentionBanner.querySelector('[data-detention-leave]');
     if(leave){
-     leave.hidden=!c||c.stage==='criminalHold'||now<(c.until??0);
-     leave.onclick=()=>post('release');
+     leave.hidden=!dueConfirmed||hearing;
+     leave.disabled=caseSubmitting||pending;
+     leave.onclick=cooperate;
     }
    }
-   if((confinement(c)||custodyExpired(c,now))&&performance.now()-lastSync>1200){
+   if(dueConfirmed&&!caseSubmitting&&!pending&&performance.now()>=nextCaseAttempt){
+    nextCaseAttempt=performance.now()+4000;void cooperate();
+   }else if(!caseSubmitting&&!pending&&performance.now()-lastSync>(!known||!remain?2500:12000)){
     lastSync=performance.now();refreshWorld()
    }
   }else{
    if(detentionBanner)detentionBanner.hidden=true;
-   const same=c.room===pos.room, range=nearestPoliceDistance(c,now,pos,[c.leadOfficer,...(c.units||[]),...(snapshot()?.policeUnits||[])]);
-   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员正在追捕');
-   surrender.hidden=!same||now<c.arrival||range>SURRENDER_RANGE||!available();
-   surrender.textContent='停下配合';
+   const same=c.room===pos.room, range=nearestPoliceDistance(c,now,pos,[c.leadOfficer,...(c.units||[])]);
+   const arrived=ready&&confirmed>=c.arrival;
+   if(!arrived&&(!ready||now>=c.arrival)&&performance.now()-lastSync>3000){
+    lastSync=performance.now();refreshWorld();
+   }
+   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':!arrived?'报警已受理，警员赶来中':'警员正在追捕');
+   surrender.hidden=!same||!arrived||range>SURRENDER_RANGE||!available();
+   surrender.textContent=caseSubmitting?'正在配合…':'停下配合';
    const confirmedNow=snapshot()?.now;
-   if(same&&available()&&!holdingFire&&!combatInFlight&&!pending&&
+   if(arrived&&same&&available()&&!caseSubmitting&&!holdingFire&&!combatInFlight&&!pending&&
       Number.isFinite(confirmedNow)&&confirmedNow>=c.arrival&&
       now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
     lastPursuit=now;post('police')

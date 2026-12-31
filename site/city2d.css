@@ -2338,3 +2338,12 @@ body[data-world63-owner-play] .world #wallet.sceneClock{
 #world63PolicePanel nav a{flex:1 0 auto;justify-content:center;padding:0 10px;background:#e3ecdb;border-radius:12px;color:#17493f;text-decoration:none}
 #world63PolicePanel nav a:first-child{background:#17493f;color:#fffaf0;font-weight:700}
 #world63PolicePanel small{color:#476059;line-height:1.5}
+
+/* One compact custody readout. Keep the court desk and movement surface clear. */
+body.case-held :is(#pocket,#equipmentShortcut,#armoryOpen,#combatReload,#orderStatus){display:none!important}
+body.case-held #detentionBanner:not([hidden]){
+ top:68px;min-width:0;width:max-content;max-width:calc(100% - 28px);box-sizing:border-box;
+ padding:7px 12px;border-radius:14px;background:#163e38f2;color:#fff7db;font-size:14px;
+ line-height:1.4;font-variant-numeric:tabular-nums;pointer-events:none
+}
+body.case-held #detentionBanner button{pointer-events:auto;white-space:nowrap}

@@ -4335,6 +4335,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const roster=document.getElementById('world63NpcLink');
   if(roster)roster.hidden=!visible;
  }
+ let verifiedCaseSnapshot=null;
  async function sync(command,flight){
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
   const releaseReason=world63OwnerPlay&&registeredVehicleReleaseReason(data,command,localReleaseBlocked);
@@ -4497,6 +4498,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     npcPrevious?.me?.cid!==result.me?.cid||roleGeneration(npcPrevious)!==roleGeneration(result)||
     npcPrevious?.trafficClock?.epoch!==result.trafficClock?.epoch);
    data=result;
+   verifiedCaseSnapshot=effortClockAccepted?result:null;
    if(!command&&world63OwnerPlay&&mapScopeReadState==='confirmed'&&data.preview===false&&data.me&&
       pending&&educationPending?.request===pending&&educationPending.identity===educationIdentity({
        scope:result.visualReturnScope,cid:result.me.cid,generation:roleGeneration(result)}))educationPending.confirmed=true;
@@ -4768,7 +4770,32 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return {error:'当前正式建设订单未提交，请核对当前角色与地块。'};
   return sync(command);
  };
- return {developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>overviewAuthRejected||overviewRecovery?Promise.resolve(null):sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ // Use the very same accepted scene sample as the national calendar.
+ function caseClock(){
+  if(!world63OwnerPlay||sessionRejected||document.hidden||sceneAsleep||sceneWakePending||
+     !data||data!==verifiedCaseSnapshot||!sceneClock.ready())return null;
+  const sample=readPublicClock(data.trafficClock);
+  const world=sceneClock.worldMs(performance.now());
+  if(!sample||sample.paused!==data.paused||!Number.isFinite(world)||!Number.isSafeInteger(data.now)||
+     data.now>sample.worldMs)return null;
+  return {world,confirmed:sample.worldMs,rate:sample.rate,paused:sample.paused};
+ }
+ async function submitCase(command,valid,key){
+  const started=performance.now(),scene=sceneWakeEpoch;
+  const current=()=>scene===sceneWakeEpoch&&!document.hidden&&!sceneAsleep&&!sessionRejected&&
+   !overviewAuthRejected&&!overviewRecovery&&valid();
+  // POST snapshots may lack a scope. Wait for the existing overview to
+  // finish, then require its original role. Never enqueue behind a write.
+  while(current()&&busy&&activeOverviewRead&&performance.now()-started<5500)
+   await new Promise(resolve=>setTimeout(resolve,65));
+  const same=pending?.caseKey===key&&pending?.key===JSON.stringify(command);
+  if(!current()||busy||(pending&&!same)||commandQueue.length||!caseClock()||!developmentOrderReady())
+   return {error:'案件状态正在核对，请稍后重试'};
+  const response=sync(command);
+  if(pending?.key===JSON.stringify(command))pending.caseKey=key;
+  return response;
+ }
+ return {caseClock,submitCase,developmentOrderReady,tryDevelopmentOrder,shopOfferReady,openShopOffers,open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>overviewAuthRejected||overviewRecovery?Promise.resolve(null):sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,mapScopeReadState:()=>mapScopeReadState,mapScopeReadEpoch:()=>observeMapScopeRead.epoch(),roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||
