@@ -2065,6 +2065,7 @@ const impactTracker=createImpactTracker();
 const impactActors=new Map();
 const impactOffsets=new Map();
 const streetImpactContinuity=createStreetImpactContinuity();
+let lastHitRead=null,hitReadAfter=0;
 let injuryReadAfter=0,injuryReadCount=0,injuryReadKey=null;
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const stolenNpcCars=new Set();
@@ -3974,14 +3975,38 @@ function draw(t){
   canvas.dataset.turnout=assembly?attendance(assembly,now):0;
   canvas.dataset.assembly=assembly?String(assembly.id):'';
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
-  const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
   const alias=online?.alias();
-  const visualClock=world63OwnerPlay?{worldMs:society?.npcWorldTime(),rate:data?.trafficClock?.rate,
-   paused:data?.trafficClock?.paused}:undefined;
-  const combat=armory.frameEffects(events,t,now,alias,visualClock);
+  const combatClock=world63OwnerPlay?society?.caseClock():null;
+  const visualClock=world63OwnerPlay?{worldMs:combatClock?.world,rate:combatClock?.rate,
+   paused:combatClock?.paused??true}:undefined;
+  // Both filters must compare server timestamps with the same scene sample
+  // as the tracer. The incident clock can run far ahead between overviews.
+  const signalNow=world63OwnerPlay?visualClock.worldMs:now;
+  const signalWindow=world63OwnerPlay?visualClock.rate*6000:300000;
+  const readyForSignals=!world63OwnerPlay||visualClock.paused===false&&
+   (visualClock.rate===1.5||visualClock.rate===50)&&Number.isFinite(signalNow);
+  const events=readyForSignals?[...new Map(signals.filter(e=>e.room===place&&
+   (!world63OwnerPlay||Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=signalNow)&&
+   (signalNow-e.at<signalWindow||world63OwnerPlay&&visualClock.rate===1.5&&alias&&
+    e.impact?.id===alias&&e.impact.damage>0&&signalNow-e.at<visualClock.rate*10000)).map(e=>[e.key,e])).values()]:[];
+  const combat=armory.frameEffects(events,t,signalNow,alias,visualClock);
   if(!scene)armory.field.drawGround(ctx,cam,combat.reduced);
   else ctx.fieldDamage=null;
   const ownHit=combat.hits.get(alias);
+  // If another request occupied the initial 500 ms, catch up once when
+  // idle. Never post an action or infer player vitals from the signal.
+  if(alias&&ownHit?.damage&&ownHit.age>=600&&combatClock&&!combatClock.paused&&
+     t>=hitReadAfter&&society.developmentOrderReady()&&society.tradeSnapshot()===data){
+   const event=events.findLast(e=>e.impact?.id===alias&&e.impact.damage>0);
+   const scope=society.visualReturnScope();
+   if(scope&&event?.key&&event.at>data.now&&combatClock.world-event.at<10000*combatClock.rate){
+    const key=scope+'@'+event.key;
+    if(key!==lastHitRead){
+     lastHitRead=key;hitReadAfter=t+1500;
+     void society.compete()?.catch(()=>{});
+    }
+   }
+  }
   if(ownHit?.damage&&ownHit.age<650)staggerUntil=t+(650-ownHit.age);
   const hit=events.findLast(e=>e.impact)?.impact;
   canvas.dataset.impact=hit?.kind||'';
@@ -4893,7 +4918,7 @@ function draw(t){
     // Local vehicle hits use performance time. Formal injuries use the
     // verified scene sample, never the age of the last persisted world tick.
     const current=performance.now(),due=hurt.combatRecoverAt??hurt.combatKnockdown?.until;
-    const clock=!playerImpact&&world63OwnerPlay?society?.caseClock():null;
+    const clock=playerImpact?null:combatClock;
     const timed=Number.isSafeInteger(due)&&due>0&&(playerImpact||!hurt.incident&&
      (hurt.combatInjuredAt==null||Number.isSafeInteger(hurt.combatInjuredAt)&&
       hurt.combatInjuredAt>=0&&hurt.combatInjuredAt<=due));
