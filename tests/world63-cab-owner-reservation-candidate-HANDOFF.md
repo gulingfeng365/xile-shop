@@ -22,7 +22,13 @@ One reference-only reservation table, three partial UNIQUE indexes on active veh
 
 Lifecycle uses the original #627 waiting/boarding boundary: reserve only same verified physical ready vehicle; identical replays are idempotent, different actor/vehicle/mode/gen cannot reuse an ID; active claim is exclusive. Expired waiting is never automatically reclaimed on timer alone: current same title and same safe verified bay are required to release; changed owner/life or unavailable/moving vehicle stays quarantined for original owner reconciliation. No arrival autopromotion. Original #1435 physical approach/boarding/arrival evidence and isolated fare logic remain undisturbed; formal board explicitly refuses until actual charge and seat transition are atomic in original society_receipts/bank CAS. No independent post-debit transition, no new bank ledger, no pretend arrival. Future approved owner must atomically establish actual door/seat/receipt/destination semantics with original fare, including cancellation and recovery, using #1435 tests. The current candidate does not implement formal boarding or settlement.
 
-## Actual regression
+## Current source review
+
+The candidate now compares all booking references, including the movement and parking records, at the point of replay or release. The candidate world marker includes cabOwnerCandidateMotionMs and the JSON boolean cabOwnerCandidatePaused. The driver and passenger must have different account IDs. A changed assignment requires reconciliation. No migration, runtime import, production binding or operational entitlement is added.
+
+The added cases cover cancellation during replay, a different motion clock, pause, reassigned resources, and the passenger account under another generation. These changes have static review only. The following results predate them and do not grant release approval.
+
+## Historical regression
 
 Actual Node v24.24.0 native SQLite using existing city2d-society.sql plus candidate additive DDL (15 VM modules). 9/9 callbacks passed. Claims: actual isolated source fixture, no account/receipt writes, exact repeat/concurrent identical idempotency; same car/two passengers, same passenger/two cars, same UID new life mutual exclusion; expired authorization, personal/household/rental title, duplicate title, forged licence, wrong driver, stale movement, wrong bay/map and missing route door closed; waiting expiry requires checked home bay and title; head changes before and during insert are denied; injected SQL abort rolls back candidate reservation; independent untouched formal sentinel. No Workerd/Wrangler/miniflare executable/package installed; no actual Worker run, no browser/official acceptance. No production read or deployment. Source revert only, no production table created. 
 

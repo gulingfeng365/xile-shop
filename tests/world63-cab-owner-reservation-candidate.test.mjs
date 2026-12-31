@@ -23,7 +23,7 @@ function evidence(q,h){
 function fixture(change=(q,h)=>evidence(q,h)){
  const d=new DatabaseSync(':memory:');d.exec('CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE bank_accounts(user_id TEXT,deposit INTEGER,frozen INTEGER);'+existing+ddl);
  let h={...initial},calls=0;
- const put=()=>d.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)').run(h.version,JSON.stringify({format:2,now:h.worldMs,cabOwnerCandidateScope:scope,cabOwnerCandidateEpoch:h.epochId}));put();
+ const put=()=>d.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)').run(h.version,JSON.stringify({format:2,now:h.worldMs,cabOwnerCandidateScope:scope,cabOwnerCandidateEpoch:h.epochId,cabOwnerCandidateMotionMs:h.motionMs,cabOwnerCandidatePaused:h.paused}));put();
  const formal=new DatabaseSync(':memory:');formal.exec('CREATE TABLE sentinel(n INTEGER); INSERT INTO sentinel VALUES(99)');
  const db={prepare(sql){const s=d.prepare(sql);return {bind(...v){return {async first(){return s.get(...v)}}}}}};
  const authority=(q,x)=>{calls++;return change(q,x)};
@@ -41,3 +41,43 @@ test('expired waiting reservation does not release car until current owner verif
 test('head changes and DB marker loss fail closed; SQL constraint/trigger failure rolls insertion back',async()=>{let f=fixture((q,h)=>{f.advance({version:2});return evidence(q,h)});no(await f.candidate.reserve(req()));assert.equal(f.rows().length,0);f.close();f=fixture();f.d.exec("UPDATE society_world SET body='{}'");no(await f.candidate.reserve(req()));assert.equal(f.rows().length,0);f.close();f=fixture();f.d.exec("CREATE TRIGGER force_cab_rollback BEFORE INSERT ON cab_owner_candidate_reservations BEGIN SELECT RAISE(ABORT,'synthetic failed fence'); END;");no(await f.candidate.reserve(req()));assert.equal(f.rows().length,0);assert.equal(f.formal.prepare('SELECT n FROM sentinel').get().n,99);f.close()});
 test('SQL fence catches head race after last source verification and before insertion',async()=>{const f=fixture();const db={prepare(sql){if(sql.startsWith('INSERT OR IGNORE INTO cab_owner_candidate_reservations'))f.d.exec('UPDATE society_world SET version=2');return f.db.prepare(sql)}};const c=openCabOwnerReservationCandidate({scope,db,formalDb:f.formal,readHead:()=>f.h(),readAuthority:evidence});no(await c.reserve(req()));assert.equal(f.rows().length,0);f.close()});
 test('requires explicit isolated scope and distinct formal db; no actual formal mode activated',()=>{const f=fixture();for(const o of [{scope:'formal'},{scope,formalDb:f.db},{scope,formalDb:null}])assert.throws(()=>openCabOwnerReservationCandidate({scope,db:f.db,formalDb:f.formal,readHead:()=>initial,readAuthority:evidence,...o}));f.close()});
+
+test('a different bay, motion receipt, driver or permit cannot inherit or release the original reservation',async()=>{
+ for(const kind of ['parking','movement','assignment','operator','route']){
+  let changed=false;
+  const f=fixture((q,h)=>{const e=evidence(q,h);if(changed)e[kind].ref+='-other';return e});
+  try{
+   const q=req();assert.equal((await f.candidate.reserve(q)).code,'reserved');
+   changed=true;no(await f.candidate.reserve(q));no(await f.candidate.release({...q,op:'cancel'}));
+   assert.equal(f.rows()[0].status,'waiting');
+   changed=false;assert.equal((await f.candidate.release({...q,op:'cancel'})).code,'cancelled');
+  }finally{f.close()}
+ }
+});
+test('replay is checked against a concurrent cancellation and the exact motion fence',async()=>{
+ for(const edit of [
+  "UPDATE cab_owner_candidate_reservations SET status='cancelled'",
+  "UPDATE society_world SET body=json_set(body,'$.cabOwnerCandidateMotionMs',101)",
+  "UPDATE society_world SET body=json_set(body,'$.cabOwnerCandidatePaused',json('true'))"
+ ]){
+  const f=fixture();
+  try{
+   const q=req();assert.equal((await f.candidate.reserve(q)).code,'reserved');
+   const db={prepare(sql){
+    if(sql.startsWith('SELECT 1 ok FROM cab_owner_candidate_reservations WHERE reservation_id=? AND'))f.d.exec(edit);
+    return f.db.prepare(sql)
+   }};
+   const c=openCabOwnerReservationCandidate({scope,db,formalDb:f.formal,readHead:()=>f.h(),readAuthority:evidence});
+   no(await c.reserve(q));assert.equal(f.rows().length,1);
+  }finally{f.close()}
+ }
+});
+test('a different generation of the passenger account cannot be its own driver',async()=>{
+ const f=fixture((q,h)=>{
+  const e=evidence(q,h);
+  e.assignment.driver={...q.passenger,cid:'synth-other-life',generation:q.passenger.generation+1};
+  return e;
+ });
+ try{no(await f.candidate.reserve(req()));assert.equal(f.rows().length,0)}
+ finally{f.close()}
+});
