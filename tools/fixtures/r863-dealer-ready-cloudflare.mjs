@@ -3,6 +3,15 @@
 // separately authorized version upload. No values of bindings or secrets
 // are inspected, printed, hashed, serialized or copied into metadata.
 export async function prepareR863DealerCloudflareUpload(cloudflare,accountId,candidate,proof){
+ const enc=s=>new TextEncoder().encode(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof a==='string'?enc(a):a)),n=>n.toString(16).padStart(2,'0')).join('');
+ // Read each external value once before comparing or awaiting anything.
+ proof=JSON.parse(JSON.stringify(proof));
+ candidate={candidateGzip:candidate.candidateGzip};
+ if(typeof candidate.candidateGzip!=='string')throw Error('R863 expected gzip text');
+ // A caller-supplied proof must match the reviewed R863 artifact.
+ const manifest=JSON.stringify([proof.parentVersion,proof.parentMainSha,proof.candidateMainSha,proof.parentAssetSha,proof.candidateAssetSha,proof.parentGzipSha,proof.candidateGzipSha,proof.bindings,proof.assetCount,proof.modules]);
+ if(await sha(manifest)!=='7baf7a56cf52989181353cd9bb162485d913119a40a3f383fab82a469290d1a1')throw Error('R863 unknown manifest');
  const root='/accounts/'+accountId+'/workers/scripts/xile-world63-official';
  const get=async(path,query)=>cloudflare.request({method:'GET',path:root+path,...(query?{query}:{})});
  const active=async()=>{const d=(await get('/deployments')).result?.deployments?.[0];return d?.versions??[]};
@@ -24,15 +33,15 @@ export async function prepareR863DealerCloudflareUpload(cloudflare,accountId,can
  if(rt?.compatibility_date!=='2026-12-12'||rt.usage_model!=='standard'||settings.compatibility_date!==rt.compatibility_date||
   settings.usage_model!==rt.usage_model||!Array.isArray(settings.compatibility_flags)||settings.compatibility_flags.length!==0)throw Error('R863 compatibility changed');
  const media=await get('/content/v2'),raw=typeof media==='string'?media:new TextDecoder().decode(media),boundary=raw.slice(0,raw.indexOf('\r\n'));
- if(!boundary.startsWith('--')||boundary.length>128)throw Error('R863 multipart malformed');
- const parts=raw.split(boundary).slice(1,-1).map(p=>{
+ if(!raw.includes('\r\n')||!boundary.startsWith('--')||boundary.length>128||!raw.trimEnd().endsWith(boundary+'--'))throw Error('R863 multipart malformed');
+ const chunks=raw.split(boundary);
+ if(chunks[0]!==''||chunks.at(-1).trimEnd()!=='--')throw Error('R863 multipart incomplete');
+ const parts=chunks.slice(1,-1).map(p=>{
   const i=p.indexOf('\r\n\r\n'),headers=p.slice(0,i);
-  const name=headers.match(/name="([^"]+)"/)?.[1],filename=headers.match(/filename="([^"]+)"/)?.[1],type=headers.match(/Content-Type: ([^\r\n]+)/i)?.[1];
+  const name=headers.match(/(?:^|;\s*)name="([^"]+)"/)?.[1],filename=headers.match(/(?:^|;\s*)filename="([^"]+)"/)?.[1],type=headers.match(/Content-Type: ([^\r\n]+)/i)?.[1];
   if(i<0||!name||filename!==name||type!=='application/javascript+module'||!p.endsWith('\r\n'))throw Error('R863 module metadata mismatch');
   return {name,filename,type,src:p.slice(i+4,-2)};
  });
- const enc=s=>new TextEncoder().encode(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
- const sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof a==='string'?enc(a):a)),n=>n.toString(16).padStart(2,'0')).join('');
  const ungzip=async s=>new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const modulePins=new Map(proof.modules),byName=new Map(parts.map(p=>[p.name,p]));
  if(parts.length!==57||byName.size!==57||modulePins.size!==57)throw Error('R863 module set mismatch');

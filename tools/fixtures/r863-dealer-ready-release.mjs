@@ -8,7 +8,16 @@ const json=name=>JSON.parse(readFileSync(new URL('./'+name,import.meta.url),'utf
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const assets=source=>[...source.matchAll(/"([^"]+)":"(H4sI[A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],m[2]]);
 export function composeR863DealerRelease(modules,{activeVersion,bindingCount}={},candidate=json('r862-original-dealer-ready.json'),proof=json('r863-original-dealer-release-proof.json')){
- if(!(modules instanceof Map)||modules.size!==proof.modules.length||activeVersion!==proof.parentVersion||bindingCount!==proof.bindings)throw Error('R863 release parent mismatch');
+ // Read each external value once before comparing or awaiting anything.
+ proof=JSON.parse(JSON.stringify(proof));
+ candidate={candidateGzip:candidate.candidateGzip};
+ if(typeof candidate.candidateGzip!=='string')throw Error('R863 expected gzip text');
+ // A caller-supplied proof must match the reviewed R863 artifact.
+ const manifest=JSON.stringify([proof.parentVersion,proof.parentMainSha,proof.candidateMainSha,proof.parentAssetSha,proof.candidateAssetSha,proof.parentGzipSha,proof.candidateGzipSha,proof.bindings,proof.assetCount,proof.modules]);
+ if(sha(manifest)!=='7baf7a56cf52989181353cd9bb162485d913119a40a3f383fab82a469290d1a1')throw Error('R863 unknown manifest');
+ if(!(modules instanceof Map))throw Error('R863 expected modules');
+ modules=new Map(modules);
+ if(modules.size!==proof.modules.length||activeVersion!==proof.parentVersion||bindingCount!==proof.bindings)throw Error('R863 release parent mismatch');
  if(proof.modules.some(([name,digest])=>typeof modules.get(name)!=='string'||sha(modules.get(name))!==digest))throw Error('R863 exact module parent mismatch');
  const original=modules.get('worker.js');
  if(!original||sha(original)!==proof.parentMainSha)throw Error('R863 parent main mismatch');
