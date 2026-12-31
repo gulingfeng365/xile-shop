@@ -1,6 +1,7 @@
 // Route names, realm labels and public action schemas only. NO database IDs/UIDs.
 // A role is mapped from an existing authenticated server principal, never accepted from JSON.
 const mode='isolated-nonplayer-v1';
+const scene=['start-commute','advance-commute','check-in','wait-for-shift'];
 const travel=['start-commute','advance-commute','check-in','wait-for-shift','service-task'];
 const workstations=Object.freeze({media:{reporter:['newsdesk'],editor:['newsdesk'],reader:[]},logistics:{warehouse:['issue'],courier:['issue','receive'],dispatcher:['receive']}});
 const def=(name,db,roles,actions,choices,format)=>
@@ -13,6 +14,9 @@ export const services=Object.freeze({
  construction:def('construction','POP_CONSTRUCTION_PILOT_DB',['worker','inspector'],{worker:['walk','sign-in','clear','prepare','lay'],inspector:['walk','sign-in','assign','inspect']},Object.fromEntries(['clear','prepare','lay','assign','inspect'].map(k=>[k,['trainingFloorA','trainingFloorB']])), 'construction'),
  logistics:def('logistics','POP_LOGISTICS_PILOT_DB',['warehouse','courier','dispatcher'],{warehouse:[...travel,'receive','sort','handoff'],courier:[...travel],dispatcher:[...travel,'sign']},{'service-task':['issue','receive']},'native'),
  media:def('media','POP_MEDIA_PILOT_DB',['reporter','editor','reader'],{reporter:['start-commute','advance-commute','check-in','wait-for-shift','service-task','listen','file'],editor:['start-commute','advance-commute','check-in','wait-for-shift','service-task','review'],reader:[]},{'service-task':['newsdesk']},'native'),
+ utility:def('utility','POP_UTILITY_PILOT_DB',['resident','clerk','technician'],{resident:['walk','report'],clerk:['walk','sign-in','dispatch','verify'],technician:['walk','sign-in','diagnose','replace']},Object.fromEntries(['report','dispatch','diagnose','replace','verify'].map(k=>[k,['fixtureA','fixtureB']])), 'utility'),
+ hospitality:def('hospitality','POP_HOSPITALITY_PILOT_DB',['baker','cashier'],{baker:[...scene,'prepare'],cashier:[...scene,'accept','deliver']},{},'native'),
+ research:def('research','POP_RESEARCH_PILOT_DB',['researcher','reviewer'],{researcher:[...scene,'collect','submit'],reviewer:[...scene,'review']},{},'native'),
  manufacturing:def('manufacturing','POP_MFG_PILOT_DB',['operator','inspector'],{operator:['seek-work','start-commute','advance-commute','wait-for-shift','check-in','receive','mill','ship'],inspector:['seek-work','start-commute','advance-commute','wait-for-shift','check-in','inspect']},{},'native'),
 });
 export const multiServiceMode=mode;
@@ -33,6 +37,11 @@ export function translate(m,role,input){
   if(Object.keys(input).some(k=>!['action','choice'].includes(k))||(action==='file'?typeof choice!=='string'||choice.length===0||choice.length>64:choice!==undefined))return null;
   return action==='file'?{action,category:choice}:{action};
  }
+ if(['hospitality','research'].includes(m.name)){
+  if(scene.includes(action))return Object.keys(input).length===2&&typeof requestId==='string'&&/^[A-Za-z0-9_-]{16,96}$/.test(requestId)?{action,requestId}:null;
+  if(m.name==='research'&&action==='submit')return Object.keys(input).length===2&&Number.isInteger(input.answer)&&input.answer>=0&&input.answer<=100000?{action,answer:input.answer}:null;
+  return Object.keys(input).length===1?{action}:null;
+ }
  if(m.name==='manufacturing'){
   if(Object.keys(input).some(k=>!['action','requestId'].includes(k))||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{16,96}$/.test(requestId))return null;
   return {action,requestId};
@@ -41,5 +50,5 @@ export function translate(m,role,input){
  const choices=Object.hasOwn(m.choices,action)?m.choices[action]:null;
  if(choices?!choices.includes(choice):choice!==undefined)return null;
  return m.format==='admin'?{op:action,expectedRevision:revision,...(choices?{kind:choice}:{})}:
- {op:action,actor:role,rev:revision,...(choices?{[m.format==='judicial'?'dossier':m.format==='construction'?'job':'statement']:choice}:{})};
+ {op:action,actor:role,rev:revision,...(choices?{[m.format==='judicial'?'dossier':m.format==='construction'?'job':m.format==='utility'?'fixture':'statement']:choice}:{})};
 }
