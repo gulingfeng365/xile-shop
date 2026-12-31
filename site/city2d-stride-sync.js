@@ -3,6 +3,7 @@
 export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{}}){
  let wants=false,stop=false,lastRun=null,cutoff=null,inflight=null,retry=null;
  let nextRun=0,nextStop=0,graceEnd=0,epoch=0,ack=0,alarm=null,stopFailures=0;
+ let graceStart=null;
  function armAt(at){
   if(alarm?.at===at)return;
   const current=alarm={at};
@@ -13,22 +14,32 @@ export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{
    if(now()<at)armAt(at);else pump(true)
   },Math.max(0,Math.ceil(at-now())));
  }
- function input(run,worldMs,serverRunning,immediate=false){
+ function input(run,worldMs,serverRunning,immediate=false,directionAt=null){
   if(run){
    // A substep can return false for one frame at a turn. It must not
    // generate a full stop/start cycle.
-   const transient=stop&&now()<graceEnd;
-   if(transient){stop=false;cutoff=alarm=null}
+   // Rendering the resumed step can finish after the physical key gap.
+   // Only fold it into an outstanding start. Never withdraw a sent stop,
+   // a stop retry, a background flush, or a turn without real movement.
+   const at=now();
+   const delayedTurn=stop&&graceStart!==null&&lastRun!==null&&inflight?.run===true&&
+    Number.isFinite(directionAt)&&directionAt>=graceStart&&directionAt<graceEnd&&
+    directionAt<=at&&at-directionAt<=250&&!hidden();
+   const transient=stop&&(at<graceEnd||delayedTurn);
+   if(transient){stop=false;graceStart=cutoff=alarm=null}
    if(!wants&&!stop&&!transient)nextRun=0;
    if(!stop)lastRun=worldMs;
   }else if(serverRunning||inflight?.run||retry?.run||stop||wants&&nextRun!==0){
    if(!stop){
     stopFailures=0;
-    stop=true;cutoff=lastRun??worldMs;nextStop=graceEnd=now()+(immediate?0:120);
+    const at=now();
+    graceStart=immediate?null:at;
+    stop=true;cutoff=lastRun??worldMs;nextStop=graceEnd=at+(immediate?0:120);
     // 转弯时保留起跑请求的原编号，真正发出停止后才用停止请求替换。
     armAt(graceEnd)
-   }else if(immediate&&now()<graceEnd){
-    graceEnd=nextStop=now();armAt(nextStop)
+   }else if(immediate){
+    graceStart=null;
+    if(now()<graceEnd){graceEnd=nextStop=now();armAt(nextStop)}
    }
   }else{
    // 占用中的请求槽可能让一次短按根本没发出去。无需占槽同步停止。
@@ -46,7 +57,7 @@ export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{
   if((!stop&&!run)||(onlyStop&&run)||now()<(run?nextRun:nextStop))return false;
   const op=retry?.run===run?retry:{type:'stride',run,request:uuid()};
   inflight=op;const generation=epoch;
-  if(run)nextRun=now()+2400;else{alarm=null;nextStop=now()+400}
+  if(run)nextRun=now()+2400;else{graceStart=alarm=null;nextStop=now()+400}
   const finish=result=>{
    if(generation!==epoch)return;
    inflight=null;
@@ -56,7 +67,7 @@ export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{
    // Lost replies reuse the same idempotent action, not a new stop.
    // A stop still goes ahead of retrying a previous start.
    retry=accepted?null:op;
-   if(!run&&accepted){ack++;stop=false;cutoff=null;lastRun=null;nextRun=0}
+   if(!run&&accepted){ack++;stop=false;graceStart=cutoff=null;lastRun=null;nextRun=0}
    if(!run&&!accepted){
     // Keep the original id. A long outage must not consume the shared
     // slot with continuous retries when the tab is unattended.
@@ -73,6 +84,6 @@ export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{
  }
  return {input,project,pump,holding:()=>stop||wants||!!inflight,stopping:()=>stop,
   confirming:()=>stop&&now()>=graceEnd,acknowledged:()=>ack,
-  reset(){epoch++;stopFailures=0;wants=stop=false;lastRun=cutoff=inflight=retry=alarm=null;nextRun=nextStop=graceEnd=0}
+  reset(){epoch++;graceStart=null;stopFailures=0;wants=stop=false;lastRun=cutoff=inflight=retry=alarm=null;nextRun=nextStop=graceEnd=0}
  };
 }

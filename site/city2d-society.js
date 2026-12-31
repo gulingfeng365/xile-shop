@@ -252,7 +252,7 @@ function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,cur
 return farmPanel})(_farmTowns,_farmAddress);
 import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
 import {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-stride-a5b747b3b6d973';
+import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-stride-817c8c83e97606';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js?v=w63owner2-r149-pr71-g10court-3f9ab18fabb5-g10fc-f0d3e72f346a';
@@ -4452,7 +4452,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }),6000);
  setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- function exert(running,immediate=false){
+ function exert(running,immediate=false,directionAt=null){
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
   const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(effortClock?.worldMs??data.now,last,now,effortClock?.rate??0):data.now+Math.max(0,now-last)*50;
@@ -4461,7 +4461,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     canRun:false,stopPending:true};
   const serverRunning=data.me.effort?.running===true;
   if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
-  else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
+  else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning,false,directionAt);
   if(strideSync.stopping()){
    haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});
    strideSync.pump();

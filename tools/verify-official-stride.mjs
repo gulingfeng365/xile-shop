@@ -59,7 +59,7 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
  assert.equal(await page.locator('#game:visible').getAttribute('data-map-scene'),'street');
  assert.equal(await page.locator('dialog[open]').count(),0);
  const events=[];
- let gapMs;
+ let gapMs,resumeMs;
  const sent=req=>{
   const url=new URL(req.url());
   if(req.method()!=='POST'||url.origin!==u.origin||!url.pathname.endsWith('/society'))return;
@@ -111,7 +111,7 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
       cancelAnimationFrame(frame);
       observer.disconnect();clearTimeout(timer);
       removeEventListener('keyup',released,true);removeEventListener('keydown',pressed,true);
-      resolve({values,gap:end-start,movingAtStart,zero,resumed});
+      resolve({values,gap:end-start,movingAtStart,zero,resumed,delay:performance.now()-end});
      }
      const timer=setTimeout(finish,2500);
      addEventListener('keyup',released,true);addEventListener('keydown',pressed,true);
@@ -122,12 +122,12 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
      await page.keyboard.up(key);
      await page.waitForTimeout(50);
      await page.keyboard.down(key);
-     const {values,gap,movingAtStart,zero,resumed}=await trace.evaluate(t=>t.result);
-     assert.ok(gap>0&&gap<120,`incomplete short key gap (${gap} ms)`);
-     assert.ok(movingAtStart&&zero&&resumed,
-      `incomplete sample: start=${movingAtStart}, zero=${zero}, resumed=${resumed}`);
-     assert.deepEqual(values,['跑步']);
-     gapMs=Math.round(gap);
+     const {values,gap,movingAtStart,zero,resumed,delay}=await trace.evaluate(t=>t.result);
+     gapMs=Math.round(gap);resumeMs=Math.round(delay);
+     const evidence=JSON.stringify({gapMs,resumeMs,movingAtStart,zero,resumed,values});
+     assert.ok(gap>0&&gap<120,'incomplete short key gap '+evidence);
+     assert.ok(movingAtStart&&zero&&resumed,'incomplete movement sample '+evidence);
+     assert.deepEqual(values,['跑步'],'unexpected caption '+evidence);
     }finally{await trace.dispose()}
    }finally{await page.keyboard.up(key)}
   }finally{await page.keyboard.up('Shift')}
@@ -143,6 +143,6 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
    const el=document.getElementById('breath');
    return el&&(el.hidden||!/^跑步|^停止同步中/.test(el.textContent));
   },null,{timeout:3000});
-  return {starts:1,stops:1,visiblePauseFrame:true,resumed:true,gapMs};
+  return {starts:1,stops:1,visiblePauseFrame:true,resumed:true,gapMs,resumeMs};
  }finally{page.off('request',sent)}
 }

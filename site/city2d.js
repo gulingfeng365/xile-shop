@@ -2572,7 +2572,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-let sprintCaption=false;
+let sprintCaption=false,directionAt=null;
 import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
@@ -5144,7 +5144,10 @@ addEventListener('keydown',e=>{
   }
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+   if(!e.repeat&&!down.has(e.code))directionAt=performance.now();
+   e.preventDefault();down.add(e.code)
+  }
   if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}
 });
 addEventListener('keyup',e=>{
@@ -6281,7 +6284,8 @@ function frame(t){
   last=t;
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
-  stride=society?.exert(sprintedThisFrame);
+  stride=society?.exert(sprintedThisFrame,false,directionAt);
+  directionAt=null;
   updateSceneCondition(world63OwnerPlay&&(document.hidden||society?.sessionRejected()||!society?.visualReturnScope())
    ?null:society?.tradeSnapshot()?.me?.sceneCondition);
   const footing=manualLakeFooting(),inWater=!!footing;
