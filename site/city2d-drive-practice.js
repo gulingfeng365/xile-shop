@@ -1,5 +1,5 @@
 import {stickGeometry,stickFromDelta} from './city2d-map-hud.js';
-import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
+import {createStreetTransmission,steerStreet,streetMotion} from './city2d-steering.js?v=street-dr-2';
 import {automobile} from './city2d-vehicles.js';
 import {fleet} from './city2d-fleet.js';
 
@@ -19,12 +19,13 @@ export function openDrivePractice(){
  const ctx=canvas.getContext('2d');
  const speed=make('strong','','font:700 17px system-ui;color:#f7d789');
  const status=make('div','','margin:4px 0 10px;font-size:14px;font-variant-numeric:tabular-nums');
- const info=make('p','W 加速，A/D 转向，S 或空格刹车，R 换挡。方向键或左侧摇杆控制车头，轻推慢行，松开滑行。练习不消耗车辆或点数。','margin:9px 0 0;font-size:13px;color:#b8cece');
+ const info=make('p','摇杆上推前进，下拉倒车。换向时持续推住，停稳后自动换挡。键盘 W/S 换向，A/D 转向，空格刹车。练习不消耗车辆或点数。','margin:9px 0 0;font-size:13px;color:#b8cece');
  const button=(label,fill='#dbefe4')=>{
   const el=make('button',label,'position:static;min-height:44px;width:auto;padding:7px 9px;background:'+fill+';color:#123637;border:0;border-radius:10px;font:600 14px system-ui;touch-action:none;user-select:none;cursor:pointer');
   el.type='button';return el
  };
  const back=button('返回'),reset=button('重来'),gear=button('倒挡','#f7d789');
+ const transmission=createStreetTransmission();
  const keys=new Set(),touch=new Map(),pads=new Map(),events=new AbortController();
  const on=(node,type,fn)=>node.addEventListener(type,fn,{capture:true,signal:events.signal});
  const [name,limit,accel,turn,style]=fleet[0];
@@ -36,7 +37,7 @@ export function openDrivePractice(){
  stick.append(knob);
  let pointer=null,axis={x:0,y:0};
  function center(){
-  pointer=null;axis={x:0,y:0};knob.style.transform=''
+  transmission.reset();pointer=null;axis={x:0,y:0};knob.style.transform=''
  }
  function move(e){
   if(pointer!==e.pointerId)return;
@@ -59,9 +60,9 @@ export function openDrivePractice(){
  }
  function shift(){
   if(car.speed>1){noticeUntil=performance.now()+1400;return}
-  noticeUntil=0;car.reverse=!car.reverse;gear.textContent=car.reverse?'前进挡':'倒挡'
+  transmission.reset();noticeUntil=0;car.reverse=!car.reverse;gear.textContent=car.reverse?'前进挡':'倒挡'
  }
- for(const [label,code,fill] of [['左转','KeyA'],['右转','KeyD'],['刹车','KeyS','#ffb49e'],['加速','KeyW','#83e5bc']]){
+ for(const [label,code,fill] of [['左转','KeyA'],['右转','KeyD'],['刹车','Space','#ffb49e'],['前进','KeyW','#83e5bc']]){
   const el=button(label,fill);actions.append(el);pads.set(code,el);
   on(el,'pointerdown',e=>{
    if(e.button!==0)return;
@@ -70,7 +71,7 @@ export function openDrivePractice(){
   for(const type of ['pointerup','lostpointercapture','pointercancel'])on(el,type,e=>touch.delete(e.pointerId));
   el.oncontextmenu=e=>e.preventDefault()
  }
- const controls=new Set([...pads.keys(),'Space','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
+ const controls=new Set([...pads.keys(),'KeyS','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
  for(const type of ['keydown','keyup'])on(window,type,e=>{
   if(!dialog.open||e.metaKey||e.altKey||e.ctrlKey||!controls.has(e.code))return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -78,7 +79,7 @@ export function openDrivePractice(){
   else if(e.code==='KeyR'){if(!e.repeat)shift()}
   else if(!e.repeat)keys.add(e.code)
  });
- on(window,'blur',clear);on(document,'visibilitychange',()=>{clear();then=0});
+ window.addEventListener('blur',clear,{signal:events.signal});on(document,'visibilitychange',()=>{clear();then=0});
  gear.onclick=shift;reset.onclick=restart;back.onclick=()=>dialog.close();
  dialog.onclose=()=>{events.abort();cancelAnimationFrame(raf);dialog.remove()};
  const bottom=make('div','',row+';margin-top:8px');
@@ -126,11 +127,16 @@ export function openDrivePractice(){
   if(!dialog.open)return;
   const held=new Set([...keys,...touch.values()]);
   for(const [code,el] of pads){
-   const active=held.has(code)||code==='KeyS'&&held.has('Space');
+   const active=held.has(code);
    el.style.filter=active?'brightness(.69)':'none'
   }
-  const input=streetInput(held,axis.x+Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft')),axis.y+Number(held.has('ArrowDown'))-Number(held.has('ArrowUp')));
+  const inputX=axis.x+Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'));
+  const inputY=axis.y+Number(held.has('ArrowDown'))-Number(held.has('ArrowUp'));
   const dt=then?Math.min(.1,(now-then)/1000):0;then=now;
+  const {input,shiftTo}=transmission.frame({mode:'auto',enabled:true,keys:held,
+   inputX,inputY,a:inputX,b:inputY,heading:car.heading,reverse:car.reverse,speed:car.speed,dt,
+   touchWheelbase:pointer===null?null:54,touchTime:now});
+  if(shiftTo!==null&&shiftTo!==car.reverse)shift();
   Object.assign(car,steerStreet(input,dt,car.heading,car.speed,turn,car.reverse,car.yawRate,car.wheelTurn));
   const motion=streetMotion(car.speed,dt,input,false,car.reverse?156:limit,accel,car.heading);
   const ds=motion.distance*(car.reverse?-1:1);
