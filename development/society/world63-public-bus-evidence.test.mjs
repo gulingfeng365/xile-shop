@@ -41,6 +41,8 @@ test('official Federal 1 schedule supplies one actual modeled vehicle, not regio
  assert.equal(await read({...f.key(),motionMs:f.key().motionMs+1}),null);
  assert.equal(await read({...f.key(),motionMs:f.key().motionMs-251,worldMs:f.key().worldMs-12550}),null);
  assert.equal(await read({...f.key(),worldMs:f.key().worldMs+1}),null);
+ // At the boundary acceptance requires zero further elapsed time.
+ t.mock.timers.enable({apis:['Date'],now:1700000000000});
  assert.ok(await read({...f.key(),motionMs:f.key().motionMs-250,worldMs:f.key().worldMs-12500}));
  assert.equal(f.env.db.prepare('SELECT total_changes() n').get().n,changes);
  assert.equal(await read({...f.key(),revision:4}),null);
@@ -79,4 +81,62 @@ test('a clock or committed ground change during cold survey is not a valid retur
  f.setClock({revision:3});samples=0;
  f.setHook(async()=>{if(++samples===2)await f.save()});
  assert.equal(await read(k),null);
+});
+
+test('a caller reusing its viewport or frame cannot relabel a bus after an await',async t=>{
+ const f=await setup(t),read=createScheduledPublicBusReader(f.env);
+ const key=f.key(),bounds={left:0,right:100,top:0,bottom:100};
+ f.setHook(()=>{
+  key.worldMs=500000;key.motionMs=10000;key.worldVersion=2;
+  bounds.right=9000000;bounds.bottom=9000000;
+ });
+ const answer=await read(key,bounds);
+ assert.ok(answer);
+ assert.deepEqual([answer.worldMs,answer.motionMs,answer.worldVersion],[50,1,1]);
+ assert.deepEqual(answer.vehicles,[]);
+ assert.equal(answer.complete,false);
+ assert.equal(await read(null),null);
+ assert.equal(await read(f.key(),null),null);
+});
+test('clock reversal inside the window, changed rate and a late ground commit invalidate the frame',async t=>{
+ const f=await setup(t),read=createScheduledPublicBusReader(f.env);
+ const key=f.key();
+ for(const phase of ['reversed','rate','expired','commit']){
+  let sample=0;
+  f.setClock({motionMs:1,worldMs:50,rate:50});
+  f.setHook(async()=>{
+   sample++;
+   if(phase==='reversed'&&sample===1)f.setClock({motionMs:4,worldMs:200});
+   if(phase==='reversed'&&sample===2)f.setClock({motionMs:2,worldMs:100});
+   if(phase==='rate'&&sample===2)f.setClock({rate:1.5});
+   if(phase==='expired'&&sample===3)f.setClock({motionMs:252,worldMs:12600});
+   if(phase==='commit'&&sample===3)await f.save();
+  });
+  assert.equal(await read(key),null,phase);
+  assert.equal(sample,['reversed','rate'].includes(phase)?2:3,phase);
+ }
+});
+
+test('final sample rejects replacement epoch at the same world version',async t=>{
+ const f=await setup(t),read=createScheduledPublicBusReader(f.env);
+ let calls=0;
+ f.setHook(()=>{
+  if(++calls===3)f.env.db.prepare("UPDATE society_receipts SET world_ms=world_ms+1 WHERE actor='' AND request_id=?").run(formEpoch);
+ });
+ assert.equal(await read(f.key()),null);
+ assert.equal(calls,3);
+});
+test('final road read cannot consume more than the remaining motion window',async t=>{
+ const f=await setup(t),read=createScheduledPublicBusReader(f.env),key=f.key();
+ assert.ok(await read(key));
+ t.mock.timers.enable({apis:['Date'],now:1700000000000});
+ const prepare=f.env.XILE_DB.prepare.bind(f.env.XILE_DB);
+ let calls=0;
+ f.env.XILE_DB.prepare=sql=>{
+  if(++calls===3)t.mock.timers.tick(2);
+  return prepare(sql);
+ };
+ f.phase(250);
+ assert.equal(await read(key),null);
+ assert.equal(calls,3);
 });
