@@ -19,7 +19,11 @@ import {createStreetAccess} from './city2d-rebuild-access.js?v=w63owner3-nation2
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
-const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+const set=(el,value)=>{
+  if(el.textContent===value)return;
+  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value==='位置正在同步，仍可正常行走。');
+  el.textContent=value
+};
 const ordinaryWalkingNotice='本机仍在步行，位置待确认。';
 const ordinaryWaitingNotice='位置待确认，暂不能进站或换乘。';
 const button=(id,name,action)=>{

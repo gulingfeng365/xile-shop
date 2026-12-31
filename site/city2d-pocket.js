@@ -984,7 +984,10 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   return el;
  };
  const panel=node('section','',{id:'world63PolicePanel','aria-labelledby':'world63PoliceTitle'});
- const telecom=node('a','打开站内电话与短信 ↗',{href:'/phone?app=calls',target:'_blank',rel:'noopener noreferrer'});
+ const telecom=node('a','拨号与短信 ↗',{href:'/telecom#telecom-calls-title',target:'_blank',rel:'noopener noreferrer'});
+ const handset=node('a','手机首页 ↗',{href:'/phone',target:'_blank',rel:'noopener noreferrer'});
+ const phoneLinks=node('nav','',{'aria-label':'手机应用'});phoneLinks.append(telecom,handset);
+ const simNote=node('small','未办理游戏 SIM 卡时，请先在通信页开通。');
  const title=node('h2','游戏接警台',{id:'world63PoliceTitle'});
  const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；警局一楼室内求助只进入初核，出警、到场和处置状态以服务端正式回执为准。');
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
@@ -993,7 +996,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const choices=node('div','',{id:'world63PoliceReasons'});
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
- panel.append(telecom,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
+ panel.append(phoneLinks,simNote,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
  // Only the ordinary caller's potentially committed request is retained
  // across this window's private readbacks; do not alter the shared submit

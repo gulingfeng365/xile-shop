@@ -222,3 +222,28 @@ export function createStreetImpactContinuity(){
   }
  }
 }
+
+// The caller has already selected the first solid in the road sweep. Use
+// the entering face of the actual square feet, not the car's total speed.
+export function driverClosingSpeed(from,to,feet,prior,ms,speed){
+ if(!shapeOk(from)||!shapeOk(to)||!shapeOk(feet)||!validXY(prior)||
+    ![ms,speed].every(Number.isFinite)||ms<=0||ms>STREET_IMPACT_MAX_FRAME_MS||
+    speed<=IMPACT_CRAWL_SPEED||!sameVehicle(from,to)||Math.abs(angleChange(from,to))>1e-6||
+    feet.kind!=='pedestrian'||feet.level!=='surface'||distance(feet,prior)>200*ms/1000+4)return 0;
+ const dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy);
+ if(len<=0||len>4.00001)return 0;
+ const extent=(b,x,y)=>b.halfLength*Math.abs(b.c*x+b.s*y)+b.halfWidth*Math.abs(b.s*x-b.c*y);
+ let first=-1,result=0;
+ for(const [u,v] of [[from.c,from.s],[-from.s,from.c],[feet.c,feet.s],[-feet.s,feet.c]]){
+  const p=(feet.x-from.x)*u+(feet.y-from.y)*v,sign=Math.sign(p);
+  const gap=Math.abs(p)-extent(from,u,v)-extent(feet,u,v),advance=(dx*u+dy*v)*sign;
+  if(gap-advance>1e-7)return 0;
+  if(gap<=1e-7||advance<=0)continue;
+  const t=gap/advance,approach=speed*advance/len;
+  const retreat=((feet.x-prior.x)*u+(feet.y-prior.y)*v)*sign*1000/ms;
+  const closing=Math.min(speed,approach,approach-retreat);
+  if(t>first+1e-7){first=t;result=closing}
+  else if(Math.abs(t-first)<=1e-7)result=Math.min(result,closing);
+ }
+ return result>IMPACT_CRAWL_SPEED?result:0
+}
