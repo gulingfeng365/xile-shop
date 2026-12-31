@@ -392,7 +392,12 @@ test('entry retries only the pinned map import and prepares the session once out
  assert.equal(urls[1],urls[0]+'&retry=1');
  assert.match(helper,/expired\|\|!\(error instanceof TypeError\)/);
  assert.match(helper,/map-module-timeout/);
- assert.match(helper,/finally\{clearTimeout\(deadline\);clearTimeout\(delay\)/);
+ assert.equal(helper.match(/await loadWithinLimit\(import\(/g)?.length,2);
+ assert.match(helper,/await Promise\.race\(\[request,limit\]\);\s*checkDeadline\(\);\s*return module;/);
+ const retry=helper.slice(helper.indexOf("delay=setTimeout(resolve,750)"),helper.indexOf(urls[1]));
+ assert.match(retry,/checkDeadline\(\);\s*while\(navigator\.onLine===false\)/);
+ assert.match(retry,/Promise\.race\(\[new Promise[\s\S]+window\.addEventListener\('online',onReconnect,\{once:true\}\);\s*\}\),limit\]\);\s*checkDeadline\(\);/);
+ assert.match(helper,/finally\{\s*clearTimeout\(deadline\);\s*clearTimeout\(delay\);\s*if\(onReconnect\)window\.removeEventListener\('online',onReconnect\);/);
  assert.doesNotMatch(helper,/prepareRebuildGame|fetch\(|sessionStorage|localStorage/);
  assert.equal(boot.match(/await prepareRebuildGame\(binding\)/g)?.length,1);
  assert.ok(boot.indexOf('registeredVehicleReleaseReason')<boot.indexOf('await loadMapModule(note)'));

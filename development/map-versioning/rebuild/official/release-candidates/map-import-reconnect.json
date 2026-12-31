@@ -1,0 +1,29 @@
+{
+  "baseline": "3f5efe8c629934164d2fc50c70347904b4c21293",
+  "scope": "World 1158. Only replace the matching loadMapModule function in /city2d.js. Retain the existing production overlay and one retry.",
+  "version": "00bbfeaf-8ce0-4f7e-87d4-c52e1491837a",
+  "deployment": "68254d54-d6d9-4842-a5e5-887eeab3e28a",
+  "baseTree": "726601e294f414d0573fa334780fdb989599039ef64d3e31d3072f6b1da7fddd",
+  "oldEntry": "e834f4417b2c943c586197e0bf91e54e1967f8b373e073efd408b77a71b418f7",
+  "entrySha256": "47be657280b9f6ef37ecacc547abdd367b8cdcc1df9768856aed425eb321e7c2",
+  "releaseDigest": "24987cde91b28685730b7d4b0286add74da172d4704550dde2043ab67ca5bfd1",
+  "modules": 71,
+  "tree": "d58229813bc435db0d4ed403098e368367b2a88a683b78f623c8931a5b095289",
+  "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "00bbfeaf-8ce0-4f7e-87d4-c52e1491837a",
+  "updated": {
+    "/city2d.js": {
+      "before": "f2496f61252c322f1be20c1300de8de016dd6fdcaa78ed85d94f55b8922790ef",
+      "after": "09df19d7b42845f9d4d2ff4454cd9f999fce690ff25b127d83e5a62a1509d4ff"
+    }
+  }
+}
