@@ -837,6 +837,26 @@ async function worldNowMs(db) {
   if (!db) throw new Error('World clock unavailable');
   return (await readWorldClock(db)).worldMs;
 }
+
+// Checkout emits one aggregate sale input after the formal order write. The
+// optional table keeps older installations operable until the additive queue
+// migration is applied. No player id, balance, session, or product name is
+// copied into the macro queue.
+async function macroInputQueueAvailable(db) {
+  if (!db) return false;
+  try { await db.prepare('SELECT event_id FROM xile_macro_input_queue LIMIT 1').first(); return true; } catch { return false; }
+}
+async function checkoutWorldMs(db) {
+  try { return db ? await worldNowMs(db) : null; } catch { return null; }
+}
+function checkoutMacroInputStatement(db, { orderId, total, zone, createdAt, worldMs, lineCount, quantity }) {
+  return db.prepare(`INSERT INTO xile_macro_input_queue
+    (event_id,kind,amount,industry,region_id,world_ms,source,payload_json,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING`).bind(
+    orderId, 'sale', total, 'services', 'central', Number.isSafeInteger(worldMs) ? worldMs : null,
+    'checkout', JSON.stringify({ source: 'checkout', zone, lineCount, quantity }), createdAt
+  );
+}
 const worldClockEndpoint=async ({request,env})=>{
   const h={'cache-control':'no-store'};
   if(request.method!=='GET')return json({error:'请求方法不支持。'},405,{...h,'allow':'GET'});
@@ -845,6 +865,101 @@ const worldClockEndpoint=async ({request,env})=>{
     const s=await readWorldClock(env.XILE_WORLD_DB);
     return json({ok:true,worldMs:s.worldMs,serverMs:s.serverMs,rate:s.rate,offsetMinutes:s.offsetMinutes,revision:s.revision,scope:'transit-npc'},200,h);
   } catch {return json({error:'世界时钟暂不可用。'},503,h);}
+};
+
+// Keep this standalone Pages Worker compatible with the deterministic
+// aggregate checksum in development/macro/statistics.mjs (JSON values).
+function macroReportHash(value) {
+  const json = JSON.stringify(value, (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(Object.keys(part).sort().map(key => [key, part[key]]))
+      : part);
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(json)) {
+    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+// Both storage formats carry the same aggregate. Do not materialize the
+// simulator ledger or return any field from the enclosing snapshot.
+function readMacroCurrentReport(row) {
+  let snapshot;
+  try { snapshot = JSON.parse(row?.state_json); } catch { return null; }
+  const latest = snapshot?.latest;
+  if (latest?.schema !== 'xile-national-state/1') return null;
+  if (snapshot.schema === 'xile-macro-persistence/1') {
+    if (snapshot.storage !== 'chunks' ||
+        !Number.isSafeInteger(snapshot.chunkCount) || snapshot.chunkCount < 1 || snapshot.chunkCount > 1000 ||
+        !Number.isSafeInteger(snapshot.byteLength) || snapshot.byteLength < 1 ||
+        snapshot.stateHash !== row.state_hash) return null;
+  } else if (snapshot.schema !== 'xile-national-macro/1' || Object.hasOwn(snapshot, 'storage')) {
+    return null;
+  }
+  if (latest.periodKey !== row.last_period_key || latest.worldMs !== row.last_world_ms ||
+      latest.revision !== row.revision || macroReportHash(latest) !== row.state_hash) return null;
+  return latest;
+}
+
+// runner.mjs persists a monthly snapshot or a derived quarter/year report.
+// For derived reports the embedded stateHash covers the source months.
+// The row checksum covers the complete report, including that source hash.
+function readMacroHistoryReport(row, current, filter) {
+  const { period_key: periodKey, frequency, world_ms: worldMs,
+    state_revision: revision, state_hash: stateHash, created_at: createdAt } = row;
+  const report = JSON.parse(row.report_json);
+  const monthly = frequency === 'month';
+  const pattern = monthly ? /^\d{4}-(?:0[1-9]|1[0-2])$/ :
+    frequency === 'quarter' ? /^\d{4}-Q[1-4]$/ : frequency === 'year' ? /^\d{4}$/ : null;
+  if (!pattern || (filter && frequency !== filter) ||
+      typeof periodKey !== 'string' || !pattern.test(periodKey) ||
+      !Number.isSafeInteger(worldMs) || worldMs < 0 || worldMs > current.last_world_ms ||
+      !Number.isSafeInteger(revision) || revision < 0 || revision > current.revision ||
+      report?.periodKey !== periodKey || report.worldMs !== worldMs) return null;
+  if (monthly) {
+    if (report.schema !== 'xile-national-state/1' || report.revision !== revision ||
+        (periodKey === current.last_period_key && stateHash !== current.state_hash)) return null;
+  } else if (report.schema !== 'xile-national-report/1' || report.frequency !== frequency ||
+             report.sourceRevision !== revision) return null;
+  if (macroReportHash(report) !== stateHash) return null;
+  return { periodKey, frequency, worldMs, revision, stateHash, report, createdAt };
+}
+
+// Aggregate national statistics are read from the macro snapshot written by
+// the scheduled simulator. This endpoint deliberately exposes reports only,
+// never wallets, identities, political ballots or the internal state ledger.
+const worldMacroEndpoint=async ({request,env})=>{
+  const h={'cache-control':'no-store','x-content-type-options':'nosniff'};
+  if(request.method!=='GET')return json({error:'请求方法不支持。'},405,{...h,allow:'GET'});
+  const db=env.XILE_WORLD_DB;
+  if(!db)return json({error:'宏观统计暂不可用。'},503,h);
+  const q=new URL(request.url).searchParams;
+  const frequency=q.get('frequency');
+  const limit=Number(q.get('limit')||24);
+  if((frequency&& !['month','quarter','year'].includes(frequency))||!Number.isSafeInteger(limit)||limit<1||limit>120)
+    return json({error:'统计周期或数量无效。'},400,h);
+  try{
+    const current=await db.prepare(`SELECT last_period_key,last_world_ms,revision,state_hash,state_json,updated_at
+      FROM xile_macro_current WHERE singleton=1`).first();
+    if(!current)return json({error:'尚未取得宏观统计快照。'},503,h);
+    const report=readMacroCurrentReport(current);
+    if(!report)return json({error:'宏观快照无法核验。'},503,h);
+    // A month may close between the two reads. Keep the history at or
+    // below the verified cursor, including quarter/year rows at that instant.
+    const history=await db.prepare(`SELECT period_key,frequency,world_ms,state_revision,state_hash,report_json,created_at
+      FROM xile_macro_history WHERE world_ms<=? AND state_revision<=? ${frequency?'AND frequency=?':''}
+      ORDER BY world_ms DESC,period_key DESC LIMIT ?`)
+      .bind(current.last_world_ms,current.revision,...(frequency?[frequency,limit]:[limit])).all();
+    if(history.success===false || !Array.isArray(history.results) || history.results.length>limit)
+      return json({error:'宏观统计暂时无法读取。'},503,h);
+    const reports=[];
+    for(const row of history.results){
+      const item=readMacroHistoryReport(row,current,frequency);
+      if(!item)return json({error:'宏观历史记录无法核验。'},503,h);
+      reports.push(item);
+    }
+    return json({ok:true,worldRate:50,current:{periodKey:current.last_period_key,worldMs:current.last_world_ms,revision:current.revision,stateHash:current.state_hash,updatedAt:current.updated_at,report},history:reports});
+  }catch{return json({error:'宏观统计暂时无法读取。'},503,h);}
 };
 
 // Xile M44 • conversation policy 1. Bundle before the route; no I/O. The only
@@ -2014,6 +2129,11 @@ async function onRequestPost5({ request, env }) {
 
   const orderId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
+  const macroQueueEnabled = await macroInputQueueAvailable(db);
+  const macroWorldMs = macroQueueEnabled ? await checkoutWorldMs(env.XILE_WORLD_DB) : null;
+  const macroInput = () => macroQueueEnabled
+    ? checkoutMacroInputStatement(db, { orderId, total, zone, createdAt, worldMs: macroWorldMs, lineCount: lines.length, quantity: lines.reduce((sum, item) => sum + item.quantity, 0) })
+    : null;
   if(body.payment==='debit'){
     const uid=current.user.id;
     const statements=[
@@ -2026,6 +2146,7 @@ async function onRequestPost5({ request, env }) {
       ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+      ...(macroQueueEnabled ? [macroInput()] : []),
     ];
     const results=await db.batch(statements);
     if(!results[0]?.meta?.changes){
@@ -2048,6 +2169,7 @@ async function onRequestPost5({ request, env }) {
       ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+      ...(macroQueueEnabled ? [macroInput()] : []),
     ];
     const results=await db.batch(statements);
     if(!results[0]?.meta?.changes){
@@ -2069,6 +2191,7 @@ async function onRequestPost5({ request, env }) {
     db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
       SELECT ?, ?, ?, 'purchase', ?, '喜乐便利店虚拟商品', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ?)`)
       .bind(crypto.randomUUID(), current.user.id, -total, orderId, createdAt, orderId, current.user.id),
+    ...(macroQueueEnabled ? [macroInput()] : []),
   ];
   const results = await db.batch(statements);
   const updated = results[0]?.results?.[0];
@@ -2131,6 +2254,7 @@ async function onRequestGet4({request,env}) {
 // ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
 var routes = [
   { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
+  { routePath: "/api/world/macro", mountPath: "/api", method: "GET", middlewares: [], modules: [worldMacroEndpoint] },
   { routePath: "/api/world/transit", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTransit(request,env)] },
   { routePath: "/api/world/npc", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpc(request,env)] },
 
