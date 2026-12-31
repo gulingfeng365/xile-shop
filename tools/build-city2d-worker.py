@@ -84,7 +84,8 @@ def map_shell(content):
 assets = {}
 # Refresh the owner page and its changed home modules together. Other map
 # dependencies retain the published keys used by existing browser clients.
-home_modules = ('city2d.js','city2d-society.js','city2d-home-interior.js','city2d-build-editor.js','city2d-housing-return.js')
+home_modules = ('city2d.js','city2d-society.js','city2d-perspective.js','city2d-stride-sync.js',
+                'city2d-map-hud.js','city2d.css','city2d-home-interior.js','city2d-build-editor.js','city2d-housing-return.js')
 home_tag = hashlib.sha256(b'\0'.join((site / key).read_bytes() for key in home_modules)).hexdigest()[:16]
 for name in ('city2d-formal-encounter.js',
              'city2d-rural-district-shard-loader.js', 'city2d-rural-shard-index.js',
