@@ -1,0 +1,1130 @@
+{
+  "runId": "20261216T175151Z",
+  "sourceUrl": "http://127.0.0.1:35681",
+  "sampleDurationMs": 1500,
+  "system": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "chromium": "156.0.8078.79",
+    "cpuCountReported": 5,
+    "cpuQuotaCores": 4.0,
+    "memoryLimitBytes": 17179869184,
+    "browserProcessTreeRssNote": "RSS sum across Chromium parent and descendants; shared pages may be counted more than once."
+  },
+  "devices": {
+    "desktop-1280x860": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "screen": {
+        "width": 1280,
+        "height": 860
+      },
+      "devicePixelRatio": 1,
+      "hardwareConcurrency": 5,
+      "mobile": false,
+      "touch": false
+    },
+    "mobile-390x844": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "devicePixelRatio": 1,
+      "hardwareConcurrency": 5,
+      "mobile": true,
+      "touch": true
+    }
+  },
+  "runtime": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1280,
+      "height": 860
+    },
+    "screen": {
+      "width": 1280,
+      "height": 860
+    },
+    "devicePixelRatio": 1,
+    "hardwareConcurrency": 5,
+    "mobile": false,
+    "touch": false
+  },
+  "results": [
+    {
+      "device": "desktop-1280x860",
+      "scenario": "ginkgo",
+      "bearing": null,
+      "elapsedMs": 1505.54,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.2,
+      "p95FrameTimeMs": 34.74,
+      "renderFps": 31.88,
+      "peakPageJsHeapBytes": 35695553,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 127303680,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 38,
+        "visitors": 12,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "business",
+      "bearing": null,
+      "elapsedMs": 1500.54,
+      "sampledDrawFrames": 40,
+      "medianFrameTimeMs": 37.6,
+      "p95FrameTimeMs": 48.91,
+      "renderFps": 25.99,
+      "peakPageJsHeapBytes": 37745104,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 129261568,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 71,
+        "visitors": 45,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": null,
+      "elapsedMs": 1501.11,
+      "sampledDrawFrames": 43,
+      "medianFrameTimeMs": 33.85,
+      "p95FrameTimeMs": 42.59,
+      "renderFps": 27.98,
+      "peakPageJsHeapBytes": 39875894,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 131887104,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 91,
+        "visitors": 52,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 0,
+      "elapsedMs": 1501.32,
+      "sampledDrawFrames": 45,
+      "medianFrameTimeMs": 32.5,
+      "p95FrameTimeMs": 41.04,
+      "renderFps": 29.31,
+      "peakPageJsHeapBytes": 35842314,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 133763072,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 87,
+        "visitors": 52,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 1,
+      "elapsedMs": 1501.84,
+      "sampledDrawFrames": 33,
+      "medianFrameTimeMs": 45.05,
+      "p95FrameTimeMs": 53.33,
+      "renderFps": 21.31,
+      "peakPageJsHeapBytes": 38565706,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 136278016,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 83,
+        "visitors": 47,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 1,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 2,
+      "elapsedMs": 1501.08,
+      "sampledDrawFrames": 42,
+      "medianFrameTimeMs": 35.4,
+      "p95FrameTimeMs": 43.5,
+      "renderFps": 27.31,
+      "peakPageJsHeapBytes": 39345168,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 141463552,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 82,
+        "visitors": 51,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 2,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 3,
+      "elapsedMs": 1500.79,
+      "sampledDrawFrames": 40,
+      "medianFrameTimeMs": 37.2,
+      "p95FrameTimeMs": 41.94,
+      "renderFps": 25.99,
+      "peakPageJsHeapBytes": 38413338,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 148570112,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 80,
+        "visitors": 50,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 3,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 4,
+      "elapsedMs": 1501.45,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 31.05,
+      "p95FrameTimeMs": 37.35,
+      "renderFps": 31.97,
+      "peakPageJsHeapBytes": 55993395,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 156147712,
+      "chromiumRssSamples": 10,
+      "visible": {
+        "people": 88,
+        "visitors": 60,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 4,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 5,
+      "elapsedMs": 1501.75,
+      "sampledDrawFrames": 34,
+      "medianFrameTimeMs": 39.5,
+      "p95FrameTimeMs": 62.96,
+      "renderFps": 21.97,
+      "peakPageJsHeapBytes": 56274688,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 160493568,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 89,
+        "visitors": 53,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 8
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 5,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 6,
+      "elapsedMs": 1501.56,
+      "sampledDrawFrames": 40,
+      "medianFrameTimeMs": 36.0,
+      "p95FrameTimeMs": 45.99,
+      "renderFps": 25.97,
+      "peakPageJsHeapBytes": 52130559,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 168169472,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 91,
+        "visitors": 57,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 6,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 7,
+      "elapsedMs": 1501.15,
+      "sampledDrawFrames": 40,
+      "medianFrameTimeMs": 36.5,
+      "p95FrameTimeMs": 46.06,
+      "renderFps": 25.98,
+      "peakPageJsHeapBytes": 56528752,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 175734784,
+      "chromiumRssSamples": 10,
+      "visible": {
+        "people": 87,
+        "visitors": 52,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 7,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 8,
+      "elapsedMs": 1502.24,
+      "sampledDrawFrames": 37,
+      "medianFrameTimeMs": 39.95,
+      "p95FrameTimeMs": 44.17,
+      "renderFps": 23.96,
+      "peakPageJsHeapBytes": 53263000,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 182321152,
+      "chromiumRssSamples": 10,
+      "visible": {
+        "people": 82,
+        "visitors": 56,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 8,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 9,
+      "elapsedMs": 1503.59,
+      "sampledDrawFrames": 29,
+      "medianFrameTimeMs": 50.9,
+      "p95FrameTimeMs": 58.36,
+      "renderFps": 18.62,
+      "peakPageJsHeapBytes": 56422126,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 159256576,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 84,
+        "visitors": 54,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 9,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 10,
+      "elapsedMs": 1501.4,
+      "sampledDrawFrames": 27,
+      "medianFrameTimeMs": 51.05,
+      "p95FrameTimeMs": 83.0,
+      "renderFps": 17.32,
+      "peakPageJsHeapBytes": 59149440,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 161243136,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 80,
+        "visitors": 50,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 10,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 11,
+      "elapsedMs": 1500.87,
+      "sampledDrawFrames": 36,
+      "medianFrameTimeMs": 41.1,
+      "p95FrameTimeMs": 47.02,
+      "renderFps": 23.32,
+      "peakPageJsHeapBytes": 53539559,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162750464,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 80,
+        "visitors": 53,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 11,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 12,
+      "elapsedMs": 1501.17,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.2,
+      "p95FrameTimeMs": 34.22,
+      "renderFps": 31.98,
+      "peakPageJsHeapBytes": 58407456,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 164065280,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 95,
+        "visitors": 62,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 12,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 13,
+      "elapsedMs": 1500.85,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 30.35,
+      "p95FrameTimeMs": 36.17,
+      "renderFps": 31.98,
+      "peakPageJsHeapBytes": 57050803,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 167383040,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 78,
+        "visitors": 48,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 13,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 14,
+      "elapsedMs": 1500.93,
+      "sampledDrawFrames": 45,
+      "medianFrameTimeMs": 32.65,
+      "p95FrameTimeMs": 43.38,
+      "renderFps": 29.32,
+      "peakPageJsHeapBytes": 58750768,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 163348480,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 72,
+        "visitors": 45,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 14,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop-1280x860",
+      "scenario": "station",
+      "bearing": 15,
+      "elapsedMs": 1501.85,
+      "sampledDrawFrames": 34,
+      "medianFrameTimeMs": 43.4,
+      "p95FrameTimeMs": 52.3,
+      "renderFps": 21.97,
+      "peakPageJsHeapBytes": 59274239,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 165515264,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 67,
+        "visitors": 42,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 8
+      },
+      "canvas": {
+        "width": 894,
+        "height": 619
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 15,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "ginkgo",
+      "bearing": null,
+      "elapsedMs": 1500.97,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.7,
+      "renderFps": 31.31,
+      "peakPageJsHeapBytes": 33429994,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 168280064,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 21,
+        "visitors": 6,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "business",
+      "bearing": null,
+      "elapsedMs": 1500.62,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.77,
+      "renderFps": 31.32,
+      "peakPageJsHeapBytes": 36331401,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162062336,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 28,
+        "visitors": 17,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": null,
+      "elapsedMs": 1501.01,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.6,
+      "renderFps": 31.31,
+      "peakPageJsHeapBytes": 38261741,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162074624,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 38,
+        "visitors": 22,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 0,
+      "elapsedMs": 1500.83,
+      "sampledDrawFrames": 47,
+      "medianFrameTimeMs": 33.25,
+      "p95FrameTimeMs": 34.6,
+      "renderFps": 30.65,
+      "peakPageJsHeapBytes": 37629433,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162074624,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 37,
+        "visitors": 22,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 0,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 1,
+      "elapsedMs": 1500.53,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.63,
+      "renderFps": 31.99,
+      "peakPageJsHeapBytes": 37251422,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162082816,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 37,
+        "visitors": 21,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 6
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 1,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 2,
+      "elapsedMs": 1500.78,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.9,
+      "renderFps": 31.98,
+      "peakPageJsHeapBytes": 39463164,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162902016,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 42,
+        "visitors": 26,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 2,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 3,
+      "elapsedMs": 1500.72,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 31.4,
+      "p95FrameTimeMs": 42.36,
+      "renderFps": 31.32,
+      "peakPageJsHeapBytes": 39572835,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 163201024,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 48,
+        "visitors": 26,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 3,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 4,
+      "elapsedMs": 1500.97,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 34.03,
+      "renderFps": 31.98,
+      "peakPageJsHeapBytes": 36581858,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162938880,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 34,
+        "visitors": 22,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 4,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 5,
+      "elapsedMs": 1501.44,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 37.32,
+      "renderFps": 31.3,
+      "peakPageJsHeapBytes": 39741815,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 162942976,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 39,
+        "visitors": 27,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 5,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 6,
+      "elapsedMs": 1501.02,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.77,
+      "renderFps": 31.98,
+      "peakPageJsHeapBytes": 38515060,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 163770368,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 33,
+        "visitors": 24,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 1
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 6,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 7,
+      "elapsedMs": 1501.45,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 34.2,
+      "renderFps": 31.3,
+      "peakPageJsHeapBytes": 38590049,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 164347904,
+      "chromiumRssSamples": 10,
+      "visible": {
+        "people": 35,
+        "visitors": 26,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 7,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 8,
+      "elapsedMs": 1502.57,
+      "sampledDrawFrames": 47,
+      "medianFrameTimeMs": 33.25,
+      "p95FrameTimeMs": 33.6,
+      "renderFps": 30.61,
+      "peakPageJsHeapBytes": 39979075,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 164958208,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 37,
+        "visitors": 25,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 8,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 9,
+      "elapsedMs": 1500.93,
+      "sampledDrawFrames": 45,
+      "medianFrameTimeMs": 30.55,
+      "p95FrameTimeMs": 54.33,
+      "renderFps": 29.32,
+      "peakPageJsHeapBytes": 37438367,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 164704256,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 40,
+        "visitors": 27,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 9,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 10,
+      "elapsedMs": 1500.14,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 29.7,
+      "p95FrameTimeMs": 41.24,
+      "renderFps": 31.33,
+      "peakPageJsHeapBytes": 39954670,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 164704256,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 44,
+        "visitors": 27,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 5
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 10,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 11,
+      "elapsedMs": 1501.87,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.47,
+      "renderFps": 31.96,
+      "peakPageJsHeapBytes": 38759255,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 165535744,
+      "chromiumRssSamples": 10,
+      "visible": {
+        "people": 39,
+        "visitors": 25,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 11,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 12,
+      "elapsedMs": 1500.82,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.5,
+      "renderFps": 31.32,
+      "peakPageJsHeapBytes": 38551831,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 165285888,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 29,
+        "visitors": 19,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 12,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 13,
+      "elapsedMs": 1501.87,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 34.63,
+      "renderFps": 31.29,
+      "peakPageJsHeapBytes": 46082784,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 165318656,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 32,
+        "visitors": 22,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 13,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 14,
+      "elapsedMs": 1500.33,
+      "sampledDrawFrames": 49,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 33.5,
+      "renderFps": 31.99,
+      "peakPageJsHeapBytes": 52152277,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 165326848,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 26,
+        "visitors": 17,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 0
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 14,
+      "pageErrors": []
+    },
+    {
+      "device": "mobile-390x844",
+      "scenario": "station",
+      "bearing": 15,
+      "elapsedMs": 1504.65,
+      "sampledDrawFrames": 48,
+      "medianFrameTimeMs": 33.3,
+      "p95FrameTimeMs": 34.61,
+      "renderFps": 31.24,
+      "peakPageJsHeapBytes": 50846728,
+      "pageJsHeapSamples": 9,
+      "peakChromiumProcessTreeRssBytes": 166174720,
+      "chromiumRssSamples": 9,
+      "visible": {
+        "people": 28,
+        "visitors": 18,
+        "nearbyActors": 0,
+        "couriers": 0,
+        "queuedVehicles": 6
+      },
+      "canvas": {
+        "width": 366,
+        "height": 455
+      },
+      "devicePixelRatio": 1,
+      "drawYaw": 15,
+      "pageErrors": []
+    }
+  ],
+  "representativeScreenshots": [
+    "after-station-bearing-09.png"
+  ]
+}

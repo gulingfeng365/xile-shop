@@ -1,0 +1,254 @@
+[
+  {
+    "viewport": "desktop-1280x860",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "devicePixelRatio": 1,
+    "touch": false,
+    "world": {
+      "x": 28.16,
+      "y": 92.16,
+      "width": 894.5,
+      "height": 619.19
+    },
+    "controls": {
+      "#stick": {
+        "x": 44.16,
+        "y": 587.34,
+        "width": 106,
+        "height": 106
+      },
+      "#thumb #run": {
+        "x": 800.66,
+        "y": 587.34,
+        "width": 50,
+        "height": 50
+      },
+      "#thumb #jump": {
+        "x": 856.66,
+        "y": 587.34,
+        "width": 50,
+        "height": 50
+      },
+      "#thumb #quick": {
+        "x": 856.66,
+        "y": 643.34,
+        "width": 50,
+        "height": 50
+      },
+      "#zoomOut": {
+        "x": 786.66,
+        "y": 108.16,
+        "width": 36,
+        "height": 36
+      },
+      "#zoomReset": {
+        "x": 822.66,
+        "y": 108.16,
+        "width": 48,
+        "height": 36
+      },
+      "#zoomIn": {
+        "x": 870.66,
+        "y": 108.16,
+        "width": 36,
+        "height": 36
+      },
+      "#turnLeft": {
+        "x": 786.66,
+        "y": 154.16,
+        "width": 36,
+        "height": 36
+      },
+      "#north": {
+        "x": 822.66,
+        "y": 154.16,
+        "width": 48,
+        "height": 36
+      },
+      "#turnRight": {
+        "x": 870.66,
+        "y": 154.16,
+        "width": 36,
+        "height": 36
+      }
+    },
+    "action": {
+      "desktopRotationTo": "1"
+    },
+    "pageErrors": []
+  },
+  {
+    "viewport": "touch-390x844",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "devicePixelRatio": 1,
+    "touch": true,
+    "world": {
+      "x": 12,
+      "y": 212.5,
+      "width": 366,
+      "height": 455.75
+    },
+    "controls": {
+      "#stick": {
+        "x": 22,
+        "y": 515.25,
+        "width": 90,
+        "height": 90
+      },
+      "#thumb #run": {
+        "x": 276,
+        "y": 513.25,
+        "width": 44,
+        "height": 44
+      },
+      "#thumb #jump": {
+        "x": 324,
+        "y": 513.25,
+        "width": 44,
+        "height": 44
+      },
+      "#thumb #quick": {
+        "x": 324,
+        "y": 561.25,
+        "width": 44,
+        "height": 44
+      },
+      "#zoomOut": {
+        "x": 227,
+        "y": 223.5,
+        "width": 44,
+        "height": 44
+      },
+      "#zoomReset": {
+        "x": 271,
+        "y": 223.5,
+        "width": 52,
+        "height": 44
+      },
+      "#zoomIn": {
+        "x": 323,
+        "y": 223.5,
+        "width": 44,
+        "height": 44
+      },
+      "#turnLeft": {
+        "x": 227,
+        "y": 278.5,
+        "width": 44,
+        "height": 44
+      },
+      "#north": {
+        "x": 271,
+        "y": 278.5,
+        "width": 52,
+        "height": 44
+      },
+      "#turnRight": {
+        "x": 323,
+        "y": 278.5,
+        "width": 44,
+        "height": 44
+      }
+    },
+    "action": {
+      "rotatedFrom": "0",
+      "rotatedTo": "1",
+      "joystickStart": {
+        "x": 160,
+        "y": 200
+      },
+      "joystickEnd": {
+        "x": 237,
+        "y": 200
+      }
+    },
+    "pageErrors": []
+  },
+  {
+    "viewport": "touch-landscape-844x390",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "devicePixelRatio": 1,
+    "touch": true,
+    "world": {
+      "x": 12,
+      "y": 50,
+      "width": 553,
+      "height": 327
+    },
+    "controls": {
+      "#stick": {
+        "x": 22,
+        "y": 224,
+        "width": 90,
+        "height": 90
+      },
+      "#thumb #run": {
+        "x": 463,
+        "y": 222,
+        "width": 44,
+        "height": 44
+      },
+      "#thumb #jump": {
+        "x": 511,
+        "y": 222,
+        "width": 44,
+        "height": 44
+      },
+      "#thumb #quick": {
+        "x": 511,
+        "y": 270,
+        "width": 44,
+        "height": 44
+      },
+      "#zoomOut": {
+        "x": 409,
+        "y": 66,
+        "width": 44,
+        "height": 44
+      },
+      "#zoomReset": {
+        "x": 453,
+        "y": 66,
+        "width": 52,
+        "height": 44
+      },
+      "#zoomIn": {
+        "x": 505,
+        "y": 66,
+        "width": 44,
+        "height": 44
+      },
+      "#turnLeft": {
+        "x": 409,
+        "y": 116,
+        "width": 44,
+        "height": 44
+      },
+      "#north": {
+        "x": 453,
+        "y": 116,
+        "width": 52,
+        "height": 44
+      },
+      "#turnRight": {
+        "x": 505,
+        "y": 116,
+        "width": 44,
+        "height": 44
+      }
+    },
+    "action": {
+      "rotatedFrom": "0",
+      "rotatedTo": "1",
+      "joystickStart": {
+        "x": 160,
+        "y": 200
+      },
+      "joystickEnd": {
+        "x": 240,
+        "y": 200
+      }
+    },
+    "pageErrors": []
+  }
+]

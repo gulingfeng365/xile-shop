@@ -35,6 +35,23 @@ const bearings=Array.from({length:16},(_,slot)=>{
  const basis=v=>Math.abs(v)<1e-12?0:v;
  return {slot,ca:basis(Math.cos(slot*stepYaw)),sa:basis(Math.sin(slot*stepYaw))}
 });
+const wheelPaths=new Map();
+function ellipsePath(ax,ay,by,scale){
+ if(typeof Path2D!=='function')return null;
+ const key=[ax,ay,by,scale].map(n=>Number(n.toPrecision(12))).join(',');
+ let path=wheelPaths.get(key);
+ if(path){wheelPaths.delete(key);wheelPaths.set(key,path);return path}
+ path=new Path2D();
+ const a=ax*scale,b=ay*scale,j=by*scale,k=.5522847498307936;
+ const half=(u,v,h,i)=>{
+  path.bezierCurveTo(u+k*h,v+k*i,h+k*u,i+k*v,h,i);
+  path.bezierCurveTo(h-k*u,i-k*v,-u+k*h,-v+k*i,-u,-v)
+ };
+ path.moveTo(a,b);half(a,b,0,j);half(-a,-b,0,-j);path.closePath();
+ wheelPaths.set(key,path);
+ if(wheelPaths.size>1024)wheelPaths.delete(wheelPaths.keys().next().value);
+ return path
+}
 export function vehiclePose(yaw,orbit=0){
  const angle=yaw+orbit,index=Math.round(angle/stepYaw),offset=angle-index*stepYaw;
  const basis=bearings[(index%16+16)%16];
@@ -95,11 +112,12 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
   // inner and outer ellipses. Draw its two tangent arcs in a single path,
   // keeping the spokes live and avoiding 18 tiny filled faces per wheel.
   const depth=near?2.1:-2.1;
-  const [x,y]=P(u-depth*d*s,v+depth*d*c,r);
-  const [ox,oy]=P(u+depth*d*s,v-depth*d*c,r);
-  const dx=ox-x,dy=oy-y;
+  const [hubX,hubY]=P(u-depth*d*s,v+depth*d*c,r);
+  const [outerX,outerY]=P(u+depth*d*s,v-depth*d*c,r);
+  const dx=outerX-hubX,dy=outerY-hubY;
   const ax=r*(c*ca-s*sa),ay=r*(c*sa+s*ca)*(ctx.orbit?groundPitch:pitch),by=-r*rise;
   const k=.5522847498307936;
+  ctx.save();ctx.translate(hubX,hubY);
   function half(cx,cy,a,b,h,j){
    ctx.bezierCurveTo(cx+a+k*h,cy+b+k*j,cx+h+k*a,cy+j+k*b,cx+h,cy+j);
    ctx.bezierCurveTo(cx+h-k*a,cy+j-k*b,cx-a+k*h,cy-b+k*j,cx-a,cy-b)
@@ -109,9 +127,15 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
    ctx.strokeStyle=edge;ctx.lineWidth=.6;ctx.stroke()
   }
   function disc(scale,color,edge){
+   const path=ellipsePath(ax,ay,by,scale);
+   if(path){
+    ctx.fillStyle=color;ctx.fill(path);
+    ctx.strokeStyle=edge;ctx.lineWidth=.6;ctx.stroke(path);
+    return
+   }
    const a=ax*scale,b=ay*scale,j=by*scale;
-   ctx.beginPath();ctx.moveTo(x+a,y+b);
-   half(x,y,a,b,0,j);half(x,y,-a,-b,0,-j);paint(color,edge)
+   ctx.beginPath();ctx.moveTo(a,b);
+   half(0,0,a,b,0,j);half(0,0,-a,-b,0,-j);paint(color,edge)
   }
   // Support along the normal to the axle displacement. Choose the half
   // ellipse facing away from the second hub, including edge-on wheels.
@@ -120,20 +144,20 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
   const a=ax*ct,b=ay*ct+by*st;
   let h=-ax*st,j=-ay*st+by*ct;
   if(h*dx+j*dy>0){h=-h;j=-j}
-  ctx.beginPath();ctx.moveTo(x+a,y+b);
-  half(x,y,a,b,h,j);ctx.lineTo(ox-a,oy-b);half(ox,oy,-a,-b,-h,-j);
+  ctx.beginPath();ctx.moveTo(a,b);
+  half(0,0,a,b,h,j);ctx.lineTo(dx-a,dy-b);half(dx,dy,-a,-b,-h,-j);
   paint(rubber,rubber);
   disc(1,rubber,'#1a2528');
-  if(!near)return;
+  if(!near){ctx.restore();return}
   disc(.64,'#c7c7b8','#4a5553');
   disc(.43,'#516061','#e9ddbe');
   ctx.beginPath();
   for(let n=0;n<5;n++){
    const angle=n*tau/5+spin,i=ax*Math.cos(angle),v=ay*Math.cos(angle)+by*Math.sin(angle);
-   ctx.moveTo(x+.17*i,y+.17*v);ctx.lineTo(x+.53*i,y+.53*v)
+   ctx.moveTo(.17*i,.17*v);ctx.lineTo(.53*i,.53*v)
   }
   ctx.strokeStyle='#e1ddc9';ctx.lineWidth=1.3;ctx.stroke();
-  disc(.21,ivory,'#67726e')
+  disc(.21,ivory,'#67726e');ctx.restore()
  }
  // Camera-space depth uses the same axes and section corrections as P.
  function depth(u,v,z){
