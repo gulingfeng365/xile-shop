@@ -89,3 +89,50 @@ test('detached original selling, reprice, bid and buy callbacks cannot submit an
 if(oldSource)test('actual original detached A button submits the currently authenticated B original purchase and debits B in SQLite fixture only',async t=>{
  const f=await fixture(t);await f.sell('S');const seller=f.bank('S'),h=ui(f,await f.read('A'),{src:oldSource});const b=h.call('买下');h.scope(await f.read('B'));await b.callback();assert.equal(h.calls.length,1);assert.equal(f.bank('A'),1000);assert.equal(f.bank('B'),875);assert.equal(f.bank('S'),seller+125);assert.deepEqual(f.ledger('B'),[[-125,'purchase']]);
 });
+
+test('the price printed on a listing survives in-place updates until a new explicit choice',async t=>{
+ const f=await fixture(t),s=await f.sell('S'),sale=s.me.offer.id;
+ const seller=ui(f,s),a=await f.read('A'),buyer=ui(f,a);
+ seller.setInput('挂单 '+sale+' 的新单价',130);
+ buyer.setInput('挂单 '+sale+' 的还价单价',99);
+ // Both current objects now satisfy the new base price. Neither button
+ // was rendered at that price, even though the role and snapshot match.
+ offer(s).price=s.me.offer.price=127;offer(a).price=127;
+ await seller.call('保存新价格').callback();await buyer.call('提交还价').callback();
+ for(const panel of [seller,buyer]){
+  assert.deepEqual(panel.calls,[]);assert.match(panel.notice.textContent,/未提交/);
+ }
+ seller.scope(await f.read('S'));seller.setInput('挂单 '+sale+' 的新单价',130);
+ await seller.call('保存新价格').callback();
+ assert.deepEqual(seller.calls,[{type:'repriceOffer',sale,previousPrice:125,price:130}]);
+});
+
+test('a new accepted bid, a duplicate ID or changed inventory invalidates only the displayed controls',async t=>{
+ const f=await fixture(t),s=await f.sell('S'),sale=s.me.offer.id;
+ await f.send('A',{type:'offerBargain',sale,previousPrice:125,price:80});
+ const a=await f.read('A'),buyer=ui(f,a),b=await f.read('B'),other=ui(f,b);
+ buyer.setInput('挂单 '+sale+' 的还价单价',75);
+ offer(a).myBid.accepted=true;
+ await buyer.call('提交还价').callback();
+ b.offers.push({...offer(b)});await other.call('买下').callback();
+ const sellerState=await f.read('S'),seller=ui(f,sellerState);
+ offer(sellerState).bids.push({...offer(sellerState).bids[0]});
+ await seller.call('同意 80 联邦币还价').callback();
+ const stock=await f.stock('B',2),owner=ui(f,stock);stock.me.bag[6]--;
+ await owner.call('上架一份').callback();
+ for(const view of [buyer,other,seller,owner]){
+  assert.deepEqual(view.calls,[]);assert.match(view.notice.textContent,/未提交/);
+ }
+});
+
+test('a removed or disabled button cannot submit from an attached card, even with the original quote',async t=>{
+ const f=await fixture(t);await f.sell('S');
+ const snapshot=await f.read('A'),buyer=ui(f,snapshot),control=buyer.call('买下');
+ control.isConnected=false;assert.equal(control.parent.isConnected,true);
+ await control.callback();control.isConnected=true;control.disabled=true;await control.callback();
+ assert.deepEqual(buyer.calls,[]);
+ snapshot.offers.push({...offer(snapshot)});buyer.render();
+ assert.throws(()=>buyer.call('买下'),/missing/);
+ snapshot.offers.pop();buyer.render();await buyer.call('买下').callback();
+ assert.equal(buyer.calls.length,1);
+});

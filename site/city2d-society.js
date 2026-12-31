@@ -2072,6 +2072,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  });
  const peerMarketViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&ticket.snapshot===data&&tab===5&&city===ticket.city&&
   ticket.anchor?.isConnected&&body.contains(ticket.anchor)&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep;
+ // Pin just the visible quote. Never retain private bidder identities.
+ const peerQuoteKey=offer=>{
+  const positive=n=>Number.isSafeInteger(n)&&n>0;
+  if(!positive(offer?.id)||!positive(offer.price)||!Number.isSafeInteger(offer.item)||offer.item<0||
+     !industries[offer.item]||typeof offer.mine!=='boolean')return null;
+  const bids=offer.mine?offer.bids:offer.myBid===undefined?[]:[offer.myBid];
+  if(!Array.isArray(bids)||bids.length>8)return null;
+  const seen=new Set(),visible=[];
+  for(const bid of bids){
+   if(!positive(bid?.id)||seen.has(bid.id)||!positive(bid.price)||bid.price>=offer.price||typeof bid.accepted!=='boolean')return null;
+   seen.add(bid.id);visible.push([bid.id,bid.price,bid.accepted]);
+  }
+  return JSON.stringify([offer.id,offer.item,offer.price,offer.mine,visible]);
+ };
  const peerMarketCheckout=createCityShopCheckout({current:peerMarketViewCurrent,isBusy:()=>busy||commandQueue.length>0,
   validate:currentPeerMarketAction,label:'玩家挂单操作',details:'原挂单、报价、议价、背包或账户状态',
   verifyDetails:'本人原挂单、议价、背包及银行余额',commandFor:(_ticket,args)=>args,
@@ -3618,18 +3632,24 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(row,'p','上一笔玩家挂单操作结果未确认，请先只读核对本人原挂单、议价、背包和银行余额。');
     button(row,'只读刷新玩家挂单账目',()=>peerMarketCheckout.verify(peerMarketTicket),busy||!peerMarketViewCurrent(peerMarketTicket));
    }else if(formalPeerMarket&&peerPhase==='busy')el(row,'p','上一笔玩家挂单操作正在核对，暂不重复提交。');
-   const peerAction=(parent,label,command,disabled=false)=>{
+   const peerAction=(parent,label,command,stillShown)=>{
     const ticket={...peerMarketTicket,anchor:parent};
     const control=button(parent,label,async()=>{
+     if(formalPeerMarket&&(!control.isConnected||control.disabled||!peerMarketViewCurrent(ticket)))return false;
      const args=typeof command==='function'?command():command;
      if(!args)return false;
      if(!world63OwnerPlay&&!world63ReadOnly)return sync(args);
      if(!formalPeerMarket)return false;
+     if(!stillShown()){
+      render();
+      notice.textContent='挂单、还价或背包数量已变化，本次未提交。请核对后重新选择。';
+      return false
+     }
      control.disabled=true;
      const result=await peerMarketCheckout.purchase(ticket,args);
      if(control.isConnected)control.disabled=peerMarketCheckout.phase(ticket)!=='ready'||data.paused||!peerMarketViewCurrent(ticket);
      return result;
-    },disabled||data.paused||world63ReadOnly||world63OwnerPlay&&(!formalPeerMarket||peerPhase!=='ready'||!peerMarketViewCurrent(ticket)));
+    },data.paused||world63ReadOnly||world63OwnerPlay&&(!formalPeerMarket||peerPhase!=='ready'||!peerMarketViewCurrent(ticket)));
     return control;
    };
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
@@ -3643,38 +3663,52 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(!me.offer){
      const price=priceField('挂单单价',Number.MAX_SAFE_INTEGER);
-     peerAction(box,'上架一份',()=>price.reportValidity()?{type:'sell',item:Number(item),price:price.valueAsNumber}:null)
+     peerAction(box,'上架一份',()=>price.reportValidity()?{type:'sell',item:Number(item),price:price.valueAsNumber}:null,
+      ()=>data.me.bag?.[item]===count)
     }
    }
    el(body,'h3','玩家挂单');
    if(!data.offers.length)el(body,'p','暂无挂单。可从背包选择一件商品上架。');
+   const saleCounts=new Map();
+   if(formalPeerMarket)for(const offer of data.offers)saleCounts.set(offer.id,(saleCounts.get(offer.id)??0)+1);
    for(const o of data.offers){
-    const box=card(industries[o.item].product+' · '+o.price+' 联邦币','挂单 '+o.id+(o.mine?' · 我的':''));
+    const {id:sale,price:shownPrice}=o;
+    const key=formalPeerMarket&&saleCounts.get(sale)===1?peerQuoteKey(o):null;
+    const stillListed=()=>{
+     if(key===null||!Array.isArray(data.offers))return false;
+     const matches=data.offers.filter(v=>v?.id===sale);
+     return matches.length===1&&peerQuoteKey(matches[0])===key;
+    };
+    const box=card(industries[o.item].product+' · '+shownPrice+' 联邦币','挂单 '+sale+(o.mine?' · 我的':''));
+    if(formalPeerMarket&&key===null){
+     el(box,'small','这条挂单的报价暂时无法核对，已暂停操作。');continue
+    }
+    const listingAction=(label,command)=>peerAction(box,label,command,stillListed);
     if(o.mine){
      const price=el(box,'input');
-     price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
-     price.setAttribute('aria-label','挂单 '+o.id+' 的新单价');
-     peerAction(box,'保存新价格',()=>price.reportValidity()&&price.valueAsNumber!==o.price?
-      {type:'repriceOffer',sale:o.id,previousPrice:o.price,price:price.valueAsNumber}:null);
+     price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=shownPrice;
+     price.setAttribute('aria-label','挂单 '+sale+' 的新单价');
+     listingAction('保存新价格',()=>price.reportValidity()&&price.valueAsNumber!==shownPrice?
+      {type:'repriceOffer',sale,previousPrice:shownPrice,price:price.valueAsNumber}:null);
     }
     if(o.mine){
      for(const q of o.bids??[]){
       el(box,'p','有人还价 '+q.price+' 联邦币'+(q.accepted?' · 等买家确认':''));
-      if(!q.accepted)peerAction(box,'同意 '+q.price+' 联邦币还价',{type:'acceptBargain',sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+      if(!q.accepted)listingAction('同意 '+q.price+' 联邦币还价',{type:'acceptBargain',sale,previousPrice:shownPrice,price:q.price,bid:q.id});
      }
     }else if(data.bargaining){
      const mine=o.myBid;
-     if(mine?.accepted)peerAction(box,'按议价 '+mine.price+' 联邦币买下',{type:'purchase',sale:o.id,price:mine.price,bid:mine.id});
+     if(mine?.accepted)listingAction('按议价 '+mine.price+' 联邦币买下',{type:'purchase',sale,price:mine.price,bid:mine.id});
      else if(mine)el(box,'p','我的还价 '+mine.price+' 联邦币 · 等卖家答复');
-     if(o.price>1){
-      const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
-      price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
-      peerAction(box,'提交还价',()=>price.reportValidity()&&price.value?{
-       type:'offerBargain',sale:o.id,previousPrice:o.price,price:price.valueAsNumber
+     if(shownPrice>1){
+      const price=el(box,'input');price.type='number';price.min=1;price.max=shownPrice-1;price.step=1;
+      price.setAttribute('aria-label','挂单 '+sale+' 的还价单价');
+      listingAction('提交还价',()=>price.reportValidity()&&price.value?{
+       type:'offerBargain',sale,previousPrice:shownPrice,price:price.valueAsNumber
       }:null);
      }
     }
-    peerAction(box,o.mine?'撤单':'买下',{type:o.mine?'withdrawOffer':'purchase',sale:o.id,price:o.price})
+    listingAction(o.mine?'撤单':'买下',{type:o.mine?'withdrawOffer':'purchase',sale,price:shownPrice})
    }
    el(body,'h3',towns[city]+'商铺');
    el(body,'p','同城同商品按已同步的可购报价排列，最低价仅作推荐；也可自行选择其他店。当前报价及库存以购买时核验为准。');
