@@ -4770,7 +4770,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     !/^[a-f0-9]{64}$/.test(visualReturnScope)||data?.visualReturnScope!==visualReturnScope||
     typeof data?.me?.cid!=='string'||!data.me.cid||!Number.isSafeInteger(roleGeneration(data)))return null;
    return JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),data.trafficClock?.epoch??null])
-  },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+  },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),
+  // A held trigger may retry on its next pulse but must never sit in the
+  // general action queue after release, an owner change or a hidden tab.
+  submitHeldFire(command,valid){
+   if(command?.type!=='armory'||command.op!=='fire'||typeof valid!=='function'||
+      busy||commandQueue.length||pending||document.hidden||sessionRejected||
+      overviewRecovery||overviewAuthRejected||!valid())return {cancelled:true};
+   return sync(command)
+  },canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

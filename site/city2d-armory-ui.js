@@ -731,13 +731,16 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    return;
   }
   nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
-  trigger(item);
-  if(!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,item.rounds-1)}});
+  if(typeof valid!=='function')trigger(item);
+  // In a sustained burst use confirmed ammunition. A cancelled pulse
+  // must not show an extra spent round or overwrite an in-flight reload.
+  if(typeof valid!=='function'&&!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,item.rounds-1)}});
   const sound=beep(),place=position().room;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},typeof valid==='function'?valid:null).then(result=>{
    if(!result||result.error||position().room!==place)return;
    const confirmed=result.armorySignals?.find(e=>e.key===result.me?.armory?.lastShot);
    if(!confirmed||confirmed.kind!=='shot'||confirmed.room!==place||confirmed.item?.model!==item.model)return;
+   if(typeof valid==='function'&&combatHeld()?.model===item.model)trigger(item);
    sound();
    onStreetShot?.({...confirmed,model:item.model,melee:false});
   });
@@ -769,8 +772,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    (source!=='map'||!!scope&&scope===tapScope()&&canMapPress())&&
    (source!=='stick'||validGesture(fireGesture));
   const pulse=()=>{
-   if(!holdingFire||fireSource!==source)return;
-   if((source==='map'&&(!scope||scope!==tapScope()||!canMapPress()))||(source==='stick'&&!validGesture(fireGesture))||document.hidden||!canUse()||tossing||combatHeld()?.model!==model||position().room!==room){stopAuto();return}
+   if(token!==burst||!holdingFire||fireSource!==source)return;
    // Bound prediction under slow acknowledgements. No queued burst on release.
    if(!valid()){stopAuto(source);return}
    if(!combatInFlight&&performance.now()>=nextLocalShot)fire(valid);
@@ -1040,7 +1042,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员正在追捕');
    surrender.hidden=!same||now<c.arrival||range>SURRENDER_RANGE||!available();
    surrender.textContent='停下配合';
-   if(same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
+   const confirmedNow=snapshot()?.now;
+   if(same&&available()&&!holdingFire&&!combatInFlight&&!pending&&
+      Number.isFinite(confirmedNow)&&confirmedNow>=c.arrival&&
+      now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
     lastPursuit=now;post('police')
    }
   }
