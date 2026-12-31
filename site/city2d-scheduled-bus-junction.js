@@ -174,6 +174,12 @@ export function stepScheduledJunction({node,passages,state,requests=[],frame,clo
  // First complete, green, empty approach wins. A red approach does not
  // block a legal green approach. Reserve the whole junction (all axes)
  // until a later fresh tick physically clears its tail.
+ // Endpoint lamps cannot see a complete temporary override inside this
+ // tick. Hold new admissions at order boundaries, never strand the owner.
+ const changesDuringTick=t=>t>frame.from.worldMs&&t<=frame.to.worldMs;
+ if(Array.from(orders).some(o=>!o||o.key===node.key&&
+    (!Number.isFinite(o.at)||!Number.isFinite(o.until)||o.until<=o.at||
+     changesDuringTick(o.at)||changesDuringTick(o.until))))return out(next);
  for(const [index,q] of waiting.entries()){
   const p=byId.get(q.passage);
   if(dt<p.ingress-p.hold||!matchesPose(frame.occupants,q.vehicle,p,p.hold)||

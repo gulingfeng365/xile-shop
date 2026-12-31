@@ -99,6 +99,8 @@ test('red, amber, an incomplete/stale sample, or a fake hold pose cannot issue a
  assert.equal(run(i,2440,1,actors,requests,{orders:[{key:node.key,at:50000,until:250000,mode:'南北放行'}]}).state.owner,null);
  assert.equal(run(i,2440,1,[{...actors[0],route:p3.route}],requests).state.owner,null);
  assert.equal(run(i,2440,1,actors,requests,{frame:{geometryRevision:'old-map'}}).state,i);
+ const brief={key:node.key,at:119001,until:119049,mode:'东西放行'};
+ assert.equal(run(i,2440,1,actors,requests,{orders:[brief]}).state.owner,null);
  const valid=run(i,2440,1,actors,requests);
  assert.equal(valid.state.owner?.vehicle,'six');
  assert.equal(run(valid.state,2440,1,actors,requests).state,valid.state);
