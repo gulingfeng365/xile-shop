@@ -79,7 +79,8 @@ async function run(kind){
   if(u.origin!==origin){errors.push('external');return route.abort()}
   const path=u.pathname==='/open-world'?'/open-world.html':u.pathname.replace('/world63-assets','');
   const versioned=['/city2d.js','/city2d-traffic-clock.js','/city2d-destination-search.js'].includes(path)&&
-   (u.search.includes('entry44-')||u.searchParams.get('v')==='w63owner2-bridge-walk');
+   (u.search.includes('entry44-')||u.searchParams.get('v')==='w63owner2-bridge-walk'||
+    path==='/city2d.js'&&/^w63owner2-home-[0-9a-f]{16}$/.test(u.searchParams.get('v')));
   if(req.method()==='POST'&&u.pathname===api)posted.push(req.postDataJSON()?.type);
   if(http){
    const r=await request(req.url(),req.postData(),req.headers());

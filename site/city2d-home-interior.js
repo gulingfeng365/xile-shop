@@ -1,9 +1,10 @@
-import {catalog,validate,walk,rect} from './city2d-build-model.js';
+import {catalog,generate,validate,walk,rect} from './city2d-build-model.js';
 import {homeFootPoints,homeStops} from './city2d-build-access.js';
 import {paintHome} from './city2d-build-art.js';
+import {matchesHomeAddress} from './city2d-housing-return.js?v=29daa33fc682';
 import {confirmAtPlace} from './city2d-leisure.js';
-import {editHome} from './city2d-build-editor.js';
-export {prepareHomeEditorStyle} from './city2d-build-editor.js';
+import {editHome} from './city2d-build-editor.js?v=1798f4ebe0de';
+export {prepareHomeEditorStyle} from './city2d-build-editor.js?v=1798f4ebe0de';
 
 export const homeBuildHeaders=Object.freeze({'X-Xile-Map-Mode':'national-63'});
 export const homeBuildEndpoint='/api/world/world63/home-build';
@@ -11,6 +12,7 @@ const actions=Object.freeze({sofa:'坐下',chair:'坐下',bed:'躺下休息',lam
 export const editStop=Object.freeze([470,490,'住宅装修','调整现有家具和饰面']);
 const token=/^[a-f0-9]{64}$/;
 const layoutToken=/^[A-Za-z0-9_-]{32,128}$/;
+const furnitureKeys=new Set(['id','kind','x','y','r','stored']);
 export function homeDraftPrefix(binding,layoutScope){
  return ['xile.home-build',binding.scope,layoutScope,binding.unit].join('.')+'.'
 }
@@ -26,22 +28,24 @@ export function discardHomeDrafts(binding,layoutScope){
 
 /** Local UI gating only. The server derives the current official unit again. */
 export function localHomeLease({scope,lease,tick,plotId,room},apartment){
- if(typeof scope!=='string'||!token.test(scope)||!Number.isSafeInteger(tick)||
+ if(typeof scope!=='string'||!token.test(scope)||!Number.isSafeInteger(tick)||tick<0||
     !Number.isSafeInteger(lease?.unit)||lease.unit<0||!Number.isSafeInteger(lease?.city)||
     !Number.isSafeInteger(lease?.until)||lease.until<=tick)return null;
- const home=apartment(lease.unit);
- if(!home||home.city!==lease.city||home.id!==plotId||room!==home.id+':1')return null;
+ let home;
+ try{home=apartment(lease.unit)}catch{return null}
+ const floor=lease.floor??1;
+ if(!matchesHomeAddress(home,lease,floor)||home.id!==plotId||room!==home.id+':'+floor)return null;
  return {scope,unit:room,city:home.city,until:lease.until}
 }
 export const sameHome=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.unit===b.unit&&a.city===b.city&&a.until===b.until;
 
-function pointsFor(stops){
- return [stops.exit,stops.service,stops.stairs,editStop].filter(Boolean).map(([x,y])=>[x,y])
+function portalsFor(stops){
+ return [stops.exit,stops.service,stops.stairs,editStop].filter(Boolean)
 }
 export function usableHome(plan,ordinary){
  const invalid=validate(plan);
  if(invalid)return {error:invalid};
- const points=homeFootPoints(plan),portals=pointsFor(ordinary);
+ const points=homeFootPoints(plan),portals=portalsFor(ordinary);
  if(portals.some(([x,y])=>!walk(plan,x,y)||!points.some(([u,v])=>Math.hypot(u-x,v-y)<=7)))
   return {error:'请保留出口、楼梯、值班台和装修位置的通道'};
  const stops=homeStops(plan,portals,points);
@@ -50,26 +54,29 @@ export function usableHome(plan,ordinary){
 }
 /** Free-placement allowlist: preserve furniture IDs, kinds, walls and labels. */
 export function freeHomeChange(base,next,ordinary){
+ if(next?.v!==base.v||!Array.isArray(next?.items)||next.items.length!==base.items.length||
+    !Array.isArray(next.walls)||next.walls.length!==base.walls.length||
+    Object.keys(next).length!==Object.keys(base).length||Object.keys(next).some(k=>!Object.hasOwn(base,k))||
+    next.items.some(item=>!item||Object.keys(item).length!==furnitureKeys.size||Object.keys(item).some(k=>!furnitureKeys.has(k)))||
+    JSON.stringify(next.walls)!==JSON.stringify(base.walls)||JSON.stringify(next.labels)!==JSON.stringify(base.labels))
+  return '目前只可调整现有家具和免费饰面';
  const invalid=usableHome(next,ordinary).error;
  if(invalid)return invalid;
  const before=new Map(base.items.map(i=>[i.id,i.kind]));
  const still=next.items.length===before.size&&next.items.every(i=>before.get(i.id)===i.kind);
- const walls=p=>p.walls.map(w=>[w.id,w.x,w.y,w.length,w.vertical,w.door]).sort((a,b)=>a[0].localeCompare(b[0]));
- const labels=p=>Object.entries(p.labels).sort(([a],[b])=>a.localeCompare(b));
- return still&&JSON.stringify(walls(base))===JSON.stringify(walls(next))&&JSON.stringify(labels(base))===JSON.stringify(labels(next))
-  ?'':'目前只可调整现有家具和免费饰面'
+ return still?'':'目前只可调整现有家具和免费饰面'
 }
 export function readHome(data,binding,ordinary){
- if(!data||data.unit!==binding?.unit||data.city!==binding?.city||data.canEdit!==true||typeof data.layoutScope!=='string'||!layoutToken.test(data.layoutScope)||
+ if(!data||!binding||typeof binding.unit!=='string'||!Number.isSafeInteger(binding.city)||binding.city<0||data.unit!==binding.unit||data.city!==binding.city||data.canEdit!==true||typeof data.layoutScope!=='string'||!layoutToken.test(data.layoutScope)||
     !Number.isSafeInteger(data.revision)||data.revision<0)return null;
- return usableHome(data.plan,ordinary).error?null:{
+ return freeHomeChange(generate(binding.unit),data.plan,ordinary)?null:{
   unit:data.unit,city:data.city,revision:data.revision,plan:data.plan,canEdit:true,layoutScope:data.layoutScope
  }
 }
 export async function fetchHomeInterior(binding,ordinary,fetcher=fetch){
  const response=await fetcher(homeBuildEndpoint,{credentials:'same-origin',cache:'no-store',headers:homeBuildHeaders,signal:AbortSignal.timeout(10000)});
  const value=await response.json().catch(()=>null);
- if(!response.ok)throw Object.assign(new Error(value?.error||'正式住宅暂不可读取'),{status:response.status});
+ if(!response.ok)throw Object.assign(new Error(value?.error||'正式住宅暂不可读取'),{status:response.status,code:value?.code});
  const data=readHome(value,binding,ordinary);
  if(!data)throw new Error('住宅房间、租约或布局不匹配');
  return data
@@ -188,6 +195,8 @@ export function homeInterior(snapshot,ordinary){
 export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
  return editHome(snapshot,onSave,{
   title,endpoint:homeBuildEndpoint,headers:homeBuildHeaders,
+  portals:portalsFor(ordinary).map(p=>[p[0],p[1],
+   p===editStop?'装修':p===ordinary.service?'值班台':p[2]??(p===ordinary.exit?'出口':'楼梯')]),
   draftPrefix:homeDraftPrefix(binding,snapshot.layoutScope),paint:paintHome,
   purgeDrafts:()=>discardHomeDrafts(binding,snapshot.layoutScope),
   async checkScope(){
@@ -195,9 +204,17 @@ export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
    return fresh.layoutScope===snapshot.layoutScope
   },
   canUse,validate:plan=>freeHomeChange(snapshot.plan,plan,ordinary),
-  readReply(value){
+  readReply(value,submitted){
    const saved=readHome(value,binding,ordinary);
-   return saved&&saved.layoutScope===snapshot.layoutScope&&saved.revision>snapshot.revision&&!freeHomeChange(snapshot.plan,saved.plan,ordinary)?saved:null
+   if(!submitted||!saved||saved.layoutScope!==snapshot.layoutScope||saved.revision!==snapshot.revision+1)return null;
+   const {plan}=saved;
+   if(['ceiling','paper','floor'].some(k=>plan[k]!==submitted[k]))return null;
+   // 服务端会按原清单顺序恢复家具，核对时按原件编号比对。
+   for(const item of plan.items){
+    const requested=submitted.items.find(i=>i.id===item.id);
+    if(!requested||Object.keys(item).some(k=>item[k]!==requested[k]))return null
+   }
+   return saved
   }
  })
 }
