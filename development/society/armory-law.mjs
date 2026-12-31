@@ -99,10 +99,53 @@ function releaseCustody(p,now){
  delete a.case;
  return true;
 }
-export function progressLaw(s){
+// Optional G10 continuation gate. The current worker supplies no scope;
+// no formal NPC release or database access is enabled by merging this module.
+export const npcCustodyExpiryAuthority=Symbol('world63-existing-npc-custody-expiry');
+const natural=x=>Number.isSafeInteger(x)&&x>=0;
+const proofKey=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:-]{1,160}$/.test(x);
+const cidKey=(cid,generation)=>proofKey(cid)&&natural(generation)&&generation>0?cid+':'+generation:null;
+
+function npcExpiryIndex(s,scope,players){
+ if(scope?.authority!==npcCustodyExpiryAuthority||scope.verified!==true||scope.state!==s||
+    scope.worldMs!==s.now||!natural(s.now)||!proofKey(scope.epochId)||!natural(scope.epochAt)||scope.epochAt>s.now||
+    !(scope.subjects instanceof Map)||scope.subjects.size<1||scope.subjects.size>64)return null;
+ // Count matching registered identities once, not once per case. Ambiguous
+ // identity across formal/legacy/player records must not lead to release.
+ const counts=new Map();
+ for(const actor of [...players,...s.npcs]){
+  const key=cidKey(actor?.cid,actor?.generation);
+  if(key)counts.set(key,(counts.get(key)||0)+1);
+ }
+ return counts;
+}
+function canExpireNpc(s,p,slot,scope,counts){
+ const a=p?.armory,c=a?.case,q=scope.subjects.get(slot);
+ if(q?.source!=='verified-existing-npc-custody'||
+    q.verified!==true||q.actor!==p||q.caseRecord!==c||q.slot!==slot||s.npcs[slot]!==p||
+    q.worldMs!==s.now||q.epochId!==scope.epochId||q.epochAt!==scope.epochAt||
+    q.cid!==p.cid||q.generation!==p.generation||counts.get(cidKey(p.cid,p.generation))!==1||
+    p.deceased===true||p.lifeStatus==='deceased'||p.incident?.stage==='dead'||
+    !['custody','sentence'].includes(c.stage)||q.stage!==c.stage||q.until!==c.until||
+    !natural(c.until)||c.until>scope.worldMs||!natural(q.historyAt)||q.historyAt<scope.epochAt||
+    q.historyAt>=c.until||!Array.isArray(a.records)||!a.records.includes(q.historyRecord)||
+    q.historyRecord?.at!==q.historyAt)return false;
+ const h=q.historyRecord;
+ if(c.stage==='custody'){
+  return !c.criminal&&h.classification==='行政处置'&&h.label==='行政拘留'&&
+    Number.isSafeInteger(c.level)&&c.level>=1&&c.level<=5&&c.until===q.historyAt+(12+6*c.level)*seconds;
+ }
+ const j=c.judgment;
+ return c.criminal===true&&h.classification==='刑事判决'&&!!j&&j.at===q.historyAt&&
+   natural(j.term)&&j.term>0&&h.judgment?.at===j.at&&h.judgment.term===j.term&&
+   h.judgment.reviewSeconds===j.reviewSeconds;
+}
+export function progressLaw(s,npcExpiryScope=null){
  let changed=false;
- for(const p of [...Object.values(s.people),...s.npcs]){
-  const a=p.armory,c=a?.case;
+ const players=Object.values(s.people),playerSet=new Set(players);
+ const expiry=npcExpiryIndex(s,npcExpiryScope,players);
+ for(const [i,p] of [...players,...s.npcs].entries()){
+  const a=p?.armory,c=a?.case;
   if(!c)continue;
   if(c.stage==='criminalHold'&&s.now>=c.hearing){
    if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
@@ -117,10 +160,17 @@ export function progressLaw(s){
    continue;
   }
   if((c.stage==='custody'||c.stage==='sentence')&&Number.isFinite(c.until)&&s.now>=c.until){
-   if(Object.values(s.people).includes(p))changed=releaseCustody(p,s.now)||changed;
+   if(playerSet.has(p))changed=releaseCustody(p,s.now)||changed;
+   else if(expiry&&canExpireNpc(s,p,i-players.length,npcExpiryScope,expiry)){
+    // Close only the active status already supported by its original event.
+    // Keep ALL archive rows (including review), identity, job and location.
+    // No new conviction, player-style return target, teleport or monetary entry.
+    delete a.case;
+    changed=true;
+   }
    continue;
   }
-  if(!inCustody(c)&&Object.values(s.people).includes(p)){
+  if(!inCustody(c)&&playerSet.has(p)){
    const last=c.offences?.at(-1)?.at??c.arrival??s.now;
    const quiet=s.now-last;
    const seen=c.lastSeen??last;
