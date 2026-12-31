@@ -191,7 +191,29 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(!Number.isInteger(i)||at?.room!=='district-'+Math.floor(i/12)+'-'+i%12+':1'||Math.hypot(at.x-166,at.y-236)>65)
       throw new RuleError('请走到一楼物品柜前，等位置同步后再试')
     }
-    if(at&&(command.type==='armory'&&['fire','surrender'].includes(command.op)||command.type==='legal'&&command.op==='verbal')){
+    if(at&&command.type==='armory'&&command.op==='fire'){
+     // Only bound the candidate read. armoryAction still verifies equipment,
+     // clips the ray to its authoritative range and resolves walls/protection.
+     const {room,x,y}=at,dx=Number(command.dx),dy=Number(command.dy);
+     const maxRange=310,playerRadius=12; // catalog maximum and armory-impact player circle
+     const length=Math.hypot(dx,dy);
+     if(Number.isFinite(length)&&length>=1){
+      const scale=Math.min(1,maxRange/length),pad=playerRadius+1e-6;
+      const endX=x+dx*scale,endY=y+dy*scale;
+      const ux=dx/length,uy=dy/length;
+      // Keep the 64-row budget. Drop bodies ignored by hitCircle before
+      // limiting. Centre order is a broad phase, not exact entry order.
+      peers=(await query(`SELECT actor,alias,x,y FROM society_presence
+       WHERE room=? AND actor<>? AND vehicle=0 AND seen>?
+       AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?
+       AND (x-?)*(x-?)+(y-?)*(y-?) >= 4
+       AND (x-?)*?+(y-?)*? > 0 AND abs((x-?)*?-(y-?)*?) <= ?
+       ORDER BY (x-?)*?+(y-?)*?,actor LIMIT 64`,
+       room,user,Date.now()-3000,Math.min(x,endX)-pad,Math.max(x,endX)+pad,
+       Math.min(y,endY)-pad,Math.max(y,endY)+pad,
+       x,x,y,y,x,ux,y,uy,x,uy,y,ux,pad,x,ux,y,uy).all()).results;
+     }
+    }else if(at&&(command.type==='armory'&&command.op==='surrender'||command.type==='legal'&&command.op==='verbal')){
      const {room,x,y}=at;
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
