@@ -15,7 +15,7 @@ export function renderFamilyCheckout(root,summary,decision,post){
  const section=root.firstElementChild;
  if(eligible){
   info.textContent='预计每月用车 '+q.monthlyCost.toLocaleString('zh-CN')+
-   ' 元，含停车、能源和保险保养预留。确认后一次付清车款，车辆留在车行交车位。';
+   ' 联邦币，含停车、能源和保险保养预留。确认后一次付清车款，车辆留在车行交车位。';
   section.insertBefore(info,section.querySelector('button'));
  }else if(decision?.type==='no-purchase'){
   const reason=decision.reason;

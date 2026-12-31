@@ -1,0 +1,17 @@
+{
+  "productionMetadataReadOnly": true,
+  "officialRelease": "R853",
+  "originalNonInternalObjects": 517,
+  "installedRegionalPrerequisiteObjects": 43,
+  "familyObjectsBefore": 0,
+  "sourceGraphModules": 280,
+  "isolatedNativeResult": {
+    "chunk_id": "2bdabb",
+    "wall_time_seconds": 0.879040901,
+    "exit_code": 0,
+    "original_token_count": 155,
+    "output": "(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\r\n(Use `node --trace-warnings ...` to show where the warning was created)\r\nsource modules ready 280\r\noriginal objects 517\r\nactual after-region preflight {\"ok\":true,\"statements\":242,\"expected\":{\"objects\":225,\"sha256\":\"a14d2118a2e9ae417c233129de75c6da2fdfe52a8fca25ab8c6550f253ac5e7d\"},\"statementsSha\":\"f81d491e82e9be97db99bf6805d7ead9270d8982a7e99edc8b4a1a245598c1ee\"}\r\ninstalled schema exact true new objects 185\r\nrepeat rejected {\"ok\":false,\"code\":\"original-guard-version\",\"missing\":[],\"writes\":0}\r\nJOINT ASSEMBLY PASS\r\n"
+  },
+  "productionFamilyMigration": false,
+  "formalActivation": false
+}

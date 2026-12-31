@@ -1,0 +1,19 @@
+{
+  "nativeResult": {
+    "chunk_id": "162ec9",
+    "wall_time_seconds": 4.116794866,
+    "exit_code": 0,
+    "original_token_count": 47,
+    "output": "ACTUAL SIGNED C38 INDEPENDENT CIVIL MOUNT PASS {\"modules\":310,\"verifiedManifest\":true,\"registeredPeople\":0,\"sourceActivation\":false,\"readOnly\":true,\"noWrites\":true,\"productionWrites\":0}\r\n"
+  },
+  "actualSourceModules": 310,
+  "usesOriginalSignedC38Fixture": true,
+  "verifiedSchemaInstalledInMemory": true,
+  "readOnlyMount": true,
+  "missingAuthenticationDenied": true,
+  "missingApplicationProviderDenied": true,
+  "ordinarySiteUnchanged": true,
+  "wrongScopeDenied": true,
+  "sourceOnly": true,
+  "productionWrites": false
+}

@@ -1,0 +1,16 @@
+{
+  "nativeResult": {
+    "chunk_id": "175170",
+    "wall_time_seconds": 0.93432695,
+    "exit_code": 0,
+    "original_token_count": 42,
+    "output": "REAL AUTHENTICATED SELF-USE / ORIGINAL CAR OWNER PASS {\"modules\":314,\"plans\":1,\"keys\":0,\"live\":0,\"noFurtherDebits\":true,\"crossMemberDenied\":true,\"productionWrites\":0}\r\n"
+  },
+  "actualOriginalPurchasedTitle": true,
+  "actualOriginalRightsAndSchoolIntentFixture": true,
+  "oneVoluntaryPlanOnly": true,
+  "otherMemberDenied": true,
+  "replayNoDuplicate": true,
+  "noKeyNoDrive": true,
+  "productionWrites": false
+}

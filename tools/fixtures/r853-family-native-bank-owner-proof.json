@@ -1,0 +1,18 @@
+{
+  "official": "R853",
+  "pagesProject": "xile-shop",
+  "pagesDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
+  "originalGitBlob": "02da90304714a328343b4369ff764690756204e7",
+  "sameOriginalPagesWorkerGitSourceAtFamilyRef": true,
+  "actualProductionPagesAndWorkerXileDbBindingEqual": true,
+  "activeOfficialWorkerContainsApiLoan": false,
+  "isolatedNativeReadOnlyTest": {
+    "chunk_id": "f88112",
+    "wall_time_seconds": 0.168153335,
+    "exit_code": 0,
+    "original_token_count": 79,
+    "output": "(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\r\n(Use `node --trace-warnings ...` to show where the warning was created)\r\nREAL PAGES LOAN OWNER / PRIVATE NATIVE DB PASS {\"schema\":517,\"reads\":12,\"writes\":0,\"anon\":401,\"blocked\":6,\"quoteParity\":true,\"unchanged\":true}\r\n"
+  },
+  "liveBankRouteQA": false,
+  "productionWrites": false
+}

@@ -79,8 +79,8 @@ function project(record,pin,access){
 
 // Both services are restricted to the same host, session and committed
 // world clock. Only server code supplies the verified internal callback.
-export function createFamilySessionHandler(operation,serve,capability){
- if(capability!==familyGatewayAuthority||!['purchase','use','finance'].includes(operation)||typeof serve!=='function')return null;
+export function createFamilySessionHandler(operation,serve,capability,{authorizeIdentity}={}){
+ if(capability!==familyGatewayAuthority||!['purchase','use','finance','application','enrollment','driver-licence','member-consent'].includes(operation)||typeof serve!=='function'||authorizeIdentity!==undefined&&typeof authorizeIdentity!=='function')return null;
  const purchase=operation==='purchase',path=familyVehiclePath+(purchase?'':'/'+operation);
  return async function handle(request,env){
   const url=new URL(request.url),post=request.method==='POST';
@@ -96,13 +96,14 @@ export function createFamilySessionHandler(operation,serve,capability){
    if(post&&!input)return blocked(400);
    const identity=await identify(env,uid);
    if(!identity)return blocked(409);
+   if(authorizeIdentity&&await authorizeIdentity(env,identity)!==true)return blocked(403);
    // A confirmed purchase or pickup is a stationary action. If prior
    // checks took time, the original motion service must approve one real
    // hold at the unchanged head. Never create an anchor, accept a client
    // position, revive a stale arrival or change the 2 s commit fence.
    if(post&&(operation==='finance'||operation==='use'))identity.readAtConfirmation=async()=>{
     const current=await identify(env,uid);
-    return current&&same(current.subject,identity.subject)?current.motion:null;
+    return current&&same(current.subject,identity.subject)&&(!authorizeIdentity||await authorizeIdentity(env,current)===true)?current.motion:null;
    };
    if(identity.readAtConfirmation)identity.confirmInPlace=async foot=>{
     if(foot?.uid!==uid||foot.source!=='server-owned-motion-receipt')return null;
@@ -121,6 +122,7 @@ export function createFamilySessionHandler(operation,serve,capability){
    const current=await env.XILE_DB.prepare(memberSQL).bind(pin.epochId,pin.epochAt,uid,subject.cid,subject.generation,
     pin.worldVersion,pin.worldMs).first();
    if(!current||!same(subject,current))return blocked(409);
+   if(authorizeIdentity&&await authorizeIdentity(env,identity)!==true)return blocked(403);
    return response;
   }catch{return blocked(post?409:503)}
  };

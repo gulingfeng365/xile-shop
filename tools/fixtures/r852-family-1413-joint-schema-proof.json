@@ -1,0 +1,35 @@
+{
+  "definition": "schema-only joint family/region native replay on actual R852 metadata",
+  "sourceHead": "f5af943227438587fe56560602f7da7ae6221882",
+  "regionHead": "b7bc2e28a11aa025c1909b7bd4d2cfe03284dea4",
+  "regionFiles": [
+    "development/society/world63-regional-collision-coordinator-candidate.sql",
+    "development/society/world63-regional-parked-fence-candidate.sql"
+  ],
+  "sourceModules": 280,
+  "originalMetadataObjects": 474,
+  "node": "24.24.0",
+  "candidateRegionObjectsAdded": 43,
+  "originalResult": {
+    "ok": false,
+    "code": "prerequisites",
+    "missing": 10
+  },
+  "plannedStatements": 242,
+  "installation": {
+    "objects": 225,
+    "sha256": "a14d2118a2e9ae417c233129de75c6da2fdfe52a8fca25ab8c6550f253ac5e7d"
+  },
+  "verified": true,
+  "familyNetObjects": 185,
+  "repeatedInstallRejected": "original-guard-version",
+  "nativeExit": 0,
+  "productionWrites": 0,
+  "output": "(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\r\n(Use `node --trace-warnings ...` to show where the warning was created)\r\nsource modules ready 280\r\noriginal objects 474\r\nbefore region {\"ok\":false,\"code\":\"prerequisites\",\"missing\":[\"world63_region_source_watermark_v1\",\"world63_region_frame_head_v1\",\"world63_region_lease_v1\",\"world63_region_lease_cell_v1\",\"world63_region_lease_outcome_v1\",\"world63_region_source_watermark_update_guard_v1\",\"world63_region_source_watermark_invalidate_update_v1\",\"world63_region_park_insert_fence_v1\",\"world63_region_park_update_fence_v1\",\"world63_region_park_delete_fence_v1\"],\"writes\":0}\r\nregion added 43\r\nafter region {\"ok\":true,\"statements\":242,\"expected\":{\"objects\":225,\"sha256\":\"a14d2118a2e9ae417c233129de75c6da2fdfe52a8fca25ab8c6550f253ac5e7d\"}}\r\ninstalled schema exact true new objects 185\r\nrepeat rejected {\"ok\":false,\"code\":\"original-guard-version\",\"missing\":[],\"writes\":0}\r\nJOINT ASSEMBLY PASS\r\n",
+  "limitations": [
+    "No formal row copied, no data preservation or production capacity acceptance. The in-memory replay validates structure and SQL only.",
+    "The two regional DDL files are exact original source, not connected to real six-source receipts or active leases; no active-region runtime installed.",
+    "Original family scope owner requires formal driver/parking/market/transaction channels; no generated approvals or fake receipts.",
+    "Official migration must use latest exact formal schema, owner-approved backup, checked relevant rows and exact review."
+  ]
+}

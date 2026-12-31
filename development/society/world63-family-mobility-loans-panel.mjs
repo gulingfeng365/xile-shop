@@ -3,7 +3,7 @@
 const path='/api/world/world63/society/family-vehicles/finance';
 const screens=new WeakMap();
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
-const amount=n=>{if(!valid(n))throw Error();return n.toLocaleString('zh-CN')+' 元'};
+const amount=n=>{if(!valid(n))throw Error();return n.toLocaleString('zh-CN')+' 联邦币'};
 const requireValue=v=>{if(!v)throw Error()};
 const choice={advance:'预还一期',due:'补缴到期款',payoff:'提前结清'};
 const duration=ms=>{

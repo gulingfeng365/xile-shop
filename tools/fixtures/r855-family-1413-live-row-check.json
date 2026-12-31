@@ -1,0 +1,58 @@
+{
+  "schema": "R855 547 noninternal",
+  "queries": {
+    "rows": "SELECT (SELECT count(*) FROM society_entities WHERE kind='people') AS players,(SELECT count(*) FROM society_npc_economic_principals) AS typedNpc,(SELECT count(*) FROM society_pop_members) AS formalMembers,(SELECT count(*) FROM society_receipts) AS originalReceipts,(SELECT count(*) FROM bank_accounts) AS originalBankAccounts,(SELECT count(*) FROM bank_loans) AS originalBankLoans,(SELECT count(*) FROM world63_formal_motion_heads) AS formalMotionHeads,(SELECT count(*) FROM world63_formal_motion_receipts) AS formalMotionReceipts",
+    "json": "SELECT (SELECT count(*) FROM society_entities WHERE kind='people' AND NOT json_valid(body)) AS invalidPlayer,(SELECT count(*) FROM society_npc_economic_principals WHERE NOT json_valid(actor_json)) AS invalidNpc,(SELECT count(*) FROM society_pop_members WHERE NOT json_valid(current_json)) AS invalidMember",
+    "regional": "SELECT (SELECT count(*) FROM world63_region_lease_v1) AS regionalLeases,(SELECT count(*) FROM world63_region_frame_head_v1) AS regionalFrames,(SELECT count(*) FROM world63_region_source_watermark_v1) AS regionalWatermarks",
+    "title": "WITH p AS (SELECT body j,'player' s FROM society_entities WHERE kind='people' UNION ALL SELECT actor_json j,'npc' s FROM society_npc_economic_principals), t AS (SELECT s,json_extract(j,'$.caravan.vehicleInstanceId') id,json_extract(j,'$.caravan.plate') plate,json_extract(j,'$.caravan.vehicleParking.key') bay FROM p WHERE json_type(j,'$.caravan')='object') SELECT (SELECT count(*) FROM t WHERE s='player') AS playerTitles,(SELECT count(*) FROM t WHERE s='npc') AS npcTitles,(SELECT count(*) FROM (SELECT id FROM t WHERE id IS NOT NULL GROUP BY id HAVING count(*)>1)) AS duplicateInstance,(SELECT count(*) FROM (SELECT plate FROM t WHERE plate IS NOT NULL GROUP BY plate HAVING count(*)>1)) AS duplicatePlate,(SELECT count(*) FROM (SELECT bay FROM t WHERE bay IS NOT NULL GROUP BY bay HAVING count(*)>1)) AS duplicateBay,(SELECT count(*) FROM t WHERE id IS NULL OR plate IS NULL) AS legacyMissingKey",
+    "ledger": "SELECT (SELECT count(*) FROM bank_accounts b WHERE b.npc_principal_key IS NOT NULL AND b.deposit<>COALESCE((SELECT sum(delta) FROM society_receipts r WHERE r.actor=b.npc_principal_key),0)) AS npcLedgerMismatch,(SELECT count(*) FROM (SELECT user_id FROM bank_loans WHERE closed_at IS NULL GROUP BY user_id HAVING count(*)>1)) AS multipleActiveLoans"
+  },
+  "readOnlyActualD1Aggregate": {
+    "rows": {
+      "players": 14,
+      "typedNpc": 1,
+      "formalMembers": 4,
+      "originalReceipts": 6567,
+      "originalBankAccounts": 7,
+      "originalBankLoans": 0,
+      "formalMotionHeads": 2,
+      "formalMotionReceipts": 16
+    },
+    "json": {
+      "invalidPlayer": 0,
+      "invalidNpc": 0,
+      "invalidMember": 0
+    },
+    "regional": {
+      "regionalLeases": 0,
+      "regionalFrames": 0,
+      "regionalWatermarks": 0
+    },
+    "title": {
+      "playerTitles": 1,
+      "npcTitles": 0,
+      "duplicateInstance": 0,
+      "duplicatePlate": 0,
+      "duplicateBay": 0,
+      "legacyMissingKey": 1
+    },
+    "ledger": {
+      "npcLedgerMismatch": 0,
+      "multipleActiveLoans": 0
+    }
+  },
+  "legacyMissingKeyIsNotAValidFamilyTitle": true,
+  "atomicGuardStatements": [
+    [
+      "CREATE TABLE world63_family_install_live_guard_v1(n INTEGER NOT NULL CHECK(n=1))"
+    ],
+    [
+      "INSERT INTO world63_family_install_live_guard_v1\nWITH p AS (SELECT body j FROM society_entities WHERE kind='people' UNION ALL SELECT actor_json j FROM society_npc_economic_principals), t AS (\n SELECT json_extract(j,'$.caravan.vehicleInstanceId') id,json_extract(j,'$.caravan.plate') plate,json_extract(j,'$.caravan.vehicleParking.key') bay FROM p WHERE json_type(j,'$.caravan')='object')\nSELECT CASE WHEN NOT EXISTS(SELECT 1 FROM p WHERE NOT json_valid(j))\n AND NOT EXISTS(SELECT 1 FROM society_pop_members WHERE NOT json_valid(current_json))\n AND NOT EXISTS(SELECT 1 FROM t WHERE id IS NOT NULL GROUP BY id HAVING count(*)>1)\n AND NOT EXISTS(SELECT 1 FROM t WHERE plate IS NOT NULL GROUP BY plate HAVING count(*)>1)\n AND NOT EXISTS(SELECT 1 FROM t WHERE bay IS NOT NULL GROUP BY bay HAVING count(*)>1)\n AND NOT EXISTS(SELECT 1 FROM bank_accounts b WHERE b.npc_principal_key IS NOT NULL AND b.deposit<>COALESCE((SELECT sum(delta) FROM society_receipts r WHERE r.actor=b.npc_principal_key),0))\n AND NOT EXISTS(SELECT 1 FROM bank_loans WHERE closed_at IS NULL GROUP BY user_id HAVING count(*)>1)\n AND NOT EXISTS(SELECT 1 FROM world63_region_lease_v1)\n AND NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name GLOB 'world63_family_*' AND name<>'world63_family_install_live_guard_v1')\n THEN 1 ELSE 0 END"
+    ],
+    [
+      "DROP TABLE world63_family_install_live_guard_v1"
+    ]
+  ],
+  "guardBefore242OriginalStatements": true,
+  "noRealIdentitiesOrRowsExported": true
+}
