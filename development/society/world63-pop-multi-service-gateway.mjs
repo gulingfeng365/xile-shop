@@ -1,5 +1,5 @@
 import {pilotPanel} from './world63-pop-multi-service-panel.mjs';
-import {byPath,flagKey,uidKey,multiServiceMode,translate} from './world63-pop-multi-service-registry.mjs';
+import {byPath,visibleChoices,flagKey,uidKey,multiServiceMode,translate} from './world63-pop-multi-service-registry.mjs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(status,body)=>Response.json(body,{status,headers});
 const err=(status,code)=>reply(status,{ok:false,formal:false,code});
@@ -26,13 +26,16 @@ export function multiServiceGateway({authorize,owners}={}){
   try{
    let intent=null;if(req.method==='POST'){
     if(req.headers.get('origin')!==url.origin||req.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')return err(403,'same-origin-json-required');
+    // The session alone selects the role. A panel may veto a stale action.
+    const expected=req.headers.get('X-Xile-Expected-Role');
+    if(expected!==null&&expected!==role)return err(409,'role-changed');
     let body;try{body=await read(req)}catch(n){return err(n===413?413:400,'bad-body')}
     intent=translate(m,role,body);if(!intent)return err(403,'action-not-admitted');
    }
    const owner=owners[m.name](db);
    const out=intent?await owner.action(intent,role):await owner.get(role);
    if(!out||out.formal!==false||out.ok!==true)return err(out?.ok===false?409:503,'pilot-action-unavailable');
-   return reply(200,{ok:true,formal:false,synthetic:true,profession:m.name,role,actions:m.actions[role],choices:m.choices,view:out});
+   return reply(200,{ok:true,formal:false,synthetic:true,profession:m.name,role,actions:m.actions[role],choices:visibleChoices(m,role),view:out});
   }catch{return err(503,'pilot-unavailable')}
  };
 }

@@ -1,0 +1,24 @@
+Local native Workerd/Chromium, private synthetic D1; not production acceptance. First run sets EARLY_MEDIA_DESK=1 (reporter takes counter before editor begins); second case both arrive/check in first. Old version stopped editor at (416,266.872), 216.398 of 230.726 m. Fix in #534 ff8982bb. Before either role started commuting, authorized reader erroneously got 404; fixed #518 ff77ec68. New real browser sign-in, commutes, newsdesk, hearing/filing, editorial publication and reader reload verified below.
+✔ three independent Chromium sessions: two real commutes, reporter hears and files, editor publishes, reader sees confirmed bulletin only (21186.573033ms)
+ℹ {"browser":"158.0.8127.0","metres":[161.37445045945955,230.72623138684324],"readers":1,"replayed":false,"official":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23050.66969
+✔ empty reader projection is exclusive to an initialized authenticated newsroom and never invents emptiness over a publication (237.720443ms)
+✔ three isolated Chromium sessions physically operate logistics: home→roster→two counters→four signed boxes, persistent isolated proceeds (20882.744457ms)
+ℹ {"browser":"158.0.8127.0","metres":[88.07765439172545,159.18456472017655,108.81632628935024],"receipts":4,"boxes":4,"syntheticRevenue":12,"syntheticCost":4,"official":false}
+✔ three independent Chromium sessions: two real commutes, reporter hears and files, editor publishes, reader sees confirmed bulletin only (20734.028758ms)
+ℹ {"browser":"158.0.8127.0","metres":[161.37445045945955,230.72623138684324],"readers":1,"replayed":false,"official":false}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22775.660398
