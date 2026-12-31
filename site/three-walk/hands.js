@@ -1,4 +1,4 @@
-import {mountPoses} from './hand-poses.js?v=m45';
+import {mountPoses} from './hand-poses.js?v=m45-street3';
 const legacy=new Set(['dog','notes','postcard','bookmark','pair-bookmark','tea','soda','snack','noodles','letter-card','chapter-cover']);
 const art=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=m39';
 const phone={id:'carry-phone',name:'随身手机'};
@@ -210,7 +210,7 @@ export function install({view,resetKeys,driving,request,returnToStreet}){
  return {
   motion(moving){if((view.dataset.walking==='true')!==moving)view.dataset.walking=String(moving)},
   dispose(){
-   aborter.abort();clearTimeout(timer);model?.destroy();
+   aborter.abort();clearTimeout(timer);poses.dispose();model?.destroy();
    if(dialog.open)dialog.close();
    panel.remove();carrier.remove();dialog.remove();
    delete view.dataset.heldId;delete view.dataset.walking;

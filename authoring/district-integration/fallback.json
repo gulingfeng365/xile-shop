@@ -1,0 +1,22 @@
+{
+  "denied": {
+    "active": "none",
+    "errors": [],
+    "fallbackWarnings": 0
+  },
+  "legacy": {
+    "active": "legacy",
+    "errors": [],
+    "fallbackWarnings": 0
+  },
+  "stale-canopy": {
+    "active": "facades,props",
+    "errors": [],
+    "fallbackWarnings": 1
+  },
+  "bad-facades": {
+    "active": "canopy,props",
+    "errors": [],
+    "fallbackWarnings": 1
+  }
+}

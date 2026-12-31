@@ -80,23 +80,24 @@
    canvas.dataset.personWeight=s.weight.toFixed(4);
    canvas.dataset.personGroundError=s.groundError.toFixed(5);
  }
+ const currentView=ticket=>ticket===epoch&&running&&document.fullscreenElement===view;
  async function addWalker(ticket){
    const query=new URLSearchParams(location.search);
    if(query.get('people')==='off'){canvas.dataset.person='off';return;}
    canvas.dataset.person='loading';
    try{
      const {loadPedestrian}=await import('./pedestrian.js?v=m45');
-     if(ticket!==epoch||!running||!scene)return;
+     if(!currentView(ticket)||!scene)return;
      const fixed=query.has('peopleAt')?Number(query.get('peopleAt')):null;
      const loaded=await loadPedestrian({fixed});
-     if(ticket!==epoch||!running||!scene){loaded.dispose();return;}
+     if(!currentView(ticket)||!scene){loaded.dispose();return;}
      walker=loaded;scene.mountWalker(walker);
      canvas.dataset.person='ready';
      canvas.dataset.personView='0';
      canvas.dataset.personHeight=walker.snapshot().height.toFixed(3);
      inspect.hidden=false;describeWalk();request();
    }catch(error){
-     if(ticket!==epoch||!running)return;
+     if(!currentView(ticket))return;
      canvas.dataset.person='failed';inspect.hidden=true;
      $('edge').textContent='行人模型暂时不可用，可继续步行。';
      console.warn('银杏路行人未加载',error);
@@ -114,7 +115,7 @@
    hadNative=false;clearTimeout(noticeTimeout);cancelAnimationFrame(pending);pending=0;
    resetKeys();if(phone?.open)phone.close();
    routes?.dispose();routes=null;streetProps=[];
-   scene?.dispose();scene=null;parked=null;delete canvas.dataset.parkedCar;
+   scene?.dispose();scene=null;parked=null;delete canvas.dataset.parkedCar;delete canvas.dataset.martAsset;delete canvas.dataset.martMeshes;
    sedan=null;driveUI();
    walker=null;watch=0;inspect.hidden=true;inspect.textContent='看行人';
    inspect.setAttribute('aria-pressed','false');canvas.dataset.person='off';canvas.dataset.personView='0';
@@ -225,22 +226,25 @@
      return;
    }
    try{
-     const handsModule=import('./hands.js?v=m45').catch(()=>null);
+     const handsModule=import('./hands.js?v=m45-street3').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
-     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m40'),import('./geometry.js?v=m40'),import('./route39.js?v=m40'),atlas.decode()]);
+     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m45-street3'),import('./geometry.js?v=m40'),import('./route39.js?v=m40'),atlas.decode()]);
      if(ticket!==epoch)return;
+     if(document.fullscreenElement!==view){dispose();return}
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
      let candidate=null;
      if(opt){
-       try{candidate=await (await import('./asset-mart.js?v=m45')).loadMart();}
-       catch{ $('edge').textContent='新超市模型未加载，使用旧街景。'; }
+       try{
+         const {loadMart}=await import('./asset-mart.js?v=m45-street3');
+         if(currentView(ticket))candidate=await loadMart();
+       }catch{if(currentView(ticket))$('edge').textContent='新超市模型未加载，使用旧街景。'}
      }
-     if(ticket!==epoch){candidate?.model.traverse(o=>{
+     if(ticket!==epoch||document.fullscreenElement!==view){candidate?.model.traverse(o=>{
        if(!o.isMesh)return;
        o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){
-         for(const v of Object.values(mat))if(v?.isTexture)v.dispose();mat.dispose();
+         for(const v of Object.values(mat))if(v?.isTexture){v.image?.close?.();v.dispose()}mat.dispose();
        }
-     });return;}
+     });if(ticket===epoch)dispose();return;}
      canvas.dataset.martAsset=candidate?'blender-glb':'legacy';
      if(candidate)canvas.dataset.martMeshes=String(candidate.meshes);
      source=data;scene=renderer.createScene(canvas,atlas,candidate);
@@ -291,21 +295,22 @@
      addWalker(ticket);
 
      if(!new URLSearchParams(location.search).has('noCar')){
-       Promise.all([import('./parked-car.js?v=m45'),import('./drive.js?v=36')]).then(async ([mod,drive])=>{
+       Promise.all([import('./parked-car.js?v=m45-street3'),import('./drive.js?v=36')]).then(async ([mod,drive])=>{
+         if(!currentView(ticket)||!scene)return;
          const model=await mod.loadCar();
-         if(ticket!==epoch||!scene){
+         if(!currentView(ticket)||!scene){
            const resources=new Set();
            model.traverse(o=>{if(!o.isMesh)return;resources.add(o.geometry);
             for(const m of Array.isArray(o.material)?o.material:[o.material]){
              resources.add(m);for(const prop of Object.values(m))if(prop?.isTexture)resources.add(prop);
             }});
-           resources.forEach(resource=>resource.dispose?.());return;
+           resources.forEach(resource=>{if(resource.isTexture)resource.image?.close?.();resource.dispose?.()});return;
          }
          const controller=drive.createDrive({parking:mod.parking,colliders:source.colliders});
          sedan=drive.bindSedan(model,controller);parked=controller;
          if(parked.carBlocks(scene.pose.x,scene.pose.z))Object.assign(scene.pose,parked.dismount(floorTest)||source.home);
          scene.installParkedCar(model,sedan);canvas.dataset.parkedCar='ready';request();
-       }).catch(()=>{if(ticket===epoch)canvas.dataset.parkedCar='unavailable';});
+       }).catch(()=>{if(currentView(ticket))canvas.dataset.parkedCar='unavailable';});
      }
      noticeTimeout=setTimeout(()=>{$('tips').hidden=true},4300);
    }catch(error){if(ticket===epoch)lost();}
@@ -366,5 +371,5 @@
  addEventListener('blur',resetKeys);addEventListener('resize',size);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKeys();else if(running)size()});
  addEventListener('pagehide',dispose);
- document.addEventListener('fullscreenchange',()=>{if(hadNative&&!document.fullscreenElement&&running)back();else size();});
+ document.addEventListener('fullscreenchange',()=>{if(hadNative&&running&&document.fullscreenElement!==view)back();else size();});
 })();
