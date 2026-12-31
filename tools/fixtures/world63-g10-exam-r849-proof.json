@@ -1,0 +1,47 @@
+{
+  "originalPR": 1357,
+  "parent": "70c6e7938301cb0ecc9853f82529adff3cd5668e",
+  "actualR849": {
+    "workerVersion": "5161de9f-60cb-450c-877a-824e7574474f",
+    "before": "cb5f0e05b3c118ff7eaba2ad2575c23f12d4b9d448a08f70b1728a38e6e19518",
+    "candidate": "5423531180058687f972895d6b8906b7733bf1245531c052697c235a86a56767",
+    "assets": [
+      {
+        "name": "/city2d-society.js",
+        "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+        "after": "17450375e15fa9e5c439eb7763efafa53857e70bff1a193070fd3f34a8af1e90"
+      },
+      {
+        "name": "/city2d.js",
+        "before": "d66c9d0f8275e701f1442903f1b002ac4df0de3e8482b8648f96c9dacac3d34a",
+        "after": "fb6b9ae13b5124b6f769d9ece4e96e978358160349f2cc9b603f46ea8df18d93"
+      },
+      {
+        "name": "/open-world.html",
+        "before": "acdd623db859e3a4c8b97c344e36f404b18f0bed217ea25f06aa5b1c7280b3d2",
+        "after": "1ab815ceccf2881967363d0b9f34d9a10bd4a42ca1dc6401651d8e6697dc07ab"
+      }
+    ],
+    "unchangedAssets": 264,
+    "schoolSignedUnchanged": true,
+    "moduleCount": 43,
+    "untouchedModules": 42,
+    "exactInverse": true,
+    "productionWrites": 0,
+    "workerNoAssetCandidate": "681c10f96835a9d868753483892a2de0c53ffdfa863655fca47807260959288f"
+  },
+  "native": {
+    "node": "24.24.0",
+    "pass": 6,
+    "fail": 0,
+    "mode": "actual current original and transformed client excerpts + actual H3 epoch SQL, receipt query and He switch on synthetic Native SQLite transaction fixture",
+    "fullJ7": false,
+    "officialBrowser": false,
+    "productionWrites": 0
+  },
+  "remaining": [
+    "Root-controlled combined shared host composition against actual release predecessor",
+    "Dedicated authorized official browser acceptance of both UI and exact role-paper cancellation after paired release",
+    "Full isolated Worker route/CAS verification if required by release reviewer; paired Native fixture does not claim complete j7 or Workerd D1 execution"
+  ]
+}
