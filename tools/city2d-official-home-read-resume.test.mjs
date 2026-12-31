@@ -10,14 +10,14 @@ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)+1));
 const code=slice('function officialHomeBinding(){','function officialRentalExit(){')+
  slice('function sameOfficialHome(binding){','function clearOfficialHomeBuild(){')+
- slice('async function loadOfficialHomeBuild(','function editOfficialHome(){').replace(/\bimport\((['"][^'"]*city2d-home-interior\.js[^'"]*['"])\)/,'loadAsset($1)')+
+ slice('function officialHomeReadIdle(','function editOfficialHome(){').replace(/\bimport\((['"][^'"]*city2d-home-interior\.js[^'"]*['"])\)/,'loadAsset($1)')+
  '\n({loadOfficialHomeBuild,resumeOfficialHomeRead});';
 const {id,city}=apartment(0),lot={name:'杏花苑',use:'residential'};
 function fixture(){
  let scope='a'.repeat(64),door=id,pause=false;
  const requests=[],applied=[],ordinary={exit:[420,490],service:[420,250],stairs:[630,450]},art={};
  const state={tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{lease:{unit:0,city,until:300}}};
- const env={officialHomeRead:null,world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
+ const env={stick:{},down:new Set(),streetMovementInput:()=>[0,0],officialHomeRead:null,world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   society:{live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>scope},
   apartment,wards,homeLeaseTiming,verifiedHousing,matchesHomeAddress,here:()=>door,roomKey:()=>door+':'+env.floor,room:ordinary,x:420,y:490,document:{hidden:false},path:[],paused:()=>pause,
   loadAsset:async()=>({fetchHomeInterior:binding=>new Promise((resolve,reject)=>{

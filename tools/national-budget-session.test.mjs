@@ -1,6 +1,7 @@
 // Run the actual finder, budget panel and public price module. Only the DOM,
 // dynamic import timing, map position and authenticated read are simulated.
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {previewBudgetScene} from './national-map-assets.mjs';
 import {runInNewContext} from 'node:vm';
@@ -54,7 +55,7 @@ function fixture({gate=true,read=true}={}){
   finderWorldPoint:()=>[state.x,0],world:{at:()=>({})},ruralProject:x=>x,ruralDistrictAtKm:x=>districts[x],
   society:{...(gate?{budgetReadReady:()=>state.ready}:{}),
    ...(read?{refreshResidents(...args){state.reads.push(args);return Promise.resolve(packet)}}:{}),
-   visualReturnScope:()=>state.scope,sessionRejected:()=>state.rejected,
+   visualReturnScope:()=>state.scope,sessionRejected:()=>state.rejected,roleChangePending:()=>state.roleChanged,
    visualReturnPending:()=>state.pending,tradeSnapshot:()=>state.packet,live:()=>true},
   resetDestinationSearch:term=>state.searches.push(term),$:()=>null
  });
@@ -95,6 +96,8 @@ test('Discard local income and quotes when leaving the area, session or foregrou
   f=>f.toggle(false),f=>f.finder.fire('close'),f=>f.window.fire('pagehide'),
   f=>{f.document.hidden=true;f.document.fire('visibilitychange')},
   f=>{f.state.x=1;f.poll()},f=>{f.state.rejected=true;f.poll()},
+  f=>{f.state.roleChanged=true;f.window.fire('xile-npc-communication-scope')},
+  f=>{f.state.roleChanged=true;f.state.packet=f.post;f.poll();assert.deepEqual(f.state.reads,[])},
   f=>{f.state.scope='b'.repeat(64);f.poll()}
  ]){
   const f=fixture();await f.mount();
@@ -198,4 +201,11 @@ test('A write or foreground check suppresses the previous read until the session
  f.state.ready=true;f.poll();
  assert.match(f.get('offers').textContent,/本市可见挂牌/);
  assert.deepEqual(f.state.reads,[]);
+});
+
+test('the map exposes the same refresh gate as the budget reader',()=>{
+ const source=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
+ assert.match(source,/clinicReadGate,budgetReadReady,refreshResidents:/);
+ assert.match(source,/budgetReadReady=\(\)=>!busy&&!pending&&!visualReturnPending&&!sceneAsleep&&!sceneWakePending&&\s*!overviewAuthRejected&&!overviewRecovery&&!strideNeedsRead&&!sessionRejected&&!document.hidden&&!overviewBlocked\(\)/);
+ assert.ok(source.includes('if(!command&&overviewBlocked())return;'));
 });

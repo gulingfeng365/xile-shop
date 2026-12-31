@@ -13,6 +13,13 @@ const localPair={
  [panel]:'96eede68765f70732f02826111733fdf85fd7da5cf48161fc223d0a156cd1586',
  [catalogue]:'ca660315ef73bee7be00e8647a79bf02bdfd87ccdd856f54dbfea430f105adad'
 };
+// The 296 build differs from the older controls only by the module URLs.
+// Bind the three digests together so a mixed browser graph cannot pass.
+const nationalControls='61c4812da2573b18ff90442f89b5a8acf018df463e2c840384791e690cb7d462';
+const nationalPair={
+ [panel]:'3ca3e0ee3713fb334f20e4b8c0fcf20313b3c06cb98c7e3f3cf32b92edf102bc',
+ [catalogue]:'10b0971f1d939ff13bd5b4ebe234f5cdd18fb93e2fa1234861e8ae6f49145a36'
+};
 const reviewed={
  [panel]:['d7b6beccc8748447542bb373ace6f84e1f0da008695eef7fafa851bf94d4d7ba',
            'bd168c243e1ceb8c6168c817bc5cf35d503894d3baf2a9b81d2ba180bea2ccc0'],
@@ -20,7 +27,7 @@ const reviewed={
               '3c7fec04c044f960ed75809c790c47d95f7557826fcaece96ade3789d1eaf257'],
  [budget]:['47dde2be3ce01f515249718c3b252d89935ce3a7370e26d9f4222ae1bf4bbe1f'],
  [prices]:['4ea9e80577644ce7d52381c33d569f0704870753388d7777a246f85e5cc36b3a'],
- insert:['f75bd715ded1d53e27edbcbeb79ec0f0fed07c208d777709f677c14416c1ce88']
+ insert:['d22daf9b27ce09a6fda319fee9c11724a71d56d6ce6ae5d50a35d4fb6dad28b8']
 };
 function check(ok,reason){if(!ok)throw Error(reason)}
 function single(source,marker){
@@ -56,8 +63,9 @@ export function inspectBudget(input){
  return {original,next,installed};
 }
 export function checkBudgetHashes(digests){
- if(digests.original===localControls){
-  for(const k of [panel,catalogue])check(digests[k]===localPair[k],'Local fixture mismatch '+k);
+ const pair=digests.original===nationalControls?nationalPair:digests.original===localControls?localPair:null;
+ if(pair){
+  for(const k of [panel,catalogue])check(digests[k]===pair[k],'Local fixture mismatch '+k);
   for(const k of [budget,prices,'insert'])check(reviewed[k].includes(digests[k]),'Unreviewed source '+k);
   return;
  }

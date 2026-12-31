@@ -2315,3 +2315,10 @@ body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63Pho
   min-height:44px;min-width:68px
  }
 }
+
+/* Keep task/route controls above the short-screen status line. */
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):not(:has(>#task:not([hidden]))):not(:has(>#bearing:not([hidden]))) #world63Condition:not([hidden]){
+ top:var(--short-vital-top,38px)
+}
+#streetPhoneDialog>form{position:sticky;top:0;background:#163e36;z-index:1}
+#streetPhoneDialog>form>button{width:44px;min-width:44px;min-height:44px;margin:0}

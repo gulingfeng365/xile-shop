@@ -5,6 +5,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {waterSweepClear,clearDriveHull,sweptDriveGround,vehicleDoor} from '../../site/city2d-drive-ground.js';
 import {nativePositionObservation,commitNativePositionObservation} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {ordinaryHall,markHall,writeHallPresence} from './world63-hall-return.mjs';
 import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
 import {hasVehicleWaterMap,prepareVehicleWaterPresenceWorld} from './world63-vehicle-water-map.mjs';
 import {writeWaterFencedPresence} from './world63-vehicle-water-presence-fence.mjs';
@@ -48,7 +49,7 @@ export function walkingPresenceSince(now=Date.now()){
 
 // Positions are ephemeral visual hints, never authority for money or roles.
 // The same formal map water contract is used by local driving and presence.
-export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false,nativeEnv=null){
+export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false,nativeEnv=null,hallSession=null){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
   return {nearby:[]}
@@ -115,6 +116,11 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   if(motion)detail.registeredMotion=motion;
  }
  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
+ const hallSample=formalParking&&hallSession&&!street&&ordinaryHall(a);
+ if(hallSample){
+  const hall=await markHall(db,user,own?.cid,a,stamp,hallSession);
+  if(hall)detail._ordinaryHall=hall;
+ }
  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
  if(!vehicle)detail.avatar=playerProfile(user,JSON.parse(own?.avatar||'null'),own?.generation,worldMs);
  // This server sample starts a new interval after an explicit departure
@@ -129,7 +135,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   if(nativeObservation)Object.assign(detail,nativeObservation);
  }catch{}
  let row;
- if(waterFence||nativeObservation){
+ if(hallSample){
+  row=await writeHallPresence(db,user,{room,x,y},stamp,own,detail);
+  if(!row)return {nearby:[]};
+ }else if(waterFence||nativeObservation){
   try{row=await writeWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail},!!nativeObservation)}
   catch{throw new RuleError('车辆或人物状态已变化，请刷新后重试')}
  }else{
@@ -173,7 +182,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
  const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
  return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
-  const {onlineSince,drive,registeredMotion,nativePositionDrive,nativePositionArrival,_deskPresenceProof,policeTrace,...appearance}=JSON.parse(detail||'{}');
+  const {onlineSince,drive,registeredMotion,nativePositionDrive,nativePositionArrival,_ordinaryHall,_deskPresenceProof,policeTrace,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
   if(leisure&&!p.vehicle){
    const session=JSON.parse(leisure);

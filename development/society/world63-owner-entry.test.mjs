@@ -98,9 +98,15 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors/);
   assert.match(html,/<button id="npcOpen" hidden [^>]* disabled>/);
   assert.equal((await req('/api/world/npc?uid=NPC-150')).status,404); // official Pages route is not proxied by the map package
-  const client=html.match(/<script type="module" src="(\/world63-assets\/city2d\.js\?v=w63owner3-nation296)"><\/script>/)?.[1];
+  const client=html.match(/<script type="module" src="(\/world63-assets\/city2d\.js\?v=w63owner3-nation296-home-[0-9a-f]{16})"><\/script>/)?.[1];
   assert.ok(client, 'owner page loads the current versioned map client');
-  assert.equal((await req(client)).status,200);
+  const clientVersion=client.split('?v=')[1];
+  assert.ok(html.includes('/world63-assets/city2d.css?v='+clientVersion+'"'));
+  const script=await req(client);
+  assert.equal(script.status,200);
+  const browser=await script.text();
+  for(const base of ['society','housing-return','home-interior','map-hud'])
+   assert.ok(browser.includes('/city2d-'+base+'.js?v='+clientVersion),base);
   assert.match(page.headers.get('content-security-policy'),/frame-src 'none'; frame-ancestors 'none'/);
   assert.doesNotMatch(html,/worldTransit|四站班表/);
   for(const p of ['/world63-assets/city2d-world-transit-panel.html','/world63-assets/city2d-world-transit-client.js',

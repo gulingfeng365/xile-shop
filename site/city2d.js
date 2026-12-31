@@ -109,7 +109,8 @@ import {tramCab,peerTram} from './city2d-cab.js?v=w63owner2-r149-pr71-xl32rail50
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
-import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
+import * as homeGuide from './city2d-housing-return.js?v=29daa33fc682';
+import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=29daa33fc682';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js?v=w63owner2-r149-pr71';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
@@ -5663,6 +5664,24 @@ function reviewedNativeDriveBoot(scope){
  }).catch(()=>blocked(job));
  return false
 }
+// When this browser has lost its visual checkpoint, a recent authenticated
+// hall heartbeat can recover the view. No journey or action is recreated.
+function ordinaryHallHint(packet,scope){
+ const spot=packet?.ordinaryIndoorReturn,me=packet?.me;
+ if(!world63OwnerPlay||!spot||!scope||packet.visualReturnScope!==scope||
+    packet.readOnly!==true||packet.preview!==false||packet.paused!==false||
+    !me||me.suspended||me.deceased||me.lifeStatus==='deceased'||me.highwayJourney||me.busRide||me.ride||me.railJourney||
+    me.flight||me.coastRide||me.serverDrive||
+    me.metro2Journey||me.incident||me.tram||inCustody(me.armory?.case)||
+    me.caravan?.vehicleParking?.status==='driving'||society.sessionRejected()||
+    !Number.isSafeInteger(spot.x)||!Number.isSafeInteger(spot.y)||typeof spot.room!=='string')return null;
+ const match=/^(metro-(0|[1-9][0-9]{0,8})):1$/.exec(spot.room);
+ if(!match||blocker(spot.room,spot.x,spot.y,world,true))return null;
+ const key=Number(match[2]),cell=key&&blockCoords(key);
+ if(key&&!cell)return null;
+ return {locationId:match[1],x:spot.x,y:spot.y,scene:'indoor',floor:1,
+  regionX:cell?cell.i*width+width/2:coreX,regionY:cell?originY(cell.j)+height/2:coreY};
+}
 function resumeStreetView(){
  ruralResumeWaiting=false;reviewedDriveResumeWaiting=false;
  if(!world)return true;
@@ -5694,6 +5713,17 @@ function resumeStreetView(){
      applySavedPose({scene:'indoor',locationId:id,floor:1,x:420,y:470})){
    if(savedRailArrivalPose(id))clearPendingRailArrival(()=>sessionStorage);
    return true;
+  }
+  // Never replace a newer local exit, an in-progress walk, a bus seat
+  // or a pending official arrival with a stationary server sample.
+  const hall=!saved&&!candidate&&!arrival&&!trainRide&&!roadTrip&&!streetTramRide&&
+   !autoTrip&&!busWait&&!path.length&&!nav&&!walkingMarch&&!waypoint&&
+   !streetMovementInput(stick,down).some(Boolean)&&ordinaryHallHint(packet,scope);
+  if(hall){
+   if(ruralTerrain&&!ruralRegionReady(hall.regionX,hall.regionY)){
+    ruralResumeWaiting=true;return false
+   }
+   if(applySavedPose(hall)){visualReturn.rememberPose(currentPose(),true);return true}
   }
  }
  if(!mapEntryPainted&&stableStreetView(society.tradeSnapshot())){
@@ -6447,7 +6477,7 @@ function activeHousing(data){
 }
 function officialHomeBinding(){
  if(!world63OwnerPlay||!indoor()||inStore()||inMetro()||inDetention()||
-    society?.live()!==true||society.sessionRejected())return null;
+    society?.live()!==true||society.sessionRejected()||society.roleChangePending?.())return null;
  const data=society.tradeSnapshot(),lease=verifiedHousing(data),scope=society.visualReturnScope();
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
     !Number.isInteger(lease?.unit)||!wards[lease.unit]||floor!==(lease.floor??1)||
@@ -6490,7 +6520,8 @@ function sameOfficialHome(binding){
 function clearOfficialHomeBuild(){
  const gone=officialHomeBuild;officialHomeBuild=null;
  if(!gone)return;
- gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
+ if(society?.sessionRejected()||society?.live()&&!society.roleChangePending?.()&&homeGuide.confirmedHomeLoss?.(gone.binding,society.tradeSnapshot(),society.visualReturnScope()))
+  gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
  if(gone.room!==room)return;
  const dialog=$('atelier');if(dialog?.open)dialog.close();
  path=[];nav='';room=gone.ordinary;roomArt=gone.ordinaryArt;
@@ -6535,7 +6566,7 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
   return false
  };
  try{
-  const adapter=await import('./city2d-home-interior.js?v=w63owner2-r149-pr71-art514-cdc0dd1ff0-xl32furniture532-df8b3109beca-xl32daily532-754acf4f206d');
+  const adapter=await import('./city2d-home-interior.js?v=bf9f6afb48e8');
   for(const delay of restart?[0]:[0,600,1400]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
    if(!ready())return false;
@@ -6565,7 +6596,7 @@ function editOfficialHome(){
   if(!ready){tell('装修界面暂未载入，请再试一次。');return}
   clearInput();
   current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
-   if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
+   if(active()&&applyOfficialHome(data,current))tell('公寓的室内布局已保存')
   })
  };
  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
@@ -6918,13 +6949,31 @@ function desk(){
      })
    }
   }
-  if(!officialHomeBuild&&officialHomeBinding()){
-   add('读取公寓装修',()=>{
-    const seed=room,art=roomArt,n=floor;modal.close();
-    void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
-     if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
+  if(world63OwnerPlay&&lot.use==='residential'){
+   const ui=placeSession('service',()=>here()===lot.plotId&&world.venues.get(here())===lot);
+   const current=()=>modal.open&&ui.current();
+   const notice=()=>current()&&!society.sessionRejected()&&!society.roleChangePending?.()&&homeGuide.housingNotice?.(lot,floor,society.tradeSnapshot());
+   const home=notice();
+   if(home){
+    $('body').append('\n'+home.line);
+    if(home.up&&room.stairs)add('走到楼梯 · 住处在 '+home.up+' 楼',()=>{
+     if(notice()?.up!==home.up||!room.stairs)return;
+     modal.close();plan('stairs')
+    });
+    add('市集 · 查看公寓租售',()=>{
+     if(notice()?.city!==home.city)return;
+     modal.close();society.open(home.city,9,undefined,5)
     })
-   })
+   }
+   if(!officialHomeBuild&&officialHomeBinding()){
+    add('读取公寓装修',()=>{
+     if(!current()||officialHomeBuild||!officialHomeBinding())return;
+     const seed=room,art=roomArt,n=floor;modal.close();
+     void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
+      if(!ok&&room===seed&&officialHomeBinding())tell('公寓布局暂未同步，请稍后在值班台重试。')
+     })
+    })
+   }
   }
   const activity=world63OwnerPlay&&cultureAt(lot,floor);
   if(activity&&society.live()){
@@ -12782,6 +12831,98 @@ if(world63OwnerPlay){
    if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
   }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
   finally{apartmentCatalogueLoading=false}
+ });
+ // Load the budget independently. Never replace the physical lookup or its controls.
+ const areaDetails=document.createElement('details'),areaSummary=document.createElement('summary'),areaBody=document.createElement('div');
+ areaDetails.id='localLivingCosts';
+ areaSummary.textContent='本区房价与生活预算';
+ areaSummary.style.cssText='cursor:pointer;color:#164f43;font-weight:700;padding:10px 0';
+ areaDetails.append(areaSummary,areaBody);apartmentDetails.after(areaDetails);
+ let areaRequest=0,areaTimer,areaPanel;
+ const clearArea=()=>{
+  areaRequest++;clearInterval(areaTimer);
+  areaPanel?.dispose();areaPanel=null;areaBody.replaceChildren();
+ };
+ const closeArea=()=>{areaDetails.open=false;clearArea()};
+ finder.addEventListener('close',closeArea);
+ window.addEventListener('pagehide',closeArea);
+ window.addEventListener('xile-npc-communication-scope',()=>{
+  if(areaDetails.open&&society?.roleChangePending?.())closeArea()
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeArea()});
+ areaDetails.addEventListener('toggle',async()=>{
+  clearArea();
+  if(!areaDetails.open||!finder.open)return;
+  // Capture the account/lifetime BEFORE loading. An older promise or timer
+  // must never affect a later opening, even if its import failed.
+  const request=areaRequest,scope=society?.visualReturnScope();
+  let origin;
+  const locate=()=>{
+   const point=finderWorldPoint();
+   if(!point||!point.every(Number.isFinite))return null;
+   const [u,v]=point;
+   if(origin&&origin.point[0]===u&&origin.point[1]===v)return origin;
+   const tile=world.at(u,v);
+   if(!tile||tile.water||tile.lake||tile.area==='境外水域')return null;
+   return {point:[u,v],district:ruralDistrictAtKm(ruralProject(u,v)),
+    rural:!!(tile.rural||tile.wilderness||tile.ruralHousingCandidate||tile.ruralParcelCandidate)};
+  };
+  const active=()=>{
+   if(request!==areaRequest)return false;
+   if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||society?.roleChangePending?.()||scope!==society?.visualReturnScope()){
+    closeArea();return false;
+   }
+   const here=origin&&locate();
+   if(origin&&(here?.district!==origin.district||here?.rural!==origin.rural)){
+    closeArea();return false;
+   }
+   return true;
+  };
+  const failed=()=>{
+   if(request!==areaRequest)return;
+   clearArea();
+   areaBody.textContent='暂时无法读取本区行情，合上后重新打开可重试。';
+  };
+  try{
+   if(!active())return;
+   areaBody.textContent='正在读取片区行情…';
+   const {mountAreaBudget,cityOffers}=await import('./city2d-area-budget.js?v=budget-47dde2be3ce0');
+   if(!active())return;
+   origin=locate();
+   const panel=mountAreaBudget(areaBody,{cityNames,services:{schools,address,originY},locate,active,
+    search(term){
+     closeArea();
+     resetDestinationSearch(term);
+     const input=$('findMapDestination');input?.focus({preventScroll:true});
+     input?.scrollIntoView({block:'nearest'});
+    }
+   });
+   if(!panel)return;
+   areaPanel=panel;
+   let previous=null,requested=false;
+   const updateMarket=()=>{
+    try{
+     if(!active())return;
+     const packet=society?.tradeSnapshot();
+     const ready=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&!society.visualReturnPending()&&
+      society.live()&&packet?.me&&packet.preview===false&&packet.paused===false&&packet.trafficClock?.paused===false&&
+      (society.budgetReadReady===undefined||society.budgetReadReady()===true);
+     const latest=ready&&packet.readOnly===true&&packet.visualReturnScope===scope&&
+      Number.isSafeInteger(packet.worldVersion)&&packet.worldVersion>0?packet:null;
+     // A write receipt has no read scope. Request at most one ordinary GET
+     // per opening. Never render the promise result or replay the command.
+     if(ready&&!requested&&packet.readOnly==null&&packet.visualReturnScope==null&&typeof society.refreshResidents==='function'){
+      requested=true;
+      void Promise.resolve(society.refreshResidents()).catch(()=>{});
+     }
+     if(latest===previous)return;
+     previous=latest;
+     panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6],true):undefined);
+    }catch{failed()}
+   };
+   areaTimer=setInterval(updateMarket,500);
+   updateMarket();
+  }catch{failed()}
  });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';

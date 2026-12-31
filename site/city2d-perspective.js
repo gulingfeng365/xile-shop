@@ -11,6 +11,7 @@ import {section} from './city2d-corridors.js';
 import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {spineHalf,parkEntrances} from './city2d-network.js';
 import * as streetFixtureSource from './city2d-geometry.js';
+import {isG102CabinRoom,g102CabinFloor,g102Racks,g102Rows} from './city2d-g102-cabin.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
@@ -658,25 +659,35 @@ function staticMeasuredGround(tile){
 export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
- let lastActorX,lastActorY,painted=0;
+ let lastActorX,lastActorY,lastRoom,painted=0;
  let lastRequest,lastHeading,lightFrames=0,lastStreetModelSignature='';
  const turn=amount=>{heading+=amount};
  // First-person camera owns only its drag pointer; left-thumb walking
  // and any other contacts keep their independent input lifetimes.
+ let dragBounds=null;
+ const bounds=()=>{
+  const {left,top,width,height}=canvas.getBoundingClientRect();
+  return [left,top,width,height];
+ };
  const finishDrag=(id,release)=>{
   if(drag===null||id!==drag)return;
-  drag=null;
+  drag=null;dragBounds=null;
   if(release)try{
    if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);
   }catch{/* The browser may have implicitly released this pointer. */}
  };
  canvas.onpointerdown=e=>{
   if(drag!==null||e.button!==0)return;
-  try{canvas.setPointerCapture(e.pointerId)}catch{return}
-  drag=e.pointerId;lastX=e.clientX;
+  try{
+   canvas.setPointerCapture(e.pointerId);
+   if(canvas.hasPointerCapture?.(e.pointerId)===false)return;
+  }catch{return}
+  drag=e.pointerId;lastX=e.clientX;dragBounds=bounds();
  };
  canvas.onpointermove=e=>{
-  if(e.pointerId!==drag)return;
+  if(e.pointerId!==drag||!dragBounds)return;
+  // Resize can precede the next frame, including a throttled paint.
+  if(bounds().some((v,i)=>v!==dragBounds[i])){finishDrag(drag,true);return}
   turn((e.clientX-lastX)*.007);
   lastX=e.clientX;
  };
@@ -700,22 +711,32 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const moving=heading!==lastHeading||x!==lastActorX||y!==lastActorY;
   if(!ordinaryStreet)lightFrames=0;
   const fast=ordinaryStreet&&moving&&lightFrames>=6&&w*h*ratio*ratio<=800000;
-  if(t-frame<(fast?15.5:24)&&w&&!sourceRemoved)return;
+  const elapsed=t-frame;
+  if(room!==lastRoom&&drag!==null)finishDrag(drag,true);
+  if(elapsed>=0&&elapsed<(fast?15.5:24)&&w&&!sourceRemoved&&room===lastRoom)return;
   frame=t;
   const started=performance.now();
   const box=canvas.getBoundingClientRect();
   if(box.width<1||box.height<1){lightFrames=0;return;}
   const d=Math.min(1.5,devicePixelRatio||1);
   if(w!==box.width||h!==box.height||d!==ratio){
+   if(w&&drag!==null)finishDrag(drag,true);
    w=box.width;h=box.height;ratio=d;
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
   }
   const travel=Math.hypot(x-(lastActorX??x),y-(lastActorY??y));
-  lastActorX=x;lastActorY=y;steps+=travel*.13;
-  walking+=(Math.min(1,travel/3)-walking)*.27;
+  // 根据实际经过时间平滑起步和收步，切换房间或恢复页面时不把跳变当成一步。
+  if(room!==lastRoom||elapsed<=0||elapsed>250||travel>metre*4||displayFxReducedMotion()){
+   walking=steps=0
+  }else{
+   steps+=Math.min(travel,elapsed*.13)*.13;
+   walking+=(Math.min(1,travel/(elapsed*.09))-walking)*(1-Math.exp(-elapsed/105))
+  }
+  lastActorX=x;lastActorY=y;lastRoom=room;
   const eye=1.56*metre+walking*Math.sin(steps*2)*1.3;
   const horizon=h*.45;
   const lens=Math.min(w*.91,h*1.28),c=Math.cos(heading),s=Math.sin(heading);
+  const sideLimit=Math.max(1,w*.5/lens);
   const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
   const project=([side,up,depth])=>[w*.5+side*lens/depth,horizon-up*lens/depth];
   const indoor=room!=='street';
@@ -741,8 +762,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
-     camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))return;
+     camera.every(p=>p[0]>(p[2]+8)*sideLimit)||camera.every(p=>p[0]<-(p[2]+8)*sideLimit))return;
    const visible=clip(camera);
+   if(visible.length<3)return;
    const depth=visible.reduce((sum,p)=>sum+p[2],0)/visible.length;
    const points=visible.map(project);
    const draw=()=>polygon(ctx,points,color,edge);
@@ -808,7 +830,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
-   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
+   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*sideLimit+radius*Math.hypot(1,sideLimit))return;
    const f=tall+floor;
    const points=[[u,v],[u+wid,v],[u+wid,v+dep],[u,v+dep]];
    for(let i=0;i<4;i++){
@@ -912,7 +934,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   function tree(u,v,style){
    const q=view(u,v,0);
-   if(q[2]<near||q[2]>780||Math.abs(q[0])>q[2])return;
+   if(q[2]<near||q[2]>780||Math.abs(q[0])>q[2]*sideLimit+41)return;
    const base=project(q),groundScale=lens/q[2],ht=65+style*12;
    queue.push({depth:q[2],draw(){
     ctx.save();ctx.translate(...base);ctx.scale(groundScale,groundScale);
@@ -1567,15 +1589,30 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    paintCoastFerry(adapter,{left:x-820,right:x+820,top:y-820,bottom:y+820});
   }
   if(indoor){
-   const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
-   for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
-   if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
-   rectangle(30,90,780,435,'#dcc398');
-   for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
-   boxShape(26,85,788,5,55,'#8ca286');
-   boxShape(26,525,788,5,55,'#8ca286');
-   boxShape(25,90,5,435,55,'#7e9682');
-   boxShape(810,90,5,435,55,'#7e9682');
+   if(isG102CabinRoom(room)){
+    // 直接复用车厢地板、行李架和每排座位的碰撞坐标，不移动乘客。
+    const [u,v,width,depth]=g102CabinFloor;
+    rectangle(u,v,width,depth,'#a0b1b0');
+    for(const box of g102Racks)boxShape(...box,24,'#8c7863');
+    for(const row of g102Rows)for(const {box} of row.seats){
+     boxShape(...box,10,'#476b91');
+     boxShape(box[0],box[1],box[2],4,24,'#345776')
+    }
+    boxShape(u-5,v,5,depth,55,'#9ab1bb');
+    boxShape(u+width,v,5,depth,55,'#9ab1bb');
+    boxShape(u,v-5,width,5,55,'#d1d7d2');
+    boxShape(u,v+depth,width,5,55,'#d1d7d2')
+   }else{
+    const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
+    for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
+    if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
+    rectangle(30,90,780,435,'#dcc398');
+    for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
+    boxShape(26,85,788,5,55,'#8ca286');
+    boxShape(26,525,788,5,55,'#8ca286');
+    boxShape(25,90,5,435,55,'#7e9682');
+    boxShape(810,90,5,435,55,'#7e9682');
+   }
   }else{
    const painted=new Set();
    for(let j=row(y-820);j<=row(y+820);j++){
@@ -1965,7 +2002,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const sealedStreetDrawn=queuePerspectiveStreetModels(streetScope,{view,project,canSee,figure,ctx,queue,w,h,lens,rise,heading,people,x,y});
   for(const prop of props){
    const q=view(prop.x,prop.y,4);
-   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!canSee(prop.x,prop.y))continue;
+   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]*sideLimit||!canSee(prop.x,prop.y))continue;
    const p=project(q),scale=lens/q[2];
    queue.push({depth:q[2],draw:()=>{
     ctx.save();ctx.translate(...p);ctx.scale(scale,scale);prop.draw(ctx);ctx.restore()

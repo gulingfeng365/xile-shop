@@ -12,6 +12,9 @@
  const closeArea=()=>{areaDetails.open=false;clearArea()};
  finder.addEventListener('close',closeArea);
  window.addEventListener('pagehide',closeArea);
+ window.addEventListener('xile-npc-communication-scope',()=>{
+  if(areaDetails.open&&society?.roleChangePending?.())closeArea()
+ });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)closeArea()});
  areaDetails.addEventListener('toggle',async()=>{
   clearArea();
@@ -32,7 +35,7 @@
   };
   const active=()=>{
    if(request!==areaRequest)return false;
-   if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||scope!==society?.visualReturnScope()){
+   if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||society?.roleChangePending?.()||scope!==society?.visualReturnScope()){
     closeArea();return false;
    }
    const here=origin&&locate();

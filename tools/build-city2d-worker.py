@@ -86,6 +86,11 @@ def map_shell(content):
 
 
 assets = {}
+# Refresh the owner page and its changed home modules together. Other map
+# dependencies retain the published keys used by existing browser clients.
+home_modules = ('city2d.js','city2d-society.js','city2d-perspective.js','city2d-stride-sync.js',
+                'city2d-map-hud.js','city2d.css','city2d-home-interior.js','city2d-build-editor.js','city2d-housing-return.js')
+home_tag = hashlib.sha256(b'\0'.join((site / key).read_bytes() for key in home_modules)).hexdigest()[:16]
 for name in ('city2d-formal-encounter.js',
              'city2d-rebuild-activity.js', 'city2d-rebuild-area.js',
              'city2d-rebuild-metro-book.js', 'city2d-rebuild-metro-atlas.js',
@@ -163,6 +168,7 @@ for name in ('city2d-formal-encounter.js',
              'city2d-rural-housing-manifest.js', 'city2d-rural-housing-mount.js', 'city2d-rural-housing.js',
              'city2d-rural-parcel-mount.js', 'city2d-rural-terrain-gate.js',
              'city2d-urban-apartment-catalogue.js', 'city2d-urban-apartment-panel.js',
+             'city2d-area-budget.js', 'city2d-area-prices.js',
              'city2d-urban-family-interiors.js', 'city2d-urban-independent-interiors.js',
              'open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-rail-time.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
              'city2d-formal-population-panel.js','city2d-public-service-panel.js','city2d-occupation-catalog.js','city2d-farm-panel.js', 'city2d-municipal-panel.js','city2d-farm-crops.js',
@@ -178,8 +184,8 @@ for name in ('city2d-formal-encounter.js',
     content = browser_sources.get(name, site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     if name == 'open-world.html':
         content = map_shell(content)
-    # Keep the previous release's dependencies separate when falling back.
-    content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=[A-Za-z0-9._-]+)?(?=['"])''',
+    # The independently verified budget and price table already pin their imports.
+    content = re.sub(r'''(city2d(?!-area-(?:budget|prices)\.js)(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=[A-Za-z0-9._-]+)?(?=['"])''',
                      r'\1?v=r78', content)
     if namespaced and name == 'city2d.html':
         continue
@@ -201,6 +207,9 @@ for name in ('city2d-formal-encounter.js',
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
+            if args.world63_owner_rollout:
+                for key in home_modules:
+                    content = content.replace('/'+key+'?v=w63r1','/'+key+'?v=w63owner3-nation296-home-'+home_tag)
             content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner3-nation296')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',

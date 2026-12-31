@@ -93,17 +93,21 @@ export function createFormalClinicQueue({db,readAuthority}={}){
    t.provider_generation===generation(c.p);
  function readOwnReceipt(c,a,raw){
   if(!raw)return null;
-  if(raw.cid!==c.p.cid||raw.generation!==generation(c.p)||raw.command!==JSON.stringify(a))
+  if(raw.current_life!==1||raw.firm!==a.firm||raw.cid!==c.p.cid||raw.generation!==generation(c.p)||raw.command!==JSON.stringify(a))
    return fail('request-conflict');
   const result=parse(raw.result);
   return result?.ok===true?{...result,replay:true}:fail('receipt-invalid');
  }
- const receipt=(c,a)=>one('SELECT cid,generation,command,result FROM clinic_queue_receipts WHERE actor=? AND request_id=?',c.uid,a.request);
  const heads=firm=>one('SELECT revision,serial FROM clinic_queue_heads WHERE firm=?',firm);
  const ticket=(firm,n)=>one('SELECT * FROM clinic_queue_tickets WHERE firm=? AND ticket=?',firm,n);
  // Use the actual canonical entity row, not the persisted ticket's old
  // identity, when calculating live queue order and capacity.
  const patientCurrent="EXISTS(SELECT 1 FROM society_entities p WHERE p.kind='people' AND p.entity_id=t.actor AND json_extract(p.body,'$.cid')=t.cid AND (CASE WHEN json_type(p.body,'$.generation') IS NULL THEN 1 WHEN json_type(p.body,'$.generation')='integer' THEN json_extract(p.body,'$.generation') ELSE -1 END)=t.generation AND COALESCE(json_extract(p.body,'$.health'),100)<>0 AND COALESCE(json_extract(p.body,'$.deceased'),0)<>1 AND COALESCE(json_extract(p.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(p.body,'$.incident.stage'),'')<>'dead')";
+ // Both initial recovery and recovery after a lost batch response must
+ // verify the current life in the same SQL snapshot as the private receipt.
+ const receipt=(c,a)=>one(`SELECT t.cid,t.generation,t.firm,t.command,t.result,
+   ${patientCurrent} AS current_life FROM clinic_queue_receipts t
+   WHERE t.actor=? AND t.request_id=?`,c.uid,a.request);
  const state=(firm,now)=>all("SELECT t.* FROM clinic_queue_tickets t WHERE t.firm=? AND t.status IN ('waiting','called') AND t.expires_ms>? AND "+patientCurrent+" ORDER BY t.ticket LIMIT 161",firm,now);
  async function careReceipt(c,e,t){
   const evidence=e.care;
@@ -136,8 +140,11 @@ export function createFormalClinicQueue({db,readAuthority}={}){
   let c;
   try{
    c=await canonical(uid,a.firm);if(!c)return fail('formal-actor-or-hospital-unavailable');
-   const e=await activeOwner(c,a.op,a.ticket??null);if(!e)return fail('owner-unverified');
+   // Exact existing receipts are recoverable by the authenticated same life
+   // even when the short physical scene/resource lease has since expired.
+   // A missing receipt still enters the full current owner gate below.
    const prior=readOwnReceipt(c,a,await receipt(c,a));if(prior)return prior;
+   const e=await activeOwner(c,a.op,a.ticket??null);if(!e)return fail('owner-unverified');
    const cap=await capacity(c,e),head=await heads(c.firm),rev=head?.revision??0,serial=head?.serial??0;
    if(!integer(rev)||!integer(serial)||rev>=Number.MAX_SAFE_INTEGER||serial>=Number.MAX_SAFE_INTEGER)return fail('queue-version-unavailable');
    const rows=await state(c.firm,c.now);if(rows.length>160)return fail('queue-overflow');
@@ -226,6 +233,8 @@ export function createFormalClinicQueue({db,readAuthority}={}){
   if(!hasOwner)return fail('owner-unavailable');
   try{
    const c=await canonical(uid,firm);if(!c)return fail('formal-actor-or-hospital-unavailable');
+   const initial=await heads(firm),queueRevision=initial?.revision??0,serial=initial?.serial??0;
+   if(!integer(queueRevision)||!integer(serial))return fail('queue-version-unavailable');
    const e=await activeOwner(c);if(!e)return fail('owner-unverified');
    const cap=await capacity(c,e);
    const mine=await all('SELECT * FROM clinic_queue_tickets WHERE firm=? AND actor=? AND cid=? AND generation=? ORDER BY ticket DESC LIMIT 12',firm,uid,c.p.cid,generation(c.p));
@@ -233,10 +242,21 @@ export function createFormalClinicQueue({db,readAuthority}={}){
    if(rows.length>160)return fail('queue-overflow');
    const waiting=rows.filter(x=>x.status==='waiting'),called=rows.filter(x=>x.status==='called');
    const staff=cap?.staff.find(x=>x.uid===uid&&same(x,c.p));
-   if(!await one("SELECT 1 AS current FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?",c.version,c.now))
-    return fail('world-snapshot-changed');
-   return {ok:true,firm,worldMs:c.now,ownTickets:mine.map(t=>ticketView(t,c.now)),
-    available:c.hospital.open===true&&!c.hospital.sealed&&!!cap&&cap.slots>0&&integer(c.hospital.stock,1),
+   // Queue mutations update their independent head without changing the
+   // canonical world version. Read both revisions in one final snapshot.
+   const snapshot=await one("SELECT w.version, json_extract(w.body,'$.now') AS now, COALESCE(h.revision,0) AS queue_revision, COALESCE(h.serial,0) AS serial, CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) AS real_ms, EXISTS(SELECT 1 FROM clinic_queue_tickets t WHERE t.actor=? AND t.cid=? AND t.generation=? AND t.status IN ('waiting','called') AND (t.firm<>? OR t.expires_ms>?)) AS own_blocked FROM society_world w LEFT JOIN clinic_queue_heads h ON h.firm=? WHERE w.singleton=1",uid,c.p.cid,generation(c.p),firm,c.now,firm);
+   if(snapshot?.version!==c.version||snapshot.now!==c.now)return fail('world-snapshot-changed');
+   if(snapshot.queue_revision!==queueRevision||snapshot.serial!==serial)return fail('queue-snapshot-changed');
+   const signed=e.ownerEvidence==='signed-clinic-evidence-v1';
+   if(signed&&(!integer(e.checkedRealMs,1)||!integer(e.validUntilRealMs,e.checkedRealMs+1)||!integer(snapshot.real_ms,e.checkedRealMs-2,e.validUntilRealMs-1)))return fail('owner-evidence-expired');
+   const available=c.hospital.open===true&&!c.hospital.sealed&&!!cap&&cap.slots>0&&integer(c.hospital.stock,1);
+   // Admission readiness is advisory only. A fresh command still validates
+   // physical arrival, actor, stock, queue CAS, and capacity under its owner.
+   const myActive=snapshot.own_blocked===1;
+   const registrationReadiness=!cap?'capacity-unverified':!available?'unavailable':staff?'on-duty-provider':myActive?'active-ticket':
+      waiting.length>=cap.waitingSeats?'waiting-full':!arrival(c,e)?'arrival-unverified':'ready';
+   return {ok:true,firm,worldVersion:c.version,worldMs:c.now,queueRevision,ownTickets:mine.map(t=>ticketView(t,c.now)),
+    available,capacityEvidence:cap?'verified':'unknown',registrationReadiness,
     waiting:waiting.length,called:called.length,waitingSeats:cap?.waitingSeats??null,consultSlots:cap?.slots??null,
     ...(staff?{nextTicket:waiting[0]?.ticket??null}:{}),
     // Private owner may read its assigned lease; public views never get

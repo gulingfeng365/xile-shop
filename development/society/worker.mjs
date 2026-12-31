@@ -25,6 +25,7 @@ import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
+import {stationSession,ordinaryHallReturn} from './world63-hall-return.mjs';
 import {presence,walkingPresenceSince} from './presence.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
@@ -392,7 +393,7 @@ export default {
   try{
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
-   const token=req.headers.get('cookie')?.split(/; */).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1);
+   const token=req.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1);
    const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
     .bind(await hash(token),new Date().toISOString()).first();
    if(!session)return reply({error:'请登录官网账号'},401);
@@ -444,7 +445,7 @@ export default {
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     },env[existingWorld63]===true,env);
+     },env[existingWorld63]===true,env,env[existingWorld63]===true&&env[ordinaryHallReturn]===true?stationSession(token,hash):null);
      return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);

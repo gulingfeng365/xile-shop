@@ -71,31 +71,59 @@ function viewportBox(win, world) {
  return {width, height};
 }
 
+// 拖动时每帧都会调用。相同的值无需反复写入样式、触发属性监听和布局。
+function setStyle(el, key, value) {
+ const style = el?.style;
+ if (!style || style.getPropertyValue?.(key) === value) return;
+ if (value) style.setProperty?.(key, value);
+ else style.removeProperty?.(key);
+}
+function setData(el, key, value) {
+ if (el.dataset && el.dataset[key] !== String(value)) el.dataset[key] = String(value);
+}
+
 export function syncStickViewport({world, stick, frame, doc, win, compact = false} = {}) {
  if (!world || !stick) return null;
  const expanded = isExpandedViewport({doc, world, frame});
  world.toggleAttribute?.('data-stick-expanded', expanded);
  const box = viewportBox(win, world);
- if (expanded) {
-  const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
-  world.style?.removeProperty?.('--stick-pad');
-  world.style?.setProperty?.('--pad', pad + 'px');
-  world.dataset && (world.dataset.stickPad = String(pad));
- } else {
-  world.style?.removeProperty?.('--pad');
-  const pad=normalStickPad({viewportWidth:box.width,viewportHeight:box.height,compact});
-  world.style?.setProperty?.('--stick-pad',pad+'px');
-  if (world.dataset) world.dataset.stickPad=String(pad);
- }
+ const pad = (expanded ? fullscreenStickPad : normalStickPad)({
+  viewportWidth: box.width, viewportHeight: box.height, compact
+ });
+ setStyle(world, '--pad', expanded ? pad + 'px' : '');
+ setStyle(world, '--stick-pad', expanded ? '' : pad + 'px');
+ setData(world, 'stickPad', pad);
  const geometry = readStickGeometry(stick);
- stick.dataset && (stick.dataset.radius = String(geometry.radius));
- stick.dataset && (stick.dataset.deadzone = String(geometry.deadzone));
- stick.dataset && (stick.dataset.maxTravel = String(geometry.maxTravel));
- stick.style?.setProperty?.('--stick-radius', geometry.radius + 'px');
- stick.style?.setProperty?.('--stick-deadzone', geometry.deadzone + 'px');
- stick.style?.setProperty?.('--stick-max-travel', geometry.maxTravel + 'px');
- stick.style?.setProperty?.('--stick-visual-travel', geometry.visualTravel + 'px');
+ setData(stick, 'radius', geometry.radius);
+ setData(stick, 'deadzone', geometry.deadzone);
+ setData(stick, 'maxTravel', geometry.maxTravel);
+ setStyle(stick, '--stick-radius', geometry.radius + 'px');
+ setStyle(stick, '--stick-deadzone', geometry.deadzone + 'px');
+ setStyle(stick, '--stick-max-travel', geometry.maxTravel + 'px');
+ setStyle(stick, '--stick-visual-travel', geometry.visualTravel + 'px');
  return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
+}
+
+// 按地图实际可视区避开摇杆。数据及伤势文案仍完全由原有状态栏读取。
+function placeVitals(box, ring, panel, breath) {
+ if (!panel || !box || !ring) return;
+ const vitals = panel.getBoundingClientRect();
+ const stamina = breath?.getBoundingClientRect();
+ const short = box.height < 340 && box.width > box.height && vitals.width > 0;
+ const gap = 8;
+ // Task and direction cards take precedence in CSS. Measure their
+ // actual offset before deciding whether to move alongside the ring.
+ setStyle(panel, '--short-vital-top', short ? '56px' : '');
+ const offset=short ? panel.getBoundingClientRect().top-box.top : 0;
+ const top=Number.isFinite(offset)?Math.max(56,Math.ceil(offset)):56;
+ const right = Math.ceil(ring.right - box.left) + gap;
+ const crowded = ring.width > 0 && ring.top - box.top < top + vitals.height + gap;
+ const left = crowded ? Math.min(right, box.width - vitals.width - gap) : gap;
+ const side = Math.max(gap, left) + vitals.width + gap;
+ const beside = short && stamina?.width && side + stamina.width + gap <= box.width;
+ setStyle(panel, 'left', short ? Math.max(gap, left) + 'px' : '');
+ setStyle(breath, 'top', short ? (beside ? top : top + vitals.height + gap) + 'px' : '');
+ setStyle(breath, 'left', short ? (beside ? side : Math.max(gap, left)) + 'px' : '');
 }
 
 export function installStickViewportSync({world, stick, frame, doc, win, compactMedia, afterSync} = {}) {
@@ -103,22 +131,32 @@ export function installStickViewportSync({world, stick, frame, doc, win, compact
  const compact = () => !!compactMedia?.matches;
  const sync = () => {
   const result=syncStickViewport({world, stick, frame, doc, win, compact: compact()});
-  afterSync?.(result);return result
+  afterSync?.(result);
+  return result;
  };
- const onChange = () => sync();
+ const panel = world.querySelector?.('#world63Condition');
+ const breath = world.querySelector?.('#breath');
+ function onChange() {
+  sync();
+  const ring = stick.getBoundingClientRect?.();
+  placeVitals(world.getBoundingClientRect?.(), ring, panel, breath);
+ }
  doc.addEventListener?.('fullscreenchange', onChange);
  win?.addEventListener?.('resize', onChange);
  compactMedia?.addEventListener?.('change', onChange);
  if (frame && typeof MutationObserver === 'function') {
   const watch = new MutationObserver(onChange);
   watch.observe(frame, {attributes: true, attributeFilter: ['data-map-presentation']});
+  for(const id of ['#task','#bearing']){
+   const card=world.querySelector?.(id);
+   if(card)watch.observe(card,{attributes:true,attributeFilter:['hidden','data-walking']});
+  }
  }
  if (typeof ResizeObserver === 'function') {
   const resize = new ResizeObserver(onChange);
-  resize.observe(world);
-  resize.observe(stick);
+  for (const el of [world, stick, panel, breath]) if (el) resize.observe(el);
  }
- sync();
+ onChange();
  return {sync, expanded: () => isExpandedViewport({doc, world, frame})};
 }
 

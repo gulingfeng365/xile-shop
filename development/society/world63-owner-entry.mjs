@@ -19,6 +19,7 @@ import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
 import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
+import {ordinaryHallReturn} from './world63-hall-return.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {world63Nutrition} from './world63-nutrition.mjs';
 
@@ -169,7 +170,8 @@ export function world63OwnerEntry(files){
      WORLD63_FORMAL_ENCOUNTER_SCOPE:env.WORLD63_FORMAL_ENCOUNTER_SCOPE,
      WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE:env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE,
      WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE:env.WORLD63_SIGNED_ORDINARY_EGRESS_SCOPE,
-     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true
+     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true,
+     [ordinaryHallReturn]:isPresence&&env[ordinaryHallReturn]===true
     })
    }catch{return unavailable()}
   }

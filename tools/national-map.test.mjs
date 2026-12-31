@@ -63,8 +63,9 @@ test('civilian fare, military duty, flight dynamics and fleet permits',()=>{
  send({type:'enlist',city:0,branch:1,role:2});
  assert.throws(()=>send(a,gate));
  send({type:'reportIn'});
- assert.throws(()=>send(a,{room:'street'}));
+ assert.throws(()=>send(a,{...gate,room:'street'}));
  assert.throws(()=>send(a,{room:plan.gate}));
+ assert.throws(()=>send(a,{...gate,x:gate.x+flightGate.radius+1}));
  assert.throws(()=>send(a,{...gate,x:gate.x+flightGate.radius}));
  send(a,gate);
  assert.throws(()=>send(a,gate));
