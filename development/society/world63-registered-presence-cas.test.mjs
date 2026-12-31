@@ -37,6 +37,8 @@ function setup({lease=false,frame=false}={}){
  };
  return {db,d1,person,read,before,write,spot,commit,marker,detail,water};
 }
+const leaveProof=c=>api.leaveReceipt(uid,c,c.registeredAlias,{room:c.registeredPriorRoom,
+ x:c.registeredPriorX,y:c.registeredPriorY,vehicle:c.registeredPriorVehicle,seen:c.seen});
 test('actual original registered motion output paired in one SQL transaction and moving region proof invalidated',async()=>{
  const w=setup({frame:true});try{const t=w.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).body;
  const out=await w.write('move');assert.equal(out.alias,'fixture-alias');
@@ -56,7 +58,7 @@ test('stale original title or exact old outfit/pose conflict atomically rolls ba
 test('actual original regional lease guard blocks moving presence and leaving frame; full atomic rollback',async()=>{
  const w=setup({lease:true});try{const before=w.before();
  await assert.rejects(()=>w.write('move'),/NOT NULL constraint failed/);assert.equal(w.before(),before);
- await assert.rejects(()=>api.leave(w.d1,uid),/NOT NULL constraint failed/);assert.equal(w.before(),before);
+ await assert.rejects(async()=>api.leave(w.d1,uid,await leaveProof(await w.read())),/NOT NULL constraint failed/);assert.equal(w.before(),before);
  }finally{w.db.close()}
 });
 test('actual original parked title result and old ledger guard atomically accepted only with current parked motion fence',async()=>{
@@ -70,6 +72,59 @@ test('stationary park snapshot followed by actual accepted move refuses stale sa
  }finally{w.db.close()}
 });
 test('leave does not erase original driving marker, but invalidates moving observation',async()=>{
- const w=setup();try{const m=(await w.read()).registeredMotion;await api.leave(w.d1,uid);const after=await w.read();assert.equal(after.seen,0);assert.equal(after.registeredMotion,m);assert.equal(w.db.prepare("SELECT valid FROM world63_region_source_watermark_v1 WHERE category='private-commercial-moving'").get().valid,0);
+ const w=setup();try{const m=(await w.read()).registeredMotion;await api.leave(w.d1,uid,await leaveProof(await w.read()));const after=await w.read();assert.equal(after.seen,0);assert.equal(after.registeredMotion,m);assert.equal(w.db.prepare("SELECT valid FROM world63_region_source_watermark_v1 WHERE category='private-commercial-moving'").get().valid,0);
  }finally{w.db.close()}
+});
+test('a delayed leave cannot clear a newer heartbeat or invalidate its frame',async()=>{
+ const w=setup({frame:true});
+ try{
+  const first=await w.read();
+  const receipt=await leaveProof(first);
+  assert.match(receipt,/^[0-9a-f]{64}$/);
+  for(const patch of [{cid:'other'},{generation:2},{registeredPriorRoom:'other:1'},
+   {registeredAlias:'other'},{registeredPriorVehicle:0},{registeredPriorX:first.registeredPriorX+1},
+   {deskEpoch:{id:epoch,worldMs:at+1}}]){
+   const stale=await leaveProof({...first,...patch});
+   assert.notEqual(receipt,stale);
+   const before=w.before();
+   assert.equal(await api.leave(w.d1,uid,stale),null);
+   assert.equal(w.before(),before);
+  }
+  for(const bad of [undefined,null,0,{},'other:'+first.seen,first.registeredAlias+':'+(first.seen-1)]){
+   const before=w.before();
+   assert.equal(await api.leave(w.d1,uid,bad),null);
+   assert.equal(w.before(),before);
+  }
+  await w.write('move');
+  const before=w.before();
+  assert.equal(await api.leave(w.d1,uid,receipt),null);
+  assert.equal(w.before(),before);
+  const current=await w.read();
+  const fresh=await leaveProof(current);
+  assert.equal((await api.leave(w.d1,uid,fresh)).meta.changes,1);
+  assert.equal((await w.read()).seen,0);
+  assert.equal(await api.leave(w.d1,uid,fresh),null);
+ }finally{w.db.close()}
+});
+test('an ordinary leave pins the complete pre-read through the update',async()=>{
+ for(const change of ['none','heartbeat','outfit','role','alias','title']){
+  const w=setup();
+  try{
+   w.db.prepare("UPDATE society_entities SET body=json_remove(body,'$.caravan') WHERE entity_id=?").run(uid);
+   w.db.prepare("UPDATE society_outfits SET detail='{}' WHERE actor=?").run(uid);
+   w.db.prepare("UPDATE society_presence SET vehicle=0 WHERE actor=?").run(uid);
+   const c=await w.read();
+   assert.equal(api.engaged(c),false);
+   const d1={...w.d1,prepare:q=>q===api.snapshotSelect?{bind:()=>({first:async()=>c})}:w.d1.prepare(q)};
+   if(change==='heartbeat')w.db.prepare('UPDATE society_presence SET seen=seen+1 WHERE actor=?').run(uid);
+   if(change==='outfit')w.db.prepare('UPDATE society_outfits SET detail=? WHERE actor=?').run(JSON.stringify(w.detail('first')),uid);
+   if(change==='role')w.db.prepare("UPDATE society_entities SET body=json_set(body,'$.generation',2) WHERE entity_id=?").run(uid);
+   if(change==='alias')w.db.prepare("UPDATE society_presence SET alias='replacement' WHERE actor=?").run(uid);
+   if(change==='title')w.db.prepare('UPDATE society_entities SET body=? WHERE entity_id=?').run(JSON.stringify(w.person),uid);
+   const before=w.before(),out=await api.leave(d1,uid,await leaveProof(c));
+   assert.equal(out.meta.changes,change==='none'?1:0,change);
+   if(change==='none')assert.equal((await w.read()).seen,0);
+   else assert.equal(w.before(),before,change);
+  }finally{w.db.close()}
+ }
 });

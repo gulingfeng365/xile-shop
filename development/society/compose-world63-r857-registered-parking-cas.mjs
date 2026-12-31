@@ -1,7 +1,7 @@
 // Exact shared main packed composer; caller must re-pin on any newer main.
 // No upload or formal DB work.
 import {createHash} from 'node:crypto';
-import {createRegisteredParkingRegionCAS} from './world63-registered-presence-cas.mjs';
+import {createRegisteredParkingRegionCAS} from './fixtures/world63-registered-presence-cas-r860.mjs';
 export const r857RegisteredCASParent='72f9770d2bb09602be2e42066f5184b5224bb93112cfab90c756072a2dc5ba75';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 export function replaceRegisteredParkingCASAnchors(host,edits=[]){
