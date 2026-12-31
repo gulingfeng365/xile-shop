@@ -374,7 +374,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     box.className='contact';
     el(box,'small',profileLine(residentProfile('civic-'+q.index,data.now)));
     const args={resident:q.index};
-    el(box,'blockquote',q.done?q.thanks:q.story);
+    el(box,'blockquote',q.done?'今天这件家事已经办妥。':q.story);
     if(!q.done){
      const trained={school:5,clinic:4,resume:11,garden:10,errand:8}[q.kind]===employer?.sector;
      action(box,trained?q.label.split(' · ')[0]+' · 专长 5 体力':q.label,'helpNeighbor',{...args,day:q.day,kind:q.kind})
@@ -527,7 +527,6 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const org=organization(f);
     el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
    }
-   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
@@ -550,13 +549,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       return
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
-     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命'));
      el(row,'small',profileLine(residentProfile('civic-'+npc.index,data.now)));
-     if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
      const place=residentLocation(f,npc);
      if(npc.index<fixedWorkers&&npc.index!==32){
-      el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
+      el(row,'small',npc.detained||npc.resting?'暂时无法见面':npc.activity==='代班'?'正在帮同事完成任务':'按城市时钟出行');
      }else
      el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});

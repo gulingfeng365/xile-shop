@@ -1,6 +1,6 @@
 import {schools} from '../../site/city2d-schools.js';
 import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
-import {routinePhase,identity,activityAt,delayAt} from '../../site/city2d-routine.js';
+import {routinePhase,identity,activityAt,delayAt,second} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
 // Economic residents keep their identity and savings when a shop closes.
 import {resident} from '../../site/city2d-jobs.js';
@@ -75,7 +75,7 @@ export function settleWorkforce(s,log){
  }
  return locals
 }
-export function rosterEntry(s,i,r){
+function scheduledCandidate(s,i,r){
  const index=i*5+r,n=s.npcs[index]||{};
  const profile=identity('civic-'+index);
  const note=s.routines?.['civic-'+index];
@@ -83,7 +83,34 @@ export function rosterEntry(s,i,r){
  const inactive=!s.firms[i].open||s.firms[i].sealed;
  const activity=profile?activityAt(profile,routinePhase(profile,s.now,delayAt(note,s.now)).index,
   n,inactive,active,note,s.now):active?'代班':n.activity;
+ return {index,n,active,activity}
+}
+export function rosterEntry(s,i,r){
+ const {index,n,active,activity}=scheduledCandidate(s,i,r);
  const record=n.students?.self||n.students?.child;
  const study=record&&(n.students.child?'孩子':'进修')+' · '+schools[record.school].name+' · '+record.comment;
  return {...resident(i,r),study,index,plan:n.plan,familyVisit:n.familyVisit,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,pastime:n.leisure?.active?.until>s.now?n.leisure.active:undefined,recent:n.daily?.last,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
+}
+
+// XL-01 consumes scene signals on the roster itself. Never spread a save or
+// assemble a private student record on the HTTP path, even for older saves.
+const publicActivities=new Set(['待业','代班','在岗','出门通勤','购买晚餐','回家探亲','在家休息','求职登记','去求职','下班买饭','选购晚餐','前往亲友家','探亲','回家','和家人聊天','给家人留话','避雨回家','提早回家']);
+export function publicRosterEntry(s,i,r){
+ const {index,n,active,activity}=scheduledCandidate(s,i,r);
+ const q={...resident(i,r),index,activity:publicActivities.has(activity)?activity:'待命'};
+ if(inCustody(n.armory?.case)||n.knockedOutUntil>s.now)return {...q,activity:'暂不在场',resting:true};
+ const {familyVisit:v,plan,receipt,leisure,coverStart,coverUntil}=n;
+ if(active&&Number.isSafeInteger(coverStart)&&coverStart>=0&&coverStart<=s.now&&
+    Number.isSafeInteger(coverUntil)&&Number.isSafeInteger(coverUntil*14400000)&&coverUntil*14400000>coverStart)
+  Object.assign(q,{coverStart,coverUntil});
+ if(['home','visit','clinic'].includes(plan?.visit))q.plan={visit:plan.visit,rain:plan.rain===true};
+ if(Number.isSafeInteger(v?.at)&&v.at>=0&&v.at<=s.now&&s.now-v.at<120*second)
+  q.familyVisit={at:v.at,met:v.met===true};
+ if(receipt?.sector===6&&Number.isSafeInteger(receipt.at)&&receipt.at>=0&&receipt.at<=s.now&&s.now-receipt.at<300*second)
+  q.receipt={at:receipt.at,sector:6};
+ const h=leisure?.active;
+ if(Number.isSafeInteger(h?.until)&&h.until>s.now&&Number.isInteger(h.index)&&typeof h.room==='string')
+  q.pastime={index:h.index,room:h.room,until:h.until};
+ if(Number.isSafeInteger(n.foundProperty?.firm))q.foundItem=n.foundProperty.firm;
+ return q
 }

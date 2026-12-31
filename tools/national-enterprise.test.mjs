@@ -44,6 +44,17 @@ test('every city can register, dispatch, receive and redeem each service',()=>{
   }
  }
 });
+test('a closed carrier rejects an order before supplier stock or shop funds move',()=>{
+ const s=create(0),{id}=districtSites[0];
+ s.development={[id]:{kind:0,phase:'open'}};
+ const go=op=>act(s,'owner',{type:'enterprise',id,op},null,desk(id));
+ go('register');
+ for(const f of s.firms.filter(f=>f.sector===licences[0].input))s.firms[f.city*12+8].open=false;
+ const firms=structuredClone(s.firms),shop=structuredClone(s.enterprises[id]);
+ assert.throws(()=>go('order'),/承运站暂停营业/);
+ assert.deepEqual(s.firms,firms);
+ assert.deepEqual(s.enterprises[id],shop)
+});
 test('desk presence, frozen account rollback, replay and competing registrations',async()=>{
  const env=sandbox(),a=await guest(env.db),b=await guest(env.db);
  let now=0;

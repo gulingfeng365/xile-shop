@@ -1,5 +1,5 @@
 import {nextOfKin} from '../../site/city2d-routine.js';
-import {rosterEntry} from './workforce.mjs';
+import {publicRosterEntry} from './workforce.mjs';
 import {resident,industries,towns} from '../../site/city2d-jobs.js';
 export const conversations=['introduce','helpNeighbor','askFavor','introduceFriend','hireMentor'];
 function task(s,n){
@@ -19,7 +19,7 @@ function task(s,n){
  };
  const [story,label,energy]=details[kind];
  return {day,kind,story,label,energy,firm,mentor,city:f.city,relative:s.npcs[relative]?relative:undefined,
-  done:npc.helped===day,thanks:npc.thanks}
+  done:npc.helped===day}
 }
 function history(p,line){
  (p.letters??=[]).unshift(line);p.letters.length=Math.min(16,p.letters.length)
@@ -42,7 +42,8 @@ export function network(s,p){
   const n=Number(key),npc=s.npcs[n],request=task(s,n);
   const next=request.relative;
   return {...request,index:n,name:who(n),trust:bond.trust,kin:next==null?'':who(next),met:next!=null&&!!p.friends[next],
-    cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:npc.energy,
+    cityName:towns[request.city],activity:publicRosterEntry(s,request.firm,n%5).activity,
+    ...(request.done?{thanks:'今天这件家事已经办妥。',memory:'今天有件家事办妥了。'}:{}),energyLeft:npc.energy,
     tip:bond.trust>=2?guidance(s,p,n):null,cooldown:Math.max(0,(bond.nextFavor||0)-s.tick)}
  }).sort((a,b)=>b.trust-a.trust||a.index-b.index)
 }
@@ -88,9 +89,12 @@ export function converse(s,p,a,check){
    peer.energy=Math.min(100,(peer.energy??70)+15);result='家里人终于能休息了'
   }
   p.energy-=cost;npc.helped=q.day;
-  npc.thanks='谢谢帮忙，'+result+'。';npc.memory=result;
+  delete npc.thanks;
+  // Detailed help results belong in the helper's personal letter and history.
+  // The roster memory is visible to unrelated players, so keep it general.
+  npc.memory='今天有件家事办妥了。';
   bond.trust=Math.min(10,bond.trust+(skilled?2:1));
-  history(p,name+' · '+npc.thanks);
+  history(p,name+' · 谢谢帮忙，'+result+'。');
   return name+' · '+result+'，交情 '+bond.trust
  }
  check(bond.trust>=2&&!(bond.nextFavor>s.tick),'交情不足，或对方刚帮过忙');
