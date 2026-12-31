@@ -1566,6 +1566,26 @@ export function originalAppointmentAvailability(firm,index,role,me){
  if(firm.reputation<50)return {eligible:false,known:true,condition:'单位信誉 '+firm.reputation+'，任命要求至少50'};
  return {eligible:true,known:true,condition:'当前已同步本单位履历及信誉初筛通过，仍须原任命审查'};
 }
+// #1432. Read the same three inputs as the original appointment owner.
+// Explanatory text has no authority over application, exam or wage commands.
+export function appointmentProgress(firm,index,job,me){
+ const nat=value=>Number.isSafeInteger(value)&&value>=0;
+ const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+ if(!nat(index)||!nat(job?.requires)||!job.requires||!record(me?.xp)||
+    !(me.firm===null||nat(me.firm))||!(me.training===undefined||record(me.training))||
+    !Number.isFinite(firm?.reputation)||firm.reputation<0)return null;
+ const experience=Object.hasOwn(me.xp,index)?me.xp[index]:0;
+ const trained=me.training!==undefined&&Object.hasOwn(me.training,index);
+ const training=trained?me.training[index]:0;
+ if(!nat(experience)||!nat(training)||!nat(experience+training))return null;
+ const gap=Math.max(0,job.requires-experience-training);
+ const membership=me.firm===index?'本单位在职':'仅限内部任命，须先在本单位任职';
+ const credit=trained?'实训计入 '+training+' 班':'暂无实训记录，计入 0 班';
+ const progress=gap?'还差 '+gap+' 班':'履历已达标';
+ const reputation='单位信誉 '+firm.reputation+(firm.reputation<50?'，未达 50':'，已达 50');
+ const result=me.firm===index&&!gap&&firm.reputation>=50?'。初筛通过，空岗和任命仍须审核':'';
+ return membership+'。本单位履历 '+experience+' 班，'+credit+'，'+progress+'。'+reputation+result;
+}
 export function originalExamAvailability(snapshot,index,role){
  const me=snapshot?.me;
  if(!me)return {eligible:false,known:false,refresh:true,condition:'当前考核记录待核实'};
@@ -2293,7 +2313,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   currentListing?.node.remove();
   currentListing=null
  }
+ function clearAppointmentProgress(){
+  for(const node of body.querySelectorAll('[data-appointment-progress]')){
+   node.textContent='任命资历待核实';
+   delete node.dataset.verified;
+  }
+  const refresh=body.querySelector('[data-appointment-refresh]');
+  if(refresh)refresh.disabled=true;
+ }
+ if(world63OwnerPlay){
+  dialog.addEventListener('close',clearAppointmentProgress);
+  document.addEventListener('visibilitychange',clearAppointmentProgress);
+  window.addEventListener('pagehide',clearAppointmentProgress);
+  window.addEventListener('xile-npc-communication-scope',clearAppointmentProgress);
+ }
  function resetPersonalView(){
+  if(world63OwnerPlay)clearAppointmentProgress();
   openingShopOffer=null;
   if(world63OwnerPlay){drafting=null;draftingScope=null}
   workforceCapacityReadState.clear?.();
@@ -3717,6 +3752,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
     }
     const recruitmentTicket={role:volunteerScope(),snapshot:data,city,sector,firm,tab};
+    const progressRows=[];
     const recruitmentGate=(function createRecruitmentClickGate({sameView,isBusy,send,openMyShift,feedback}){
  return (row,command,{blocked=false,mine=false}={})=>{
   if(blocked||!row?.isConnected||!sameView())return false;
@@ -3741,7 +3777,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
      if(row.dataset)row.dataset.recruitmentRole=String(i);
      const appointment=originalAppointmentAvailability(f,firm,i,me);
-     if(appointment&&!mine)el(row,'p',appointment.condition);
+     if(appointment&&world63OwnerPlay&&!world63ReadOnly){
+      const line=el(row,'p','任命资历待核实');
+      line.dataset.appointmentProgress='';
+      progressRows.push({line,job:j});
+     }else if(appointment&&!mine)el(row,'p',appointment.condition);
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
      if(needs&&!mine&&!occupied){
       const exam=originalExamAvailability(data,firm,i);
@@ -3777,6 +3817,40 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(mine)show(3);else sync({type:'apply',firm,role:i})
      },blocked)
     });
+    if(progressRows.length){
+     const {role:person}=recruitmentTicket;
+     // A pulse can replace data without repainting this tab. Such a card
+     // can ask for a fresh GET, but never display the previous role's data.
+     const current=()=>r.isConnected&&body.contains(r)&&mapScopeReadState==='confirmed'&&
+      volunteerCurrent(person)&&person.generation>0&&data.me.generation===person.generation&&
+      (data.visualReturnScope===undefined||data.visualReturnScope===person.scope)&&
+      tab===1&&recruitmentTicket.city===city&&recruitmentTicket.firm===firm&&
+      recruitmentTicket.sector===sector&&!sceneWakePending&&!sceneAsleep&&
+      !busy&&!pending&&!commandQueue.length&&!visualReturnPending&&!overviewAuthRejected;
+     const refresh=button(r,'刷新任命资历',function refreshAppointmentProgress(){
+      if(refresh.isConnected&&!refresh.disabled&&current())void sync();
+     },true);
+     refresh.type='button';refresh.dataset.appointmentRefresh='';refresh.style.minHeight='44px';
+     const previousUpdate=updateIndustryControls;
+     updateIndustryControls=()=>{
+      previousUpdate?.();
+      const overview=lastVerifiedOverview;
+      refresh.disabled=!current();
+      const verified=!refresh.disabled&&!overviewRecovery&&!syncAfterError&&sceneClock.ready()&&
+       recruitmentTicket.snapshot===data&&data.visualReturnScope===person.scope&&data.preview===false&&data.readOnly===true&&
+       data.paused===false&&data.trafficClock?.paused===false&&
+       overview?.snapshot===data&&overview.scope===person.scope&&overview.cid===person.cid&&
+       overview.generation===person.generation&&overview.scene===person.scene&&overview.traffic===person.traffic&&
+       overview.city===city&&overview.crew===overviewCrew()&&Number.isSafeInteger(data.worldVersion)&&data.worldVersion>0;
+      for(const {line,job} of progressRows){
+       const label=verified&&appointmentProgress(f,firm,job,me);
+       const next=label||'任命资历待核实';
+       if(line.textContent!==next)line.textContent=next;
+       if(label)line.dataset.verified='true';else delete line.dataset.verified;
+      }
+     };
+     updateIndustryControls();
+    }
    }else{
     const companyTicket={...volunteerScope(),snapshot:data,city,sector,firm,anchor:r};
     const formalCompany=world63OwnerPlay&&!world63ReadOnly&&data.preview===false;
