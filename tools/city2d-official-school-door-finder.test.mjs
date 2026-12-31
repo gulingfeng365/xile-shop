@@ -88,12 +88,15 @@ function panel(initial,student='self'){
  function el(parent,tag,text=''){const n={tag,text,children:[],isConnected:true};parent.children.push(n);return n}
  const card=(title,detail)=>{const n=el(body,'article',title);el(n,'p',detail);return n};
  const button=(host,label,click)=>{const n=el(host,'button',label);n.click=click;return n};
- const a=society.indexOf('  if(tab===11){\n   const formal=world63OwnerPlay&&data.preview===false,role=volunteerScope()'),z=society.indexOf('\n  }',a)+4;
+ const a=society.indexOf('  if(tab===11){\n   const role=volunteerScope(),snapshot=data,openingCity=city;'),z=society.indexOf('\n  }',a)+4;
  assert.ok(a>0&&z>a);
  const result=Function('env',`
  const {initial,student,body,notice,routes,actions,schoolPanel,currentSchoolVisit,el,button,card}=env;
  let data=initial,studentId=student,city=0,tab=11,state='confirmed';
- const world63OwnerPlay=true,visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
+ const educationIdentity=t=>JSON.stringify([t.scope,t.cid,t.generation]);
+ let studentOwner=JSON.stringify([data.visualReturnScope,data.me.cid,data.me.generation]);
+ const world63OwnerPlay=true,world63ReadOnly=false,visualReturnPending=false,sceneWakePending=false,sceneAsleep=false;
+ const sendEducation=(role,command)=>actions.push(command),mapScopeReadState='confirmed';
  const dialog={open:true,close(){this.open=false}};
  const action=(...args)=>actions.push(args),show=()=>{};
  const travel=q=>routes.push(q);
@@ -144,4 +147,17 @@ test('mixed school browser assets keep the original exports and read-only legacy
   // Constructing original enrollment action controls is not a submission.
   buttons.find(q=>q.label==='查看校址').click();assert.equal(routes[0],schools[0]);assert.equal(dialog.open,false)
  }
+});
+test('a pupil selection belongs to the verified character and stale admissions cannot switch or submit',()=>{
+ const original={me:{cid:'qa-a',generation:1},visualReturnScope:'a'.repeat(64),preview:false};
+ const p=panel(original);p.render();
+ const get=name=>p.buttons().find(b=>b.text===name);
+ const enroll=get('登记入学'),child=get('孩子');
+ child.click();enroll.click();assert.deepEqual(p.actions,[]);
+ p.body.children=[];p.render();assert.ok(get('✓ 孩子'));
+ p.replace({...original,me:{cid:'qa-a',generation:2}});
+ p.body.children=[];p.render();assert.ok(get('✓ 本人'));
+ child.click();enroll.click();assert.deepEqual(p.actions,[]);
+ get('登记入学').click();assert.equal(p.actions.length,1);
+ assert.equal(p.actions[0].person,'self');assert.equal(p.actions[0].op,'enroll');
 });

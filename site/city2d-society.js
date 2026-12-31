@@ -264,7 +264,7 @@ import {figure} from './city2d-art.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js?v=w63owner2-r149-pr71';
 import {marketCard,isMarketFruit} from './city2d-market.js?v=w63owner2-r149-pr71-produce-receipt-v1-produce-currency-v1';
 import {organization,requirements,schoolPanel,schools} from './city2d-schools.js?v=w63owner2-r149-pr71-school-door-finder-v1';
-import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-0473fe8c0d78';
+import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-exam-v1';
 import {habits,lights} from './city2d-habits.js?v=w63owner2-r149-pr71';
 import {illegalGoods,qualities} from './city2d-law.js?v=w63owner2-r149-pr71';
 import {eventAt} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -1994,7 +1994,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:workforceOwnerFirmKey(selectedCity,firm,currentFirm),state:workforceCapacityReadState});
  }
  const associationPage={index:0};
- let studentId='self',reading,endTimer,fleetGroup=0,offer;
+ let studentId='self',studentOwner=null,reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
  let lastVerifiedOverview=null;
  let clinicReceiptRead=null;
@@ -2061,6 +2061,34 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   trafficFocusEpoch===ticket.traffic&&dialog.open&&!document.hidden&&!sessionRejected;
  const volunteerPending=createWorld63VolunteerPending({current:volunteerCurrent});
  const cityShopRoleCurrent=ticket=>mapScopeReadState==='confirmed'&&volunteerCurrent(ticket)&&data?.visualReturnScope===ticket.scope;
+ // Education actions never enter the ordinary queue. On transport loss
+ // retain the original request for a deliberate retry after a verified GET.
+ let educationPending=null;
+ const educationIdentity=t=>JSON.stringify([t.scope,t.cid,t.generation]);
+ const educationVisible=()=>world63OwnerPlay&&!world63ReadOnly&&dialog.open&&(tab===1||tab===11)&&
+  !document.hidden&&!sessionRejected&&!sceneAsleep&&!sceneWakePending&&!visualReturnPending;
+ const refreshEducation=()=>{
+  if(!educationVisible()||busy||commandQueue.length||overviewAuthRejected||!data?.me)return false;
+  return sync();
+ };
+ const sendEducation=async(ticket,command)=>{
+  if(!educationVisible()||!cityShopRoleCurrent(ticket)||ticket.generation<1||data?.preview!==false||data.paused)return false;
+  const identity=educationIdentity(ticket);
+  if(busy||commandQueue.length||pending&&(
+     educationPending?.request!==pending||educationPending.identity!==identity||!educationPending.confirmed)){
+   notice.textContent='上一笔操作或记录正在核对，本次未提交。';return false
+  }
+  const result=await sync(command);
+  if(pending?.key===JSON.stringify(command)){
+   educationPending={request:pending,identity,confirmed:false};
+   notice.textContent='操作结果待核对，请查看最新记录。未自动重发。';
+   await refreshEducation();return false;
+  }
+  if(!pending)educationPending=null;
+  if(result?.me&&data===result&&result.preview===false&&result.visualReturnScope==null&&volunteerCurrent(ticket))
+   return refreshEducation();
+  return result;
+ };
  const cityShopViewCurrent=ticket=>cityShopRoleCurrent(ticket)&&data===ticket.snapshot&&tab===5&&city===ticket.city&&
   !visualReturnPending&&!sceneWakePending&&!sceneAsleep;
  const cityShopCheckout=createCityShopCheckout({current:cityShopViewCurrent,isBusy:()=>busy||commandQueue.length>0,
@@ -2368,7 +2396,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function observePersonalScope(next){
   const changed=next!==visualReturnScope;
-  if(changed){clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()};
+  if(changed){
+   if(world63OwnerPlay){studentId='self';studentOwner=null}
+   clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()
+  }
   visualReturnScope=next;
   if(changed&&world63OwnerPlay)window.dispatchEvent(new Event('xile-npc-communication-scope'))
  }
@@ -2619,7 +2650,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(n!==tab)resetPersonalView();
   if(shopIntent)openingShopOffer=shopIntent;
   offer=null;
-  tab=n;body.scrollTop=0;render()
+  tab=n;body.scrollTop=0;render();
+  if((n===1||n===11)&&data?.me&&data.visualReturnScope==null)void refreshEducation()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
  function firmNavigationButton(host,label,index,site,personal=false){
@@ -2888,22 +2920,72 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
   if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
   if(tab===11){
-   const formal=world63OwnerPlay&&data.preview===false,role=volunteerScope(),openingStudent=studentId,openingCity=city;
+   const role=volunteerScope(),snapshot=data,openingCity=city;
+   if(!world63OwnerPlay)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,
+    person:studentId,setPerson:id=>studentId=id});
+   if(world63ReadOnly||data.preview!==false||role.generation<1||!cityShopRoleCurrent(role)){
+    if(world63ReadOnly||data.preview!==false||role.generation<1||mapScopeReadState!=='confirmed'){studentId='self';studentOwner=null}
+    return card('学籍与升学','正在核对本人的学籍记录。')
+   }
+   const owner=educationIdentity(role);
+   if(studentOwner!==owner){studentOwner=owner;studentId='self'}
+   const person=studentId;
+   const studentKey=()=>{
+    const v=data.me.students?.[person];
+    return v==null?null:JSON.stringify([v.school,v.question?.ticket,v.question?.target,v.major,v.practice,v.graduated,v.finished]);
+   };
+   const key=studentKey();
+   const current=()=>tab===11&&snapshot===data&&city===openingCity&&owner===studentOwner&&person===studentId&&
+    cityShopRoleCurrent(role)&&!world63ReadOnly&&data.preview===false&&!visualReturnPending&&!sceneWakePending&&!sceneAsleep&&
+    studentKey()===key;
+   const scopedButton=(host,label,fn,disabled=false)=>{
+    const control=button(host,label,()=>{
+     if(disabled||control.disabled||!control.isConnected||!body.contains(control))return false;
+     if(!current()){
+      notice.textContent='当前学籍、学校选择或角色已变化，请重新查看学校。';return false
+     }
+     return fn();
+    },disabled);
+    return control;
+   };
+   const scopedAction=(host,label,type,args={},disabled=false)=>{
+    const allowed=type==='school'&&args.person===person&&
+     ['enroll','attend','review','major','practice','answer','exam','graduate'].includes(args.op);
+    return scopedButton(host,label,()=>sendEducation(role,{type,...args}),disabled||data.paused||!allowed);
+   };
    const travelSchool=(target,enrolled,control)=>{
-    if(formal&&(!control?.isConnected||!body.contains(control)||tab!==11||studentId!==openingStudent||city!==openingCity||
-       !cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep||
-       !currentSchoolVisit(data,openingStudent,openingCity,target,enrolled))){
+    if(!control?.isConnected||!body.contains(control)||!current()||!currentSchoolVisit(data,person,openingCity,target,enrolled)){
      notice.textContent='当前学籍、学校选择或角色已变化，请重新查看学校。';return false
     }
     dialog.close();travel(target);return true
    };
-   return schoolPanel({el,body,button,action,card,data,city,travel,travelSchool,dialog,show,person:studentId,setPerson:id=>studentId=id})
+   return schoolPanel({el,body,button:scopedButton,action:scopedAction,card,data,city,travel,travelSchool,dialog,show,person,
+    setPerson:id=>{if(current()&&(id==='self'||id==='child'))studentId=id}});
   }
   if(tab===1&&me.exam){
    const e=me.exam,q=e.question;
-   const box=card(firms[e.firm].name+' · 第 '+(e.done+1)+' / '+e.total+' 题',q.title);
-   q.choices.forEach((label,answer)=>action(box,label,'exam',{op:'answer',firm:e.firm,role:e.role,answer,ticket:q.ticket}));
-   action(box,'放弃考核','exam',{op:'cancel',firm:e.firm})
+   if(!world63OwnerPlay){
+    const box=card(firms[e.firm].name+' · 第 '+(e.done+1)+' / '+e.total+' 题',q.title);
+    q.choices.forEach((label,answer)=>action(box,label,'exam',{op:'answer',firm:e.firm,role:e.role,answer,ticket:q.ticket}));
+    action(box,'放弃考核','exam',{op:'cancel',firm:e.firm})
+   }else if(!firms[e.firm]||!Number.isSafeInteger(e.firm)||e.firm<0||!Number.isSafeInteger(e.role)||e.role<0||
+     !Number.isSafeInteger(q?.ticket)||q.ticket<=0||!Array.isArray(q.choices)){
+    card('岗位考核','当前试卷资料不完整，暂时无法作答或放弃。')
+   }else{
+    const box=card(firms[e.firm].name+' · 第 '+(e.done+1)+' / '+e.total+' 题',q.title);
+    const role=volunteerScope(),snapshot=data,selectedCity=city,selectedFirm=firm;
+    const paper={firm:e.firm,role:e.role,ticket:q.ticket};
+    const examButton=(label,args)=>{
+     const control=button(box,label,()=>{
+      const now=data?.me?.exam;
+      if(control.disabled||!control.isConnected||!body.contains(control)||tab!==1||snapshot!==data||city!==selectedCity||
+         firm!==selectedFirm||now?.firm!==paper.firm||now.role!==paper.role||now.question?.ticket!==paper.ticket)return false;
+      return sendEducation(role,{type:'exam',...paper,...args});
+     },world63ReadOnly||data.preview!==false||data.paused||!cityShopRoleCurrent(role));
+    };
+    q.choices.forEach((label,answer)=>examButton(label,{op:'answer',answer}));
+    examButton('放弃考核',{op:'cancel',scope:role.scope});
+   }
   }
   if(tab===10){
    const code=data.law;
@@ -3747,10 +3829,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(tab===1&&towns.length>3)appendCurrentJobChoices(body);
   if(tab===1&&towns.length>3)appendOccupation(body,true,previousOccupationFocus);
-  if(tab===1&&towns.length>3)registryPanel(body,city,data,async(key,number)=>{
-   const reply=await sync({type:'registry',key,number});
-   if(reply?.me){at(reply.firms[reply.me.exam?.firm??reply.me.firm]);show(reply.me.exam?1:3)}
-  },i=>{at(data.firms[i]);show(1)});
+  if(tab===1&&towns.length>3){
+   const role=volunteerScope(),snapshot=data,origin=city,selected=firm;
+   const registryHere=()=>tab===1&&origin===city&&selected===firm&&educationVisible()&&cityShopRoleCurrent(role);
+   registryPanel(body,city,data,async(key,number,control)=>{
+    if(world63OwnerPlay&&(!control?.isConnected||!body.contains(control)||snapshot!==data||!registryHere()))return;
+    const command={type:'registry',key,number};
+    const reply=world63OwnerPlay?await sendEducation(role,command):await sync(command);
+    if(!reply?.me||world63OwnerPlay&&(reply!==data||!registryHere()))return;
+    const target=reply.firms[reply.me.exam?.firm??reply.me.firm];
+    if(target){at(target);show(reply.me.exam?1:3)}
+   },i=>{
+    if(world63OwnerPlay&&(snapshot!==data||!registryHere()))return;
+    at(data.firms[i]);show(1)
+   });
+  }
   if(tab===1||tab===2){
    const select=el(body,'select');
    firms.forEach((f,i)=>{if(f.city===city)el(select,'option',industries[f.sector].name+' · '+f.name+(f.mine?'（我的）':'')).value=i});
@@ -3813,7 +3906,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       recruitmentTicket.snapshot===data&&recruitmentTicket.city===city&&recruitmentTicket.sector===sector&&
       recruitmentTicket.firm===firm&&recruitmentTicket.tab===tab&&tab===1&&
       !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!sessionRejected,
-     isBusy:()=>busy,send:command=>sync(command),openMyShift:()=>show(3),feedback:text=>{notice.textContent=text}
+     isBusy:()=>busy,send:command=>command.type==='exam'?sendEducation(recruitmentTicket.role,command):sync(command),
+     openMyShift:()=>show(3),feedback:text=>{notice.textContent=text}
     });
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
@@ -3839,7 +3933,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       },busy);
       if(world63OwnerPlay){
        const command={type:'exam',op:'begin',firm:recruitmentTicket.firm,role:i};
-       button(row,rule.civil?'公务员招考':'岗位考核',()=>recruitmentGate(row,command,{blocked}),blocked);
+       const start=button(row,rule.civil?'公务员招考':'岗位考核',()=>{
+        if(start.disabled||!start.isConnected||!row.contains(start)||!body.contains(row))return false;
+        return recruitmentGate(row,command,{blocked});
+       },blocked);
       }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},blocked);
       return
      }
@@ -4295,7 +4392,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     overviewStatus=res.status;
     if(qa5Overview){qa5Overview.httpStatus=Number.isInteger(res.status)&&res.status>=100&&res.status<=599?res.status:null;qa5Overview.stage='headers';qa5OverviewEmit(document,qa5Overview)}
     if(overviewRead&&(res.status===401||res.status===403)){overviewAuthRejected=true;syncAfterError=false;if(world63OwnerPlay)overviewRecovery=true;rejectQueuedOverviewRoles(null,true);}
-    if(res.status===401||res.status===403)mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
+    if(res.status===401||res.status===403){
+     mapScopeReadState=observeMapScopeRead(res.status,false,null,false);
+     studentOwner=null;studentId='self';
+    }
    }
    if(res.status===401){sessionRejected=true;mapScopeReadState=observeMapScopeRead(401,false,null,false);clearCampusVocational();workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
@@ -4383,6 +4483,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     npcPrevious?.me?.cid!==result.me?.cid||roleGeneration(npcPrevious)!==roleGeneration(result)||
     npcPrevious?.trafficClock?.epoch!==result.trafficClock?.epoch);
    data=result;
+   if(!command&&world63OwnerPlay&&mapScopeReadState==='confirmed'&&data.preview===false&&data.me&&
+      pending&&educationPending?.request===pending&&educationPending.identity===educationIdentity({
+       scope:result.visualReturnScope,cid:result.me.cid,generation:roleGeneration(result)}))educationPending.confirmed=true;
    if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,mapScopeReadState==='confirmed');
    if(npcIdentityChanged)window.dispatchEvent(new Event('xile-npc-communication-scope'));
    syncMap(sceneCompaniesFromCrew(data.firms),data.projects,data.districts,data.weather,data.development);last=performance.now();
@@ -4491,6 +4594,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    updateIndustryControls?.();
    if(command?.type!=='stride'||strideNeedsRead)flushPending();
    readSceneOnWake();if(!overviewAuthRejected&&!overviewRecovery)overviewGrace.flush()
+   // An in-progress shift sends pulse instead of a scoped overview.
+   // Its unscoped snapshot must not strand the two education panels.
+   if(command?.type==='pulse'&&educationVisible()&&data?.me&&!syncAfterError)void refreshEducation();
   }
  }
  function open(c,k,index,section=1,stand,outdoor=false,shopIntent=null){
