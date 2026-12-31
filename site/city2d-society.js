@@ -2153,13 +2153,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const roster=document.getElementById('world63NpcLink');
   if(roster)roster.hidden=!visible;
  }
+ // A suppressed GET must not consume the budget panel's single refresh.
+ const overviewBlocked=()=>document.body.hasAttribute('data-static-map')||
+  (dialog.open&&!!body.querySelector('.avatarEditor[open],[data-farm-pending]'));
+ const budgetReadReady=()=>!busy&&!pending&&!visualReturnPending&&!sceneAsleep&&!sceneWakePending&&
+  !sessionRejected&&!document.hidden&&!overviewBlocked();
  async function sync(command){
   if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
   if(command?.type==='stride'&&busy)return;
-  if(!command&&dialog.open&&body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;
+  if(!command&&overviewBlocked())return;
   if(busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    return new Promise(resolve=>{commandQueue.push({command,resolve})});
   }
@@ -2421,7 +2426,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!journalCurrent(ticket))return false;
   void loadOwnJournal(ticket);return true
  }
- return {open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,clinicReadGate,budgetReadReady,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,npcCommunicationScope:()=>{
    if(!world63OwnerPlay||!communications||sessionRejected||!visualReturnScope||

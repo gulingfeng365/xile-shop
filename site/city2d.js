@@ -129,7 +129,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340';
+import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-budget-ready-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -10373,6 +10373,95 @@ if(world63OwnerPlay){
    if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
   }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
   finally{apartmentCatalogueLoading=false}
+ });
+ // Load the budget independently. Never replace the physical lookup or its controls.
+ const areaDetails=document.createElement('details'),areaSummary=document.createElement('summary'),areaBody=document.createElement('div');
+ areaDetails.id='localLivingCosts';
+ areaSummary.textContent='本区房价与生活预算';
+ areaSummary.style.cssText='cursor:pointer;color:#164f43;font-weight:700;padding:10px 0';
+ areaDetails.append(areaSummary,areaBody);apartmentDetails.after(areaDetails);
+ let areaRequest=0,areaTimer,areaPanel;
+ const clearArea=()=>{
+  areaRequest++;clearInterval(areaTimer);
+  areaPanel?.dispose();areaPanel=null;areaBody.replaceChildren();
+ };
+ const closeArea=()=>{areaDetails.open=false;clearArea()};
+ finder.addEventListener('close',closeArea);
+ window.addEventListener('pagehide',closeArea);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeArea()});
+ areaDetails.addEventListener('toggle',async()=>{
+  clearArea();
+  if(!areaDetails.open||!finder.open)return;
+  // Capture the account/lifetime BEFORE loading. An older promise or timer
+  // must never affect a later opening, even if its import failed.
+  const request=areaRequest,scope=society?.visualReturnScope();
+  let origin;
+  const locate=()=>{
+   const point=finderWorldPoint();
+   if(!point||!point.every(Number.isFinite))return null;
+   const [u,v]=point;
+   if(origin&&origin.point[0]===u&&origin.point[1]===v)return origin;
+   const tile=world.at(u,v);
+   if(!tile||tile.water||tile.lake||tile.area==='境外水域')return null;
+   return {point:[u,v],district:ruralDistrictAtKm(ruralProject(u,v)),
+    rural:!!(tile.rural||tile.wilderness||tile.ruralHousingCandidate||tile.ruralParcelCandidate)};
+  };
+  const active=()=>{
+   if(request!==areaRequest)return false;
+   if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||scope!==society?.visualReturnScope()){
+    closeArea();return false;
+   }
+   const here=origin&&locate();
+   if(origin&&(here?.district!==origin.district||here?.rural!==origin.rural)){
+    closeArea();return false;
+   }
+   return true;
+  };
+  const failed=()=>{
+   if(request!==areaRequest)return;
+   clearArea();
+   areaBody.textContent='暂时无法读取本区行情，合上后重新打开可重试。';
+  };
+  try{
+   if(!active())return;
+   areaBody.textContent='正在读取片区行情…';
+   const {mountAreaBudget,cityOffers}=await import('./city2d-area-budget.js?v=budget-47dde2be3ce0');
+   if(!active())return;
+   origin=locate();
+   const panel=mountAreaBudget(areaBody,{cityNames,services:{schools,address,originY},locate,active,
+    search(term){
+     closeArea();
+     resetDestinationSearch(term);
+     const input=$('findMapDestination');input?.focus({preventScroll:true});
+     input?.scrollIntoView({block:'nearest'});
+    }
+   });
+   if(!panel)return;
+   areaPanel=panel;
+   let previous=null,requested=false;
+   const updateMarket=()=>{
+    try{
+     if(!active())return;
+     const packet=society?.tradeSnapshot();
+     const ready=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&!society.visualReturnPending()&&
+      society.live()&&packet?.me&&packet.preview===false&&packet.paused===false&&packet.trafficClock?.paused===false&&
+      (society.budgetReadReady===undefined||society.budgetReadReady()===true);
+     const latest=ready&&packet.readOnly===true&&packet.visualReturnScope===scope&&
+      Number.isSafeInteger(packet.worldVersion)&&packet.worldVersion>0?packet:null;
+     // A write receipt has no read scope. Request at most one ordinary GET
+     // per opening. Never render the promise result or replay the command.
+     if(ready&&!requested&&packet.readOnly==null&&packet.visualReturnScope==null&&typeof society.refreshResidents==='function'){
+      requested=true;
+      void Promise.resolve(society.refreshResidents()).catch(()=>{});
+     }
+     if(latest===previous)return;
+     previous=latest;
+     panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6],true):undefined);
+    }catch{failed()}
+   };
+   areaTimer=setInterval(updateMarket,500);
+   updateMarket();
+  }catch{failed()}
  });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';
