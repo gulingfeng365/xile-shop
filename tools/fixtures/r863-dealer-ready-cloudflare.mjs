@@ -1,8 +1,7 @@
-// Cloudflare connector helper. Supply the exact Git candidate and proof JSON.
-// Only GET requests are performed. The returned FormData is for the root's
-// separately authorized version upload. No values of bindings or secrets
-// are inspected, printed, hashed, serialized or copied into metadata.
-export async function prepareR863DealerCloudflareUpload(cloudflare,accountId,candidate,proof){
+// Historical R863 artifact verification only. Never prepare an upload
+// or reuse this manifest for the current world. Only binding names and
+// types are compared. The result makes no claims about their values.
+export async function verifyR863DealerCloudflareArtifact(cloudflare,accountId,candidate,proof){
  const enc=s=>new TextEncoder().encode(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  const sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof a==='string'?enc(a):a)),n=>n.toString(16).padStart(2,'0')).join('');
  // Read each external value once before comparing or awaiting anything.
@@ -24,8 +23,6 @@ export async function prepareR863DealerCloudflareUpload(cloudflare,accountId,can
  const version=(await get('/versions/'+proof.parentVersion)).result,settings=(await get('/settings')).result;
  if(version?.id!==proof.parentVersion||version.number!==863||version.resources?.bindings?.length!==proof.bindings||settings?.bindings?.length!==proof.bindings)
   throw Error('R863 exact version/runtime missing');
- // Only name and type are ever accessed. The API's inherit binding type
- // preserves actual encrypted secrets and current opaque service/D1 values.
  const names=x=>x.map(({name,type})=>[name,type]).sort((a,b)=>a[0].localeCompare(b[0]));
  const parentNames=names(version.resources.bindings);
  if(new Set(parentNames.map(x=>x[0])).size!==80||JSON.stringify(parentNames)!==JSON.stringify(names(settings.bindings)))throw Error('R863 name/type bindings changed');
@@ -59,15 +56,7 @@ export async function prepareR863DealerCloudflareUpload(cloudflare,accountId,can
  if(output.split(b).length!==2||output.replace(b,()=>a)!==original||next.length!==267||
   old.some(([k,g],i)=>next[i][0]!==k||k!==key&&next[i][1]!==g)||await sha(output)!==proof.candidateMainSha||
   !original.includes('X1={"Cache-Control":"private, no-store"')||!output.includes('X1={"Cache-Control":"private, no-store"'))throw Error('R863 inverse or unrelated source change');
- // Script versions accepts only "latest", not a concrete version UUID.
- // The deployment and latest upload are double-checked immediately before
- // returning. Root must retain queue exclusivity and recheck before POST.
- if(!await sameParent())throw Error('R863 changed before upload preparation');
- const metadata={main_module:'worker.js',compatibility_date:rt.compatibility_date,compatibility_flags:[],usage_model:rt.usage_model,
-  bindings:parentNames.map(([name])=>({type:'inherit',name,version_id:'latest'})),
-  annotations:{'workers/message':'R864 original dealer readiness #1511; single asset, source-only'}};
- const form=new FormData();form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));
- for(const p of parts)form.append(p.name,new Blob([p.name==='worker.js'?output:p.src],{type:p.type}),p.filename);
- return {form,uploadPath:root+'/versions',rollbackVersion:proof.parentVersion,candidateMainSha:proof.candidateMainSha,
-  moduleCount:57,unchangedModules:56,assetCount:267,unchangedAssets:266,bindingCount:80,inheritance:'latest exact active pinned',writePerformed:false};
+ if(!await sameParent())throw Error('R863 changed during verification');
+ return {parentVersion:proof.parentVersion,candidateMainSha:proof.candidateMainSha,
+  moduleCount:57,unchangedModules:56,assetCount:267,unchangedAssets:266,bindingCount:80,writePerformed:false};
 }
