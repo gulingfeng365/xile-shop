@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-pinned-1178';
+import {armoryUI} from './city2d-armory-ui.js?v=street-dispatch-1179';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-civilRailBridgeEye-v1';
-import * as societyModule from './city2d-society.js?v=street-input-1174';
+import * as societyModule from './city2d-society.js?v=street-dispatch-1179';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -13981,7 +13981,7 @@ const armory=armoryUI({
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
   ownerScope:()=>society?.visualReturnScope(),
-  submit:async (command,valid)=>{
+  submit:async (command,valid,flight)=>{
   const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
   const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
   const walking=!car||!!drivingCannonId()&&command?.mounted===true;
@@ -13989,7 +13989,7 @@ const armory=armoryUI({
   const confirmed=walking&&!car&&command?.type==='armory'&&command.op==='fire'&&online.confirmedFooting();
   if(!confirmed&&(!combat||walkingAction||!online.walkingFresh()))await online.refresh();
   if(valid&&!valid())return {cancelled:true};
-  const send=()=>valid?society.submitHeldFire(command,valid):society.compete(command);
+  const send=()=>valid?society.submitHeldFire(command,valid,flight):society.compete(command);
   let result=await send();
   if(result?.error==='请在步行位置同步后再操作'&&walking){
    await online.refresh();

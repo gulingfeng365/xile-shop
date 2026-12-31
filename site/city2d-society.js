@@ -4335,7 +4335,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const roster=document.getElementById('world63NpcLink');
   if(roster)roster.hidden=!visible;
  }
- async function sync(command){
+ async function sync(command,flight){
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
   const releaseReason=world63OwnerPlay&&registeredVehicleReleaseReason(data,command,localReleaseBlocked);
   if(releaseReason){notice.textContent=releaseReason;return societyCommandFailure(command,releaseReason,true)}
@@ -4384,7 +4384,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
-   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():highwayBeginRequestId(command)??crypto.randomUUID()});
+   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():flight?.id??highwayBeginRequestId(command)??crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
@@ -4392,8 +4392,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const readStillCurrent=()=>!overviewRead||activeOverviewRead===overviewRead&&readContextCurrent();
    const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
    if(command)volunteerPending.sent(command);
-   const res=overviewRead?await overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
-    await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+   const response=overviewRead?overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
+    fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+   // The browser has taken the POST. Cosmetic failures must not lose its receipt.
+   if(flight&&command?.type==='armory'&&command.op==='fire'){
+    try{flight.dispatch()}catch{}
+   }
+   const res=await response;
    // Even an error status ends the initial transport-only opportunity.
    if(!command)startupWakeClosed=true;
    requireCurrentRead();
@@ -4773,11 +4778,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),
   // A held trigger may retry on its next pulse but must never sit in the
   // general action queue after release, an owner change or a hidden tab.
-  submitHeldFire(command,valid){
+  submitHeldFire(command,valid,flight){
    if(command?.type!=='armory'||command.op!=='fire'||typeof valid!=='function'||
       busy||commandQueue.length||pending||document.hidden||sessionRejected||
       overviewRecovery||overviewAuthRejected||!valid())return {cancelled:true};
-   return sync(command)
+   return sync(command,flight)
   },canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);

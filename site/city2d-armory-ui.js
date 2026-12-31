@@ -30,7 +30,7 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
   const pitch=ctx.orbit&&!ctx.flatOrbit?groundPitch:1;
   const barrel=spec?.cannon?cannonPoints(model,aim,age):null;
   const angle=aim+a,side=Math.cos(angle)<0?-1:1;
-  const [nx,ny]=barrel?[0,0]:sidearmMuzzle(shot.item||{model},age);
+  const [nx,ny]=barrel?[0,0]:sidearmMuzzle(shot.item||{model},shot.poseAge??age);
   const muzzle={
    x:WEAPON_HAND.x*side+nx*Math.cos(angle)-side*ny*Math.sin(angle),
    y:WEAPON_HAND.y+nx*Math.sin(angle)+side*ny*Math.cos(angle)
@@ -42,6 +42,18 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
   const my=barrel?barrel.nose[1]*(ctx.orbit?1:.54):-s*muzzle.x+c*muzzle.y/pitch;
   const u=x+mx-s*lift/pitch,v=y+my-c*lift/pitch;
   const end=(human?15:impact?.id?5:1)/pitch;
+  // Render the flash at the confirmed firing point. The player may already
+  // have moved or dragged the reticle away while the receipt was in flight.
+  if(!barrel&&shot.poseAge!=null&&(age<MUZZLE_FLASH_MS||shot.displayResidue&&age<displayResidueMs)){
+   ctx.save();ctx.translate(u,v);stand(ctx);ctx.rotate(angle);ctx.scale(1,side);
+   if(shot.displayResidue)drawDisplayResidue(ctx,shot,{reduced,fleck:!model});
+   if(age<MUZZLE_FLASH_MS){
+    if(spec)drawLayeredMuzzleFlash(ctx,age,muzzleFlashSpec(spec.class,{suppressed:spec.suppressed}),{reduced});
+    else drawMuzzleFlash(ctx,(reduced?8:14)*(.65+.35*(1-age/MUZZLE_FLASH_MS)));
+    light();
+   }
+   ctx.restore();
+  }
   if(barrel&&age<MUZZLE_FLASH_MS){
    ctx.save();ctx.translate(u,v);stand(ctx);
    ctx.rotate(Math.atan2(Math.sin(aim+a)*(ctx.orbit?groundPitch:.54),Math.cos(aim+a)));
@@ -98,7 +110,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  // presentation. Background snapshots still use their world-clock age.
  const receipts=new Map(),presented=new Set();
  let viewEpoch=0,inputEpoch=0;
- function clearReceipts(){viewEpoch++;receipts.clear()}
+ function clearReceipts(){viewEpoch++;receipts.clear();lastFxShot=null;shakeAt=-Infinity}
  addEventListener('pagehide',clearReceipts);
  let optimistic=null,nextLocalShot=0,combatInFlight=0,nextServerShot=0;
  const cueAge=createDisplayCueAges();
@@ -209,7 +221,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   return Math.atan2(ay-pos.y,ax-pos.x);
  }
  function displayedAngle(shot,item,orbit){
-  if(shot?.acknowledged&&shot.age<MUZZLE_FLASH_MS&&shot.item?.model===item?.model)
+  if(shot?.acknowledged&&shot.poseAge==null&&shot.age<MUZZLE_FLASH_MS&&shot.item?.model===item?.model)
    return Math.atan2(shot.dy,shot.dx)+orbit;
   const angle=aimAngle();
   return angle==null?null:angle+orbit;
@@ -416,19 +428,19 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    while(combatQueue.length){
     const job=combatQueue[0];
     const op=job.command?.op;
-    if(combatShotOp(op)){
+    if(combatShotOp(op)&&(!job.valid||job.valid())){
      const wait=nextServerShot-performance.now();
-     if(wait>0){await new Promise(r=>setTimeout(r,wait));continue}
+     if(wait>0){await new Promise(r=>setTimeout(r,job.valid?Math.min(40,wait):wait));continue}
     }
     let result;
-    try{result=job.valid&&!job.valid()?{cancelled:true}:await submit(job.command,job.valid)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    try{result=job.valid&&!job.valid()?{cancelled:true}:await submit(job.command,job.valid,job.flight)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
     }
     if(result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
      job.tries=(job.tries||0)+1;
-     nextServerShot=performance.now()+80;
+     nextServerShot=Math.max(nextServerShot,performance.now()+80);
      if(job.tries<10){await new Promise(r=>setTimeout(r,80));continue}
     }
     combatQueue.shift();
@@ -437,10 +449,14 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      if(!combatQueue.length)optimistic=null;
      job.resolve(null);update();continue;
     }
-    if(combatShotOp(op)&&!result?.error)nextServerShot=performance.now()+fireSyncGapMs(job.command);
+    if(combatShotOp(op)&&!result?.error){
+     // Time already spent awaiting the accepted POST counts towards its interval.
+     nextServerShot=job.flight?.sent?job.flight.sentAt+weaponFireDelayMs(job.command.model):
+      performance.now()+fireSyncGapMs(job.command);
+    }
     if(result?.error){
      if(!combatQueue.length)optimistic=null;
-     if(!/发射动作/.test(result.error))notice(result.error);
+     notice(result.error);
     }
     else if(result?.me?.armory&&optimistic){
      const server=result.me.armory;
@@ -455,14 +471,14 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
   }finally{combatPumping=false}
  }
- function queueCombat(command,valid){
+ function queueCombat(command,valid,flight){
   return new Promise(resolve=>{
-   combatQueue.push({command,resolve,valid});
+   combatQueue.push({command,resolve,valid,flight});
    combatInFlight++;
    pumpCombat();
   });
  }
- async function post(op,fields={},valid){
+ async function post(op,fields={},valid,flight){
   const combat=['fire','throw','strike','reload'].includes(op);
   const queued=combat||['equip','stow','issue','use','unequip'].includes(op);
   if(!queued&&pending){
@@ -490,7 +506,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     if(panel.open)render();
    }
    if(op==='surrender')notice('正在停下配合…');
-   const result=queued?await queueCombat({type:'armory',op,...fields},valid):await submit({type:'armory',op,...fields});
+   const result=queued?await queueCombat({type:'armory',op,...fields},valid,flight):await submit({type:'armory',op,...fields});
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
     ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
     :queued?(result?.error||lastResult||''):'正在同步，请再试一次');
@@ -728,8 +744,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  function trigger(item){
   const spec=catalogItem(item.model);
   if(!spec?.cannon&&!spec?.explosive&&spec?.kind!=='throwable'){
-   lastFxShot={model:item.model};lastFxAt=performance.now();
+   lastFxShot={model:item.model,triggered:true,owner:ownerScope(),room:position().room};lastFxAt=performance.now();
    if(!displayFxReducedMotion())shakeAt=lastFxAt;
+   return lastFxAt;
   }
  }
  function fire(valid,single=false){
@@ -773,7 +790,22 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const epoch=viewEpoch,sound=beep(),place=position().room,owner=ownerScope(),actor=snapshot();
   const prior=actor?.me?.armory?.lastShot,cid=actor?.me?.cid,generation=actor?.me?.generation??actor?.life?.generation;
   const sameActor=data=>data?.me?.cid===cid&&(data?.me?.generation??data?.life?.generation)===generation;
-  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},typeof valid==='function'?valid:null).then(result=>{
+  // Keep the request id and feedback local to this input across a footing
+  // refresh or an explicit rate refusal. Never predict damage or ammunition.
+  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,
+   current:()=>epoch===viewEpoch&&owner===ownerScope()&&position().room===place&&
+    combatHeld()?.model===item.model&&sameActor(snapshot()),
+   dispatch(){
+    const first=!this.sent;
+    this.sent=true;
+    this.sentAt=performance.now();
+    if(first&&valid()&&this.current()){
+     this.recoilAt=trigger(item);
+     sound();
+    }
+   }
+  }:null;
+  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
    if(single&&!result&&valid())notice('同步忙，本次未发射。');
    if(!result||result.error||ownerScope()!==owner||position().room!==place)return;
    if(!standalone&&(!sameActor(result)||!sameActor(snapshot())))return;
@@ -793,10 +825,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(epoch===viewEpoch&&!document.hidden&&owner&&!item.mounted&&
       !presented.has(key)&&!receipts.has(key)&&[confirmed.x,confirmed.y,confirmed.dx,confirmed.dy].every(Number.isFinite)){
     if(receipts.size>=12)receipts.delete(receipts.keys().next().value);
-    receipts.set(key,{owner,place,confirmed,received:performance.now(),sameActor});
+    receipts.set(key,{owner,place,confirmed,recoilAt:flight?.recoilAt,received:performance.now(),sameActor});
    }
-   if(typeof valid==='function'&&combatHeld()?.model===item.model)trigger(item);
-   sound();
+   if(!flight?.sent)sound();
    onStreetShot?.({...confirmed,model:item.model,melee:false});
   });
   update();
@@ -934,7 +965,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    reloadPad.style.bottom=directAim()?'calc(var(--base) + 54px)':'';
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
-    const label='装填 · '+ammo;
+    const sending=combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current();
+    const label='装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
     reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0));
    }
@@ -1030,7 +1062,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
    if(Number.isFinite(visualAge))cues.push({...ev,age:visualAge});
    if(ev.kind==='wreck')continue;
-   const shot={...ev,age:visualAge,acknowledged:!!receipt};
+   // Separate the already-played recoil from the lifetime of confirmed effects.
+   // Presence can bring our authoritative signal before the POST. Use
+   // the current local hand pose for that alias too, without assigning
+   // a receipt or inferring a hit from a pending request.
+   const localPose=alias&&ev.source===alias&&ev.kind==='shot'&&lastFxShot?.triggered&&
+    ev.item?.model===lastFxShot.model&&lastFxShot.owner===viewer&&lastFxShot.room===here;
+   const recoilAt=localPose?lastFxAt:receipt?.recoilAt;
+   const poseAge=Number.isFinite(recoilAt)?Math.max(0,t-recoilAt):null;
+   const shot={...ev,age:visualAge,acknowledged:!!receipt,poseAge};
    if(ev.source&&(visualClock===undefined||visualAge<displayResidueMs))shots.set(ev.source,shot);
    if(ev.impact?.id){
     const hit={...ev.impact,age,dx:ev.dx,dy:ev.dy};
@@ -1088,9 +1128,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   ctx.save();
   applyHeldWeaponTransform(ctx,{angle,face});
   const localAge=!remote&&lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
-  const age=Math.min(flashAge,localAge);
+  const age=!remote&&shot?.poseAge!=null?localAge:Math.min(flashAge,localAge);
   drawSidearm(ctx,item,{age});
-  if(shot&&flashAge>=0&&shot.kind!=='throw'&&(flashAge<MUZZLE_FLASH_MS||shot.displayResidue&&flashAge<displayResidueMs)&&
+  if(shot&&shot.poseAge==null&&flashAge>=0&&shot.kind!=='throw'&&(flashAge<MUZZLE_FLASH_MS||shot.displayResidue&&flashAge<displayResidueMs)&&
      (!shot.item?.model||shot.item.model===item.model)){
    const [u,v]=sidearmMuzzle(item,flashAge),reduced=displayFxReducedMotion();
    ctx.translate(u,v);
