@@ -518,6 +518,11 @@ function createRebuildStartupReadBudget(){
       if(active&&performance.now()>=expiresAt)expire();
       if(!active)throw reason;
       return work(controller.signal);
+    }).then(value=>{
+      // A late response may settle before an overdue background timer.
+      if(active&&performance.now()>=expiresAt)expire();
+      if(!active)throw reason;
+      return value;
     }),gate]);
   },close};
 }
@@ -618,15 +623,34 @@ export async function openRebuildSession(binding) {
   const startupRead=work=>startupFailure?Promise.reject(startupFailure):starting?boot.run(work):work();
   // Only initial GETs. Each delay and download shares the original deadline.
   // A malformed response, digest failure or changed role is never retried.
-  async function retryStartupGet(get){
-    for(const [pause,probe] of [[350,true],[1050,false]]){
+  // navigator.onLine can remain true while a particular download is
+  // unreachable. Give immutable map reads more of the same startup budget.
+  // The position owner retains its original two retries and is not replayed
+  // when a map download fails.
+  const initialMapDelays=[350,1050,2000,3500,6000,8000,10000];
+  const loadingMessage='正在核对角色位置和行程。';
+  const retryMessage='地图下载中断，正在自动重试。';
+  let waitingForMap=0;
+  const temporaryMapFailure=e=>e?.mapTransport===true||[408,502,503,504].includes(e?.status);
+  async function retryStartupGet(get,delays=[350,1050]){
+    const mapRead=delays===initialMapDelays;
+    for(const [i,pause] of delays.entries()){
       try{return await get()}
       catch(error){
         // A body stream may break after HTTP 200. fetch, arrayBuffer and
         // json reject with TypeError, malformed JSON with SyntaxError.
-        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);
+        const transient=mapRead?temporaryMapFailure(error):
+          error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);
         if(!reviewed||!starting||!transient)throw error;
-        await startupRead(signal=>waitForStartupNetwork(signal,pause,probe));
+        const note=mapRead&&globalThis.document?.getElementById?.('world63LoadingText');
+        if(mapRead){
+          waitingForMap++;
+          if(note?.textContent===loadingMessage)note.textContent=retryMessage;
+        }
+        try{await startupRead(signal=>waitForStartupNetwork(signal,pause,i===0))}
+        finally{
+          if(mapRead&&--waitingForMap===0&&note?.textContent===retryMessage)note.textContent=loadingMessage;
+        }
       }
     }
     return get();
@@ -639,10 +663,13 @@ export async function openRebuildSession(binding) {
       try{res=await fetch(base+path,options)}
       catch(e){if(e instanceof TypeError)throw Object.assign(Error('map transport unavailable'),{mapTransport:true});throw e}
       if(!res.ok)throw Object.assign(Error('missing map file'),{status:res.status});
-      return res.arrayBuffer();
+      // A connection can break after successful headers. Only transport
+      // errors here are transient. The map reader still verifies every byte.
+      try{return await res.arrayBuffer()}
+      catch(e){if(e instanceof TypeError)throw Object.assign(Error('map body interrupted'),{mapTransport:true});throw e}
     };
     if(!starting)return startupFailure?Promise.reject(startupFailure):runtimeMapRead(download);
-    return retryStartupGet(()=>startupRead(download));
+    return retryStartupGet(()=>startupRead(download),initialMapDelays);
   }
   async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
@@ -2341,8 +2368,13 @@ export async function openRebuildSession(binding) {
       // break movement when the same legitimate window is still needed.
       // No coordinate is accepted until the original digest is verified.
       const key=districtWindow(x,y).join('|');
-      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0};
+      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0,offline:false};
       const attempt=streetWindowRetry;
+      // Keep the verified scene and original foot. A returning network
+      // can wake this same window, never one since replaced by a new goal.
+      const offline=globalThis.navigator?.onLine===false;
+      if(attempt.offline&&!offline)attempt.nextAt=0;
+      attempt.offline=offline;
       if(!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){
         attempt.attempts++;
         void world.ensure(x,y).then(ok=>{
@@ -2350,8 +2382,11 @@ export async function openRebuildSession(binding) {
           streetWindowRetry=null;if(ok)onChange('district')
         }).catch(e=>{
           if(streetWindowRetry!==attempt)return;
-          if((e?.mapTransport===true||[502,503,504].includes(e?.status))&&attempt.attempts<3){
-            attempt.nextAt=performance.now()+750*attempt.attempts;return
+          if(temporaryMapFailure(e)){
+            // Network loss is not an invalid district. Retain one retry
+            // per active window, at most every 30s on a sustained outage.
+            attempt.nextAt=performance.now()+Math.min(30000,750*2**Math.min(attempt.attempts-1,6));
+            return
           }
           streetWindowRetry=null;
           fault='周边地图核验失败。请重新连接，原存档会保留。'
