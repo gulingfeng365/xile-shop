@@ -39,7 +39,7 @@ export function officialEducationDesk(page,{dedicated=false}={}){
     if(c.type!==type||c.op!==op)return false;
     sent=true;return true;
    },{timeout:16000}),
-   page.waitForResponse(r=>sent&&isSociety(r)&&r.request().method()==='GET',{timeout:24000}),
+   page.waitForResponse(r=>sent&&isSociety(r)&&new URL(r.url()).searchParams.has('crew')&&r.request().method()==='GET',{timeout:24000}),
    target.click({timeout:8000})
   ]);
   check(write.status()===200&&read.status()===200&&posts===baseline+1,'单次提交与回读');
