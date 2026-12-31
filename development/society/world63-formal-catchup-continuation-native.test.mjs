@@ -33,5 +33,43 @@ test('bounded wrapper: concurrency, malformed/unknown result, budget and no repe
  const pending=loop.scheduled({});assert.equal((await loop.scheduled({})).stop,'instance-busy');resolve();assert.equal((await pending).stop,'unknown-result');assert.equal(calls,1);
  const malformed=createFormalCatchupContinuation({runtime:{scheduled:async()=>({ok:true,advanced:true,receiptConfirmed:true})}});assert.equal((await malformed.scheduled({})).stop,'unknown-result');
  const noOp=createFormalCatchupContinuation({runtime:{scheduled:async()=>({ok:true,advanced:false,clockWrites:0,writes:0,authorizesPay:false,code:'unrecognized'})}});assert.equal((await noOp.scheduled({})).stop,'unknown-noop');
- let n=0;const budget=createFormalCatchupContinuation({now:()=>n++*9000,runtime:{scheduled:async()=>({ok:true,advanced:true,receiptConfirmed:true,receipt:'fixture',clockWrites:0,authorizesPay:false,fromWorldMs:1000,stepWorldMs:2000,stepVersion:2,processedWorldMs:2000,authoritativeWorldMs:1000000,worldVersion:2,epochId:'fixture',epochAt:0,replayed:false,writes:1})}});assert.equal((await budget.scheduled({})).stop,'budget');
+ let n=0;const budget=createFormalCatchupContinuation({now:()=>n++*9000,runtime:{scheduled:async()=>step()}});
+ assert.equal((await budget.scheduled({})).stop,'budget');
+});
+function step(i=0){
+ const fromWorldMs=initial+60000*i,processedWorldMs=fromWorldMs+60000;
+ return {ok:true,advanced:true,receiptConfirmed:true,source:'formal-committed-processed-clock-v1',
+  receipt:'formal-idle-catchup:'+String(i).padStart(64,'0'),clockWrites:0,authorizesPay:false,
+  fromWorldMs,stepWorldMs:processedWorldMs,stepVersion:i+3,processedWorldMs,authoritativeWorldMs:target,
+  tick:Math.floor(processedWorldMs/period),maxActualEventWorldMs:processedWorldMs,periodBoundaries:0,
+  lagMs:target-processedWorldMs,readyForActualActivities:false,paused:false,clockRevision:3,
+  worldVersion:i+3,epochId:E,epochAt,replayed:false,writes:1};
+}
+test('invalid timer cannot latch the instance or allow another step',async()=>{
+ for(const value of [NaN,Infinity,8]){
+  let n=0,calls=0;
+  const loop=createFormalCatchupContinuation({now:()=>n++?value:9,runtime:{scheduled:async()=>step(calls++)}});
+  assert.equal((await loop.scheduled({})).stop,'invalid-timer');assert.equal(calls,1);
+ }
+ let thrown=false;
+ const loop=createFormalCatchupContinuation({maxSteps:1,now:()=>{if(!thrown){thrown=true;throw Error('timer')}return 0},runtime:{scheduled:async()=>step()}});
+ assert.equal((await loop.scheduled({})).confirmed,0);
+ assert.equal((await loop.scheduled({})).confirmed,1);
+});
+test('malformed, repeated or discontinuous results stop immediately',async()=>{
+ const invalidPause={...step(),advanced:false,writes:0,code:'paused'};
+ const pausedLoop=createFormalCatchupContinuation({runtime:{scheduled:async()=>invalidPause}});
+ assert.equal((await pausedLoop.scheduled({})).stop,'unknown-noop');
+ const ahead=step(1).processedWorldMs;
+ for(const patch of [{processedWorldMs:ahead,maxActualEventWorldMs:ahead,lagMs:target-ahead},
+  {stepWorldMs:initial+1},{periodBoundaries:1},{tick:0},{paused:true},{readyForActualActivities:undefined},{lagMs:-1},{stepWorldMs:target,processedWorldMs:target,lagMs:0,readyForActualActivities:true}]){
+  const loop=createFormalCatchupContinuation({runtime:{scheduled:async()=>({...step(),...patch})}});
+  const result=await loop.scheduled({});assert.equal(result.attempts,1);assert.equal(result.confirmed,0);
+ }
+ for(const patch of [{...step(3),stepVersion:5,worldVersion:5},{clockRevision:4},{receipt:step().receipt}]){
+  let calls=0;
+  const loop=createFormalCatchupContinuation({runtime:{scheduled:async()=>calls<2?step(calls++):{...step(2),...patch}}});
+  const result=await loop.scheduled({});assert.equal(result.attempts,3);assert.equal(result.confirmed,2);
+  assert.equal(result.stop,'non-monotonic-result');
+ }
 });
