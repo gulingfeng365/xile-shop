@@ -1,0 +1,902 @@
+{
+  "node": "v24.22.3",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpuLimit": "400000 100000",
+  "memoryBytes": 18882637824,
+  "memoryLimit": "17179869184",
+  "maxRSSKiB": 1188824,
+  "template": 1,
+  "modelSHA256": "d32d3671b1160b8e7a438e634df19f8ba88bb9a7901461a9721c6c9676d45150",
+  "ddl": "CREATE TABLE IF NOT EXISTS trial_build(unit TEXT PRIMARY KEY, revision INTEGER, diff TEXT);CREATE TABLE IF NOT EXISTS trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER);CREATE TABLE IF NOT EXISTS society_receipts(\n actor TEXT NOT NULL, request_id TEXT NOT NULL, command TEXT NOT NULL,\n delta INTEGER NOT NULL, version INTEGER NOT NULL, world_ms INTEGER NOT NULL,\n PRIMARY KEY(actor,request_id)\n);CREATE INDEX IF NOT EXISTS society_bank_history ON society_receipts(actor,version DESC) WHERE delta!=0;",
+  "elapsedMs": 154369,
+  "results": [
+    {
+      "type": "default",
+      "size": 100,
+      "units": 100,
+      "assetCount": 0,
+      "raw": [
+        [
+          65967,
+          1289
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "sqlite": 32768,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 4096,
+        "sqlite_autoindex_society_receipts_1": 4096,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 7
+    },
+    {
+      "type": "default",
+      "size": 1000,
+      "units": 1000,
+      "assetCount": 0,
+      "raw": [
+        [
+          659667,
+          11449
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "sqlite": 32768,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 4096,
+        "sqlite_autoindex_society_receipts_1": 4096,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 14
+    },
+    {
+      "type": "default",
+      "size": 10000,
+      "units": 10000,
+      "assetCount": 0,
+      "raw": [
+        [
+          6596667,
+          111516
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "sqlite": 32768,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 4096,
+        "sqlite_autoindex_society_receipts_1": 4096,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 92
+    },
+    {
+      "type": "default",
+      "size": 100000,
+      "units": 100000,
+      "assetCount": 0,
+      "raw": [
+        [
+          65966667,
+          1111982
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "sqlite": 32768,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 4096,
+        "sqlite_autoindex_society_receipts_1": 4096,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 823
+    },
+    {
+      "type": "light",
+      "size": 100,
+      "units": 100,
+      "assetCount": 0,
+      "raw": [
+        [
+          65967,
+          1288
+        ],
+        [
+          1700,
+          57
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          17592,
+          8656
+        ]
+      ],
+      "sqlite": 65536,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 24576,
+        "sqlite_autoindex_society_receipts_1": 16384,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 88
+    },
+    {
+      "type": "light",
+      "size": 1000,
+      "units": 1000,
+      "assetCount": 0,
+      "raw": [
+        [
+          659667,
+          11435
+        ],
+        [
+          17000,
+          196
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          176893,
+          87946
+        ]
+      ],
+      "sqlite": 368640,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 176128,
+        "sqlite_autoindex_society_receipts_1": 102400,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 28672,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 45056,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 55
+    },
+    {
+      "type": "light",
+      "size": 10000,
+      "units": 10000,
+      "assetCount": 0,
+      "raw": [
+        [
+          6596667,
+          111400
+        ],
+        [
+          170000,
+          1041
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1778894,
+          883385
+        ]
+      ],
+      "sqlite": 3420160,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 1712128,
+        "sqlite_autoindex_society_receipts_1": 1044480,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 245760,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 401408,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 212
+    },
+    {
+      "type": "light",
+      "size": 100000,
+      "units": 100000,
+      "assetCount": 0,
+      "raw": [
+        [
+          65966667,
+          1111443
+        ],
+        [
+          1700000,
+          9316
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          17888895,
+          8847275
+        ]
+      ],
+      "sqlite": 34582528,
+      "pages": {
+        "society_bank_history": 4096,
+        "society_receipts": 17616896,
+        "sqlite_autoindex_society_receipts_1": 10432512,
+        "sqlite_autoindex_trial_assets_1": 4096,
+        "sqlite_autoindex_trial_build_1": 2494464,
+        "sqlite_schema": 4096,
+        "trial_assets": 4096,
+        "trial_build": 4022272,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 2479
+    },
+    {
+      "type": "deep",
+      "size": 100,
+      "units": 100,
+      "assetCount": 100,
+      "raw": [
+        [
+          77367,
+          4035
+        ],
+        [
+          24500,
+          2438
+        ],
+        [
+          8600,
+          4297
+        ],
+        [
+          17792,
+          8696
+        ]
+      ],
+      "sqlite": 122880,
+      "pages": {
+        "society_bank_history": 12288,
+        "society_receipts": 24576,
+        "sqlite_autoindex_society_receipts_1": 16384,
+        "sqlite_autoindex_trial_assets_1": 12288,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 16384,
+        "trial_build": 32768,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 105
+    },
+    {
+      "type": "deep",
+      "size": 1000,
+      "units": 1000,
+      "assetCount": 1000,
+      "raw": [
+        [
+          773667,
+          37477
+        ],
+        [
+          245000,
+          23147
+        ],
+        [
+          86000,
+          43704
+        ],
+        [
+          178893,
+          88233
+        ]
+      ],
+      "sqlite": 802816,
+      "pages": {
+        "society_bank_history": 65536,
+        "society_receipts": 176128,
+        "sqlite_autoindex_society_receipts_1": 102400,
+        "sqlite_autoindex_trial_assets_1": 53248,
+        "sqlite_autoindex_trial_build_1": 28672,
+        "sqlite_schema": 4096,
+        "trial_assets": 94208,
+        "trial_build": 278528,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 53
+    },
+    {
+      "type": "deep",
+      "size": 10000,
+      "units": 10000,
+      "assetCount": 10000,
+      "raw": [
+        [
+          7736667,
+          370233
+        ],
+        [
+          2450000,
+          226851
+        ],
+        [
+          860000,
+          437422
+        ],
+        [
+          1798894,
+          884617
+        ]
+      ],
+      "sqlite": 7716864,
+      "pages": {
+        "society_bank_history": 585728,
+        "society_receipts": 1712128,
+        "sqlite_autoindex_society_receipts_1": 1044480,
+        "sqlite_autoindex_trial_assets_1": 503808,
+        "sqlite_autoindex_trial_build_1": 245760,
+        "sqlite_schema": 4096,
+        "trial_assets": 876544,
+        "trial_build": 2744320,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 430
+    },
+    {
+      "type": "deep",
+      "size": 100000,
+      "units": 100000,
+      "assetCount": 100000,
+      "raw": [
+        [
+          77366667,
+          3704404
+        ],
+        [
+          24500000,
+          2262317
+        ],
+        [
+          8600000,
+          4374704
+        ],
+        [
+          18088895,
+          8852335
+        ]
+      ],
+      "sqlite": 78004224,
+      "pages": {
+        "society_bank_history": 6008832,
+        "society_receipts": 17739776,
+        "sqlite_autoindex_society_receipts_1": 10432512,
+        "sqlite_autoindex_trial_assets_1": 5042176,
+        "sqlite_autoindex_trial_build_1": 2494464,
+        "sqlite_schema": 4096,
+        "trial_assets": 8900608,
+        "trial_build": 27381760,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 59085
+    },
+    {
+      "type": "custom",
+      "size": 100,
+      "units": 100,
+      "assetCount": 1200,
+      "raw": [
+        [
+          178367,
+          33747
+        ],
+        [
+          113067,
+          30651
+        ],
+        [
+          103200,
+          31044
+        ],
+        [
+          17892,
+          8710
+        ]
+      ],
+      "sqlite": 376832,
+      "pages": {
+        "society_bank_history": 12288,
+        "society_receipts": 24576,
+        "sqlite_autoindex_society_receipts_1": 16384,
+        "sqlite_autoindex_trial_assets_1": 61440,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 110592,
+        "trial_build": 143360,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 100
+    },
+    {
+      "type": "custom",
+      "size": 1000,
+      "units": 1000,
+      "assetCount": 12000,
+      "raw": [
+        [
+          1783667,
+          334990
+        ],
+        [
+          1130667,
+          306377
+        ],
+        [
+          1032000,
+          310379
+        ],
+        [
+          179893,
+          88204
+        ]
+      ],
+      "sqlite": 3403776,
+      "pages": {
+        "society_bank_history": 65536,
+        "society_receipts": 184320,
+        "sqlite_autoindex_society_receipts_1": 102400,
+        "sqlite_autoindex_trial_assets_1": 593920,
+        "sqlite_autoindex_trial_build_1": 28672,
+        "sqlite_schema": 4096,
+        "trial_assets": 1052672,
+        "trial_build": 1372160,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 123
+    },
+    {
+      "type": "custom",
+      "size": 10000,
+      "units": 10000,
+      "assetCount": 120000,
+      "raw": [
+        [
+          17836667,
+          3348372
+        ],
+        [
+          11306667,
+          3058840
+        ],
+        [
+          10320000,
+          3105966
+        ],
+        [
+          1808894,
+          884753
+        ]
+      ],
+      "sqlite": 34111488,
+      "pages": {
+        "society_bank_history": 585728,
+        "society_receipts": 1785856,
+        "sqlite_autoindex_society_receipts_1": 1044480,
+        "sqlite_autoindex_trial_assets_1": 6062080,
+        "sqlite_autoindex_trial_build_1": 245760,
+        "sqlite_schema": 4096,
+        "trial_assets": 10690560,
+        "trial_build": 13692928,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 1332
+    },
+    {
+      "type": "custom",
+      "size": 100000,
+      "units": 100000,
+      "assetCount": 1200000,
+      "raw": [
+        [
+          178366667,
+          33467608
+        ],
+        [
+          113066667,
+          30591320
+        ],
+        [
+          103200000,
+          31052649
+        ],
+        [
+          18188895,
+          8847113
+        ]
+      ],
+      "sqlite": 341553152,
+      "pages": {
+        "society_bank_history": 6008832,
+        "society_receipts": 17858560,
+        "sqlite_autoindex_society_receipts_1": 10432512,
+        "sqlite_autoindex_trial_assets_1": 60780544,
+        "sqlite_autoindex_trial_build_1": 2494464,
+        "sqlite_schema": 4096,
+        "trial_assets": 107098112,
+        "trial_build": 136876032,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 15690
+    },
+    {
+      "type": "commercial",
+      "size": 100,
+      "units": 300,
+      "assetCount": 600,
+      "raw": [
+        [
+          262399,
+          18095
+        ],
+        [
+          93900,
+          14479
+        ],
+        [
+          51600,
+          16646
+        ],
+        [
+          53892,
+          22689
+        ]
+      ],
+      "sqlite": 331776,
+      "pages": {
+        "society_bank_history": 24576,
+        "society_receipts": 57344,
+        "sqlite_autoindex_society_receipts_1": 36864,
+        "sqlite_autoindex_trial_assets_1": 32768,
+        "sqlite_autoindex_trial_build_1": 12288,
+        "sqlite_schema": 4096,
+        "trial_assets": 57344,
+        "trial_build": 106496,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 217
+    },
+    {
+      "type": "commercial",
+      "size": 1000,
+      "units": 3000,
+      "assetCount": 6000,
+      "raw": [
+        [
+          2624001,
+          182778
+        ],
+        [
+          939000,
+          143341
+        ],
+        [
+          516000,
+          166218
+        ],
+        [
+          541893,
+          227531
+        ]
+      ],
+      "sqlite": 2981888,
+      "pages": {
+        "society_bank_history": 176128,
+        "society_receipts": 540672,
+        "sqlite_autoindex_society_receipts_1": 327680,
+        "sqlite_autoindex_trial_assets_1": 299008,
+        "sqlite_autoindex_trial_build_1": 77824,
+        "sqlite_schema": 4096,
+        "trial_assets": 528384,
+        "trial_build": 1028096,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 123
+    },
+    {
+      "type": "commercial",
+      "size": 10000,
+      "units": 30000,
+      "assetCount": 60000,
+      "raw": [
+        [
+          26240001,
+          1829753
+        ],
+        [
+          9390000,
+          1430050
+        ],
+        [
+          5160000,
+          1661520
+        ],
+        [
+          5448894,
+          2274745
+        ]
+      ],
+      "sqlite": 29569024,
+      "pages": {
+        "society_bank_history": 1765376,
+        "society_receipts": 5361664,
+        "sqlite_autoindex_society_receipts_1": 3133440,
+        "sqlite_autoindex_trial_assets_1": 3002368,
+        "sqlite_autoindex_trial_build_1": 704512,
+        "sqlite_schema": 4096,
+        "trial_assets": 5328896,
+        "trial_build": 10268672,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 1253
+    },
+    {
+      "type": "commercial",
+      "size": 100000,
+      "units": 300000,
+      "assetCount": 600000,
+      "raw": [
+        [
+          262399999,
+          18314499
+        ],
+        [
+          93900000,
+          14297719
+        ],
+        [
+          51600000,
+          16615077
+        ],
+        [
+          54788895,
+          22739477
+        ]
+      ],
+      "sqlite": 297967616,
+      "pages": {
+        "society_bank_history": 18292736,
+        "society_receipts": 53567488,
+        "sqlite_autoindex_society_receipts_1": 32342016,
+        "sqlite_autoindex_trial_assets_1": 30277632,
+        "sqlite_autoindex_trial_build_1": 7286784,
+        "sqlite_schema": 4096,
+        "trial_assets": 53534720,
+        "trial_build": 102662144,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 15299
+    },
+    {
+      "type": "assets",
+      "size": 100,
+      "units": 100,
+      "assetCount": 4800,
+      "raw": [
+        [
+          533967,
+          141189
+        ],
+        [
+          326000,
+          125620
+        ],
+        [
+          412800,
+          116490
+        ],
+        [
+          17992,
+          8695
+        ]
+      ],
+      "sqlite": 1142784,
+      "pages": {
+        "society_bank_history": 12288,
+        "society_receipts": 24576,
+        "sqlite_autoindex_society_receipts_1": 16384,
+        "sqlite_autoindex_trial_assets_1": 241664,
+        "sqlite_autoindex_trial_build_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_assets": 425984,
+        "trial_build": 413696,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 156
+    },
+    {
+      "type": "assets",
+      "size": 1000,
+      "units": 1000,
+      "assetCount": 48000,
+      "raw": [
+        [
+          5339667,
+          1411712
+        ],
+        [
+          3260000,
+          1255037
+        ],
+        [
+          4128000,
+          1165797
+        ],
+        [
+          180893,
+          88255
+        ]
+      ],
+      "sqlite": 11128832,
+      "pages": {
+        "society_bank_history": 65536,
+        "society_receipts": 184320,
+        "sqlite_autoindex_society_receipts_1": 102400,
+        "sqlite_autoindex_trial_assets_1": 2375680,
+        "sqlite_autoindex_trial_build_1": 28672,
+        "sqlite_schema": 4096,
+        "trial_assets": 4259840,
+        "trial_build": 4108288,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 348
+    },
+    {
+      "type": "assets",
+      "size": 10000,
+      "units": 10000,
+      "assetCount": 480000,
+      "raw": [
+        [
+          53396667,
+          14118631
+        ],
+        [
+          32600000,
+          12546674
+        ],
+        [
+          41280000,
+          11659697
+        ],
+        [
+          1818894,
+          884531
+        ]
+      ],
+      "sqlite": 111775744,
+      "pages": {
+        "society_bank_history": 585728,
+        "society_receipts": 1785856,
+        "sqlite_autoindex_society_receipts_1": 1044480,
+        "sqlite_autoindex_trial_assets_1": 24231936,
+        "sqlite_autoindex_trial_build_1": 245760,
+        "sqlite_schema": 4096,
+        "trial_assets": 42823680,
+        "trial_build": 41054208,
+        "lockBytePage": 0
+      },
+      "elapsedMs": 4258
+    },
+    {
+      "type": "assets",
+      "size": 100000,
+      "units": 100000,
+      "assetCount": 4800000,
+      "raw": [
+        [
+          533966667,
+          141166769
+        ],
+        [
+          326000000,
+          125443771
+        ],
+        [
+          412800000,
+          116594556
+        ],
+        [
+          18288895,
+          8845682
+        ]
+      ],
+      "sqlite": 1119129600,
+      "pages": {
+        "society_bank_history": 6008832,
+        "society_receipts": 17858560,
+        "sqlite_autoindex_society_receipts_1": 10432512,
+        "sqlite_autoindex_trial_assets_1": 243183616,
+        "sqlite_autoindex_trial_build_1": 2494464,
+        "sqlite_schema": 4096,
+        "trial_assets": 428527616,
+        "trial_build": 410615808,
+        "lockBytePage": 4096
+      },
+      "elapsedMs": 51751
+    }
+  ]
+}

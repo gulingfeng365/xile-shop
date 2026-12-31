@@ -39,6 +39,13 @@ export function enterRoom(buildingId,floor,previous,room='main',legacyBuildingId
  return addressFor(buildingId,floor,room,previous,legacyBuildingId)
 }
 
+// Both historic units share a physical front door. Their room addresses
+// stay distinct for presence, while the return link retains that one door.
+export function enterHomeUnit(unit,previous){
+ if(unit!=='home:1:101'&&unit!=='home:1:102')throw new RangeError('unknown home unit');
+ return enterRoom('home',1,previous,unit,unit==='home:1:102'?'home-102':'home')
+}
+
 export function changeFloor(address,floor,room=address?.room){
  if(address?.kind!=='interior')throw new TypeError('floor change needs an interior address');
  return addressFor(address.buildingId,floor,room,address.returnTo,address.legacyBuildingId||address.buildingId)
