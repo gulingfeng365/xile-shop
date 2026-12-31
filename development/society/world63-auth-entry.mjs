@@ -1,3 +1,4 @@
+import {recoverWorld63Combatant} from './world63-combat.mjs';
 import {hasCoastPilot} from './world63-coast-pilot-gate.mjs';
 import {municipalView} from './world63-municipal-formal.mjs';
 import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
@@ -159,7 +160,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
- const projected=view(state,user,focus?.length?focus:[0]);
+ const projected=view(playerRecoveryView(state,user,authority.clock),user,focus?.length?focus:[0]);
  if(ownerVisualReturn)projected.municipal=municipalView(state,user,focus?.length?focus:[0]);
  if(ownerCommunications&&highwayEnabled(env,true))projected.highwayToll={enabled:true,fee:2};
  // Stored character birthdays are absolute. Aging the read projection does
@@ -249,4 +250,14 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     'Content-Type':mime+'; charset=utf-8','X-City2D-Version':'world63-auth-r1'}})
   }
  }
+}
+
+// The official overview reads a possibly idle snapshot. Project the same
+// rescue the next advance will apply, for this verified viewer only.
+function playerRecoveryView(state,user,clock){
+ const player=state.people[user];
+ if(!player||clock.paused!==false||clock.worldMs<state.now||player.incident||
+    (player.combatInjuredAt==null&&player.combatRecoverAt==null&&!player.combatKnockdown))return state;
+ const result=recoverWorld63Combatant(player,clock.worldMs);
+ return result.applied?{...state,people:{...state.people,[user]:result.actor}}:state;
 }

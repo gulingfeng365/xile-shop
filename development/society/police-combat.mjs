@@ -1,10 +1,11 @@
+import {caseSecond} from './world63-case-timing.mjs';
 // Wanted police response: spawn, pursue, return fire, and stay damageable.
 import {inCustody} from '../../site/city2d-law.js';
 import {seconds,officerAt,policeStandoff,policeChaseDest,POLICE_PURSUIT_SPEED,POLICE_ARMED_STANDOFF} from '../../site/city2d-armory.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {simulate,region} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
-import {applyWorld63CombatHit,markWorld63NpcCombatInjury} from './world63-combat.mjs';
+import {applyWorld63CombatHit,markWorld63NpcCombatInjury,markWorld63CombatInjury} from './world63-combat.mjs';
 import {world63NpcCombatPolicy} from './world63-life-policy.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
 
@@ -214,7 +215,7 @@ export function progressPoliceCombat(s,downAtStart){
   }
   // A repeat hit at the HP floor used to restart the rescue timer forever.
   // Pursuit and surrender remain live throughout the knockdown.
-  if(stars<2||p.combatKnockdown||downAtStart?.has(p))continue;
+  if(stars<2||p.incident||p.combatKnockdown||downAtStart?.has(p))continue;
   if((c.nextReturnFire??0)>s.now)continue;
   const shooters=[leadState,...(c.units||[])].filter(Boolean);
   const shooter=shooters.find(u=>u.armed&&!(u.combatKnockdown&&s.now<u.combatKnockdown.until)&&distance(u,spot)<=210);
@@ -226,6 +227,7 @@ export function progressPoliceCombat(s,downAtStart){
    p.health=hit.actor.health;
    p.vitals=hit.actor.vitals;
    if(hit.actor.combatKnockdown)p.combatKnockdown=hit.actor.combatKnockdown;
+   if(caseSecond(s,p,0))markWorld63CombatInjury(p,s.now);
   }
   const key='armory-'+(s.armorySequence=(s.armorySequence||0)+1);
   const signals=s.armorySignals=(s.armorySignals||[]).filter(e=>e.at+6*seconds>s.now).slice(-47);
