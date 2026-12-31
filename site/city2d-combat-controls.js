@@ -9,7 +9,9 @@ const combatKinds=new Set(['firearm','throwable','melee']);
 export function heldCombatItem(armory){
  const model=armory?.selected;
  if(!model)return null;
- return armory.items?.[model]||null;
+ const item=armory.items?.[model];
+ if(!item||typeof item!=='object')return null;
+ return item.model==null&&combatSpec(model)?{...item,model}:item;
 }
 export function combatSpec(model){
  return catalogItem(model)||models[model]||null;
@@ -107,7 +109,7 @@ export function fireButtonState(armory){
  if(!item||!isCombatHeld(armory))return {visible:false};
  const throwable=isThrowableHeld(armory);
  const melee=isMeleeHeld(armory);
- const rounds=Number.isSafeInteger(item.rounds)?item.rounds:catalogItem(item.model)?.explosive?0:magazineSize(item.model);
+ const rounds=Number.isSafeInteger(item.rounds)&&item.rounds>=0?item.rounds:0;
  const reserve=throwable||melee?0:reserveAmmo(armory,ammoLabel(item.model));
  return {
   visible:true,
@@ -234,8 +236,8 @@ export function releaseFireAction({model,gesture}={}){
  return gesture.dragged?'stop':'stop';
 }
 
-// Street input only. The timer
-// recognizes intent only. Cadence and ammunition stay with the caller.
+// A contact that starts unarmed can only position the crosshair. Once
+// armed, the next contact may fire on release or become a moving burst.
 export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
  let press=null,armed=null;
  const valid=key=>key!=null&&!document.hidden&&scope()===key;
@@ -243,42 +245,43 @@ export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,
   const g=press;press=null;armed=null;
   if(g){clearTimeout(g.timer);if(g.started)stop()}
  };
- function tap(){
-  const key=scope();
-  if(!valid(key))return reset();
-  if(armed===key){fire();return}
-  armed=key;ready()
+ const active=g=>valid(g.key)&&canPress()&&surface.hasPointerCapture(g.id);
+ function track(e){
+  const b=surface.getBoundingClientRect();
+  return e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom&&aim(e);
  }
  const on=(target,name,fn)=>target.addEventListener(name,fn,{signal});
  on(surface,'pointerdown',e=>{
   if(press||(primaryOnly&&!e.isPrimary)||e.button!==0){reset();return}
   const key=scope();
-  if(!valid(key)||!canPress())return;
-  try{surface.setPointerCapture(e.pointerId)}catch{return}
-  if(!aim(e))return;
-  const g=press={id:e.pointerId,key,x:e.clientX,y:e.clientY,started:false};
-  if(auto())g.timer=setTimeout(()=>{
+  if(!valid(key)||!canPress())return reset();
+  try{surface.setPointerCapture(e.pointerId)}catch{return reset()}
+  if(!track(e))return reset();
+  const g=press={id:e.pointerId,key,canFire:armed===key,started:false};
+  if(g.canFire&&auto())g.timer=setTimeout(()=>{
    if(press!==g)return;
-   if(!valid(key)||!canPress()||!surface.hasPointerCapture(g.id)||!auto())return reset();
-   g.started=true;armed=key;start()
+   if(!active(g)||!auto())return reset();
+   g.started=true;start()
   },300);
  });
- const moved=(e,g)=>Math.hypot(e.clientX-g.x,e.clientY-g.y)>9;
  on(surface,'pointermove',e=>{
-  if(press?.id===e.pointerId&&(moved(e,press)||!valid(press.key)||!canPress()))reset()
+  const g=press;
+  if(g&&g.id===e.pointerId&&(!active(g)||!(e.buttons&1)||!track(e)))reset()
  });
  on(surface,'pointerup',e=>{
   const g=press;
-  if(e.pointerId!==g?.id)return;
-  if(!valid(g.key)||!canPress()||moved(e,g))return reset();
+  if(!g||g.id!==e.pointerId)return;
+  if(!valid(g.key)||!canPress()||e.button!==0||!track(e))return reset();
   press=null;clearTimeout(g.timer);
-  if(g.started)stop();else tap()
+  if(g.started){stop();return}
+  if(g.canFire){fire();return}
+  armed=g.key;ready()
  });
  for(const type of ['pointercancel','lostpointercapture'])on(surface,type,e=>{if(e.pointerId===press?.id)reset()});
  on(window,'blur',reset);on(window,'pagehide',reset);
  on(document,'visibilitychange',reset);
  signal?.addEventListener('abort',reset,{once:true});
- return {reset,tap,pressed:()=>press!==null,armed:()=>armed!==null&&valid(armed),check(){
-  if((press&&!valid(press.key))||(armed!==null&&!valid(armed)))reset()
+ return {reset,pressed:()=>press!==null,armed:()=>armed!==null&&valid(armed),check(){
+  if((press&&!active(press))||(armed!==null&&(!valid(armed)||!canPress())))reset()
  }};
 }

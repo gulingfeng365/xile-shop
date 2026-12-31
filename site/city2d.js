@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-receipt-1176';
+import {armoryUI} from './city2d-armory-ui.js?v=street-sweep-1177';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -4579,7 +4579,7 @@ function draw(t){
    const hobby=activeHobby(data?.me.leisure?.active,{room:place,x,y},now);
    canvas.dataset.hobby=hobbies[hobby]?.name||'';
    const shot=combat.shots.get(alias);
-   const aimFace=armory.aimFacing?.();
+   const aimFace=armory.aimFacing?.(shot,item,cam.a);
    if(aimFace)dir=aimFace;
    const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
    if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
@@ -5207,10 +5207,16 @@ canvas.onclick=e=>{
   if(rebuilt?.canvasClick(e))return;
   if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
      flatTrainCabin()&&cam.a!==angle())return;
-  if(car){tell('请先下车，再与街坊互动。');return}
+  if(car){
+   if(ordinaryTap&&drivingCannonId()&&armory.canUse()&&!perspective){
+    const rect=canvas.getBoundingClientRect();
+    armory.choose(cam.point(e.clientX-rect.left,e.clientY-rect.top));
+   }else tell('请先下车，再与街坊互动。');
+   return
+  }
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(!pickingDestination&&armory.tapMode?.()){
-   if(ordinaryTap){armory.choose([a,b]);dir=a>=x?1:-1}
+   if(ordinaryTap){if(e.detail===0||indoor()||perspective||rebuilt?.inside())armory.choose([a,b]);dir=a>=x?1:-1}
    return
   }
   if(rebuilt&&!indoor()&&!pickingDestination){

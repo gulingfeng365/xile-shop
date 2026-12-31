@@ -122,6 +122,16 @@ export function spentCases(limit=48){
    c.save();c.globalAlpha*=alpha;c.translate(s.x,s.y);
    ellipse(c,1+s.z*.11,1+s.z*.06,q.length*.53,q.width*.58,'#2219104d',s.yaw);
    upright(c);c.translate(0,-s.z*heightFactor(c.orbit?groundPitch:.54));
+   if(!s.heavy){
+    // Keep the rim legible over light paving and flash once as it turns.
+    const k=s.ground?1.25:1.52;
+    c.scale(k,k);
+    if(!reduced&&!s.ground&&Math.cos(s.spin)>.42){
+     const gleam=c.createRadialGradient(0,0,0,0,0,q.length);
+     gleam.addColorStop(0,'#fff3aeba');gleam.addColorStop(1,'#ffbe4400');
+     ellipse(c,0,0,q.length,q.length,gleam);
+    }
+   }
    drawCase(c,s.type,s.yaw+(c.orbit||0),s.spin);c.restore();
   }
  }
