@@ -123,6 +123,15 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   return age>=0&&age<4000;
  }
  let chain=Promise.resolve(),scheduled=null,leaveRequested=false,lastWalkingSync=0,lastWalkingVehicle=true;
+ // The last successful heartbeat belongs to this document only. A late
+ // keepalive must not withdraw the next document's presence.
+ let leaveReceipt=null;
+ function releasePresence(){
+  const receipt=leaveReceipt;
+  leaveReceipt=null;
+  if(!receipt||receipt.scope!==currentScope())return;
+  void request({leave:true,leaveIf:receipt.leaveIf},true).catch(()=>{});
+ }
  function diagnostic(state,http){
   const el=document.getElementById('game');if(!el?.dataset)return;
   el.dataset.presenceSync=state;if(Number.isInteger(http))el.dataset.presenceHttp=String(http);else delete el.dataset.presenceHttp;
@@ -137,14 +146,14 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   clearFresh();diagnostic(reason);discardPeers();peerContext=null;
   if(!active&&!pending)return;
   sequence++;active=false;signals=[];legal=[];legalStage=undefined;notifyCourt(false);
-  if(unloading){request({leave:true},true).catch(()=>{});return}
+  if(unloading){releasePresence();return}
   leaveRequested=true;void refresh();
  }
- async function drainLeave(){
-  while(leaveRequested){leaveRequested=false;try{await request({leave:true},true)}catch{}}
+ function drainLeave(){
+  leaveRequested=false;releasePresence()
  }
  async function refreshOnce(){
-  if(leaveRequested)await drainLeave();
+  if(leaveRequested)drainLeave();
   if(document.hidden){cropFrame=null;leave('hidden');return false}
   const sample=position(),sent=performance.now(),scope=currentScope();
   observePeerContext(sample,scope);const frameEpoch=peerEpoch;
@@ -157,6 +166,12 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    const response=await request(sample);
    if(!response.ok){clearFresh();diagnostic('http-error',response.status);notifyCourt(false);peers.clear();return false}
    const result=await response.json();
+   // A response completing just after visibilitychange can retire its
+   // own sample. It never becomes a fresh position or a peer frame.
+   if(currentScope()===scope&&(ticket===sequence||leaveRequested&&ticket+1===sequence)){
+    leaveReceipt=typeof result.leaveIf==='string'&&/^[0-9a-f]{64}$/.test(result.leaveIf)&&!result.paused?
+     {scope,leaveIf:result.leaveIf}:null;
+   }
    if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}
    if(position().room===sample.room){
     if(observingCrop&&result.farmCrop){

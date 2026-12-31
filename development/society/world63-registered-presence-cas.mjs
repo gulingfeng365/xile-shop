@@ -53,15 +53,38 @@ export function createRegisteredParkingRegionCAS(){
  }
  const snapshotSelect=`SELECT json_extract(p.body,'$.cid') cid,json_extract(p.body,'$.generation') generation,json_extract(p.body,'$.caravan') caravan,
  (SELECT json_object('id',request_id,'worldMs',world_ms) FROM society_receipts WHERE actor='' AND delta=0 AND command='initial-national-world' AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) deskEpoch,
- q.seen,q.room registeredPriorRoom,q.x registeredPriorX,q.y registeredPriorY,q.vehicle registeredPriorVehicle,
+ q.alias registeredAlias,q.seen,q.room registeredPriorRoom,q.x registeredPriorX,q.y registeredPriorY,q.vehicle registeredPriorVehicle,
  o.detail registeredPriorOutfit,json_extract(o.detail,'$.registeredMotion') registeredMotion
  FROM (SELECT ? actor) u LEFT JOIN society_entities p ON p.kind='people' AND p.entity_id=u.actor
  LEFT JOIN society_presence q ON q.actor=u.actor LEFT JOIN society_outfits o ON o.actor=u.actor`;
- async function leave(db,actor){
+ // An opaque comparison value, never a login, position or movement grant.
+ // Bind the actual persisted frame rather than relying on a millisecond alone.
+ async function leaveReceipt(actor,c,alias,frame){
+  const ep=epoch(c?.deskEpoch);
+  if(!ep||!txt(c.cid)||!txt(alias)||!N(frame?.seen)||!frame.seen)return null;
+  const bytes=new TextEncoder().encode(JSON.stringify(['presence-leave-v1',actor,c.cid,c.generation??null,
+   ep.id,ep.worldMs,alias,frame.seen,frame.room,frame.x,frame.y,frame.vehicle]));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ async function leave(db,actor,leaveIf){
+  // Old tabs have no comparison value. Let their short display timeout
+  // elapse rather than clearing a newer tab's sample on their behalf.
+  if(!txt(leaveIf)||!/^[a-f0-9]{64}$/.test(leaveIf))return null;
   const c=await db.prepare(snapshotSelect).bind(actor).first();
-  if(!engaged(c))return db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(actor).run();
-  if(c.seen==null||c.seen===0)return null;
-  let g=snapshotFence(actor,c);const prior=parse(c.registeredMotion),plan=prior?{epoch:g.epoch,bounds:bound(prior.pose,null)}:null;
+  if(!N(c?.seen)||!c.seen||!txt(c.registeredAlias))return null;
+  // A receipt is only a veto. The authenticated actor and all physical
+  // data come from the original server snapshot, never the request.
+  if(leaveIf!==await leaveReceipt(actor,c,c.registeredAlias,{seen:c.seen,room:c.registeredPriorRoom,
+    x:c.registeredPriorX,y:c.registeredPriorY,vehicle:c.registeredPriorVehicle}))return null;
+  const priorFence=snapshotFence(actor,c);
+  let g=combine(priorFence,{sql:'alias=?',bind:[c.registeredAlias]});
+  if(!engaged(c)){
+   // A new heartbeat or a transition to driving can race the first read.
+   // A newer presence wins without invalidating its regional observations.
+   return db.prepare('UPDATE society_presence SET seen=0 WHERE actor=? AND '+g.sql).bind(actor,...g.bind).run();
+  }
+  const prior=parse(c.registeredMotion),plan=prior?{epoch:priorFence.epoch,bounds:bound(prior.pose,null)}:null;
   if(plan)g=combine(g,regionFence(plan.epoch,plan.bounds));
   const batch=await db.batch([db.prepare('UPDATE society_presence SET seen=CASE WHEN '+g.sql+' THEN 0 ELSE NULL END WHERE actor=?').bind(...g.bind,actor),...regionWrites(db,plan)]);
   if(!Array.isArray(batch)||batch.length!==(plan?3:1)||batch.some(r=>r.success!==true))throw Error('registered-vehicle-leave-unavailable');return batch[0];
@@ -86,5 +109,5 @@ export function createRegisteredParkingRegionCAS(){
   if(plan)fence=combine(fence,regionFence(plan.epoch,plan.bounds));
   return {fence,plan};
  }
- return {engaged,write,leave,parkingCommit,regionWrites,combine,snapshotSelect};
+ return {engaged,write,leave,leaveReceipt,parkingCommit,regionWrites,combine,snapshotSelect};
 }
