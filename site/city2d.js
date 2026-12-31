@@ -7216,7 +7216,8 @@ const newLongWalkingBudget=()=>{
  };
  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,walkCost:(x,y)=>pedestrianWalkingPenalty(world?.at(x,y),x,y),budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
-const canPlanAtFeet=()=>!!world&&!cabPilotMap?.riding()&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const streetFootScene=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const canPlanAtFeet=()=>!cabPilotMap?.riding()&&streetFootScene();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
 const regionalPlanningAccess=240000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
@@ -7627,6 +7628,9 @@ if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPil
  scope:()=>visualScope&&visualScope===society?.visualReturnScope()?visualScope:null,
  clock:()=>{const c=society?.tradeSnapshot()?.trafficClock,motion=society?.trafficTime();return c&&Number.isFinite(motion)?{...c,motionMs:Math.floor(motion)}:null},
  feet:()=>canPlanAtFeet()?[x,y]:null,
+ // Only the already confirmed passenger can inspect the foot while the
+ // pilot holds the walk lock. Ordinary planning stays disabled throughout.
+ recoveryFeet:()=>streetFootScene()&&!streetTramRide?[x,y]:null,
  onClaim:()=>{if(indoor()||car||cycleRide||cab||silverRide||coastRide||streetTramRide||passage||bridgeRide||roadTrip||trainRide||inDetention())return false;
   if(autoTrip)cancelAutoTrip();stop();clearInput();return true},
  canFollow:(prior,next,v)=>{
@@ -7645,7 +7649,7 @@ if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPil
   return !pedestrianVehicleBlocked(roadBodies.filter(q=>q.route!==route),a,b,u,v)
  },
  follow:p=>{x=p.x;y=p.y;canvas.dataset.passenger='出租车试点';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)},
- onExit:points=>{delete canvas.dataset.passenger;stop();path=points;nav='';refresh()},
+ onExit:points=>{delete canvas.dataset.passenger;stop();path=points;nav='';refresh();return ()=>path===points&&points.length>0},
  onRelease:()=>{if(canvas.dataset.passenger==='出租车试点')delete canvas.dataset.passenger;stop();clearInput();refresh()},
  onStatus:tell});
 document.addEventListener('visibilitychange',invalidateTravel);

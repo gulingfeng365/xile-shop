@@ -119,6 +119,9 @@ export function cabAction(s,p,a,check,spot,clock,actor){
  const landing=cabPhysicalDoor(world,1-q.index,q.exitDoor);
  check(landing,'原下车侧门暂不可用，保留已付费车程');
  car.stopIndex=1-q.index;delete car.reservation;
- p.cabArrival={id:q.id,generation:p.generation,motionMs:now,to:q.to,point:landing,stationPoint:cabLegs[car.stopIndex].point};
+ // The original successful arrival receipt is also the exact cold-reload
+ // witness. No new payment, extra ledger or second action is introduced.
+ p.cabArrival={id:q.id,generation:p.generation,motionMs:now,to:q.to,point:landing,stationPoint:cabLegs[car.stopIndex].point,
+  arrivalRequest:a.request,receiptId:p.cabReceipt.receiptId,vehicleId:q.vehicleId};
  delete p.cabJourney;return [0,'已到站 '+q.to];
 }
