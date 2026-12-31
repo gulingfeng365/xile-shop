@@ -10,6 +10,7 @@ import {LatencyFencedExclusiveOwner,isolatedLocalClearance} from './world63-excl
 import {independentIsolatedClockEnv} from './world63-isolated-independent-clock.mjs';
 import {continuousIsolatedWalkDispatch,continuousWalkPath} from './world63-isolated-continuous-walk.mjs';
 import {hash} from './worker.mjs';
+import {isolatedSimulationIntent} from './world63-isolated-simulation-intent.mjs';
 import {withIsolatedMotionGateway,withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ddl=n=>readFileSync(new URL(n,import.meta.url),'utf8');
@@ -195,4 +196,28 @@ test('signed gateway admits only scoped bounded continuous walking; real writer 
  const done=await good(await call(null,{'X-Xile-Pilot-Scope':pending.pilotScope}));
  assert.equal(done.state,'completed');assert.equal(done.completed,3);assert.equal(done.seq,3);assert.equal(done.x,f.birth.x+36);
  assert.equal(f.checkReceipts().length,3);
+});
+
+test('real independent fast-step writer refuses a competing durable command, succeeds after atomic release',async t=>{
+ const f=await fixture(t),started=await good(await f.start(1));await f.pending();
+ const initial=await good(await f.call());assert.equal(initial.state,'completed');
+ const owner=f.getOwner(),env=owner.outer,sim=env.WORLD63_PRIVATE_SIM_DB;
+ await sim.prepare(ddl('./world63-isolated-simulation-intent.sql')).run();
+ const sessionHash=await hash(f.session),issued=Date.now()-10;
+ await sim.prepare('INSERT INTO isolated_login_grants(code_hash,domain,uid,cid,generation,issued_ms,expires_ms,consumed_ms,session_hash,session_expires_ms) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .bind(await hash(crypto.randomUUID()),config.domain,config.uid,config.cid,1,issued,issued+120000,issued+1,sessionHash,issued+1800000).run();
+ env.WORLD63_ISOLATED_INTENT_ROLLOUT='private-command-v1';
+ const box=isolatedSimulationIntent(sim,env),prior=f.foot(),scope={domain:config.domain,uid:config.uid,cid:config.cid,generation:1,epoch:prior.world_epoch,revision:prior.revision,session:sessionHash,run:crypto.randomUUID()};
+ assert.ok(await box.open(scope,{action:'hold',direction:'none',footSeq:prior.seq}));
+ assert.equal((await f.start(1)).status,409,'dispatcher must reject a new independent movement job');
+ const req=()=>new Request(legacy,{method:'POST',headers:{cookie:'__Host-xile_session='+f.session,origin:'https://isolated-motion.internal','content-type':'application/json','X-Xile-Map-Mode':'national-63'}});
+ await sleep(350);
+ const conflict=await owner.fastStep(req(),{op:'step',direction:'east',sequence:prior.seq+1});
+ assert.equal(conflict.status,409,await conflict.clone().text());assert.equal((await conflict.json()).code,'isolated-step-deadline-or-race');
+ assert.deepEqual(f.foot(),prior);assert.equal(f.receipts().length,1);
+ assert.ok(await box.update(scope,{action:'disconnect',direction:'none',footSeq:prior.seq},1));
+ await sleep(350);
+ const next=await owner.fastStep(req(),{op:'step',direction:'east',sequence:prior.seq+1});assert.equal(next.status,200,await next.clone().text());
+ assert.equal(f.foot().seq,prior.seq+1);assert.equal(f.receipts().length,2);f.checkReceipts();
+ t.diagnostic('actual independent D1 +100ms writer SQL blocked competing held command and committed same edge after release');
 });

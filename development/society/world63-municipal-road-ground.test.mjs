@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readMunicipalRoadGround,municipalRoadHosts} from './world63-municipal-road-ground.mjs';
+import {readMunicipalRoadGround,municipalRoadHosts,municipalRoadGroundFromCapturedWorks} from './world63-municipal-road-ground.mjs';
 import {sandbox} from './preview.mjs';
 import {act,advance,create} from './model.mjs';
 import {writeState} from './storage.mjs';
@@ -68,4 +68,19 @@ test('absent and invalid partitions, epoch mismatch, overlap, duplicates and wro
  s.works={[id]:r,[other.key+'-4']:other};await save();assert.equal(await read(),null);
  s.works={[id]:r};await save();assert.ok(await read());
  const badKey={...key(),worldVersion:999};assert.equal(await readMunicipalRoadGround(env.XILE_DB,badKey),null);
+});
+
+test('captured road object projects the exact same version as the foot without a racing second D1 read',async t=>{
+ const {env,s,save,key}=await setup(t);await save();
+ const row=()=>({...env.db.prepare("SELECT version,json_extract(body,'$.now') processed,json_extract(body,'$.works') works FROM society_world WHERE singleton=1").get(),epoch:key().epoch});
+ const before=row(),empty=municipalRoadGroundFromCapturedWorks(before);
+ assert.deepEqual(empty,await readMunicipalRoadGround(env.XILE_DB,key()));
+ const r={i:100,j:239,slot:4,phase:'done',kind:'walk',number:5,key:blockKey(100,239)};
+ s.works={[r.key+'-4']:r};await save();
+ const later=row(),projected=municipalRoadGroundFromCapturedWorks(later);
+ assert.deepEqual(projected,await readMunicipalRoadGround(env.XILE_DB,key()));
+ assert.deepEqual(municipalRoadGroundFromCapturedWorks(before),empty,'captured old version cannot import new road state');
+ assert.notEqual(empty.signature,projected.signature);
+ for(const works of ['null','[]','broken',JSON.stringify({'bad-4':r}),JSON.stringify({[r.key+'-4']:{...r,phase:'building',until:0}})])
+  assert.equal(municipalRoadGroundFromCapturedWorks({...later,works}),null);
 });

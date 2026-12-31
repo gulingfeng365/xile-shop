@@ -1,3 +1,4 @@
+import {otherMotionIntentFence} from './world63-isolated-simulation-intent.mjs';
 // Explicit isolated fast-step candidate. Pre-read D1 evidence before sampling
 // the moving clock; do one guarded write inside the physical deadline.
 // Public traffic/lake/seat rules unchanged. No unproven public positions.
@@ -99,7 +100,8 @@ export function isolatedLocalClearance(world,table,clock,plan){
   pedestrianVehicleBlocked(bodies,plan.expected.x,plan.expected.y,plan.next.x,plan.next.y)?'traffic':true
 }
 const wallSQL="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
-async function commit(db,a,session,from,p,frame){
+async function commit(db,a,session,from,p,frame,env){
+ const otherIntent=otherMotionIntentFence(env);if(!otherIntent)return fail('simulation-command-unavailable');
  const r=crypto.randomUUID();
  const proof=frame.d1Proof;
  // Optional independent D1 clock: exact primary-write sample AND immutable
@@ -123,13 +125,13 @@ async function commit(db,a,session,from,p,frame){
  AND m.lease IS NULL AND m.topology=? AND m.revision=? AND m.receipt=? AND m.seq=? AND m.x=? AND m.y=?
  AND m.motion_ms=? AND m.world_ms=?
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
- AND NOT EXISTS(SELECT 1 FROM shop_admins)${fenced}
+ AND NOT EXISTS(SELECT 1 FROM shop_admins)${fenced}${otherIntent.sql}
  RETURNING receipt,seq,x,y,committed_server_ms`).bind(
   r,a.uid,a.cid,a.generation,from.epoch,from.topology,frame.revision,from.version,from.receipt,from.seq,p.next.sequence,
   from.x,from.y,p.next.x,p.next.y,frame.motionMs,frame.worldMs,frame.serverMs,
   from.version,from.processed,from.works,a.domain,a.uid,a.cid,a.generation,from.person,session,from.epoch,
   proof?frame.serverMs:frame.serverMs-2,frame.serverMs+100,from.topology,frame.revision,from.receipt,from.seq,from.x,from.y,from.motion_ms,from.world_ms,
-  ...(proof?[proof.sampleId,proof.domain,proof.epoch,frame.revision,frame.serverMs,frame.motionMs,frame.worldMs]:[])).first();
+  ...(proof?[proof.sampleId,proof.domain,proof.epoch,frame.revision,frame.serverMs,frame.motionMs,frame.worldMs]:[]),...otherIntent.args).first();
  return saved?reply({ok:true,state:'walking',seq:saved.seq,x:saved.x,y:saved.y}):fail('isolated-step-deadline-or-race')
 }
 // One serial explicit isolated owner. Only actual step intents enter this
@@ -174,7 +176,7 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
    // No second remote clock roundtrip: one actual primary-writer sample,
    // immutable anchor/revision + sample verified again at atomic commit.
    // D1 wall elapsed must remain [0,100] ms, never extrapolate a late frame.
-   return commit(db,a,session,from,p,frame);
+   return commit(db,a,session,from,p,frame,this.outer);
   }
   // One bounded *new real* resample only. A discarded frame is never
   // retimed, replayed or passed to commit. Re-run the actual geometry for
@@ -191,7 +193,7 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
    if(!second.ok){if(attempt===0&&second.retry)continue;return fail(second.code)}
    const failure=pairProblem(frame,second);
    if(failure){if(attempt===0&&failure.retry)continue;return fail(failure.code)}
-   return commit(db,a,session,from,p,frame)
+   return commit(db,a,session,from,p,frame,this.outer)
   }
   return fail('isolated-step-clock-resample-exhausted')
  }

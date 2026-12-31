@@ -9,7 +9,7 @@ import {endurance} from '../../site/city2d-body.js';
 import {footGait} from '../../site/city2d-journey-guide.js';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
-import {readWaterExposure,waterClockRunning} from './world63-water-hazard.mjs';
+import {readWaterExposure,waterClockRunning,preserveHeldWaterExposure} from './world63-water-hazard.mjs';
 import {applyWorld63SceneVitals} from './world63-scene-vitals.mjs';
 import {stageWorld63LakeExposure} from './world63-lake-exposure-candidate.mjs';
 
@@ -103,6 +103,11 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    if(await clearPath(a,{x:row.x,y:row.y},{x,y})!==true)return fail('occupied');
    const receipt='lake:'+crypto.randomUUID();
    let next=p;
+   if(resuming&&a.lakeTick?.preserveHeldExposure===true&&start?.kind==='deep'&&end?.kind==='deep'&&
+      x===row.x&&y===row.y&&!assist&&!severe){
+    const held=preserveHeldWaterExposure(p,{kind:'exclusive-held-gap',cid,generation,from:row.world_ms,at:c.worldMs,motionGapMs:dt},c,world63LifePolicy);
+    if(held.applied)next=held.actor;
+   }
    if(!resuming&&start?.kind==='deep'&&end?.kind==='deep'&&!severe){
     const id=crypto.randomUUID();
     const trace={actor:uid,cid,generation,worldVersion:a.expectedVersion,clockRevision:c.revision,

@@ -1,6 +1,7 @@
 // One exact approved isolated test world, no public route and no pose inputs.
 // A private self Service Binding may execute each physical D1 tick near its
 // primary database, while the existing DO retains control/sequence ownership.
+import {isolatedSimulationIntent,simulationIntentEnabled,simulationIntentScope} from './world63-isolated-simulation-intent.mjs';
 import {independentIsolatedClockEnv} from './world63-isolated-independent-clock.mjs';
 import {lakeFooting} from '../../site/city2d-geometry.js';
 import {shore} from './world63-isolated-shore-scene.mjs';
@@ -50,7 +51,7 @@ export async function sendPlacedLakeTick(env,run){
    'Content-Type':'application/json','X-Xile-Internal-Mac':mac},body}));
   if(!res.ok)return fail('placed-writer-rejected');
   const v=await res.json(),r=v?.result;
-  if(!r||typeof r.ok!=='boolean'||r.ok&&!r.skip&&(!nat(r.steps)||r.steps<1||r.steps>6||
+  if(!r||typeof r.ok!=='boolean'||r.ok&&!r.skip&&(!nat(r.steps)||r.steps<1||r.steps>(simulationIntentEnabled(env)?1800:6)||
     r.sequence!==b.sequence+r.steps||!nat(r.x)||!nat(r.y))||!r.ok&&typeof r.code!=='string'||
     v.acceptedAt!==undefined&&(!nat(v.acceptedAt)||v.acceptedAt<b.at))return fail('placed-writer-response');
   return {result:r,acceptedAt:v.acceptedAt,diagnostic:v.diagnostic??null,timing:v.timing?{...v.timing,serviceRoundTripMs:Math.round(performance.now()-start)}:null}
@@ -76,41 +77,66 @@ export async function acceptPlacedLakeTick(req,env,execute,now=Date.now()){
 // bounded series of actual ticks with fresh D1 samples, exact state CAS,
 // request-local map evidence and request-local clock capabilities.
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
-export function createPlacedLakeExecutor(createOwner){
+export function createPlacedLakeExecutor(createOwner,{mailboxWindowMs=220000}={}){
+ if(!nat(mailboxWindowMs)||mailboxWindowMs<1000||mailboxWindowMs>220000)throw Error('invalid private writer window');
  return async(b,env,ctx)=>{
   const scoped=independentIsolatedClockEnv({...env,WORLD63_ISOLATED_LAKE_WRITER:undefined});
   const owner=createOwner(ctx,scoped),run={runId:b.runId,session:b.session,sequence:b.sequence,
    input:{direction:b.direction,at:b.at},help:b.help};
   const q=await owner.prepareLake(b.session);
   if(!q||q.from.seq!==b.sequence)return {result:fail('placed-writer-state-conflict')};
-  // Only an explicitly newly accepted client control may start at the
-  // genuine post-survey D1 clock. Subsequent windows retain that timestamp.
-  // There is no movement across cold setup; the first >250ms gap rebinds.
-  if(Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
-  // Always initialize/check the actual clock before starting the bounded
-  // frame window, including a nonfresh hold/rescue. A cold anchor lookup
-  // is not an elapsed physical frame and must not consume the window.
-  const resp=await scoped.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
-  const c=resp.ok?await resp.json():null;
-  if(!c||!nat(c.motionMs)||c.motionMs<b.at||c.revision!==q.from.revision||c.worldMs<q.from.world_ms)
-   return {result:fail('placed-writer-control-clock')};
-  if(Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
-  if(b.fresh)run.input.at=c.motionMs;
-  run.committed=q;owner.lakeRun=run;
-  let steps=0,last=null,terminal=null,nextStart=performance.now(),wet=!!lakeFooting(q.g.world.at(q.from.x,q.from.y),q.from.x,q.from.y);
-  const deadline=nextStart+1300;
-  for(let n=0;n<6&&performance.now()<deadline;n++){
-   await wait(Math.max(0,nextStart-performance.now()));nextStart=performance.now()+130;
-   const r=await owner.localLakeTick(run);
-   if(!r.ok){terminal=r.code;break}
-   if(r.skip)continue;
-   steps++;last=r;run.sequence=r.sequence;
-   if(r.assist==='returning')run.help=true;
-   if(r.assist==='ashore'||r.zone==='dry'&&wet)break;
-   if(r.zone!=='dry')wet=true;
-  }
-  const result=last?{...last,steps,...(terminal?{windowError:terminal}:{})}:
-   terminal?fail(terminal):{ok:true,skip:true};
-  return {result,acceptedAt:run.input.at,diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming};
+  const mailbox=simulationIntentEnabled(scoped)?isolatedSimulationIntent(q.db,scoped):null;
+  if(simulationIntentEnabled(scoped)&&!mailbox)return {result:fail('placed-writer-command-unavailable')};
+  const scope=mailbox?simulationIntentScope(q,b.session,b.runId):null;
+  // Signature freshness was checked at receipt. Only the separately
+  // authenticated durable command may authorize later physical frames.
+  if(!mailbox&&Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
+  let claimed=false,writer=null;
+  try{
+   if(mailbox){
+    writer=crypto.randomUUID();
+    const claim=await mailbox.claimWriter(scope,writer,30000,b.sequence);
+    if(!claim)return {result:fail('placed-writer-lease-conflict')};
+    claimed=true;run.writerId=writer;
+   }
+   // Cold initialization happens before the physical window. No older
+   // steering is renewed by survey/clock setup when mailbox is enabled.
+   const resp=await scoped.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+   const c=resp.ok?await resp.json():null;
+   if(!c||!nat(c.motionMs)||c.motionMs<b.at||c.revision!==q.from.revision||c.worldMs<q.from.world_ms)
+    return {result:fail('placed-writer-control-clock')};
+   if(!mailbox&&Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
+   if(!mailbox&&b.fresh)run.input.at=c.motionMs;
+   run.committed=q;owner.lakeRun=run;
+   let steps=0,last=null,terminal=null,nextStart=performance.now(),wet=!!lakeFooting(q.g.world.at(q.from.x,q.from.y),q.from.x,q.from.y);
+   let renewAt=nextStart+15000,retries=0,consecutive=0;
+   const deadline=nextStart+(mailbox?mailboxWindowMs:1300),limit=mailbox?1800:6;
+   for(let n=0;n<limit&&performance.now()<deadline;n++){
+    await wait(Math.max(0,nextStart-performance.now()));nextStart=performance.now()+130;
+    if(mailbox&&performance.now()>=renewAt){
+     if(!await mailbox.renewWriter(scope,writer)){terminal='placed-writer-lease-ended';break}
+     renewAt=performance.now()+15000
+    }
+    const r=await owner.localLakeTick(run);
+    if(!r.ok){
+     // Only a proven unchanged state can take another real sample. A
+     // lost acknowledgment/identity, expired lease or disconnect stops.
+     const d=owner.lakeDiagnostic;
+     if(mailbox&&r.code==='unconfirmed'&&d?.category==='society-conflict'&&d.postFailureStateMatches===true&&
+       d.postFailureSampleAgeMs>100&&retries<4&&consecutive<2){
+      retries++;consecutive++;continue
+     }
+     terminal=r.code;break
+    }
+    if(r.skip){if(r.waitingControl)nextStart=performance.now()+250;continue;}
+    consecutive=0;steps++;last=r;run.sequence=r.sequence;
+    if(r.assist==='returning')run.help=true;
+    if(r.assist==='ashore'||r.zone==='dry'&&wet)break;
+    if(r.zone!=='dry')wet=true;
+   }
+   const result=last?{...last,steps,...(terminal?{windowError:terminal}:{})}:
+    terminal?fail(terminal):{ok:true,skip:true};
+   return {result,acceptedAt:run.input.at,diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming};
+  }finally{if(claimed)await mailbox.releaseWriter(scope,writer)}
  }
 }

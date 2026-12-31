@@ -21,25 +21,47 @@ SELECT version,epoch,json_extract(body,'$.now') AS processed,
  AND (SELECT count(*) FROM jobs)<=8192
  AND NOT EXISTS(SELECT 1 FROM jobs WHERE subtype!='object' OR json_type(v,'$.slot') IS NOT 'integer'
  OR v->>'slot' NOT BETWEEN 0 AND 4 OR json_type(v,'$.key') IS NOT 'integer' OR id IS NOT (v->>'key')||'-'||(v->>'slot'))`;
-export async function readMunicipalRoadGround(db,key=null){
- if(!national||key!==null&&(!nat(key?.worldVersion)||!key.worldVersion||typeof key.epoch!=='string'||
-  !key.epoch||!nat(key.worldMs)||!nat(key.motionMs)||!nat(key.revision)))return null;
- try{
-  const row=await db.prepare(sql).bind(key?.worldVersion??null,key?.epoch??null).first();
-  if(!row||!nat(row.version)||!row.version||!nat(row.processed)||key&&row.processed>key.worldMs)return null;
-  const roads=JSON.parse(row.roads),records=Object.create(null),tiles=new Set(),numbers=new Set(),signature=[];
+function projectRoadRows(row,roads,at){
+ const records=Object.create(null),tiles=new Set(),numbers=new Set(),signature=[];
   if(!Array.isArray(roads)||roads.length>2048)return null;
   for(const r of roads.sort((a,b)=>a.key-b.key)){
    if(!nat(r.i)||!nat(r.j)||r.i>=across||r.j+1>=deep||r.slot!==4||r.key!==blockKey(r.i,r.j)||
     r.id!==r.key+'-4'||!['walk','road'].includes(r.kind)||!['requested','building','done'].includes(r.phase)||
     !nat(r.number)||r.number===0||numbers.has(r.number)||tiles.has(r.key)||tiles.has(blockKey(r.i,r.j+1)))return null;
-   if(r.phase==='done'?r.until!==null:(!nat(r.until)||r.until<=(key?.worldMs??row.processed)))return null;
+   if(r.phase==='done'?r.until!==null:(!nat(r.until)||r.until<=at))return null;
    tiles.add(r.key);tiles.add(blockKey(r.i,r.j+1));numbers.add(r.number);
    const {i,j,slot,kind,phase}=r;
    records[r.id]=Object.freeze({key:r.key,i,j,slot,kind,phase});
    signature.push([r.key,kind,phase]);
   }
   return Object.freeze({epoch:row.epoch,version:row.version,signature:JSON.stringify(signature),records:Object.freeze(records)});
+}
+// Existing trusted evidence SELECT captured the exact raw works object in
+// the same SQLite snapshot as the foot and actor. Avoid a second versioned
+// read racing a fast motion writer. Caller still checks immutable scope,
+// topology and the final raw works/current-foot CAS. Not a browser input.
+export function municipalRoadGroundFromCapturedWorks(row){
+ if(!national||!nat(row?.version)||!row.version||typeof row.epoch!=='string'||!row.epoch||!nat(row.processed))return null;
+ try{
+  const works=row.works===null?{}:JSON.parse(row.works);
+  if(!works||typeof works!=='object'||Array.isArray(works))return null;
+  const entries=Object.entries(works);
+  if(entries.length>8192)return null;
+  const roads=[];
+  for(const [id,v] of entries){
+   if(!v||typeof v!=='object'||Array.isArray(v)||!nat(v.key)||!nat(v.slot)||v.slot>4||id!==v.key+'-'+v.slot)return null;
+   if(v.slot===4){const {key,i,j,slot,kind,phase,number,until}=v;roads.push({id,key,i,j,slot,kind,phase,number,until:until??null})}
+  }
+  return projectRoadRows(row,roads,row.processed);
+ }catch{return null}
+}
+export async function readMunicipalRoadGround(db,key=null){
+ if(!national||key!==null&&(!nat(key?.worldVersion)||!key.worldVersion||typeof key.epoch!=='string'||
+  !key.epoch||!nat(key.worldMs)||!nat(key.motionMs)||!nat(key.revision)))return null;
+ try{
+  const row=await db.prepare(sql).bind(key?.worldVersion??null,key?.epoch??null).first();
+  if(!row||!nat(row.version)||!row.version||!nat(row.processed)||key&&row.processed>key.worldMs)return null;
+  return projectRoadRows(row,JSON.parse(row.roads),key?.worldMs??row.processed);
  }catch{return null}
 }
 // Fresh map per changed road layer. Never calls syncWorks on a shared client

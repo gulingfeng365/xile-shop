@@ -147,6 +147,30 @@ export function waterClockRunning(clock){
   bounded(clock.motionMs)&&bounded(clock.revision);
 }
 
+// A narrowly scoped server-only *zero-credit* continuity watermark.
+// Caller must prove the actor remained at the exact committed deep foot
+// under the same live hold command and exclusive writer lease. No missing
+// duration is added, no movement or damage is generated, and a new/revoked
+// command, new life, changed pose or longer unproven gap does not qualify.
+export function preserveHeldWaterExposure(actor,proof,clock,policy){
+ const reject=()=>({applied:false,actor});
+ const generation=actor?.generation??1,cid=actor?.cid,last=actor?.lakeExposure,h=actor?.sceneHazard,water=h?.water;
+ if(policy!==world63LifePolicy||!waterClockRunning(clock)||!cid||isTerminal(actor)||actor.health<1||
+    proof?.kind!=='exclusive-held-gap'||proof.cid!==cid||proof.generation!==generation||
+    !bounded(proof.motionGapMs,251,1000)||!bounded(proof.from,0,clock.worldMs-1)||
+    proof.at!==clock.worldMs||Math.abs(proof.at-proof.from-proof.motionGapMs*clock.rate)>clock.rate+1||
+    !last||last.cid!==cid||last.generation!==generation||last.zone!=='deep-lake'||last.at!==proof.from||
+    !h||h.cid!==cid||h.generation!==generation||h.processedAt!==proof.from||!water||water.zone!=='deep-lake'||
+    water.sequence!==last.sequence||water.at!==last.at||water.exposure!==last.exposure||water.trained!==last.trained||
+    !bounded(last.sequence,1)||!bounded(last.exposure,0)||last.trained!==sceneCondition(actor,proof.from).swimTrained||
+    readWaterRescue(actor))return reject();
+ const threshold=last.trained?world63WaterHazardRules.trainedThresholdMs:world63WaterHazardRules.untrainedThresholdMs;
+ if(last.exposure>=threshold)return reject();
+ return {applied:true,actor:{...actor,
+  lakeExposure:{...last,at:proof.at,from:proof.at},
+  sceneHazard:{...h,processedAt:proof.at,water:{...water,at:proof.at}}}};
+}
+
 // Server-only water reducer. Callers must supply a trusted interval proof, the
 // persisted CID/generation, the authoritative clock and the development life
 // policy. Browser poses, decorative ponds and replayed ticks never write harm.
