@@ -124,14 +124,23 @@ function readInventory(inv,held){
 // A missing/partial/stale owner yields unknown, not an empty vehicle.
 // Capacity includes only exact registered model inventory. Synthetic scheduled
 // reservations constrain the pre-existing gate but are NOT observed passengers.
-export async function readConfirmedPassengerLoad(db,pin){
+// Reuse this exact read and decoder inside a larger statement when another
+// owner must be observed at the same SQLite snapshot. Server-side reads only.
+export function passengerAuthorityBindings(pin){
+ return [pin.geometryDigest,pin.epoch,pin.vehicleId,pin.captureId,pin.surfaceToken,
+   pin.worldVersion,pin.revision,pin.groundRevision,pin.surfaceVersion,pin.motionMs,pin.worldMs,pin.route,pin.cycle];
+}
+export async function readConfirmedPassengerLoad(db,input){
+ const pin=input&&Object.freeze({...input});
  if(!db||typeof db.prepare!=='function'||!pinValid(pin))return unavailable();
  let row;
  try{
-   row=await db.prepare(passengerAuthoritySql).bind(
-    pin.geometryDigest,pin.epoch,pin.vehicleId,pin.captureId,pin.surfaceToken,
-    pin.worldVersion,pin.revision,pin.groundRevision,pin.surfaceVersion,pin.motionMs,pin.worldMs,pin.route,pin.cycle).first();
+   row=await db.prepare(passengerAuthoritySql).bind(...passengerAuthorityBindings(pin)).first();
  }catch{return unavailable()}
+ return decodeConfirmedPassengerLoad(row,pin);
+}
+export function decodeConfirmedPassengerLoad(row,pin){
+ if(!pinValid(pin))return unavailable();
  if(!row)return unavailable();
  let frame,surface,rows;
  try{frame=JSON.parse(row.frame_body);surface=JSON.parse(row.surface_body);rows=JSON.parse(row.held_json)}catch{return unavailable()}
