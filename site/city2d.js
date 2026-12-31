@@ -2022,10 +2022,16 @@ function interact(preferStall=false){
 }
 
 $('action').onclick=interact;
-$('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63OwnerPlay&&waypoint?.transit){
+$('guide').onclick=()=>{
+ if(world63OwnerPlay&&($('guide').hidden||car||rebuilt?.inside()))return;
+ if(car){setCar(false);return}if(path.length||world63OwnerPlay&&waypoint?.transit){
   const focusGuide=document.activeElement===$('guide');
   if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。');
   if(world63OwnerPlay&&focusGuide&&$('guide').hidden)canvas.focus({preventScroll:true})
+}else if(world63OwnerPlay){
+  // On the official map this control is a stop button only. A late tap
+  // after the final stride must never fall through to a door or purchase.
+  refresh();return;
 }else if(near()===target()){
   interact()
 }else plan(target())};
@@ -6223,6 +6229,21 @@ function pendingWalkVisible(session){
 function syncFootEquipment(){
  if(mapEntryPainted&&reviewedMapIdentityReady()&&!document.hidden&&!car&&!indoor())armory.update(true)
 }
+// The local synchronization loop can consume the last step without
+// running update(). Reconcile only the walk UI, leaving route ownership,
+// the measured position and any transfer to the ordinary frame.
+function reconcileWalkControls(){
+ if(path.length||canvas.dataset.route!=='walking'||!reviewedGroundWalk()||
+    canvas.dataset.passenger||inDetention()||society?.sessionRejected())return;
+ nav='';
+ refresh();
+ if(transferArrivalNotice?.route===path){
+  tell(transferArrivalNotice.message);
+  transferArrivalNotice=null;
+ }else if(!waypoint?.transit){
+  tell(near()?'到了。'+$('action').textContent+'。':'已结束步行。');
+ }
+}
 function pendingLocalFootFrame(t,scene=null){
  const session=rebuilt?.session;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
@@ -6251,6 +6272,7 @@ function pendingLocalFootFrame(t,scene=null){
   }
  }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ reconcileWalkControls();
  syncFootEquipment();
  draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
  if(!mapEntryPainted&&(
@@ -6471,6 +6493,7 @@ function frame(t){
   }
  }
  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){last=t;queueMainFrame();return}
+ reconcileWalkControls();
  const manual=streetMovementInput(stick,down).some(Boolean);
  if(manual&&ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}
  if(world63OwnerPlay)syncOfficialVehicleAction();

@@ -327,7 +327,16 @@ export async function prepareRebuildGame(binding) {
     const next=current();
     if(next===mode)return;
     mode=next;menu='';metroRendered=null;gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
-    if(mode!=='street'){population.suspend();access?.refresh(null,false);}
+    if(mode!=='street'){
+      population.suspend();access?.refresh(null,false);
+      // The floor/rail renderer bypasses the street draw and its counters.
+      canvas.dataset.sealedStreetCount='0';
+      canvas.dataset.streetArtworkModelCount='0';
+      if(binding.mode==='approved'){
+        canvas.dataset.route='idle';
+        const stop=$('guide');if(stop)stop.hidden=true;
+      }
+    }
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=!['metro','floor'].includes(mode);
