@@ -1,3 +1,4 @@
+import {protectCooperation} from './world63-case-timing.mjs';
 import {_xileG10PoliceProjectionV2} from './world63-g10-police-reference-display.mjs';
 import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormalManufacturingReceipt,publicManufacturingEvidence} from './world63-formal-manufacturing.mjs';
@@ -379,6 +380,7 @@ export function advance(s,now,observers,formalMfgContext=null){
  if(changedWorks||built)snapshot(s);
  // Keep a recovered player out of return fire for this same advance only.
  const downAtStart=new Set(Object.values(s.people).filter(p=>p?.combatKnockdown));
+ protectCooperation(s,downAtStart);
  const rescued=progressWorld63CombatRescue(s);
  const police=progressPoliceCombat(s,downAtStart);
  return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers||rescued||police;

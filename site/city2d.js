@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-dispatch-1179';
+import {armoryUI} from './city2d-armory-ui.js?v=case-clock-1180';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-civilRailBridgeEye-v1';
-import * as societyModule from './city2d-society.js?v=street-dispatch-1179';
+import * as societyModule from './city2d-society.js?v=case-clock-1180';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -522,7 +522,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!!streetDetail?.open||motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!!streetDetail?.open||motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!!$('xlCityGuide')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||society?.tradeSnapshot()?.me?.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -6253,6 +6253,9 @@ function reviewedFrontageFrame(t){
 }
 const reviewedLawHud=createReviewedLawHud();
 function paintReviewedLawHud(allow=true){
+ if(allow&&inCustody(society?.tradeSnapshot()?.me?.armory?.case)){
+  armory.update();return;
+ }
  reviewedLawHud({snapshot:society?.tradeSnapshot(),scope:society?.visualReturnScope(),expected:rebuilt?.session.scope,
   accepted:allow&&society?.mapScopeReadState?.()==='confirmed'&&!society?.sessionRejected()&&!society?.visualReturnPending(),
   wanted:$('wantedHud'),status:$('orderStatus')});
@@ -6317,6 +6320,7 @@ function frame(t){
    holdRebuildFrame('角色已变化。请重新连接以核实该角色的地图位置。');
    last=t;queueMainFrame();return;
   }
+  if(inCustody(society?.tradeSnapshot()?.me?.armory?.case)||inDetention())updateDetention();
   const nativeTrip=!!(car||cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||roadTrip);
   const scene=rebuilt.frame({time:t,worldMs:society?.npcWorldTime(),width:size.w,height:size.h,ratio:size.d,scale:zoom,
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
@@ -6548,15 +6552,28 @@ function showCourt(file){
  }));
  if(!modal.open)modal.showModal();
 }
-let courtSync=0;
+let courtSync=0,detainedRole=null;
 function updateDetention(){
- const file=society?.tradeSnapshot()?.me.armory?.case;
+ const current=society?.tradeSnapshot();
+ // An unavailable overview cannot release an occupant or move a new role.
+ if(!current?.me||society?.sessionRejected())return;
+ const file=current.me.armory?.case;
+ const scope=society.visualReturnScope(),cid=current.me.cid,generation=current.me.generation??current.life?.generation;
+ const role=scope&&cid&&Number.isSafeInteger(generation)?JSON.stringify([scope,cid,generation]):null;
+ if(world63OwnerPlay&&(inCustody(file)||inDetention())&&(!role||!current.me.armory||!society.caseClock()||
+    society.mapScopeReadState()!=='confirmed'||detainedRole&&role!==detainedRole))return;
+ if(confinement(file)&&!inDetention())detainedRole=role;
+ if(inCustody(file)&&$('armory').open)$('armory').close();
  if(online?.legalStage()&&online.legalStage()!==file?.stage&&performance.now()>courtSync){
   courtSync=performance.now()+1800;society?.compete()
  }
  if(confinement(file)&&!inDetention()){
   clearInput();stop();
-  if(cycleRide){Object.assign(cycleRack.find(q=>q.id===cycleRide.id),cycleRide,{speed:0,blocked:false});cycleRide=null;syncCycleHud()}
+  if(cycleRide){
+   const rack=cycleRack.find(q=>q.id===cycleRide.id);
+   if(rack)Object.assign(rack,cycleRide,{speed:0,blocked:false});
+   cycleRide=null;syncCycleHud()
+  }
   car=false;bridgeRide=null;floor=1;
   locationId=detentionRoom(file.city);
   room={service:[...detention.desk,'值班台','提交陈述',[508,217,96,73]],gate:[...detention.gate,'羁押区铁门','查看动作',[364,407,112,50]]};
@@ -6573,7 +6590,9 @@ function updateDetention(){
     const tile=world?.at?.(station.i*width,originY(station.j));
     return tile?.stops?.[station.id]||tile?.stops?.[tile?.key?'stop'+tile.key:'bus']||null;
    };
-   const point=detentionReleaseStop(armory?.returnStation,lookup)
+   const checkpoint=rebuilt?.session?.street();
+   const point=checkpoint?.length===2&&checkpoint.every(Number.isFinite)?checkpoint:
+    detentionReleaseStop(armory?.returnStation,lookup)
     ||detentionReleaseStop(address(city,1),lookup)
     ||nearestStreetFallback([
      street.bus,street.home,street.shop,
@@ -6586,6 +6605,9 @@ function updateDetention(){
    [x,y]=[coreX+160,coreY+200];
   }
   clearInput();stop();locationId='street';roomArt=null;destinations();refresh();
+  detainedRole=null;
+  if(modal.open&&$('rides').querySelector('.courtSheet'))modal.close();
+  void online?.refresh();
   tell(file?'你已离开羁押区，警方正在追捕。':'已办理离所。');
  }
  if(inDetention()){
@@ -13979,9 +14001,27 @@ const armory=armoryUI({
    ?society?.visualReturnScope():null,
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
+ caseClock:()=>society?.caseClock(),
  position:()=>({x,y,room:roomKey()}),
   ownerScope:()=>society?.visualReturnScope(),
   submit:async (command,valid,flight)=>{
+  if(world63OwnerPlay&&command?.type==='armory'&&['surrender','release'].includes(command.op)){
+   const identity=()=>{
+    const d=society.tradeSnapshot(),c=d?.me?.armory?.case;
+    const scope=society.visualReturnScope();
+    return scope&&d?.me?.cid&&c&&JSON.stringify([scope,d.me.cid,d.me.generation??d.life?.generation,
+     roomKey(),c.stage,c.city,c.hearing,c.until,c.offences?.at(-1)?.at]);
+   };
+   const key=identity();
+   if(!key)return {error:'案件身份尚未确认'};
+   if(command.op==='surrender'&&!online.confirmedFooting())await online.refresh();
+   const sendCase=()=>society.submitCase(command,()=>key===identity(),key);
+   let result=await sendCase();
+   if(command.op==='surrender'&&result?.error==='请在步行位置同步后再操作'&&key===identity()){
+    await online.refresh();result=await sendCase();
+   }
+   return result;
+  }
   const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
   const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
   const walking=!car||!!drivingCannonId()&&command?.mounted===true;
@@ -13998,7 +14038,7 @@ const armory=armoryUI({
   }
   return result;
  },
- available:()=>!inDetention()&&!paused()&&!cab&&!bridgeRide&&!!society?.live()&&(!car||!!drivingCannonId()),
+ available:()=>!inDetention()&&!inCustody(society?.tradeSnapshot()?.me?.armory?.case)&&!paused()&&!cab&&!bridgeRide&&!!society?.live()&&(!car||!!drivingCannonId()),
  drivingCannon:()=>drivingCannonId(),
  parkVehicle:id=>assignCombatVehicleBay(id,{announce:true}),
  guideVehicle:id=>guideToCombatVehicle(id),
