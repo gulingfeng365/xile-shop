@@ -1,0 +1,21 @@
+{
+  "format": "historic-native-door-v1",
+  "path": "historic-native-doors-v1.json",
+  "bytes": 180389,
+  "digest": "b1e27fd6d64c2bb282b3ba923c9315eda0419e2505f4b79cba5cba4e45460fc5",
+  "basePin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "targetRevision": "xl-map-02-historic-native-door-candidate-v1",
+  "roster": {
+    "path": "historic-native-door-original-proof-v1.json",
+    "bytes": 51564,
+    "digest": "e3df89e22e35ff71229b0fa66359ded2a7ddbe3b008a9bd2f79ce783a6f9c0f3"
+  }
+}
