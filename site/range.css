@@ -64,3 +64,71 @@
 /* A visual of the selected arcade item, outside the nine input cells. */
 .range-portrait{position:absolute;pointer-events:none;left:3%;bottom:.3rem;width:min(30%,8.5rem);height:auto;filter:drop-shadow(0 3px 3px #020e24aa)}
 .range-tools{flex-wrap:wrap}
+
+/* The same nine cells support direct touch, keyboard and thumb controls. */
+.range-cell[tabindex="0"]{border:2px solid var(--r-gold);box-shadow:inset 0 0 0 3px #ffdf8126,0 0 12px #f0c26066}
+.range-pad{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 0}
+.range-pad button{display:grid;place-items:center;width:50px;aspect-ratio:1;padding:0;touch-action:manipulation;cursor:pointer;font:500 32px/1 system-ui;color:#d5f9fc;border-radius:50%;border:1px solid #7bb6c9;background:linear-gradient(#2c506f,#1a3554);box-shadow:inset 0 0 0 3px #16304f,0 3px 8px #0d1e32}
+#range-fire{width:74px;background:radial-gradient(circle at 45% 20%,#fff1bf,#efbc68);color:#35210a;border:1px solid #ffedba;box-shadow:inset 0 0 0 3px #81572b85,inset 0 0 0 5px #fff5da85,0 0 14px #fab86c45;font-size:18px;font-weight:850}
+.range-pad button:active{transform:scale(.94)}
+.range-pad :is(button:disabled,[aria-disabled=true]){opacity:.55}
+.range-quick #range-main{max-width:none;width:100%;padding:0}
+.range-quick > :not(main),.range-quick :is(.range-skip,.range-heading,.range-foot,.range-tools label,.range-rounds a,#range-help){display:none!important}
+.range-quick .range-game{border:0;border-radius:0;min-height:100dvh;padding:12px}
+.range-quick .range-tools{padding-right:106px;align-items:center;margin:0 0 6px;flex-wrap:nowrap}
+.range-quick .range-tools h2{font-size:16px}
+.range-quick .range-reset{padding:4px 8px;font-size:13px}
+.range-quick .range-rounds{font-size:12px;margin:0 0 6px}
+.range-quick .range-status{font-size:13px;margin:6px 0 0}
+.range-quick .range-scoreboard{margin-bottom:8px}
+.range-quick .range-arena{height:clamp(235px,54dvh,490px);min-height:0}
+@media (orientation:landscape) and (min-width:490px){
+  .range-game{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(84px,14vw,116px);
+    grid-template-areas:"tools tools" "stock stock" "score score" "guard guard" "help help" "arena pad" "status status";
+  }
+  .range-tools{grid-area:tools}
+  .range-rounds{grid-area:stock}
+  .range-scoreboard{grid-area:score}
+  #range-guard-count{grid-area:guard}
+  #range-help{grid-area:help}
+  .range-status{grid-area:status}
+  .range-arena{grid-area:arena}
+  .range-pad{grid-area:pad;flex-direction:column;justify-content:center;margin:0}
+  .range-quick .range-game{
+    grid-template-areas:"tools tools tools" "score arena pad" "stock arena pad" "status arena pad";
+    grid-template-rows:44px auto auto 1fr;grid-template-columns:minmax(142px,24%) 1fr clamp(77px,12vw,112px);
+    gap:6px 12px;padding:7px 14px 12px;
+  }
+  .range-quick .range-tools{justify-content:flex-start;margin:0}
+  .range-quick .range-scoreboard{grid-template-columns:1fr 1fr;gap:5px;margin:0}
+  .range-quick .range-scoreboard div{padding:3px 0}
+  .range-quick .range-scoreboard dd{font-size:18px}
+  .range-quick .range-rounds{margin:0}
+  .range-quick .range-arena{height:auto}
+
+}
+@media (orientation:landscape) and (max-height:560px){
+  .range-main{padding:6px}
+  .range-game{padding:8px}
+  .range-tools,.range-rounds,.range-help,.range-status{font-size:13px;gap:6px;margin:4px 0}
+  .range-scoreboard div{padding:2px 0}
+  .range-scoreboard dd{font-size:16px}
+  .range-arena{min-height:0;height:max(220px,66dvh)}
+  .range-cells{padding:7px 10px 42px;gap:5px}
+  .range-cell{min-height:44px}
+  .range-shape{width:clamp(29px,10dvh,43px)}
+  .range-device{width:62px;height:30px;bottom:5px}
+  .range-portrait{width:min(24%,95px)}
+  .range-quick .range-game{padding:5px 8px 9px;gap:6px}
+  .range-quick .range-tools{gap:16px}
+  .range-quick .range-scoreboard dt{font-size:11px}
+  .range-quick .range-status{margin:0}
+}
+@media (orientation:portrait) and (max-height:690px){
+  .range-quick .range-game{padding:6px 8px}
+  .range-quick .range-tools h2{font-size:13px}
+  .range-quick .range-scoreboard dd{font-size:16px}
+  .range-quick .range-arena{height:50dvh}
+  .range-quick .range-cell{min-height:44px}
+}

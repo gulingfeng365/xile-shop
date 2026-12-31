@@ -533,7 +533,7 @@
     // dialog or unsupported WebGL must never break the existing 2D preview.
     if(sealed){
       canvas.dataset.surface='illustration';
-      import('/three-walk/sport-view.js?v=south1').then(module=>{
+      import('/three-walk/sport-view.js?v=pad1').then(module=>{
         if(closed||!stage.contains(canvas))return;
         if(opts.held&&opts.world)studio=module.createHandView(product.id,opts.world,drawSoon);
         else if(opts.held)portrait=module.sportPortrait(product.id,'legacy');

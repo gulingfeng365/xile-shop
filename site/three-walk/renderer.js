@@ -212,9 +212,16 @@ let walker=null,inspectMode=0;
 const mountWalker=person=>{walker=person;scene.add(walker.root);sun.shadow.needsUpdate=true;};
 const inspectWalker=mode=>{inspectMode=mode;};
 const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
+let eyeOffset=0,magnification=1;
+function setView(height,zoom){
+ eyeOffset=height;
+ if(zoom===magnification)return;
+ magnification=zoom;
+ project(canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight);
+}
 function frame(cameraPose=pose){
  Object.assign(pose,cameraPose);
- camera.position.set(pose.x,EYE,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
+ camera.position.set(pose.x,EYE+eyeOffset,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
  if(interior){
    renderer.render(interior.scene,camera);
    return;
@@ -239,7 +246,7 @@ function resize(width=innerWidth,height=innerHeight){
  frame();
 }
 function project(width,height){
- const f=Math.min(width*.87,height*(interior?.85:1.08));
+ const f=magnification*Math.min(width*.87,height*(interior?.85:1.08));
  camera.aspect=width/height;camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)));camera.updateProjectionMatrix();
  camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
@@ -249,12 +256,12 @@ function redraw(){
  if(!interior&&!disposed)frame();
 }
 function streamDistrict(){
- if(started||disposed||!(stream||mart))return;
+ if(started||disposed||!document.fullscreenElement?.contains(canvas)||!(stream||mart))return;
  started=true;
- if(!mart)import('./asset-mart.js?v=south1').then(async ({loadMart})=>{
-   if(disposed)return;
+ if(!mart)import('./asset-mart.js?v=south-pad2').then(async ({loadMart})=>{
+   if(disposed||!document.fullscreenElement?.contains(canvas))return;
    const asset=await loadMart();
-   if(disposed){
+   if(disposed||!document.fullscreenElement?.contains(canvas)){
      const resources=new Set();
      asset.model.traverse(o=>{
        if(!o.isMesh)return;
@@ -264,7 +271,7 @@ function streamDistrict(){
          for(const t of Object.values(m))if(t?.isTexture)resources.add(t);
        }
      });
-     for(const r of resources)r.dispose();
+     for(const r of resources){if(r.isTexture)r.image?.close?.();r.dispose()}
      return;
    }
    asset.model.add(shopLights);scene.add(asset.model);
@@ -275,8 +282,8 @@ function streamDistrict(){
    canvas.dataset.martMeshes=String(asset.meshes);
    redraw();
  }).catch(err=>console.warn('Keeping the base storefront',err));
- import('./district-assets.js?v=street-r2').then(({mountDistrict})=>{
-   if(!disposed)stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,redraw});
+ import('./district-assets.js?v=south-pad2').then(({mountDistrict})=>{
+   if(!disposed&&document.fullscreenElement?.contains(canvas))stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,redraw});
  }).catch(err=>console.warn('Keeping the base street',err));
 }
 if(mart)streamDistrict();
@@ -294,8 +301,8 @@ function dispose(){
    }
    if(item.isInstancedMesh)item.dispose();
  });
- textures.forEach(t=>t.dispose());lighting.dispose();
+ textures.forEach(t=>{t.image?.close?.();t.dispose()});lighting.dispose();
  renderer.dispose();renderer.forceContextLoss();
 }
-return {streamDistrict,showInterior,mountWalker,inspectWalker,walkerMoved,frame,resize,dispose,pose,worldLight,installParkedCar};
+return {streamDistrict,showInterior,mountWalker,inspectWalker,walkerMoved,setView,frame,resize,dispose,pose,worldLight,installParkedCar};
 }
