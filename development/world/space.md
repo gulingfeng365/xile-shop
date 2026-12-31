@@ -42,3 +42,14 @@ The current contract row's `polygon: float[][]` describes settlement outer
 rings. Administrative boundaries can be MultiPolygons, so consumers should use
 `getDistrictBoundary().geometry` for district shapes rather than flattening a
 MultiPolygon into the settlement polygon field.
+
+Within the bounding box, each tile includes its key and six array layers
+(`areas`, `settlements`, `terrain`, `roads`, `landmarks`, `water`). Missing
+layers are empty arrays, including on cells with no indexed features.
+Each read owns its arrays. An out-of-bounds lookup returns null. Water
+features in the land index do not extend the offshore search domain.
+
+Coordinate conversions require two finite values. Conversion to map units
+rejects unsafe integers after scaling. Negative coastal route coordinates
+remain valid inputs. The transport and scale files must both be RC1
+candidates using the same frame.
