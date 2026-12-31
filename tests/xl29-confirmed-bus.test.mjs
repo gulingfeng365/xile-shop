@@ -59,3 +59,28 @@ test('verified waiting state can feed ticket control without extra credentials',
  const h=setup({...wait,cookie:'invalid',user:'not-needed',balance:123});await h.client.read();
  assert.deepEqual(h.view,{...wait,doorOpen:false});assert.ok(Object.isFrozen(h.view))
 });
+test('panel checks actual door frames and alighting without automatic boarding',async()=>{
+ const container={ownerDocument:{createElement:()=>({setAttribute(){}})},replaceChildren(...els){this.els=els}};
+ const h=setup(wait,wait,{...wait,doorOpen:true},ride,{...ride,state:'awaiting-exit'},{...walk,stop:'乙',seq:174});
+ const c=confirmedBusPanel({...h,container,freePilot:true,onPosition:()=>{}});
+ const [note,board,check]=container.els;
+ await check.onclick();await check.onclick();assert.ok(board.hidden);
+ await check.onclick();assert.equal(board.hidden,false);
+ assert.deepEqual(h.log,['GET',{op:'advance'},{op:'advance'}]);
+ await board.onclick();assert.ok(board.hidden);
+ await check.onclick();assert.match(note.textContent,/等待安全下车/);
+ await check.onclick();assert.match(note.textContent,/已下车 · 乙/);
+ assert.equal(h.log.filter(v=>v.op==='board').length,1);
+ c.close()
+});
+test('walk away from a waiting stop with a genuine step and discard the prior open door',async()=>{
+ const h=setup({...wait,doorOpen:true},{ok:true},{...walk,seq:174});
+ await h.client.read();assert.equal(h.client.step('jump'),false);
+ assert.ok(await h.client.step('west'));assert.equal(h.client.boardFree(),false);
+ assert.deepEqual(h.log,['GET',{op:'step',direction:'west',sequence:174},'GET']);
+ assert.equal(h.view.state,'walking')
+});
+test('a rider cannot walk off the vehicle',async()=>{
+ const h=setup(ride);await h.client.read();
+ assert.equal(h.client.step('west'),false);assert.deepEqual(h.log,['GET'])
+});
