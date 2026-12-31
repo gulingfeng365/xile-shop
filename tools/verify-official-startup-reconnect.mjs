@@ -13,7 +13,7 @@ export async function verifyStartupReconnect(page,enter,{dedicated=false,after='
   assert.ok(Number.isInteger(offlineMs)&&offlineMs>=2000&&offlineMs<=35000);
   assert.equal(await page.evaluate(()=>navigator.onLine),true);
 
-  const output={after,offlineMs,interrupted:0,recovered:0,poseOK:0,poseReads:0,writes:0,navigations:0};
+  const output={after,offlineMs,interrupted:0,recovered:0,poseOK:0,poseReads:0,writes:0,presence:0,crowd:0,earlyPosts:0,navigations:0};
   let wake,started=false,restored=false,networkError=false;
   const key=req=>{
     const u=new URL(req.url());
@@ -25,16 +25,30 @@ export async function verifyStartupReconnect(page,enter,{dedicated=false,after='
     return 'other';
   };
   const target=after==='manifest'?'directory':'district';
+  let admitted=false;
   const request=req=>{
     const u=new URL(req.url());
     if(u.origin!==origin)return;
-    if(req.isNavigationRequest()&&req.frame()===page.mainFrame()&&u.pathname==='/open-world')output.navigations++;
+    if(!admitted)return;
     if(key(req)==='pose'&&req.method()==='GET')output.poseReads++;
-    if((key(req)||u.pathname.startsWith('/api/world/'))&&req.method()==='POST')output.writes++;
+    // Normal street startup also publishes presence and reads the crowd
+    // via POST. Count these separately and never allow them during recovery.
+    if(req.method()!=='POST'||(!key(req)&&!u.pathname.startsWith('/api/world/')))return;
+    if(!output.recovered)output.earlyPosts++;
+    if(u.pathname==='/api/world/world63/society/presence')output.presence++;
+    else if(key(req)&&u.pathname.endsWith('/scene/crowd'))output.crowd++;
+    else output.writes++;
   };
   const response=res=>{
     const req=res.request();
     if(res.status()!==200||req.method()!=='GET')return;
+    // The first home-page link can redirect an unsigned visitor to /account.
+    // Count successful game documents and track only their subsequent traffic.
+    if(req.isNavigationRequest()&&req.frame()===page.mainFrame()&&req.url()===origin+'/open-world'){
+      admitted=true;
+      output.navigations++;
+    }
+    if(!admitted)return;
     if(key(req)==='pose')output.poseOK++;
     if(restored&&key(req)===target)output.recovered++;
   };
@@ -69,10 +83,14 @@ export async function verifyStartupReconnect(page,enter,{dedicated=false,after='
     assert.equal(output.navigations,1);
     assert.equal(output.poseOK,1);
     assert.equal(output.poseReads,1);
+    assert.equal(output.earlyPosts,0);
     assert.equal(output.writes,0);
+    assert.ok(output.presence<=1&&output.crowd<=1);
     assert.ok(output.interrupted>=1&&output.interrupted<=2);
     assert.ok(output.recovered>=1);
     return output;
+  }catch(error){
+    throw new Error('Startup reconnect check failed: '+JSON.stringify(output),{cause:error});
   }finally{
     for(const [name,fn] of Object.entries(events))page.off(name,fn);
     await wake;
