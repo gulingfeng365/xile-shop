@@ -61,3 +61,27 @@ test('both actual recommendation and detail card use the same original eligibili
  assert.match(source,/const q=originalAppointmentAvailability\(firm,index,role,me\)/);
  assert.match(source,/const q=originalExamAvailability\(snapshot,index,role\)/);
 });
+
+test('appointment readout keeps training and experience separate and never borrows another employer’s record',async()=>{
+ const {appointmentProgress:note}=await import('../../site/city2d-society.js');
+ const firm={reputation:49},role={requires:4},me={firm:2,xp:{2:1,5:12}};
+ const read=(overrides={})=>note(firm,2,role,{...me,...overrides});
+ assert.match(read(),/本单位在职.*履历 1 班.*暂无实训记录.*还差 3 班.*信誉 49/);
+ assert.match(read({training:{2:1}}),/实训计入 1 班.*还差 2 班/);
+ assert.match(read({firm:5,training:{2:3}}),/内部任命.*履历已达标/);
+ assert.match(read({firm:null,xp:{}}),/内部任命.*还差 4 班/);
+ for(const entry of [{xp:null},{xp:{2:-1}},{training:[]},{training:null},{training:{2:false}},{training:{2:Number.MAX_SAFE_INTEGER}}])
+  assert.equal(read(entry),null);
+ assert.equal(note({...firm,reputation:null},2,role,me),null);
+ assert.equal(note(firm,2,{requires:0},me),null);
+});
+
+test('same employer, training credit and reputation must all pass before a preliminary appointment result',async()=>{
+ const {appointmentProgress}=await import('../../site/city2d-society.js');
+ const candidate={firm:4,xp:{4:2},training:{4:1}};
+ for(const [firm,rep,required,pass] of [[3,50,3,false],[4,49,3,false],[4,50,4,false],[4,50,3,true]]){
+  const note=appointmentProgress({reputation:rep},4,{requires:required},{...candidate,firm});
+  assert.equal(note.includes('初筛通过'),pass);
+  if(pass)assert.match(note,/空岗和任命仍须审核/);
+ }
+});

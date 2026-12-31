@@ -1,0 +1,29 @@
+{
+  "baseline": "0f27df24b121f0ec8ec8183a4a56921c268d02b4",
+  "scope": "World 1161. #1432 read-only appointment details on the existing recruitment cards. Only /city2d-society.js.",
+  "version": "04a18911-f2df-4c83-8ee3-9075fdf814cc",
+  "deployment": "7bf898d1-bc20-471e-8c65-8e6eff6af7c2",
+  "baseTree": "36158043a9869961bedc092f73765b7f05da9ffb6e6b3d339aad6eb24a46e940",
+  "oldEntry": "2b2b919da55ae6428db19c90af714ec0a1830a570bb949a92ebc1d49bdffd867",
+  "entrySha256": "c1ed943a6988a3203e437e75a31eaf27510c6782056ae609fd7f15b4cfa4ae75",
+  "releaseDigest": "27d83c170e61f0aac015079b3b063aecb742259c2380aef9dbc52dfffa15f0c8",
+  "modules": 71,
+  "tree": "3e3dac7a28307c9cae11eec2831571f860b95f6afde711836b8bce22d37ec7f4",
+  "retained": "aab327a396a1d84d495f7c9cc32a510e830bc14548e332052f87a474532aa7d5",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "04a18911-f2df-4c83-8ee3-9075fdf814cc",
+  "updated": {
+    "/city2d-society.js": {
+      "before": "a44aca9132b9e4214086a842e10bb2b890ad6f2107950d5d9a3d959dc8cb71ad",
+      "after": "588d71372717a9981e6db0e539ce5f0824b56ffb84ac018dd1b4e3377b8f809a"
+    }
+  }
+}
