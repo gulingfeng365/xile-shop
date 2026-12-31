@@ -2,7 +2,7 @@
 // revision-pinned buildingSpace() objects and original commercial listings.
 // Housing leases, company incorporation, closed counters and unstaffed retail
 // geometry alone are not permission to offer a unit.
-const id = x => typeof x === 'string' && x.length>0 && x.length<=160;
+const id = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=160;
 const nat = n => Number.isSafeInteger(n) && n>=0;
 const positive = n => nat(n) && n>0;
 const failure = reason => ({ok:false,reason});
@@ -19,6 +19,35 @@ function validListing(s,l,now) {
     nat(l.startsAt) && l.startsAt<=now && positive(l.endsAt) && now<l.endsAt &&
     Number.isFinite(l.letM2) && l.letM2>0 && l.letM2<=s.usableM2;
 }
+// Compare the decimal values in the owner records exactly, including exponent
+// notation. 324 decimal places cover the smallest positive finite JS number.
+function areaUnits(n){
+  const [mantissa,power='0']=String(n).split('e');
+  const [whole,fraction='']=mantissa.split('.');
+  return BigInt(whole+fraction)*10n**BigInt(324+Number(power)-fraction.length);
+}
+// One record per physical unit, regardless of vacancy, quote dates or tenant.
+// A public page can detect contradictions, never certify an entire building.
+// Owners must also apply this to their full immutable inventory before paging.
+export function inventorySpaces(units,locate){
+  const spaces=new Map(),remaining=new Map();
+  for(const unit of units){
+    const {buildingId:key,district,letM2}=unit;
+    if(!spaces.has(key)){
+      const space=locate(district,key);
+      spaces.set(key,space);
+      if(locationMatches(space,unit))remaining.set(key,areaUnits(space.usableM2));
+    }
+    const space=spaces.get(key);
+    if(!locationMatches(space,unit)||!Number.isFinite(letM2)||letM2<=0){
+      spaces.set(key,null);continue;
+    }
+    const rest=remaining.get(key)-areaUnits(letM2);
+    if(rest<0n)spaces.set(key,null);
+    remaining.set(key,rest);
+  }
+  return spaces;
+}
 // Bound the input at the owner query by district and cursor. Do not scan the
 // entire national map. Inconsistent or duplicate public listings are withheld.
 export function directory({district, listings, locate, now}) {
@@ -31,10 +60,11 @@ export function directory({district, listings, locate, now}) {
     if(ids.has(l.id))duplicateIds.add(l.id);
     units.add(l.unitId);ids.add(l.id);
   }
+  const spaces=inventorySpaces(listings.filter(l=>l?.district===district),locate);
   const rows=[];
   for(const l of listings){
     if(!l||l.district!==district||duplicates.has(l.unitId)||duplicateIds.has(l.id))continue;
-    const s=locate(district,l.buildingId);
+    const s=spaces.get(l.buildingId);
     if(!validListing(s,l,now))continue;
     // Publish no principal, owner-right key or internal booking receipt.
     rows.push({id:l.id,revision:l.revision,unitId:l.unitId,buildingId:s.id,
@@ -58,6 +88,8 @@ export function scenario({rent,otherFixed,salePrice,unitCost,visits,conversion})
 // cover rights, affordability, occupancy, tenant, company binding & replay.
 // No fallback transaction or credit. Use cumulative game time, not wall time.
 export async function takeListing(owner,session,req){
+  session={principal:session?.principal,role:session?.role};
+  req={requestId:req?.requestId,listingId:req?.listingId,revision:req?.revision,unitId:req?.unitId,firmId:req?.firmId};
   if(!id(session?.principal)||!id(session?.role)||!id(req?.requestId)||
     !id(req.listingId)||!id(req.revision)||!id(req.unitId)||!id(req.firmId))
     return failure('invalid-request');
@@ -73,6 +105,8 @@ export async function takeListing(owner,session,req){
        listing.revision!==req.revision||listing.city!==firm.city)return failure('stale-or-ineligible');
     const space=await tx.space(listing.district,listing.buildingId);
     if(!nat(now)||!validListing(space,listing,now))return failure('not-vacant-or-expired');
+    if(typeof tx.coversUnit!=='function'||await tx.coversUnit(listing)!==true)
+      return failure('unverified-building-inventory');
     // Owner atomically rechecks exclusivity across ALL listings of the unit,
     // debits actual terms, records original lease and binds the managed firm.
     // Commit idempotency key+fingerprint+result in the same transaction.

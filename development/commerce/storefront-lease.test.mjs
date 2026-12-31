@@ -12,7 +12,7 @@ const req={listingId:listing.id,revision:'r1',unitId:listing.unitId,firmId:'synt
 const page=(ls,sp=space,n=400)=>directory({district:'YD-XL-XLC-YX',listings:ls,locate:()=>sp,now:n});
 // Isolated stand-in for the ORIGINAL owner transaction, not a server, ledger, or production binding.
 // Stage binding & receipt together; exceptions leave both untouched. Simulate two overlapping requests.
-function owner({funded=true,fail=false}={}){
+function owner({funded=true,fail=false,covered=true}={}){
  let queue=Promise.resolve(),state={binds:new Map(),replays:new Map()};
  return {state:()=>state,transaction(fn){
    const run=queue.then(async()=>{
@@ -20,7 +20,7 @@ function owner({funded=true,fail=false}={}){
      const result=await fn({
        replay:k=>draft.replays.get(k),elapsed:()=>400,
        managedFirm:(s,f)=>[[me.principal,me.role,req.firmId],['another-tenant','another-role','other-shop']].some(([p,r,k])=>s.principal===p&&s.role===r&&f===k)?{id:f,city:3,sealed:false}:null,
-       listing:k=>k===listing.id?{...listing}:null,space:()=>space,
+       listing:k=>k===listing.id?{...listing}:null,space:()=>space,coversUnit:()=>covered,
        accept:({key,fingerprint,listing:l,firm})=>{
          if(!funded)return {ok:false,reason:'original-owner-declined'};
          if(draft.binds.has(l.unitId))return {ok:false,reason:'occupied'};
@@ -47,7 +47,12 @@ test('only exact retail doorway and an explicitly offered commercial unit are li
 test('conflicting offers withdrawn; separate units may share a door',()=>{
  assert.deepEqual(page([listing,{...listing,id:'another-offer'}]),[]);
  assert.deepEqual(page([listing,{...listing,unitId:'another-unit'}]),[]);
- assert.equal(page([listing,{...listing,id:'second-offer',unitId:'second-unit'}]).length,2);
+ const second={...listing,id:'second-offer',unitId:'second-unit'};
+ assert.deepEqual(page([listing,second]),[]);
+ assert.equal(page([listing,{...second,letM2:42}]).length,2);
+ const decimal={...space,usableM2:0.3};
+ assert.equal(page([{...listing,letM2:0.1},{...second,letM2:0.2}],decimal).length,2);
+ assert.deepEqual(page([{...listing,letM2:0.1},{...second,letM2:0.20000000000000004}],decimal),[]);
  assert.throws(()=>page(Array(129).fill(listing)),RangeError);
 });
 test('stale revision, wrong firm, wrong role and unsupported owner never grant a lease',async()=>{
@@ -91,19 +96,20 @@ test('select a listed unit, see costs, retry lost reply idempotently, then remov
  const view=mountShopPicker(root,{scope:()=>'S',firmId:req.firmId,newId:()=>req.requestId,
    load:()=>page(booked?[]:[listing]),submit:async cmd=>{
      requests.push(cmd);if(requests.length===1)throw Error('disconnected');
-     booked=true;return {ok:true};
+     booked=true;return {ok:true,unit:listing.unitId,firm:req.firmId,leaseId:'L'};
    }});
  await view.ready;const btn=root.collect('button')[0],fields=root.collect('input');
  [100,20,10,6,19].forEach((v,i)=>{fields[i].value=String(v);fields[i].actions.input();});
  assert.match(root.collect('output')[0].textContent,/净收益 30/);
  await btn.actions.click();assert.match(root.collect('p').at(-1).textContent,/回执未确认/);
  await btn.actions.click();assert.deepEqual(requests,[req,req]);assert.equal(root.collect('button').length,0);
- assert.match(root.collect('p').at(-1).textContent,/已绑定店面/);view.dispose();assert.equal(root.children.length,0);
+ assert.match(root.collect('p').at(-1).textContent,/已收到本企业签约回执/);view.dispose();assert.equal(root.children.length,0);
 });
 test('account switch disables stale listing command',async()=>{
  let session='old',calls=0;const root=new Node('main');
  const v=mountShopPicker(root,{scope:()=>session,firmId:'F',load:()=>page([listing]),submit:()=>{calls++;}});
- await v.ready;session='new';await root.collect('button')[0].actions.click();assert.equal(calls,0);v.dispose();
+ await v.ready;const old=root.collect('button')[0];session='new';await old.actions.click();
+ session='old';await old.actions.click();assert.equal(calls,0);assert.equal(root.children.length,0);v.dispose();
 });
 
 import {buildingSpace} from '../../site/city2d-map-contract.js';
@@ -116,4 +122,20 @@ test('actual national map interface: measured retail door/area is not an offer u
  assert.equal(measured.footprintM2,120);assert.deepEqual(page([],measured),[]);
  const row=page([{...listing,buildingId:b.id}],measured)[0];
  assert.deepEqual(row.door,measured.door.point);assert.equal(row.letM2,46);
+});
+
+test('a single valid quote never bypasses full inventory checks',async()=>{
+ const o=owner({covered:false});
+ assert.equal((await takeListing(o,me,req)).reason,'unverified-building-inventory');
+ assert.equal(o.state().binds.size,0);
+});
+
+test('missing scope and a foreign receipt cannot confirm a lease',async()=>{
+ let reads=0;const root=new Node('main'),load=()=>{reads++;return page([listing]);};
+ await mountShopPicker(root,{scope:()=>undefined,firmId:'F',load}).ready;
+ assert.equal(reads,0);assert.equal(root.children.length,0);
+ const v=mountShopPicker(root,{scope:()=>'active',firmId:'F',load,newId:()=>'k',
+   submit:()=>({ok:true,unit:listing.unitId,firm:'other',leaseId:'L'})});
+ await v.ready;await root.collect('button')[0].actions.click();
+ assert.match(root.collect('p').at(-1).textContent,/回执未确认/);v.dispose();
 });
