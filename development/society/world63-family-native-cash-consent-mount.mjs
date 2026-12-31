@@ -33,7 +33,7 @@ export function actualFamilyCashOfferReader(owners,authority){
   return candidate;
  };
 }
-export async function openNativeFamilyCashConsentMount(env,{site,installation,owners}={},authority){
+export async function openNativeFamilyCashConsentMount(env,{site,installation,owners,authorizeIdentity}={},authority){
  if(authority!==nativeFamilyCashConsentAuthority||env?.WORLD63_FAMILY_CASH_APPLICATION!==mode)return null;
  // Never turn absence of the three actual authorities into a functioning
  // offer callback. The independent older enrollment read may remain mounted
@@ -48,7 +48,7 @@ export async function openNativeFamilyCashConsentMount(env,{site,installation,ow
  if(checkoutEnabled(env)){
   const original=await readFormalC38Bridge(env),bank=openNativeFamilyBank(bound,familyNativeBankAuthority);
   if(!original||!bank)return null;
-  cash=createFamilyFinance({manifestId:original.manifestId,bank,readPeers:readOriginalDealerPeers,mapLink:true,cashOnly:true},familyFinanceAuthority);
+  cash=createFamilyFinance({manifestId:original.manifestId,bank,readPeers:readOriginalDealerPeers,mapLink:true,cashOnly:true,authorizeIdentity},familyFinanceAuthority);
   if(!cash)return null;
  }
  const siteWithCash=Object.freeze({...site,async fetch(request,current,ctx){
@@ -57,7 +57,7 @@ export async function openNativeFamilyCashConsentMount(env,{site,installation,ow
   const page=await site.fetch(request,current,ctx);
   return path==='/open-world'&&cash&&checkoutEnabled(current)?checkoutPolicy(page,request):page;
  }});
- const host=await openFamilyCivilConsentMount(env,{site:siteWithCash,installation,readVerifiedPlayerOffer},familyCivilConsentMountAuthority);
+ const host=await openFamilyCivilConsentMount(env,{site:siteWithCash,installation,readVerifiedPlayerOffer,authorizeIdentity},familyCivilConsentMountAuthority);
  if(!host||host.readOnly!==false)return null;
  const worker=Object.freeze({...host.worker,async fetch(request,current,ctx){
   if(enabled(current))return host.worker.fetch(request,current,ctx);

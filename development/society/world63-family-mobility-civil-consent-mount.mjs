@@ -21,7 +21,7 @@ function policy(page,request,routes){
  headers.set('Content-Security-Policy',directives.map(x=>x===clauses[0]?[x,...urls.filter(u=>!x.split(/\s+/).includes(u))].join(' '):x).join(';'));
  return new Response(page.body,{status:page.status,statusText:page.statusText,headers});
 }
-export async function openFamilyCivilConsentMount(env,{site,installation,readVerifiedPlayerOffer}={},authority){
+export async function openFamilyCivilConsentMount(env,{site,installation,readVerifiedPlayerOffer,authorizeIdentity}={},authority){
  if(authority!==familyCivilConsentMountAuthority||!active(env)||!env.XILE_DB?.prepare||typeof site?.fetch!=='function'||
   readVerifiedPlayerOffer!==undefined&&typeof readVerifiedPlayerOffer!=='function')return null;
  try{
@@ -31,9 +31,9 @@ export async function openFamilyCivilConsentMount(env,{site,installation,readVer
   if(!summary||summary.manifestId!==bridge.manifestId||summary.aliasOnly!==true||summary.authorizesAssets!==false||summary.addedPopulation!==0)return null;
   const {manifestId}=summary,pin=await readDispatchPin(env,manifestId,familyDispatchAuthority);
   if(!pin||pin.epochId!==summary.epochId||pin.epochAt!==summary.epochAt)return null;
-  const routes=new Map([[familyEnrollmentPath,createNativeFamilyEnrollment(manifestId,familyMemberConsentAuthority)]]);
+  const routes=new Map([[familyEnrollmentPath,createNativeFamilyEnrollment(manifestId,familyMemberConsentAuthority,{authorizeIdentity})]]);
   if(readVerifiedPlayerOffer){
-   const player=openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffer},familyPlayerConsentAuthority);
+   const player=openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffer,authorizeIdentity},familyPlayerConsentAuthority);
    const service=player&&createFamilyService({manifestId,channels:[player.channel],step:async()=>({status:'unavailable'})},familyServiceAuthority);
    const handler=service&&player.handler(service);
    if(!handler)return null;
