@@ -7,6 +7,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 // empty, walkable street; no test ever opens a network connection.
 const asModule=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const standIns=asModule(`
+export const across=20829,deep=22901,streetTop=j=>{if(j!==deep)throw Error("unexpected row");return deep*720-160},districtWindow=()=>[];
 export const requirePin=p=>p, expectRevision=(a,b)=>{if(a.manifestDigest!==b.manifestDigest)throw Error('wrong revision')};
 export const createNationalMap=async({pin})=>({pin:()=>pin});
 export const createRebuildWorld=()=>({ensure:async()=>true,ready:()=>true,busy:()=>false,area:()=>({metro:{lines:[]}})});
@@ -20,7 +21,8 @@ const source=(await readFile(url,'utf8')).replace(/from '(\.\/[^']+\.js)(?:\?v=[
 const {openRebuildSession,readMovementReceipt}=await import(asModule(source));
 const pin={manifestDigest:'test-seal',revision:'walk-test'},scope='1'.repeat(64);
 const saved={seq:5,scene:'street',point:[100,100],pin};
-const snapshot=(pose=saved)=>({ok:true,scope,pose,journey:{ok:true}});
+const ordinaryLocalLife='2'.repeat(64);
+const snapshot=(pose=saved)=>({ok:true,scope,ordinaryLocalLife,pose,journey:{ok:true,pin}});
 const move={action:'move',seq:5,points:[[101,100]]};
 const next={...saved,seq:6,point:move.points[0]};
 const verify=q=>{assert.equal(q.scope,scope);return q.pose};
@@ -90,9 +92,9 @@ test('partial owner receipt must match negotiated waypoint; valid prefix can con
  });
  const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
  session.listen((...args)=>notices.push(args));session.mark([101,100]);session.mark([101,101]);
- assert.equal(await session.flush(),false);assert.deepEqual(session.street(),[101,100]);assert.equal(session.saved().seq,6);
- assert.deepEqual(notices,[['rejected','blocked-street']]);
- session.mark([102,100]);assert.equal(await session.flush(),true);assert.equal(posts,2);assert.deepEqual(session.saved().point,[102,100]);
+ assert.equal(await session.flush(),true);assert.deepEqual(session.street(),[101,101]);assert.equal(session.saved().seq,7);
+ assert.equal(posts,2);assert.deepEqual(notices,[['movement-time-synced']]);
+ session.mark([102,100]);assert.equal(await session.flush(),true);assert.equal(posts,3);assert.deepEqual(session.saved().point,[102,100]);
 });
 
 test('invalid partial response does not become authoritative without re-reading the owner',async t=>{
@@ -106,51 +108,50 @@ test('invalid partial response does not become authoritative without re-reading 
  assert.equal(posts,1);assert.equal(gets,2);assert.deepEqual(session.saved().point,saved.point);assert.ok(session.fault());
 });
 
-test('cold map opens the verified parking side door; lost handoff response recovers by one GET and never resends',async t=>{
- const dest={...saved,seq:saved.seq+1,point:[48,96]};
- for(const lost of [false,true]){
-  let gets=0,posts=0;
-  const fetch=t.mock.method(globalThis,'fetch',async(_,o)=>{
-   if(o.body){
-    posts++;assert.deepEqual(JSON.parse(o.body),{action:'handoff',pin,seq:saved.seq,points:[]});
-    return lost?new Response(null,{status:503}):Response.json({ok:true,scope,pose:dest}); // actual POST shape has no journey
-   }
-   gets++;return Response.json(gets===1?{...snapshot(),parkArrivalPending:true}:snapshot(dest));
-  });
+// Hold only the original handoff response. The first confirmed street
+// must already be available before it resolves, even after a cold login.
+async function coldPark(t,reply,current){
+ const held=deferred(),started=deferred(),writes=[];
+ let reads=0;
+ const fetch=t.mock.method(globalThis,'fetch',async(_,o)=>{
+  if(!o.body)return Response.json(++reads===1?{...snapshot(),parkArrivalPending:true}:current);
+  writes.push({command:JSON.parse(o.body),life:o.headers['X-Map-Local-Life']});
+  started.resolve();await held.promise;
+  return typeof reply==='number'?new Response(null,{status:reply}):Response.json(reply);
+ });
+ try{
   const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
-  assert.deepEqual(session.street(),dest.point);assert.equal(posts,1);assert.equal(gets,2);fetch.mock.restore();
+  await started.promise;
+  assert.deepEqual(session.street(),saved.point);
+  assert.equal(session.nativeArrivalNotice().sent,true);
+  held.resolve();
+  for(let i=0;i<20&&session.locked()&&!session.fault();i++)await sleep(0);
+  assert.ok(!session.locked()||session.fault());
+  assert.deepEqual(writes,[{command:{action:'handoff',pin,seq:saved.seq,points:[]},life:ordinaryLocalLife}]);
+  return {session,reads};
+ }finally{held.resolve();fetch.mock.restore()}
+}
+test('background parking handoff accepts only a current owner read and never repeats the POST',{timeout:5000},async t=>{
+ const dest={...next,point:[48,96]};
+ for(const reply of [{ok:true,scope,pose:dest},503,{ok:false}]){
+  const {session,reads}=await coldPark(t,reply,snapshot(dest));
+  assert.equal(reads,2);assert.deepEqual(session.street(),dest.point);
+  assert.equal(session.nativeArrivalNotice(),null);assert.equal(session.fault(),null);
  }
 });
-
-test('cold parking reload respects identity failure without recovery traffic; a stale acknowledgement reads the authentic new ground',async t=>{
- for(const first of [401,'stale']){
-  let gets=0,posts=0;
-  const f=t.mock.method(globalThis,'fetch',async(_,o)=>{
-   if(o.body){posts++;return first===401?new Response(null,{status:401}):Response.json({ok:false});}
-   gets++;return Response.json(gets===1?{...snapshot(),parkArrivalPending:true}:snapshot(next));
-  });
-  const attempt=openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
-  if(first===401){await assert.rejects(attempt);assert.equal(gets,1)}
-  else{assert.deepEqual((await attempt).street(),next.point);assert.equal(gets,2)}
-  assert.equal(posts,1);f.mock.restore();
+test('a denial or changed life keeps the first confirmed street and stops recovery',{timeout:5000},async t=>{
+ for(const code of [401,403]){
+  const {session,reads}=await coldPark(t,code,snapshot(next));
+  assert.equal(reads,1);assert.ok(session.fault());assert.deepEqual(session.street(),saved.point);
  }
+ const {session,reads}=await coldPark(t,503,{...snapshot(next),ordinaryLocalLife:'3'.repeat(64)});
+ assert.equal(reads,2);assert.ok(session.fault());assert.deepEqual(session.street(),saved.point);
 });
-test('parking handoff does not adopt a competing transfer, unconsumed park, changed identity or different acknowledged foot',async t=>{
- for(const [reply,current,reads] of [
-  [{ok:true,scope,pose:next},snapshot({...next,point:[444,555]}),2],
-  [{ok:false,scope,pose:next},snapshot({...next,point:[444,555]}),2],
-  [{ok:false},{...snapshot(next),parkArrivalPending:true},2],
-  [{ok:false},{...snapshot(next),link:{held:true}},2],
-  [{ok:false},{...snapshot(next),scope:'f'.repeat(64)},2],
-  [{ok:false,scope:'f'.repeat(64)},snapshot(next),1],
-  [{ok:false},snapshot({...next,seq:next.seq+1}),2]
- ]){
-  let gets=0,posts=0;const f=t.mock.method(globalThis,'fetch',async(_,o)=>{
-    if(o.body){posts++;return Response.json(reply)}
-    return Response.json(++gets===1?{...snapshot(),parkArrivalPending:true}:current);
-  });
-  await assert.rejects(openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest}));
-  assert.equal(gets,reads);assert.equal(posts,1);f.mock.restore();
+test('conflicting transfers and unconsumed markers never authorize a local door guess',{timeout:5000},async t=>{
+ for(const current of [{...snapshot(next),parkArrivalPending:true},{...snapshot(next),link:{held:true}},
+   {...snapshot(next),scope:'f'.repeat(64)},snapshot()]){
+  const {session}=await coldPark(t,{ok:false},current);
+  assert.deepEqual(session.street(),saved.point);assert.ok(session.nativeArrivalNotice());
  }
 });
 

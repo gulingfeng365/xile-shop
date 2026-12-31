@@ -33,3 +33,49 @@ test('existing receipt and walking views keep their separate scope guards',()=>{
 test('background navigation explicitly gates a held formal ground fault',()=>{
  assert.match(source,/const ready=!!route&&mapEntryPainted&&!!world&&(?:!reviewedFrontageHold&&)?(?:!reviewedGroundAwaiting\(\)&&)?!rebuilt\?\.session\.fault\(\)/);
 });
+const sessionSource=readFileSync(new URL('../site/city2d-rebuild-session.js',import.meta.url),'utf8');
+function section(from,to){
+ const start=sessionSource.indexOf(from),end=sessionSource.indexOf(to,start+1);
+ assert.ok(start>=0&&end>start,from);
+ return sessionSource.slice(start,end);
+}
+test('a stalled walk body releases the wait but keeps the single original POST alive',()=>{
+ const deadline=section('const walking=path===','// Only the initial owner');
+ assert.match(deadline,/walking\|\|!keepalive/);
+ assert.match(deadline,/Promise\.race\(\[response,/);
+ assert.match(deadline,/walkReceipt:walking\?response:null.*12000/);
+ assert.equal(deadline.match(/readResponse\(\)/g)?.length,1);
+ assert.doesNotMatch(deadline,/\.abort\(|fetch\(/);
+ const pending=section('const background=keepalive','// A verified negative CAS');
+ assert.match(pending,/awaitingCommit:!definiteRefusal/);
+ assert.match(pending,/watchLateWalk\(movementFault,error.walkReceipt\)/);
+ assert.doesNotMatch(pending,/exchange\(/);
+});
+test('each walk verification checks visibility and bounds both headers and body',()=>{
+ const reads=section('function visibleWalkRead','async function recoverNativeArrival');
+ assert.match(reads,/document\?\.hidden/);
+ assert.match(reads,/controller\.abort\(\)/);
+ assert.match(reads,/8000/);
+ assert.match(reads,/Promise\.race\(\[exchange\('pose',null,false,controller.signal\),timeout\]/);
+ assert.ok(sessionSource.includes('readMovementReceipt(saved,request,visibleWalkRead,verifiedMovementRead)'));
+});
+test('late negatives never issue writes and require a subsequent independent read',()=>{
+ const late=section('function watchLateWalk','const canRecoverMovement');
+ assert.match(late,/candidate===movementFault&&saved===before&&candidate.awaitingCommit/);
+ assert.match(late,/moveNotCommitted===true/);
+ assert.match(late,/p.motionMs===before.motionMs/);
+ assert.doesNotMatch(late,/exchange\(|persistMovement\(|fetch\(/);
+ const check=section('async function recoverMovementFault','const canRecoverBuilding');
+ const read=check.indexOf('await visibleWalkRead()'),write=check.indexOf("await exchange('pose',request)");
+ assert.ok(read>0&&write>read);
+ assert.match(check.slice(read,write),/if\(candidate.lateRefusal\|\|.*!stillCurrent\(\)\)return false/);
+ assert.match(check.slice(read,write),/candidate.awaitingCommit&&unchanged/);
+ assert.match(check.slice(read,write),/candidate.definiteRefusal&&unchanged/);
+ assert.match(check.slice(read,write),/if\(candidate.retryUsed\)/);
+ assert.match(check,/watchLateWalk\(candidate,e.walkReceipt\)/);
+});
+test('without an accepted count, a repeated foot cannot authorize suffix replay',()=>{
+ assert.match(section('function uniqueWalkPrefix','function watchLateWalk'),/!points.slice\(n\+1\).some/);
+ assert.equal(sessionSource.match(/uniqueWalkPrefix\(request.points,p.point\)/g)?.length,2);
+ assert.match(sessionSource,/Number.isSafeInteger\(count\).*same\(request.points\[count-1\],q.point\)/);
+});
