@@ -5,6 +5,10 @@
 const actionList=['pause','resume'];
 const safeInt=x=>Number.isSafeInteger(x)&&x>=0;
 const validAction=x=>actionList.includes(x);
+const validIdentity=(actorUid,requestId)=>typeof actorUid==='string'&&actorUid.length>0&&
+ actorUid.length<=160&&actorUid.trim()===actorUid&&typeof requestId==='string'&&
+ /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(requestId);
+const validRevision=x=>safeInt(x)&&x>0&&x<Number.MAX_SAFE_INTEGER;
 export const r3TransitionSql=`INSERT INTO xile_world_clock_r3_control
 (revision,actor_uid,request_id,op,anchor_server_ms,anchor_world_twice,anchor_motion_ms,run_num,paused)
 SELECT s.revision+1,?2,?3,?4,MAX(s.server_ms,r.real_ms),s.world_twice,s.motion_ms,s.run_num,
@@ -23,7 +27,7 @@ function validSample(s){
  s.revision>0&&s.history_rows>0&&s.world_ms===Math.floor(s.world_twice/2)&&s.server_ms>=s.anchor_server_ms;
 }
 export async function readR3TransitionPreflight(db,{action,expectedRevision,expectedRunNum}={}){
- if(!validAction(action)||!safeInt(expectedRevision)||![3,100].includes(expectedRunNum))return {ok:false,code:'invalid-expectation'};
+ if(!validAction(action)||!validRevision(expectedRevision)||![3,100].includes(expectedRunNum))return {ok:false,code:'invalid-expectation'};
  try{
  const s=await db.prepare(clockSql).first();
  if(!validSample(s))return {ok:false,code:'clock-unavailable'};
@@ -32,21 +36,21 @@ export async function readR3TransitionPreflight(db,{action,expectedRevision,expe
  }catch{return {ok:false,code:'clock-unavailable'}}
 }
 export function prepareR3TransitionParams({action,expectedRevision,expectedRunNum,actorUid,requestId}={}){
- if(!validAction(action)||!safeInt(expectedRevision)||expectedRevision<1||![3,100].includes(expectedRunNum)||typeof actorUid!=='string'||!actorUid.length||actorUid.length>160||typeof requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(requestId))
+ if(!validAction(action)||!validRevision(expectedRevision)||![3,100].includes(expectedRunNum)||!validIdentity(actorUid,requestId))
  throw new TypeError('invalid exact transition parameters');
  return Object.freeze([expectedRevision,actorUid,requestId,action,expectedRunNum]);
 }
-export async function readR3TransitionConfirmation(db,{action,expectedRevision,expectedRunNum,requestId}={}){
- if(!validAction(action)||!safeInt(expectedRevision)||![3,100].includes(expectedRunNum)||typeof requestId!=='string')return {ok:false,code:'invalid-expectation'};
+export async function readR3TransitionConfirmation(db,{action,expectedRevision,expectedRunNum,actorUid,requestId}={}){
+ if(!validAction(action)||!validRevision(expectedRevision)||![3,100].includes(expectedRunNum)||!validIdentity(actorUid,requestId))return {ok:false,code:'invalid-expectation'};
  try{
- const r=await db.prepare(`SELECT revision,op,run_num,paused,anchor_server_ms,anchor_world_twice,anchor_motion_ms FROM xile_world_clock_r3_control WHERE request_id=?1`).bind(requestId).first();
+ const r=await db.prepare(`SELECT revision,op,run_num,paused,anchor_server_ms,anchor_world_twice,anchor_motion_ms FROM xile_world_clock_r3_control WHERE request_id=?1 AND actor_uid=?2`).bind(requestId,actorUid).first();
  const s=await db.prepare(clockSql).first();
  if(!r||r.revision!==expectedRevision+1||r.op!==action||r.run_num!==expectedRunNum||r.paused!==(action==='pause'?1:0)||!validSample(s)||s.revision<r.revision||
  !['anchor_server_ms','anchor_world_twice','anchor_motion_ms'].every(k=>safeInt(r[k])))return {ok:false,code:'transition-not-confirmed'};
  // Concurrent later valid transitions do not erase the original receipt, but
  // cannot be represented as a currently active pause or resume.
  const current=s.revision===r.revision;
- if(current&&(r.paused!==s.paused||r.run_num!==s.run_num||s.world_twice<r.anchor_world_twice||s.motion_ms<r.anchor_motion_ms||
+ if(current&&(s.anchor_server_ms!==r.anchor_server_ms||r.paused!==s.paused||r.run_num!==s.run_num||s.world_twice<r.anchor_world_twice||s.motion_ms<r.anchor_motion_ms||
  (r.paused===1&&(s.server_ms!==r.anchor_server_ms||s.world_twice!==r.anchor_world_twice||s.motion_ms!==r.anchor_motion_ms))||
  (r.paused===0&&(s.world_twice-r.anchor_world_twice!==(s.server_ms-r.anchor_server_ms)*r.run_num||s.motion_ms-r.anchor_motion_ms!==s.server_ms-r.anchor_server_ms))))return {ok:false,code:'clock-continuity-unconfirmed'};
  return {ok:true,receiptConfirmed:true,current,revision:r.revision,currentRevision:s.revision,paused:s.paused,receipt:r,sample:s,writes:0};

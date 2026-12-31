@@ -37,6 +37,10 @@ test('exact R3 deployed schema, Workerd D1 pause and resume keep both cumulative
  // Wrong direct anchor must be rejected by the original guard.
  await assert.rejects(run(`INSERT INTO xile_world_clock_r3_control SELECT revision+1,'fixture-owner',?1,'pause',server_ms,world_twice+2,motion_ms,run_num,1 FROM xile_world_clock_r3_now`,id(91)));
  assert.equal((await count()).n,1);
+ for(const bad of [{actorUid:' '},{actorUid:undefined},{requestId:'bad'},{expectedRevision:0},{expectedRevision:Number.MAX_SAFE_INTEGER}]){
+  assert.throws(()=>prepareR3TransitionParams({...args,...bad}));
+  assert.equal((await readR3TransitionConfirmation(db,{...args,...bad})).code,'invalid-expectation');
+ }
  const prepared=prepareR3TransitionParams(args);
  await run(r3TransitionSql,...prepared);
  const paused=await readR3TransitionConfirmation(db,args);assert.equal(paused.ok,true);assert.equal(paused.current,true);assert.equal(paused.paused,1);assert.equal((await count()).n,2);
@@ -55,6 +59,14 @@ test('exact R3 deployed schema, Workerd D1 pause and resume keep both cumulative
  assert.equal(resumed.receipt.anchor_motion_ms,paused.receipt.anchor_motion_ms);
  assert.ok(resumed.receipt.anchor_server_ms>paused.receipt.anchor_server_ms);
  await wait(70);const progressing=await head();assert.ok(progressing.motion_ms>resumed.receipt.anchor_motion_ms);assert.equal(progressing.world_twice-resumed.receipt.anchor_world_twice,(progressing.motion_ms-resumed.receipt.anchor_motion_ms)*3);
+ for(const original of [args,resumeArgs]){
+  const wrong=await readR3TransitionConfirmation(db,{...original,actorUid:'other-fixture-owner'});
+  assert.equal(wrong.ok,false);assert.equal(wrong.code,'transition-not-confirmed');
+ }
+ const mismatch={prepare:sql=>sql.includes('WHERE request_id')?db.prepare(sql):{
+  first:async()=>({...resumed.sample,anchor_server_ms:resumed.sample.anchor_server_ms-1})
+ }};
+ assert.equal((await readR3TransitionConfirmation(mismatch,resumeArgs)).code,'clock-continuity-unconfirmed');
  const old=await readR3TransitionConfirmation(db,args);assert.equal(old.ok,true);assert.equal(old.current,false);assert.equal(old.paused,0);assert.equal((await count()).n,3);
  // Unknown verification or wrong request never authorizes replay.
  assert.equal((await readR3TransitionConfirmation(db,{...resumeArgs,requestId:id(99)})).ok,false);
