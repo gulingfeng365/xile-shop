@@ -423,6 +423,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      }
     }
     job.resolve(result);
+    if(job.command.type==='armory'&&!panel.open)update(true);
    }
   }finally{combatPumping=false}
  }
@@ -646,6 +647,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
   }
  }
+ panel.addEventListener('close',()=>update(true));
  open.onclick=()=>{cancelInput();clear();render();panel.showModal()};
  function choose(point){
   aim=[point[0],point[1]];
@@ -933,7 +935,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   notice(inCustody(inventory()?.case)?'正在办理离所…':'正在停下配合…');
   post(inCustody(inventory()?.case)?'release':'surrender');
  };
- function update(){
+ function update(hudOnly=false){
   mapTrigger?.check();
   const frame=snapshot();
   if(panel.open&&frame!==renderedEquipmentSnapshot){
@@ -991,6 +993,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
   const canvasAim=document.getElementById('game');
   if(canvasAim)canvasAim.dataset.combatAim=combatHud?'aim':mapTapIntent(inventory());
+  if(hudOnly===true)return;
   surrender.hidden=true;status.hidden=!c;
   const wantedHud=document.getElementById('wantedHud');
   const detentionBanner=document.getElementById('detentionBanner');
