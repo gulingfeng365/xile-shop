@@ -23,4 +23,3 @@ await update(p.inspector);await act(p.inspector,'inspect',job);await open(p.insp
 for(const page of Object.values(p)){for(const [w,h] of [[390,844],[844,390],[768,1024],[1440,900]]){await page.setViewportSize({width:w,height:h});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}}
 const v=await maintenancePilot(db).get();assert.equal(v.materialsUsedCost,14);assert.equal(v.records.length,7);assert.equal(v.jobs.trainingFloorA.stage,'accepted');assert.equal((await formal.prepare('SELECT id FROM users').first()).id,'canary');t.diagnostic(JSON.stringify({actualChromium:true,nativeWorkerd:true,sector:'construction',roles:2,viewports:4,formalWrites:0}));
 });
-

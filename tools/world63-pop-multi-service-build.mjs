@@ -8,7 +8,7 @@ const cores={
  media:['media-owner','createMediaServiceOwner'],manufacturing:['multi-service-manufacturing','createManufacturingServiceOwner']};
 const dir=fileURLToPath(new URL('../development/society/',import.meta.url));
 export async function bundle(sectors){
- if(!Array.isArray(sectors)||!sectors.length||new Set(sectors).size!==sectors.length||sectors.some(k=>!Object.hasOwn(cores,k)))throw Error('exact approved sector list required');
+ if(!Array.isArray(sectors)||!sectors.length||new Set(sectors).size!==sectors.length||sectors.some(k=>typeof k!=='string'||!Object.hasOwn(cores,k)))throw Error('exact approved sector list required');
  const imports=sectors.map(n=>'import {'+cores[n][1]+' as '+n+'} from "./world63-pop-'+cores[n][0]+'.mjs";').join('\n');
  const panelImports=sectors.includes('utility')?'\nimport {utilityPanel} from "./world63-pop-utility-panel.mjs";const panels={utility:utilityPanel};':'\nconst panels={};';
  const src=imports+panelImports+'\nimport {multiServiceGateway} from "./world63-pop-multi-service-gateway.mjs";\nconst owners={'+sectors.join(',')+'};export function fetchMultiService(req,env,authorize){return multiServiceGateway({owners,authorize,panels})(req,env)}';

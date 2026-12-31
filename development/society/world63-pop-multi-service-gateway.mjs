@@ -26,6 +26,9 @@ export function multiServiceGateway({authorize,owners,panels}={}){
   try{
    let intent=null;if(req.method==='POST'){
     if(req.headers.get('origin')!==url.origin||req.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')return err(403,'same-origin-json-required');
+    // The session alone selects the role. A panel may veto a stale action.
+    const expected=req.headers.get('X-Xile-Expected-Role');
+    if(expected!==null&&expected!==role)return err(409,'role-changed');
     let body;try{body=await read(req)}catch(n){return err(n===413?413:400,'bad-body')}
     intent=translate(m,role,body);if(!intent)return err(403,'action-not-admitted');
    }

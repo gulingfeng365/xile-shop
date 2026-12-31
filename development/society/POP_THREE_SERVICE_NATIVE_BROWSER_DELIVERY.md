@@ -1,6 +1,12 @@
 # R492 independent utility, hospitality and research protected gateway
 
-## Actual verification
+## Current candidate · #569
+
+Draft only. The shared panel now checks the expected role before any action and drops prior responses, including detached research controls. Utility retains its separate panel. The original R492 bindings and test results below are historical. Do not run the old isolated procedures or deploy the old bundle. The current official path and separately approved industry dependencies still need verification.
+
+R488 and R492 retain distinct main script pins. The old municipal runtime assertion (138dbf…) applies only to its original snapshot. No new runtime hash has been certified. Utility needs the independent #558 panel revision for role changes.
+
+## Historical R492 verification
 At 2026-12-26 local, recovered cloud worktree after reset and pinned R492 original main SHA 9cbb0ef7624da19794ece9fc9ee22a94d92177712950ecde600ddf3f703b43b5 plus original five auxiliary hashes. Native Workerd D1 original A2 cookie authority 2/2 passed. Combined patched main befc78c581f4df00fc99ebc04cd207cf68717f7e0d4be3da529409f02c386fb9; combined runtime 569c7a6864560c50badf757852017ae7e5d160403ae2466f406662df94e9b236. Native test uses seven synthetic ordinary sessions and three distinct physical D1s. Unrelated auth 404, forged roles/action/body 403, duplicate state action 409; each sector's genuine travel and service steps completed. Utility confirmed training-only module, 5 internal cost; meal delivered net 14; research independently approved mean 8. Local recorded seed rebuilt exact initial state, two stores reproduced, second initialization rejected, formal canary/session count unchanged.
 
 Actual Chromium 158 over local HTTPS then passed the same test 2/2, including real original A2 logins in three separate browser contexts at 390x844, 844x390, and 1440x900. Browser initiated utility and meal steps and submitted research mean with numeric input; additional journey/business steps used original protected HTTP endpoint; reloaded all three UI panels displayed persisted completion and had no horizontal overflow. Temporary local self-signed certificate only. Not full-browser interaction of every step; not official website QA or deployment. No real users/financial data.
