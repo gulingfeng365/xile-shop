@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-sightlines-1181';
+import {armoryUI} from './city2d-armory-ui.js?v=pursuit-1183';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -4428,8 +4428,12 @@ function draw(t){
     ctx.save();ctx.setTransform(scale,0,0,scale,px,py);
     ctx.font='bold 12px system-ui';ctx.textAlign='center';
     const half=Math.ceil(ctx.measureText(name).width/2)+8;
-    const above=talking.some(q=>q.speech==='警察，请停下配合。')?-82:-57;
-    for(const [dx,dy] of [[0,above],[-18,above],[18,above],[-(half+18),-23],[half+18,-23],[0,21]]){
+    const call=talking.some(q=>q.speech==='警察，请停下配合。');
+    const above=call?-82:-57;
+    const slots=[[0,above],[-18,above],[18,above],[-(half+18),-23],[half+18,-23],[0,21]];
+    // Below the top HUD and clear of the officer's speech bubble.
+    if(call&&h<510&&py/d<220)slots.unshift([-(half+26),0],[half+26,0]);
+    for(const [dx,dy] of slots){
      if(Math.abs(dx-ox)<half+(wide?57:24)&&dy-oy>(wide?-85:-64)&&dy-oy<(wide?54:23))continue;
      const l=px+(dx-half)*scale,r=px+(dx+half)*scale,b=py+(dy+10)*scale,top=b-20*scale;
      if(l<3*d||r>canvas.width-3*d||top<3*d||b>canvas.height-3*d||
