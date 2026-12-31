@@ -4672,7 +4672,9 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
- if(motionModalActive())return;
+ // A vehicle centre is never a pedestrian checkpoint, even on pagehide.
+ // Keep the last real walking view while the original ride owns the pose.
+ if(motionModalActive()||cabPilotMap?.riding()||cabPilotMap?.leaving())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;

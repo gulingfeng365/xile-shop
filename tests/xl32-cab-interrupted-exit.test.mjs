@@ -180,7 +180,7 @@ test('a completed door handoff wins over a late riding poll and a cancelled conn
   const count=live.follow.length;
   release();await new Promise(r=>setTimeout(r,0));live.model.tick();
   assert.equal(live.model.riding(),false);assert.equal(live.follow.length,count);
-  live.interrupt();live.setFeet([journey.exitDoor.x+4,journey.exitDoor.y]);
+  assert.equal(live.model.leaving(),true);live.interrupt();assert.equal(live.model.leaving(),false);live.setFeet([journey.exitDoor.x+4,journey.exitDoor.y]);
   live.model.tick();live.model.tick();
   assert.equal(live.follow.length,count);assert.equal(live.land.length,1);
   assert.equal(recovery.hasPilotCabExit(storage,scope),false);assert.equal(writes,1);
@@ -217,5 +217,6 @@ test('the city adapter checks pedestrians at the door and throughout the physica
  assert.ok(adapter.includes('recoveryFeet:()=>streetFootScene()&&!streetTramRide'));
  assert.ok(adapter.includes('!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)'));
  assert.ok(adapter.includes('curbEgressPath=path=points'));
+ assert.ok(city.includes('if(motionModalActive()||cabPilotMap?.riding()||cabPilotMap?.leaving())return;'));
  assert.ok(city.includes('path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)'));
 });

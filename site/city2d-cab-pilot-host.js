@@ -192,6 +192,7 @@ export function installCabPilotMap({travel,scope,clock,feet,recoveryFeet=feet,ca
   clearRole();
   if(observedScope&&observedScope!==readScope)void reload();
   return tick()
- },riding:()=>!!data&&data.scope===scope()&&(data.journey?.state==='riding'||!data.journey&&claimed&&!landingId&&hasPilotCabExit(storage,scope())),frame:()=>frame,
+ },leaving:()=>!!landingId&&!!landingActive?.(),
+ riding:()=>!!data&&data.scope===scope()&&(data.journey?.state==='riding'||!data.journey&&claimed&&!landingId&&hasPilotCabExit(storage,scope())),frame:()=>frame,
  dispose(){disposed=true;reset();clearInterval(timer);observe.disconnect();disposePanel?.();button?.remove();modal?.remove()}};
 }
