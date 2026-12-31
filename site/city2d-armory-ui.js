@@ -645,7 +645,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
  if(!standalone){
   const practice=button('射击练习 · 不耗弹药',async()=>{
    try{
-    const {openAimPractice}=await import('./city2d-aim-practice.js?v=w63-r311');
+    const {openAimPractice}=await import('./city2d-aim-practice.js?v=w63-practice-tap-aim-2');
     if(panel.open){cancelInput();openAimPractice()}
    }catch{notice('射击练习加载失败，请稍后重试。')}
   });
