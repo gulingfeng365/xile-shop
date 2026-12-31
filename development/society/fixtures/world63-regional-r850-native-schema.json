@@ -1,0 +1,300 @@
+{
+  "version": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+  "source": "actual sqlite_master metadata; synthetic tests only; no actual records",
+  "rows": [
+    {
+      "type": "table",
+      "name": "society_world",
+      "tbl_name": "society_world",
+      "sql": "CREATE TABLE society_world(\n singleton INTEGER PRIMARY KEY CHECK(singleton=1),\n version INTEGER NOT NULL, body TEXT NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_receipts",
+      "tbl_name": "society_receipts",
+      "sql": "CREATE TABLE society_receipts(\n actor TEXT NOT NULL, request_id TEXT NOT NULL, command TEXT NOT NULL,\n delta INTEGER NOT NULL, version INTEGER NOT NULL, world_ms INTEGER NOT NULL,\n PRIMARY KEY(actor,request_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "users",
+      "tbl_name": "users",
+      "sql": "CREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  username TEXT NOT NULL COLLATE NOCASE UNIQUE,\n  password_salt TEXT NOT NULL,\n  password_hash TEXT NOT NULL,\n  balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),\n  created_at TEXT NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_entities",
+      "tbl_name": "society_entities",
+      "sql": "CREATE TABLE society_entities(\n kind TEXT NOT NULL, entity_id TEXT NOT NULL, revision INTEGER NOT NULL,\n body TEXT NOT NULL CHECK(json_valid(body)), PRIMARY KEY(kind,entity_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_members",
+      "tbl_name": "society_pop_members",
+      "sql": "CREATE TABLE society_pop_members (\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL, ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 25000000), population_ref TEXT NOT NULL,\n source_kind TEXT NOT NULL CHECK(source_kind IN ('legacy-npc','player','generated-npc')), source_key TEXT NOT NULL, source_revision INTEGER NOT NULL CHECK(source_revision>=0),\n cid TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation>0), registration_request TEXT NOT NULL, admission_proof TEXT NOT NULL, registration_hash TEXT NOT NULL CHECK(length(registration_hash)=64),\n world_version INTEGER NOT NULL CHECK(world_version>0), revision INTEGER NOT NULL CHECK(revision>=1), current_json TEXT NOT NULL CHECK(json_valid(current_json)),\n state_hash TEXT NOT NULL CHECK(length(state_hash)=64), last_world_ms INTEGER NOT NULL CHECK(last_world_ms>=0), last_request TEXT,\n PRIMARY KEY(epoch_id,epoch_at,ordinal), UNIQUE(epoch_id,epoch_at,population_ref), UNIQUE(epoch_id,epoch_at,source_kind,source_key),\n UNIQUE(epoch_id,epoch_at,cid), UNIQUE(epoch_id,epoch_at,registration_request),\n FOREIGN KEY(epoch_id,epoch_at) REFERENCES society_pop_registry_meta(epoch_id,epoch_at)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_c38_allocation_manifest",
+      "tbl_name": "world63_c38_allocation_manifest",
+      "sql": "CREATE TABLE world63_c38_allocation_manifest(\n manifest_id TEXT PRIMARY KEY CHECK(length(manifest_id)=64),\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL CHECK(epoch_at>0),\n approval_id TEXT NOT NULL UNIQUE,operator_uid TEXT NOT NULL,\n approved_world_version INTEGER NOT NULL CHECK(approved_world_version>0),\n owner_key_id TEXT NOT NULL,public_key_raw_hex TEXT NOT NULL CHECK(length(public_key_raw_hex)=64),\n signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),\n range_plan_hash TEXT NOT NULL CHECK(length(range_plan_hash)=64),\n allocation_hash TEXT NOT NULL CHECK(length(allocation_hash)=64),\n district_ranges_hash TEXT NOT NULL CHECK(length(district_ranges_hash)=64),\n manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)),\n allocation_json TEXT NOT NULL CHECK(json_valid(allocation_json)),\n archive_receipt_json TEXT NOT NULL CHECK(json_valid(archive_receipt_json)),\n committed_at_ms INTEGER NOT NULL CHECK(committed_at_ms>0),\n UNIQUE(epoch_id,epoch_at)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_c38_allocation_revocations",
+      "tbl_name": "world63_c38_allocation_revocations",
+      "sql": "CREATE TABLE world63_c38_allocation_revocations(\n manifest_id TEXT PRIMARY KEY,approval_id TEXT NOT NULL UNIQUE,operator_uid TEXT NOT NULL,\n reason TEXT NOT NULL CHECK(length(reason) BETWEEN 1 AND 160),revoked_at_ms INTEGER NOT NULL CHECK(revoked_at_ms>0),\n FOREIGN KEY(manifest_id) REFERENCES world63_c38_allocation_manifest(manifest_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_generated_ranges",
+      "tbl_name": "society_pop_generated_ranges",
+      "sql": "CREATE TABLE society_pop_generated_ranges(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,origin_district TEXT NOT NULL,ordinal_first INTEGER NOT NULL CHECK(ordinal_first BETWEEN 1 AND 25000000),ordinal_last INTEGER NOT NULL CHECK(ordinal_last BETWEEN ordinal_first AND 25000000),\n ranges_json TEXT NOT NULL CHECK(json_valid(ranges_json)),\n PRIMARY KEY(epoch_id,epoch_at,origin_district),UNIQUE(epoch_id,epoch_at,ordinal_first),FOREIGN KEY(epoch_id,epoch_at) REFERENCES society_pop_generated_policy(epoch_id,epoch_at)\n) WITHOUT ROWID"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_append_tranche_scope",
+      "tbl_name": "society_pop_append_tranche_scope",
+      "sql": "CREATE TABLE society_pop_append_tranche_scope (\n tranche_id TEXT PRIMARY KEY CHECK(length(tranche_id)=64),\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL,\n scope_kind TEXT NOT NULL CHECK(scope_kind IN ('all-complement','historical-selected-subset')),\n old_range_plan_hash TEXT NOT NULL CHECK(length(old_range_plan_hash)=64),\n old_range_hash TEXT NOT NULL CHECK(length(old_range_hash)=64),\n old_allocation_hash TEXT NOT NULL CHECK(length(old_allocation_hash)=64),\n c38_manifest_id TEXT NOT NULL CHECK(length(c38_manifest_id)=64),\n source_catalog_hash TEXT NOT NULL CHECK(length(source_catalog_hash)=64),\n source_bitmap_root TEXT NOT NULL CHECK(length(source_bitmap_root)=64),\n bitmap_root TEXT NOT NULL CHECK(length(bitmap_root)=64),\n selected_count INTEGER NOT NULL CHECK(selected_count BETWEEN 1 AND 24400000),\n total_admitted INTEGER NOT NULL CHECK(total_admitted=600000+selected_count),\n CHECK(scope_kind<>'all-complement' OR selected_count=24400000)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_append_tranche_activations",
+      "tbl_name": "society_pop_append_tranche_activations",
+      "sql": "CREATE TABLE society_pop_append_tranche_activations (\n activation_id TEXT PRIMARY KEY,\n tranche_id TEXT NOT NULL UNIQUE REFERENCES society_pop_append_tranche_scope(tranche_id),\n approval_id TEXT NOT NULL UNIQUE REFERENCES society_pop_append_tranche_approvals(approval_id),\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL,\n world_version INTEGER NOT NULL,\n activated_at INTEGER NOT NULL,\n receipt_hash TEXT NOT NULL UNIQUE CHECK(length(receipt_hash)=64),\n UNIQUE(epoch_id,epoch_at)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_append_tranche_approvals",
+      "tbl_name": "society_pop_append_tranche_approvals",
+      "sql": "CREATE TABLE society_pop_append_tranche_approvals (\n approval_id TEXT PRIMARY KEY,\n tranche_id TEXT NOT NULL REFERENCES society_pop_append_tranche_scope(tranche_id),\n owner_key_id TEXT NOT NULL,\n issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL CHECK(expires_at>issued_at),\n expected_world_version INTEGER NOT NULL CHECK(expected_world_version>0),\n collision_sweep_sha TEXT NOT NULL CHECK(length(collision_sweep_sha)=64),\n identity_snapshot_hash TEXT NOT NULL CHECK(length(identity_snapshot_hash)=64),\n identity_snapshot_json TEXT NOT NULL CHECK(json_valid(identity_snapshot_json) AND json_type(identity_snapshot_json)='array'),\n signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),\n approval_hash TEXT NOT NULL UNIQUE CHECK(length(approval_hash)=64)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_append_tranche_shards",
+      "tbl_name": "society_pop_append_tranche_shards",
+      "sql": "CREATE TABLE society_pop_append_tranche_shards (\n tranche_id TEXT NOT NULL REFERENCES society_pop_append_tranche_scope(tranche_id),\n origin_district TEXT NOT NULL,\n ordinal_first INTEGER NOT NULL, ordinal_last INTEGER NOT NULL,\n selected_count INTEGER NOT NULL,\n bitmap_blob BLOB NOT NULL,\n bitmap_sha TEXT NOT NULL CHECK(length(bitmap_sha)=64),\n CHECK(ordinal_first>=1 AND ordinal_last BETWEEN ordinal_first AND 25000000),\n CHECK(selected_count BETWEEN 0 AND ordinal_last-ordinal_first+1),\n CHECK(typeof(bitmap_blob)='blob' AND length(bitmap_blob)=(ordinal_last-ordinal_first+8)/8),\n PRIMARY KEY(tranche_id,origin_district),\n UNIQUE(tranche_id,ordinal_first)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_append_tranche_revocations",
+      "tbl_name": "society_pop_append_tranche_revocations",
+      "sql": "CREATE TABLE society_pop_append_tranche_revocations (\n revocation_id TEXT PRIMARY KEY,\n approval_id TEXT NOT NULL UNIQUE REFERENCES society_pop_append_tranche_approvals(approval_id),\n tranche_id TEXT NOT NULL REFERENCES society_pop_append_tranche_scope(tranche_id),\n owner_key_id TEXT NOT NULL, revoked_at INTEGER NOT NULL,\n signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),\n revocation_hash TEXT NOT NULL UNIQUE CHECK(length(revocation_hash)=64)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_formal_motion_heads",
+      "tbl_name": "world63_formal_motion_heads",
+      "sql": "CREATE TABLE world63_formal_motion_heads(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,subject_kind TEXT NOT NULL CHECK(subject_kind IN ('player','generated-npc')),subject_key TEXT NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL CHECK(generation>0),seq INTEGER NOT NULL CHECK(seq>=0),world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,real_ms INTEGER NOT NULL,topology_hash TEXT NOT NULL CHECK(length(topology_hash)=64),x INTEGER NOT NULL,y INTEGER NOT NULL,last_request TEXT NOT NULL,\n PRIMARY KEY(epoch_id,epoch_at,subject_kind,subject_key),UNIQUE(epoch_id,epoch_at,cid)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_formal_motion_receipts",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TABLE world63_formal_motion_receipts(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,subject_kind TEXT NOT NULL CHECK(subject_kind IN ('player','generated-npc')),subject_key TEXT NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL CHECK(generation>0),request_id TEXT NOT NULL,expected_seq INTEGER NOT NULL CHECK(expected_seq>=-1),kind TEXT NOT NULL CHECK(kind IN ('approved-test-anchor','verified-arrival-anchor','generated-scene-anchor','walk','hold')),world_version INTEGER NOT NULL CHECK(world_version>0),world_ms INTEGER NOT NULL,real_ms INTEGER NOT NULL,topology_hash TEXT NOT NULL CHECK(length(topology_hash)=64),x0 INTEGER NOT NULL,y0 INTEGER NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,source_receipt TEXT NOT NULL,payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),\n PRIMARY KEY(epoch_id,epoch_at,subject_kind,subject_key,request_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_formal_motion_static_revision_v1",
+      "tbl_name": "world63_formal_motion_static_revision_v1",
+      "sql": "CREATE TABLE world63_formal_motion_static_revision_v1(epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),static_map_revision TEXT NOT NULL CHECK(length(static_map_revision)=64),topology_hash TEXT NOT NULL CHECK(length(topology_hash)=64),prior_topology_hash TEXT NOT NULL CHECK(length(prior_topology_hash)=64 AND (revision>1 OR prior_topology_hash<>topology_hash)),release_proof TEXT NOT NULL CHECK(length(release_proof)=64),works TEXT,development TEXT,fronts TEXT NOT NULL,PRIMARY KEY(epoch_id,epoch_at,revision),UNIQUE(release_proof))"
+    },
+    {
+      "type": "table",
+      "name": "world63_formal_motion_static_reanchor_intent_v1",
+      "tbl_name": "world63_formal_motion_static_reanchor_intent_v1",
+      "sql": "CREATE TABLE world63_formal_motion_static_reanchor_intent_v1(request_id TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,revision INTEGER NOT NULL,uid TEXT NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,old_seq INTEGER NOT NULL,old_request TEXT NOT NULL,old_payload_hash TEXT NOT NULL,old_topology_hash TEXT NOT NULL,new_topology_hash TEXT NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,payload_hash TEXT NOT NULL)"
+    },
+    {
+      "type": "table",
+      "name": "society_presence",
+      "tbl_name": "society_presence",
+      "sql": "CREATE TABLE society_presence(\n actor TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n alias TEXT NOT NULL UNIQUE, room TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,\n vehicle INTEGER NOT NULL, seen INTEGER NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_outfits",
+      "tbl_name": "society_outfits",
+      "sql": "CREATE TABLE society_outfits(\n actor TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n detail TEXT NOT NULL CHECK(json_valid(detail))\n)"
+    },
+    {
+      "type": "table",
+      "name": "bank_accounts",
+      "tbl_name": "bank_accounts",
+      "sql": "CREATE TABLE bank_accounts (\n user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n deposit INTEGER NOT NULL DEFAULT 0 CHECK (deposit BETWEEN 0 AND 9007199254740991),\n card_token TEXT NOT NULL UNIQUE,\n frozen INTEGER NOT NULL DEFAULT 0 CHECK (frozen IN (0,1)),\n created_at TEXT NOT NULL\n, npc_principal_key TEXT REFERENCES society_npc_economic_principals(principal_key))"
+    },
+    {
+      "type": "table",
+      "name": "society_npc_economic_principals",
+      "tbl_name": "society_npc_economic_principals",
+      "sql": "CREATE TABLE society_npc_economic_principals(principal_key TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,member_revision INTEGER NOT NULL,created_world_ms INTEGER NOT NULL,actor_revision INTEGER NOT NULL DEFAULT 0,actor_json TEXT NOT NULL CHECK(json_valid(actor_json)),UNIQUE(epoch_id,epoch_at,ordinal),UNIQUE(cid,generation),CHECK(principal_key LIKE 'npc-economy:%'))"
+    },
+    {
+      "type": "table",
+      "name": "society_npc_economic_authorizations",
+      "tbl_name": "society_npc_economic_authorizations",
+      "sql": "CREATE TABLE society_npc_economic_authorizations(principal_key TEXT NOT NULL REFERENCES society_npc_economic_principals(principal_key),request_id TEXT NOT NULL,proof_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind IN ('npc-wage','npc-rent')),delta INTEGER NOT NULL CHECK((kind='npc-wage' AND delta>0) OR (kind='npc-rent' AND delta<0)),world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,member_revision INTEGER NOT NULL,member_hash TEXT NOT NULL,actor_revision INTEGER NOT NULL,actor_old TEXT NOT NULL CHECK(json_valid(actor_old)),actor_next TEXT NOT NULL CHECK(json_valid(actor_next)),firm_key TEXT NOT NULL,firm_revision INTEGER NOT NULL,firm_old TEXT NOT NULL CHECK(json_valid(firm_old)),firm_next TEXT NOT NULL CHECK(json_valid(firm_next)),PRIMARY KEY(principal_key,request_id))"
+    },
+    {
+      "type": "table",
+      "name": "world63_residential_family_assignment_v1",
+      "tbl_name": "world63_residential_family_assignment_v1",
+      "sql": "CREATE TABLE world63_residential_family_assignment_v1 (\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,assignment_id TEXT NOT NULL,home_id TEXT NOT NULL,\n household_id TEXT NOT NULL,member_count INTEGER NOT NULL CHECK(member_count BETWEEN 1 AND 4),\n members_json TEXT NOT NULL CHECK(json_valid(members_json) AND json_type(members_json)='array' AND json_array_length(members_json)=member_count),\n member_digest TEXT NOT NULL CHECK(length(member_digest)=64), public_availability_receipt TEXT NOT NULL,batch_approval_id TEXT NOT NULL,issuer_key_id TEXT NOT NULL,\n decision_receipt TEXT NOT NULL,grant_id TEXT NOT NULL,issued_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,assigned_at INTEGER NOT NULL,\n world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),grant_hash TEXT NOT NULL CHECK(length(grant_hash)=64),\n CHECK(issued_at<=assigned_at AND assigned_at<expires_at AND expires_at-issued_at<=3600000),\n PRIMARY KEY(epoch_id,epoch_at,assignment_id),UNIQUE(epoch_id,epoch_at,home_id),UNIQUE(epoch_id,epoch_at,household_id),\n UNIQUE(epoch_id,epoch_at,decision_receipt),UNIQUE(epoch_id,epoch_at,grant_id),UNIQUE(epoch_id,epoch_at,public_availability_receipt),UNIQUE(grant_hash),\n FOREIGN KEY(epoch_id,epoch_at,home_id) REFERENCES world63_residential_unit_registration_v1(epoch_id,epoch_at,home_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "world63_residential_unit_registration_v1",
+      "tbl_name": "world63_residential_unit_registration_v1",
+      "sql": "CREATE TABLE world63_residential_unit_registration_v1 (\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL CHECK(epoch_at>=0),\n home_id TEXT NOT NULL, door_id TEXT NOT NULL CHECK(door_id GLOB 'road-*'),\n floor INTEGER NOT NULL CHECK(floor BETWEEN 1 AND 999), room TEXT NOT NULL,\n floor_key TEXT NOT NULL, legacy_market_unit INTEGER NOT NULL CHECK(legacy_market_unit BETWEEN 0 AND 1889),\n legacy_market_floor INTEGER NOT NULL CHECK(legacy_market_floor BETWEEN 1 AND 999 AND legacy_market_floor<>floor),\n verified_sleeping_places INTEGER NOT NULL CHECK(verified_sleeping_places BETWEEN 1 AND 4),\n city INTEGER NOT NULL CHECK(city BETWEEN 0 AND 62), district TEXT NOT NULL,batch_approval_id TEXT NOT NULL,\n world_version INTEGER NOT NULL CHECK(world_version>0),\n catalogue_proof_sha TEXT NOT NULL CHECK(length(catalogue_proof_sha)=64),\n geometry_sha TEXT NOT NULL CHECK(length(geometry_sha)=64),\n issuer_key_id TEXT NOT NULL, decision_receipt TEXT NOT NULL, grant_id TEXT NOT NULL,\n issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, registered_at INTEGER NOT NULL CHECK(registered_at>=0),\n signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128), grant_hash TEXT NOT NULL CHECK(length(grant_hash)=64),\n CHECK(room=CAST(floor AS TEXT)||'01' AND home_id=door_id||'#'||room AND floor_key=door_id||':'||floor),\n CHECK(issued_at<=registered_at AND registered_at<expires_at AND expires_at-issued_at<=3600000),\n PRIMARY KEY(epoch_id,epoch_at,home_id), UNIQUE(epoch_id,epoch_at,floor_key),\n UNIQUE(epoch_id,epoch_at,grant_id), UNIQUE(epoch_id,epoch_at,decision_receipt), UNIQUE(grant_hash)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_registry_meta",
+      "tbl_name": "society_pop_registry_meta",
+      "sql": "CREATE TABLE society_pop_registry_meta (\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL, baseline_sha TEXT NOT NULL CHECK(baseline_sha='44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6'),\n baseline_population INTEGER NOT NULL CHECK(baseline_population=25000000), materialized_count INTEGER NOT NULL DEFAULT 0 CHECK(materialized_count BETWEEN 0 AND baseline_population), generated_count INTEGER NOT NULL DEFAULT 0 CHECK(generated_count BETWEEN 0 AND materialized_count), event_count INTEGER NOT NULL DEFAULT 0 CHECK(event_count>=0), PRIMARY KEY(epoch_id,epoch_at)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_generated_policy",
+      "tbl_name": "society_pop_generated_policy",
+      "sql": "CREATE TABLE society_pop_generated_policy(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,approval_id TEXT NOT NULL,operator_uid TEXT NOT NULL,world_version INTEGER NOT NULL,\n plan_json TEXT NOT NULL CHECK(json_valid(plan_json)),plan_hash TEXT NOT NULL CHECK(length(plan_hash)=64),\n generated_count INTEGER NOT NULL CHECK(generated_count BETWEEN 0 AND 600000),\n linked_old_count INTEGER NOT NULL CHECK(linked_old_count+generated_count=600000),\n PRIMARY KEY(epoch_id,epoch_at),FOREIGN KEY(epoch_id,epoch_at,approval_id) REFERENCES society_pop_generated_approvals(epoch_id,epoch_at,approval_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "society_pop_generated_approvals",
+      "tbl_name": "society_pop_generated_approvals",
+      "sql": "CREATE TABLE society_pop_generated_approvals(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,approval_id TEXT NOT NULL,operator_uid TEXT NOT NULL,world_version INTEGER NOT NULL,\n plan_json TEXT NOT NULL CHECK(json_valid(plan_json)),plan_hash TEXT NOT NULL CHECK(length(plan_hash)=64),\n collision_sweep_sha TEXT NOT NULL CHECK(length(collision_sweep_sha)=64),consumed INTEGER NOT NULL DEFAULT 0 CHECK(consumed IN (0,1)),\n PRIMARY KEY(epoch_id,epoch_at,approval_id),FOREIGN KEY(epoch_id,epoch_at) REFERENCES society_pop_registry_meta(epoch_id,epoch_at)\n)"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_guard",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TRIGGER world63_formal_motion_guard BEFORE INSERT ON world63_formal_motion_receipts BEGIN\n SELECT RAISE(ABORT,'stale formal motion authority') WHERE\n NOT EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=NEW.world_version AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')<=NEW.world_ms)\n OR NOT EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) e WHERE e.request_id=NEW.epoch_id AND e.world_ms=NEW.epoch_at)\n OR (NEW.subject_kind='player' AND NOT EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=NEW.subject_key AND json_extract(e.body,'$.cid')=NEW.cid AND json_extract(e.body,'$.generation')=NEW.generation AND COALESCE(json_extract(e.body,'$.deceased'),0)<>1 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(e.body,'$.suspended'),0)=0))\n OR (NEW.subject_kind='generated-npc' AND (NEW.generation<>1 OR CAST(CAST(NEW.subject_key AS INTEGER) AS TEXT)<>NEW.subject_key OR (NEW.kind='walk' AND (abs(NEW.x-NEW.x0)+abs(NEW.y-NEW.y0)>80 OR (NEW.x<>NEW.x0 AND NEW.y<>NEW.y0) OR NEW.source_receipt NOT IN ('direction:north','direction:south','direction:east','direction:west')))\n OR (NEW.expected_seq=-1 AND EXISTS(SELECT 1 FROM society_pop_members p WHERE p.epoch_id=NEW.epoch_id AND p.epoch_at=NEW.epoch_at AND p.ordinal=CAST(NEW.subject_key AS INTEGER))) OR NOT EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.epoch_id=NEW.epoch_id AND m.epoch_at=NEW.epoch_at AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)) OR (NOT EXISTS(SELECT 1 FROM society_pop_generated_ranges r,json_each(r.ranges_json) j WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND CAST(NEW.subject_key AS INTEGER) BETWEEN json_extract(j.value,'$[0]') AND json_extract(j.value,'$[1]')) AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id) JOIN society_pop_append_tranche_approvals z ON z.approval_id=v.approval_id AND z.tranche_id=t.tranche_id JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id JOIN world63_c38_allocation_manifest f ON f.manifest_id=t.c38_manifest_id AND f.epoch_id=t.epoch_id AND f.epoch_at=t.epoch_at AND f.range_plan_hash=t.old_range_plan_hash AND f.allocation_hash=t.old_allocation_hash WHERE t.epoch_id=NEW.epoch_id AND t.epoch_at=NEW.epoch_at AND v.epoch_id=t.epoch_id AND v.epoch_at=t.epoch_at AND CAST(NEW.subject_key AS INTEGER) BETWEEN s.ordinal_first AND s.ordinal_last AND ((instr('0123456789ABCDEF',substr(hex(substr(s.bitmap_blob,CAST((CAST(NEW.subject_key AS INTEGER)-s.ordinal_first)/8 AS INTEGER)+1,1)),CASE WHEN ((CAST(NEW.subject_key AS INTEGER)-s.ordinal_first)%8)<4 THEN 2 ELSE 1 END,1))-1)>>(((CAST(NEW.subject_key AS INTEGER)-s.ordinal_first)%8)%4))&1=1 AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations k WHERE k.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations k WHERE k.manifest_id=f.manifest_id)))))\n OR (NEW.expected_seq=-1 AND (NEW.kind IN ('walk','hold') OR NEW.x0<>NEW.x OR NEW.y0<>NEW.y OR EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=NEW.epoch_id AND h.epoch_at=NEW.epoch_at AND h.subject_kind=NEW.subject_kind AND h.subject_key=NEW.subject_key)))\n OR (NEW.expected_seq>=0 AND (NEW.kind NOT IN ('walk','hold') OR NEW.subject_kind<>'player' OR NOT EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=NEW.epoch_id AND h.epoch_at=NEW.epoch_at AND h.subject_kind=NEW.subject_kind AND h.subject_key=NEW.subject_key AND h.seq=NEW.expected_seq AND h.cid=NEW.cid AND h.generation=NEW.generation AND (h.topology_hash=NEW.topology_hash OR (NEW.kind='hold' AND NEW.source_receipt='static-reanchor-v2:'||NEW.request_id)) AND h.x=NEW.x0 AND h.y=NEW.y0 AND (NEW.real_ms>h.real_ms OR (NEW.kind='walk' AND NEW.real_ms=h.real_ms AND substr(NEW.source_receipt,1,20)='direction-intent-v1:' AND json_valid(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]')) AND json_array_length(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'))=6 AND json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[0]')='direction-intent-v1' AND json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[1]') IN ('north','south','east','west') AND CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[2]') AS INTEGER)>=0 AND CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[3]') AS INTEGER)-CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[2]') AS INTEGER) BETWEEN 800 AND 2000 AND NEW.real_ms-CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[3]') AS INTEGER) BETWEEN 0 AND 8000 AND CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[4]') AS INTEGER)=800 AND CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)>0 AND CAST(CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)*800/1000 AS INTEGER) BETWEEN 1 AND 80 AND (((json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[1]')='north' AND NEW.x=NEW.x0 AND NEW.y0-NEW.y=CAST(CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)*800/1000 AS INTEGER)) OR (json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[1]')='south' AND NEW.x=NEW.x0 AND NEW.y-NEW.y0=CAST(CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)*800/1000 AS INTEGER)) OR (json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[1]')='east' AND NEW.y=NEW.y0 AND NEW.x-NEW.x0=CAST(CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)*800/1000 AS INTEGER)) OR (json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[1]')='west' AND NEW.y=NEW.y0 AND NEW.x0-NEW.x=CAST(CAST(json_extract(('[\"'||replace(NEW.source_receipt,':','\",\"')||'\"]'),'$[5]') AS REAL)*800/1000 AS INTEGER)))) AND EXISTS(SELECT 1 FROM world63_formal_motion_receipts z WHERE z.epoch_id=h.epoch_id AND z.epoch_at=h.epoch_at AND z.subject_kind=h.subject_kind AND z.subject_key=h.subject_key AND z.cid=h.cid AND z.generation=h.generation AND z.request_id=h.last_request AND z.request_id LIKE 'direction-atomic-hold:%' AND z.expected_seq=h.seq-1 AND z.kind='hold' AND z.x=z.x0 AND z.y=z.y0 AND z.x=h.x AND z.y=h.y AND z.real_ms=h.real_ms AND z.topology_hash=h.topology_hash AND z.source_receipt=NEW.source_receipt))) AND (NEW.kind='hold' AND NEW.x=NEW.x0 AND NEW.y=NEW.y0 OR NEW.kind='walk' AND NEW.real_ms-h.real_ms<=2000) AND NEW.world_ms>=h.world_ms AND NEW.world_version>=h.world_version)));\nEND"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_fence_v1",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_fence_v1 BEFORE INSERT ON world63_formal_motion_receipts BEGIN\n  SELECT RAISE(ABORT,'static motion topology stale') WHERE EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1 a WHERE a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at) AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1 a WHERE a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at AND a.revision=(SELECT MAX(z.revision) FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at) AND a.topology_hash=NEW.topology_hash AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.works') IS a.works AND json_extract(w.body,'$.development') IS a.development AND (SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0) IS a.fronts));\n  SELECT RAISE(ABORT,'unverified static reanchor') WHERE instr(NEW.source_receipt,'static-reanchor-v2:')=1 AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=NEW.epoch_id AND h.epoch_at=NEW.epoch_at AND h.subject_kind=NEW.subject_kind AND h.subject_key=NEW.subject_key AND h.cid=NEW.cid AND h.generation=NEW.generation AND h.seq=NEW.expected_seq AND NEW.subject_kind='player' AND NEW.kind='hold' AND NEW.expected_seq>=0 AND (NEW.x0,NEW.y0)=(NEW.x,NEW.y) AND h.topology_hash<>NEW.topology_hash AND NEW.source_receipt='static-reanchor-v2:'||NEW.request_id AND EXISTS(SELECT 1 FROM world63_formal_motion_static_reanchor_intent_v1 k JOIN world63_formal_motion_static_revision_v1 a ON (a.epoch_id,a.epoch_at,a.revision)=(k.epoch_id,k.epoch_at,k.revision) JOIN world63_formal_motion_receipts o ON (o.epoch_id,o.epoch_at,o.subject_kind,o.subject_key,o.request_id)=(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.last_request)\n WHERE (k.request_id,k.epoch_id,k.epoch_at,k.uid,k.cid,k.generation,k.old_seq,k.old_request,k.old_topology_hash,k.new_topology_hash,k.x,k.y,k.world_version,k.world_ms,k.payload_hash)=(NEW.request_id,NEW.epoch_id,NEW.epoch_at,NEW.subject_key,NEW.cid,NEW.generation,h.seq,h.last_request,h.topology_hash,NEW.topology_hash,h.x,h.y,NEW.world_version,NEW.world_ms,NEW.payload_hash)\n AND (k.x,k.y)=(NEW.x,NEW.y)\n AND (o.cid,o.generation,o.expected_seq+1,o.topology_hash,o.x,o.y,o.real_ms,o.world_ms,o.world_version,o.payload_hash)=(h.cid,h.generation,h.seq,h.topology_hash,h.x,h.y,h.real_ms,h.world_ms,h.world_version,k.old_payload_hash)\n AND EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at AND z.revision<=a.revision AND (z.prior_topology_hash=h.topology_hash OR z.topology_hash=h.topology_hash)) AND a.topology_hash=NEW.topology_hash AND a.revision=(SELECT MAX(z.revision) FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at) AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.works') IS a.works AND json_extract(w.body,'$.development') IS a.development AND (SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0) IS a.fronts))\n AND NEW.real_ms BETWEEN CAST(unixepoch('subsec')*1000 AS INTEGER)-2000 AND CAST(unixepoch('subsec')*1000 AS INTEGER)+1000 AND EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=NEW.subject_key AND json_extract(e.body,'$.cid')=NEW.cid AND json_extract(e.body,'$.generation')=NEW.generation AND COALESCE(json_extract(e.body,'$.deceased'),0)=0 AND COALESCE(json_extract(e.body,'$.suspended'),0)=0 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(e.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(e.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence') AND COALESCE(json_extract(e.body,'$.tram'),0)=0 AND COALESCE(json_extract(e.body,'$.railJourney'),0)=0));\n END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_apply",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TRIGGER world63_formal_motion_apply AFTER INSERT ON world63_formal_motion_receipts BEGIN\n INSERT INTO world63_formal_motion_heads VALUES(NEW.epoch_id,NEW.epoch_at,NEW.subject_kind,NEW.subject_key,NEW.cid,NEW.generation,NEW.expected_seq+1,NEW.world_version,NEW.world_ms,NEW.real_ms,NEW.topology_hash,NEW.x,NEW.y,NEW.request_id)\n ON CONFLICT(epoch_id,epoch_at,subject_kind,subject_key) DO UPDATE SET seq=excluded.seq,world_version=excluded.world_version,world_ms=excluded.world_ms,real_ms=excluded.real_ms,topology_hash=excluded.topology_hash,x=excluded.x,y=excluded.y,last_request=excluded.last_request;\nEND"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_head_insert_guard",
+      "tbl_name": "world63_formal_motion_heads",
+      "sql": "CREATE TRIGGER world63_formal_motion_head_insert_guard BEFORE INSERT ON world63_formal_motion_heads BEGIN SELECT RAISE(ABORT,'motion head without receipt') WHERE NOT EXISTS(SELECT 1 FROM world63_formal_motion_receipts r WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.subject_kind=NEW.subject_kind AND r.subject_key=NEW.subject_key AND r.request_id=NEW.last_request AND r.cid=NEW.cid AND r.generation=NEW.generation AND r.expected_seq+1=NEW.seq AND r.x=NEW.x AND r.y=NEW.y AND r.world_version=NEW.world_version AND r.world_ms=NEW.world_ms AND r.real_ms=NEW.real_ms AND r.topology_hash=NEW.topology_hash); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_head_update_guard",
+      "tbl_name": "world63_formal_motion_heads",
+      "sql": "CREATE TRIGGER world63_formal_motion_head_update_guard BEFORE UPDATE ON world63_formal_motion_heads BEGIN SELECT RAISE(ABORT,'motion head update without receipt') WHERE NEW.seq<>OLD.seq+1 OR NEW.cid<>OLD.cid OR NEW.generation<>OLD.generation OR NEW.subject_kind<>OLD.subject_kind OR NEW.subject_key<>OLD.subject_key OR NEW.epoch_id<>OLD.epoch_id OR NEW.epoch_at<>OLD.epoch_at OR NOT EXISTS(SELECT 1 FROM world63_formal_motion_receipts r WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.subject_kind=NEW.subject_kind AND r.subject_key=NEW.subject_key AND r.request_id=NEW.last_request AND r.cid=NEW.cid AND r.generation=NEW.generation AND r.expected_seq=OLD.seq AND r.x=NEW.x AND r.y=NEW.y AND r.world_version=NEW.world_version AND r.world_ms=NEW.world_ms AND r.real_ms=NEW.real_ms AND r.topology_hash=NEW.topology_hash); END"
+    },
+    {
+      "type": "trigger",
+      "name": "society_guard",
+      "tbl_name": "society_receipts",
+      "sql": "CREATE TRIGGER society_guard BEFORE INSERT ON society_receipts BEGIN\n SELECT RAISE(ABORT,'npc_zero_or_kind') WHERE NEW.actor LIKE 'npc-economy:%' AND (NEW.delta=0 OR NEW.command NOT IN ('npc-wage','npc-rent'));\n SELECT RAISE(ABORT,'society_conflict') WHERE NEW.version!=COALESCE((SELECT version FROM society_world WHERE singleton=1),0)+1;\n SELECT RAISE(ABORT,'society_bank') WHERE NEW.delta!=0 AND NOT EXISTS(SELECT 1 FROM bank_accounts WHERE user_id=NEW.actor AND frozen=0 AND deposit+NEW.delta BETWEEN 0 AND 9007199254740991) AND NOT EXISTS(\n SELECT 1 FROM bank_accounts b JOIN society_npc_economic_principals p ON p.principal_key=b.npc_principal_key JOIN society_npc_economic_authorizations a ON a.principal_key=p.principal_key JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.ordinal=p.ordinal AND m.cid=p.cid AND m.generation=p.generation JOIN society_entities f ON f.kind='firms' AND f.entity_id=a.firm_key \n WHERE b.user_id IS NULL AND b.npc_principal_key=NEW.actor AND b.frozen=0 AND b.deposit+NEW.delta BETWEEN 0 AND 9007199254740991 AND a.request_id=NEW.request_id AND a.kind=NEW.command AND a.delta=NEW.delta AND a.world_version=NEW.version-1 AND a.world_ms=NEW.world_ms AND a.member_revision=m.revision AND a.member_hash=m.state_hash AND a.actor_revision=p.actor_revision AND a.actor_old=p.actor_json AND a.firm_revision=f.revision AND a.firm_old=f.body AND m.source_kind='generated-npc' AND json_extract(m.current_json,'$.lifeState')='active' AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e WHERE e.request_id=p.epoch_id AND e.world_ms=p.epoch_at) AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=NEW.delta AND json_extract(a.firm_next,'$.cash')>=0);\n END"
+    },
+    {
+      "type": "trigger",
+      "name": "society_post",
+      "tbl_name": "society_receipts",
+      "sql": "CREATE TRIGGER society_post AFTER INSERT ON society_receipts WHEN NEW.delta!=0 BEGIN\n UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE user_id=NEW.actor;\n UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE npc_principal_key=NEW.actor;\n UPDATE society_entities SET body=(SELECT firm_next FROM society_npc_economic_authorizations WHERE principal_key=NEW.actor AND request_id=NEW.request_id),revision=NEW.version WHERE kind='firms' AND entity_id=(SELECT firm_key FROM society_npc_economic_authorizations WHERE principal_key=NEW.actor AND request_id=NEW.request_id);\n UPDATE society_npc_economic_principals SET actor_json=(SELECT actor_next FROM society_npc_economic_authorizations WHERE principal_key=NEW.actor AND request_id=NEW.request_id),actor_revision=actor_revision+1 WHERE principal_key=NEW.actor;\n END"
+    },
+    {
+      "type": "trigger",
+      "name": "npc_market_guard_person_insert",
+      "tbl_name": "society_entities",
+      "sql": "CREATE TRIGGER npc_market_guard_person_insert BEFORE INSERT ON society_entities WHEN NEW.kind IN ('people','npcs') AND (json_type(NEW.body,'$.birthHome')='object' OR json_type(NEW.body,'$.lease')='object' OR json_type(NEW.body,'$.homeTitle')='object') BEGIN SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_principals t JOIN json_each(json_array(json_extract(NEW.body,'$.birthHome'),json_extract(NEW.body,'$.lease'),json_extract(NEW.body,'$.homeTitle'))) j WHERE (json_extract(t.actor_json,'$.lease.until')>(SELECT json_extract(body,'$.tick') FROM society_world WHERE singleton=1)) AND j.type='object' AND ((json_extract(j.value,'$.home') IN (json_extract(t.actor_json,'$.lease.door'),json_extract(t.actor_json,'$.lease.home'),json_extract(t.actor_json,'$.lease.door')||':'||json_extract(t.actor_json,'$.lease.floor')) OR (substr(json_extract(j.value,'$.home'),1,length(json_extract(t.actor_json,'$.lease.door'))+1)=json_extract(t.actor_json,'$.lease.door')||'#' AND (substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) NOT GLOB '[0-9]*' OR substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) GLOB '*[^0-9]*' OR CAST(substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) AS INTEGER)/100=json_extract(t.actor_json,'$.lease.floor')))) OR ((json_extract(j.value,'$.door')=json_extract(t.actor_json,'$.lease.door') OR json_extract(j.value,'$.unit')=json_extract(t.actor_json,'$.lease.unit')) AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=json_extract(t.actor_json,'$.lease.floor'))))); END"
+    },
+    {
+      "type": "trigger",
+      "name": "npc_market_guard_person_update",
+      "tbl_name": "society_entities",
+      "sql": "CREATE TRIGGER npc_market_guard_person_update BEFORE UPDATE OF body ON society_entities WHEN NEW.kind IN ('people','npcs') AND (json_extract(NEW.body,'$.birthHome') IS NOT json_extract(OLD.body,'$.birthHome') OR json_extract(NEW.body,'$.lease') IS NOT json_extract(OLD.body,'$.lease') OR json_extract(NEW.body,'$.homeTitle') IS NOT json_extract(OLD.body,'$.homeTitle')) BEGIN SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_principals t JOIN json_each(json_array(json_extract(NEW.body,'$.birthHome'),json_extract(NEW.body,'$.lease'),json_extract(NEW.body,'$.homeTitle'))) j WHERE (json_extract(t.actor_json,'$.lease.until')>(SELECT json_extract(body,'$.tick') FROM society_world WHERE singleton=1)) AND j.type='object' AND ((json_extract(j.value,'$.home') IN (json_extract(t.actor_json,'$.lease.door'),json_extract(t.actor_json,'$.lease.home'),json_extract(t.actor_json,'$.lease.door')||':'||json_extract(t.actor_json,'$.lease.floor')) OR (substr(json_extract(j.value,'$.home'),1,length(json_extract(t.actor_json,'$.lease.door'))+1)=json_extract(t.actor_json,'$.lease.door')||'#' AND (substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) NOT GLOB '[0-9]*' OR substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) GLOB '*[^0-9]*' OR CAST(substr(json_extract(j.value,'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) AS INTEGER)/100=json_extract(t.actor_json,'$.lease.floor')))) OR ((json_extract(j.value,'$.door')=json_extract(t.actor_json,'$.lease.door') OR json_extract(j.value,'$.unit')=json_extract(t.actor_json,'$.lease.unit')) AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=json_extract(t.actor_json,'$.lease.floor'))))); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_residential_native_address_insert_guard_v1",
+      "tbl_name": "society_entities",
+      "sql": "CREATE TRIGGER world63_residential_native_address_insert_guard_v1 BEFORE INSERT ON society_entities WHEN NEW.kind IN ('people','npcs') AND (json_type(NEW.body,'$.birthHome')='object' OR json_type(NEW.body,'$.lease')='object' OR json_type(NEW.body,'$.homeTitle')='object') BEGIN SELECT RAISE(ABORT,'residential_assigned_floor_conflict') WHERE EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 r USING(epoch_id,epoch_at,home_id)\n JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e ON e.request_id=a.epoch_id AND e.world_ms=a.epoch_at\n JOIN json_each(json_array(json_extract(NEW.body,'$.birthHome'),json_extract(NEW.body,'$.lease'),json_extract(NEW.body,'$.homeTitle'))) j\n WHERE j.type='object' AND ((json_extract(j.value,'$.home')= r.door_id OR json_extract(j.value,'$.home')= r.floor_key OR json_extract(j.value,'$.home')= r.home_id OR (substr(json_extract(j.value,'$.home'),1,length(r.door_id)+1)=r.door_id||'#' AND (CAST(substr(json_extract(j.value,'$.home'),length(r.door_id)+2) AS INTEGER)/100=r.floor OR (substr(json_extract(j.value,'$.home'),length(r.door_id)+2) NOT GLOB '[0-9]*' OR substr(json_extract(j.value,'$.home'),length(r.door_id)+2) GLOB '*[^0-9]*') OR substr(json_extract(j.value,'$.home'),length(r.door_id)+2) GLOB '*[^0-9]*'))) OR ((json_extract(j.value,'$.door')=r.door_id OR json_extract(j.value,'$.unit')=r.legacy_market_unit) AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=r.floor)))); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_residential_native_address_update_guard_v1",
+      "tbl_name": "society_entities",
+      "sql": "CREATE TRIGGER world63_residential_native_address_update_guard_v1 BEFORE UPDATE OF body ON society_entities WHEN NEW.kind IN ('people','npcs') AND (json_extract(NEW.body,'$.birthHome') IS NOT json_extract(OLD.body,'$.birthHome') OR json_extract(NEW.body,'$.lease') IS NOT json_extract(OLD.body,'$.lease') OR json_extract(NEW.body,'$.homeTitle') IS NOT json_extract(OLD.body,'$.homeTitle')) BEGIN SELECT RAISE(ABORT,'residential_assigned_floor_conflict') WHERE EXISTS(SELECT 1 FROM world63_residential_family_assignment_v1 a JOIN world63_residential_unit_registration_v1 r USING(epoch_id,epoch_at,home_id)\n JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e ON e.request_id=a.epoch_id AND e.world_ms=a.epoch_at\n JOIN json_each(json_array(json_extract(NEW.body,'$.birthHome'),json_extract(NEW.body,'$.lease'),json_extract(NEW.body,'$.homeTitle'))) j\n WHERE j.type='object' AND ((json_extract(j.value,'$.home')= r.door_id OR json_extract(j.value,'$.home')= r.floor_key OR json_extract(j.value,'$.home')= r.home_id OR (substr(json_extract(j.value,'$.home'),1,length(r.door_id)+1)=r.door_id||'#' AND (CAST(substr(json_extract(j.value,'$.home'),length(r.door_id)+2) AS INTEGER)/100=r.floor OR (substr(json_extract(j.value,'$.home'),length(r.door_id)+2) NOT GLOB '[0-9]*' OR substr(json_extract(j.value,'$.home'),length(r.door_id)+2) GLOB '*[^0-9]*') OR substr(json_extract(j.value,'$.home'),length(r.door_id)+2) GLOB '*[^0-9]*'))) OR ((json_extract(j.value,'$.door')=r.door_id OR json_extract(j.value,'$.unit')=r.legacy_market_unit) AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=r.floor)))); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_activation_chain_v1",
+      "tbl_name": "world63_formal_motion_static_revision_v1",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_activation_chain_v1 BEFORE INSERT ON world63_formal_motion_static_revision_v1 BEGIN\n SELECT RAISE(ABORT,'invalid static revision chain') WHERE NEW.revision<>COALESCE((SELECT MAX(z.revision)+1 FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=NEW.epoch_id AND z.epoch_at=NEW.epoch_at),1)\n OR (NEW.revision>1 AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=NEW.epoch_id AND z.epoch_at=NEW.epoch_at AND z.revision=NEW.revision-1 AND z.topology_hash=NEW.prior_topology_hash))\n OR NEW.static_map_revision GLOB '*[^0-9a-f]*' OR NEW.topology_hash GLOB '*[^0-9a-f]*' OR NEW.prior_topology_hash GLOB '*[^0-9a-f]*' OR NEW.release_proof GLOB '*[^0-9a-f]*' OR NOT EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.works') IS NEW.works AND json_extract(w.body,'$.development') IS NEW.development AND (SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0) IS NEW.fronts);\n END"
+    },
+    {
+      "type": "trigger",
+      "name": "npc_market_guard_typed_rent",
+      "tbl_name": "society_receipts",
+      "sql": "CREATE TRIGGER npc_market_guard_typed_rent BEFORE INSERT ON society_receipts WHEN NEW.command='npc-rent' AND NEW.actor LIKE 'npc-economy:%' BEGIN\n SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_authorizations a JOIN society_entities p ON p.kind IN ('people','npcs') JOIN json_each(json_array(json_extract(p.body,'$.birthHome'),json_extract(p.body,'$.lease'),json_extract(p.body,'$.homeTitle'))) j\n WHERE a.principal_key=NEW.actor AND a.request_id=NEW.request_id AND j.type='object' AND ((json_extract(j.value,'$.home') IN (json_extract(a.actor_next,'$.lease.door'),json_extract(a.actor_next,'$.lease.home'),json_extract(a.actor_next,'$.lease.door')||':'||json_extract(a.actor_next,'$.lease.floor')) OR (substr(json_extract(j.value,'$.home'),1,length(json_extract(a.actor_next,'$.lease.door'))+1)=json_extract(a.actor_next,'$.lease.door')||'#' AND (substr(json_extract(j.value,'$.home'),length(json_extract(a.actor_next,'$.lease.door'))+2) NOT GLOB '[0-9]*' OR substr(json_extract(j.value,'$.home'),length(json_extract(a.actor_next,'$.lease.door'))+2) GLOB '*[^0-9]*' OR CAST(substr(json_extract(j.value,'$.home'),length(json_extract(a.actor_next,'$.lease.door'))+2) AS INTEGER)/100=json_extract(a.actor_next,'$.lease.floor')))) OR ((json_extract(j.value,'$.door')=json_extract(a.actor_next,'$.lease.door') OR json_extract(j.value,'$.unit')=json_extract(a.actor_next,'$.lease.unit')) AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=json_extract(a.actor_next,'$.lease.floor')))));\n SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_authorizations a JOIN society_npc_economic_principals t ON t.principal_key<>a.principal_key WHERE a.principal_key=NEW.actor AND a.request_id=NEW.request_id AND (json_extract(t.actor_json,'$.lease.until')>(SELECT json_extract(body,'$.tick') FROM society_world WHERE singleton=1)) AND ((json_extract(json_extract(a.actor_next,'$.lease'),'$.home') IN (json_extract(t.actor_json,'$.lease.door'),json_extract(t.actor_json,'$.lease.home'),json_extract(t.actor_json,'$.lease.door')||':'||json_extract(t.actor_json,'$.lease.floor')) OR (substr(json_extract(json_extract(a.actor_next,'$.lease'),'$.home'),1,length(json_extract(t.actor_json,'$.lease.door'))+1)=json_extract(t.actor_json,'$.lease.door')||'#' AND (substr(json_extract(json_extract(a.actor_next,'$.lease'),'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) NOT GLOB '[0-9]*' OR substr(json_extract(json_extract(a.actor_next,'$.lease'),'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) GLOB '*[^0-9]*' OR CAST(substr(json_extract(json_extract(a.actor_next,'$.lease'),'$.home'),length(json_extract(t.actor_json,'$.lease.door'))+2) AS INTEGER)/100=json_extract(t.actor_json,'$.lease.floor')))) OR ((json_extract(json_extract(a.actor_next,'$.lease'),'$.door')=json_extract(t.actor_json,'$.lease.door') OR json_extract(json_extract(a.actor_next,'$.lease'),'$.unit')=json_extract(t.actor_json,'$.lease.unit')) AND (json_type(json_extract(a.actor_next,'$.lease'),'$.floor') IS NOT 'integer' OR json_extract(json_extract(a.actor_next,'$.lease'),'$.floor')=json_extract(t.actor_json,'$.lease.floor')))));\n SELECT RAISE(ABORT,'npc_formal_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_authorizations a JOIN society_npc_economic_principals p ON p.principal_key=a.principal_key JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at WHERE a.principal_key=NEW.actor AND a.request_id=NEW.request_id AND (json_extract(m.current_json,'$.homeId') IN (json_extract(a.actor_next,'$.lease.door'),json_extract(a.actor_next,'$.lease.home'),json_extract(a.actor_next,'$.lease.door')||':'||json_extract(a.actor_next,'$.lease.floor')) OR (substr(json_extract(m.current_json,'$.homeId'),1,length(json_extract(a.actor_next,'$.lease.door'))+1)=json_extract(a.actor_next,'$.lease.door')||'#' AND (substr(json_extract(m.current_json,'$.homeId'),length(json_extract(a.actor_next,'$.lease.door'))+2) NOT GLOB '[0-9]*' OR substr(json_extract(m.current_json,'$.homeId'),length(json_extract(a.actor_next,'$.lease.door'))+2) GLOB '*[^0-9]*' OR CAST(substr(json_extract(m.current_json,'$.homeId'),length(json_extract(a.actor_next,'$.lease.door'))+2) AS INTEGER)/100=json_extract(a.actor_next,'$.lease.floor')))));\n SELECT RAISE(ABORT,'npc_formal_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_authorizations a JOIN society_npc_economic_principals p ON p.principal_key=a.principal_key JOIN world63_residential_family_assignment_v1 f ON f.epoch_id=p.epoch_id AND f.epoch_at=p.epoch_at JOIN world63_residential_unit_registration_v1 r USING(epoch_id,epoch_at,home_id) WHERE a.principal_key=NEW.actor AND a.request_id=NEW.request_id AND r.door_id=json_extract(a.actor_next,'$.lease.door') AND r.floor=json_extract(a.actor_next,'$.lease.floor'));\n END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_head_no_delete",
+      "tbl_name": "world63_formal_motion_heads",
+      "sql": "CREATE TRIGGER world63_formal_motion_head_no_delete BEFORE DELETE ON world63_formal_motion_heads BEGIN SELECT RAISE(ABORT,'motion head immutable history'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_receipt_no_delete",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TRIGGER world63_formal_motion_receipt_no_delete BEFORE DELETE ON world63_formal_motion_receipts BEGIN SELECT RAISE(ABORT,'immutable motion receipt'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_receipt_no_update",
+      "tbl_name": "world63_formal_motion_receipts",
+      "sql": "CREATE TRIGGER world63_formal_motion_receipt_no_update BEFORE UPDATE ON world63_formal_motion_receipts BEGIN SELECT RAISE(ABORT,'immutable motion receipt'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_reanchor_intent_v1_no_delete",
+      "tbl_name": "world63_formal_motion_static_reanchor_intent_v1",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_reanchor_intent_v1_no_delete BEFORE DELETE ON world63_formal_motion_static_reanchor_intent_v1 BEGIN SELECT RAISE(ABORT,'immutable static motion evidence'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_reanchor_intent_v1_no_update",
+      "tbl_name": "world63_formal_motion_static_reanchor_intent_v1",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_reanchor_intent_v1_no_update BEFORE UPDATE ON world63_formal_motion_static_reanchor_intent_v1 BEGIN SELECT RAISE(ABORT,'immutable static motion evidence'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_revision_v1_no_delete",
+      "tbl_name": "world63_formal_motion_static_revision_v1",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_revision_v1_no_delete BEFORE DELETE ON world63_formal_motion_static_revision_v1 BEGIN SELECT RAISE(ABORT,'immutable static motion evidence'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "world63_formal_motion_static_revision_v1_no_update",
+      "tbl_name": "world63_formal_motion_static_revision_v1",
+      "sql": "CREATE TRIGGER world63_formal_motion_static_revision_v1_no_update BEFORE UPDATE ON world63_formal_motion_static_revision_v1 BEGIN SELECT RAISE(ABORT,'immutable static motion evidence'); END"
+    },
+    {
+      "type": "index",
+      "name": "society_nearby",
+      "tbl_name": "society_presence",
+      "sql": "CREATE INDEX society_nearby ON society_presence(room,x,y,seen)"
+    },
+    {
+      "type": "index",
+      "name": "world63_formal_motion_scene_index",
+      "tbl_name": "world63_formal_motion_heads",
+      "sql": "CREATE INDEX world63_formal_motion_scene_index ON world63_formal_motion_heads(epoch_id,epoch_at,subject_kind,x,y)"
+    }
+  ]
+}
