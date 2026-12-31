@@ -1,0 +1,59 @@
+{
+  "baseline": "51042f57139021a7b492a846323168ea9d8a414d",
+  "scope": "Only two authenticated browser assets for the sprint indicator. Retain the visible label during an existing turn grace period. No movement, position, stamina or server changes.",
+  "version": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+  "deployment": "5ec20ecb-de99-48d0-a3a4-835d79370d52",
+  "baseTree": "5544598f18ef4102c821e010a668cadd8c2b3c9a10c95c60746252b3f78b653f",
+  "oldEntry": "ccf957f5ea18977add5291d08ba5fb8b26b50720b04dcbf87c12b743d3e227a7",
+  "entrySha256": "da20989c18e6a626f4ad37040b5f694e56668dceb724a3f12d792f5a4cc3b5fd",
+  "releaseDigest": "dca4e9055d5f5aaac56e2577b6ff12f0854822c13a92206bc622c604e234dd96",
+  "modules": 71,
+  "tree": "a679f45b4acc102de7df07be8da925cf73c2a6a3764a62947cfde41123c83d5e",
+  "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "1f0a126e-afcd-4b1e-a74c-6692ce812d68",
+  "updated": {
+    "/city2d.js": {
+      "before": "49af19091757f098082bb77a6614a3bb3c077280f7494820ad0b0a96a8916b05",
+      "after": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a"
+    },
+    "/city2d-society.js": {
+      "before": "3a677cdcf5660c1d0a8069f771aec524ae78991628766a22c3df3362f122594d",
+      "after": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8"
+    }
+  },
+  "patches": {
+    "/city2d.js": {
+      "before": "49af19091757f098082bb77a6614a3bb3c077280f7494820ad0b0a96a8916b05",
+      "after": "4976a8625f035134b32c7fdc7da83c6ee34199dc6d527186a9793c0de8e8e84a",
+      "edits": [
+        [
+          "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\n",
+          "}\nlet stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\nlet sprintCaption=false;\n"
+        ],
+        [
+          "  showLakeStatus(footing);\n  const meter=$('breath');\n  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);\n  if(!meter.hidden){\n   const level=stride.ratio*100;\n   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';\n   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;\n   meter.lastElementChild.value=level;\n",
+          "  showLakeStatus(footing);\n  const meter=$('breath');\n  // A turn may span several frames without a step. Only retain a visible\n  // sprint label during the transport's grace period. Never feed this\n  // display state back to movement, stamina projection or position saving.\n  const keepCaption=sprintCaption&&stride?.turnGrace===true;\n  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&!keepCaption&&stride.ratio>.995);\n  sprintCaption=!meter.hidden&&!stride.stopPending&&!stride.winded&&stride.canRun&&\n   (sprintedThisFrame||keepCaption);\n  if(!meter.hidden){\n   const level=stride.ratio*100;\n   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';\n   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;\n   meter.lastElementChild.value=level;\n"
+        ]
+      ]
+    },
+    "/city2d-society.js": {
+      "before": "3a677cdcf5660c1d0a8069f771aec524ae78991628766a22c3df3362f122594d",
+      "after": "af473af642a37fa77c1b677d5be11e8c033efed01632fc788556cf1ecb5c70f8",
+      "edits": [
+        [
+          "   // frozen pre-stop reserve on another sprint before its receipt.\n   return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:\n    {...haltedEffort,stopPending:false}\n  }\n  if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}\n",
+          "   // frozen pre-stop reserve on another sprint before its receipt.\n   return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:\n    {...haltedEffort,stopPending:false,turnGrace:true}\n  }\n  if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}\n"
+        ]
+      ]
+    }
+  }
+}

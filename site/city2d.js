@@ -2572,6 +2572,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
+let sprintCaption=false;
 import {streetInput,steerStreet,streetMotion,createStreetTransmission,highwayManualReason,highwayTransmissionFrame,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1-highway-automatic-v1-controller-intent-v2';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
@@ -6286,10 +6287,16 @@ function frame(t){
   const footing=manualLakeFooting(),inWater=!!footing;
   showLakeStatus(footing);
   const meter=$('breath');
-  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
+  // A turn may span several frames without a step. Only retain a visible
+  // sprint label during the transport's grace period. Never feed this
+  // display state back to movement, stamina projection or position saving.
+  const keepCaption=sprintCaption&&stride?.turnGrace===true;
+  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&!keepCaption&&stride.ratio>.995);
+  sprintCaption=!meter.hidden&&!stride.stopPending&&!stride.winded&&stride.canRun&&
+   (sprintedThisFrame||keepCaption);
   if(!meter.hidden){
    const level=stride.ratio*100;
-   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';
+   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';
    if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;
    meter.lastElementChild.value=level;
    canvas.dataset.stamina=level;

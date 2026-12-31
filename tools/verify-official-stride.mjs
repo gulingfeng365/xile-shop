@@ -47,3 +47,96 @@ export async function verifyOfficialStride(page,key='ArrowLeft'){
   return {states,moved:Math.round(moved)};
  }finally{page.off('request',sent)}
 }
+
+// Use a clear public sidewalk under the same ordinary account. Keep a
+// one-frame input gap separate from a real stop (which requires a receipt).
+export async function verifyOfficialTurn(page,key='ArrowLeft'){
+ const u=new URL(page.url());
+ assert.equal(u.origin,'https://xn--fjqs1p.shop');
+ assert.equal(u.pathname,'/open-world');
+ assert.match(key,/^Arrow(Left|Right|Up|Down)$/);
+ const meter=page.locator('#breath');
+ assert.equal(await page.locator('#game:visible').getAttribute('data-map-scene'),'street');
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ const events=[];
+ const sent=req=>{
+  const url=new URL(req.url());
+  if(req.method()!=='POST'||url.origin!==u.origin||!url.pathname.endsWith('/society'))return;
+  const op=req.postDataJSON();
+  if(op?.type==='stride')events.push({run:op.run,req});
+ };
+ page.on('request',sent);
+ try{
+  await page.keyboard.down('Shift');
+  try{
+   await page.keyboard.down(key);
+   try{
+    await page.waitForFunction(()=>{
+     const el=document.querySelector('#breath');
+     return el&&!el.hidden&&el.textContent.startsWith('跑步');
+    },null,{timeout:5000});
+    const trace=meter.evaluate((el,keyName)=>new Promise(resolve=>{
+     const values=[];
+     const canvas=document.getElementById('game');
+     const pace=()=>Number(canvas.dataset.pace);
+     const visible=()=>!el.hidden&&el.getClientRects().length>0;
+     let start,end,zero=false,resumed=false,frame,position;
+     const positionNow=()=>[canvas.dataset.x,canvas.dataset.y].join('/');
+     const movingAtStart=visible()&&pace()>0;
+     const sample=()=>{
+      const text=visible()?el.textContent.split(' · ')[0]:'hidden';
+      if(values.at(-1)!==text)values.push(text);
+     };
+     const observer=new MutationObserver(sample);
+     const released=e=>{if(e.key===keyName)start=performance.now()};
+     const pressed=e=>{
+      if(e.key!==keyName||start===undefined)return;
+      end=performance.now();
+      position=positionNow();
+     };
+     function checkFrame(){
+      sample();
+      if(start!==undefined&&end===undefined&&visible()&&pace()===0)zero=true;
+      if(end!==undefined&&visible()&&pace()>0&&position!==positionNow()){
+       resumed=true;
+       finish();
+       return;
+      }
+      frame=requestAnimationFrame(checkFrame);
+     }
+     function finish(){
+      cancelAnimationFrame(frame);
+      observer.disconnect();clearTimeout(timer);
+      removeEventListener('keyup',released,true);removeEventListener('keydown',pressed,true);
+      resolve({values,gap:end-start,movingAtStart,zero,resumed});
+     }
+     const timer=setTimeout(finish,2500);
+     addEventListener('keyup',released,true);addEventListener('keydown',pressed,true);
+     observer.observe(el,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true,characterData:true});
+     checkFrame();
+    }),key);
+    await page.waitForTimeout(90);
+    await page.keyboard.up(key);
+    await page.waitForTimeout(45);
+    await page.keyboard.down(key);
+    const {values,gap,movingAtStart,zero,resumed}=await trace;
+    assert.ok(gap>0&&gap<120,'repeat on clear ground with a short key gap');
+    assert.ok(movingAtStart&&zero&&resumed,'incomplete moving → stopped frame → moving sample');
+    assert.deepEqual(values,['跑步']);
+   }finally{await page.keyboard.up(key)}
+  }finally{await page.keyboard.up('Shift')}
+  const until=Date.now()+30000;
+  while(Date.now()<until&&events.at(-1)?.run!==false)await page.waitForTimeout(100);
+  assert.deepEqual(events.map(e=>e.run),[true,false]);
+  for(const {req,run} of events){
+   const response=await req.response();
+   assert.equal(response?.status(),200);
+   assert.equal((await response.json()).me?.effort?.running,run);
+  }
+  await page.waitForFunction(()=>{
+   const el=document.getElementById('breath');
+   return el&&(el.hidden||!/^跑步|^停止同步中/.test(el.textContent));
+  },null,{timeout:3000});
+  return {starts:1,stops:1,visiblePauseFrame:true,resumed:true};
+ }finally{page.off('request',sent)}
+}

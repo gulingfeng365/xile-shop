@@ -4468,7 +4468,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // A genuine stop keeps ordinary walking available. Never spend the
    // frozen pre-stop reserve on another sprint before its receipt.
    return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:
-    {...haltedEffort,stopPending:false}
+    {...haltedEffort,stopPending:false,turnGrace:true}
   }
   if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}
   else if(haltedEffort)effortDisplay.resetTiming();
