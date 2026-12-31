@@ -10,11 +10,22 @@ export function mountShopPicker(root,{load,submit,firmId,scope,newId=()=>crypto.
   let serial=0,disposed=false,pending=false;
   const pendingKeys=new Map();
   const el=(tag,msg='')=>{const n=doc.createElement(tag);n.textContent=msg;return n;};
-  const live=()=>!disposed&&scope()===openedScope;
+  // The host supplies an opaque, non-reused session generation, never a user ID.
+  function live(){
+    if(disposed)return false;
+    if(typeof openedScope==='string'&&openedScope.trim()&&scope()===openedScope)return true;
+    dispose();return false;
+  }
+  function dispose(){
+    if(disposed)return;
+    disposed=true;serial++;pendingKeys.clear();
+    if(root.children[0]===heading)root.replaceChildren();
+  }
   const heading=el('h3','选择营业店面'),list=el('div'),note=el('p');
   note.setAttribute('aria-live','polite');
   root.replaceChildren(heading,list,note);
   async function refresh(){
+    if(!live())return;
     const index=++serial;let rows;
     try{rows=await load();if(!Array.isArray(rows)||rows.length>128)throw Error();}
     catch{if(live()&&index===serial){list.replaceChildren();note.textContent='未能核实商铺挂牌，请稍后重试。';}return;}
@@ -33,14 +44,19 @@ export function mountShopPicker(root,{load,submit,firmId,scope,newId=()=>crypto.
       }
       update();btn.type='button';btn.disabled=!firmId;
       btn.addEventListener('click',async()=>{
-        if(!live()||pending||index!==serial)return;
+        if(!live()||!firmId||pending||index!==serial)return;
         const intent=JSON.stringify([r.id,r.revision,r.unitId,firmId]);
         if(!pendingKeys.has(intent))pendingKeys.set(intent,newId());
         pending=true;btn.disabled=true;note.textContent='正在复核租约与企业…';
         try{
           const out=await submit({listingId:r.id,revision:r.revision,unitId:r.unitId,firmId,requestId:pendingKeys.get(intent)});
           if(!live()||index!==serial)return;
-          if(out?.ok===true){await refresh();if(live()&&index+1===serial)note.textContent='本企业已绑定店面。';}
+          if(out?.ok===true){
+            if(out.unit!==r.unitId||out.firm!==firmId||typeof out.leaseId!=='string'||!out.leaseId.trim())
+              throw Error('unmatched receipt');
+            await refresh();
+            if(live()&&index+1===serial)note.textContent='已收到本企业签约回执，当前租约状态以企业记录为准。'+note.textContent;
+          }
           else note.textContent='尚未签约，请刷新挂牌并核实企业资格。';
         }catch{if(live()&&index===serial)note.textContent='回执未确认，请重试；不重复申请。';}
         finally{pending=false;if(live()&&index===serial)btn.disabled=!firmId;}
@@ -49,5 +65,5 @@ export function mountShopPicker(root,{load,submit,firmId,scope,newId=()=>crypto.
     }
   }
   const ready=refresh();
-  return {ready,refresh,dispose(){disposed=true;serial++;pendingKeys.clear();root.replaceChildren();}};
+  return {ready,refresh,dispose};
 }
