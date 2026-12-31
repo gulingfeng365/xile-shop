@@ -1,3 +1,5 @@
+> **Archived procedure.** The official-site-only rule of 2026-12-31 supersedes the instructions below. Do not provision, run or deploy this pilot. See the [source record](../source-history/lake/README.md).
+
 # Private near-shore QA start (not birth or recorded travel)
 
 Only the two explicitly approved, *dedicated* isolated databases are involved.
