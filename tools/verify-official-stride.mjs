@@ -59,6 +59,7 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
  assert.equal(await page.locator('#game:visible').getAttribute('data-map-scene'),'street');
  assert.equal(await page.locator('dialog[open]').count(),0);
  const events=[];
+ let gapMs;
  const sent=req=>{
   const url=new URL(req.url());
   if(req.method()!=='POST'||url.origin!==u.origin||!url.pathname.endsWith('/society'))return;
@@ -75,7 +76,9 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
      const el=document.querySelector('#breath');
      return el&&!el.hidden&&el.textContent.startsWith('跑步');
     },null,{timeout:5000});
-    const trace=meter.evaluate((el,keyName)=>new Promise(resolve=>{
+    // Wait until listeners are installed before releasing the direction.
+    // The handle is an object, so obtaining it does not await its result.
+    const trace=await meter.evaluateHandle((el,keyName)=>({result:new Promise(resolve=>{
      const values=[];
      const canvas=document.getElementById('game');
      const pace=()=>Number(canvas.dataset.pace);
@@ -88,9 +91,9 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
       if(values.at(-1)!==text)values.push(text);
      };
      const observer=new MutationObserver(sample);
-     const released=e=>{if(e.key===keyName)start=performance.now()};
+     const released=e=>{if(e.code===keyName&&start===undefined)start=performance.now()};
      const pressed=e=>{
-      if(e.key!==keyName||start===undefined)return;
+      if(e.code!==keyName||start===undefined||end!==undefined)return;
       end=performance.now();
       position=positionNow();
      };
@@ -114,15 +117,18 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
      addEventListener('keyup',released,true);addEventListener('keydown',pressed,true);
      observer.observe(el,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true,characterData:true});
      checkFrame();
-    }),key);
-    await page.waitForTimeout(90);
-    await page.keyboard.up(key);
-    await page.waitForTimeout(45);
-    await page.keyboard.down(key);
-    const {values,gap,movingAtStart,zero,resumed}=await trace;
-    assert.ok(gap>0&&gap<120,'repeat on clear ground with a short key gap');
-    assert.ok(movingAtStart&&zero&&resumed,'incomplete moving → stopped frame → moving sample');
-    assert.deepEqual(values,['跑步']);
+    })}),key);
+    try{
+     await page.keyboard.up(key);
+     await page.waitForTimeout(50);
+     await page.keyboard.down(key);
+     const {values,gap,movingAtStart,zero,resumed}=await trace.evaluate(t=>t.result);
+     assert.ok(gap>0&&gap<120,`incomplete short key gap (${gap} ms)`);
+     assert.ok(movingAtStart&&zero&&resumed,
+      `incomplete sample: start=${movingAtStart}, zero=${zero}, resumed=${resumed}`);
+     assert.deepEqual(values,['跑步']);
+     gapMs=Math.round(gap);
+    }finally{await trace.dispose()}
    }finally{await page.keyboard.up(key)}
   }finally{await page.keyboard.up('Shift')}
   const until=Date.now()+30000;
@@ -137,6 +143,6 @@ export async function verifyOfficialTurn(page,key='ArrowLeft'){
    const el=document.getElementById('breath');
    return el&&(el.hidden||!/^跑步|^停止同步中/.test(el.textContent));
   },null,{timeout:3000});
-  return {starts:1,stops:1,visiblePauseFrame:true,resumed:true};
+  return {starts:1,stops:1,visiblePauseFrame:true,resumed:true,gapMs};
  }finally{page.off('request',sent)}
 }
