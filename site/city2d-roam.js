@@ -1,5 +1,6 @@
 import {cartBay} from './city2d-market.js';
 import {workLayer,replacePlots} from './city2d-works.js';
+import {indexCityPlaces} from './city2d-place.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
 import {countryside,urbanFootprint} from './city2d-nation.js';
@@ -118,12 +119,31 @@ export function expand(world,years,register,survey=false){
       at(old.x,old.y).changed=true
     }
   }
+  let places=new Map();
+  function syncPlaces(records=[]){
+    const next=indexCityPlaces(records),previous=places,changed=new Set();places=next;
+    for(const sourcePlotId of new Set([...previous.keys(),...next.keys()])){
+      const oldPlace=previous.get(sourcePlotId),newPlace=next.get(sourcePlotId);
+      if(JSON.stringify(oldPlace)===JSON.stringify(newPlace))continue;
+      if(oldPlace)changed.add(oldPlace.sourceBlock.key);
+      if(newPlace)changed.add(newPlace.sourceBlock.key)
+    }
+    for(const key of changed){
+      const old=cache.get(key);
+      if(!old)continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      at(old.x,old.y).changed=true
+    }
+  }
   let development={};
   function syncSites(records={}){
     if(!sites.size)return;
     const changed=new Set();
     for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
-      if(records[id]?.phase!==development[id]?.phase)changed.add(byDoor.get(id)?.key)
+      const next=records[id],old=development[id];
+      if(next?.phase!==old?.phase||next?.kind!==old?.kind||next?.revision!==old?.revision||
+         next?.floors!==old?.floors||next?.place?.buildingId!==old?.place?.buildingId)changed.add(byDoor.get(id)?.key)
     }
     development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
     for(const key of changed){
@@ -244,7 +264,7 @@ export function expand(world,years,register,survey=false){
     const school=schoolSites.get(key);
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
-    if(record)replacePlots(plots,record);
+    if(record)replacePlots(plots,record,places);
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
     if(record){
       tile.roadWorks=record.pending;
@@ -306,5 +326,5 @@ export function expand(world,years,register,survey=false){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks,syncPlaces})
 }

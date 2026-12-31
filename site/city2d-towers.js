@@ -6,6 +6,16 @@ export const storeyMetres=lot=>lot.use==='residential'?3.05:3.45;
 export const storeyHeight=lot=>storeyMetres(lot)*metre*heightFactor(groundPitch);
 export const upperWidth=lot=>Math.round(lot.w*(.84+((lot.id*7)%6)*.022));
 export const towerExtent=lot=>Math.ceil(240+lot.tower.floors*storeyHeight(lot));
+function stableBuildingSeed(id){
+ let seed=2166136261;
+ for(const char of String(id))seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
+ return seed
+}
+export function placeTower({buildingId,floors,use,city=0}={}){
+ if(!Number.isSafeInteger(floors)||floors<3||floors>36)return null;
+ const seed=stableBuildingSeed(buildingId);
+ return {floors,variant:seed%finishes.length,style:use==='residential'?0:1+(seed>>>5)%3,city:Math.max(0,Math.min(2,city))}
+}
 export const skylineReach=Math.ceil(240+36*3.45*metre*heightFactor(groundPitch));
 import {expansion,regionStyle} from './city2d-cities.js';
 // The frontage and door are the existing parcel's. Tall elevations are drawn
@@ -19,15 +29,17 @@ export const finishes=[
  ['#d98e63','#98533c','#ffda90','#5b725b','#7aa2a4']
 ];
 export function skyline(tile,i,j){
+ for(const lot of tile.lots)if(lot.tower)(tile.towers??=[]).push(lot);
+ if(tile.place?.village||tile.place?.canal)return;
  const area=tile.place?.area;
- if(!area||area.village||tile.place.canal)return;
+ if(!area)return;
  const city=regionStyle(area.city),region=expansion[area.city-3];
  if(region&&region.i===i&&region.j===j)return;
  const distances=region?[[region.i,region.j],[region.left+18,region.top+18],[region.left+53,region.top+42]]:[[[63,4],[81,2],[100,-11],[112,15]],[[422,172],[391,156],[375,141]],[[210,78],[195,68]]][city];
  const km=Math.min(...distances.map(([x,y])=>Math.hypot((x-i)*.88,j-y)));
  const density=Math.max(0,1-km/(region?.city===7?19:13))*(region&&city===2?.62:1);
  for(const [slot,lot] of tile.lots.slice(0,2).entries()){
-  if(lot.rebuilt||lot.schoolIndex!=null||!lot.use||lot.site||lot.terminal||lot.branch!=null||lot.plotId.startsWith('metro-'))continue;
+  if(lot.tower||lot.rebuilt||lot.schoolIndex!=null||!lot.use||lot.site||lot.terminal||lot.branch!=null||lot.plotId.startsWith('metro-'))continue;
   const seed=Math.imul(lot.id^((i+9)*1663),0x9e3779b1)>>>0;
   const chance=tile.avenue?.station?1:tile.avenue?.tram?.74:([.14,.11,.035][city]+density*.81);
   if(seed%1000>=chance*1000)continue;
@@ -234,8 +246,15 @@ function elevation(lot,night){
  }else topGarden(y-5,w);
  return {b,W,H}
 }
+// The street address survives demolition. Its previous elevation must
+// not supply the new floor count, sign or mask after rebuilding.
+export function elevationKey(lot,night){
+ const {floors,style,variant,city}=lot.tower;
+ return JSON.stringify([lot.plotId,lot.buildingId,lot.id,lot.name,lot.w,lot.use,
+  floors,style,variant,city,!!night])
+}
 export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings=true){
- const key=lot.plotId+'-'+night;
+ const key=elevationKey(lot,night);
  const art=cache.get(key)||elevation(lot,night);
  cache.delete(key);
  if(cache.size>=20)cache.delete(cache.keys().next().value);

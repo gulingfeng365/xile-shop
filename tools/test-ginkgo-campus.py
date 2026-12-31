@@ -11,18 +11,24 @@ with sync_playwright() as pw:
     p.set_default_timeout(25000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
+    def activate(selector):
+        locator=p.locator(selector)
+        if mobile:
+            locator.tap()
+        else:
+            locator.click()
     p.goto(os.environ['CITY_URL']+'/life')
-    p.click('a.primary[href="/city2d"]')
+    activate('a.primary[href="/city2d"]')
     p.wait_for_timeout(1800)
-    p.click('#places [data-place=school]')
+    activate('#places [data-place=school]')
     p.wait_for_function("game.dataset.near==='school' && game.dataset.route==='idle'")
     p.wait_for_timeout(1000)
     for index in range(16):
         assert not errors,errors[:2]
         p.screenshot(path=out/('school-'+str(index)+'.png'))
-        p.click('#turnRight')
+        activate('#turnRight')
         p.wait_for_timeout(420)
-    p.click('#action')
+    activate('#action')
     p.wait_for_timeout(1300)
     p.screenshot(path=out/'school-entry.png')
     print(p.get_attribute('#game','data-location'),p.inner_text('#status'),errors[:2],flush=True)
