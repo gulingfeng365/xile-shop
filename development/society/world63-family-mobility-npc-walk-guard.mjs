@@ -55,4 +55,3 @@ export async function prepareFamilyNpcWalk(db,auth){
   ['DROP TRIGGER world63_formal_motion_guard'],[next]
  ];
 }
-
