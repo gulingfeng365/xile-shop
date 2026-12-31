@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=street-only-1173';
+import {armoryUI} from './city2d-armory-ui.js?v=street-controls-1175';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -133,7 +133,7 @@ import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-registered-drive-gap-v1';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-civilRailBridgeEye-v1';
-import * as societyModule from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-development-order-v1-highway-begin-receipt-v1-home-return-finder-v1-civic-door-finder-v1-housing-market-geometry-v1-store-counter-offer-v1-school-door-finder-v1-capital-finder-v1-registered-release-ground-v1-overview-deadline-r1055-hospital-clock-r1056-custody-clock-r1060';
+import * as societyModule from './city2d-society.js?v=street-input-1174';
 const {connect,createCityShopCheckout}=societyModule;
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -380,61 +380,8 @@ const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world
 let coastService=null,coastRide=null,coastRendered=null;
 const mapEntryStarted=world63OwnerPlay?performance.now():0;
 let mapEntryPainted=!world63OwnerPlay;
-// Only an explicitly built trial can load this optional module; the private
-// GET independently verifies the authenticated role before exposing its UI.
-let privateMotionView=null,privateMotionLoad=false;
 let formalEncounterView=null,formalEncounterLoad=false;
-const motionModalActive=()=>!!privateMotionView?.active()||!!formalEncounterView?.active();
-const privateMotionTiles=new Map();
-function paintPrivateMotionMap(pilotCanvas,pose){
- const c=pilotCanvas.getContext('2d'),w=pilotCanvas.width,h=pilotCanvas.height;
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
- if(!pose)return;
- const u=pose.x,v=pose.y,scale=.75;
- c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-u,-v);
- for(let j=row(v-h/2/scale);j<=row(v+h/2/scale);j++)for(let i=column(u-w/2/scale);i<=column(u+w/2/scale);i++){
-  const tile=world.at(i*width,originY(j));if(!tile)continue;
-  let art=privateMotionTiles.get(tile);
-  if(!art||tile.key&&art.fieldPhase!==fieldAt(tile)){
-   art=tile.key?blockArt(renderedBlock(tile),false,.5,fieldAt(tile)):back.street();
-   if(privateMotionTiles.size>=12)privateMotionTiles.delete(privateMotionTiles.keys().next().value);
-   privateMotionTiles.set(tile,art)
-  }
-  c.drawImage(art,tile.x,tile.y,width,560+tile.dy)
- }
- c.restore();
- // The API reports an actual vehicle center or a foot point, not a heading,
- // body orientation or other actors. Mark the confirmed center only.
- c.lineWidth=2;c.strokeStyle='#fff';c.fillStyle=pose.state==='riding'?'#25836c':'#2167b0';
- if(pose.state==='riding'){c.fillRect(w/2-13,h/2-8,26,16);c.strokeRect(w/2-13,h/2-8,26,16)}
- else{c.beginPath();c.arc(w/2,h/2,7,0,Math.PI*2);c.fill();c.stroke()}
- if(pose.npc&&Number.isFinite(pose.npc.x)&&Number.isFinite(pose.npc.y)){const nx=w/2+(pose.npc.x-u)*scale,ny=h/2+(pose.npc.y-v)*scale;c.fillStyle='#b45e27';c.strokeStyle='white';c.beginPath();c.arc(nx,ny,7,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#74380d';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('正式居民',nx,ny-12)}
-}
-function privatePilotRequested(marker,search){
- const flags=new URLSearchParams(search).getAll('isolatedPilot');
- return marker&&flags.length===1&&flags[0]==='1'
-}
-const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested(document.body.hasAttribute('data-world63-private-motion-pilot'),location.search);
-function preparePrivateMotion(){
- if(!privatePilotOptIn)return;
- if(privateMotionView){privateMotionView.refresh();return}
- if(privateMotionLoad)return;privateMotionLoad=true;
- void Promise.all([import('./city2d-private-motion-ui.js?v=pilot-v1-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8'),import('./city2d-isolated-lake-ui.js?v=pilot-v1-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8').catch(()=>null),import('./city2d-isolated-login-ui.js?v=pilot-v1').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule,loginModule])=>{
-  const shared={host:$('routes'),request:lakeModule?.serializeIsolatedAdmission(fetch)??fetch,
-   scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,
-   canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&
-    !streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),
-   paint:paintPrivateMotionMap};
-  const clear=()=>{privateMotionTiles.clear();clearInput()};
-  const bus=installPrivateMotionUI({...shared,onExit:()=>{clear();lake?.refresh(true)}});
-  const lake=lakeModule?.installIsolatedLakeUI({...shared,onExit:()=>{clear();bus.refresh(true)}});
-  const login=loginModule?.installIsolatedLoginUI({...shared,enabled:true,onChange:()=>{
-   bus.close();lake?.close();bus.refresh(true);lake?.refresh(true)
-  }});
-  privateMotionView={refresh:()=>{bus.refresh();lake?.refresh();login?.refresh()},active:()=>bus.active()||lake?.active()||login?.active()};
-  privateMotionView.refresh()
- }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
-}
+const motionModalActive=()=>!!formalEncounterView?.active();
 function prepareFormalEncounter(){
  if(rebuilt?.managed)return;
  if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
@@ -442,7 +389,7 @@ function prepareFormalEncounter(){
  if(formalEncounterLoad)return;formalEncounterLoad=true;
  void import("./city2d-formal-encounter.js?v=formal-motion-v7-pending").then(({installFormalEncounterUI})=>{formalEncounterView=installFormalEncounterUI({host:$('routes'),scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),paint:paintPrivateMotionMap});formalEncounterView.refresh()}).catch(()=>{});
 }
-const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
+const world63FixturePlay=false; // Never issue a separate fleet via a page marker.
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
@@ -6124,6 +6071,11 @@ function pendingWalkVisible(session){
 }
 // Temporary identity/clock gaps may use a previously painted view only.
 // Initial admission comes from the regular frame after identity and clock.
+// A local street frame can paint before the movement receipt. Keep
+// equipment controls current without advancing pursuit or custody.
+function syncFootEquipment(){
+ if(mapEntryPainted&&reviewedMapIdentityReady()&&!document.hidden&&!car&&!indoor())armory.update(true)
+}
 function pendingLocalFootFrame(t,scene=null){
  const session=rebuilt?.session;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
@@ -6152,6 +6104,7 @@ function pendingLocalFootFrame(t,scene=null){
   }
  }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ syncFootEquipment();
  draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
  if(!mapEntryPainted&&(
     scene==='ordinary-sync-view'&&pendingWalkVisible(session)||
@@ -6284,7 +6237,7 @@ function frame(t){
   syncOfficialVehicleAction();last=t;queueMainFrame();return
  }
  if(reviewedFrontageFrame(t))return;
- preparePrivateMotion();prepareFormalEncounter();
+ prepareFormalEncounter();
  if(motionModalActive()){
   // The modal paints its own authoritative sample. The normal map frame,
   // local movement, navigation, view saving and impact simulation do not run.
@@ -6345,6 +6298,7 @@ function frame(t){
    // boarding, business or arrival is dispatched while position is pending.
    paintReviewedLawHud();
    if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;
+   if(scene==='ordinary-sync-view'||scene==='native-arrival-view')syncFootEquipment();
    if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
    // No observed landing yet. Show only the verified checkpoint we just
    // drew. Do not advance a walk, consume an intent or confirm an arrival.
@@ -14002,13 +13956,16 @@ const armory=armoryUI({
   const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
   const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
   const walking=!car||!!drivingCannonId()&&command?.mounted===true;
-  if(!combat||walkingAction||!online.walkingFresh())await online.refresh();
+  // Reuse only a current receipt for this actor at this exact location.
+  const confirmed=walking&&!car&&command?.type==='armory'&&command.op==='fire'&&online.confirmedFooting();
+  if(!confirmed&&(!combat||walkingAction||!online.walkingFresh()))await online.refresh();
   if(valid&&!valid())return {cancelled:true};
-  let result=await society.compete(command);
+  const send=()=>valid?society.submitHeldFire(command,valid):society.compete(command);
+  let result=await send();
   if(result?.error==='请在步行位置同步后再操作'&&walking){
    await online.refresh();
    if(valid&&!valid())return {cancelled:true};
-   result=await society.compete(command);
+   result=await send();
   }
   return result;
  },
