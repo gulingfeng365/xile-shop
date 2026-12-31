@@ -66,8 +66,9 @@
   if(walkable(finish.x,finish.z)&&pass(path.at(-1),finish,walkable))path.push(finish);
   return squash(path,walkable);
  }
- const mapX=x=>40+(x-bounds.left)/(bounds.right-bounds.left)*660;
- const mapY=z=>41+(bounds.north-z)/(bounds.north-bounds.south)*480;
+ // South extends the viewBox. The original street keeps its scale and origin.
+ const mapX=x=>40+(x+33)*10;
+ const mapY=z=>41+(45-z)*8;
  function line(){
   const p=panels();if(p.line)p.line.setAttribute('points',used.map(o=>mapX(o.x)+','+mapY(o.z)).join(' '));
  }
@@ -82,11 +83,13 @@
  function find(from,now){
   if(!mesh||!goal)return;
   const target=mesh.resolve(goal.href,goal);
+  if(!target){reset();return;}
   route=pathfind(from,target,mesh.walkable);used=route.slice();last={x:from.x,z:from.z};lastPlan=now;done=false;line();
  }
  function travel(from,angle,now){
   if(!goal||!mesh)return;
   const target=mesh.resolve(goal.href,goal);
+  if(!target){reset();return;}
   const near=Math.hypot(from.x-target.x,from.z-target.z)<2.35;
   if(near&&(!mesh.canArrive||mesh.canArrive(goal.href))){
    if(!done){done=true;used=[];line();reflect('已到 '+goal.name+' 门口。',true);}return;
@@ -94,7 +97,7 @@
   if(near&&mesh.canArrive&&Math.hypot(from.x-target.x,from.z-target.z)<.7){
    reflect(goal.name+'就在附近。转向正门，等「进门」出现。');return;
   }
-  if(done||!route.length||(now-lastPlan>1700&&Math.hypot(from.x-last.x,from.z-last.z)>3.2))find(from,now);
+  if(done||(!route.length&&now-lastPlan>900)||(now-lastPlan>1700&&Math.hypot(from.x-last.x,from.z-last.z)>3.2))find(from,now);
   if(!route.length){reflect('暂时没有步行路线，可从街图直接进入。');return;}
   while(route.length>1&&Math.hypot(route[0].x-from.x,route[0].z-from.z)<1.18)route.shift();
   used=[from,...route];
@@ -104,7 +107,7 @@
   const distance=used.reduce((n,v,i)=>i?n+Math.hypot(v.x-used[i-1].x,v.z-used[i-1].z):0,0);
   reflect(arrow+' '+goal.name+' · 约 '+Math.max(1,Math.round(distance))+' 米');
  }
- window.XileWaypoints=Object.freeze({
+ window.XileWaypoints=Object.freeze({mapX,mapY,
   configure:opts=>{mesh=opts;setBounds(opts?.bounds);},set:(target,from)=>{if(!mesh||!target||!target.href.startsWith('/'))return false;goal=target;find(from,0);return true;},
   reset,travel,pathfind,refreshLine:line,route:()=>used.map(x=>({...x})),goal:()=>goal&&{...goal}
  });

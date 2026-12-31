@@ -1,0 +1,40 @@
+/* The minimap remains a touch target in native fullscreen. */
+#exp-view #exp-open-map{
+ position:absolute;right:.66rem;top:.66rem;z-index:4;padding:0;overflow:hidden;
+ width:clamp(76px,16vw,120px);border-radius:.6rem;background:#1d4136;color:#fff;
+ border:1px solid #d2eecc88;box-shadow:0 .3rem .65rem #142d243b
+}
+#exp-open-map canvas{display:block;width:100%;height:auto}
+#exp-open-map span{display:block;padding:.2em;font-size:.72rem;background:#122e26}
+#exp-view #exp-fullscreen{top:calc(clamp(76px,16vw,120px) + 2.2rem)}
+#exp-view #exp-drive-toggle{top:max(42%,calc(clamp(76px,16vw,120px) + 5.3rem))}
+#exp-map-dialog{overscroll-behavior:contain;touch-action:pan-y}
+#exp-map-dialog nav{position:sticky;top:0;background:#f4f1df;z-index:1}
+#exp-map-dialog .district-atlas{display:grid;grid-template-columns:1.4fr 1fr;gap:.6rem;margin:.5rem auto}
+#exp-map-dialog .district-stops{max-height:65dvh;overflow:auto;overscroll-behavior:contain}
+#exp-map-dialog #exp-touch-venues{grid-template-columns:repeat(2,minmax(0,1fr))}
+#exp-map-dialog #exp-touch-venues button{font-size:.84rem;padding:.3rem;min-width:0}
+#exp-map-dialog #exp-touch-venues button[aria-pressed=true]{background:#235842;color:#fff}
+#exp-map-dialog .district-stops h3{grid-column:1/-1;margin:.45rem 0 .17rem;font-size:.9rem}
+#exp-map-dialog #exp-map-stop{width:100%;border-color:#9e6f64;color:#854337}
+#exp-map-dialog #exp-map-position,#exp-map-dialog p{margin:.4rem auto;font-size:.85rem}
+#exp-map-dialog svg .residence text{font-size:17px;paint-order:normal;stroke:none;fill:#fffef5}
+#exp-map-dialog svg a.residence:focus-visible rect,#exp-map-dialog svg a.residence:hover rect{stroke:#ffae52;stroke-width:4}
+#exp-map-dialog #exp-south-streets text{font-size:17px;font-weight:800}
+@media(max-width:620px){
+ #exp-map-dialog .district-atlas{display:block}
+ #exp-map-dialog .district-stops{max-height:none;overflow:visible}
+ #exp-map-dialog #exp-touch-venues{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:440px){
+ #exp-view #exp-open-map{width:76px}
+ #exp-view #exp-fullscreen{top:110px}
+ #exp-view #exp-drive-toggle{top:160px}
+ #exp-map-dialog .district-atlas{grid-template-columns:1fr 1fr}
+ #exp-map-dialog .district-stops,#exp-map-dialog svg{max-height:none}
+}
+#exp-view .exp-vitals label:first-child{grid-template-columns:3.25em minmax(26px,55px) auto}
+#exp-view .exp-player-strip{top:3.75rem}
+#exp-map-dialog svg a:not(.residence) text{font-size:17px;pointer-events:all;cursor:pointer}
+#exp-map-dialog svg a:not(.residence) circle{stroke:#f8f5e8;stroke-width:1.6px}
+#exp-map-dialog svg a:not(.residence):hover circle,#exp-map-dialog svg a:not(.residence):focus-visible circle{stroke:#bd5e38;stroke-width:4px}
