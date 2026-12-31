@@ -2315,3 +2315,26 @@ body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63Pho
   min-height:44px;min-width:68px
  }
 }
+
+/* The time stays in the existing HUD slot. Keep the base toolbar exposed. */
+.world #formalSceneStatus.sceneSnapshot{display:none!important}
+body[data-world63-owner-play] .world #wallet.sceneClock{
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;z-index:3;
+ max-width:max(78px,calc(100% - 226px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#wallet.sceneClock::after{content:'日程 ⌃';margin-inline-start:6px;color:#ffe4a8;font-weight:700}
+#wallet.sceneClock:focus-visible{outline:3px solid #e2a33c;outline-offset:2px}
+#streetSceneDetail{box-sizing:border-box;width:min(360px,calc(100vw - 28px));max-height:78dvh;
+ padding:16px 18px 20px;border:1px solid #c7d3bd;border-radius:20px;background:#fffaf0;color:#163e36;
+ box-shadow:0 16px 64px #07292044;overscroll-behavior:contain}
+#streetSceneDetail[open]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+#streetSceneDetail::backdrop{background:rgba(7,35,30,.45)}
+#streetSceneDetail h2{font-size:18px;margin:0}
+#streetSceneDetail button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#e1ecdf;color:#163e36;font:inherit}
+#streetSceneDetail p{grid-column:1/-1;margin:0;line-height:1.75;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.world[data-map-scene=street]:not(.eye-level):not(.flying):has(#wallet.sceneClock:not([hidden])) #xlMapInformation.streetSyncHint{display:none!important}
+.world[data-map-scene=street]:has(#xlMapInformation.streetSyncHint:not([hidden])) #wallet.sceneClock::after{content:'同步 · 日程'}
+#world63PolicePanel nav{display:flex;gap:8px;flex-wrap:wrap}
+#world63PolicePanel nav a{flex:1 0 auto;justify-content:center;padding:0 10px;background:#e3ecdb;border-radius:12px;color:#17493f;text-decoration:none}
+#world63PolicePanel nav a:first-child{background:#17493f;color:#fffaf0;font-weight:700}
+#world63PolicePanel small{color:#476059;line-height:1.5}
