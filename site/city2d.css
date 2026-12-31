@@ -2358,7 +2358,7 @@ body.case-admin .world #detentionBanner:not([hidden]){
  box-shadow:0 3px 10px #0b241e42;border:1px solid #e1bf73;text-align:center
 }
 body.case-admin .world #wallet.sceneClock{bottom:12px}
-body.case-admin #play .act{min-width:0}
+body.case-admin #play .act{box-sizing:border-box;min-width:0;min-height:44px}
 body.case-admin .world #detentionBanner:not([hidden]) strong{min-width:0}
 body.case-admin #orderHud{display:none!important}
 body.case-held:not(.case-admin) #detentionBanner:not([hidden]){top:78px;text-align:center}
@@ -2375,4 +2375,27 @@ body.case-held #detentionBanner button{min-height:44px}
   bottom:clamp(92px,28%,168px)
  }
  body[data-world63-owner-play] .world #pin{white-space:nowrap;text-overflow:ellipsis}
+}
+
+@media(max-width:359px){
+ body[data-world63-owner-play] .world #wallet.sceneClock{
+  padding-inline:4px;font-size:11px;letter-spacing:0
+ }
+ body[data-world63-owner-play] .world #wallet.sceneClock::after{content:'日程';margin-inline-start:4px}
+}
+@media(max-width:389px) and (orientation:portrait){
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#surrender:not([hidden])) #combatReload{
+  box-sizing:border-box;max-width:96px;min-width:0;padding:2px;font-size:12px;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play] .world[data-map-scene="street"] #orderHud #surrender{
+  box-sizing:border-box;min-height:44px;min-width:0;width:76px;padding:0 2px;font-size:13px
+ }
+}
+@media(max-height:660px) and (orientation:portrait){
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#combatReload:not([hidden])) #orderHud:has(#surrender:not([hidden])){
+  top:0;bottom:94px;justify-content:flex-end
+ }
+ body[data-world63-owner-play] .world[data-map-scene="street"]:has(#combatReload:not([hidden])) #orderHud:has(#surrender:not([hidden])) #orderStatus{
+  position:absolute;left:0;top:78px;max-width:calc(100% - 108px);box-sizing:border-box;padding:4px 6px
+ }
 }
