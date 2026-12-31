@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=case-clock-1180';
+import {armoryUI} from './city2d-armory-ui.js?v=street-sightlines-1181';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -1064,6 +1064,9 @@ function refresh(){
   $('step').textContent=guiding?waypoint.name:(path.length&&!nav?'地图标记':locNames[point]);
   const tile=indoor()?null:world.at(x,y);
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&fieldCaption(tile))||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
+  if(world63OwnerPlay&&!indoor()&&!locNames[k]&&/^YD-[A-Z0-9-]+ /.test($('pin').textContent)){
+   $('pin').textContent=$('pin').textContent.replace(/^YD-[A-Z0-9-]+ /,'街区 ');
+  }
   $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
   $('routeIntro').textContent=walkingRouteHint({official:world63OwnerPlay,marker:waypoint,pathLength:path.length,namedPath:nav,localHint:guideLines[point]});
   $('guide').disabled=!!rebuilt&&!point&&!canStopGuide&&!path.length;
@@ -1821,6 +1824,7 @@ function nearbyAssembly(){
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
 }
 function interact(preferStall=false){
+ if(society?.tradeSnapshot()?.me?.armory?.case?.stage==='custody')return;
  if(rebuilt&&!indoor()&&!car&&!cab&&!paused()&&!path.length&&rebuilt.interact(near()))return;
  if(silverRide||coastRide||streetTramRide)return;
   if(cycleRide){dismountCycle();return}
@@ -4069,6 +4073,16 @@ function draw(t){
    policeVisualById.set(visual.id,visual);
    policeVisuals.push({id:visual.id,weapon:visual.weapon?.model||'',state:visual.state,stride:+visual.stride.toFixed(3),phase:+visual.phase.toFixed(3),speed:+visual.speed.toFixed(2),facing:visual.facing,...extra});
   };
+  // Keep feet, active shots and every hit position at the supplied pose.
+  // Tuck idle weapons close to the body when officers stand shoulder to shoulder.
+  function patrolWeapon(unit,visual,shot){
+   const close=!visual.firing&&!visual.downed&&livePoliceUnits.some(other=>
+    !other.cruiser&&other.id!==unit.id&&Math.abs(other.x-unit.x)<40&&Math.abs(other.y-unit.y)<46);
+   if(!close)return drawPoliceHeldWeapon(ctx,stand,unit,visual,shot);
+   drawPoliceHeldWeapon(ctx,c=>{
+    stand(c);c.translate(0,-16);c.scale(.68,.68);c.translate(0,16);
+   },unit,visual,shot);
+  }
   function drawOfficerCondition(id,state){
    const hit=combat.hits.get(id);
    const recent=hit&&hit.age<1400&&hit.kind!=='protected';
@@ -4113,16 +4127,32 @@ function draw(t){
     });
     rememberPoliceVisual(visual,{lead:!!unit.lead,armed:!!unit.armed});
    }
-   actors.push({x:unit.x,y:unit.y,draw:()=>{
+   // Sort the parked vehicle at its back edge when people are beside it.
+   const beside=unit.cruiser&&livePoliceUnits.some(o=>!o.cruiser&&Math.abs(o.x-unit.x)<30&&Math.abs(o.y-unit.y)<50);
+   actors.push({x:unit.x,y:beside?unit.y-50:unit.y,draw:()=>{
     if(unit.cruiser){
-     ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
-     ctx.fillStyle='#1d3f78';ctx.fillRect(-16,-8,32,12);
-     ctx.fillStyle=Math.sin(t/70)>0?'#ff3b3b':'#4d8dff';ctx.fillRect(-6,-12,12,4);
+     // The public cruiser has a location but no bearing. Park parallel
+     // to the street axis, projecting the roof lights with the sedan.
+     const angle=-Math.PI/2,theta=angle+(ctx.orbit||0);
+     const pitch=ctx.orbit?groundPitch:.54;
+     ctx.save();ctx.translate(unit.x,unit.y);ctx.scale(.84,.84);
+     motor(ctx,0,0,angle,'#224b74',true,'sedan',{livery:1,time:t});
+     stand(ctx);ctx.translate(-4*Math.cos(theta),-4*Math.sin(theta)*pitch-34*Math.sqrt(1-pitch*pitch));
+     ctx.transform(-Math.sin(theta),Math.cos(theta)*pitch,-Math.cos(theta),-Math.sin(theta)*pitch,0,0);
+     ctx.fillStyle='#122739';ctx.beginPath();ctx.roundRect(-13,-5,26,10,3);ctx.fill();
+     const left=Math.floor(t/390)%2===0;
+     for(const i of [-1,1]){
+      const lit=(i<0)===left;
+      ctx.shadowColor=i<0?'#ff4646':'#5bb6ff';ctx.shadowBlur=lit?6:0;
+      ctx.fillStyle=i<0?(lit?'#ff6963':'#ac3034'):(lit?'#6ec5ff':'#28579f');
+      ctx.fillRect(i*6-5,-3,10,6);
+      if(lit){ctx.fillStyle='#fff8ee';ctx.fillRect(i*6-4,-2,8,2)}
+     }
      ctx.restore();
      return;
     }
     figure(ctx,unit.x,unit.y,'#365781',visual.stride,true,visual.facing,visual.style);
-    drawPoliceHeldWeapon(ctx,stand,unit,visual,combat.shots.get(unit.id));
+    patrolWeapon(unit,visual,combat.shots.get(unit.id));
     ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
     ctx.fillStyle=Math.sin(t/80+visual.phase)>0?'#ff3b3b':'#3b7bff';
     ctx.beginPath();ctx.arc(8,-40,3.2,0,Math.PI*2);ctx.fill();
@@ -4377,6 +4407,34 @@ function draw(t){
   if(!perspective)canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
+  // Project in the same camera as the sprites. Reserve the player and
+  // already drawn labels, then try the two shoulders before dropping a tag.
+  const nameRects=[],peerTags=[];
+  function peerLabel(name,u,v,player){
+   const a=ctx.getTransform(),scale=Math.hypot(a.a,a.b);
+   if(!scale||!Number.isFinite(scale))return;
+   const px=a.a*u+a.c*v+a.e,py=a.b*u+a.d*v+a.f;
+   const ox=(player.x-px)/scale,oy=(player.y-py)/scale;
+   const wide=car||cab||cycleRide;
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';
+   const half=Math.ceil(ctx.measureText(name).width/2)+8;
+   for(const [dx,dy] of [[0,-57],[-(half+18),-23],[half+18,-23],[0,21]]){
+    if(Math.abs(dx-ox)<half+(wide?57:24)&&dy-oy>(wide?-85:-64)&&dy-oy<(wide?54:23))continue;
+    const l=px+(dx-half)*scale,r=px+(dx+half)*scale,b=py+(dy+10)*scale,top=b-20*scale;
+    if(l<3*d||r>canvas.width-3*d||top<3*d||b>canvas.height-3*d||
+       nameRects.some(q=>q.r>=l&&q.l<=r&&q.b>=top&&q.top<=b))continue;
+    // Do not let a facade slice off the end of a tag. On the flat
+    // street prefer a shoulder over the clear side of the pavement.
+    if(!indoor()&&!yawAngle&&(!walkable(u,v)||!walkable(u+dx+half,v+dy)||!walkable(u+dx-half,v+dy)))continue;
+    nameRects.push({l,r,b,top});
+    if(yawAngle||indoor())return paint();
+    peerTags.push(paint);return;
+    function paint(){ctx.save();ctx.setTransform(a);
+    ctx.font='bold 12px system-ui';ctx.textAlign='center';
+    ctx.fillStyle='#522f4ae8';ctx.beginPath();ctx.roundRect(u+dx-half,v+dy-10,2*half,20,8);ctx.fill();
+    ctx.fillStyle='#fff7dc';ctx.fillText(name,u+dx,v+dy+4);ctx.restore()}
+   }
+  }
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
     const tram=p.style==='tram';
@@ -4422,6 +4480,7 @@ function draw(t){
      }
      const sign=assembly&&p.assembly===assembly.id&&!p.vehicle&&nearAssembly(assembly,now,u,v);
      if(sign)placard(ctx,u,v,assembly.kind?'示威':'游行');
+     const playerAt=ctx.getTransform().transformPoint({x,y});
      ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
      if(sign)ctx.translate(0,-28);
      else if(!p.vehicle&&p.avatar){
@@ -4431,8 +4490,7 @@ function draw(t){
       }
      }
      if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);
-     ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,v-69,88,21,7);ctx.fill();
-     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,v-54);ctx.restore()
+     peerLabel(p.name,u,v,playerAt);ctx.restore()
     }})
   }
   if(national&&!indoor())for(const q of data?.stalls||[]){
@@ -4697,6 +4755,7 @@ function draw(t){
    }
   }
 
+  for(const drawTag of peerTags)drawTag();
   if(!scene)armory.field.drawAir(ctx,combat.reduced);
   canvas.dataset.streetCases=scenes.length;
   if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies};

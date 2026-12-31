@@ -932,7 +932,17 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   cancelInput();clear();caseSubmitting=true;
   notice(hearing?'正在核对审理结果…':leave?'正在办理离所…':'正在停下配合…');
   try{
-   const result=await post(leave?'release':'surrender',hearing?{hearing:due}:{});
+   const help=c.stage==='custody'?document.getElementById('custodyHelp'):null;
+   if(help)help.textContent='正在办理离所…';
+   let result;
+   try{
+    result=await post(leave?'release':'surrender',hearing?{hearing:due}:{});
+   }catch(error){
+    if(!help)throw error;
+   }
+   if(help?.isConnected&&(!result||result.error)){
+    help.textContent=(result?.error||'暂未收到离所确认')+'，稍后自动重试。';
+   }
    if(!result||result.error)refreshWorld();
   }finally{
    caseSubmitting=false;
@@ -961,6 +971,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const ready=Number.isFinite(confirmed)&&unit>0&&!document.hidden;
   const detained=inCustody(c);
   document.body.classList.toggle('case-held',detained);
+  const restricted=c?.stage==='custody';
+  document.body.classList.toggle('case-admin',restricted);
+  const foot=document.getElementById('status');
+  if(!restricted)document.getElementById('custodyHelp')?.remove();
+  if(restricted&&foot&&!document.getElementById('custodyHelp')){
+   const help=document.createElement('p');help.id='custodyHelp';help.setAttribute('role','status');
+   help.textContent='暂时不能移动或使用装备。到期自动办理离所。';
+   foot.after(help);
+  }
   if(detained){if(holdingFire||mapTrigger?.pressed())cancelInput();optimistic=null}
   surrender.disabled=caseSubmitting||pending;
   open.hidden=true;
@@ -1042,6 +1061,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     detentionBanner.hidden=false;
     const copy=detentionBanner.querySelector('[data-detention-copy]');
     const line=label+(hearing?' · 可到值班台陈述':'');
+    if(detentionBanner.getAttribute('role')==='alertdialog')detentionBanner.setAttribute('role','group');
     if(copy.textContent!==line)copy.textContent=line;
     const leave=detentionBanner.querySelector('[data-detention-leave]');
     if(leave){
