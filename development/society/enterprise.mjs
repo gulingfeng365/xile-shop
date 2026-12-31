@@ -12,7 +12,6 @@ import {
 } from './world63-pricing-reaction.mjs';
 
 const maxPrice=200;
-const wageDefault=12;
 
 function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
@@ -351,7 +350,8 @@ export function enterprise(s,id,p,a,spot,check){
   return [-openingCapital,license.desk+'成功 · '+number]
  }
  check(q,'请先办理登记');
- migrateEnterpriseBooks(q,{baselinePrice:license.price,tick:s.tick??null});
+ // A rejected payroll command must not roll over or initialize the books.
+ if(a.op!=='payWages')migrateEnterpriseBooks(q,{baselinePrice:license.price,tick:s.tick??null});
  if(a.op==='buy'){
   check(q.open&&q.stock>0&&q.price===a.price,'库存或报价已变化');
   check(kind!==3||p.tuitionDay!==localDay(s.now),'今天已经补习');
@@ -391,12 +391,8 @@ export function enterprise(s,id,p,a,spot,check){
   approvePrice(s,q,id,door,p,check,s.now);break;
  case 'rejectPrice':
   rejectPrice(q,id,check);break;
- case 'payWages':{
-  const wages=Number.isInteger(a.amount)?a.amount:Number.isInteger(a.price)?a.price:wageDefault;
-  check(wages>0&&q.cash>=wages,'工资资金不足');
-  q.cash-=wages;postPnl(q,{wages,tick:s.tick??null});
-  entry(q,'发放工资 '+wages+' 元');break
- }
+ case 'payWages':
+  check(false,'工资暂不可发放：缺少已核验收款人和工资到账回执，未扣款');break;
  case 'deposit':
   q.cash+=60;entry(q,'经营者增资 60 元');return [-60,q.journal[0]];
  case 'withdraw':
