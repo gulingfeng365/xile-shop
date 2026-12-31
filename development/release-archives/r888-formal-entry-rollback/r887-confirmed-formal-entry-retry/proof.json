@@ -1,0 +1,33 @@
+{
+  "active": "b50748ff-4399-4427-af8d-d1532862cbbd",
+  "latestHash": "300925d6dd4e01f0a612802daeb493e991ea895e218052758b1c9afce44fe236",
+  "inverseMain": "34595f484b340c9f39d92c9d0392b7844cb546fee717182eb765d772c91b5d43",
+  "recoveredExactActive": true,
+  "reverseProof": [
+    "/city2d.js",
+    "/city2d-formal-encounter.js",
+    "/open-world.html"
+  ],
+  "candidate": "856a567ac2090fa2950d98392a6e6ef8ffd7cad97377b834f45f643457aa6d2e",
+  "oldUI": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47",
+  "newUI": "a4e8a0366b5add16fb28cd3775176d8582e4126df88565ea95511faea5a05020",
+  "oldGz": "7ed2b7c20d19c778f1f860d70fb9cc2b3cb57080ee609324639ad43b3473f7ab",
+  "newGz": "b2dfbf9302c199231b42957f36f2107b5ca18b78a419ed01222676ad1805e602",
+  "sameOuterHtmlHandler": "fac7d5291c3a46ca181fd54a1f089c3bb74006d81dc4dd57b188edd3d4f1c8f6",
+  "modules": 60,
+  "otherModules": 59,
+  "assets": 271,
+  "otherAssets": 270,
+  "bindings": 84,
+  "cityRaw": "4f2f2ead5727b2dd722d36d1087143d6640fdc4c6ba5faf53c6410d14f4adc81",
+  "shellRaw": "c18f79d199f85c510f9c987fc7077cbaea8d0c9487a8a261e1096017d742418a",
+  "societyGz": "9c755ea95ef891bc76a84e3db53684d302d4306430e9cc504558040d44087800",
+  "stats": "ab33829ac3f1a0658f2b1f7c11fa0a7eccd38dda1dfdad7d4861143cc3577535",
+  "inverseExact": true,
+  "nativeChecks": 44,
+  "oldOuterHandlerChecks": 53,
+  "wholeWorker": false,
+  "actualR888CauseUnproven": true,
+  "productionWrites": 0,
+  "publish": false
+}
