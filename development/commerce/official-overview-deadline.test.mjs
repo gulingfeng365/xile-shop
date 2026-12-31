@@ -18,7 +18,7 @@ function fixture(src=source,initial=snapshot(),owner=true,qa=false){
  const noop=()=>{},ctx={world63OwnerPlay:owner,world63ReadOnly:false,registeredVehicleReleaseReason:()=>false,data:initial,localReleaseBlocked:false,
   document:doc,location:{origin:qa?'https://qa5.xn--fjqs1p.shop':'https://xn--fjqs1p.shop'},dialog,body,status,notice,sessionRejected:false,mapScopeReadState:initial?'confirmed':'initial',busy:false,reading:false,overviewGrace:{clear:noop,flush:noop},
   ownerLease:{epoch:()=>1,observe:()=>true,identity:noop,suspend:noop,revoke:noop},sceneWakeEpoch:1,sceneAsleep:false,sceneWakePending:false,trafficFocusEpoch:1,visualReturnScope:initial?.visualReturnScope??null,visualReturnPending:false,
-  activeOverviewRead:null,overviewRecovery:false,overviewAuthRejected:false,updateIndustryControls:noop,city:0,tab:5,overviewCrew:()=> '0,0',localCity:()=>0,towns:['0','1','2','3'],endpoint:'/api/world/world63/society',performance:{now:()=>now},fetch,commandQueue:[],pending:null,syncAfterError:false,
+  startupOffline:false,startupWakeClosed:false,activeOverviewRead:null,overviewRecovery:false,overviewAuthRejected:false,updateIndustryControls:noop,city:0,tab:5,overviewCrew:()=> '0,0',localCity:()=>0,towns:['0','1','2','3'],endpoint:'/api/world/world63/society',performance:{now:()=>now},fetch,commandQueue:[],pending:null,syncAfterError:false,
   createSocietyOverviewDeadline:()=>createSocietyOverviewDeadline({schedule,unschedule}),societyOverviewRoleKey,readSocietyResponse,overviewScopeReadState,observeMapScopeRead:scopeGuard,
   readPublicClock:q=>q,roleGeneration:q=>q?.me?.generation??q?.life?.generation,clearCampusVocational:noop,workforceCapacityReadState:{clear:noop},departureIssue:code=>'HTTP '+code,
   ambientRoadClock:{observe:noop},sceneClock:{observe:()=>true,clear:noop,ready:()=>true},ownerEquipmentLastRead:0,ownerEquipSeen:false,officialNutritionAllowed:false,officialShelf:{state:'idle'},officialFarm:null,npcAgeOrigin:null,occupationPacket:null,
@@ -126,4 +126,17 @@ test('a deliberate same-page GET after a definitive auth rejection cannot revive
  assert.equal(h.ctx.mapScopeReadState,'rejected');assert.equal(h.ctx.overviewAuthRejected,true);
  for(let i=0;i<12;i++){await h.advance(6000);h.tick();await settle()}
  const reject=await h.sync(shop);assert.match(reject.error,/重新登录或刷新整个页面/);assert.equal(h.requests.length,2);assert.equal(h.requests.some(r=>r.method==='POST'),false);
+});
+
+test('the optional startup wake is a single guarded overview read before the first HTTP reply',()=>{
+ const wake=source.slice(source.indexOf(' function resumeFirstOverview(){'),source.indexOf(' function showCommunications(visible){'));
+ assert.match(wake,/!startupOffline\|\|startupWakeClosed\|\|navigator.onLine!==true/);
+ assert.match(wake,/busy\|\|activeOverviewRead\|\|data\|\|visualReturnScope\|\|sessionRejected\|\|overviewAuthRejected/);
+ assert.match(wake,/!overviewRecovery\|\|!syncAfterError\|\|mapScopeReadState!=='transient'/);
+ assert.match(wake,/pending\|\|commandQueue.length\|\|dialog.open/);
+ assert.match(wake,/startupWakeClosed=true;\s*void sync\(\);/);
+ assert.doesNotMatch(wake,/fetch\(|sync\(\{|setInterval|setTimeout/);
+ assert.match(source,/if\(!command\)startupWakeClosed=true;\s*requireCurrentRead\(\);/);
+ assert.match(source,/overviewStatus===null&&e instanceof TypeError&&globalThis.navigator\?\.onLine===false/);
+ assert.match(source,/window.removeEventListener\('online',resumeFirstOverview\);\s*startupOffline=false/);
 });

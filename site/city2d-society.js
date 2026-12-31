@@ -1994,6 +1994,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let bakeryReadRecord=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let activeOverviewRead=null,overviewRecovery=false,overviewAuthRejected=false;
+ let startupOffline=false,startupWakeClosed=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
@@ -4087,6 +4088,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // Map-only NPC conversation requires live world admission. The separate
  // official phone is a site account link and uses its own service admission.
  let communications=false;
+ // Only arm on an actual offline failure. The next foreground read,
+ // including the ordinary timer or a page wake, supersedes this listener.
+ function resumeFirstOverview(){
+  if(!startupOffline||startupWakeClosed||navigator.onLine!==true||document.hidden||sceneAsleep||sceneWakePending||
+     busy||activeOverviewRead||data||visualReturnScope||sessionRejected||overviewAuthRejected||
+     !overviewRecovery||!syncAfterError||mapScopeReadState!=='transient'||
+     pending||commandQueue.length||dialog.open||!document.body.hasAttribute('data-world63-map-loading'))return;
+  startupWakeClosed=true;
+  void sync();
+ }
  function showCommunications(visible){
   const changed=communications!==visible;
   communications=visible;
@@ -4118,7 +4129,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(['pulse','stride'].includes(command.type))return;
    return societyCommandFailure(command,overviewAuthRejected?'原授权已失效，本次操作未提交。请重新登录或刷新整个页面。':'共享状态尚未重新核实，本次新操作未提交。请先刷新。',true);
   }
-  if(!command)overviewGrace.clear();
+  if(!command){
+   if(startupOffline){
+    window.removeEventListener('online',resumeFirstOverview);
+    startupOffline=false;
+    if(startupWakeClosed)syncAfterError=false;
+   }
+   overviewGrace.clear();
+  }
   const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?
    {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;
   qa5OverviewEmit(document,qa5Overview);
@@ -4150,6 +4168,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command)volunteerPending.sent(command);
    const res=overviewRead?await overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
     await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+   // Even an error status ends the initial transport-only opportunity.
+   if(!command)startupWakeClosed=true;
    requireCurrentRead();
    if(!command){
     overviewStatus=res.status;
@@ -4305,9 +4325,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){
     if(world63OwnerPlay)overviewRecovery=true;
     mapScopeReadState=observeMapScopeRead(overviewStatus,overviewScopeOutcome==='unavailable',null,false);
-    // Reuse the existing six-second original GET recovery tick, never a
-    // movement command or an extra busy-loop while the identity is unknown.
-    if(mapScopeReadState==='transient'&&!document.hidden&&!overviewAuthRejected)syncAfterError=true;
+    // Keep the ordinary six-second recovery for every transient failure.
+    // Only a lost connection before the first response can wake it early.
+    if(mapScopeReadState==='transient'&&!document.hidden&&!overviewAuthRejected){
+     syncAfterError=true;
+     startupOffline=world63OwnerPlay&&!world63ReadOnly&&!data&&!startupWakeClosed&&
+      overviewStatus===null&&e instanceof TypeError&&globalThis.navigator?.onLine===false;
+     if(startupOffline)window.addEventListener('online',resumeFirstOverview);
+    }
     if(overviewAuthRejected){syncAfterError=false;rejectQueuedOverviewRoles(null,true)}
     else if(mapScopeReadState==='unavailable'||mapScopeReadState==='rejected')rejectQueuedOverviewRoles(null,true);
     observePersonalScope(null);npcAgeOrigin=null;
