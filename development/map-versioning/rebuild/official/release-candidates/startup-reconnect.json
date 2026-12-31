@@ -1,0 +1,43 @@
+{
+  "baseline": "6309a6ef90fd50c3b7f2fcb3a9839da5f1116dfa",
+  "scope": "One startup script on verified World 1156. Excludes withdrawn 1157. No new request, writes or permissions.",
+  "version": "08166422-f55c-420c-a859-bc03c5a0bfa8",
+  "deployment": "7729b48b-785d-47e7-899f-eef1160be791",
+  "baseTree": "6ea4ec40adabf6e65773cbd75912e0ac5c8bbfc5a18bfacf87f5fd97f195258e",
+  "oldEntry": "4f50f71784e44f7a1b89bb16ff4cd2ec36645bfc9479b5e7880d44ff1b4734c5",
+  "entrySha256": "e834f4417b2c943c586197e0bf91e54e1967f8b373e073efd408b77a71b418f7",
+  "releaseDigest": "b5069ceb6a66f8325fc0436f07d78dab4464aee9635246bc8619033b72441a9e",
+  "modules": 71,
+  "tree": "726601e294f414d0573fa334780fdb989599039ef64d3e31d3072f6b1da7fddd",
+  "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 178,
+  "rollback": "08166422-f55c-420c-a859-bc03c5a0bfa8",
+  "updated": {
+    "/city2d-rebuild-session.js": {
+      "before": "4071183dbef5c87ad1ae224d963833a652d4b19c9f273bdb8ffaacd40cfc8b86",
+      "after": "99de358f436d3d9e31f2148bc5526591f42aa4140a949df8b422e5a86cfadbe8",
+      "edits": [
+        [
+          "    controller.abort();rejectGate(reason);\n  }\n  const timer=setTimeout(()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'})),rebuildStartupReadLimitMs);\n  return {run(work){\n    if(!active)return Promise.reject(reason);\n    return Promise.race([Promise.resolve().then(()=>{if(!active)throw reason;return work(controller.signal)}),gate]);\n  },close};\n}\n\n",
+          "    controller.abort();rejectGate(reason);\n  }\n  const expiresAt=performance.now()+rebuildStartupReadLimitMs;\n  const expire=()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'}));\n  const timer=setTimeout(expire,rebuildStartupReadLimitMs);\n  return {run(work){\n    if(!active)return Promise.reject(reason);\n    return Promise.race([Promise.resolve().then(()=>{\n      // A background tab can receive an online event before its overdue timer.\n      if(active&&performance.now()>=expiresAt)expire();\n      if(!active)throw reason;\n      return work(controller.signal);\n    }),gate]);\n  },close};\n}\n\n// Keep the original backoff. While reported offline, reserve the last GET\n// for reconnection. A single probe covers an unreliable browser offline hint.\n// The initial scene's shared deadline also cancels this wait.\nfunction waitForStartupNetwork(signal,pause,probe){\n  return new Promise((resolve,reject)=>{\n    let timer;\n    const cleanup=()=>{\n      clearTimeout(timer);\n      globalThis.removeEventListener?.('online',online);\n      signal.removeEventListener('abort',abort);\n    };\n    const abort=()=>{cleanup();reject(signal.reason)};\n    const resume=()=>{cleanup();resolve()};\n    const online=()=>{if(globalThis.navigator?.onLine!==false)resume()};\n    if(signal.aborted)return abort();\n    signal.addEventListener('abort',abort,{once:true});\n    timer=setTimeout(()=>{\n      if(globalThis.navigator?.onLine!==false)return resume();\n      globalThis.addEventListener?.('online',online);\n      if(probe)timer=setTimeout(resume,8000);\n    },pause);\n  });\n}\n\n"
+        ],
+        [
+          "  // A malformed response, digest failure or changed role is never retried.\n  async function retryStartupGet(get){\n    for(const pause of [350,1050]){\n      try{return await get()}\n      catch(error){\n",
+          "  // A malformed response, digest failure or changed role is never retried.\n  async function retryStartupGet(get){\n    for(const [pause,probe] of [[350,true],[1050,false]]){\n      try{return await get()}\n      catch(error){\n"
+        ],
+        [
+          "        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);\n        if(!reviewed||!starting||!transient)throw error;\n        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));\n      }\n    }\n",
+          "        const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);\n        if(!reviewed||!starting||!transient)throw error;\n        await startupRead(signal=>waitForStartupNetwork(signal,pause,probe));\n      }\n    }\n"
+        ]
+      ]
+    }
+  }
+}

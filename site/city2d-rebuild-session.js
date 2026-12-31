@@ -508,11 +508,42 @@ function createRebuildStartupReadBudget(){
     active=false;reason=error??Error('map startup complete');clearTimeout(timer);
     controller.abort();rejectGate(reason);
   }
-  const timer=setTimeout(()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'})),rebuildStartupReadLimitMs);
+  const expiresAt=performance.now()+rebuildStartupReadLimitMs;
+  const expire=()=>close(Object.assign(Error('map startup read timed out'),{code:'map-startup-timeout'}));
+  const timer=setTimeout(expire,rebuildStartupReadLimitMs);
   return {run(work){
     if(!active)return Promise.reject(reason);
-    return Promise.race([Promise.resolve().then(()=>{if(!active)throw reason;return work(controller.signal)}),gate]);
+    return Promise.race([Promise.resolve().then(()=>{
+      // A background tab can receive an online event before its overdue timer.
+      if(active&&performance.now()>=expiresAt)expire();
+      if(!active)throw reason;
+      return work(controller.signal);
+    }),gate]);
   },close};
+}
+
+// Keep the original backoff. While reported offline, reserve the last GET
+// for reconnection. A single probe covers an unreliable browser offline hint.
+// The initial scene's shared deadline also cancels this wait.
+function waitForStartupNetwork(signal,pause,probe){
+  return new Promise((resolve,reject)=>{
+    let timer;
+    const cleanup=()=>{
+      clearTimeout(timer);
+      globalThis.removeEventListener?.('online',online);
+      signal.removeEventListener('abort',abort);
+    };
+    const abort=()=>{cleanup();reject(signal.reason)};
+    const resume=()=>{cleanup();resolve()};
+    const online=()=>{if(globalThis.navigator?.onLine!==false)resume()};
+    if(signal.aborted)return abort();
+    signal.addEventListener('abort',abort,{once:true});
+    timer=setTimeout(()=>{
+      if(globalThis.navigator?.onLine!==false)return resume();
+      globalThis.addEventListener?.('online',online);
+      if(probe)timer=setTimeout(resume,8000);
+    },pause);
+  });
 }
 
 // Only immutable signed-map runtime downloads receive this independent
@@ -588,14 +619,14 @@ export async function openRebuildSession(binding) {
   // Only initial GETs. Each delay and download shares the original deadline.
   // A malformed response, digest failure or changed role is never retried.
   async function retryStartupGet(get){
-    for(const pause of [350,1050]){
+    for(const [pause,probe] of [[350,true],[1050,false]]){
       try{return await get()}
       catch(error){
         // A body stream may break after HTTP 200. fetch, arrayBuffer and
         // json reject with TypeError, malformed JSON with SyntaxError.
         const transient=error instanceof TypeError||error?.mapTransport===true||[502,503,504].includes(error?.status);
         if(!reviewed||!starting||!transient)throw error;
-        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));
+        await startupRead(signal=>waitForStartupNetwork(signal,pause,probe));
       }
     }
     return get();
