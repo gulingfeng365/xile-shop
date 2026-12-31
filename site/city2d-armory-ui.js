@@ -60,7 +60,7 @@ export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
  ctx.restore();
 }
 
-export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
+export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>false,snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -72,7 +72,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
  const reloadPad=document.getElementById('combatReload');
  const autoTargetPad=document.getElementById('combatAutoTarget');
  const field=createImpactDisplay({cases:createCasingPool(),blasts:createExplosionPool()});
- let autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
+ let burst=0,autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const combatQueue=[];
  const pendingArmor=new Map();
  const pendingSupply=new Set();
@@ -393,7 +393,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
      if(wait>0){await new Promise(r=>setTimeout(r,wait));continue}
     }
     let result;
-    try{result=await submit(job.command)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    try{result=job.valid&&!job.valid()?{cancelled:true}:await submit(job.command,job.valid)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
@@ -405,6 +405,10 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
     }
     combatQueue.shift();
     combatInFlight=Math.max(0,combatInFlight-1);
+    if(result?.cancelled){
+     if(!combatQueue.length)optimistic=null;
+     job.resolve(null);update();continue;
+    }
     if(combatShotOp(op)&&!result?.error)nextServerShot=performance.now()+fireSyncGapMs(job.command);
     if(result?.error){
      if(!combatQueue.length)optimistic=null;
@@ -422,14 +426,14 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
    }
   }finally{combatPumping=false}
  }
- function queueCombat(command){
+ function queueCombat(command,valid){
   return new Promise(resolve=>{
-   combatQueue.push({command,resolve});
+   combatQueue.push({command,resolve,valid});
    combatInFlight++;
    pumpCombat();
   });
  }
- async function post(op,fields={}){
+ async function post(op,fields={},valid){
   const combat=['fire','throw','strike','reload'].includes(op);
   const queued=combat||['equip','stow','issue','use','unequip'].includes(op);
   if(!queued&&pending){
@@ -457,7 +461,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
     if(panel.open)render();
    }
    if(op==='surrender')notice('正在停下配合…');
-   const result=queued?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
+   const result=queued?await queueCombat({type:'armory',op,...fields},valid):await submit({type:'armory',op,...fields});
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
     ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
     :queued?(result?.error||lastResult||''):'正在同步，请再试一次');
@@ -642,17 +646,6 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
    }
   }
  }
- if(!standalone){
-  const practice=button('射击练习 · 不耗弹药',async()=>{
-   try{
-    const {openAimPractice}=await import('./city2d-aim-practice.js?v=w63-practice-tap-aim-2');
-    if(panel.open){cancelInput();openAimPractice()}
-   }catch{notice('射击练习加载失败，请稍后重试。')}
-  });
-  practice.type='button';
-  practice.style.cssText='position:static;width:auto;min-height:38px;padding:6px 12px;margin:6px 0;background:#c7e6d5;color:#103b34;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
-  document.getElementById('armoryTabs')?.before(practice);
- }
  open.onclick=()=>{cancelInput();clear();render();panel.showModal()};
  function choose(point){
   aim=[point[0],point[1]];
@@ -704,7 +697,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
    if(!displayFxReducedMotion())shakeAt=lastFxAt;
   }
  }
- function fire(){
+ function fire(valid){
   if(!canUse())return;
   if(performance.now()<nextLocalShot)return;
   const item=combatHeld(),{dx,dy}=trajectory();
@@ -730,7 +723,8 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
    post('strike',{model:item.model,dx,dy});
    return;
   }
-  if(item?.rounds===0||catalogItem(item?.model)?.explosive&&item?.rounds==null){
+  if(!item)return;
+  if(!Number.isSafeInteger(item.rounds)||item.rounds<1){
    stopAuto();
    const ammo=catalogItem(item.model)?.ammo||item.ammo;
    notice(reserveAmmo(inventory(),ammo)>0?'请先装填'+ammo:'请在军械库单独领取'+(ammo||'弹药'));
@@ -738,9 +732,9 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
   }
   nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
   trigger(item);
-  if(!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,(item.rounds??1)-1)}});
+  if(!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,item.rounds-1)}});
   const sound=beep(),place=position().room;
-  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq}).then(result=>{
+  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},typeof valid==='function'?valid:null).then(result=>{
    if(!result||result.error||position().room!==place)return;
    const confirmed=result.armorySignals?.find(e=>e.key===result.me?.armory?.lastShot);
    if(!confirmed||confirmed.kind!=='shot'||confirmed.room!==place||confirmed.item?.model!==item.model)return;
@@ -767,12 +761,19 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
   if(holdingFire||!canUse()||document.hidden||(source!=='map'&&mapTrigger?.pressed())||(fireGesture&&source!=='stick'))return;
   const model=combatHeld()?.model,room=position().room,scope=source==='map'?tapScope():null;
   if(!model||!isAutoFire(model)||tossing||throwing()||melee()){fire();return}
+  const token=++burst,owner=ownerScope(),mount=drivingCannon();
   holdingFire=true;fireSource=source;
+  const valid=()=>token===burst&&holdingFire&&fireSource===source&&!document.hidden&&
+   owner===ownerScope()&&mount===drivingCannon()&&position().room===room&&canUse()&&
+   combatHeld()?.model===model&&!tossing&&!throwing()&&!melee()&&
+   (source!=='map'||!!scope&&scope===tapScope()&&canMapPress())&&
+   (source!=='stick'||validGesture(fireGesture));
   const pulse=()=>{
    if(!holdingFire||fireSource!==source)return;
    if((source==='map'&&(!scope||scope!==tapScope()||!canMapPress()))||(source==='stick'&&!validGesture(fireGesture))||document.hidden||!canUse()||tossing||combatHeld()?.model!==model||position().room!==room){stopAuto();return}
    // Bound prediction under slow acknowledgements. No queued burst on release.
-   if(combatInFlight<2&&performance.now()>=nextLocalShot)fire();
+   if(!valid()){stopAuto(source);return}
+   if(!combatInFlight&&performance.now()>=nextLocalShot)fire(valid);
    if(holdingFire&&fireSource===source)
     autoTimer=setTimeout(pulse,Math.max(16,Math.ceil(nextLocalShot-performance.now())));
   };
@@ -780,7 +781,7 @@ export function armoryUI({mapScope=()=>null,canMapPress=()=>false,snapshot,clock
  }
  function stopAuto(source){
   if(source!=null&&source!==fireSource)return;
-  holdingFire=false;fireSource=null;clearTimeout(autoTimer);autoTimer=0
+  burst++;holdingFire=false;fireSource=null;clearTimeout(autoTimer);autoTimer=0
  }
  function joystickRadius(){
   const rect=firePad?.getBoundingClientRect?.();
