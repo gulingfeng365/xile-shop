@@ -252,7 +252,7 @@ function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,cur
 return farmPanel})(_farmTowns,_farmAddress);
 import {titleLabel} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
 import {connections} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-r149-pr71';
+import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-stride-a5b747b3b6d973';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {overviewScopeReadState,createOverviewScopeGuard} from './city2d-rebuild-scope-read.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js?v=w63owner2-r149-pr71-g10court-3f9ab18fabb5-g10fc-f0d3e72f346a';
@@ -4222,6 +4222,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
+   // Compare confirmed reads, including legacy roles without a cid.
+   // A POST can reveal a changed role before the next GET. Invalidate
+   // old timers before the shared slot drains, without adopting a POST scope.
+   if(world63OwnerPlay&&result.me){
+    const confirmed=!command&&mapScopeReadState==='confirmed';
+    const cid=result.me.cid,generation=roleGeneration(result);
+    const changed=strideOwner&&(confirmed&&(
+      strideOwner.scope!==result.visualReturnScope||strideOwner.cid!==cid||strideOwner.generation!==generation)||
+     command&&(typeof cid==='string'&&cid&&strideOwner.cid!==cid||
+      Number.isSafeInteger(generation)&&Number.isSafeInteger(strideOwner.generation)&&strideOwner.generation!==generation));
+    if(changed){
+     strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;
+     if(command){strideNeedsRead=true;syncAfterError=true}
+    }
+    if(confirmed){strideOwner={scope:result.visualReturnScope,cid,generation};strideNeedsRead=false}
+   }
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
    const npcPrevious=data, npcIdentityChanged=world63OwnerPlay&&(
     npcPrevious?.me?.cid!==result.me?.cid||roleGeneration(npcPrevious)!==roleGeneration(result)||
@@ -4328,7 +4344,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    busy=false;
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
-   if(command?.type!=='stride')flushPending();
+   if(command?.type!=='stride'||strideNeedsRead)flushPending();
    readSceneOnWake();if(!overviewAuthRejected&&!overviewRecovery)overviewGrace.flush()
   }
  }
@@ -4364,9 +4380,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  const effortDisplay=createEffortDisplay();
- let effortShown=null,haltedEffort=null,effortAck=0,effortClock=null;
+ let effortShown=null,haltedEffort=null,effortAck=0,effortClock=null,strideOwner=null,strideNeedsRead=false;
  const strideSync=createStrideSync({now:()=>performance.now(),uuid:()=>crypto.randomUUID(),
-  send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
+  send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy&&
+   !overviewAuthRejected&&!overviewRecovery&&!sessionRejected&&!strideNeedsRead,
   hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
  const ownerEquipmentRead=createOwnerEquipmentRead({ready:()=>!busy&&!overviewAuthRejected&&!overviewRecovery&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),
   read:()=>sync()});
@@ -4440,13 +4457,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
   const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(effortClock?.worldMs??data.now,last,now,effortClock?.rate??0):data.now+Math.max(0,now-last)*50;
   const clock=strideMotionClock(effortClock,last,now);
+  if(strideNeedsRead)return {...effortDisplay.sample(data.me,projected,now,false,{hold:true,clock}),
+    canRun:false,stopPending:true};
   const serverRunning=data.me.effort?.running===true;
   if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
   else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
   if(strideSync.stopping()){
    haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});
    strideSync.pump();
-   return {...haltedEffort,stopPending:true}
+   // A genuine stop keeps ordinary walking available. Never spend the
+   // frozen pre-stop reserve on another sprint before its receipt.
+   return strideSync.confirming()?{...haltedEffort,canRun:false,stopPending:true}:
+    {...haltedEffort,stopPending:false}
   }
   if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}
   else if(haltedEffort)effortDisplay.resetTiming();
@@ -4454,7 +4476,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:strideSync.holding(),clock});
   if(visibleRun)strideSync.input(b.canRun,projected,serverRunning);
   strideSync.pump();effortShown=b;
-  return {...b,stopPending:strideSync.stopping()}
+  return {...b,stopPending:strideSync.confirming()}
  }
  document.addEventListener('visibilitychange',()=>{
   effortDisplay.resetTiming();
