@@ -93,3 +93,27 @@ test('composes through #343 and the #340 bus surface, never creates total covera
   {parked:[b]},{coverage:{...ext(k).coverage,pedestrians:false}},{worldVersion:k.worldVersion+1}])
   assert.equal(await wrap(q=>({...ext(q),...bad}))(k),null);
 });
+
+test('the external scene owner cannot relabel the roster sample by reusing its argument',async t=>{
+ const {env,key}=await setup(t);
+ const original=key(600),copy={...original};
+ const read=withCommuterFeet(env.XILE_DB,k=>{
+  k.motionMs++;return ext(k);
+ });
+ assert.equal(await read(original),null);
+ assert.deepEqual(original,copy);
+});
+
+test('composition refuses ambiguous vehicle keys before consulting the external owner',async t=>{
+ const {env,key}=await setup(t);
+ const k=key(600),{vehicleId,...missing}=k;
+ let calls=0;
+ const read=withCommuterFeet(env.XILE_DB,input=>{calls++;return ext(input)});
+ for(const malformed of [missing,{...k,vehicleId:undefined},{...k,extra:0}]){
+  assert.equal(await read(malformed),null);
+ }
+ assert.equal(calls,0);
+ assert.ok(await createCommuterFootReader(env.XILE_DB)(missing));
+ assert.ok(await read(k));
+ assert.equal(calls,1);
+});

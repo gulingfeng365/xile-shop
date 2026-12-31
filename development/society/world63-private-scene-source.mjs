@@ -36,29 +36,49 @@ async function clockAndGround(env,k){
  try{
   if(!keyValid(k))return null;
   const clock=await readClock(env),dt=clock.motionMs-k.motionMs;
-  if(clock.protocol!==dualPhaseV1||clock.paused||clock.revision!==k.revision||dt<0||dt>250||
+  if(clock.protocol!==dualPhaseV1||clock.paused||clock.revision!==k.revision||dt<0||dt>250||k.worldMs>clock.worldMs||
     Math.abs(clock.worldMs-k.worldMs-dt*clock.rate)>clock.rate+1)return null;
   // This single normalized ledger read verifies the epoch, version, and
   // actual formal road layer. A different map revision is not reusable.
-  return await readMunicipalRoadGround(env.XILE_DB,k)
+  const ground=await readMunicipalRoadGround(env.XILE_DB,k);
+  return ground?{...ground,clock}:null
  }catch{return null}
 }
 function worldMap(roads){
  const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;
  expand(w,0,()=>{});w.syncWorks(roads.records);return w
 }
+const eveningReaders=new WeakMap(),dayReaders=new WeakMap();
+function civic28Source(db,day){
+ const readers=day?dayReaders:eveningReaders,version=day?4:3;
+ if(!readers.has(db))readers.set(db,createCommuterFootReader(db,version));
+ return readers.get(db); // Only map geometry is memoized, never daybook or feet.
+}
 async function formalEvidence(env,k,roads){
  const query=createCommuterFootReader(env.XILE_DB),world=worldMap(roads);
- const [civic,parking,commuters]=await Promise.all([
-  readCivicObstacles(env.XILE_DB,k),readParkedObstacles(env.XILE_DB,world,k),query(k)]);
+ // The day reader supersedes only the same civic-28 evening partition.
+ // Keep the existing three-person default reader and all coverage false.
+ const day=env.WORLD63_COMMUTER_FULLDAY==='civic28-frontage-day-v1';
+ const evening=!day&&env.WORLD63_COMMUTER_EVENING==='civic28-daybook-v1';
+ const extra=day||evening?civic28Source(env.XILE_DB,day):null;
+ const [civic,parking,commuters,initial]=await Promise.all([
+  readCivicObstacles(env.XILE_DB,k),readParkedObstacles(env.XILE_DB,world,k),query(k),
+  extra?extra(k):null]);
  const last=await clockAndGround(env,k);
- if(!last||last.signature!==roads.signature)return null;
+ if(!last||last.signature!==roads.signature||last.clock.rate!==roads.clock.rate||
+    last.clock.motionMs<roads.clock.motionMs||last.clock.worldMs<roads.clock.worldMs||
+    Math.abs(last.clock.worldMs-roads.clock.worldMs-
+      (last.clock.motionMs-roads.clock.motionMs)*last.clock.rate)>last.clock.rate+1)return null;
+ // A plan or storefront can be withdrawn at the same version while other
+ // partitions or the clock are in flight. Never publish the earlier foot.
+ const confirmed=initial?await extra(k):null;
+ const returning=confirmed&&JSON.stringify(confirmed)===JSON.stringify(initial)?confirmed:null;
  // Public response deliberately cannot pass #340/#343's five-way coverage
  // gate. Positive evidence remains useful for diagnosing what is wired.
- const positive={...empty(),...(civic??{}),...(parking??{}),pedestrians:commuters?.pedestrians??[]};
+ const positive={...empty(),...(civic??{}),...(parking??{}),pedestrians:[...(commuters?.pedestrians??[]),...(returning?.pedestrians??[])]};
  return {...k,...positive,coverage:coverage(false),complete:false,
   domain:'formal-public-unowned-v1',partitions:{civic:!!civic,parking:!!parking,
-   commuters:!!commuters,municipalGround:true},groundRevision:world.busGroundRevision()};
+   commuters:!!commuters,...(day?{civic28Day:!!returning}:evening?{civic28Evening:!!returning}:{}),municipalGround:true},groundRevision:world.busGroundRevision()};
 }
 
 // The independent private registry MUST have its own database, not a
