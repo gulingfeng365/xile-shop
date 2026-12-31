@@ -1,0 +1,39 @@
+{
+  "base": "f567ee0c498207990e7943f7c364b31742e1bb4a31d48705c5687e0fbcbdb11e",
+  "candidate": "8e7baf34e3b0793e34f0c11ff2c2cc78c59d8e23bfa8b16adea12b5ea6b48a0d",
+  "modules": 58,
+  "otherModules": 57,
+  "bindings": 84,
+  "assets": 271,
+  "otherAssets": 268,
+  "motionRuntime": "0545fddb87c0f3e0008174a9224b15d2adf4e242593ae49977410f415ac3178c",
+  "exactInverse": true,
+  "changed": [
+    {
+      "name": "/city2d.js",
+      "oldRaw": "b54c6ca07680dc4b6e2a70400ae70bd341bfbbe99c769169f1a8cd4a6f5eb188",
+      "newRaw": "db587093c766e43a5b75fd99d06f96db9971a5e15f54dc9d691c3308832fc081",
+      "oldGz": "825505cae69a1656edbb05d06f3f780a72a2a46b74184c1d71c2b0a18dfb67a8",
+      "newGz": "b41c34529167cc6c8afb1aa63f0576873f282a0dc91cbb212377b2d7a2fbd809"
+    },
+    {
+      "name": "/city2d-formal-encounter.js",
+      "oldRaw": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47",
+      "newRaw": "5852e3379431bbaa8d282c32b9b30992a24c83bf4dd3c722e170d9bb1e047f0c",
+      "oldGz": "7ed2b7c20d19c778f1f860d70fb9cc2b3cb57080ee609324639ad43b3473f7ab",
+      "newGz": "154d211fb14c264b288e2a8b691fd02bd49863ddcaf6cbc3683b7797e9a53eb6"
+    },
+    {
+      "name": "/open-world.html",
+      "oldRaw": "c18f79d199f85c510f9c987fc7077cbaea8d0c9487a8a261e1096017d742418a",
+      "newRaw": "78bfc0305a206113d0dab16f5fa57483fe1cccbae8a59e219451f04c74606aee",
+      "oldGz": "ed4b88e41012f6145b210352d0fe355e6f2538571d86466855f1d095c9f11ffc",
+      "newGz": "5cc0749695ff709de66521a3f869d5bf87b04992590c1a5c2e7eb8f3586417ec"
+    }
+  ],
+  "nativeChecks": 56,
+  "syntheticDom": true,
+  "realBrowser": false,
+  "productionWrites": 0,
+  "status": "candidate"
+}

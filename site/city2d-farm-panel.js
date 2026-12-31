@@ -72,22 +72,40 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
    retry.focus({preventScroll:true});
    for(const control of controls)control.disabled=true;
    feedback.textContent='正在核对位置与库存…';
+   let interrupted=false,resumed=false;
+   const visibility=()=>{
+    if(document.hidden){interrupted=true;resumed=false}
+    else if(interrupted)resumed=true;
+   };
+   document.addEventListener('visibilitychange',visibility);
+   const stillOpen=()=>box.isConnected&&dialog.open&&!document.hidden;
    try{
     // Hold the current card while a pending read drains. Do not queue money
     // commands behind an unrelated request or post after the user leaves.
-    const visible=()=>box.isConnected&&dialog.open&&!document.hidden;
+    const visible=()=>stillOpen()&&!interrupted;
     const until=performance.now()+5000;
     while(reading()&&visible()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
     if(!visible())return;
     const refreshed=(!data.preview&&online.confirmedFooting())||await online.refresh();
-    if(!box.isConnected||!dialog.open||document.hidden)return;
+    if(!visible())return;
     if(!refreshed||!current(data,scope)||(!data.preview&&!online.confirmedFooting())){
      feedback.textContent='位置或田块状态已变化，未提交。请刷新田地。';return;
     }
     const result=await sync({type:'produce',...params,city,revision,...(outside?{site}:{}),...(scope?{scope}:{})});
     if(box.isConnected)feedback.textContent=result?.error||result?.me?.history?.[0]||'请刷新核对结果。';
    }catch{feedback.textContent='未确认操作结果，请刷新田地。'}
-   finally{delete box.dataset.farmPending}
+   finally{
+    document.removeEventListener('visibilitychange',visibility);
+    delete box.dataset.farmPending;
+    // The ordinary foreground read is suppressed while this card is held.
+    // If the player left and returned before preflight/POST settled, recover
+    // from a fresh server read, never resume an abandoned produce command.
+    if(resumed&&stillOpen()){
+     const until=performance.now()+5000;
+     while(reading()&&stillOpen()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
+     if(stillOpen()&&!reading()&&current(data,scope))void sync();
+    }
+   }
   },Boolean(data.paused||disabled));
   controls.add(b);return b;
  }

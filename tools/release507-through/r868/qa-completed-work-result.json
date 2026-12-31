@@ -1,0 +1,15 @@
+{
+  "tests": 1,
+  "passes": 1,
+  "failures": 0,
+  "account": 100,
+  "delta": [
+    0,
+    0
+  ],
+  "escrow": 12,
+  "expiredAfterBoard": true,
+  "workLogicalStateUnchanged": true,
+  "productionWrites": 0,
+  "scope": "Synthetic original source isolated HTTP, no actual QA personal data"
+}

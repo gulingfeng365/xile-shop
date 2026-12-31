@@ -1,0 +1,50 @@
+{
+  "baseline": "6d130a6ee4ffbdb261de9a98253d63d9ed6c0e1b",
+  "baselineTree": "e3709cc769d9c19aacb737e340b521ad03a26c57",
+  "scope": "Source history only. No runtime, data, bindings or release changes. No claim of production acceptance.",
+  "sources": [
+    {
+      "pr": 1341,
+      "head": "03796dd3b76f078cea9f81b52c2dbc17e060b3da",
+      "paths": [
+        "site/city2d-auto-nav-progress.js",
+        "site/city2d.js",
+        "site/open-world.html",
+        "tools/city2d-r838-background-boundary-pack.mjs",
+        "tools/fixtures/city2d-r838-background-boundary-proof.json",
+        "tools/fixtures/city2d-r838-background-boundary.test.mjs"
+      ],
+      "conflicts": [
+        "site/open-world.html"
+      ],
+      "resolution": "Keep the shared #1416 cache revision rideContinuity1341-1388. All other paths merge to the current bytes. Do not restore the old standalone R838 URL."
+    },
+    {
+      "pr": 1388,
+      "head": "638986cc1f9b6ec2aa0fbda759f5f4fc9c882c9e",
+      "paths": [
+        "development/releases/R838_CIVIC_ORIGINAL_RIDE_ARRIVAL_PROOF.md",
+        "site/city2d-apricot-civic-bus.js",
+        "site/city2d.js",
+        "tools/city2d-civic-ride-host-guard.test.mjs",
+        "tools/city2d-civic-ride-proof.test.mjs"
+      ],
+      "conflicts": [],
+      "resolution": "Three-way merge produces the identical target tree. No activation or runtime operation."
+    },
+    {
+      "pr": 1456,
+      "head": "000fa22f1b47bd6c0106242dde91093c41c888ff",
+      "paths": [
+        "development/society/WORLD63_CONTINUOUS_600K_PLAN_R853.md",
+        "development/society/world63-pop-first-continuous-national-plan.mjs",
+        "development/society/world63-pop-first-continuous-national-plan.test.mjs",
+        "tools/fixtures/r853-first-continuous-national-readonly.mjs"
+      ],
+      "conflicts": [
+        "development/society/world63-pop-first-continuous-national-plan.test.mjs"
+      ],
+      "resolution": "Keep the complete proposed test plus the subsequent #1467 calendar assertion. The other three files already match. No migration or queue activation."
+    }
+  ]
+}

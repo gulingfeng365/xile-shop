@@ -149,7 +149,11 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
 // emission. Keeping this in body coordinates prevents a second, displaced
 // lamp pair from appearing when the road camera foreshortens a vehicle.
 function carLampLens(w,h){
- const from=9,to=w-6,bottom=h-6,top=h-3;
+ // The bright lens fits in the existing outer lamp seat [8,w-3]. A
+ // narrow microcar (half-width 15) previously had from===to===9, so
+ // the visible light vanished while its cone still had a 3-unit mouth.
+ const seatWidth=Math.max(0,w-11),inset=Math.min(1,seatWidth/4),from=8+inset;
+ const to=Math.max(from,Math.min(w-3-inset,Math.max(w-6,from+Math.min(2.5,seatWidth/2)))),bottom=h-6,top=h-3;
  return {from,to,bottom,top,v:(from+to)/2,z:(bottom+top)/2}
 }
 function endLampStrip(glass){return {from:glass-6,to:glass-1,v:glass-3.5,z:15}}
@@ -551,6 +555,8 @@ export function beams(c,x,y,angle,style='sedan',mode='low',pitch){
  const roadPitch=orbit&&!c.flatOrbit?groundPitch:(pitch??1);
  const {ca,sa}=vehiclePose(angle,orbit),rise=heightFactor(bodyPitch);
  const lens=coach?endLampStrip(width-6):carLampLens(width,h);
+ const mouth=Math.min(1.5,Math.max(0,(lens.to-lens.from)/2));
+ if(!mouth)return;
  // A raised lens is projected by exactly the same axes as shell(). Map
  // its screen position back into the ground cone's coordinate system.
  // The near edge follows the painted lens; the far edge stays on the road,
@@ -566,7 +572,7 @@ export function beams(c,x,y,angle,style='sedan',mode='low',pitch){
  glow.addColorStop(0,opacity);glow.addColorStop(.4,'#ffe8a073');glow.addColorStop(1,'#fce59800');
  c.fillStyle=glow;
  for(const d of [-1,1]){
-  c.beginPath();c.moveTo(...source(d*lens.v-1.5));c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(...source(d*lens.v+1.5));c.fill()
+  c.beginPath();c.moveTo(...source(d*lens.v-mouth));c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(...source(d*lens.v+mouth));c.fill()
  }
  c.restore()
 }

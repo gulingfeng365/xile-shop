@@ -23,14 +23,26 @@ export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
  return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{}),
   ...(ownerCollection?{ownerCollection}:{})}
 }
-export function mapBackpackRows(snapshot,products){
+export function mapBackpackRows(snapshot,products,basketGoods=[]){
  const bag=snapshot?.me?.bag;
- if(!bag||typeof bag!=='object'||Array.isArray(bag))return [];
- return Object.entries(bag).flatMap(([id,qty])=>{
+ const rows=bag&&typeof bag==='object'&&!Array.isArray(bag)?Object.entries(bag).flatMap(([id,qty])=>{
   const n=Number(id),product=String(n)===id&&Number.isSafeInteger(n)&&n>=0?products[n]?.product:null;
   return product&&Number.isSafeInteger(qty)&&qty>0?[{name:product,quantity:qty}]:[]
- })
+ }):[];
+ // The market's produce and farm harvest already share a separate persisted
+ // basket. Present it distinctly; do not merge counts, create assets or
+ // attach the ordinary bag's consumption controls to these ingredient rows.
+ const basket=snapshot?.me?.basket;
+ if(basket&&typeof basket==='object'&&!Array.isArray(basket)){
+  const allowed=new Set(basketGoods);
+  for(const [name,quantity] of Object.entries(basket)){
+   if(allowed.has(name)&&Number.isSafeInteger(quantity)&&quantity>0)
+    rows.push({name:'菜篮 · '+name,quantity})
+  }
+ }
+ return rows
 }
+
 
 export const officialNutritionURL='/api/nutrition';
 const sku=/^[a-z0-9][a-z0-9-]{0,79}$/;

@@ -13,7 +13,7 @@ import {expand} from '../site/city2d-roam.js';
 import {terminals,terminalFor} from '../site/city2d-hubs.js';
 import {itinerary} from '../site/city2d-transit.js';
 import {fleet,permitted} from '../site/city2d-fleet.js';
-import {flightPlan,pilot} from '../site/city2d-aviation.js';
+import {flightGate,flightPlan,pilot} from '../site/city2d-aviation.js';
 import {create,act} from '../development/society/model.mjs';
 const test=national?run:run.skip;
 test('one national NW origin and a continuous, reversible address space',()=>{
@@ -58,11 +58,16 @@ test('all seats, campuses, apartments, travellers and stops resolve',()=>{
 });
 test('civilian fare, military duty, flight dynamics and fleet permits',()=>{
  const s=create(0),id='guest',send=(a,spot)=>act(s,id,a,null,spot);
- const a={type:'flight',origin:0,destination:1,model:3},plan=flightPlan(0,1,3),gate={room:plan.gate};
+ const a={type:'flight',origin:0,destination:1,model:3},plan=flightPlan(0,1,3);
+ const gate={room:plan.gate,x:flightGate.x,y:flightGate.y};
  assert.throws(()=>send(a,gate));
  send({type:'enlist',city:0,branch:1,role:2});
  assert.throws(()=>send(a,gate));
- send({type:'reportIn'});assert.throws(()=>send(a,{room:'street'}));send(a,gate);
+ send({type:'reportIn'});
+ assert.throws(()=>send(a,{...gate,room:'street'}));
+ assert.throws(()=>send(a,{room:plan.gate}));
+ assert.throws(()=>send(a,{...gate,x:gate.x+flightGate.radius+1}));
+ send(a,gate);
  assert.throws(()=>send(a,gate));
  assert.equal(act(s,'visitor',{...a,model:0},null,gate),-45);
  const ctrl=pilot(plan);

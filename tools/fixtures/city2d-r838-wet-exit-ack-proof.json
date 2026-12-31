@@ -1,0 +1,50 @@
+{
+  "mainBefore": "1f6799a1804632cbf1e1ac2de9a9c57aa187de4a026ed15bf8d918ba79f9378d",
+  "mainAfter": "0c52de2bd243fd8eba6e5d40a77f20d861aff52166417ec6dd24d1992e7765bc",
+  "count": 266,
+  "inverse": true,
+  "assets": {
+    "/city2d.js": {
+      "before": "3e2c3aeaef0dbb2e6d5a5fdf4f7362c5821408db12e5e6fe51252fd54fe0f719",
+      "after": "b6cb57f342327a89e21a52a96724a72c622262319e69affe2396fa76e18737f3"
+    },
+    "/open-world.html": {
+      "before": "8a0cf05f99a7d141f3c06e35ea535707d40433105730d2da96308003652fdfb6",
+      "after": "43297bf1cae000ff001f8f43c2c0c7f0a85fa5114a5913c33d5bbc3be81b1ce3"
+    }
+  },
+  "baselineVersion": "88c6ee35-0f3c-400b-9b9f-979779014c27",
+  "changes": [
+    [
+      "  await online.refresh();\n  if(!car||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;\n  const result=await society.compete({type:'vehicleWater',op,plate:title.plate,purchased:title.purchased,revision:title.waterIncident?.revision??0,from,to,scope});",
+      "  const refreshed=await online.refresh();\n  if(!car||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;\n  if(op==='stop'&&!refreshed){tell('涉水状态未刷新，请保留当前车辆后重试。');return false}\n  const result=await society.compete({type:'vehicleWater',op,plate:title.plate,purchased:title.purchased,revision:title.waterIncident?.revision??0,from,to,scope});"
+    ],
+    [
+      "  const q=result.me.caravan?.waterIncident;\n  if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;\n  if(op!=='stop')",
+      "  const returned=result.me.caravan,q=returned?.waterIncident;\n  if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;\n  // The existing server stop action advances exactly one incident revision\n  // and acknowledges a stalled vehicle with the same registered title.\n  if(op==='stop'&&(returned.plate!==title.plate||returned.purchased!==title.purchased||\n    q.stage!=='stalled'||!Number.isSafeInteger(title.waterIncident?.revision)||q.revision!==title.waterIncident.revision+1)){\n   tell('涉水停机回执未确认，请保留当前车辆后刷新重试。');return false\n  }\n  if(op!=='stop')"
+    ],
+    [
+      " if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){void submitVehicleWater('stop').finally(()=>{if(car)setCar(false,0,false,true)});return}",
+      " if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){\n  const key=drivingRegistered,scope=society?.visualReturnScope();\n  if(!scope||!key)return;\n  void submitVehicleWater('stop').then(ok=>{\n   if(ok&&car&&drivingRegistered===key&&society?.visualReturnScope()===scope)setCar(false,0,false,true);\n  },()=>{if(car&&drivingRegistered===key&&society?.visualReturnScope()===scope)tell('涉水停机操作未确认，请重试。')});\n  return\n }"
+    ]
+  ],
+  "native": {
+    "oldFalseConfirmedExit": true,
+    "validStopExit": true,
+    "concurrentOneCall": true,
+    "rejected": [
+      "reject",
+      "timeout",
+      "refresh-fail",
+      "change-scope",
+      "change-title",
+      "bad-stage",
+      "bad-revision",
+      "bad-plate",
+      "bad-generation"
+    ],
+    "formalWrites": 0,
+    "isolatedClientOnly": true
+  },
+  "scope": "Actual R838 existing client submitVehicleWater and setCar preflight executed with isolated mock network receipts. Actual server stop implementation verified read-only: same title and revision required, wading→stalled and exactly one revision increment. No production calls/data, changes only client exit acknowledgement."
+}

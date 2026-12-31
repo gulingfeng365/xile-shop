@@ -1,0 +1,30 @@
+{
+  "sourceBranch": "feature/pop-household-day-continuity",
+  "sourceCommit": "79767f5394c1d64939ad17af81202a39cef624ec",
+  "sourceFixtureBlobs": {
+    "days": "f06f023176b62e6d3cc5675adea002e0602d6782",
+    "month": "585504af801f10f12a2194fcc205459843e6c52a",
+    "workerd": "42bfaf0c0d0a7fcb5253255c91ef2b0553cc336b"
+  },
+  "native": {
+    "runtime": "Node24.24.0",
+    "thirtyDay": true,
+    "cityPocketReconciliation": true,
+    "originalArchiveVerifier": true,
+    "archiveGets": 2,
+    "digestMismatchRejected": true,
+    "duplicateDayRejected": true,
+    "duplicateSealRejected": true
+  },
+  "v17": {
+    "population": 25000000,
+    "households": 13227834,
+    "days": 30,
+    "verifiedDistrictDays": 8880,
+    "repeatedCloses": 30,
+    "modelPeriodIncome": 7252235454,
+    "modelGini": 0.24616352995630406,
+    "modelUnit": "legacy-model-unit"
+  },
+  "boundary": "Runtime district data comes only from the original sealed archive rows. The published v17 daily fixtures contain national total, so aggregation-only test uses explicitly synthetic geographic allocation; no runtime result from fixture. No formal salaries, rent, title, identity or GDP written; owner mount and current official acceptance pending."
+}

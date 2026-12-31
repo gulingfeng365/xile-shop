@@ -1,0 +1,40 @@
+{
+  "active": "85141869-ab5f-47b0-8ed9-dffcbf2d0914",
+  "beforeMain": "05e1d3ad49698e49eed826878f3b1a85f6ae22e0b88a2aafff4e1780ef24a46b",
+  "afterMain": "ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b",
+  "modules": 62,
+  "assets": 271,
+  "changed": 2,
+  "inverse": true,
+  "tagSuffix": "-bus-local-marked-rejoin-r893-v1",
+  "city": {
+    "before": "407d36ffd00c3ff36f71d3c1ce87c5c0c48f4f565113c0f118eead152d643c93",
+    "after": "987e1840f9d2c859e9a861f4d2890796d078a1a65e07c036fc646c8b643296ce",
+    "beforeGzipText": "fb70f33c0e82f08e650ec7005ccf68a63392abcefe7593df67316d4114fa092d",
+    "afterGzipText": "1613ad80eb057cb0abf8aff396c596e08b68682cad68fbee34c1c466e1a65fa4",
+    "beforeGzipBytes": "fe97070ce9b917d131848ef072cc5e2961cde1cea44748fe369bbad08c2a9875",
+    "afterGzipBytes": "324ccb8b398eef044e442a4d3ac5c96577d86bfed72d212fe38faa6d92e568de",
+    "bytes": 718035
+  },
+  "html": {
+    "before": "d78347efcdf4f7ce7d0012da05c7fc0d81e62e567f96c8352b244a54a80c514a",
+    "after": "055903b44fb704021deaefdc823e97236f40cc30f6775355f820a41a82727f4d",
+    "beforeGzipText": "dace843f17e05bcc0e794642c438c8671865ea478f00a5195a2d0aa71ea19961",
+    "afterGzipText": "d41e9e5e4a54c87046b560adb3492edc3c09fd5cc721e88ee859142f8c3220db",
+    "beforeGzipBytes": "cb9ccc1e84b4cc35f72917d7eefadc563ad42b98d4ec8e1e5b21407900d26092",
+    "afterGzipBytes": "0f302ddaf74f6d5062f4a7714fbee17bb6f8631ff36c56d3745aaa0c3889189b",
+    "bytes": 21003
+  },
+  "candidateFoot": "26935a90539a925334bc6fbdec3523ba1dbca2f5c9579d2ec5b43ae0249b32ae",
+  "tests": {
+    "newExact": 6,
+    "legacyZebra": 5,
+    "pass": 11,
+    "fail": 0,
+    "actualPublicPoint": [
+      7892976,
+      8355792
+    ],
+    "fixture": "Public visible vehicle centers with synthetic footprint/heading, not asserted live vehicle cause. Original stale rejoin185 returns null; candidate waits while zebra is occupied, then takes legal marked crossing to proof173 after clear."
+  }
+}

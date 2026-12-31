@@ -2,7 +2,7 @@
 // Keep its published driving speed and dwell. Trim only terminal reserve.
 import {physicalBusWork} from './city2d-physical-bus.js';
 import {busGeometryStamp} from './city2d-bus-schedule.js';
-import {civicFeeder,civicFeederAt,civicFeederNextArrival} from './city2d-apricot-civic-bus.js';
+import {civicFeeder,civicFeederAt,civicFeederNextArrival} from './city2d-apricot-civic-bus.js?v=rideContinuity1341-1388';
 import {apricotLines} from './city2d-apricot-lines.js';
 export const transferSpec={...civicFeeder,stops:[civicFeeder.stops[0],apricotLines[0].stops[0]]};
 export function transferTable(route){

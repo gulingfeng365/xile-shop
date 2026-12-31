@@ -76,6 +76,17 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   }
  }
  let active=false,alias='',pending=false,sequence=0,routines={},signals=[],legal=[],legalStage;
+ // A nearby frame is valid for one observed role and room only. This is
+ // an HTTP fallback display/interaction cache, not movement authority.
+ let peerContext=null,peerEpoch=0;
+ function discardPeers(){peers.clear();peerEpoch++}
+ function observePeerContext(sample=position(),scope=currentScope()){
+  const visible=!document.hidden&&!!enabled();
+  if(!peerContext||peerContext.scope!==scope||peerContext.room!==sample.room||peerContext.visible!==visible){
+   discardPeers();peerContext={scope,room:sample.room,visible};
+  }
+  return peerContext;
+ }
  let acknowledged=null;
  const sameFooting=p=>acknowledged&&acknowledged.scope===currentScope()&&!p.vehicle&&p.room===acknowledged.room&&
   p.x===acknowledged.x&&p.y===acknowledged.y;
@@ -96,9 +107,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
  }
  function leave(reason='inactive',unloading=false){
-  clearFresh();diagnostic(reason);
+  clearFresh();diagnostic(reason);discardPeers();peerContext=null;
   if(!active&&!pending)return;
-  sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;notifyCourt(false);
+  sequence++;active=false;signals=[];legal=[];legalStage=undefined;notifyCourt(false);
   if(unloading){request({leave:true},true).catch(()=>{});return}
   leaveRequested=true;void refresh();
  }
@@ -109,6 +120,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   if(leaveRequested)await drainLeave();
   if(document.hidden){cropFrame=null;leave('hidden');return false}
   const sample=position(),sent=performance.now(),scope=currentScope();
+  observePeerContext(sample,scope);const frameEpoch=peerEpoch;
   if(!sameFooting(sample))acknowledged=null;
   const observingCrop=!!observeCrop?.(sample);
   if(!enabled()&&!observingCrop){cropFrame=null;leave('disabled');return false}
@@ -118,7 +130,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    const response=await request(sample);
    if(!response.ok){clearFresh();diagnostic('http-error',response.status);notifyCourt(false);peers.clear();return false}
    const result=await response.json();
-   if(ticket!==sequence||document.hidden||currentScope()!==scope){clearFresh();diagnostic('stale');return false;}
+   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}
    if(position().room===sample.room){
     if(observingCrop&&result.farmCrop){
      if(!cropFrame||result.farmCrop.worldMs>=cropFrame.worldMs){cropFrame=result.farmCrop;cropRoom=sample.room}
@@ -133,11 +145,17 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    legal=(result.legalEvents||[]).filter(e=>e.room===sample.room);
    routines=result.routines||{};
    legalStage=result.legalStage;notifyCourt(!!result.courtNotice);
-   active=!result.paused;alias=result.alias||'';
+   const nextAlias=result.alias||'';
+   const changedAlias=alias!==nextAlias;
+   active=!result.paused;alias=nextAlias;
    lastWalkingVehicle=!!sample.vehicle;
    if(!sample.vehicle&&active)lastWalkingSync=Date.now();else lastWalkingSync=0;
+   const currentPeerContext=observePeerContext();
+   const freshPeers=active&&!!alias&&currentPeerContext.visible&&currentPeerContext.scope===scope&&
+    currentPeerContext.room===sample.room&&frameEpoch===peerEpoch;
+   if(changedAlias||!freshPeers)discardPeers();
    const now=performance.now(),seen=new Set();
-   for(const p of result.nearby){
+   for(const p of freshPeers?result.nearby:[]){
     const old=peers.get(p.alias);
     if(old&&old.room===sample.room&&Math.hypot(p.x-old.x,p.y-old.y)<900){
      p.dx=old.x-p.x;p.dy=old.y-p.y;p.angle??=Math.atan2(-p.dy,-p.dx)
@@ -169,7 +187,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
  return {
   refresh,walkingFresh,confirmedFooting,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
-   const now=performance.now(),{room}=position();
+   const {room,visible}=observePeerContext();
+   if(!visible||!active||!alias)return [];
+   const now=performance.now();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{
     const f=Math.max(0,1-(now-p.last)/950);
     return {...p,actualX:p.x,actualY:p.y,x:p.x+(p.dx||0)*f,y:p.y+(p.dy||0)*f,name:'街坊 '+p.alias.slice(0,5)}

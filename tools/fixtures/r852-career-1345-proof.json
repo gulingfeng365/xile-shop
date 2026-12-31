@@ -1,0 +1,197 @@
+{
+  "release": "R852",
+  "active": "2a960a48-2bbd-48f3-8f7d-b9eabd1fdbf9",
+  "deployment": "b2416fa2-9fdb-4f0c-aa6c-f77d98b7a362",
+  "parent": "6d5d12e3b8658b794d5d439219f1c97a2312a5e7ba1d368ea282dd64008dcb50",
+  "candidateMain": "22c9ce1517bd35c7f8e479a21aba3b77e9a55f06ea1dfef4c660aa58ec9a2dc9",
+  "modules": 43,
+  "unchangedModules": 42,
+  "assets": 267,
+  "unchangedAssets": 267,
+  "editCount": 10,
+  "signed66": {
+    "count": 66,
+    "digest": "c3693064da84f3b7c31900edfeef13c7ebb32b09f526804fa0ee0092990b275f",
+    "rawAndGzipIdentical": true
+  },
+  "owner": {
+    "name": "world63-address-inventory-control.mjs",
+    "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+  },
+  "inverseExact": true,
+  "moduleCandidates": [
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    },
+    {
+      "name": "pop-catalog-demand-runtime.mjs",
+      "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    },
+    {
+      "name": "worker.js",
+      "sha": "22c9ce1517bd35c7f8e479a21aba3b77e9a55f06ea1dfef4c660aa58ec9a2dc9"
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "sha": "a060b811519e60a64a9f0234a7c3b008503035c6a70fcd6c193458139c57f20a"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha": "987ac33203a36c4f565040280ae9eb808f8a3ec94fe782f0b74853d6679b768b"
+    },
+    {
+      "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    },
+    {
+      "name": "pop-formal-national-activity-owner-runtime.mjs",
+      "sha": "07cdf4ee4a4809c2908462b14f90af845555c65007847d35aec74b26822653eb"
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "sha": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    },
+    {
+      "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    },
+    {
+      "name": "pop-formal-initial-simulation-runtime.mjs",
+      "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "world63-address-inventory-control.mjs",
+      "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    },
+    {
+      "name": "world63-address-inventory-current-frame.mjs",
+      "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "sha": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106"
+    },
+    {
+      "name": "world63-residential-inventory-manifest.mjs",
+      "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    },
+    {
+      "name": "world63-residential-inventory-preflight-core.mjs",
+      "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    },
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "sha": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "sha": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+    },
+    {
+      "name": "pop-formal-world-catchup-runtime.mjs",
+      "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "sha": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "sha": "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    },
+    {
+      "name": "world63-address-inventory-owner-core.mjs",
+      "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    },
+    {
+      "name": "pop-formal-national-600k-runtime.mjs",
+      "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    },
+    {
+      "name": "world63-address-inventory-runtime.mjs",
+      "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    }
+  ],
+  "productionWrites": 0
+}

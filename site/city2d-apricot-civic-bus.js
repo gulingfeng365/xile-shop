@@ -32,6 +32,46 @@ export function civicFeederAt(phase,compiled){
  return pose;
 }
 
+
+// Existing local passenger only: reconstruct the one original timetable
+// run from its saved exact arrival and currently verified physical table.
+// This does not issue a seat, fee, new trip, or formal transport proof.
+export function civicFeederRideProof(ride,compiled,phase){
+ if(ride?.key!==civicFeeder.key||compiled?.route?.key!==civicFeeder.key||
+    !Number.isFinite(phase)||!Number.isFinite(ride.arrivalPhase)||ride.vehicleId!=null||ride.line?.throughVehicle!=null)return null;
+ const {route,period,hold,offset}=compiled,stops=route.stations;
+ if(!Array.isArray(stops)||stops.length!==2||!Array.isArray(route.legs)||route.legs.length!==2||
+    ![period,hold,offset,route.cycleMs,route.legs[0].travel].every(Number.isFinite)||
+    period<=0||hold<0||Math.abs(hold+route.cycleMs-period)>.005)return null;
+ const origin=stops.findIndex(p=>p.name===ride.from),target=stops[1-origin];
+ if(origin<0||!target||target.name!==ride.to||ride.from===ride.to)return null;
+ const arrival=ride.arrivalPhase,first=stopMs+route.legs[0].travel;
+ const divisor=(arrival+offset-(origin?period:hold+first))/period;
+ const cycle=Math.round(divisor);
+ if(!Number.isSafeInteger(cycle)||cycle<0||Math.abs(divisor-cycle)*period>.005||
+    ride.cycle!=null&&ride.cycle!==cycle)return null;
+ const departure=cycle*period-offset+hold+(origin?first:0);
+ const expected=origin?(cycle+1)*period-offset:cycle*period-offset+hold+first;
+ if(Math.abs(expected-arrival)>.005||phase<departure)return null;
+ // An old accepted local ride lacked an explicit boarding phase. The exact
+ // saved arrival selects its original run; sample that run's lawful door
+ // window without manufacturing a new actual boarding time.
+ const knownBoard=ride.boardedPhase!=null;
+ const board=knownBoard?ride.boardedPhase:departure+1;
+ if(!Number.isFinite(board)||board<departure||board>=departure+stopMs||phase<board)return null;
+ const boarded=civicFeederAt(board,compiled);
+ if(!boarded||boarded.route!==ride.key||boarded.cycle!==cycle||!boarded.stopped||
+    boarded.atStop!==ride.from||boarded.nextStop!==ride.to||
+    Math.abs(boarded.arrivalPhase-arrival)>.005)return null;
+ if(phase<expected)return {cycle,arrived:false,curb:null};
+ const sample=civicFeederAt(expected+Math.min(1,phase-expected),compiled);
+ const arrived=sample?.stopped&&(origin
+  ?sample.cycle===cycle+1&&(sample.atStop===ride.to||sample.passengerLayover?.name===ride.to)
+  :sample.cycle===cycle&&sample.atStop===ride.to);
+ if(!arrived||![target.footX,target.footY].every(Number.isFinite)||
+    sample.footX!==target.footX||sample.footY!==target.footY)return null;
+ return {cycle,arrived:true,curb:{x:target.footX,y:target.footY}};
+}
 // At City Hall, unloading or the closed layover do not count as the
 // next boarding opportunity. Use the same hold as the rendered bus.
 export function civicFeederNextArrival(phase,compiled,name){

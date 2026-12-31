@@ -1,0 +1,81 @@
+{
+  "actual": {
+    "h": {
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "sameHead": true,
+    "rawCounts": {
+      "scanned": 6582,
+      "ready": 1,
+      "seedObserved": 16,
+      "buybackObserved": 17,
+      "harvestObserved": 17
+    },
+    "out": {
+      "schema": "xl5-formal-farm-cost-reconciliation-v1",
+      "formal": true,
+      "readOnly": true,
+      "unit": "federation-coin",
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842,
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "period": {
+        "currentStart": 1802479753842,
+        "closedStart": null,
+        "observedThrough": 1805007644290
+      },
+      "coverage": {
+        "scannedReceipts": 6582,
+        "seedObserved": 16,
+        "seedVerified": 16,
+        "buybackObserved": 17,
+        "buybackVerified": 17,
+        "harvestObserved": 17,
+        "harvestVerified": 17
+      },
+      "groups": 16,
+      "district": null,
+      "costOfGoodsSold": null,
+      "actualFirmProfit": null,
+      "actualFarmProfit": null,
+      "gdp": null,
+      "basis": "Original authorized counter receipts; seller buyback is pooled basket, not lot provenance. Harvest matching seed cash is historical input at plant, not an extra expense in harvest period. Counter buyback is inventory acquisition, not automatically COGS.",
+      "cityCount": 1,
+      "cropCount": 16,
+      "sums": {
+        "seedCashIn": 121,
+        "buybackCashOut": 215,
+        "buybackUnits": 71,
+        "harvestYieldUnits": 72,
+        "purchasedBatches": 16,
+        "retainedBatches": 1,
+        "matchedSeedCashPaid": 121
+      }
+    }
+  },
+  "exactOriginalOwnerSha": "406b32e21aad463cd6d90fbff07df794a9f9221bab3393dc84d9fab4ac61ac67",
+  "native": {
+    "originalFarmOperations": 10,
+    "originalFirmCash": 994,
+    "originalPlayerCash": 106,
+    "originalInventoryUnits": 6,
+    "seedVerified": 4,
+    "buybackVerified": 2,
+    "harvestVerified": 3,
+    "harvestPaidSeedCash": 8,
+    "retainedSeedBasisUnknown": true,
+    "pooledSaleUnassigned": true,
+    "priorPeriodSeedSeparate": true,
+    "wrongPriceOriginalRejected": true,
+    "negativeRowsExcluded": 7,
+    "staleWrongEpochDenied": true,
+    "tamperDenied": true,
+    "ownerOnly": true,
+    "aggregateNoWrites": true,
+    "fullProfitUnknown": true
+  }
+}

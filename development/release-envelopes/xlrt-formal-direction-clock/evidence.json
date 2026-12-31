@@ -1,0 +1,35 @@
+{
+  "active": "0b851436-bb0e-45b8-82f5-72460505c6c3",
+  "originalMotionSHA": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+  "candidateMotionSHA": "0545fddb87c0f3e0008174a9224b15d2adf4e242593ae49977410f415ac3178c",
+  "originalSignedSceneSHA": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+  "isolated": {
+    "workerd": "miniflare@4.20260107.0",
+    "originalMap": {
+      "district": "YD-XL-XLC-YX",
+      "city": 0,
+      "legal29Units": true
+    },
+    "originalEarlyTimer": {
+      "elapsedMs": 761,
+      "requiredMs": 800,
+      "contextAgeMs": 783,
+      "status": 409,
+      "code": "motion-action-expired"
+    },
+    "candidate": {
+      "actualElapsedMs": [
+        817,
+        841
+      ],
+      "requiredMs": 800,
+      "status": 200,
+      "formalStep": "original immutable hold+walk",
+      "distance": 29,
+      "upperBoundMs": 2000,
+      "contextAgeLimitMs": 8000
+    },
+    "productionWrites": 0,
+    "officialBrowser": false
+  }
+}

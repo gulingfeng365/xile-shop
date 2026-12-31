@@ -93,3 +93,30 @@ export function createStreetTransmission(){
   return {input:{direct:manualSteering,steer:prior.steer,brake:false,strength,target},shiftTo:null}
  }};
 }
+
+// The planar speed integrator grants a distance, not a longitudinal
+// coordinate plus a free lateral shift. Re-sample the existing lane assist
+// at a shorter input distance on a bend/taper; preserve its same road path.
+// Straight, off-lane, and already within-budget moves take the fast path.
+export function laneStepWithinDistance(dx,dy,sample){
+ const budget=Math.hypot(dx,dy);
+ if(!Number.isFinite(budget)||budget===0)return [0,0];
+ const direct=[dx,dy],valid=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+ const full=sample(dx,dy);
+ if(!valid(full))return direct; // only normal static/dynamic checks may allow this move
+ const length=Math.hypot(...full);
+ if(length<=budget+1e-9)return full;
+ const tolerance=Math.min(.0005,budget*.0001),under=1-5e-5;
+ let lo=0,hi=1,best=[0,0],f=budget/length*under;
+ // First proportional trial is nearly exact on a smooth taper. Bound
+ // subsequent trials; never accept an overshooting/invalid projection.
+ for(let i=0;i<12;i++){
+  const p=sample(dx*f,dy*f),len=valid(p)?Math.hypot(...p):Infinity;
+  if(len<=budget+1e-9){lo=f;best=p;if(budget-len<tolerance)return best}
+  else hi=f;
+  if(hi-lo<1e-6)break;
+  const refine=Number.isFinite(len)&&len>0?f*budget/len*under:NaN;
+  f=i<4&&refine>lo+1e-7&&refine<hi-1e-7?refine:(lo+hi)/2;
+ }
+ return Math.hypot(...best)>0?best:direct;
+}

@@ -142,3 +142,38 @@ test('older saves without reserve continue; invalid saved durability does not re
  assert.equal(unequipWorld63Armor(invalid,head).ok,false);
  assert.equal(equipWorld63Armor(invalid,head).ok,false);
 });
+
+// Legacy ordinary wearing records were active in sceneCondition, but
+// re-equipping filled the catalog maximum and stow unmasked the old field.
+test('known valid legacy ordinary armor retains zero and remains masked after explicit stow',()=>{
+ const legacy={...base(),vitals:{natural:18,protection:{key:torso,max:armorTiers[torso].max,durability:0}}};
+ const raw=clone(legacy.vitals.protection);
+ let actor=equip(legacy,torso);
+ assert.equal(actor.vitals.armor.torso.durability,0);
+ assert.deepEqual(actor.vitals.protection,raw);
+ actor=stow(actor,torso);
+ assert.equal(actor.vitals.armor.torso,null);
+ assert.equal(actor.vitals.armorReserve[torso],0);
+ assert.equal(meters(actor).shieldDetails,undefined);
+ assert.deepEqual(actor.vitals.protection,raw);
+ actor=equip(clone(actor),torso);
+ assert.equal(actor.vitals.armor.torso.durability,0);
+ assert.deepEqual(actor.armory,legacy.armory);
+ assert.equal(actor.health,legacy.health);
+});
+test('masked legacy ordinary armor never springs back or defaults to full without known reserve',()=>{
+ const nextTorso='vest-lv2';
+ const legacy={...base(),vitals:{natural:18,protection:{key:torso,max:armorTiers[torso].max,durability:2},
+  armor:{torso:{key:nextTorso,max:armorTiers[nextTorso].max,durability:3}}}};
+ const denied=equipWorld63Armor(legacy,torso);
+ assert.equal(denied.ok,false);assert.strictEqual(denied.actor,legacy);
+ const stowed=stow(legacy,nextTorso);
+ assert.equal(stowed.vitals.armor.torso,null);assert.equal(stowed.vitals.armorReserve[nextTorso],3);
+ assert.equal(meters(stowed).shieldDetails,undefined);
+ assert.deepEqual(stowed.vitals.protection,legacy.vitals.protection);
+ assert.equal(equipWorld63Armor(stowed,torso).ok,false);
+ assert.equal(equip(stowed,nextTorso).vitals.armor.torso.durability,3);
+ const unsupported={...legacy,vitals:{natural:18,protection:{key:torso,max:armorTiers[torso].max+1,durability:2}}};
+ assert.equal(equipWorld63Armor(unsupported,torso).ok,false);
+ assert.equal(unequipWorld63Armor(unsupported,torso).ok,false);
+});

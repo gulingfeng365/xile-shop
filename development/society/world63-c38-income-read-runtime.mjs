@@ -39,6 +39,21 @@ export async function readIncomeAggregate(encoded){
  }
  return data;
 }
+// GET-only persisted-world authorization snapshot. The caller already resolved
+// a current session through the original authorize function. Do not read the
+// display clock or bank state for historical initial-income model reads. No mutation
+// owner receives this object; existing action authorization remains unchanged.
+async function readCommittedIncomeReadAuthority(env,uid){
+ if(typeof uid!=='string'||!uid||!env?.XILE_DB?.prepare)return null;
+ try{
+  const r=await env.XILE_DB.prepare(`SELECT u.id uid,w.version,json_extract(w.body,'$.now') processedMs
+    FROM users u CROSS JOIN society_world w WHERE u.id=? AND w.singleton=1
+    AND json_valid(w.body) AND json_extract(w.body,'$.format')=2
+    AND json_type(w.body,'$.now')='integer'`).bind(uid).first();
+  return r?.uid===uid&&Number.isSafeInteger(r.version)&&r.version>0&&Number.isSafeInteger(r.processedMs)&&r.processedMs>=0
+   ?Object.freeze({ok:true,uid,world:Object.freeze({version:r.version,processedMs:r.processedMs})}):null;
+ }catch{return null}
+}
 export async function fetchFormalInitialIncome(request,env,{authorize,readAuthority,readC38Summary,encoded}={}){const u=new URL(request.url);if(u.pathname!=='/api/world/world63/society')return bad('route',404);if(request.method!=='GET')return bad('read-only',405);if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env?.SOCIETY!=='enabled'||request.headers.get('X-Xile-Map-Mode')!=='national-63')return bad('formal-scope',403);const qs=u.searchParams;if(qs.get('feed')!=='occupation-initial-income'||[...qs.keys()].some(k=>!['feed','city','district','area'].includes(k))||[...qs.keys()].some(k=>qs.getAll(k).length!==1)||(qs.has('city')&&qs.has('district')))return bad('query',400);
 const query={area:qs.get('area')??'all'};if(qs.has('city')){if(!/^(0|[1-9][0-9]?)$/.test(qs.get('city'))||+qs.get('city')>62)return bad('city',400);query.city=+qs.get('city')}if(qs.has('district')){if(!/^[A-Z0-9-]{3,40}$/.test(qs.get('district')))return bad('district',400);query.district=qs.get('district')}
-try{const uid=await authorize?.(request,env);if(uid instanceof Response)return uid;if(typeof uid!=='string'||!uid)return bad('authentication',401);const authority=await readAuthority?.(env,uid);if(!authority?.ok||authority.uid!==uid||!Number.isSafeInteger(authority.world?.version))return bad('authority',409);if(!qValid(await readC38Summary?.(env)))return bad('historical-source-mismatch',409);const data=await readIncomeAggregate(encoded),view=pickIncomeProjection(data,query);if(!view)return bad('unknown-model-geography',404);return Response.json({ok:true,domain:'world63-c38-initial-income-v1',query,model:true,initialSnapshot:true,currency:TARGET.currency,coverage:{population:25000000,households:13227834,source:'historical C38 model + authorized geographical allocation',formalIncome:null,actualEmployment:null,actualUnemployment:null,wealth:null},nationalCalibration:data.calibration,reference:TARGET,aggregate:view,writes:0,productionLedgerChanged:false},{headers})}catch{return bad('read-unavailable',503)}}
+try{const uid=await authorize?.(request,env);if(uid instanceof Response)return uid;if(typeof uid!=='string'||!uid)return bad('authentication',401);const authority=await readCommittedIncomeReadAuthority(env,uid);if(!authority?.ok||authority.uid!==uid||!Number.isSafeInteger(authority.world?.version))return bad('authority',409);if(!qValid(await readC38Summary?.(env)))return bad('historical-source-mismatch',409);const data=await readIncomeAggregate(encoded),view=pickIncomeProjection(data,query);if(!view)return bad('unknown-model-geography',404);return Response.json({ok:true,domain:'world63-c38-initial-income-v1',query,model:true,initialSnapshot:true,snapshotTimeBasis:'historical-initial-model',displayClockRequired:false,authorityWorldVersion:authority.world.version,currency:TARGET.currency,coverage:{population:25000000,households:13227834,source:'historical C38 model + authorized geographical allocation',formalIncome:null,actualEmployment:null,actualUnemployment:null,wealth:null},nationalCalibration:data.calibration,reference:TARGET,aggregate:view,writes:0,productionLedgerChanged:false},{headers})}catch{return bad('read-unavailable',503)}}

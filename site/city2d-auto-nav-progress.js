@@ -21,3 +21,12 @@ export function integrateElapsedSteps(elapsedSeconds,step=.04){
  for(let left=span;left>1e-9;left-=size)steps.push(Math.min(size,left));
  return steps;
 }
+
+// Only elapsed real time between two ready observations of the same route
+// owner and role scope is usable. A blocked or changed interval is discarded,
+// never replayed after the identity/scene/overlay becomes valid again.
+export function autoNavSampleElapsed(before,after){
+ if(!before?.ready||!after?.ready||!before.route||before.route!==after.route||
+    !before.scope||before.scope!==after.scope)return 0;
+ return autoNavElapsedSeconds(after.at-before.at);
+}

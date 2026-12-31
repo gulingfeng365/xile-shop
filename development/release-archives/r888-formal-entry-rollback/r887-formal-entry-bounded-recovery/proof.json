@@ -1,0 +1,41 @@
+{
+  "base": "34595f484b340c9f39d92c9d0392b7844cb546fee717182eb765d772c91b5d43",
+  "candidate": "300925d6dd4e01f0a612802daeb493e991ea895e218052758b1c9afce44fe236",
+  "modules": 60,
+  "otherModules": 59,
+  "bindings": 84,
+  "assets": 271,
+  "otherAssets": 268,
+  "motionRuntime": "0545fddb87c0f3e0008174a9224b15d2adf4e242593ae49977410f415ac3178c",
+  "stats": "ab33829ac3f1a0658f2b1f7c11fa0a7eccd38dda1dfdad7d4861143cc3577535",
+  "societyGz": "9c755ea95ef891bc76a84e3db53684d302d4306430e9cc504558040d44087800",
+  "walkingAndConfirmationTailUnchanged": "2d2a1401ea5aaf2858995ef03b342f4dad505a8b49113eba199c055ad0424679",
+  "exactInverse": true,
+  "changed": [
+    {
+      "name": "/city2d.js",
+      "oldRaw": "4f2f2ead5727b2dd722d36d1087143d6640fdc4c6ba5faf53c6410d14f4adc81",
+      "newRaw": "9ad4812cf646daba0be79bf8c1a0fef8739859c30354a73a040693e8e2d55c9a",
+      "oldGz": "a698c2976d7f3962318e2d4a82657d47c0c42892e420edf64f166d3a8bbd4355",
+      "newGz": "a764855a749442ead81c4eecbb62be4828ceb231e15792013f89629f572ef24c"
+    },
+    {
+      "name": "/city2d-formal-encounter.js",
+      "oldRaw": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47",
+      "newRaw": "5852e3379431bbaa8d282c32b9b30992a24c83bf4dd3c722e170d9bb1e047f0c",
+      "oldGz": "7ed2b7c20d19c778f1f860d70fb9cc2b3cb57080ee609324639ad43b3473f7ab",
+      "newGz": "154d211fb14c264b288e2a8b691fd02bd49863ddcaf6cbc3683b7797e9a53eb6"
+    },
+    {
+      "name": "/open-world.html",
+      "oldRaw": "c18f79d199f85c510f9c987fc7077cbaea8d0c9487a8a261e1096017d742418a",
+      "newRaw": "78bfc0305a206113d0dab16f5fa57483fe1cccbae8a59e219451f04c74606aee",
+      "oldGz": "ed4b88e41012f6145b210352d0fe355e6f2538571d86466855f1d095c9f11ffc",
+      "newGz": "5cc0749695ff709de66521a3f869d5bf87b04992590c1a5c2e7eb8f3586417ec"
+    }
+  ],
+  "priorExactNativeChecks": 56,
+  "unchangedTestedAnchors": true,
+  "productionWrites": 0,
+  "browser": false
+}

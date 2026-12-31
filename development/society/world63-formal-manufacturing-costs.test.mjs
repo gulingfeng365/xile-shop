@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {captureFormalManufacturing as cap,deriveFormalManufacturingReceipt as derive} from './world63-formal-manufacturing.mjs';
+import {manufacturingCostAuthority as owner,manufacturingCostQuery,reconcileManufacturingCosts,readManufacturingCosts} from './world63-formal-manufacturing-costs.mjs';
+const clone=structuredClone;
+const epochAt=1802479753842,worldMs=epochAt+31*86400000;
+const h={epochId:'national-initial-world.formal.v2',epochAt,worldVersion:100,worldMs};
+const db=new DatabaseSync(':memory:');
+db.exec("CREATE TABLE society_world(singleton INTEGER,version INTEGER,body TEXT);CREATE TABLE society_receipts(actor TEXT,command TEXT,delta INTEGER,request_id TEXT,version INTEGER,world_ms INTEGER);CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT)");
+db.prepare('INSERT INTO society_world VALUES(1,?,?)').run(h.worldVersion,JSON.stringify({now:worldMs,format:2}));
+db.prepare("INSERT INTO society_receipts VALUES('','initial-national-world',0,?,2,?)").run(h.epochId,epochAt);
+const base=(city=0)=>({now:worldMs,tick:2,treasury:1000,people:{P:{cid:'C1',generation:1,firm:0,role:1,work:{elapsed:100,done:false,escrow:0}}},npcs:[{funds:100,skill:0}],firms:[{name:'factory',city,sector:7,open:true,cash:1000,stock:5,material:0,staff:['P']},{name:'supplier',city,sector:8,open:true,cash:1000,stock:5},{name:'buyer',city,sector:6,open:true,cash:1000,stock:5}]});
+function npc(op,when=worldMs){let a=base(),b=clone(a);a.now=b.now=when;let q={firmIndex:0,role:0,actor:{kind:'npc',index:0},sourceIndex:1};
+ b.treasury+=2;b.firms[0].cash-=48;b.firms[0].stock+=2;b.firms[1].cash+=30;b.firms[1].stock--;b.firms[1].orders=1;b.npcs[0].funds+=16;b.npcs[0].skill++;
+ let r=derive(cap(a,q),cap(b,q),{operationId:op,expectedPay:16});assert.ok(r);return r}
+function player(op){let a=base(),b=clone(a);a.firms[0].material=b.firms[0].material=1;let q={firmIndex:0,role:1,actor:{kind:'player',id:'P'},sourceIndex:null,sourceMode:'received-material'};
+ b.treasury+=2;b.firms[0].cash-=14;b.firms[0].stock+=2;b.firms[0].material--;b.people.P.work.done=true;b.people.P.work.escrow=12;
+ let r=derive(cap(a,q),cap(b,q),{operationId:op,expectedPay:12});assert.ok(r);return r}
+function shipment(op){let a=base(),b=clone(a);a.people.P.work.done=b.people.P.work.done=true;const q={firmIndex:0,role:1,actor:{kind:'player',id:'P'},sourceIndex:2,sourceMode:'shipment'};
+ b.treasury+=2;b.firms[0].cash+=30;b.firms[0].stock--;b.firms[0].orders=1;b.firms[2].cash-=32;b.firms[2].stock+=2;b.people.P.work.delivered=true;
+ const r=derive(cap(a,q),cap(b,q),{operationId:op,kind:'shipment',expectedPay:0});assert.ok(r);return r}
+const current=npc('npc-valid'),prior=npc('npc-closed',epochAt+86400000),escrow=player('player-escrow'),ship=shipment('shipment');
+const dup=npc('duplicated'),tamper={...npc('bad'),factoryCashDelta:-49},forged={...player('bad-final'),payrollFinal:true},wrongType={...npc('bad-type'),wagePosted:'16'},future=npc('future',worldMs+1);
+const rows=[current,prior,escrow,ship,dup,dup,tamper,forged,wrongType,future];
+db.prepare("INSERT INTO society_entities VALUES('firms','0',100,?)").run(JSON.stringify({...base().firms[0],manufacturingEvidence:rows}));
+const wrapper={prepare(sql){return {bind(...args){return {sql,args}}}},async batch(q){return q.map(({sql,args})=>({results:db.prepare(sql).all(...args)}))}};
+const count=()=>db.prepare('SELECT total_changes() c').get().c;
+const before=count(),r=await readManufacturingCosts(wrapper,h,owner);
+assert.equal(count(),before);
+assert.equal(r.coverage.observed,9);assert.equal(r.coverage.verified,4);assert.equal(r.coverage.excluded,5);
+assert.equal(r.current.production.factoryCashOut,62);assert.equal(r.current.production.npcWagePosted,16);
+assert.equal(r.current.production.playerWageEscrow,12);assert.equal(r.current.production.factoryFee,4);
+assert.equal(r.current.production.rawPurchase,30);assert.equal(r.current.shipment.buyerCost,32);assert.equal(r.current.shipment.salesRevenue,30);
+assert.equal(r.current.shipment.buyerFee,2);assert.equal(r.closed.production.factoryCashOut,48);
+assert.equal(r.actualPlayerPayroll,null);assert.equal(r.gdp,null);assert.equal(r.district,null);
+assert.equal(r.cities.length,3);assert.equal(JSON.stringify(r).includes('"P"'),false);
+assert.equal(await readManufacturingCosts(wrapper,h,Symbol()),null);
+assert.equal(await readManufacturingCosts(wrapper,{...h,epochAt:epochAt+1},owner),null);
+assert.equal(await readManufacturingCosts(wrapper,{...h,worldVersion:99},owner),null);
+const query=manufacturingCostQuery(h),raw=db.prepare(query.sql).get(...query.params);
+let g=JSON.parse(raw.groups);g.find(x=>x.kind==='production').factoryCashOut++;
+assert.equal(reconcileManufacturingCosts({...raw,groups:JSON.stringify(g)},h,owner),null);
+g=JSON.parse(raw.groups);g.push(g[0]);assert.equal(reconcileManufacturingCosts({...raw,groups:JSON.stringify(g)},h,owner),null);
+db.exec("UPDATE society_entities SET body=json_remove(body,'$.manufacturingEvidence')");
+const empty=await readManufacturingCosts(wrapper,h,owner);assert.equal(empty.coverage.verified,0);assert.equal(empty.current,null);assert.equal(empty.closed,null);
+console.log(JSON.stringify({nativeOriginalReceiptFactories:true,verified:4,excluded:5,npcPosted:16,playerEscrow:12,producerOut:62,shipmentBuyer:32,shipmentSeller:30,priorOut:48,emptyUnknown:true,deniedHead:true,deniedTamper:true,deniedDuplicateAggregate:true,ownerIsolation:true,privateFields:false,readOnly:true}));

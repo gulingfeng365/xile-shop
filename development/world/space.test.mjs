@@ -84,3 +84,29 @@ test('an edited route or polygon copy cannot mutate the source geography', () =>
   route.route.path[0].fill(-1);
   assert.deepEqual(getRoute('T0000', context).route.path[0], original);
 });
+
+test('sparse and missing index rows expose all layers without sharing mutable arrays', () => {
+  const names = ['areas', 'settlements', 'terrain', 'roads', 'landmarks', 'water'];
+  for (const [east, south] of [[0, 0], [1, 193], [161, 209]]) {
+    const tile = getTile(east, south, context);
+    assert.equal(tile.layers.tile, tile.tile);
+    for (const name of names) {
+      assert.ok(Array.isArray(tile.layers[name]), name);
+      tile.layers[name].push('local edit');
+      assert.equal(getTile(east, south, context).layers[name].includes('local edit'), false);
+    }
+  }
+  assert.deepEqual(getTile(1, 193, context).layers.roads, []);
+  assert.ok(getTile(161, 209, context).layers.water.includes('R0'));
+  assert.equal(getTile(-1, 0, context), null);
+});
+
+test('coordinate conversion rejects missing axes and unsafe scaled integers', () => {
+  for (const convert of [toMap, toKm]) {
+    for (const point of [new Array(2), [, 12], [0, NaN], [Infinity, 0]]) {
+      assert.throws(() => convert(point), TypeError);
+    }
+  }
+  assert.throws(() => toMap([Number.MAX_VALUE, 1]), RangeError);
+  assert.deepEqual(toMap([0, -10]), [0, -240000]);
+});

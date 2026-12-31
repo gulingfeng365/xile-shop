@@ -1,0 +1,37 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
+import {act,create} from './model.mjs';
+import {writeState,readState} from './storage.mjs';
+import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
+import {newBlankPlayer} from './player-shape.mjs';
+import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
+import {readPayrollCostEvidence,payrollCostReadAuthority as auth} from './world63-formal-player-payroll-cost-read.mjs';
+test('actual original payroll engine, journal evidence, persisted original CAS and bank trigger link full shift once',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ for(const f of ['schema','migrations/youdan-bank','migrations/city2d-society'])db.exec(readFileSync(new URL('../../database/'+f+'.sql',import.meta.url),'utf8'));
+ const d={prepare(sql){const p=db.prepare(sql);return {bind(...a){return{first:()=>p.get(...a),all:()=>({results:p.all(...a)}),run:()=>p.run(...a)}},first:()=>p.get(),all:()=>({results:p.all()})}},batch(q){db.exec('BEGIN IMMEDIATE');try{for(const s of q)s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};
+ const employee='isolated-payroll-employee',other='isolated-other';for(const id of [employee,other]){db.prepare("INSERT INTO users VALUES(?,?,'','',0,'')").run(id,id);db.prepare("INSERT INTO bank_accounts VALUES(?,?,?,0,'')").run(id,100,id)}
+ const now=shiftMs*1000,epochId='national-initial-world.formal.v2',epochAt=now-2592000000-1000;
+ const state=create(now),firm=6,role=0,company=state.firms[firm],salary=jobAt(company,role).pay;
+ company.staff.push(employee);company.cash-=salary;const escrowed=company.cash;
+ state.people[employee]={...newBlankPlayer(),firm,role,work:{done:true,elapsed:shiftMs,escrow:salary}};state.people[other]=newBlankPlayer();
+ db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);d.batch(writeState(d,state,2));
+ const cmd={type:'pay',request:'verified-original-payroll-cost'},bank=()=>db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(employee).deposit;
+ const settle=async()=>{const r=await readState(d);const before={firm:r.state.people[employee].firm,role:r.state.people[employee].role,...r.state.people[employee].work};const delta=act(r.state,employee,cmd,()=>{},null,[],null,null,null,true);keepOfficialPayEvidence(r.state.people[employee],{command:cmd,before,amount:delta,worldMs:now});d.batch([d.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').bind(employee,cmd.request,JSON.stringify(cmd),delta,r.version+1,now),...writeState(d,r.state,r.version+1,r.previous)]);return delta};
+ db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(employee);await assert.rejects(settle,/society_bank/);assert.equal(bank(),100);
+ db.prepare('UPDATE bank_accounts SET frozen=0 WHERE user_id=?').run(employee);assert.equal(await settle(),salary);assert.equal(bank(),100+salary);assert.equal((await readState(d)).state.firms[firm].cash,escrowed);
+ await assert.rejects(settle);assert.equal(bank(),100+salary);assert.equal(db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id=?").get(cmd.request).n,1);
+ const head=()=>({epochId,epochAt,...db.prepare("SELECT version worldVersion,json_extract(body,'$.now') worldMs FROM society_world").get()});
+ const read=()=>readPayrollCostEvidence(d,head(),auth),before=db.prepare('SELECT total_changes() n').get().n;
+ const good=await read();assert.ok(good,JSON.stringify(head()));assert.equal(good.current.paid,salary);assert.equal(good.current.observed,1);assert.equal(good.current.verified,1);assert.equal(good.current.employers,1);assert.equal(good.current.approvedPayrollBudget,null);assert.equal(good.current.expenseAdditionalToEscrow,null);assert.equal(good.closed.paid,null);
+ assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
+ assert.equal(await readPayrollCostEvidence(d,head(),Symbol()),null);assert.equal(await readPayrollCostEvidence(d,{...head(),worldVersion:head().worldVersion-1},auth),null);
+ const actor=db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(employee),body=JSON.parse(actor.body);
+ const alter=b=>db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?").run(JSON.stringify(b),employee);assert.equal(body.privatePaidShifts.length,1);
+ alter({...body,privatePaidShifts:[...body.privatePaidShifts,...body.privatePaidShifts]});const dup=await read();assert.equal(dup.current.paid,null);assert.equal(dup.current.unverified,1);
+ alter({...body,privatePaidShifts:[{...body.privatePaidShifts[0],amount:salary+1}]});assert.equal((await read()).current.paid,null);
+ alter({...body,privatePaidShifts:[]});assert.equal((await read()).current.paid,null);
+ alter(body);assert.equal((await read()).current.paid,salary);
+ db.prepare('UPDATE society_receipts SET command=? WHERE actor=? AND request_id=?').run(JSON.stringify({...cmd,request:'wrong-original-actor-request'}),employee,cmd.request);assert.equal((await read()).current.paid,null);
+ db.prepare('UPDATE society_receipts SET command=? WHERE actor=? AND request_id=?').run(JSON.stringify(cmd),employee,cmd.request);assert.equal((await read()).current.paid,salary);
+ t.diagnostic(JSON.stringify({actualOriginalPayrollEngine:true,originalJournalWriter:true,originalBankAndCASTriggers:true,paid:salary,matchingEmployer:true,noSecondEscrowDebit:true,noReplay:true,unmatchedUnknown:true,noReadWrites:true,prodWrites:0}));
+});

@@ -1,0 +1,11 @@
+# Post-pilot exact remaining 598,464 first-continuation preparation
+
+Separate candidate branch from the actual R854 first scope release. No production writes, control opening, new deployment, scheduler or new approval. The actual newly installed queue schema (#1021 additive migration) supports the exact read-only pilot-completion query: official current D1 EXPLAIN QUERY PLAN succeeded (20 plan rows, zero rows read), test used a non-real fixture job label and made no changes.
+
+The original actual owner must first finish the first 3 / 1,536. A GET success or HTTP report is insufficient. The completion reader uses the exact previously approved scope and immutable original deployment pin solely as **historical proof**, then reads precisely three original job slot/current latest tick/actual durable claim/outcome rows. It rejects unfinished or mismatched state, approval hash, scope, cursor, target, outcome, revoked prior/init/C38/append or expired tick issue. A same-isolate WeakSet brand is granted to the verified read result only; cloning or replaying a caller JSON is not authority. It can never authorize new work.
+
+The remaining planner must have the actual branded pilot completion proof. It reads exactly the other 1,319 frozen first heads. It explicitly refuses a duplicate pilot receipt/state/span, wrong head or missing count; pilot1536+remaining598464=600000, 3+1319=1322. It proposes separately approved district-specific chunks with at most 24 partitions and fixed target equal to the verified pilot end, never silently moves the target. It does not generate signed/registered jobs or use old expired authorization. If original pilot's new head changes before expansion, revalidate through the current legitimate owner; do not treat historical JSON as proof.
+
+Native Node24 synthetic focused tests 4/4: exact durable completion and unforgeable same-instance brand, incomplete/wrong outcome/authority/approval denied, 1,536+598,464 conservation and 3+1,319 ranges, overlap/missing/mismatched cursor rejected. No actual pilot completion is asserted. Original actual first-scope official acceptance is the root release owner's task.
+
+Original pre-pilot national planner and exact one-read actual 311-job count remain read-only; post-pilot conditions must be revalidated before all-600k expansion.

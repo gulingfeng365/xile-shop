@@ -7,18 +7,32 @@ const BASELINE = '29443bf41dfeb875bdc73ddce055bd716cdcbde9';
 const DATA = new URL('../../design/world/', import.meta.url);
 const read = name => JSON.parse(readFileSync(new URL(name, DATA), 'utf8'));
 const rules = read('city-scale-rules.json');
-const admin = read('administrative-boundaries.geojson').features;
-const national = read('national-boundary.geojson').features[0];
-const settlements = read('settlements.json');
-const footprints = read('settlement-footprints.geojson').features;
-const tiles = read('spatial-index.json');
 const transport = read('transport-network.json');
 const feeders = read('rural-links.json');
 
-if (rules.status !== 'candidate' || rules.frame !== 'XL-KM-SE-1' ||
+if (rules.version !== 'XL-GEO-1.0-rc1' || transport.version !== rules.version ||
+    transport.status !== rules.status || transport.frame !== rules.frame ||
+    rules.status !== 'candidate' || rules.frame !== 'XL-KM-SE-1' ||
     rules.unitsPerKm !== pixelsPerKm || rules.clockRate !== 50) {
   throw new Error('Space candidate metadata does not match the shared coordinate and clock contract');
 }
+
+function readFeatures(name) {
+  const layer = read(name);
+  if (layer.type !== 'FeatureCollection' || layer.version !== rules.version ||
+      layer.status !== rules.status || layer.localFrame !== rules.frame ||
+      !Array.isArray(layer.features) || !layer.features.length) {
+    throw new Error(`Incompatible Space layer: ${name}`);
+  }
+  return layer.features;
+}
+
+const admin = readFeatures('administrative-boundaries.geojson');
+const [national] = readFeatures('national-boundary.geojson');
+const settlements = read('settlements.json');
+const footprints = readFeatures('settlement-footprints.geojson');
+const tiles = read('spatial-index.json');
+const layerNames = ['areas', 'settlements', 'terrain', 'roads', 'landmarks', 'water'];
 
 export const metadata = Object.freeze({
   version: rules.version,
@@ -36,7 +50,14 @@ const bySettlement = new Map(settlements.map(row => [row.id, row]));
 const footprintById = new Map(footprints.map(row => [row.id, row]));
 const districtFeatures = admin.filter(feature => feature.properties.tier === 'district');
 const districtById = new Map(districtFeatures.map(feature => [feature.id, feature]));
-const tileById = new Map(tiles.map(row => [row.tile, row]));
+const tileById = new Map();
+for (const row of tiles) {
+  if (typeof row.tile !== 'string' || !/^\d+\/\d+$/.test(row.tile) || tileById.has(row.tile) ||
+      layerNames.some(name => Object.hasOwn(row, name) && !Array.isArray(row[name]))) {
+    throw new Error(`Invalid or duplicate Space tile: ${row.tile}`);
+  }
+  tileById.set(row.tile, row);
+}
 const routeById = new Map([
   ...transport.routes.map(row => [row.id, row]),
   ...feeders.map(row => [row.id, row]),
@@ -90,15 +111,20 @@ function geometryContains(x, y, geometry) {
 }
 
 function coordinatePair(value, label) {
-  if (!Array.isArray(value) || value.length !== 2 || !value.every(finite)) {
-    throw new TypeError(`${label} must be a finite [eastKm, southKm] pair`);
+  // Array.every skips missing slots. Reject them before either conversion.
+  if (!Array.isArray(value) || value.length !== 2 ||
+      !Object.hasOwn(value, 0) || !Object.hasOwn(value, 1) ||
+      !finite(value[0]) || !finite(value[1])) {
+    throw new TypeError(`${label} must contain two finite coordinates (east, south)`);
   }
   return value;
 }
 
 export function toMap(km) {
   const [eastKm, southKm] = coordinatePair(km, 'km');
-  return [Math.round(eastKm * metadata.unitsPerKm), Math.round(southKm * metadata.unitsPerKm)];
+  const point = [Math.round(eastKm * metadata.unitsPerKm), Math.round(southKm * metadata.unitsPerKm)];
+  if (!point.every(Number.isSafeInteger)) throw new RangeError('Map coordinates exceed safe integer range');
+  return point;
 }
 
 export function toKm(mapUnits) {
@@ -160,7 +186,11 @@ export function getTile(eastKm, southKm, context) {
       eastKm > metadata.widthKm || southKm > metadata.heightKm) return null;
   const tile = `${Math.floor(eastKm / 16)}/${Math.floor(southKm / 16)}`;
   const row = tileById.get(tile);
-  return {...envelope, tile, layers: row ? copy(row) : {areas: [], settlements: [], terrain: [], roads: [], landmarks: []}};
+  // The index omits empty layers, including water on most land tiles.
+  // Keep any additional fields and return fresh arrays for every read.
+  const layers = row ? copy(row) : {tile};
+  for (const name of layerNames) layers[name] ??= [];
+  return {...envelope, tile, layers};
 }
 
 export function getRoute(routeId, context) {

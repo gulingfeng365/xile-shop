@@ -1,0 +1,779 @@
+{
+  "cutoffWorldMs": 1799643629042,
+  "formal": false,
+  "writes": 0,
+  "cities": 63,
+  "districts": 296,
+  "groups": 3552,
+  "age": {
+    "age0to5": 2389527,
+    "age6to11": 2040850,
+    "age12to14": 756659,
+    "age15to17": 636531,
+    "age18to22": 990977,
+    "age23to64": 15423599,
+    "age65plus": 2761857
+  },
+  "housingDesign": {
+    "people": 25000000,
+    "households": 13227834,
+    "singleHouseholds": 5463382,
+    "multiHouseholds": 7764452,
+    "tenantTarget": 1719618,
+    "ownerTarget": 11508216,
+    "baseUnits": 10879469,
+    "addedUnits": 3396718,
+    "units": 14276187,
+    "buildings": 4710256,
+    "addedBuildings": 1450184,
+    "floors": 7979736,
+    "beds": 26048353,
+    "spare": 1048353,
+    "shortage": 0,
+    "bySize": [
+      5463382,
+      4476014,
+      2569162,
+      719276
+    ]
+  },
+  "construction": {
+    "units": 8154066,
+    "added": 8154066,
+    "shortage": 0,
+    "buildings": 1097739,
+    "blocks": 590606,
+    "floors": 6474726,
+    "urban": 5160900,
+    "rural": 2993166,
+    "rental": 995272,
+    "owned": 7158794,
+    "faces": [
+      345840,
+      354650,
+      275560,
+      121689
+    ],
+    "completed": 63
+  },
+  "beforeConstruction": {
+    "month": 1,
+    "rentalDemand": 1719618,
+    "listings": 724346,
+    "leased": 499785,
+    "newLeases": 499785,
+    "renewals": 0,
+    "unmet": 1219833,
+    "unaffordable": 715154,
+    "vacant": 224561,
+    "monthlyRent": 127863086,
+    "saleSupply": 4349422,
+    "saleDemand": 11508216
+  },
+  "settlements": 18138,
+  "sites": 630,
+  "days": [
+    {
+      "day": 1,
+      "market": {
+        "income": 351362616,
+        "expenses": 58989797,
+        "spent": 177871747,
+        "cash": 114501072,
+        "arrears": 0,
+        "firmCash": 1010412033,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24207316,
+        "unmet": 1850990,
+        "unaffordable": 1850990,
+        "stockout": 0,
+        "produced": 22356358,
+        "stock": 24207348,
+        "profit": 132489693,
+        "inputSales": 86609468,
+        "operatingCosts": 45382054,
+        "rentPaid": 7534129,
+        "rentArrears": 0,
+        "rentDue": 7534129
+      },
+      "rentals": {
+        "month": 1,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1084654,
+        "newLeases": 1084654,
+        "renewals": 0,
+        "unmet": 634964,
+        "unaffordable": 602262,
+        "vacant": 634964,
+        "monthlyRent": 226068233,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 247495,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 243715,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 247495,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 247495,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    },
+    {
+      "day": 7,
+      "market": {
+        "income": 351364244,
+        "expenses": 58990971,
+        "spent": 177744617,
+        "cash": 802007294,
+        "arrears": 0,
+        "firmCash": 1794529560,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24186062,
+        "unmet": 1872244,
+        "unaffordable": 1845732,
+        "stockout": 26512,
+        "produced": 24186046,
+        "stock": 24186129,
+        "profit": 130644223,
+        "inputSales": 93720889,
+        "operatingCosts": 47100394,
+        "rentPaid": 7535303,
+        "rentArrears": 0,
+        "rentDue": 7535303
+      },
+      "rentals": {
+        "month": 1,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1084654,
+        "newLeases": 1084654,
+        "renewals": 0,
+        "unmet": 634964,
+        "unaffordable": 602262,
+        "vacant": 634964,
+        "monthlyRent": 226068233,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 1423375,
+        "medicalDemand": 231176,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 1650771,
+        "oldestWaitDays": 6,
+        "oldestSchoolWaitDays": 6,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 248517,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 248517,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    },
+    {
+      "day": 30,
+      "market": {
+        "income": 351364257,
+        "expenses": 58992757,
+        "spent": 177261691,
+        "cash": 3441836758,
+        "arrears": 0,
+        "firmCash": 4796600481,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24125692,
+        "unmet": 1932614,
+        "unaffordable": 1829633,
+        "stockout": 102981,
+        "produced": 24125646,
+        "stock": 24125758,
+        "profit": 130214139,
+        "inputSales": 93486878,
+        "operatingCosts": 47047552,
+        "rentPaid": 7537089,
+        "rentArrears": 0,
+        "rentDue": 7537089
+      },
+      "rentals": {
+        "month": 1,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1084654,
+        "newLeases": 1084654,
+        "renewals": 0,
+        "unmet": 634964,
+        "unaffordable": 602262,
+        "vacant": 634964,
+        "monthlyRent": 226068233,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 6027996,
+        "medicalDemand": 177477,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 6201693,
+        "oldestWaitDays": 29,
+        "oldestSchoolWaitDays": 29,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 248528,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 248528,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    },
+    {
+      "day": 90,
+      "market": {
+        "income": 351364246,
+        "expenses": 59201249,
+        "spent": 177226523,
+        "cash": 10339342486,
+        "arrears": 0,
+        "firmCash": 12607637953,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24120669,
+        "unmet": 1937637,
+        "unaffordable": 1834733,
+        "stockout": 102904,
+        "produced": 24120602,
+        "stock": 24120720,
+        "profit": 130183688,
+        "inputSales": 93467351,
+        "operatingCosts": 47042835,
+        "rentPaid": 7745581,
+        "rentArrears": 0,
+        "rentDue": 7745581
+      },
+      "rentals": {
+        "month": 3,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1125650,
+        "newLeases": 112890,
+        "renewals": 1012760,
+        "unmet": 593968,
+        "unaffordable": 574114,
+        "vacant": 593968,
+        "monthlyRent": 232322366,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 13742779,
+        "medicalDemand": 96376,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 13835375,
+        "oldestWaitDays": 89,
+        "oldestSchoolWaitDays": 89,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 248527,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 248527,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    },
+    {
+      "day": 180,
+      "market": {
+        "income": 351364231,
+        "expenses": 59180584,
+        "spent": 177175145,
+        "cash": 20688180735,
+        "arrears": 0,
+        "firmCash": 24321435727,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24114220,
+        "unmet": 1944086,
+        "unaffordable": 1841204,
+        "stockout": 102882,
+        "produced": 24114168,
+        "stock": 24114269,
+        "profit": 130138345,
+        "inputSales": 93442409,
+        "operatingCosts": 47036800,
+        "rentPaid": 7724916,
+        "rentArrears": 0,
+        "rentDue": 7724916
+      },
+      "rentals": {
+        "month": 6,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1143984,
+        "newLeases": 100050,
+        "renewals": 1043934,
+        "unmet": 575634,
+        "unaffordable": 553684,
+        "vacant": 575634,
+        "monthlyRent": 231702202,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 19420538,
+        "medicalDemand": 44842,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 19461600,
+        "oldestWaitDays": 179,
+        "oldestSchoolWaitDays": 179,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 248586,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 248586,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    },
+    {
+      "day": 365,
+      "market": {
+        "income": 351364207,
+        "expenses": 59153153,
+        "spent": 177177121,
+        "cash": 41967482861,
+        "arrears": 0,
+        "firmCash": 48397226718,
+        "firmArrears": 0,
+        "demand": 26058306,
+        "sold": 24114487,
+        "unmet": 1943819,
+        "unaffordable": 1840919,
+        "stockout": 102900,
+        "produced": 24114478,
+        "stock": 24114554,
+        "profit": 130140025,
+        "inputSales": 93443635,
+        "operatingCosts": 47037096,
+        "rentPaid": 7697485,
+        "rentArrears": 0,
+        "rentDue": 7697485
+      },
+      "rentals": {
+        "month": 13,
+        "rentalDemand": 1719618,
+        "listings": 1719618,
+        "leased": 1143320,
+        "newLeases": 99196,
+        "renewals": 1044124,
+        "unmet": 576298,
+        "unaffordable": 554443,
+        "vacant": 576298,
+        "monthlyRent": 230917836,
+        "saleSupply": 11508216,
+        "saleDemand": 11508216
+      },
+      "mapped": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 481950,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 464107,
+        "waitingSchool": 2969933,
+        "previousWaitingMedical": 23356806,
+        "medicalDemand": 13110,
+        "medicalCapacity": 3780,
+        "verifiedMedicalCapacity": 0,
+        "treated": 3780,
+        "waitingMedical": 23366136,
+        "oldestWaitDays": 364,
+        "oldestSchoolWaitDays": 364,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 160650,
+            "enrolled": 160650,
+            "waiting": 1880200
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 160650,
+            "enrolled": 153657,
+            "waiting": 603002
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 160650,
+            "enrolled": 149800,
+            "waiting": 486731
+          }
+        ]
+      },
+      "planned": {
+        "population": 25000000,
+        "schoolDemand": 3434040,
+        "schoolCapacity": 4302700,
+        "verifiedSchoolCapacity": 0,
+        "enrolled": 3434040,
+        "waitingSchool": 0,
+        "previousWaitingMedical": 0,
+        "medicalDemand": 248531,
+        "medicalCapacity": 544380,
+        "verifiedMedicalCapacity": 0,
+        "treated": 248531,
+        "waitingMedical": 0,
+        "oldestWaitDays": 0,
+        "oldestSchoolWaitDays": 0,
+        "stages": [
+          {
+            "stage": 0,
+            "demand": 2040850,
+            "capacity": 2557085,
+            "enrolled": 2040850,
+            "waiting": 0
+          },
+          {
+            "stage": 1,
+            "demand": 756659,
+            "capacity": 948158,
+            "enrolled": 756659,
+            "waiting": 0
+          },
+          {
+            "stage": 2,
+            "demand": 636531,
+            "capacity": 797457,
+            "enrolled": 636531,
+            "waiting": 0
+          }
+        ]
+      }
+    }
+  ]
+}
