@@ -122,17 +122,33 @@ export const r850SignedHousing66=[
 ];
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 const assets=s=>new Map([...s.matchAll(/"([^"]+)":"(H4sI[^"]+)"/g)].map(m=>[m[1],m[2]]));
+Object.freeze(r850RosterPin);
+Object.freeze(r850RosterModules);
+Object.freeze(r850SignedHousing66);
+// Only the historical six-module result is covered by this record.
+const serverOutputs={
+  "pop-campus-vocational-runtime.mjs": "f6f5d0b40dfacdc23553665e01f9e286f88895336380f58b33a2ddaf1266119c",
+  "pop-retail-pilot-runtime.mjs": "b18b6a51a4d1ce310a055c9b2b347e8c692d4ed00b1068c839e0b97b2c040ae6",
+  "pop-service-pilot-runtime.mjs": "64f6511c47f620bfb0319d315b6a1c3a5bb7dad94252372e9f7fbaa9e1ad20b2",
+  "pop-catalog-staffing-runtime.mjs": "1e131468aa17557ed02124c56ea21c9d539afa96733f3579fd611d55c4de429a",
+  "pop-named-market-runtime.mjs": "a9871ffafef5f69cd79628caaf12c00bb5367975ac1f0b636cc32e2df4752f3d",
+  "pop-pilot-runtime.mjs": "8668006872b6c8a424b1986015826be0777fdda0562a61f67e77a5e9dc7136ac"
+};
 export async function composePoliceRosterR850(modules){
+ modules={...modules};
  if(Object.keys(modules).length!==43||Object.keys(r850RosterModules).length!==43)throw Error('module count');
  for(const [name,hash] of Object.entries(r850RosterModules))if(typeof modules[name]!=='string'||await sha(modules[name])!==hash)throw Error('R850 module changed '+name);
  const main=await composePoliceRosterMain(modules['worker.js'],r850RosterPin);
  const server=await composePoliceRosterServerModules(modules);
  if(main.sha!=='24e23e6563c0ef744339a0ac373bd27306c9de5dfcdcaf704b4782bc40557b98')throw Error('R850 packed candidate not exact');
+ if(Object.keys(server.modules).length!==6)throw Error('R850 unexpected server set');
+ for(const [name,hash] of Object.entries(serverOutputs))
+  if(typeof server.modules[name]!=='string'||await sha(server.modules[name])!==hash)throw Error('R850 server result mismatch '+name);
  const before=assets(modules['worker.js']),after=assets(main.main);
  const changed=[...before].filter(([name,gz])=>after.get(name)!==gz).map(([name])=>name);
  const expected=['/city2d-routine.js','/city2d-society.js','/city2d.js','/open-world.html'];
  if(before.size!==267||after.size!==267||changed.length!==4||!expected.every(n=>changed.includes(n))||[...before].some(([n])=>!after.has(n)))throw Error('asset inventory');
- if(r850SignedHousing66.length!==66||r850SignedHousing66.some(n=>!before.has(n)||before.get(n)!==after.get(n)))throw Error('signed geometry changed');
+ if(new Set(r850SignedHousing66).size!==66||r850SignedHousing66.length!==66||r850SignedHousing66.some(n=>!before.has(n)||before.get(n)!==after.get(n)))throw Error('signed geometry changed');
  const next={...modules,...server.modules,'worker.js':main.main};
  const untouched=Object.keys(modules).filter(name=>next[name]===modules[name]);
  if(untouched.length!==36||await sha(next['world63-address-inventory-control.mjs'])!==r850RosterModules['world63-address-inventory-control.mjs'])throw Error('unrelated module/owner changed');
