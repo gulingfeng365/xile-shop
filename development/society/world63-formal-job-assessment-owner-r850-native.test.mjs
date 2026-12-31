@@ -50,6 +50,22 @@ const offer={actualVacancy:true,authorizedRecruitment:true,currentBudgetVerified
 const offerSet=(o)=>({ok:true,contract:'verified-formal-role-offers-v1',scope,originDistrict:q.originDistrict,city:q.city,snapshotReceipt:'fixture-owner-only',offers:o});
 const invoke=(o,ver=async()=>true)=>call({readVerifiedOffers:async()=>offerSet(o),verifyOfferSnapshot:ver});
 await check('unsigned/partial/expired offer never becomes verified empty snapshot',async()=>{for(const x of [{...offer,actualVacancy:null},{...offer,shiftStart:worldMs-1},{...offer,currentBudgetVerified:false}])assert.equal((await invoke([x])).checkpointPermitted,false);assert.equal((await invoke([offer],async()=>false)).checkpointPermitted,false)});
+await check('a structured failure or ambiguous proof cannot authorize a checkpoint',async()=>{
+ for(const proof of [{ok:false},{ok:true},'false',1,null]){
+  const v=await invoke([offer],async()=>proof);
+  assert.equal(v.checkpointPermitted,false);
+  assert.equal(v.qualifiedToApply,null);
+  assert.equal(v.actualEmploymentAdded,0);
+ }
+});
+await check('verification cannot switch the observed campaign',async()=>{
+ let seen=false;
+ const r=await invoke([offer],async(_env,_offers,snapshot)=>{
+  seen=true;snapshot.campaignId='another';return true;
+ });
+ assert.equal(seen,true);
+ assert.equal(r.checkpointPermitted,false);
+});
 await check('duplicated physical, budget, and offer proof rejected',async()=>{for(const k of ['worksiteReceipt','budgetReceipt','offerReceipt']){const b={...offer,siteId:'fixture-site-b',worksiteReceipt:'fixture-worksite-b',budgetReceipt:'fixture-budget-b',offerReceipt:'fixture-offer-b',[k]:offer[k]};assert.equal((await invoke([offer,b])).checkpointPermitted,false)}});
 await check('independent synthetic offer owner route passes bounded original evaluator only',async()=>{const v=await invoke([offer]);assert.equal(v.checkpointPermitted,true,JSON.stringify(v));assert.equal(v.qualifiedToApply,1);assert.equal(v.actualEmploymentAdded,0);assert.equal(v.approvedPayrollBudget,null)});
 await check('future supplied credential with duplicate or stale receipt fails before owner proof',async()=>{const v=await reader(env,q,formalPopIdentityBatchAuthority);for(const invalid of ['duplicate','stale']){const p={source:'formal-current-role-qualification-owner-v1',verified:true,ordinal:start,generation:1,worldVersion,verifiedAt:worldMs-10,validUntil:invalid==='stale'?worldMs-1:worldMs+100,receipts:[{code:'fixture-A',receiptId:'fixture-R',result:'met'},{code:'fixture-B',receiptId:invalid==='duplicate'?'fixture-R':'fixture-S',result:'met'}]};const cloned={...v,rows:v.rows.map((x,i)=>i===0?{...x,currentQualification:p}:x)};const fixtureReader=async()=>cloned;fixtureReader.verify=async()=>{throw Error('invalid credentials must fail before owner proof')};const result=await call({identityReader:fixtureReader});assert.equal(result.code,'identity-source-unverified')}});

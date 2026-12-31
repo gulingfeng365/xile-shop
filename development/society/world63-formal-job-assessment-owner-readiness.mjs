@@ -15,7 +15,7 @@ function inspect(v,q){
  const c={identityVerified:0,ageVerified:0,adults:0,underage:0,ageUnknown:0,active:0,lifeUnavailable:0,notActive:0,assigned:0,assignmentUnknown:0,activeAdultWithoutRecordedAssignment:0,currentProfessionProofUnavailable:0};
  const seen=new Set(),qualificationReceipts=new Set();
  for(let i=0;i<v.rows.length;i++){
-  const r=v.rows[i];if(r?.ordinal!==q.firstOrdinal+i||!/^npc-cid-[a-f0-9]{64}$/.test(r.registeredCid)||seen.has(r.registeredCid)||r.generation!==1||!['first-batch-range-v1','append-only-tranche-v1'].includes(r.admissionSource))return null;
+  const r=v.rows[i];if(r?.ordinal!==q.firstOrdinal+i||typeof r.registeredCid!=='string'||!/^npc-cid-[a-f0-9]{64}$/.test(r.registeredCid)||seen.has(r.registeredCid)||r.generation!==1||!['first-batch-range-v1','append-only-tranche-v1'].includes(r.admissionSource))return null;
   seen.add(r.registeredCid);c.identityVerified++;
   const age=r.adultQualification,ageOK=age?.source==='verified-c38-current-birth'&&age.worldMs===v.scope.worldMs&&typeof age.adult==='boolean';
   if(ageOK){c.ageVerified++;if(age.adult)c.adults++;else c.underage++}else c.ageUnknown++;
@@ -41,11 +41,12 @@ function readinessSummary(r,s){
 }
 export function createFormalAssessmentOwnerRead({identityReader,identityAuthority,readVacancyReadiness,readVerifiedOffers,verifyOfferSnapshot}={}){
  return async function read(env,q,authority){
-  if(authority!==formalAssessmentOwnerReadAuthority||!valid(q)||typeof identityReader!=='function'||typeof identityReader.verify!=='function'||identityAuthority===undefined)return fail('owner-read-scope');
+  if(authority!==formalAssessmentOwnerReadAuthority||!valid(q)||typeof identityReader!=='function'||typeof identityReader.verify!=='function'||identityAuthority==null)return fail('owner-read-scope');
   try{
+   q=Object.freeze({...q});
    const v=await identityReader(env,q,identityAuthority),c=inspect(v,q);if(!c)return fail('identity-source-unverified');
    const proof=await identityReader.verify(v,q,identityAuthority);if(proof?.ok!==true||!H(proof.batchReceipt)||proof.batchReceipt!==v.batchReceipt)return fail('identity-owner-proof-unverified');
-   const observed={...q,...v.scope};
+   const observed=Object.freeze({...q,worldMs:v.scope.worldMs,worldVersion:v.scope.worldVersion});
    let r;try{r=typeof readVacancyReadiness==='function'?await readVacancyReadiness(env,observed):null}catch{}
    const demand=readinessSummary(r,v.scope);
    // Absence of a real signed offer owner never becomes a synthetic empty
@@ -53,12 +54,15 @@ export function createFormalAssessmentOwnerRead({identityReader,identityAuthorit
    const held={ok:true,contract:'formal-assessment-owner-preflight-v1',state:'awaiting-verified-offer-owner',checkpointPermitted:false,observedScope:v.scope,originDistrict:q.originDistrict,city:q.city,count:q.count,counts:c,demand,...U};
    if(typeof readVerifiedOffers!=='function'||typeof verifyOfferSnapshot!=='function')return held;
    let offers;try{offers=await readVerifiedOffers(env,observed)}catch{return held}
-   if(!offers?.ok||!Array.isArray(offers.offers)||offers.offers.length>512)return held;
+   if(offers?.ok!==true||!Array.isArray(offers.offers)||offers.offers.length>512)return held;
    const sites=new Set();for(const o of offers.offers){if(!K(o?.worksiteReceipt)||sites.has(o.worksiteReceipt))return {...held,state:'offer-snapshot-unverified'};sites.add(o.worksiteReceipt)}
    // Original evaluator verifies exact observed scope, expiry, unique offer
    // and budget receipt, and the independent snapshot owner proof.
-   const result=await evaluateFormalJobAssessmentBatch(q,{readIdentityBatch:async()=>v,verifyIdentityBatch:(a,b)=>identityReader.verify(a,b,identityAuthority),readVerifiedOffers:async()=>offers,verifyOfferSnapshot:(a,b)=>verifyOfferSnapshot(env,a,b)},formalJobAssessmentAuthority);
-   if(!result.ok)return {...held,state:'offer-snapshot-unverified'};
+   const result=await evaluateFormalJobAssessmentBatch(q,{readIdentityBatch:async()=>v,verifyIdentityBatch:(a,b)=>identityReader.verify(a,b,identityAuthority),readVerifiedOffers:async()=>offers,verifyOfferSnapshot:async(a,b)=>{
+    // A rejected receipt object is truthy. Only an explicit approval counts.
+    return await verifyOfferSnapshot(env,a,Object.freeze(b))===true;
+   }},formalJobAssessmentAuthority);
+   if(!result.ok||result.identityBatchReceipt!==proof.batchReceipt)return {...held,state:'offer-snapshot-unverified'};
    return {ok:true,contract:'formal-assessment-owner-preflight-v1',state:'assessment-candidate',checkpointPermitted:true,assessment:result,counts:c,demand,...U,qualifiedToApply:result.counts['eligible-to-apply']};
   }catch{return fail('owner-source-unavailable')}
  };
