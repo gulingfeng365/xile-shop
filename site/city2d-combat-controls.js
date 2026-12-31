@@ -234,7 +234,7 @@ export function releaseFireAction({model,gesture}={}){
  return gesture.dragged?'stop':'stop';
 }
 
-// Shared by the street and the official no-ammunition practice. The timer
+// Street input only. The timer
 // recognizes intent only. Cadence and ammunition stay with the caller.
 export function bindTapAim(surface,{scope,aim,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
  let press=null,armed=null;

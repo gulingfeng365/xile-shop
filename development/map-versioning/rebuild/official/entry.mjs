@@ -1,4 +1,4 @@
-// Only the original live Worker (and an isolated local test) constructs
+// Only the original live Worker constructs
 // this wrapper. It has no independent host, guest session or game clock.
 import {installArmoryMap} from '../../../society/world63-armory-field.mjs';
 import {installVehicleWaterMap} from '../../../society/world63-vehicle-water-map.mjs';
@@ -22,6 +22,13 @@ const checked=v=>{if(!v)throw Error('unavailable map integration')};
 const base64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const origin='https://xn--fjqs1p.shop';
 
+function retiredAsset(path){
+ let key=path;
+ for(let i=0;i<5&&key.includes('%');i++){
+  try{key=decodeURIComponent(key)}catch{return true}
+ }
+ return /(?:^|[\\/])city2d-(?:drive-practice|aim-practice|road-view|rebuild-air-sim(?:ulator|-view))\.js(?:[\\/]*)$/i.test(key)
+}
 export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,readClock,names,patched,prior,readRelease,qa5MapUntil}){
  const {pin,prefix,browser}=bundle;
  const previous=new Set(prior),publicAssetBytes=createPublicAssetByteCache();
@@ -103,6 +110,7 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  }
  const fetch=async(request,env,ctx)=>{
   const url=new URL(request.url);
+  if(retiredAsset(url.pathname))return new Response(null,{status:410,headers:{"Cache-Control":"no-store"}});
   const qa5=url.origin===QA5_MAP_ORIGIN;
   if(url.origin!==origin&&!qa5)return base.fetch(request,env,ctx);
   const page=url.pathname==='/open-world'&&request.method==='GET';

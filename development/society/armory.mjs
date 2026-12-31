@@ -351,7 +351,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
     held.rounds>0&&held.rounds<=magazineSize(model),
    '尚未装填，请单独领取'+catalogItem(model).ammo+'并装填');
  }
- if(held&&held.rounds!=null){
+ check(Number.isSafeInteger(held?.rounds)&&held.rounds>=0,'请先装填弹药');
+ {
   if(held.rounds<=0){
    const loaded=reloadWorld63Magazine(a,model);
    check(loaded.ok,'子弹不足');

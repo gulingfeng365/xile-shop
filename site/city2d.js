@@ -86,7 +86,7 @@ import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from 
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-obliqueCross1340';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback,createReviewedLawHud} from './city2d-law.js?v=w63owner2-r149-pr71-law-hud2-empty-role-v1';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
-import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71-focus2';
+import {armoryUI} from './city2d-armory-ui.js?v=street-only-1173';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -2868,10 +2868,21 @@ function update(dt){
     if(registeredParkingPending){throttle=0;return}
     const recovered=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
     const heldBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
+    // Take the wheel before selecting D/R. An active ramp owns its path.
+    const requestAxis=joystickAuto||world63OwnerPlay&&transmissionMode==='auto';
+    const longitudinal=joystickAuto?inputY:Number(down.has('KeyS')||down.has('ArrowDown'))-Number(down.has('KeyW')||down.has('ArrowUp'));
+    const opposedAxis=requestAxis&&Math.abs(longitudinal)>.085&&(longitudinal>0)!==reverse;
+    if(!ramp&&requestAxis&&!heldBrake&&Math.abs(longitudinal)>.085){
+     if(parking)stopParking();
+     if(operating)operate(false);
+     if(planned&&longitudinal>0){
+      planned=false;$('rampAssist').setAttribute('aria-pressed','false');canvas.dataset.ramp='off'
+     }
+    }
     let control=world63OwnerPlay||joystickAuto?streetInput(down,a,b):null;
     if(world63OwnerPlay||joystickAuto){
      const automatic=streetTransmission.frame({mode:joystickAuto?'auto':transmissionMode,
-      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
+      enabled:!parking&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
       keys:down,inputX:civilController||joystickAuto?inputX:null,inputY:civilController||joystickAuto?inputY:null,
       touchTime:joystickAuto?performance.now():null,
       touchWheelbase:joystickAuto?drivenStreetModel()[0]*1.4:null,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
@@ -2879,7 +2890,7 @@ function update(dt){
      if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
     }else streetTransmission.reset();
     const moving=control?control.strength>0:a||b;
-    const braking=heldBrake||control?.brake;
+    const braking=heldBrake||control?.brake||Boolean(ramp&&opposedAxis);
     streetControlBrake=Boolean(braking);
     if(world63OwnerPlay&&drivingRegistered&&recovered?.recoveryDeparturePending===true){throttle=0;if(moving&&!braking&&!waterCommandPending)void submitVehicleWater('departRecovered',{x:Math.round(x),y:Math.round(y),angle:bodyYaw});return}
     if(world63OwnerPlay&&drivingRegistered&&(waterCommandPending||currentWetVehicle())){
@@ -2897,13 +2908,13 @@ function update(dt){
     if(moving&&operating)operate(false);
     if(parking&&(moving||control?.steer||braking))stopParking();
     if(parking){rollIntoBay(dt);return}
-    if(planned&&!ramp&&moving&&!(recoveryMotion?.speedCap<Infinity)){
+    if(planned&&!ramp&&!reverse&&moving&&!braking&&!(recoveryMotion?.speedCap<Infinity)){
       const ahead=world.at(x+132*Math.cos(heading),y+132*Math.sin(heading));
       const plan=rampPlan(ahead,x,y,heading);
       if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
     }
     if(ramp){
-     throttle=roadMotion(throttle,dt,moving,braking,Math.min(165,top),accel).speed;
+     throttle=roadMotion(throttle,dt,moving&&!braking,braking,Math.min(165,top),accel).speed;
      takeRamp(dt)
     }else{
     let nextHeading;
@@ -7739,60 +7750,6 @@ function roadPassFor(key){
  try{storage=window.localStorage}catch{}
  return roadAccount(storage,'xile.road.trial.1:'+JSON.stringify([society?.visualReturnScope()??'guest',key]))
 }
-// The practice car never joins the player's world, garage or ledger.
-function tollExercise(link,etc){
- const q=motorway(...seats[link.from].center.map(n=>n*24000),link.to,{surveyOnly:true,expressId:link.id});
- if(!q?.gates?.length)return;
- const mem=new Map(),account=roadAccount({getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},'practice');
- account.enable(etc);q.etc=etc;q.issue=account.issue;
- const gate=q.gates[0];
- q.at=Math.max(0,gate.at-960);q.speed=390;q.cruise=true;
- return {q,gate,account,step(dt){
-  if(q.waitingGate||q.at>=gate.at+420)return;
-  driveRoad(q,dt,true,0,false,false,660,410)
- },pay(){
-  if(!q.waitingGate||!passGate(q,gate,'人工'))return false;
-  delete q.waitingGate;return true
- }}
-}
-function openTollPractice(link){
- const popup=document.createElement('dialog'),title=document.createElement('strong'),view=document.createElement('canvas');
- const status=document.createElement('p'),note=document.createElement('small'),controls=document.createElement('div');
- popup.style.cssText='width:min(540px,92vw);box-sizing:border-box;max-height:90dvh;overflow:auto;background:#103c40;color:#fff;border:1px solid #609893;border-radius:16px;padding:16px';
- title.textContent=link.id+' · '+cityNames[link.from]+' → '+cityNames[link.to]+' · 收费站练习';
- view.width=780;view.height=470;view.style.cssText='position:static;display:block;width:100%;height:auto;margin:12px 0;border-radius:10px';
- const c=view.getContext('2d');
- note.textContent='独立练习车自动驶近，每次从 100 点开始。不改变角色位置、车辆或余额。';
- status.style.cssText='font-size:15px;line-height:1.6;margin:6px 0';
- controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
- let run,frame,last;
- const manual=button('练习人工通道',()=>start(false)),auto=button('练习 ETC',()=>start(true));
- const pay=button('人工缴费 2 点',()=>{if(run.pay()){last=performance.now();draw(last)}});
- const close=button('结束练习',()=>popup.close());
- for(const b of [pay,manual,auto,close]){
-  b.style.cssText='padding:9px 12px;font-size:14px;border:0;border-radius:8px;color:#133e40;background:#e2f3ed';
-  controls.append(b)
- }
- pay.style.background='#ffda87';
- popup.append(title,view,status,note,controls);document.body.append(popup);
- popup.onclose=()=>{cancelAnimationFrame(frame);popup.remove()};
- function draw(now){
-  if(!popup.open)return;
-  const {q,gate,account}=run;
-  let dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
-  while(dt>0){const t=Math.min(dt,.025);run.step(t);dt-=t}
-  const yaw=-Math.PI/2-q.point(q.at).heading;
-  paintRoad(c,q,view.width,view.height,1,yaw,now,{style:'sedan',color:'#ecb348',brake:!!q.waitingGate,beam:'off',spin:q.at/8},treeStamp);
-  pay.hidden=!q.waitingGate;
-  const done=q.at>=gate.at+420;
-  status.textContent=(gate.paid?q.receipt.method+' 已放行 · 余额 '+account.read().balance+' 点':q.waitingGate?'车辆已停稳，请点击人工缴费':roadLabel(q))+' · '+Math.round(kmh(q.speed))+' km/h';
-  if(!done&&!q.waitingGate)frame=requestAnimationFrame(draw)
- }
- function start(etc){
-  cancelAnimationFrame(frame);run=tollExercise(link,etc);last=performance.now();draw(last)
- }
- popup.showModal();start(false)
-}
 function fillRoadGuide(){
  const box=$('roadGuide');
  if(!box)return;
@@ -7831,26 +7788,11 @@ function fillRoadGuide(){
   if(data.balance<100)box.append(button('免费补至 100 点',()=>{if(account.refill())fillRoadGuide()}));
   for(const r of data.log.slice(0,5))line(r.id+' '+cityNames[r.from]+' → '+cityNames[r.to]+' · '+r.method+' −'+r.fee+' 点')
  }else if(!world63OwnerPlay)line('取得车辆后可在此为车辆开启 ETC。');
- const links=expressLinks();
- const example=links.find(l=>l.from===city)||links[0];
  if(world63OwnerPlay){
   if(!titleHolder)line('营运车辆 · 登记信息暂不可用');
   else if(titleHolder.caravan)line('营运车辆 · '+titleLabel(titleHolder.caravan));
   else line('营运车辆 · 当前没有购入或租用的营运车');
  }
- if(!world63OwnerPlay&&example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
- box.append(button('驾驶练习 · 自动换挡与刹车',async()=>{
-  try{
-   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=street-dr-2');
-   if($('travel').open)openDrivePractice()
-  }catch{tell('驾驶练习未能加载，请稍后重试。')}
- }));
- if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
-  try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1');
-   if($('travel').open)openRoadView(city)
-  }catch{tell('路口演练未能加载，请稍后重试。')}
- }));
  const list=document.createElement('details'),title=document.createElement('summary');
  title.textContent='全国高速路段与收费站';list.append(title);
  for(const edge of expressLinks()){
@@ -14055,14 +13997,17 @@ const armory=armoryUI({
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
-  submit:async command=>{
+  ownerScope:()=>society?.visualReturnScope(),
+  submit:async (command,valid)=>{
   const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
   const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
   const walking=!car||!!drivingCannonId()&&command?.mounted===true;
   if(!combat||walkingAction||!online.walkingFresh())await online.refresh();
+  if(valid&&!valid())return {cancelled:true};
   let result=await society.compete(command);
   if(result?.error==='请在步行位置同步后再操作'&&walking){
    await online.refresh();
+   if(valid&&!valid())return {cancelled:true};
    result=await society.compete(command);
   }
   return result;

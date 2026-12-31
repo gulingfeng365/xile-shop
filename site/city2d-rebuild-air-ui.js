@@ -121,13 +121,13 @@ export function airPanel({context,navigate,send,preference={}}){
         else drawRotor(pen,{x:76,y:73,ppm:11,heading:-.54,shadow:3});
       }
       rotor.setAttribute('aria-pressed',String(!airport));air.setAttribute('aria-pressed',String(airport));
-      kicker.textContent=airport?'原客站 · 机场捷运 · 岗位训练':'公共通航 · 直升机带飞';
+      kicker.textContent=airport?'原客站 · 机场捷运 · 航空岗位':'公共通航 · 直升机带飞';
       title.textContent=airport?'选择实体机场':'找一处通航点';
       headingRow.replaceChildren(title,airport&&canFindFlights(reply)?schedule:
         !airport&&canFindHops(reply)?transfers:count);
       count.textContent=airport?fields.length+' 座':pads.length+' 处';
-      note.textContent=airport?'在机场服务台学习副驾驶、机长、空乘或地勤。'
-        +(reply.commercial?'客运登机需乘机场捷运。':'客运尚未核准，可先进行原地模拟。'):
+      note.textContent=airport?'在机场服务台查看航班和岗位。'
+        +(reply.commercial?'客运登机需乘机场捷运。':'客运尚未核准。'):
         progress+' 教练陪同操纵，无需购买机票。教学进度只用于游戏内训练。';
       if(airport&&staffSummary(reply))note.textContent+=' '+staffSummary(reply)+'。';
       footnote.textContent=airport?'导航终点为原航站楼正门。城市候机厅可供咨询，不能在当地登机。':
@@ -250,7 +250,7 @@ function best(reply){
   return ['depart','course','fast','navigate','return','hover'].find(has);
 }
 
-export function airControls({context,controls,readout,send,sync,simKey,preference={}}){
+export function airControls({context,controls,readout,send,sync,preference={}}){
   const doc=controls.ownerDocument;
   let current=null,signature='',more=false,locked=false,picker=null;
   const selections=new Map();
@@ -302,7 +302,6 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
   }
   let camera='normal',showDuty=false;
   const keyOf=q=>q.fields.runId??q.fields.role??q.fields.siteId??q.fields.service;
-  const selectedService=()=>picker?.dataset.airPicker==='sim-launch'?picker.value:null;
   const selectedRun=()=>picker?.dataset.airPicker==='select-flight'?picker.value:null;
   const pickRun=id=>pick('select-flight',id);
   function pick(group,id){
@@ -320,7 +319,7 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
   function paint(){
     const reply=current;
     if(!reply)return;
-    const {actions}=reply,compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
+    const actions=reply.actions.filter(a=>!a.id.startsWith('sim-')||a.id==='sim-close'),compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
     controls.replaceChildren();
     picker=null;
     const preferred=best(reply);
@@ -328,11 +327,10 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
       practice:['申请转场带飞的目的地','申请转场'],
       'duty-list':['选择已通过考核的值勤岗位','选择排班'],
       'select-flight':['选择班次和目的地','查看本班'],
-      'sim-launch':['选择模拟航线','全程驾驶']
     };
     const grouped=actions.find(a=>Object.hasOwn(groups,a.id))?.id;
     const choices=actions.filter(a=>a.id===grouped);
-    const main=actions.filter(a=>a.id!==grouped&&a.id!=='sim-final');
+    const main=actions.filter(a=>a.id!==grouped);
     const rank=['hover','left','right','forward','back','align','land','depart','course','fast','approach',
       'navigate','return','rise','lower','slow'];
     const priority=q=>q.id===preferred?-1:rank.includes(q.id)?rank.indexOf(q.id):rank.length;
@@ -374,12 +372,6 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
         const selected=choices.find(q=>keyOf(q)===select.value&&!q.disabled);
         if(selected)invoke(selected);
       },grouped==='duty-list'?'':'xl-air-main'));
-      if(grouped==='sim-launch'){
-        controls.append(button(doc,'sim-final','着陆练习',()=>{
-          const action=actions.find(q=>q.id==='sim-final'&&q.fields.service===select.value&&!q.disabled);
-          if(action)invoke(action);
-        }));
-      }
     }
     if(canFindHops(reply))controls.append(button(doc,'hops','转场路线',openRoutes,'xl-air-more'));
     if(canFindFlights(reply))controls.append(button(doc,'routes','直飞与中转',openRoutes,'xl-air-more'));
@@ -412,7 +404,7 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
     lock(locked);
   }
   function key(event){
-    if(routes||simKey?.(event))return;
+    if(routes)return;
     if(!current||locked||event.repeat||event.metaKey||event.ctrlKey||event.altKey||
       ['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.isContentEditable)return;
     if(selectedRun()&&['ArrowUp','ArrowDown'].includes(event.code)){
@@ -475,5 +467,5 @@ export function airControls({context,controls,readout,send,sync,simKey,preferenc
     if(readout.textContent!==note)readout.textContent=note;
   }
   context.viewport.addEventListener('keydown',key,true);
-  return {update,lock,clear,closeRoutes,advance:t=>routes?.pane.advance?.(t),selectedRun,selectedService,pickRun,dutySheet:()=>showDuty,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
+  return {update,lock,clear,closeRoutes,advance:t=>routes?.pane.advance?.(t),selectedRun,pickRun,dutySheet:()=>showDuty,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
 }

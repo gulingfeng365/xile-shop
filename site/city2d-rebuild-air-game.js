@@ -5,7 +5,6 @@ import {projectAirport} from './city2d-rebuild-air-terminal.js';
 import {drawAirportView} from './city2d-rebuild-air-terminal-view.js';
 import {projectRotor} from './city2d-rebuild-air-trip.js';
 import {drawRotorView} from './city2d-rebuild-air-view.js';
-import {createAirSimulator} from './city2d-rebuild-air-simulator.js';
 import {airControls,airPanel,loadAirStyles} from './city2d-rebuild-air-ui.js';
 
 // Rendering is a bounded mirror of one signed owner reply. No movement,
@@ -32,7 +31,6 @@ function validated(raw,pin,prior){
 }
 function sameAction(a,b){
   if(a.id!==b.id||a.disabled)return false;
-  if(a.id==='sim-save')return typeof b.fields?.inputs==='string'&&Object.keys(b.fields).length===1;
   return JSON.stringify(a.fields)===JSON.stringify(b.fields);
 }
 
@@ -44,10 +42,9 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   let receivedAt=0,lastRead=-Infinity,requesting=false,disposed=false,uncertain=false;
   let accepted=null,source=null,rendered=null,opening=false,lastUI='',lastMessage=null;
   let insets=null;
-  const sim=createAirSimulator({context,controls,readout,send,now});
   const preference={}; // Local airport suggestion only, never a booking.
-  const strip=airControls({context,controls,readout,send,preference,sync:()=>exchange(null),simKey:sim.keyDown});
-  const lockUI=value=>(sim.active()?sim:strip).lock(value);
+  const strip=airControls({context,controls,readout,send,preference,sync:()=>exchange(null)});
+  const lockUI=value=>strip.lock(value);
   let hitList=null;
   function pick(event){
     if(disposed||requesting||uncertain||!accepted?.pose||accepted.pose.stage!=='departures'||
@@ -63,11 +60,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     const key=size+':'+(accepted?.pose?.stage??'street');
     if(lastUI!==key||message!==lastMessage||accepted?.pose&&accepted.actions.length&&!controls.childElementCount){
       lastUI=key;lastMessage=message;insets=null;
-      if(accepted?.pose?.stage==='sim'){
-        strip.clear();sim.bind(accepted);
-      }else{
-        sim.clear();strip.update(accepted,message);
-      }
+      strip.update(accepted,message);
     }
   }
   function accept(value){
@@ -99,7 +92,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   }
   const active=()=>!!observe()?.pose;
   function blocked(){
-    uncertain=true;sim.interrupt();
+    uncertain=true;
     const message='航空进度待核实，已保留原位置。请稍后同步。';
     if(accepted?.pose)updateUI(message);
     else context.tell(message);
@@ -126,7 +119,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   // Never enqueue or retry a write. A timed-out RPC can have committed.
   async function send(action){
     const ok=await exchange(action);
-    if((uncertain||!ok&&action.id==='sim-save')&&!disposed&&!requesting)void exchange(null);
+    if(uncertain&&!disposed&&!requesting)void exchange(null);
     return ok;
   }
   async function open(){
@@ -152,14 +145,13 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     const message=uncertain||expired?'等待核对航空进度，已保留上次操作。':
       complete?'正在核对操作结果…':null;
     const refresh=uncertain||complete||age>=(reply.paused?3000:refreshMs);
-    if(sim.active())sim.step(at,!expired&&!uncertain,!requesting);
     if(refresh&&!requesting&&at-lastRead>=readGap)void exchange(null);
     if(!rendered||rendered.nowMs!==ms){
       try{rendered={pose:projection(reply,ms),nowMs:ms,grade:reply.grade}}
       catch{return blocked()}
     }
     updateUI(message);
-    if(!sim.active()&&canvas.dataset.airStatus!==rendered.pose.phase)canvas.dataset.airStatus=rendered.pose.phase;
+    if(canvas.dataset.airStatus!==rendered.pose.phase)canvas.dataset.airStatus=rendered.pose.phase;
     strip.advance(ms);
     const lock=uncertain||expired||complete||requesting;
     if(controls.getAttribute('aria-busy')!==String(lock))lockUI(lock);
@@ -182,8 +174,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
       const {lesson,crew,itinerary,commercial,departures,connection,quote,run,checkin,duty,dutyPlan,staff,proposal}=accepted;
       hitList=departures?{seq:accepted.seq,width,height,rows:[]}:null;
       return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial,departures,connection,
-        quote,run,checkin,duty,dutyPlan,dutySheet:strip.dutySheet(),staff,proposal,sim:sim.frame(),
-        selectedService:strip.selectedService(),
+        quote,run,checkin,duty,dutyPlan,dutySheet:strip.dutySheet(),staff,proposal,
         camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
     }
     return drawRotorView(ctx,frame);
@@ -195,7 +186,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   }
   function dispose(){
     canvas.removeEventListener?.('click',pick,true);
-    disposed=true;panel.close();sim.dispose();strip.dispose();accepted=source=rendered=hitList=null;
+    disposed=true;panel.close();strip.dispose();accepted=source=rendered=hitList=null;
   }
   return Object.freeze({open,draw,step,close,active,dispose});
 }
