@@ -1,0 +1,33 @@
+{
+  "baseline": "b30ec8b41c0914f926d03f41f67a958dd149c819",
+  "scope": "Read a single signed public building from a street directory result on demand. Retain navigation and the active street scene. No changes to data, geometry, owner, permissions or runtime.",
+  "version": "708a31c2-2d69-480c-9309-69c9692727e8",
+  "deployment": "b827b9b0-743c-4d9a-8893-21720a5840da",
+  "baseTree": "cd9b85d6f13ffe7a297b89dd12e5407596831899a8c9bab84c798bf66d1c35ef",
+  "oldEntry": "d0d23df1fb500a24cac9259db5e3c9c37d8c13c5d548411b07edbdf3df36604e",
+  "entrySha256": "a7167e964a11f2c9df26f30424f8ff5ec62189c54711230db971865b242fda09",
+  "releaseDigest": "fcfef9b8bbbc875c18207378e83410e9d43474b78450c8ad3511140863ca81fd",
+  "modules": 71,
+  "tree": "3895ad6044a120ddb16bcd9a6ff32543afd705358425121ba16366bdb6ee61a9",
+  "retained": "260fb83fb0a186b2eff8945e5c04ce8dbc7b4117ec012e93c1c8c5cf653eecf6",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 177,
+  "rollback": "708a31c2-2d69-480c-9309-69c9692727e8",
+  "updated": {
+    "/city2d-rebuild-access.js": {
+      "before": "9eaed12b0f30f50bddaebb6e3580ede0a9f7f8e5f1fb502748e029e2479270c9",
+      "after": "94a490422d385f44f34078a1be3182d9927810726ce9676ad288db462522a796"
+    },
+    "/city2d-rebuild.css": {
+      "before": "2d8932ff44c0505b50cbcb24d81948d3e9819c8d5e73bf09857f6fe3b0ea5739",
+      "after": "f30f4fa3e4686bebc7170dbb2b3343861ca841b05bb10b8b2262952d313c3ba2"
+    }
+  }
+}

@@ -29,3 +29,34 @@ export async function checkStreetBuildingAreas(page){
  }
  return measurements.length;
 }
+
+// Run from the same open official guide, with an ordinary dedicated account.
+// Inspect the actual result before reading its signed public map on demand.
+export async function checkDistantDoor(page,id='xlb-yd-bc-03-main-0001-33'){
+ const url=new URL(page.url());
+ assert.equal(url.origin,'https://xn--fjqs1p.shop');
+ assert.equal(url.pathname,'/open-world');
+ const guide=page.locator('#xlCityGuide:visible');
+ const search=guide.getByRole('searchbox',{name:'查街道和楼门'});
+ await search.fill(id);await search.press('Enter');
+ const row=guide.locator('[data-place-action="door"]').first();
+ await guide.locator('[data-place-action="more"]').waitFor({timeout:18000});
+ assert.equal(await row.getAttribute('data-destination'),id);
+ const line=row.locator('.xl-building-area');
+ const button=guide.locator('[data-place-action="measure"]').first();
+ const point=()=>page.locator('#game').evaluate(c=>[c.dataset.x,c.dataset.y]);
+ const before=await point();
+ if(!await line.count()){
+  await button.waitFor({state:'visible'});
+  assert.equal(await guide.evaluate(g=>g.scrollWidth>g.clientWidth+1),false);
+  await button.focus();await button.press('Enter');
+  await line.waitFor({timeout:18000});
+  assert.equal(await button.evaluate(b=>b===document.activeElement&&b.getAttribute('aria-disabled')==='true'),true);
+  await page.keyboard.press('Enter');
+  assert.equal(await guide.isVisible(),true);
+ }
+ assert.equal(await line.count(),1);
+ await checkStreetBuildingAreas(page);
+ assert.deepEqual(await point(),before);
+ return line.textContent();
+}

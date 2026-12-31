@@ -38,14 +38,39 @@ export function doorBuildingArea(session,q){
    b.point[0]===q.point[0]&&b.point[1]===q.point[1]);
   if(hits.length!==1)return '';
   const lot=hits[0].row;
+  return formatDoorArea(lot,q);
+ }catch{return ''}
+}
+function formatDoorArea(lot,q){
   if(q.settlementId!==undefined&&q.settlementId!==lot.settlementId||
      ['type','kind','use'].some(k=>q[k]!==undefined&&q[k]!==lot.spec[k]))return '';
   const {footprintM2,levels,grossM2}=buildingSpace(lot);
   if(!Number.isFinite(footprintM2)||footprintM2<=0||!Number.isFinite(grossM2)||
      Math.abs(footprintM2*levels-grossM2)>1e-6)return '';
   return '占地 '+footprintM2.toFixed(1)+' ㎡ · '+levels+' 层 · 总楼面 '+grossM2.toFixed(1)+' ㎡'
- }catch{return ''}
 }
+
+// A search response contains a reference, not geometry. Resolve only the
+// requested public door, never change the active scene or open a private unit.
+function publicDoorReference(session,q){
+ try{
+  const {map,world,pin}=session;
+  return sameRevision(pin,map.pin())&&sameRevision(pin,world.pin())&&
+   map.view().districtFor(q.id)===q.district&&typeof q.district==='string'&&
+   typeof q.settlementId==='string'&&['housing','service'].includes(q.kind)&&
+   typeof q.type==='string'&&typeof q.use==='string'&&
+   Array.isArray(q.point)&&q.point.length===2&&q.point.every(Number.isFinite)
+ }catch{return false}
+}
+async function resolveDoorArea(session,q){
+ const {pin,map}=session,view=map.view();
+ const lot=await session.destination(q.id);
+ if(!publicDoorReference(session,q)||view!==map.view()||!sameRevision(pin,session.pin)||
+    !lot?.spec||lot.id!==q.id||lot.name!==q.name||lot.district!==q.district||
+    lot.point?.[0]!==q.point[0]||lot.point?.[1]!==q.point[1])return '';
+ return formatDoorArea(lot,q);
+}
+
 export function locateSign(world,point){
  const road=roadAt(world,point);
  const nearby=world.nearby(point,17*metre).filter(v=>v.row.spec&&addressOf(v.row));
@@ -96,6 +121,48 @@ export function createStreetAccess({session,population,context,navigate,actions=
   panel.close();context.close();
   if(!await navigate(id))context.tell('当前无法核实完整步行路线。请先在「找地点」查看位置和换乘条件。');
  }
+ let pendingArea=null,areaReads=0;
+ function withAreaLookup(rowEl,q){
+  const wrap=el('div','xl-door-pair'),version=serial;
+  const current=()=>panel.open&&serial===version&&body.contains(wrap);
+  const measure=tap('xl-chip xl-measure','查面积',async()=>{
+   if(!current()||measure.getAttribute('aria-disabled')==='true')return;
+   if(pendingArea?.version===version){say('正在核对另一栋楼的面积，请稍候。');return}
+   if(areaReads>=2){say('前面的楼门查询还未完成，请稍后重试。');return}
+   if(!publicDoorReference(session,q)){say('地图已更新，请重新查找楼门。');return}
+   const ticket={version};pendingArea=ticket;
+   measure.setAttribute('aria-disabled','true');measure.textContent='核对中';
+   say('正在读取这栋楼的地图数据…');
+   let timer;
+   try{
+    // Keep counting an unfinished shared district read after a UI timeout.
+    areaReads++;
+    const job=resolveDoorArea(session,q).finally(()=>{areaReads--});
+    const area=await Promise.race([job,
+     new Promise(resolve=>{timer=setTimeout(()=>resolve(''),15000)})]);
+    if(!current())return;
+    if(!area||!publicDoorReference(session,q))throw Error('unverified door');
+    rowEl.firstElementChild.append(el('small','xl-building-area',area));
+    // A second Enter on this focused control must never start navigation.
+    if(document.activeElement===measure){
+     measure.textContent='已查';
+     measure.setAttribute('aria-label',q.name+' · '+area);
+     measure.addEventListener('blur',()=>measure.remove(),{once:true});
+    }else measure.remove();
+    say('');
+   }catch{
+    if(current())say('暂时查不到这栋楼的面积。可重试或直接导航。');
+   }finally{
+    clearTimeout(timer);
+    if(pendingArea===ticket)pendingArea=null;
+    if(current()&&!rowEl.querySelector('.xl-building-area')){measure.removeAttribute('aria-disabled');measure.textContent='重试'}
+   }
+  },'measure');
+  rowEl.firstElementChild.setAttribute('aria-live','polite');
+  measure.setAttribute('aria-label','查询'+q.name+'的建筑面积');
+  wrap.append(rowEl,measure);
+  return wrap;
+ }
  function doorRow(q,distance){
   const place=q.place||addressOf(q);
   const label=place?.kind&&place.label?place.label+' · '+q.name:q.name;
@@ -106,6 +173,8 @@ export function createStreetAccess({session,population,context,navigate,actions=
   if(area)rowEl.firstElementChild.append(el('small','xl-building-area',area));
   rowEl.dataset.destination=q.id;
   if(place?.kind)rowEl.dataset.placeKind=place.kind;
+  if(!area&&!q.spec&&publicDoorReference(session,q)&&typeof session.destination==='function')
+   return withAreaLookup(rowEl,q);
   return rowEl;
  }
  function nearby(){

@@ -212,6 +212,12 @@ main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scen
 #xlCityGuide .xl-destination{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;
  border-color:#d8e1d9;padding:12px 14px;border-radius:15px;margin-top:7px}
 #xlCityGuide .xl-dest{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#xlCityGuide .xl-door-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:6px;margin-top:7px}
+#xlCityGuide .xl-door-pair .xl-destination:only-child{grid-column:1/-1}
+#xlCityGuide .xl-door-pair .xl-destination{margin-top:0;min-width:0}
+#xlCityGuide .xl-door-pair .xl-measure{min-height:44px;justify-content:center;border:1px solid #c4dacc}
+#xlCityGuide .xl-door-pair .xl-measure[aria-disabled="true"]{opacity:.75}
 #xlCityGuide .xl-dest strong{font-size:15px;line-height:1.38}
 #xlCityGuide .xl-dest small{color:#54706a;font-size:12px;font-weight:450;line-height:1.55}
 #xlCityGuide .xl-cta{flex:none;font-size:13px;color:#046454;background:#dceee3;padding:5px 9px;border-radius:16px}
