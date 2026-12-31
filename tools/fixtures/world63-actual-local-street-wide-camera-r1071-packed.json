@@ -1,0 +1,57 @@
+{
+  "source": "34697895826ef885aff582d14f7233338c9b8e92",
+  "assets": [
+    {
+      "path": "/city2d-perspective.js",
+      "before": "65952ac9cd536d6b8591ebef4598d027d159358cbac34050cfac7508ebfe8230",
+      "after": "a72d675ade87a047168f357896c73da80c2f91d0dd6e7e3a08560e03d350dc0b",
+      "reverse": "65952ac9cd536d6b8591ebef4598d027d159358cbac34050cfac7508ebfe8230",
+      "exact": true,
+      "bytes": [
+        109434,
+        109752
+      ],
+      "checks": [
+        {
+          "forward": 1,
+          "reverse": 1
+        }
+      ],
+      "patches": [
+        {
+          "old": "   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;\n   const base=project(q),scale=lens/q[2];",
+          "replacement": "   if(q[2]<10||q[2]>470)continue;\n   const wideEdge=Math.abs(q[0])>q[2];\n   // Only existing anonymous street artwork uses the wide camera framing.\n   // Other actors retain their original gate and all people retain occlusion.\n   if(wideEdge&&(room!=='street'||!localStreetVisual(entity)))continue;\n   const base=project(q),scale=lens/q[2];\n   if((wideEdge&&!visiblePerspectiveModel(base,scale/rise,w,h))||!canSee(entity.x,entity.y))continue;"
+        }
+      ]
+    }
+  ],
+  "isolatedReplay": {
+    "browser": "Chromium 158.0.8127.0, isolated full-frame canvas, not official-account acceptance",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "route": [
+      "xlb-yd-xl-xlc-main-0001-10sn",
+      "xlb-yd-xl-xlc-main-0001-10sr"
+    ],
+    "visiblePixelDifference": {
+      "beforeLeftRight": [
+        0,
+        0
+      ],
+      "896x320": [
+        13338,
+        13096
+      ],
+      "1920x640": [
+        65833,
+        65666
+      ],
+      "portraitOcclusionAndOutside": 0,
+      "centerBeforeAfter": [
+        8602,
+        8602
+      ]
+    },
+    "formalPresence": false
+  }
+}

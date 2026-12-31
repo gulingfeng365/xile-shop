@@ -1,0 +1,80 @@
+{
+  "release": "R1109 exact active+legacy",
+  "scope": "Existing ordinary rest UI only; no change to housing ownership, rest effect, price, payroll, clock, or owner API",
+  "variants": [
+    {
+      "kind": "active",
+      "member": "world63-map296-entry.mjs",
+      "asset": "/city2d-society.js",
+      "before": "ec55da8e3b70928db88f3793bfd0762be59b6986e4cdc6cb00258b5cdde6f1d8",
+      "edits": [
+        [
+          "export function world63RecentOverviewCanWait(v){",
+          "// The original ordinary rest owner prohibits active work, public duty and\n// tram shifts, not employment or membership alone. Mirror only these known\n// original blockers; all housing and actual rest authority remain server-owned.\nexport function ordinaryRestBlockReason(me,tick,paused=false){\n if(paused===true)return '世界时间已暂停，恢复后可休息。';\n if(me.tram)return '正在值乘电车，结束值乘后可休息。';\n if(me.assignment)return '正在执行公共勤务，完成或交班后可休息。';\n if(me.work)return '正在执行当前工作班次，结束后可休息。';\n if(me.rested===tick)return '本班已休息过。';\n if(me.energy>=100)return '当前体力已充足。';\n return null;\n}\n\nexport function world63RecentOverviewCanWait(v){"
+        ],
+        [
+          "  const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;",
+          "  const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;\n  const restAction=(host,label,args={})=>{\n   const reason=ordinaryRestBlockReason(me,data.tick,data.paused);\n   const control=action(host,label,'rest',args,!!reason);\n   if(reason)el(host,'small',reason);\n   return control;\n  };"
+        ],
+        [
+          "action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);",
+          "restAction(intro,'去安置点休息',{city});"
+        ],
+        [
+          "action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);",
+          "restAction(market,'休息');"
+        ],
+        [
+          "action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)\n",
+          "restAction(market,'休息')\n"
+        ],
+        [
+          "action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)",
+          "restAction(lease,'休息')"
+        ],
+        [
+          "action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)",
+          "restAction(owned,'休息')"
+        ]
+      ],
+      "after": "973e54c912dfaca935b589b094ab91abbc1ad6ef4c78ce7f9e1c4d3aafc39ec0"
+    },
+    {
+      "kind": "legacy",
+      "member": "worker.js",
+      "asset": "/city2d-society.js",
+      "before": "8a870b298a407d668d9290e14ec27efbaa2c11d48c45f3dc8ee946342c21cbc3",
+      "edits": [
+        [
+          "export function world63RecentOverviewCanWait(v){",
+          "// The original ordinary rest owner prohibits active work, public duty and\n// tram shifts, not employment or membership alone. Mirror only these known\n// original blockers; all housing and actual rest authority remain server-owned.\nexport function ordinaryRestBlockReason(me,tick,paused=false){\n if(paused===true)return '世界时间已暂停，恢复后可休息。';\n if(me.tram)return '正在值乘电车，结束值乘后可休息。';\n if(me.assignment)return '正在执行公共勤务，完成或交班后可休息。';\n if(me.work)return '正在执行当前工作班次，结束后可休息。';\n if(me.rested===tick)return '本班已休息过。';\n if(me.energy>=100)return '当前体力已充足。';\n return null;\n}\n\nexport function world63RecentOverviewCanWait(v){"
+        ],
+        [
+          "  const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;",
+          "  const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;\n  const restAction=(host,label,args={})=>{\n   const reason=ordinaryRestBlockReason(me,data.tick,data.paused);\n   const control=action(host,label,'rest',args,!!reason);\n   if(reason)el(host,'small',reason);\n   return control;\n  };"
+        ],
+        [
+          "action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);",
+          "restAction(intro,'去安置点休息',{city});"
+        ],
+        [
+          "action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);",
+          "restAction(market,'休息');"
+        ],
+        [
+          "action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)\n",
+          "restAction(market,'休息')\n"
+        ],
+        [
+          "action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)",
+          "restAction(lease,'休息')"
+        ],
+        [
+          "action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)",
+          "restAction(owned,'休息')"
+        ]
+      ],
+      "after": "2061e380b31624dcf231be2a1267fd0d7de22e68418338077753824e64453650"
+    }
+  ]
+}

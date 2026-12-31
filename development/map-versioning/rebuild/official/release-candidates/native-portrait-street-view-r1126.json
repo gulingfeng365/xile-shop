@@ -1,0 +1,23 @@
+{
+  "kind": "official-map-native-portrait-street-view",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "76019417-b679-4eee-a7de-784f7e2864ed",
+  "baselineDeployment": "1b2933cd-ddfd-4a43-b0d9-5d6cbabad4af",
+  "asset": "city2d-rebuild.css",
+  "before": "4b1562a8a688f4eb005ce8bdf16c1c72c366f8d1614625a02214373b33e07689",
+  "after": "e9dfab72fc8ce9c07b38defb0e3baa663bf0a0963c789855e2edd2ad015c2eed",
+  "reverse": "4b1562a8a688f4eb005ce8bdf16c1c72c366f8d1614625a02214373b33e07689",
+  "edits": [
+    {
+      "before": "@media(max-width:355px){.world[data-map-scene] .xl-sign{max-width:104px}.xl-sign .xl-sign-end{display:none}}\n#xlCityGuide{\n",
+      "after": "@media(max-width:355px){.world[data-map-scene] .xl-sign{max-width:104px}.xl-sign .xl-sign-end{display:none}}\n@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (min-height:480px) and (max-width:680px){\n /* The fullscreen frame already pads the map for the device safe area.\n    Reserve a 44px sign directly below the 44px Exit control. */\n .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]{\n  --native-street-sign-top:54px;\n  --native-street-sign-height:44px;\n }\n .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car=\"true\"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > #xlStreetSign{\n  top:var(--native-street-sign-top);right:8px;height:var(--native-street-sign-height);\n }\n /* Active walking has its own lower choices row; keep that row in place. */\n .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car=\"true\"],[data-passenger]),> :is(#task,#walkingWith,#bearing):not([hidden]))):has(> #xlStreetSign:not([hidden])) > #xlMapChoices{\n  top:calc(var(--native-street-sign-top) + var(--native-street-sign-height) + 2px);\n }\n .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car=\"true\"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > :is(#xlStreetSign,#xlMapChoices){\n  visibility:hidden;pointer-events:none;\n }\n @media (max-width:355px){\n  .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car=\"true\"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]),> #bearing:not([hidden],[data-walking]))) > #zoom{\n   right:12px;\n  }\n }\n}\n#xlCityGuide{\n"
+    }
+  ],
+  "officialEvidence": {
+    "before": "A real saved route to 杏林医院 and the public gate 喜乐东15站 were visible on 390 × 844, 320 × 568, and 320 × 480. The street sign took every sampled hit point of View. On 320 × 568, the saved route or public gate intercepted fade/orbit after keyboard-open, and the zoom row crossed the last 12px of the role condition box. The role condition occupied x8–144, y38–70. The shortest measured map left ample separation above movement controls at y269.",
+    "design": "At zero safe insets, the measured sign would be x234–312 at 320px and x291–382 at 390px, using y54–98 and its existing label width. The base 104px sign cap at 320px keeps its worst-case left edge at x208. Move only the standing choices row from y94 to y100. The existing active walking row stays y110. At 320px, align zoom to x176–308 within the tray. All y values are map-relative; the frame contributes device insets once.",
+    "acceptance": "On official mobile native fullscreen at 320px and 390px with a saved route, open the street guide from the relocated sign and close it. Tap View, zoom, orbit and facade fade, then close View and confirm the same sign, destination and gate remain reachable and original preferences are restored. Verify Exit, role values, position, movement controls, and scene remain intact. Separately measure active nonwalking bearing, task and following for a future layout."
+  }
+}

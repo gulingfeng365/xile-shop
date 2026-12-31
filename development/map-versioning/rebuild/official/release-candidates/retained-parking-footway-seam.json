@@ -1,0 +1,52 @@
+{
+  "schema": "xile-retained-parking-footway-seam-v1",
+  "status": "inactive",
+  "baseline": {
+    "source": "cd800accc8efa40ba63645d9e9e8eb0c5c86bfec",
+    "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "officialVersion": "97464f45-897c-4f15-85dd-7e17c877130a",
+    "deployment": "89d78faf-b89a-4af0-b3e2-91b5abb35e52"
+  },
+  "scope": "Keep the real south-side pedestrian lane connected across the native two-to-four-lane seam behind the parking bay. Both sides retain their original paint, collision, and roadway boundaries.",
+  "activeAssets": {
+    "ground": {
+      "path": "/city2d-rebuild-ground.js",
+      "before": "f3a9dab6c86f16d2469f59387f16069ae6e056aa0861dc7754a641479609d903",
+      "after": "837ee88cf585c724ff0f9724def820a10b4b2da5766b523fd80c4a6654932812",
+      "edits": [
+        [
+          "  function retainedSidewalk(a,b,first,last){\n    if(a.j!==b.j||a.y!==b.y)return null;\n    const forward=a.i<b.i;\n    const [left,right]=forward?[first.tile,last.tile]:[last.tile,first.tile];\n    if([left,right].some(tile=>!tile||!tile.key||tile.fourLane||tile.avenue||tile.lake||\n      tile.harbor||tile.water||tile.busCourt||tile.roadWorks||tile.network?.tunnel||tile.network?.spine||\n      tile.place?.canal||tile.place?.promenade||layout(tile).rural))return null;\n    const leftBays=parkingBays(left),rightBays=parkingBays(right),side=a.y;\n    if(!leftBays.some(bay=>bay.dir===side)&&!rightBays.some(bay=>bay.dir===side))return null;\n",
+          "  function retainedSidewalk(a,b,first,last){\n    if(a.j!==b.j||a.y!==b.y)return null;\n    const forward=a.i<b.i;\n    const [left,right]=forward?[first.tile,last.tile]:[last.tile,first.tile];\n    if([left,right].some(tile=>!tile||!tile.key||tile.avenue||tile.lake||\n      tile.harbor||tile.water||tile.busCourt||tile.roadWorks||tile.network?.tunnel||tile.network?.spine||\n      tile.place?.canal||tile.place?.promenade||layout(tile).rural))return null;\n    const leftBays=parkingBays(left),rightBays=parkingBays(right),side=a.y;\n    if(!leftBays.some(bay=>bay.dir===side)&&!rightBays.some(bay=>bay.dir===side))return null;\n"
+        ],
+        [
+          "    };\n    const exit=span(seam-1),entry=span(seam);\n    if(!exit||!entry)return null;\n    const low=Math.max(exit[1],entry[1]),high=Math.min(exit[2],entry[2]);\n    if(low>high)return null;\n    const join=(low+high)/2;\n    const onStrip=(x,y)=>{\n      const bounds=span(x);\n      if(!bounds)return false;\n      const [tile,lo,hi]=bounds;\n      return y>=lo&&y<=hi&&!onRoad(tile,x,y)&&pedestrianRoadPlace(tile,x,y)==null&&\n        (!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,x,y)===0);\n    };\n    // Reuse the graph's two existing corners and the sidewalk painted on\n    // each tile. The painting offsets the footway behind curbside bays.\n",
+          "    };\n    const exit=span(seam-1),entry=span(seam);\n    if(!exit||!entry)return null;\n    const low=Math.max(exit[1],entry[1]),high=Math.min(exit[2],entry[2]);\n    // An original two-lane bay apron and the adjoining wider footway can\n    // end a few units apart. Use only their shared dry kerb at this seam.\n    const gap=Math.max(0,low-high);\n    if(gap&&(gap>8||!!left.fourLane===!!right.fourLane))return null;\n    // Keep the foot on the outside of the parking apron until it is on\n    // the adjoining tile. The middle of this gap can still be driveable.\n    const join=gap?(side>0?high+8:low-8):(low+high)/2;\n    const seamHold=gap?seam+4:seam;\n    const seamEnd=gap?seam+8:seam;\n    const onStrip=(x,y)=>{\n      const bounds=span(x);\n      if(!bounds)return false;\n      const [tile,lo,hi]=bounds;\n      const atSeam=gap>0&&x>=seam-8&&x<=seamEnd&&y>=lo-8&&y<=hi+8;\n      return (y>=lo&&y<=hi||atSeam)&&!onRoad(tile,x,y)&&pedestrianRoadPlace(tile,x,y)==null&&\n        (!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,x,y)===0);\n    };\n    // Reuse the graph's two existing corners and the sidewalk painted on\n    // each tile. The painting offsets the footway behind curbside bays.\n"
+        ],
+        [
+          "      if(current?.[0]===p[0]&&current[1]===p[1])return;\n      if(prior&&prior[1]===current[1]&&current[1]===p[1])points[points.length-1]=p;\n      else points.push(p);\n    };\n    const corners=[start[0],seam-1,seam,end[0]];\n    for(let k=1;k<corners.length;k++){\n      const x=corners[k-1],width=corners[k]-x,count=Math.max(1,Math.ceil(width/8));\n      for(let n=k===1?0:1;n<=count;n++){\n        const u=x+width*n/count,bounds=span(u);\n        if(!bounds)return null;\n        add([u,u===seam-1||u===seam?join:(bounds[1]+bounds[2])/2]);\n      }\n    }\n    for(let k=1;k<points.length;k++){\n      const [x,y]=points[k-1],[u,v]=points[k],count=Math.ceil(Math.hypot(u-x,v-y)/2);\n",
+          "      if(current?.[0]===p[0]&&current[1]===p[1])return;\n      if(prior&&prior[1]===current[1]&&current[1]===p[1])points[points.length-1]=p;\n      else points.push(p);\n    };\n    const corners=gap?[start[0],seam-1,seam,seamHold,seamEnd,end[0]]:[start[0],seam-1,seam,end[0]];\n    for(let k=1;k<corners.length;k++){\n      const x=corners[k-1],width=corners[k]-x,count=Math.max(1,Math.ceil(width/8));\n      for(let n=k===1?0:1;n<=count;n++){\n        const u=x+width*n/count,bounds=span(u);\n        if(!bounds)return null;\n        let y=(bounds[1]+bounds[2])/2;\n        if(u>=seam-1&&u<=seamHold)y=join;\n        else if(gap&&u===seamEnd)y=Math.min(bounds[2],Math.max(bounds[1],join));\n        add([u,y]);\n      }\n    }\n    for(let k=1;k<points.length;k++){\n      const [x,y]=points[k-1],[u,v]=points[k],count=Math.ceil(Math.hypot(u-x,v-y)/2);\n"
+        ],
+        [
+          "    return true;\n  }\n  function retainedFootwayContact(p,side){\n    const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));\n    if(changed||!tile?.key||tile.avenue||tile.fourLane||tile.lake||tile.water||tile.harbor||tile.busCourt||\n       tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||\n       pedestrianRoadPlace(tile,x,y)!==null)return null;\n    const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;\n    // A saved foot can be just outside the paint at a parking bypass. Keep\n",
+          "    return true;\n  }\n  function retainedFootwayContact(p,side){\n    const [x,y]=p,{changed,tile}=lookup(Math.floor(x/840),streetRow(y));\n    if(changed||!tile?.key||tile.avenue||tile.lake||tile.water||tile.harbor||tile.busCourt||\n       tile.roadWorks||tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||\n       pedestrianRoadPlace(tile,x,y)!==null)return null;\n    const span=localFootwaySpan(tile,'horizontal',x-tile.x,side),offset=y-tile.y;\n    // A saved foot can be just outside the paint at a parking bypass. Keep\n"
+        ]
+      ]
+    },
+    "streets": {
+      "path": "/city2d-rebuild-streets.js",
+      "before": "a3808a7f83dc3bc425475ec320e171e56e5025adaa0f4ddfb43be87923e4bdf5",
+      "after": "fad047ed48fb8c3fd0df9a4a6245f4c007670e84279f99a16c50ed049f025e6e",
+      "edits": [
+        [
+          "        // The original horizontal footway can be narrower than the measured grid.\n        contact=axis?null:retainedFootwayContact?.(q,sign);\n        if(!contact)continue;\n      }\n      if(!clear(p,q)||!clear(q,contact))continue;\n      for(const end of [0,1]){\n        const forward=end?-1:1;\n        const n=node(i+end*(1-axis),j+end*axis,axis?sign:forward,axis?forward:sign);\n        let path=[p,q,contact,n.p];\n        if(retained&&preferredWalkEdge){\n          const opposite=node(i+1-end,j,-forward,sign);\n          const strip=preferredWalkEdge(opposite,n),entry=walkwayPoint(strip,0,contact);\n          if(entry&&distance(entry,contact)<=8&&strip.every((v,k)=>!k||-forward*(v[0]-strip[k-1][0])>=0)){\n            const tail=strip.filter(v=>-forward*(v[0]-entry[0])>0);\n            if(tail.length)path=[p,q,contact,entry,...tail];\n          }\n        }\n        if(path.every((v,k)=>!k||clear(path[k-1],v)))out.push({node:n,path,id:e.id,contact,sign,retained});\n      }\n",
+          "        // The original horizontal footway can be narrower than the measured grid.\n        contact=axis?null:retainedFootwayContact?.(q,sign);\n        if(!contact)continue;\n      }\n      if(!clear(p,q)||!retained&&!clear(q,contact))continue;\n      for(const end of [0,1]){\n        const forward=end?-1:1;\n        const n=node(i+end*(1-axis),j+end*axis,axis?sign:forward,axis?forward:sign);\n        let path=[p,q,contact,n.p];\n        if(retained&&preferredWalkEdge){\n          const opposite=node(i+1-end,j,-forward,sign);\n          const strip=preferredWalkEdge(opposite,n),entry=walkwayPoint(strip,0,contact);\n          const alreadyOnStrip=entry&&distance(entry,q)<=8;\n          if(entry&&(alreadyOnStrip||distance(entry,contact)<=8)&&\n             strip.every((v,k)=>!k||-forward*(v[0]-strip[k-1][0])>=0)){\n            const tail=strip.filter(v=>-forward*(v[0]-entry[0])>0);\n            if(tail.length)path=alreadyOnStrip?[p,q,entry,...tail]:[p,q,contact,entry,...tail];\n          }\n        }\n        if(path.every((v,k)=>!k||clear(path[k-1],v)))out.push({node:n,path,id:e.id,contact,sign,retained});\n      }\n"
+        ]
+      ]
+    }
+  },
+  "officialEvidence": {
+    "reproduction": "The real signed station approach passed the prior obstruction in #2156 and stopped about 71 m farther east beside a parked car. The ordinary saved point [7891705.293045545,8343906] (seq 749) still failed when the bay was visibly empty. Read-only breakpoints in the actual official browser confirmed ground start and curb contact pass, the retained strip is absent, and start anchors are zero (destination anchors six for 喜乐西站). This excludes the clock and server 503 from the replan failure.",
+    "acceptance": "Resume the same official saved destination from seq 749 in the normal UI. Verify eastbound passage behind the same parking bay, past the widening seam, and official position writeback. Continue toward the signed public station entrance. Record actual traffic and never substitute a manual or alternate route."
+  },
+  "rollback": "Restore the previous exact official version in baseline and verify its published ground asset hash."
+}

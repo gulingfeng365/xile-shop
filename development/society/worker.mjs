@@ -3,7 +3,7 @@ import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
-import {stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {ordinarySeatRecoveryAvailable,mayStopOrdinaryCar,stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
 import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {prepareVehicleWaterActionWorld} from './world63-vehicle-water-map.mjs';
@@ -117,7 +117,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
-  let delta=0,replay=false,payout,parkingFence,schoolProof;
+  let delta=0,replay=false,payout,parkingFence,stagedParkFoot,schoolProof;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    // Explicit opt-in isolated signed school candidate. No provider is
@@ -191,6 +191,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(!at&&command.op==='footStep')at={};
      if(at){at.registeredMotion=JSON.parse(at.motion||'null');delete at.motion;at.serverNow=Date.now();
+      if(command.op==='park')at.allowRoadsideExit=mayStopOrdinaryCar(env,user,s.people[user]);
       if(command.op==='startArrivalFoot'){
        const {readParkingRailArrival}=await import('./world63-parking-arrival-anchor.mjs');
        const arrival=await readParkingRailArrival(env,user,{person:s.people[user],now,worldVersion:row.version});
@@ -214,7 +215,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
         (!at.footAuthority||permitSource===reviewedMapFootSource)?await (await import('./world63-parking-arrival-anchor.mjs')).readParkingCurrentMap(env,user,me,row.version):null;
        if(native){
         const mapped=await readReviewedMapParkingFoot(env,user,command,me,clock,native);
-        if(mapped){at.footAuthority=mapped.proof;at.parkingMap=native.map;at.parkingContext=native;parkingFence=mapped.fence}
+        if(mapped){at.allowSeatedAnchor=mapped.allowSeatedAnchor===true;at.footAuthority=mapped.proof;at.parkingMap=native.map;at.parkingContext=native;parkingFence=mapped.fence}
        }
        if(command.op==='depart'&&permitSource===reviewedMapFootSource&&at.footAuthority?.source!==reviewedMapFootSource)at.footAuthority=null;
       }
@@ -312,7 +313,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null,schoolProof?.location??null);
     if(witnessedPark&&delta===0){
-     parkingFence=combineStaticMotionFences(parkingFence,await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock));
+     const mapPark=await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock);
+     stagedParkFoot=mapPark?.staged;
+     parkingFence=combineStaticMotionFences(parkingFence,mapPark);
     }
     if(railBinding){
      const issued=s.people[user]?.railJourney;
@@ -348,6 +351,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
    try{
     await db.batch([
+     ...(posted&&parkingFence&&stagedParkFoot?[stagedParkFoot]:[]),
      posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
@@ -378,6 +382,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&user&&projected.me&&ordinarySeatRecoveryAvailable(env,user,s.people[user]))projected.me.ordinarySeatRecovery=true;
   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
    const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));
@@ -459,7 +464,7 @@ export default {
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     },env[existingWorld63]===true);
+     },env[existingWorld63]===true,env);
      return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);

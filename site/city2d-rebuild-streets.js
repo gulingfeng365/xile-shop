@@ -127,7 +127,8 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,
+  retainedFootwayContact,
   driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
@@ -145,14 +146,14 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     return list.values();
   }
   const steps=saved?cached:neighbours;
-  function clear(a,b=a,radius=8) {
+  function clear(a,b=a,radius=8,actualRoad=false) {
     if(!point(a)||!point(b)||!Number.isFinite(radius)||radius<0||distance(a,b)>840*90)return false;
     const box=[Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,
       Math.abs(a[0]-b[0])+2*radius,Math.abs(a[1]-b[1])+2*radius];
     for(const block of around(box)){
       if(block.lots.some(l=>clip(l.rect,a,b,radius))||block.stations?.some(s=>clip(s.rect,a,b,radius)))return false;
     }
-    return groundClear(a,b,radius)===true;
+    return groundClear(a,b,radius,actualRoad)===true;
   }
   function describe(i,j,axis) {
     if(!inside(i,j)||!inside(i+1-axis,j+axis))return null;
@@ -217,14 +218,29 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const p=cornerPoint?.(i,j,x,y)??[streetX(i)+walkLine*x,streetY(j)+walkLine*y];
     return {i,j,x,y,key:accessKey(i,j,x,y),p};
   }
-  function link(a,b,id){
-    if(clear(a.p,b.p))return {node:b,path:[a.p,b.p],id};
+  function checkedLink(path,a,b){
+    return path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
+      path.every((p,k)=>!k||clear(path[k-1],p));
+  }
+  function preferredPart(part,a){
+    const b=part.node;
+    if(!a||!b||!part.id||!hit(part.path[0],a.p)||!hit(part.path.at(-1),b.p))return part;
+    const preferred=preferredWalkEdge?.(a,b);
+    return checkedLink(preferred,a,b)?{node:b,path:preferred,id:part.id}:part;
+  }
+  function link(a,b,id,prefer=false){
+    if(clear(a.p,b.p)){
+      const part={node:b,path:[a.p,b.p],id};
+      return prefer?preferredPart(part,a):part;
+    }
     const path=walkEdge?.(a,b,clear);
-    if(path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&
-       path.every((p,k)=>!k||clear(path[k-1],p)))return {node:b,path,id};
+    if(checkedLink(path,a,b)){
+      const part={node:b,path,id};
+      return prefer?preferredPart(part,a):part;
+    }
     return null;
   }
-  function* neighbours(n) {
+  function* neighbours(n,prefer=false) {
     const {i,j,x,y,p}=n;
     const along=[edgeAt(i,j,x>0?0:2),edgeAt(i,j,y>0?1:3)];
     for(let axis=0;axis<2;axis++){
@@ -232,7 +248,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const a=along[axis],across=along[1-axis];
       const other=node(i+dx,j+dy,axis?x:-x,axis?-y:y);
       if(!restriction(a,'walk')){
-        const path=link(n,other,a.id);
+        const path=link(n,other,a.id,prefer);
         if(path)yield path;
       }
       const next=node(i,j,axis?x:-x,axis?-y:y);
@@ -242,10 +258,25 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
         across.cross.includes((axis?x:y)>0?walkLine:across.length-walkLine);
       const through=!across&&!restriction(a,'walk')&&!restriction(edgeAt(i,j,axis?(y>0?3:1):(x>0?2:0)),'walk');
       if(crossing||through){
-        const path=link(n,next,crossing?across.id:a.id);
+        const path=link(n,next,crossing?across.id:a.id,prefer);
         if(path)yield path;
       }
     }
+  }
+
+  function walkwayPoint(path,axis,p){
+    if(!path?.length)return null;
+    if(hit(p,path[0])||hit(p,path.at(-1)))return p;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],length=b[axis]-a[axis];
+      if(!length)continue;
+      const n=(p[axis]-a[axis])/length;
+      if(n<0||n>1)continue;
+      const point=[...p];
+      point[1-axis]=a[1-axis]+(b[1-axis]-a[1-axis])*n;
+      return point;
+    }
+    return null;
   }
 
   // Access a footway on the same side, without cutting through the road
@@ -275,17 +306,60 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const sign=Math.sign(normal),t=q[axis]-e.start[axis];
       if(t<0||t>e.length)continue;
       const offset=bounded(t,walkLine,e.length-walkLine);
-      const contact=e.side(sign*walkLine,offset);
-      if(!clear(p,q)||!clear(q,contact))continue;
-      if(!door&&Math.abs(normal)<walkLine-pavement/2&&
-        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2))continue;
+      let contact=e.side(sign*walkLine,offset);
+      const retained=!door&&Math.abs(normal)<walkLine-pavement/2&&
+        !e.cross.some(d=>Math.abs(t-d)<=crossingWidth/2);
+      if(retained){
+        // The original horizontal footway can be narrower than the measured grid.
+        contact=axis?null:retainedFootwayContact?.(q,sign);
+        if(!contact)continue;
+      }
+      if(!clear(p,q)||!retained&&!clear(q,contact))continue;
       for(const end of [0,1]){
         const forward=end?-1:1;
         const n=node(i+end*(1-axis),j+end*axis,axis?sign:forward,axis?forward:sign);
-        if(clear(contact,n.p))out.push({node:n,path:[p,q,contact,n.p],id:e.id,contact,sign});
+        let path=[p,q,contact,n.p];
+        if(retained&&preferredWalkEdge){
+          const opposite=node(i+1-end,j,-forward,sign);
+          const strip=preferredWalkEdge(opposite,n),entry=walkwayPoint(strip,0,contact);
+          const alreadyOnStrip=entry&&distance(entry,q)<=8;
+          if(entry&&(alreadyOnStrip||distance(entry,contact)<=8)&&
+             strip.every((v,k)=>!k||-forward*(v[0]-strip[k-1][0])>=0)){
+            const tail=strip.filter(v=>-forward*(v[0]-entry[0])>0);
+            if(tail.length)path=alreadyOnStrip?[p,q,entry,...tail]:[p,q,contact,entry,...tail];
+          }
+        }
+        if(path.every((v,k)=>!k||clear(path[k-1],v)))out.push({node:n,path,id:e.id,contact,sign,retained});
       }
     }
     return out;
+  }
+  // The same-side fast path is already admitted by anchors and clearance.
+  // A native sidewalk can taper far away from the measured offset. Clip
+  // its actual checked neighbour path to the two longitudinal positions;
+  // do not replace it with the chord or route an actor round a whole block.
+  function paintedDirect(a,b,road,side) {
+    if(!preferredWalkEdge)return null;
+    for(const u of a)for(const v of b){
+      if(u.id!==road||v.id!==road||u.sign!==side||v.sign!==side)continue;
+      const n=u.node,m=v.node,axis=Number(n.i===m.i);
+      if(Math.abs(n.i-m.i)+Math.abs(n.j-m.j)!==1)continue;
+      const retained=u.retained||v.retained;
+      const start=retained?u.contact:u.path[1],end=retained?v.contact:v.path[1];
+      const s=Math.sign(m.p[axis]-n.p[axis]);
+      if((end[axis]-start[axis])*s<=0||s*(start[axis]-n.p[axis])<0||s*(m.p[axis]-end[axis])<0)continue;
+      const row=axis?streetRow:x=>Math.floor(x/840);
+      if(!retained&&row(start[axis])===row(end[axis]))continue;
+      const strip=preferredWalkEdge(n,m);
+      if(!strip?.length||!hit(strip[0],n.p)||!hit(strip.at(-1),m.p)||!strip.every((p,i)=>!i||s*(p[axis]-strip[i-1][axis])>=0))continue;
+      const first=walkwayPoint(strip,axis,start),last=walkwayPoint(strip,axis,end);
+      const join=retained?8:pavement;
+      if(!first||!last||distance(start,first)>join||distance(end,last)>join)continue;
+      const inner=strip.filter(p=>s*(p[axis]-start[axis])>0&&s*(end[axis]-p[axis])>0);
+      const path=[u.path[0],start,first,...inner,last,end,v.path[0]];
+      if(path.every((p,i)=>!i||clear(path[i-1],p)))return result('walk',[{path,id:road}]);
+    }
+    return null;
   }
   function walk(from,to,{limit}={}){
     if(point(from)&&point(to)&&hit(from,to)){
@@ -293,14 +367,19 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     }
     const a=anchors(from),b=anchors(to);
     if(!a.length||!b.length)return null;
-    let direct=null;
-    for(const u of a)for(const v of b)if(u.id&&u.id===v.id&&u.sign===v.sign&&clear(u.contact,v.contact)){
-      const trial=result('walk',[{id:u.id,path:[...u.path.slice(0,-1),...v.path.slice(0,-1).reverse()]}]);
-      if(!direct||trial.distanceM<direct.distanceM)direct=trial;
+    let direct=null,side,painted=false;
+    for(const u of a)for(const v of b)if(u.id&&u.id===v.id&&u.sign===v.sign){
+      const retained=u.retained||v.retained;
+      const trial=retained?paintedDirect([u],[v],u.id,u.sign):clear(u.contact,v.contact)
+        ?result('walk',[{id:u.id,path:[...u.path.slice(0,-1),...v.path.slice(0,-1).reverse()]}]):null;
+      if(trial&&(!direct||trial.distanceM<direct.distanceM)){direct=trial;side=u.sign;painted=retained}
     }
-    if(direct)return direct;
+    if(direct)return painted?direct:paintedDirect(a,b,direct.streets[0],side)??direct;
     const parts=shortestPath(a,b.map(v=>({...v,path:[...v.path].reverse()})),steps,to,limit);
-    return parts?result('walk',parts):null;
+    // Search the original already admitted graph with its existing cost.
+    // Project only its selected edges onto the true painted footway;
+    // result recomputes the length from the actual projected points.
+    return parts?result('walk',preferredWalkEdge?parts.map((part,i)=>preferredPart(part,parts[i-1]?.node)):parts):null;
   }
   // Directed lane route between junctions. Each turn starts before the
   // junction centre, approaches on the right and ends on the right.
@@ -344,7 +423,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const n=node(i,j,x,y);
     return clear(n.p)&&!neighbours(n).next().done?n.p:null;
   }
-  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours:steps,
+  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours:preferredWalkEdge?n=>neighbours(n,true):steps,
     invalidate(){edges.clear();saved?.clear()}
   });
 }

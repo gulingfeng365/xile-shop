@@ -1,0 +1,235 @@
+{
+  "base": "48d8f2adfcc289ccea0480f0cd19e8aee9ef5234",
+  "asset": "/city2d-rebuild-district.js",
+  "beforeSHA": "44bdd17ac838fcb7bc624ea99f48308bec0db2c5206f07be84df99b8f3d33319",
+  "afterSHA": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+  "unchangedPublicGround": "479fc7fe2aa0c4aeb33eaee15de944527fce18ce59abbf4c8abb33c9ef98ddf3",
+  "unchangedPublicStreetNetwork": "5200226f288d7db9d7891a2f675609343d0b145d1d64f99fe4893a183bf5af79",
+  "anchors": [
+    {
+      "before": "    const result=[],fromI=Math.floor(x/840),fromJ=streetRow(y);",
+      "after": "    // One raw block may occur in several spatial buckets. Deduplicate by\n    // that exact signed record before opening it, not by decoded object\n    // identity, which can change if the bounded LRU evicts it mid-query.\n    const result=[],seen=new Set(),fromI=Math.floor(x/840),fromJ=streetRow(y);",
+      "count": 1
+    },
+    {
+      "before": "        const r=entry.r;\n        if(!overlaps(streetRect(r[0],r[1],r[2],r[3]),[x,y,w,h],.0001))continue;\n        const block=open(entry);\n        if(!result.includes(block))result.push(block);",
+      "after": "        const r=entry.r;\n        if(seen.has(r))continue;\n        seen.add(r);\n        if(!overlaps(streetRect(r[0],r[1],r[2],r[3]),[x,y,w,h],.0001))continue;\n        result.push(open(entry));",
+      "count": 1
+    }
+  ],
+  "proof": {
+    "district": "YD-XL-XLC-YX",
+    "sha": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+    "actualA": [
+      7957896,
+      8333550.5
+    ],
+    "actualB": [
+      8026776,
+      8348403
+    ],
+    "rect": [
+      7957888,
+      8333542.5,
+      68896,
+      14868.5
+    ],
+    "browser": [
+      {
+        "mode": "old",
+        "rows": 396,
+        "unique": 325,
+        "dups": 71,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 43.09999999962747,
+        "totalClearMs": 630.5,
+        "maxClearMs": 143.70000000298023,
+        "timings": [
+          93.59999999776483,
+          42.30000000074506,
+          43.899999998509884,
+          143.70000000298023,
+          30.699999999254942,
+          51.80000000074506,
+          29.699999999254942,
+          44.399999998509884,
+          60.19999999925494,
+          37.30000000074506,
+          15.900000002235174,
+          37
+        ]
+      },
+      {
+        "mode": "new",
+        "rows": 325,
+        "unique": 325,
+        "dups": 0,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 32.75,
+        "totalClearMs": 429.79999999701977,
+        "maxClearMs": 56.80000000074506,
+        "timings": [
+          26.699999999254942,
+          23.5,
+          36.19999999925494,
+          24.399999998509884,
+          40.80000000074506,
+          21,
+          56.80000000074506,
+          49.099999997764826,
+          29.300000000745058,
+          24.800000000745058,
+          41.599999997764826,
+          55.600000001490116
+        ]
+      },
+      {
+        "mode": "new",
+        "rows": 325,
+        "unique": 325,
+        "dups": 0,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 49.65000000037253,
+        "totalClearMs": 781.8999999985099,
+        "maxClearMs": 132.30000000074506,
+        "timings": [
+          72.30000000074506,
+          46.19999999925494,
+          125.30000000074506,
+          132.30000000074506,
+          118.29999999701977,
+          41.5,
+          53.100000001490116,
+          30.100000001490116,
+          36.5,
+          18.699999999254942,
+          87.39999999850988,
+          20.199999999254942
+        ]
+      },
+      {
+        "mode": "old",
+        "rows": 396,
+        "unique": 325,
+        "dups": 71,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 89.5,
+        "totalClearMs": 1900.2000000029802,
+        "maxClearMs": 650.3000000007451,
+        "timings": [
+          92,
+          41.20000000298023,
+          64.29999999701977,
+          45.20000000298023,
+          87,
+          129.5,
+          44.19999999925494,
+          142,
+          424.80000000074506,
+          650.3000000007451,
+          69.39999999850988,
+          110.30000000074506
+        ]
+      }
+    ],
+    "currentReaderBrowser": [
+      {
+        "reader": "current",
+        "mode": "old",
+        "rows": 396,
+        "unique": 325,
+        "dups": 71,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 312.90000000037253,
+        "totalClearMs": 4328.39999999851,
+        "maxClearMs": 828.3999999985099,
+        "timings": [
+          314.3999999985099,
+          606,
+          828.3999999985099,
+          426.30000000074506,
+          169.80000000074506,
+          178.80000000074506,
+          206.89999999850988,
+          53.19999999925494,
+          176.80000000074506,
+          570.5999999977648,
+          311.4000000022352,
+          485.80000000074506
+        ]
+      },
+      {
+        "reader": "current",
+        "mode": "new",
+        "rows": 325,
+        "unique": 325,
+        "dups": 0,
+        "cache": 128,
+        "actualLegal": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameGeometryDigest": "511fb8df539716f69539897bcc61095e0e19bda0e64250b90d967a056f95d7bd",
+        "medianClearMs": 90.0500000026077,
+        "totalClearMs": 1142.0999999977648,
+        "maxClearMs": 203.60000000149012,
+        "timings": [
+          162.80000000074506,
+          131.89999999850988,
+          129.89999999850988,
+          45.5,
+          73.70000000298023,
+          35.399999998509884,
+          166.60000000149012,
+          18.099999997764826,
+          106.40000000223517,
+          26.299999997019768,
+          203.60000000149012,
+          41.899999998509884
+        ]
+      }
+    ]
+  },
+  "readerSHA": {
+    "old": "e3f4df449f346c6f6c7df0b9a90f89a0c8edb4e3bd73bed1282b0dc02b617494",
+    "current": "5d4a60eda0ba2cf3588ae482fd97664990470a87ff808d268c843fcc18077ba8"
+  },
+  "releaseScope": "Public browser static only; official server source imports the same pure module but deployed server bundle not changed/tested for performance by this PR. Canonical import/path and original HTTP cache semantics unchanged; previous browser page module remains compatible until reload."
+}

@@ -17,7 +17,11 @@ test('only the last visible surface crossing blocks the approaching traffic',()=
  assert.equal(foot.halfWidth,7);
  assert.equal(sample([{...foot,halfWidth:12}],16,zebra)[0].halfWidth,12);
  assert.equal(foot.roadPlace,undefined);
- for(const dt of [-1,251,Infinity,NaN])assert.deepEqual(sample(list,dt,zebra),[]);
+ // The paint guard retains real feet for one capped same-scene step, even
+ // if that frame is late. The separate injury guard still rejects stale frames.
+ for(const dt of [-1,Infinity,NaN])assert.deepEqual(sample(list,dt,zebra),[]);
+ assert.equal(sample(list,251,zebra,true).length,1);
+ assert.deepEqual(sample(list,251,zebra,false),[]);
  assert.deepEqual(sample([],16,zebra),[]);
  assert.match(source,/const solid=\[\.\.\.obstacles,\.\.\.crossers,/);
 });

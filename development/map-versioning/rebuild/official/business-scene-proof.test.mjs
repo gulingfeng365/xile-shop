@@ -51,7 +51,12 @@ async function setup(t,door,{seedIndoor=false,learner=student}={}){
  const redirects=new Map([[lot.district,[null,null,null,lot.id]]]);
  const openActor=liveActor({view,original,readClock,activeRelease,redirects});
  const scene=createOwnerScene({view,original,openActor});
- let reads=0;const readDb={prepare(sql){assert.match(sql.trim(),/^SELECT/i);reads++;return d1.prepare(sql)}};
+ let reads=0,revokeAtSelect=false;
+ const readDb={prepare(sql){
+  assert.match(sql.trim(),/^SELECT/i);reads++;
+  if(revokeAtSelect&&sql.includes('actorRevision')&&sql.includes('parentRevision'))release=null;
+  return d1.prepare(sql);
+ }};
  const env={XILE_DB:d1},readEnv={XILE_DB:readDb};
  const ctx=user=>({user,action:'pose',pin,bundleDigest,releaseDigest});
  async function call(user,body){
@@ -85,7 +90,7 @@ async function setup(t,door,{seedIndoor=false,learner=student}={}){
   p=await along(p,visit.planTo(...visit.pose().plan.core),user);advance(1000);
   return call(user,{pin,seq:p.pose.seq,action:'level',level,points:[]});
  }
- return {db,view,lot,clock,ctx,call,reader,readEnv,advance,snapshot,args,enter,walk,goLevel,set,stop:()=>release=null,reads:()=>reads};
+ return {db,view,lot,clock,ctx,call,reader,readEnv,advance,snapshot,args,enter,walk,goLevel,set,stop:()=>release=null,revokeDuringRead:()=>{revokeAtSelect=true},reads:()=>reads};
 }
 test('original attendance/produce guards positive and negative, unchanged original fees/stock/student checks',()=>{
  const s=create(0),p=newBlankPlayer();p.students={self:structuredClone(student)};
@@ -110,6 +115,8 @@ test('actual signed school owner commits entry and movement, private read only; 
  const proof=await f.reader.readCurrent(f.readEnv,f.ctx('one'),f.args(p),schoolCommand);
  assert.ok(proof);assert.equal(proof.verified,true);assert.equal(proof.source.school,school.index);assert.equal(proof.schoolLocationEquivalent,true);
  assert.equal(proof.authorizesBusinessWrite,false);assert.ok(proof.room);assert.equal(proof.seq,p.pose.seq);
+ assert.throws(()=>{proof.source.school=-1},TypeError);
+ assert.throws(()=>{proof.subject.cid='replaced'},TypeError);
  assert.equal(await proof.verifyBeforeUse(),true);assert.equal(await proof.verifyBeforeUse(),false);
  assert.equal(f.snapshot(),before);assert(f.reads()>0);
  for(const bad of [{cid:'person-two'},{generation:2},{door:'wrong-door'},{level:2},{seq:p.pose.seq-1},{room:'wrong'},{pin:{...pin,revision:'wrong'}}])
@@ -163,4 +170,23 @@ test('actual signed university second-floor practice location and original eligi
  const s=create(0),actor=newBlankPlayer();actor.students={self:structuredClone(learner)};
  assert.throws(()=>schooling(s,actor,command,{room:uni.id+':1'},check),/本校二楼/);
  schooling(s,actor,command,{room:uni.id+':2'},check);assert.equal(actor.students.self.question.practice,true);
+});
+
+test('release withdrawn during the final position query revokes the read proof',{skip:!root},async t=>{
+ const f=await setup(t,school.id),p=await f.walk(await f.enter(),'classroom');
+ const proof=await f.reader.readCurrent(f.readEnv,f.ctx('one'),f.args(p),schoolCommand);
+ assert.ok(proof);f.revokeDuringRead();
+ assert.equal(await proof.verifyBeforeUse(),false);
+ assert.equal(await proof.verifyBeforeUse(),false);
+});
+
+test('an ahead-of-owner settlement phase or wrong clock rate cannot yield a school fence',{skip:!root},async t=>{
+ const f=await setup(t,school.id),p=await f.walk(await f.enter(),'classroom');
+ for(const change of [{motionMs:f.clock.motionMs+1},{rate:50}]){
+  const q=await f.reader.readCurrent(f.readEnv,f.ctx('one'),f.args(p),schoolCommand);
+  assert.ok(q);
+  const input={user:'one',worldVersion:q.sourceWorldVersion,command:schoolCommand,clock:f.clock};
+  assert.equal(await q.atomicSchoolFence({...input,clock:{...f.clock,...change}}),null);
+  assert.ok(await q.atomicSchoolFence(input));
+ }
 });

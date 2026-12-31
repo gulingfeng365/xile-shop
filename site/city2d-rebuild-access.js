@@ -4,7 +4,7 @@ import {metre} from './city2d-grid.js';
 import {roadAt,addressOf} from './city2d-rebuild-place-roads.js';
 import {businessAt} from './city2d-rebuild-place-centres.js';
 import {airPin,nearestSites} from './city2d-rebuild-air-sites.js';
-import {sameRevision} from './city2d-map-contract.js';
+import {sameRevision,buildingSpace} from './city2d-map-contract.js';
 import {streetPopulationText} from './city2d-rebuild-population.js';
 import {cardSummary,bookSummary} from './city2d-rebuild-pay.js';
 import {fareKinds,quoteRide,fareDescription,monthlyLimit,transferMs} from './city2d-rebuild-fares.js';
@@ -24,6 +24,28 @@ const km=m=>m>=1000?(m/1000).toFixed(m>=10000?1:2)+' 公里':Math.ceil(m)+' 米'
 const clear=el=>el.replaceChildren();
 const publicLinks=new Set(['/elections','/city-hall']);
 const cities=new Set(['bus','tram','metro']);
+// A directory hit is only a reference. Resolve the exact public door
+// inside the already resident signed geometry, without loading a shard or
+// reading a private unit. A missing match must not prevent navigation.
+export function doorBuildingArea(session,q){
+ try{
+  const {world,map,pin}=session;
+  if(!sameRevision(pin,map.pin())||!sameRevision(pin,world.pin())||
+     !world.area().districts.has(q.district)||map.view().districtFor(q.id)!==q.district||
+     !Array.isArray(q.point)||
+     q.point.length!==2||!q.point.every(Number.isFinite))return '';
+  const hits=world.nearby(q.point,1).filter(({row:b})=>b.spec&&b.id===q.id&&b.district===q.district&&
+   b.point[0]===q.point[0]&&b.point[1]===q.point[1]);
+  if(hits.length!==1)return '';
+  const lot=hits[0].row;
+  if(q.settlementId!==undefined&&q.settlementId!==lot.settlementId||
+     ['type','kind','use'].some(k=>q[k]!==undefined&&q[k]!==lot.spec[k]))return '';
+  const {footprintM2,levels,grossM2}=buildingSpace(lot);
+  if(!Number.isFinite(footprintM2)||footprintM2<=0||!Number.isFinite(grossM2)||
+     Math.abs(footprintM2*levels-grossM2)>1e-6)return '';
+  return '占地 '+footprintM2.toFixed(1)+' ㎡ · '+levels+' 层 · 总楼面 '+grossM2.toFixed(1)+' ㎡'
+ }catch{return ''}
+}
 export function locateSign(world,point){
  const road=roadAt(world,point);
  const nearby=world.nearby(point,17*metre).filter(v=>v.row.spec&&addressOf(v.row));
@@ -80,6 +102,8 @@ export function createStreetAccess({session,population,context,navigate,actions=
   const hint=[place?.fullAddress||q.settlementName,typeof distance==='number'?'直线 '+km(distance):'',place?.detail]
    .filter(Boolean).join(' · ');
   const rowEl=row(label,hint,()=>go(q.id),'door','导航');
+  const area=doorBuildingArea(session,q);
+  if(area)rowEl.firstElementChild.append(el('small','xl-building-area',area));
   rowEl.dataset.destination=q.id;
   if(place?.kind)rowEl.dataset.placeKind=place.kind;
   return rowEl;

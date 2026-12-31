@@ -1,0 +1,178 @@
+{
+  "base": "1605a6b208b88838023cf352acaf58f891afb170",
+  "actualVersion": "R1047",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "8444cbe9ee3a513e486126a9fdb88cbcfddf0c17",
+      "newGitBlob": "c0dff9538a8740d51d7c0252e9735a349021fb3a",
+      "oldActualRawSHA256": "561c2aa63352104f96fdffec07e31a48a3e7d6cde660cc4a437309ab2acb5031",
+      "newActualRawSHA256": "045887cbb8cd95869b9303f89043ac9c09faf20ea30feea9a68fa7e86719ac54",
+      "hunks": [
+        [
+          "import {furniture,shelves,trees} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';",
+          "import * as streetFixtureSource from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';"
+        ],
+        [
+          "const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';",
+          "const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';\nconst {furniture,shelves,trees}=streetFixtureSource;\nconst nativeStreetBench=typeof streetFixtureSource.streetBench==='function'?streetFixtureSource.streetBench:()=>null;"
+        ],
+        [
+          "     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);",
+          "     // Use the identical existing bench helper as overhead art and the\n     // sit action. Its exact box stays the physical fixture; the two\n     // elevations below come from the original painted 9/19-unit form.\n     // Do not invent a bench where the source helper has none.\n     const bench=!tile.rebuild&&nativeStreetBench(tile);\n     if(bench){\n      const [a,b,w,h]=bench.box,u=tile.x+a,v=tile.y+b;\n      const wood='#ea9f50',back='#ae6339';\n      for(const q of [5,51])boxShape(u+q,v+2,5,h-4,9,'#213c38');\n      boxShape(u,v,w,h,2,wood,null,7);\n      if(eye>9)face([[u,v,9],[u+w,v,9],[u+w,v+h,9],[u,v+h,9]],wood);\n      boxShape(u,v,w,2,10,back,null,9);\n      if(eye>19)face([[u,v,19],[u+w,v,19],[u+w,v+2,19],[u,v+2,19]],back);\n     }\n     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);"
+        ]
+      ],
+      "sourceHunks": [
+        [
+          "import {furniture,shelves,trees} from './city2d-geometry.js';",
+          "import * as streetFixtureSource from './city2d-geometry.js';"
+        ],
+        [
+          "const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';",
+          "const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';\nconst {furniture,shelves,trees}=streetFixtureSource;\nconst nativeStreetBench=typeof streetFixtureSource.streetBench==='function'?streetFixtureSource.streetBench:()=>null;"
+        ],
+        [
+          "     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);",
+          "     // Use the identical existing bench helper as overhead art and the\n     // sit action. Its exact box stays the physical fixture; the two\n     // elevations below come from the original painted 9/19-unit form.\n     // Do not invent a bench where the source helper has none.\n     const bench=!tile.rebuild&&nativeStreetBench(tile);\n     if(bench){\n      const [a,b,w,h]=bench.box,u=tile.x+a,v=tile.y+b;\n      const wood='#ea9f50',back='#ae6339';\n      for(const q of [5,51])boxShape(u+q,v+2,5,h-4,9,'#213c38');\n      boxShape(u,v,w,h,2,wood,null,7);\n      if(eye>9)face([[u,v,9],[u+w,v,9],[u+w,v+h,9],[u,v+h,9]],wood);\n      boxShape(u,v,w,2,10,back,null,9);\n      if(eye>19)face([[u,v,19],[u+w,v,19],[u+w,v+2,19],[u,v+2,19]],back);\n     }\n     stationLifts(tile);\n     for(const lamp of tile.streetLights??[])streetLight(tile,lamp);"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-native-bench.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-native-bench.test.mjs; 4/4, no skip. Canvas390×844 DPR1.5; real original signed YX native interactive seats and existing approach. Original overhead nonflat blockArt, current original FP and candidate directly compared.",
+    "cases": [
+      [
+        9337,
+        11592,
+        241469105
+      ],
+      [
+        9338,
+        11593,
+        1
+      ],
+      [
+        9403,
+        11585,
+        241323368
+      ],
+      [
+        9405,
+        11570,
+        241010935
+      ],
+      [
+        9417,
+        11572,
+        241052605
+      ]
+    ],
+    "actualFootprint": [
+      60,
+      13
+    ],
+    "oldAndNewBlocker": [
+      "metal",
+      "stone"
+    ],
+    "sourceInteraction": "same streetBench real ID, reachableStreetBench actual clear swept seat-front, no new interaction or sit state",
+    "originalOldFPAtSeatHeight": [
+      [
+        235,
+        217,
+        183,
+        255
+      ],
+      [
+        249,
+        239,
+        208,
+        255
+      ]
+    ],
+    "newSeatAndOriginalOverhead": [
+      234,
+      159,
+      80,
+      255
+    ],
+    "newBackrest": [
+      174,
+      99,
+      57,
+      255
+    ],
+    "actualChangedRGBPixels": [
+      59436,
+      42382,
+      43570,
+      59436,
+      42482,
+      43570,
+      42382,
+      43570,
+      42382,
+      42382,
+      43570
+    ],
+    "occlusion": {
+      "actualNeighbor": "road-965210156",
+      "solid": {
+        "x": 7898534,
+        "y": 8340494,
+        "width": 220,
+        "depth": 224,
+        "height": 285.49513548336574,
+        "levels": 3
+      },
+      "lawfulCamera": [
+        7898650.794838851,
+        8340386.104956479
+      ],
+      "heading": 1.601686870461777,
+      "projectedBenchClip": [
+        278,
+        577,
+        30,
+        12
+      ],
+      "originalFrontPixel": [
+        118,
+        164,
+        164,
+        255
+      ],
+      "identicalFullRGBA": true
+    },
+    "negative": "real existing court 9403/11569 has no streetBench; current whole RGBA unchanged and original departure RGB [85,113,108] unchanged",
+    "mixedCache": "Real test module with old cached geometry exports furniture/shelves/trees but no streetBench: namespace optional, no import failure, old ground RGB remains, entire original old renderer RGBA identical. Official import retains exactly the previous geometry URL/query; no extra module or static asset.",
+    "performance": {
+      "pairedFramesEach": 14,
+      "medianMs": [
+        [
+          13.891303,
+          11.076502
+        ],
+        [
+          38.85881,
+          36.947324
+        ]
+      ],
+      "p95Ms": [
+        [
+          231.033128,
+          132.378634
+        ],
+        [
+          149.410351,
+          125.171683
+        ]
+      ],
+      "bounds": "Local paired same scene on concurrently shared executor, high tail variation, no overall FPS or speed claim."
+    },
+    "bounds": "Visual current existing native streetBench helper only; 60×13 real physical footprint, original art 9/19 visual levels, not surveyed elevation. Legs/seat/back entirely inside exact footprint, no new collision/space, sit action, posture, route, identity, permission, state or data. No production gameplay acceptance or deployment by this branch."
+  }
+}

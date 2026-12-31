@@ -138,16 +138,28 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    try{transit=await resume(view,parent,pin,subject,source.ground,source.transit)}
    catch{hold('unverified-parent-trip')}
    const {pose}=source.ground;
-   let point=pose.point;
+   let point=pose.point,sourceLocation=source.ground.sourceLocation;
    if(pose.scene==='street'&&transit.saved===null){
     try{
-     point=await project(pose);
-     moved=!same(point,pose.point);
-     check(!vehicle||!moved);
+     // A new administrative index cannot erase an existing verified
+     // ordinary coordinate. Preserve provenance without granting a new
+     // trip, door or vehicle right. The original old row stays intact.
+     if(!vehicle&&!source.air?.trip&&!source.link?.trip&&(sourceLocation||view.districtAt(...point)!==pose.district)){
+      sourceLocation??={pin:pose.pin,district:pose.district,point};
+      // The existing conditional insert also rechecks no vehicle appeared
+      // since the ordinary pedestrian record was selected.
+      moved=true;
+     }else{
+      point=await project(pose);
+      moved=!same(point,pose.point);
+      check(!vehicle||!moved);
+      if(moved)sourceLocation=undefined;
+     }
     }catch{hold('unverified-street-clearance')}
    }
+   const {sourceLocation:priorSource,...ground}=source.ground;
    data={format:source.format,scope:child,pin,guide:source.guide,
-    ground:{...source.ground,pose:{...pose,pin,point,seq:pose.seq+1}},transit};
+    ground:{...ground,...sourceLocation?{sourceLocation}:{},pose:{...pose,pin,point,seq:pose.seq+1}},transit};
   }
   const version=current||prior;
   // No mutation until the normal scene reader has verified ground, private

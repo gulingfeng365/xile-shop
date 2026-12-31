@@ -1,25 +1,27 @@
-import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.js?v=store-counter-offer-v1';
-import {createLinkGame} from './city2d-rebuild-link-game.js?v=link-wait-owner-recovery-v1';
-import {drawAirShaft} from './city2d-rebuild-air-airport.js';
-import {createAirGame} from './city2d-rebuild-air-game.js';
-import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
-import {openRebuildSession} from './city2d-rebuild-session.js?v=pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1';
+import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.js?v=w63owner3-nation296-store-counter-offer-v1';
+import {createLinkGame} from './city2d-rebuild-link-game.js?v=w63owner3-nation296-link-wait-owner-recovery-v1-projected-ack-owner-v1';
+import {drawAirShaft} from './city2d-rebuild-air-airport.js?v=w63owner3-nation296';
+import {createAirGame} from './city2d-rebuild-air-game.js?v=w63owner3-nation296';
+import {legacyBusIntent} from './city2d-rebuild-link-intent.js?v=w63owner3-nation296';
+import {openRebuildSession} from './city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1';
 import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
 import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-foyer-gait-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js?v=verified-ground-rebind-v1';
-import {contains} from './city2d-rebuild-block.js';
+import {contains} from './city2d-rebuild-block.js?v=w63owner3-nation296';
 import {sameRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
-import {hallId,originalStation} from './city2d-rebuild-native.js';
-import {confirmPrice} from './city2d-rebuild-pay.js';
-import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';
-import {openLinePanel} from './city2d-rebuild-line-panel.js';
-import {streetFinder} from './city2d-rebuild-place-finder.js';
-import {createStreetAccess} from './city2d-rebuild-access.js';
+import {hallId,originalStation} from './city2d-rebuild-native.js?v=w63owner3-nation296';
+import {confirmPrice} from './city2d-rebuild-pay.js?v=w63owner3-nation296';
+import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js?v=w63owner3-nation296-metro-near-match-v1';
+import {openLinePanel} from './city2d-rebuild-line-panel.js?v=w63owner3-nation296';
+import {streetFinder} from './city2d-rebuild-place-finder.js?v=w63owner3-nation296';
+import {createStreetAccess} from './city2d-rebuild-access.js?v=w63owner3-nation296';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
 const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+const ordinaryWalkingNotice='本机仍在步行，位置待确认。';
+const ordinaryWaitingNotice='位置待确认，暂不能进站或换乘。';
 const button=(id,name,action)=>{
   const b=document.createElement('button');
   b.type='button';b.dataset.mapAction=id;b.textContent=name;b.onclick=action;
@@ -52,13 +54,14 @@ function selector(id,label,choose){
 export async function prepareRebuildGame(binding) {
   const session=await openRebuildSession(binding),{world}=session;
   const css=document.createElement('link');
-  css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css',import.meta.url);
+  css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css?v=w63owner3-nation296',import.meta.url);
   document.head.append(css);
-  let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0;
+  let context,sampler,ground,samplerPin=null,floorPath=[],projection,first=null,viewCanvas,ticket=0,frameCurrent=()=>false;
   let stride=0,face=1;
-  let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
+  let mode='',menu='',bar,metroRendered=null,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='',travelNotice='';
-  let lines,selectedGate=null,away=false,access;
+  let lines,selectedGate=null,away=false,access,nativeArrivalUI=null;
+  let pendingStreetMotion=null;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
     open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
@@ -66,7 +69,7 @@ export async function prepareRebuildGame(binding) {
   let air,link;
   const current=()=>link?.active()?'link':air?.active()?'air':session.scene();
   const inside=()=>current()!=='street';
-  const active=()=>inside()||session.locked();
+  const active=()=>inside()||session.locked()||nativeArrivalViewActive();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
   if(binding.mode==='approved')population.watch(info=>{
     // Scope exit clears all owner-read anonymous packets; only local
@@ -100,7 +103,7 @@ export async function prepareRebuildGame(binding) {
     return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
   }
   function bind(ui){
-    context=ui;
+    context=ui;frameCurrent=()=>context===ui&&!document.hidden;
     guide=createDoorGuide(session,ui);
     void guide.resume().then(()=>{gateKey=''});
     const {viewport,canvas}=ui;
@@ -109,6 +112,7 @@ export async function prepareRebuildGame(binding) {
     // static-map shortcut has no active handler and its frame is removed.
     if($('world63PhoneLink')&&$('streetPhone'))$('streetPhone').hidden=true;
     bar=document.createElement('div');bar.id='xlMapControls';bar.hidden=true;
+    installMetroTouchGuard(bar);
     bar.setAttribute('role','group');bar.setAttribute('aria-label','建筑和地铁操作');
     readout=document.createElement('output');readout.id='xlMapInformation';readout.hidden=true;
     shortcut=button('station','附近地铁',()=>{
@@ -203,7 +207,7 @@ export async function prepareRebuildGame(binding) {
         const dock=(shortStreetChoice.matches||tallFollowChoice?.matches&&followToolbar&&!followToolbar.hidden)&&viewport.dataset.mapScene==='street'&&
           !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&
           !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&
-          !canvas.hasAttribute('data-car')&&!canvas.hasAttribute('data-passenger')&&
+          canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
           choiceDoc.body?.hasAttribute('data-world63-owner-play')&&!choiceDoc.body?.hasAttribute('data-world63-auth-readonly')&&
           !choiceDoc.body?.classList.contains('handling')&&!choiceDoc.body?.classList.contains('competing')&&!choiceDoc.body?.classList.contains('driving-tram');
         const focus=choiceDoc.activeElement;let moved=false;
@@ -264,18 +268,45 @@ export async function prepareRebuildGame(binding) {
     });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}
+      else if(context===ui&&session.canRecoverMovement()&&!session.timingOwnerCheck?.())
+        void session.recoverMovementFault(()=>context===ui&&!document.hidden);
       else if(!session.fault()&&session.metro().pose())void session.metro().sync();
     });
     addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});
+    addEventListener('online',()=>{
+      if(context===ui&&!document.hidden&&session.canRecoverMovement()&&!session.timingOwnerCheck?.())
+        void session.recoverMovementFault(()=>context===ui&&!document.hidden);
+    });
     session.listen((type,reason)=>{
+      if(type==='native-arrival-synced'){
+        // A startup handoff can finish outside the frame's retry callback.
+        // Retire its view as soon as the original owner accepts the arrival.
+        away=false;closeNativeArrivalUI();
+        // The native renderer already shows the actual side door or
+        // local walking tail. Do not reload a scene, clear the camera or
+        // interrupt a user's still-held direction on the matching point.
+        if(distance(ui.point(),session.street())>.01)ui.place(session.street());
+        else ui.invalidate();
+        return;
+      }
+      if(type==='movement-time-synced'){
+        // This is an ordinary same-life accepted path prefix. The native
+        // or floor renderer already owns the physical camera and point.
+        if(['位置正在同步，仍可正常行走。',ordinaryWalkingNotice,ordinaryWaitingNotice].includes(readout?.textContent))
+          readout.hidden=!['metro','floor'].includes(mode);
+        return;
+      }
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
+      const savedGuide=type==='scene'&&session.guide();
+      if(savedGuide&&guide.goal()?.id!==savedGuide&&!guide.pending())
+        void guide.resume().then(()=>{gateKey=''});
       if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
       if(type==='scene')first?.clearRetailModels?.();
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
-      ui.place(session.street());
+      ui.place(session.street(),type==='scene'&&reason==='verified-recovery');
       if(type==='rejected')link?.cancelApproach();
       if(type==='rejected')ui.tell(reason==='movement-uncertain'?'已重新核对位置。请从这里继续步行。':
         reason==='access-denied'?'这户住宅需要住户授权。':
@@ -284,12 +315,14 @@ export async function prepareRebuildGame(binding) {
       sync();
     });
     sync();
+    const historical=[session.locationNotice?.(),session.historicPendingNotice?.()].filter(Boolean).join(' ');
+    if(historical)ui.tell(historical);
   }
   function sync() {
     const {viewport,canvas}=context;
     const next=current();
     if(next===mode)return;
-    mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
+    mode=next;menu='';metroRendered=null;gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
     if(mode!=='street'){population.suspend();access?.refresh(null,false);}
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
@@ -335,17 +368,67 @@ export async function prepareRebuildGame(binding) {
       }
     }
   }
+  function metroControlKey(owner,p){
+    return p?JSON.stringify([session.scope,owner.sequence?.(),p.stage,p.lineId,p.stationId,p.toId,p.status,p.blocked,
+      p.runId,p.atStop,p.exitId,p.openMs,p.departMs,p.arriveMs,p.proof]):null;
+  }
+  const metroControlCurrent=(view,id=null)=>!!view&&session.metro()===view.owner&&!session.locked()&&
+    (!view.owner.pending()||id==='alight'&&view.owner.canAlightIntent?.())&&
+    metroControlKey(view.owner,view.owner.pose())===view.key;
+  const staleAlightNotice=()=>context.tell('原车门或行程状态已变化，本次下车未提交。请在原目的站车门开启时再操作。');
+  function installMetroTouchGuard(bar){
+    // Only the existing metro control row. A live owner read may replace a
+    // button or its run while a finger is down; never replay that gesture.
+    const presses=new Map();let lastPress=null;
+    const target=e=>e.target?.closest?.('button,select');
+    const forget=p=>{if(!p)return;if(presses.get(p.id)===p)presses.delete(p.id);if(lastPress===p)lastPress=null};
+    const offerOf=(view,el)=>el?.dataset.mapAction==='board'?view.owner.fare()?.offer??null:null;
+    const renderedOffer=(view,el)=>el?.dataset.mapAction==='board'?view.boardOffer:null;
+    bar.addEventListener('pointerdown',e=>{
+      const id=e.pointerId??'primary';forget(presses.get(id));lastPress=null;
+      const el=target(e),view=metroRendered;
+      if(!view||!el||!bar.contains(el)||el.disabled||!metroControlCurrent(view,el.dataset.mapAction)||offerOf(view,el)!==renderedOffer(view,el))return;
+      const press={id,el,owner:view.owner,key:view.key,offer:renderedOffer(view,el),at:Date.now()};
+      presses.set(id,press);lastPress=press;setTimeout(()=>forget(press),30000)
+    },true);
+    bar.addEventListener('pointercancel',e=>forget(presses.get(e.pointerId??'primary')),true);
+    bar.addEventListener('pointerup',e=>{const p=presses.get(e.pointerId??'primary');if(p)setTimeout(()=>forget(p),700)},true);
+    bar.addEventListener('click',e=>{
+      if(e.detail===0)return; // original keyboard/assistive activation
+      const el=target(e),view=metroRendered;
+      const press=presses.get(e.pointerId??'primary')??(lastPress&&Date.now()-lastPress.at<30000?lastPress:null);
+      if(!view&&!press)return; // ordinary floor controls retain original behavior
+      forget(press);
+      if(!press||!view||!el||press.el!==el||el.disabled||!el.isConnected||
+        view.owner!==press.owner||view.key!==press.key||!metroControlCurrent(view,el.dataset.mapAction)||renderedOffer(view,el)!==press.offer||offerOf(view,el)!==press.offer){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(el?.dataset.mapAction==='alight'||press?.el?.dataset.mapAction==='alight')staleAlightNotice()
+      }
+    },true);
+  }
   function offer(actions,p=null){
+    const owner=p?session.metro():null,key=owner?metroControlKey(owner,p):null;
+    const priorOwner=metroRendered?.owner??null;
+    const view=owner?{owner,key,boardOffer:owner.fare()?.offer??null}:null;
+    metroRendered=view;
+    const run=id=>{
+      if(!view)return act(id);
+      if(!metroControlCurrent(view,id)||metroRendered?.owner!==owner||metroRendered.key!==key){
+        if(id==='alight')staleAlightNotice();return
+      }
+      if(id==='board'&&metroRendered.boardOffer!==(owner.fare()?.offer??null))return;
+      return act(id)
+    };
     const recommended=p&&guide.suggestedStop(p);
-    const signature=JSON.stringify([p?.stage,p?.stationId,p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
-    if(signature===menu)return;
+    const signature=JSON.stringify([key,p?.stage,p?.stationId,p?.toId,recommended,actions.map(a=>[a.id,a.label,!!a.disabled])]);
+    if(signature===menu&&priorOwner===owner)return;
     menu=signature;
     const options=actions.filter(a=>a.id.startsWith('choose:'));
     const nodes=actions.filter(a=>!a.id.startsWith('choose:')).map(({id,label,disabled})=>{
-      const b=button(id,label,()=>act(id));b.disabled=!!disabled;return b;
+      const b=button(id,label,()=>run(id));b.disabled=!!disabled;return b;
     });
     if(options.length){
-      const stops=selector('xlMapStops','选择下车站',id=>void act(id));
+      const stops=selector('xlMapStops','选择下车站',id=>{if(stops.isConnected)void run(id)});
       for(const a of options){
         const label=a.label+(a.id==='choose:'+recommended?' · 推荐':'');
         const o=new Option(label,a.id,false,a.id==='choose:'+p.toId);
@@ -355,7 +438,7 @@ export async function prepareRebuildGame(binding) {
       stops.disabled=options.every(a=>a.disabled);
       if(recommended&&recommended!==p.toId&&options.some(a=>a.id==='choose:'+recommended)){
         const a=options.find(q=>q.id==='choose:'+recommended);
-        const follow=button('recommended','按导航'+a.label,()=>void act(a.id));
+        const follow=button('recommended','按导航'+a.label,()=>void run(a.id));
         follow.disabled=a.disabled;
         nodes.unshift(follow);
       }
@@ -364,7 +447,7 @@ export async function prepareRebuildGame(binding) {
     if(p?.stage==='platform'){
       const route=button('line-panel','线路与场站',()=>{
         const current=session.metro().pose();
-        if(current?.stage==='platform'&&!session.metro().pending()){
+        if(metroControlCurrent(view)&&current?.stage==='platform'&&!session.metro().pending()){
           openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),async id=>{
             if(!await selectPanelStop(session,current,id))context.tell('站台状态已更新，请重新选站。');
           });
@@ -406,6 +489,9 @@ export async function prepareRebuildGame(binding) {
       if(id==='camera')return toggleFirst();
       if(id==='go-exit')return planFloor(pose.plan.entry);
       if(id==='go-stairs')return planFloor(pose.plan.core);
+      if((id==='exit'||id.startsWith('level-'))&&globalThis.navigator?.onLine===false){
+        context.tell('网络已断开，仍可在本层走动。联网后可出门或换层。');return;
+      }
       if(id==='exit'){
         if(visit.near()?.kind!=='exit')return;
         closeFirst();
@@ -431,7 +517,7 @@ export async function prepareRebuildGame(binding) {
       }
     }
     if(!await session.transition('ride',{id,approval}))
-      context.tell(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。');
+      context.tell((id==='alight'&&session.metroRideNotice?.())||(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。'));
   }
   function controls(visit,pose){
     const n=visit.near(),out=[];
@@ -445,7 +531,8 @@ export async function prepareRebuildGame(binding) {
     if(service)out.push(service);
     out.push({id:'camera',label:first?'回到俯视':'第一人称'});
     const label=n?.locked?'住户门 · 需授权':n?.label;
-    set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:''));
+    set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:'')+
+      (session.movementBackpressure()?'　正在核对实际位置，原路线已保留。':''));
     const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):service?.id==='counter-open'?service:null;
     set($('action'),main?.label??'靠近出口或楼梯');
     $('action').disabled=!main;
@@ -453,16 +540,21 @@ export async function prepareRebuildGame(binding) {
     return main;
   }
   function interact(id){
-    if(session.locked()||session.metro().pending()||['air','link'].includes(current()))return true;
+    if(session.locked()||['air','link'].includes(current()))return true;
+    const metro=session.metro(),pending=metro.pending();
+    if(pending&&!metro.canAlightIntent?.()){
+      if(metro.pose()?.stage==='ride'&&metro.pose()?.status==='ready-to-alight')staleAlightNotice();
+      return true
+    }
     const v=session.floor();
     if(v){
       const primary=controls(v,v.pose());
       if(primary)void act(primary.id);
       return true;
     }
-    if(session.metro().pose()){
-      const primary=primaryMetro(session.metro().actions());
-      if(primary&&!primary.disabled)void act(primary.id);
+    if(metro.pose()){
+      const primary=primaryMetro(metro.actions());
+      if(primary&&!primary.disabled&&(!pending||primary.id==='alight'))void act(primary.id);
       return true;
     }
     if(id?.startsWith('former/')){context.find(id.slice(7));return true}
@@ -472,6 +564,9 @@ export async function prepareRebuildGame(binding) {
     if(distance(p,door)>(b?29:16)||!world.ground().clear(p,door)){
       context.go(id);return true;
     }
+    if(globalThis.navigator?.onLine===false){
+      context.tell('网络已断开，仍可在街上行走。联网后可进入。');return true;
+    }
     session.mark(p);
     context.hold();
     if(g){
@@ -480,7 +575,7 @@ export async function prepareRebuildGame(binding) {
         if(!ok)context.tell(g.passage?'请走到地道口的电梯标记。':'请走到站口地面标记，等待位置核验。');
       });
     }else void session.transition('enter',{door:b.id}).then(ok=>{
-      if(!ok&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
+      if(!ok&&!session.fault()&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
     });
     return true;
   }
@@ -495,7 +590,7 @@ export async function prepareRebuildGame(binding) {
       const k=budget/Math.max(1,Math.hypot(dx,dy));
       visit.move(dx*k,dy*k);
       const p=visit.pose();session.mark([p.x,p.y]);
-    }else while(budget>0&&floorPath.length){
+    }else while(budget>0&&floorPath.length&&session.localMovementAllowed?.()!==false){
       const {x,y}=visit.pose(),[u,v]=floorPath[0],d=Math.hypot(u-x,v-y);
       if(d<.001){floorPath.shift();continue}
       const stride=Math.min(budget,d);
@@ -507,7 +602,10 @@ export async function prepareRebuildGame(binding) {
   function renderFloor(visit,dt,options) {
     const {canvas,ctx}=context,{width,height,scale,input,run,paused}=options;
     const start=visit.pose();
-    if(!paused&&!session.locked())move(visit,input,dt,run);
+    // Preserve the actual floor position and route while a slow original
+    // owner is draining the bounded queue; do not create an oversized
+    // path and then rewind it after the server's legal limit rejects.
+    if(!paused&&(session.localMovementAllowed?.()??!session.locked()))move(visit,input,dt,run);
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
@@ -544,7 +642,8 @@ export async function prepareRebuildGame(binding) {
     const here=p.stage+'/'+p.lineId+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
     if(stationKey!==here){stationKey=here;suggestion=guide.exitOptions(p)}
     const best=!connection&&suggestion?.best;
-    const message=p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
+    const rideNotice=p.stage==='ride'&&session.metroRideNotice?.();
+    const message=rideNotice||(p.blocked?(p.blocked==='paused'?'世界已暂停，行程已保留。':'正在同步行程。'):
       p.stage==='passage'?'沿人行地道步行，电梯会在对侧出口停靠。':
       p.stage==='transfer'?'正在站内换乘，到达另一站台后可继续候车。':
       p.stage==='enter'?'正在下行，到站台后选择候车。':
@@ -554,7 +653,7 @@ export async function prepareRebuildGame(binding) {
       p.status==='waiting'?'请在站台候车，车门开启后可以上车。':
       connection?'按导航换乘'+connection.targetLineName+'，不用出站。':
       best?'推荐从'+best.dir+'侧 '+best.number+' 号口出站，出站后还需步行 '+walkLabel(best.surfaceM)+'。':
-      '选好下车站后候车，或从本站出站。';
+      '选好下车站后候车，或从本站出站。');
     if(travelNotice!==message){travelNotice=message;context.tell(message)}
     if(suggestion)for(const action of actions){
       const dir=suggestion.directions.get(action.id);
@@ -566,8 +665,9 @@ export async function prepareRebuildGame(binding) {
     const inset=bar.hidden||!bar.childElementCount?12:
       Math.ceil((canvas.clientHeight-bar.offsetTop+6)*height/(canvas.clientHeight||height));
     metro.draw(ctx,{width,height,...context.appearance(),bottomInset:Math.min(inset,height*.48)});
-    readout.hidden=!p.blocked;
-    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
+    readout.hidden=!p.blocked&&!rideNotice;
+    if(rideNotice)set(readout,rideNotice);
+    else if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':p.stage==='passage'?'正在核对地道位置…':'正在核对列车位置…');
     const primary=primaryMetro(actions);
     set($('action'),primary?.label??'通道内');$('action').disabled=!primary||primary.disabled;
   }
@@ -608,11 +708,94 @@ export async function prepareRebuildGame(binding) {
     }
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
+  const pendingParkNotice='正在确认下车位置。当前显示上次确认的街面。';
+  function closeNativeArrivalUI(){
+    if(!nativeArrivalUI)return;
+    if(nativeArrivalUI.painted&&[pendingParkNotice,'位置正在同步，仍可正常行走。'].includes(readout?.textContent))readout.hidden=true;
+    nativeArrivalUI=null;
+  }
+  function beginNativeAlight(p){
+    away=true;
+    if(distance(p,session.street())<=.01&&!session.nativeArrivalNotice?.()?.ownerMarker){
+      away=false;return false;
+    }
+    if(session.nativeArrivalViewGuard!==1||!session.beginNativeArrival?.(p))return false;
+    if(!nativeArrivalUI)nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:false};
+    return true;
+  }
+  const nativeArrivalViewActive=()=>!!nativeArrivalUI||!!session.nativeArrivalNotice?.();
+  // The native map owns its canvas, input and camera. A normal alight
+  // must paint its real foot immediately, not consume the entire native
+  // frame or enter the map-loading curtain. Only the pending owner write
+  // is held; the actual native walking tail is retained separately.
+  function nativeArrivalFrame(p,time=performance.now()){
+    if(session.nativeHandoffGuard!==2||session.nativeArrivalViewGuard!==1||
+       typeof session.recoverNativeArrival!=='function')return 'native-arrival-hold';
+    const remembered=session.nativeArrivalNotice?.();
+    if(!nativeArrivalUI){
+      // On reload the camera may still be at the pre-drive checkpoint.
+      // An owner marker alone has no observed door point. Keep it unknown
+      // and let the existing owner read establish the actual position.
+      if(!remembered&&away)session.beginNativeArrival?.(p);
+      const point=remembered?remembered.point:[...p];
+      nativeArrivalUI={point,busy:false,attempts:0,started:time,next:0,painted:false};
+    }
+    const state=nativeArrivalUI;
+    function paint(){
+      if(nativeArrivalUI!==state||performance.now()-state.started<1200)return;
+      const walking=session.nativeArrivalCanWalk?.();
+      if(!walking&&!session.nativeArrivalNotice?.()?.ownerMarker)return;
+      state.painted=true;readout.hidden=false;
+      set(readout,walking?'位置正在同步，仍可正常行走。':pendingParkNotice);
+    }
+    async function retry(){
+      if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;
+      state.attempts++;state.busy=true;
+      try{
+        const ok=await session.recoverNativeArrival(state.point,null,()=>nativeArrivalUI===state&&frameCurrent());
+        if(ok&&nativeArrivalUI===state){away=false;closeNativeArrivalUI();return}
+      }catch{}finally{
+        state.busy=false;state.next=performance.now()+[250,750,1500,3000,5000,8000][Math.min(5,state.attempts-1)];
+        if(nativeArrivalUI===state)paint();
+      }
+    }
+    if(!state.busy&&time>=state.next)void retry();
+    else if(time-state.started>=1200&&!state.painted)paint();
+    if(!session.ready(...p))return 'native-arrival-hold';
+    return session.nativeArrivalCanWalk?.()?'native-arrival-view':'native-arrival-paint';
+  }
+  function holdOwnerFrame(message){
+    if(typeof context.halt==='function')context.halt(message);
+    // The old host has no halt hook. Keep this frame suspended and show
+    // the same existing information output, without a repeated toast.
+    else if(readout){readout.hidden=false;set(readout,message)}
+    return true
+  }
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
-    session.advance(time);
-    if(session.fault()) {population.suspend();retailModels.clear();context.halt(session.fault());return true}
+    session.advance(time,frameCurrent);
+    const fault=session.fault();
+    const ordinaryStreetFault=fault&&options.onFoot&&session.scene()==='street'&&session.canRecoverMovement();
+    if(!ordinaryStreetFault)pendingStreetMotion=null;
+    if(fault) {
+      if(session.localMovementAllowed?.()){
+        if(readout){
+          readout.hidden=false;
+          if(ordinaryStreetFault){
+            // The street renderer may still move the local foot between
+            // frames. Permission to move is not evidence of progress.
+            const point=context.point();
+            const moved=pendingStreetMotion&&distance(pendingStreetMotion.point,point)>.01;
+            const lastMove=moved?time:pendingStreetMotion?.lastMove??-Infinity;
+            pendingStreetMotion={point,lastMove};
+            set(readout,time-lastMove<500?ordinaryWalkingNotice:ordinaryWaitingNotice);
+          }else set(readout,'位置正在同步，仍可正常行走。');
+        }
+      }else{
+        population.suspend();retailModels.clear();return holdOwnerFrame(fault);
+      }
+    }
     sync();
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
@@ -628,20 +811,23 @@ export async function prepareRebuildGame(binding) {
         // must not submit an entire journey as one pedestrian stride.
         return session.locked()||options.outdoor&&!session.ready(...p);
       }
-      if(away){
-        if(session.locked()||session.metro().pending())return true;
+      if(session.fault()&&session.localMovementAllowed?.()===true&&!nativeArrivalViewActive()){
+        // Ordinary synchronization can keep physical walking, but must not
+        // dispatch the normal host's automatic arrival/transaction scene.
+        return session.ready(...p)?'ordinary-sync-view':'native-arrival-hold';
+      }
+      if(away||session.nativeArrivalNotice?.()||nativeArrivalUI){
+        if(session.metro().pending())return true;
+        if(distance(p,session.street())>.01||session.nativeArrivalNotice?.()||nativeArrivalUI)
+          return nativeArrivalFrame(p,time);
         away=false;
-        if(distance(p,session.street())>.01){
-          void session.transition('handoff',{});
-          return true;
-        }
       }
       if(!session.ready(...p))return true;
       session.mark(p);
       link?.approachFrame();
       nearby(p,time);
       access.refresh(p);
-      return session.locked();
+      return session.localMovementAllowed?.()===true?false:session.locked();
     }
     ctx.setTransform(ratio,0,0,ratio,0,0);
     if(mode==='link'||mode==='air'){
@@ -675,7 +861,7 @@ export async function prepareRebuildGame(binding) {
     const id=key.slice(5);
     return id.startsWith('hall/')||(!originalStation(id)&&!!session.map.view().districtFor(id));
   }
-  return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+  return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,beginNativeAlight,nativeArrivalViewActive,
     drawAirShaft,crossing:createCrossingGuard(),
     // Original street board requests are just an intent, never a legacy seat.
     publicTransport:(intent,complete,destination)=>link?link.openNative(intent,complete,destination):Promise.resolve(false),

@@ -116,7 +116,7 @@ function assign(env,group,anchors,sites){
     depotTransferM:null,maintenanceM:null};
 }
 
-function workshopAccess(env,group,shops){
+export function workshopAccess(env,group,shops){
   if(!shops.length)return null;
   const ranking=shops.flatMap(t=>group.stations.map(s=>({s,t,d:distance(s.street,t.sidewalk)})))
     .sort((a,b)=>a.d-b.d);

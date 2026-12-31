@@ -83,21 +83,38 @@ test('current scope, lease, map pin and session are rechecked before navigation;
  const g=fixture(),before=g.officialResidenceLandmark();g.changePin();
  assert.equal(await resolve(g,before),null);
 });
-test('actual measured-finder selection validates real residence before ordinary navigation',async()=>{
- const a=host.indexOf(' const select=entry=>{'),b=host.indexOf('  if(entry.ruralVisitPhysical',a);
- assert.ok(a>=0&&b>a);
+// Run the complete actual callback. A neighbouring non-residential branch is
+// not a reliable end marker for residential navigation, and truncating before
+// it omits the same-dialog selection ordering used by real finder taps.
+function selectMeasured({onNavigate,count}){
+ const a=host.indexOf(' const select=entry=>{'),b=host.indexOf('\n };',a);
+ assert.ok(a>=0&&b>a,'current finder selection callback');
  const make=new Function('blockIndoorFinderRoute','rebuilt','serial','formalFinderMode','$','allowedFormalFinderRoad','count',
-   host.slice(a,b)+'};return select');
+  'let selectionSerial=0,finderOpenSerial=1;'+host.slice(a,b+4)+';return select');
+ return make(()=>false,{navigate:onNavigate},4,()=> 'walkTrip',()=>({open:true}),()=>true,count);
+}
+test('actual measured-finder selection validates real residence before ordinary navigation',async()=>{
  for(const valid of [true,false]){
   const unit=valid?0:6,id=apartment(unit).id;
   const f=fixture({initial:withLease({...lease,unit,door:id,home:id+'#101'})}),entry=f.officialResidenceLandmark(),calls=[],count={textContent:''};
-  const select=make(()=>false,{navigate:async(id,mode,current)=>{calls.push([id,mode,current()]);return true}},4,
-   ()=> 'walkTrip',()=>({open:true}),()=>true,count);
+  const select=selectMeasured({onNavigate:async(id,mode,current)=>{calls.push([id,mode,current()]);return true},count});
   select({...entry,resolveMeasured:()=>resolve(f,entry)});
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls,valid?[[door,'walkTrip',true]]:[]);
   if(!valid)assert.match(count.textContent,/正式住所的原门牌或房号/);
  }
+});
+
+test('late first residence resolution cannot route after a later valid selection',async()=>{
+ const f=fixture(),entry=f.officialResidenceLandmark(),calls=[],count={textContent:''};
+ const select=selectMeasured({onNavigate:async(id,mode,current)=>{calls.push([id,mode,current()]);return true},count});
+ let releaseFirst;
+ select({...entry,resolveMeasured:()=>new Promise(resolve=>{releaseFirst=resolve})});
+ select({...entry,resolveMeasured:()=>resolve(f,entry)});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,[[door,'walkTrip',true]]);
+ releaseFirst(await resolve(f,entry));await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,[[door,'walkTrip',true]]);
 });
 
 test('actual destination catalogue prioritizes the current legal residence and does not treat preview home or birthplace as its substitute',()=>{

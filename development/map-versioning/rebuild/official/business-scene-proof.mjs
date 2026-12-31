@@ -154,7 +154,7 @@ export function createBusinessSceneReader({view,openActor,activeRelease,contract
   if(business.kind==='market')check(room?.kind==='produce');
   const identity={kind:business.kind,operation:command.op,commandDigest:await digest(JSON.stringify(command)),source,door:p.door,level:p.level,room:room?.id??null,
     seq:p.seq,sceneVersion:owner.version,sourceWorldVersion:owner.worldVersion,scope:owner.scope,subject:owner.subject,pin,
-    clockRevision:clock.revision,motionMs:p.motionMs,worldMs:row.worldMs,request:command.request};
+    clockRevision:clock.revision,clockRate:clock.rate,motionMs:p.motionMs,worldMs:row.worldMs,request:command.request};
   return {identity,row,clock,key:checkpoint.key,baseKey};
  }
  async function readCurrent(env,context,expected,command){
@@ -163,7 +163,7 @@ export function createBusinessSceneReader({view,openActor,activeRelease,contract
    context=structuredClone(context);expected=structuredClone(expected);command=structuredClone(command);
    const first=await observation(env,context,expected,command),second=await observation(env,context,expected,command);
    check(same(first.identity,second.identity)&&same(first.row,second.row)&&second.clock.phase>=first.clock.phase&&
-    second.clock.worldMs>=first.clock.worldMs&&activeRelease()===context.releaseDigest);
+    first.key===second.key&&first.baseKey===second.baseKey&&second.clock.worldMs>=first.clock.worldMs&&activeRelease()===context.releaseDigest&&same(view.pin,pin));
    const school=second.identity.kind==='school';
    // This closure is internal only, never a new bearer receipt. It cannot be
    // replayed across an actor, command, scene step or original committed id.
@@ -173,7 +173,7 @@ export function createBusinessSceneReader({view,openActor,activeRelease,contract
     if(checked)return false;checked=true;
     try{const q=await observation(env,context,expected,command);
      return same(q.identity,second.identity)&&same(q.row,second.row)&&q.clock.phase>=second.clock.phase&&q.clock.worldMs>=second.clock.worldMs&&
-      q.key===second.key&&q.baseKey===second.baseKey;
+      q.key===second.key&&q.baseKey===second.baseKey&&activeRelease()===context.releaseDigest&&same(view.pin,pin);
     }catch{return false}
    };
    // Only the isolated, same-instance original school command owner can use
@@ -183,15 +183,19 @@ export function createBusinessSceneReader({view,openActor,activeRelease,contract
     if(!school||user!==context.user||worldVersion!==second.row.worldVersion||!same(command,original))return null;
     const c=readPublicClock(clock);
     if(c?.epoch!=='world63-dual-phase-v1'||c.paused||c.revision!==second.identity.clockRevision||
+       c.rate!==second.clock.rate||c.phase>second.clock.phase||
        c.worldMs<second.row.worldMs||c.worldMs>second.clock.worldMs||c.phase<second.identity.motionMs||
        c.phase-second.identity.motionMs>walkingPresenceMs||localDay(c.worldMs)!==localDay(second.clock.worldMs))return null;
     if(!await verifyBeforeUse())return null;
     const q=await observation(env,context,expected,command).catch(()=>null);
-    if(!q||!same(q.identity,second.identity)||!same(q.row,second.row)||q.clock.phase<second.clock.phase||
-       q.clock.worldMs<second.clock.worldMs||localDay(q.clock.worldMs)!==localDay(c.worldMs)||activeRelease()!==context.releaseDigest)return null;
+    if(!q||q.key!==second.key||q.baseKey!==second.baseKey||!same(q.identity,second.identity)||!same(q.row,second.row)||q.clock.phase<second.clock.phase||
+       q.clock.worldMs<second.clock.worldMs||localDay(q.clock.worldMs)!==localDay(c.worldMs)||activeRelease()!==context.releaseDigest||!same(view.pin,pin))return null;
     return schoolFence(context.user,command,second);
    };
-   return Object.freeze({...second.identity,observedWorldMs:second.clock.worldMs,observedMotionMs:second.clock.phase,verified:true,sourceKind:'committed-signed-map-scene-v1',
+   // Do not expose mutable aliases of the witness retained for the final check.
+   const published=structuredClone(second.identity);
+   Object.freeze(published.source);Object.freeze(published.subject);Object.freeze(published.pin);
+   return Object.freeze({...published,observedWorldMs:second.clock.worldMs,observedMotionMs:second.clock.phase,verified:true,sourceKind:'committed-signed-map-scene-v1',
     schoolLocationEquivalent:school,authorizesPurchase:false,authorizesBusinessWrite:false,
     ...(school?{atomicSchoolFence}:{missing:'original-stall-to-measured-counter-binding'}),verifyBeforeUse});
   }catch{return null}

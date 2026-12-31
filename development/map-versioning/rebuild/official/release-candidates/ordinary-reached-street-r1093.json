@@ -1,0 +1,104 @@
+{
+  "sourceBase": "199ae1a05ee7c0c9eaf20f23f5f0cf65824c07dc",
+  "scope": "Only ordinary reached street movement and trusted street checkpoint / authorised map staging; no new map route, no vehicle/parking/transport/door/access/clock/rescue permission, no production write.",
+  "member": "world63-map296-runtime.mjs",
+  "before": "afd77a42e9882f041fcb2b52f75703679e3e6b1bc70c5491de96375c9d6f73f6",
+  "after": "f3a4db91d2ef4bde49fee1b276a9ac2ae70a6ac0a65e7cc3ba2ee0b4c431302e",
+  "reverse": "afd77a42e9882f041fcb2b52f75703679e3e6b1bc70c5491de96375c9d6f73f6",
+  "beforeBytes": 2185485,
+  "afterBytes": 2188735,
+  "edits": [
+    [
+      "function mk({pin:t,view:e,initial:n,clock:o,access:i=()=>[],original:r=null,readPin:s=()=>e.pin,retained:a,validScope:c=yL",
+      "function __xileOrdinaryNativeFoot(tile,a,b){\n  if(!tile||![a,b].every(r5))return false;\n  const solids=[];\n  const add=([x,y,w,h,kind])=>{\n    if(kind==='bus-sign'){x+=20;y+=40;w=6;h=4}\n    if(w>0&&h>0)solids.push({rect:[tile.x+x,tile.y+y,w,h]});\n  };\n  for(const q of tile.boxes??[])add(q);\n  for(const lamp of tile.streetLights??[])add(lamp.base);\n  if(!Y7({solids},a,b,{radius:8}))return false;\n  // The original manual avatar can swim in its authored park lake;\n  // all other real water retains the original centre-foot collision.\n  // Tangent ground contact is dry, not a failed saved position.\n  if(tile.water&&!tile.lake){\n    const [cx,cy,rx,ry]=tile.water;\n    if(![cx,cy,rx,ry].every(Number.isFinite)||rx<=0||ry<=0)return false;\n    const relative=p=>[(p[0]-tile.x-cx)/rx,(p[1]-tile.y-cy)/ry];\n    const [x,y]=relative(a),[u,v]=relative(b),dx=u-x,dy=v-y,d=dx*dx+dy*dy;\n    const t=d?Math.max(0,Math.min(1,-(x*dx+y*dy)/d)):0;\n    if((x+t*dx)**2+(y+t*dy)**2<1)return false;\n  }\n  return true;\n}\n\nasync function __xileOrdinaryReachedFoot(a,b,loaded,view,bound,ground){\n    const shards=new Map(),n=Math.max(1,Math.ceil(Wl(a,b)/4));\n    for(let k=0;k<=n;k++){\n      const p=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];\n      for(const [x,y] of [[0,0],[-8,-8],[-8,8],[8,-8],[8,8]]){\n        const q=[p[0]+x,p[1]+y],id=r5(q)&&view.districtAt(...q);\n        if(!id){if(!x&&!y)return false;continue}\n        if(shards.has(id))continue;\n        const district=await view.district(id,bound);\n        if(district?.district!==id)return false;\n        const network=loaded.get(id)??ground(district);\n        loaded.set(id,network);shards.set(id,{district,network});\n      }\n    }\n    const aI=Math.floor(Math.min(a[0],b[0])/840),bI=Math.floor(Math.max(a[0],b[0])/840);\n    const aJ=G0(Math.min(a[1],b[1])),bJ=G0(Math.max(a[1],b[1]));\n    const along=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];\n    for(let j=aJ;j<=bJ;j++)for(let i=aI;i<=bI;i++){\n      const bounds=[i*840,p1(j),840,p1(j+1)-p1(j)];\n      const span=q0(bounds,a,b);\n      if(!span)continue;\n      const u=along(span[0]),v=along(span[1]);\n      if(span[0]===span[1]&&(Math.floor(u[0]/840)!==i||G0(u[1])!==j))continue;\n      const cells=[...shards.values()].map(({network})=>network.lookup(i,j));\n      const measured=cells.filter(q=>q.changed);\n      if(measured.length){\n        const box=[Math.min(u[0],v[0])-8,Math.min(u[1],v[1])-8,\n          Math.abs(u[0]-v[0])+16,Math.abs(u[1]-v[1])+16];\n        const solids=[];\n        for(const {district} of shards.values())for(const block of district.around(box)){\n          for(const lot of block.lots)solids.push({rect:lot.rect});\n          for(const station of block.stations??[])solids.push({rect:station.rect});\n        }\n        if(!Y7({solids},u,v,{radius:8})||\n           measured.some(q=>q.terrain&&!Y7(q.terrain,u,v,{radius:8})))return false;\n      }else{\n        const native=cells.find(q=>q.tile)?.tile;\n        if(!__xileOrdinaryNativeFoot(native,u,v))return false;\n      }\n    }\n    return true;\n  }\nfunction mk({pin:t,view:e,initial:n,clock:o,access:i=()=>[],original:r=null,readPin:s=()=>e.pin,retained:a,validScope:c=yL"
+    ],
+    [
+      "W.add(A0)}for(let _ of W)",
+      "W.add(A0)}if(__ordinaryFoot===!0&&([...W].every(__net=>__net.clear(O,V,8))||await __xileOrdinaryReachedFoot(O,V,T,e,u,H))){z=J;continue}for(let _ of W)"
+    ],
+    [
+      "J.scene===\"street\"&&await I([J.point],!1,!0)===J.district,\"unavailable-street\"",
+      "J.scene===\"street\"&&J.district&&e.districtAt(...J.point)===J.district,\"unavailable-street\""
+    ],
+    [
+      "if(f0(r5(N),\"invalid-point\"),T.scene===\"street\")return{credit:0,position:N,district:await I([N])};",
+      "if(f0(r5(N),\"invalid-point\"),T.scene===\"street\"){let __district=e.districtAt(...N);f0(__district,\"unknown-district\");return{credit:0,position:N,district:__district}}"
+    ],
+    [
+      "\"wrong-district\");let P0=n1.lookup(Math.floor(Q0[0]/840),G0(Q0[1]));",
+      "\"wrong-district\");if(__ordinaryFoot)return;let P0=n1.lookup(Math.floor(Q0[0]/840),G0(Q0[1]));"
+    ]
+  ],
+  "compositionWith2074": {
+    "head": "23586ded60b89e42270396eb1a3e8e648e59e293",
+    "before": "c62c1d4bbdd1eb90d90333315a3ce936442d6c83e7a321f52fe1afbb52623bd7",
+    "after": "0344be3a19761acd8c4e435721299e8b606bef0490f4e7ad8e94f727c74c468d",
+    "ordersExact": true,
+    "inverseOnlyOrdinaryReturnsParked": true,
+    "inverseOnlyParkReturnsOrdinary": true
+  },
+  "verified": {
+    "currentSignedPin": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "oldPackedFocused": "0/2: native deep flush fails and trusted already stored coordinate newly occupied by tree rejects with blocked-street",
+    "candidateSource": "13/13 baseline and additional two-real-case hand-walk test 1/1",
+    "candidatePacked": "13/13 baseline and additional two-real-case hand-walk test 1/1",
+    "syntheticStagedMapSource": "4/4; real full sealed child test skipped because full REVISE_ROOT not attached",
+    "syntheticStagedMapPacked": "4/4; real full sealed child test skipped because full REVISE_ROOT not attached",
+    "nativeDeep": {
+      "park": 121,
+      "manualStrides": 40,
+      "unitsPerStride": 2,
+      "start": [
+        7844562,
+        8347863
+      ],
+      "shore": [
+        7844550,
+        8347863
+      ],
+      "deep": [
+        7844482,
+        8347863
+      ],
+      "actualOriginalManualBlockerAccepts": true,
+      "automaticDryGraphNeverOpened": true,
+      "exactColdReceipt": true,
+      "personStateUnchanged": true
+    },
+    "mixedAndDistrictBoundary": [
+      {
+        "case": "measured-to-native actual carriageway",
+        "from": [
+          7895988,
+          8316476
+        ],
+        "to": [
+          7896012,
+          8316476
+        ],
+        "actualManualStride": 2,
+        "originalDryGraphClear": false,
+        "exactColdReceipt": true
+      },
+      {
+        "case": "Yinxing to D06 actual signed district boundary",
+        "from": [
+          7963584,
+          8677626
+        ],
+        "to": [
+          7963584,
+          8677650
+        ],
+        "actualManualStride": 2,
+        "originalDryGraphClear": false,
+        "exactColdReceipt": true,
+        "districts": [
+          "YD-XL-XLC-YX",
+          "YD-XL-XLC-D06"
+        ]
+      }
+    ],
+    "remaining": "This candidate covers physical ordinary street movement and trusted history/map staging. Temporary browser pending-queue persistence and request replay are a separate active candidate. Formal account website acceptance and production are pending unified release. True new forged motion/physical collisions, prior indoor tenancy revocations, in-transit/wallet/state remain guarded."
+  }
+}

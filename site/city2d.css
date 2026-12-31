@@ -686,7 +686,7 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 
 /* Match the map's warm palette while the authenticated first frame loads. */
 body[data-world63-map-loading] .world>:not(#world63Loading),
-body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibility:hidden;pointer-events:none}
+body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys,#errand){visibility:hidden;pointer-events:none}
 #world63Loading:not([hidden]){position:absolute;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:24px;
  color:#15473e;background:radial-gradient(ellipse at 66% 32%,#fcf5df 0,#eef1d8 55%,#dbe7bc 100%)}
 #world63Loading h2{font-size:clamp(20px,4vw,32px);line-height:1.2}
@@ -1364,6 +1364,18 @@ body[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,
 body:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}
 body[data-world63-fixture-play] #npcOpen{display:none!important}
 
+/* The street camera already requests native fullscreen before loading.
+   Keep its exit accessible after the view menu closes. Interior scenes
+   have their own camera. Phone, fixture and read-only controls stay gated. */
+body[data-world63-owner-play]:not([data-world63-fixture-play],[data-world63-auth-readonly],[data-world63-map-loading],.handling,.competing,.driving-tram)
+ .world[data-map-scene="street"][data-view-tools-open]:not(.riding,.flying,.onHighway,.eye-level):has(> #game[data-map-scene="street"]:not([data-car="true"],[data-passenger]))
+ #tools:not([hidden],.inside) > #eyeToggle[aria-pressed="false"]:not([hidden]),
+body[data-world63-owner-play]:not([data-world63-fixture-play],[data-world63-auth-readonly])
+ .world.eye-level #tools:not([hidden]) > #eyeToggle[aria-pressed="true"]:not([hidden]){
+ display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;
+ background:#ffd379;color:#153e33
+}
+
 body[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}
 
 /* G10 direct equipment access and compact status: retain all actual data and
@@ -1835,7 +1847,7 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
 /* A short non-fullscreen driving viewport cannot afford separate status
    and keyboard rows, or extra gauge wrapping. Keep all original buttons
    touchable without moving the actual steering input on a gauge update. */
-@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px){
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px){
  body[data-world63-owner-play]:not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]) > #play:has(> #dashboard[data-compact-dashboard]:not([hidden])){
   grid-template-columns:minmax(0,1fr) auto;gap:4px
  }
@@ -1917,6 +1929,107 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
 }
 
 
+/* Wider short ordinary civilian driving: reuse the compact dock without
+   changing the original 320–430px layout or moving controls mid-touch.
+   This new range mirrors its existing layout under narrower scene guards. */
+@media (pointer:coarse) and (orientation:portrait) and (width > 430px) and (max-width:480px) and (min-height:480px) and (max-height:640px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play:has(> #dashboard[data-compact-dashboard]:not([hidden])){
+  grid-template-columns:minmax(0,1fr) auto;gap:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play > #dashboard[data-compact-dashboard]:not([hidden]){
+  grid-column:1 / -1;grid-template-rows:24px 16px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play > #dashboard[data-compact-dashboard] #speedometer{
+  height:24px;line-height:12px;touch-action:pan-y;overscroll-behavior-y:contain
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play > #dashboard[data-compact-dashboard] #vehiclePlate:not([hidden]){
+  height:16px;line-height:13px;touch-action:pan-x
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play > .act{
+  display:flex;flex-direction:row;align-items:center;min-width:0;height:44px;gap:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play .act > #status{
+  display:block;flex:1 1 0;min-width:0;min-height:0;height:44px;
+  overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;line-height:15px;padding:1px 0;
+  touch-action:pan-y;overscroll-behavior-y:contain;-webkit-line-clamp:unset
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > #play .act > :is(#action,#guide):not([hidden]){
+  flex:none;min-width:44px;max-width:104px;min-height:44px;height:44px;
+  padding:4px 7px;white-space:normal;line-height:14px
+ }
+
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions{
+  height:44px;min-height:44px;max-height:44px;box-sizing:border-box;padding:0;overflow-x:auto;overflow-y:hidden;
+  touch-action:pan-x;overscroll-behavior-x:contain;flex-wrap:nowrap
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions[data-short-driving-tools] > :is(#places,#routes){display:none}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions > :is(#shortDrivingCameraTools,#shortDrivingExtraTools):not([hidden]){
+  display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 0;height:44px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions > #shortDrivingExtraTools:not([hidden]){
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions > #shortDrivingExtraTools button:not([hidden]){
+  flex:1 0 44px;min-width:44px;min-height:44px;height:44px;padding:3px 5px;white-space:nowrap
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools :is(#zoom,#orbit):not([hidden]){
+  display:flex;position:static;inset:auto;transform:none;max-width:none;min-width:0;margin:0;
+  height:44px;min-height:44px;padding:0;gap:0;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+  touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;
+  flex:1 1 0
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #zoom{flex:0 0 132px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #orbit{flex:1 1 0}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools :is(#zoom,#orbit) button{
+  flex:0 0 44px;min-width:44px;min-height:44px;height:44px;scroll-snap-align:start
+ }
+  body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #facadeFade{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:12px;padding:1px 2px}
+  body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #facadeFade .facadeFadeWide{display:none}
+  body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #facadeFade .facadeFadeShort{display:inline}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .directions #shortDrivingCameraTools #mapPresentationEnter:not([hidden]){
+  display:block;position:static;inset:auto;transform:none;flex:0 0 44px;width:44px;min-width:44px;
+  height:44px;min-height:44px;padding:0 2px;font-size:11px;line-height:14px;white-space:normal
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle)[data-view-tools-open]::after{display:none}
+ /* Keep ordinary driving's visible route and existing task on the top
+    row, its complete passive status above both thumb controls. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > #bearing:not([hidden]){
+  top:4px!important;left:8px;right:auto;max-width:calc((100% - 80px)/2);min-width:44px;height:44px;
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > #task:not([hidden]){
+  top:4px!important;left:calc((100% - 80px)/2 + 12px);max-width:calc((100% - 80px)/2);min-width:44px;height:44px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > #world63Condition:not([hidden]){
+  top:52px!important;left:8px;max-width:calc(100% - 130px)!important;padding:2px 4px;font-size:11px;line-height:12px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > #world63Condition label:not([hidden]){flex-wrap:wrap;white-space:normal;min-height:12px;gap:2px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > #breath:not([hidden]){
+  top:52px!important;left:calc(100% - 116px)!important;width:56px;max-width:56px;box-sizing:border-box;
+  line-height:11px;padding:2px 3px;white-space:normal;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) > main:has(> .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying) > #game[data-car="true"]:not([data-passenger])) > .world[data-map-scene="street"]:not(.riding):not(.combat-armed):not(:fullscreen):not([data-stick-expanded]):has(> #game[data-car="true"]:not([data-passenger])):has(> #viewToolsToggle) > .pin{
+  top:auto;bottom:calc(var(--base) + 16px);left:50%;transform:translateX(-50%);max-width:calc(100% - var(--inset) - var(--inset) - var(--stick-pad,var(--pad)) - var(--stick-pad,var(--pad)) - 8px);height:24px;min-height:24px;box-sizing:border-box;
+  padding:3px 5px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
+ }
+}
+
+
+
+
+/* Wider short civilian drivers reuse the existing camera dock. Very
+   short ordinary views can still put the original alight button above the
+   map or behind the camera toggle. Reuse the same stable centre slot only;
+   the gauge, brake, steering, parking and original click owner stay put. */
+@media (pointer:coarse) and (orientation:portrait) and (width > 430px) and (max-width:480px) and (min-height:480px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):has(> #game[data-car="true"]):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]):not(:fullscreen) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):has(> #game[data-car="true"]):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]) > #streetBoard:not([hidden]){
+  min-height:44px;min-width:68px
+ }
+}
+
+
 /* The original automatic-journey modal changes from a short pending message
    to a reviewed itinerary asynchronously. On phone portrait keep both
    physical action slots fixed; only the full route description scrolls. */
@@ -1938,4 +2051,267 @@ body[data-world63-owner-play] #play .act:has(> #guide[data-map-walk-stop]:not([h
  }
  body[data-world63-owner-play] #autoTripApproval > button:nth-of-type(-n+2){grid-row:3}
  body[data-world63-owner-play] #autoTripApproval > button:last-of-type{grid-row:4}
+}
+
+/* Fullscreen street: the existing authorized phone link occupies one tool slot.
+   Do not replace its original panel or alter the non-fullscreen header. */
+body[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63PhoneLink:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+ box-sizing:border-box;min-width:44px;min-height:44px;height:44px;padding:4px 6px;
+ font-size:12px;color:#fffbe7;background:transparent;border:0;border-radius:15px;
+ text-decoration:none
+}
+
+
+/* Address-bar-reduced ordinary portrait (351–412 × 480–560): retain the same
+   short-screen allocation for genuine movement, vital readings and camera tray. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:351px) and (max-width:412px) and (min-height:480px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])){
+  --left-bearing-top:56px;--left-task-top:104px;--left-passive-top:6px;--left-stamina-top:6px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > #bearing:not([hidden]){
+  top:56px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > #task:not([hidden]){
+  top:104px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-view-tools-open]):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > :is(#bearing,#task):not([hidden]){
+  max-width:min(64%,248px);
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > #world63Condition:not([hidden]){
+  top:6px!important;left:8px;max-width:calc(100% - 130px)!important;padding:2px 4px;font-size:11px;line-height:12px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > #world63Condition label:not([hidden]){
+  flex-wrap:wrap;white-space:normal;min-height:12px;gap:2px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > #breath:not([hidden]){
+  top:6px!important;left:calc(100% - 116px)!important;width:56px;max-width:56px;box-sizing:border-box;
+  line-height:11px;padding:2px 3px;white-space:normal;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #world63Condition:not([hidden])) > .pin{
+  top:auto;bottom:calc(var(--base) + 16px);left:50%;transform:translateX(-50%);max-width:calc(100% - var(--inset) - var(--inset) - var(--stick-pad,var(--pad)) - var(--stick-pad,var(--pad)) - 8px);height:24px;min-height:24px;box-sizing:border-box;
+  padding:3px 5px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
+ }
+ /* Reserve the original slot between the left ring and fullscreen
+    action. The exact short '上车' button retains a >=44px native target. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.flying):not(:has(> #walkingWith:not([hidden]))) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 4px);right:auto;transform:none;bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]))) #streetActions[data-public-transit-boarding] #streetBoard{
+  width:46px;min-width:46px;min-height:44px;padding:0 4px
+ }
+ /* On this short viewport the original third tray row would otherwise
+    cover the right thumb controls. Give fullscreen its own >=44px slot
+    immediately beside, never on, the ordinary boarding control. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger]))[data-view-tools-open]:not(.eye-level):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #mapPresentationEnter:not([hidden]))::after{
+  height:94px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger]))[data-view-tools-open]:not(.eye-level):not(.flying):not(:has(> #walkingWith:not([hidden]))) #mapPresentationEnter:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 52px);right:auto;top:150px;
+  width:44px;min-width:44px;height:44px;min-height:44px;padding:0 2px;
+  font-size:11px;line-height:14px;white-space:normal;overflow-wrap:anywhere
+ }
+}
+
+/* The reviewed own-case reading is passive; reserve it a visible portrait
+   slot rather than painting across the movement and boarding controls.
+   Do not reflow the existing action group, ride modes or follow controls. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud:has(> #orderStatus:not([hidden]):not(:empty)){
+  top:0;bottom:112px;justify-content:flex-end
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  position:absolute;top:52px;right:0;left:auto;max-width:min(200px,calc(50% + 4px));
+  box-sizing:border-box;font-size:11px;line-height:1.15;padding:3px 6px;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){top:60px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-view-tools-open]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]),
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #walkingWith:not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > :is(#bearing,#task):not([hidden]){
+  max-width:min(64%,calc(50% - 8px))!important
+ }
+ /* With the short street view tray open, keep its original physical
+    camera/board controls and two 44px left actions. The passive legal
+    reading uses their former upper row instead. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]){
+  top:104px!important;left:8px!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #task:not([hidden]){
+  top:104px!important;left:calc(12px + max(44px,(100% - 216px)/2))!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  top:56px;left:0;right:auto;max-width:max(44px,calc(100% - 196px));padding:2px 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):not(:has(> #walkingWith:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #wantedHud:not([hidden]){
+  top:58px;right:8px;font-size:8.5px;letter-spacing:0;padding:3px 2px;border-radius:5px
+ }
+}
+
+/* The following-person own-case reading is passive; reserve it a visible portrait
+   slot rather than painting across the movement and boarding controls.
+   Do not reflow the existing action group, ride modes or follow/header controls. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):has(> #walkingWith:not([hidden])):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud:has(> #orderStatus:not([hidden]):not(:empty)){
+  top:0;bottom:112px;justify-content:flex-end
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world:is([data-map-scene="street"],[data-map-scene="floor"]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):has(> #walkingWith:not([hidden])):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  position:absolute;top:60px;right:0;left:auto;max-width:min(200px,calc(50% - 8px));
+  box-sizing:border-box;font-size:11px;line-height:1.15;padding:3px 6px;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):has(> #walkingWith:not([hidden])):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying) > #orderHud > #orderStatus:not([hidden]):not(:empty){top:60px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-view-tools-open]):not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):has(> #walkingWith:not([hidden])):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]),
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="floor"]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):has(> #walkingWith:not([hidden])):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > :is(#bearing,#task):not([hidden]){
+  max-width:min(64%,calc(50% - 8px))!important
+ }
+ /* With the short street view tray open, keep its original physical
+    camera/board controls and two 44px left actions. The passive legal
+    reading uses their former upper row instead. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #bearing:not([hidden]){
+  top:106px!important;left:8px!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #task:not([hidden]){
+  top:106px!important;left:calc(12px + max(44px,(100% - 216px)/2))!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])) > #orderHud > #orderStatus:not([hidden]):not(:empty){
+  top:58px;left:0;right:auto;max-width:92px;padding:0 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > #wantedHud:not([hidden]){
+  top:84px;right:auto;left:8px;font-size:8.5px;letter-spacing:0;padding:1px 2px;border-radius:5px
+ }
+ /* Without an active route, keep the real location label in its own
+    existing scrollable 52px position, separately from the stacked
+    status and star badge and the two left action buttons. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.riding):not(:has(> #orderHud > :not(#orderStatus):not([hidden]))):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(.eye-level):not(.onHighway):not(.flying):has(> #walkingWith:not([hidden])):not(:has(> #bearing[data-walking]:not([hidden]))):has(> #orderHud > #orderStatus:not([hidden]):not(:empty)) > .pin{
+  top:58px;left:104px;right:auto;width:52px;max-width:52px;height:44px;min-height:44px;
+  box-sizing:border-box;padding:3px 4px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;
+  text-overflow:clip;touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
+ }
+}
+
+/* Keep the existing open follow tray's short-screen controls in the same
+   separate compact slots at 351–412px. This is the original 320px rule
+   geometry, not a new camera/boarding action. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:351px) and (max-width:412px) and (min-height:480px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 4px);right:auto;transform:none;top:150px;bottom:auto
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])) #streetActions[data-public-transit-boarding] #streetBoard{
+  width:46px;min-width:46px;min-height:44px;padding:0 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])):has(> #mapPresentationEnter:not([hidden]))::after{
+  height:94px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])) #mapPresentationEnter:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 52px);right:auto;top:150px;
+  width:44px;min-width:44px;height:44px;min-height:44px;padding:0 2px;
+  font-size:11px;line-height:14px;white-space:normal;overflow-wrap:anywhere
+ }
+}
+
+/* With a follow and no route at the shortest mid-width viewports, the
+   third left action row used to extend under the movement ring. Keep the
+   location label above two existing 44px action targets. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:351px) and (max-width:412px) and (min-height:480px) and (max-height:500px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-view-tools-open]):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])):has(> #bearing:not([hidden]):not([data-walking])) > #bearing:not([hidden]){
+  top:90px!important;left:8px!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-view-tools-open]):not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):has(> #walkingWith:not([hidden])):has(> #bearing:not([hidden]):not([data-walking])) > #task:not([hidden]){
+  top:90px!important;left:calc(12px + max(44px,(100% - 216px)/2))!important;right:auto;width:max(44px,calc((100% - 216px)/2));max-width:max(44px,calc((100% - 216px)/2))!important;min-width:44px;padding:4px
+ }
+}
+
+/* On a small portrait with the camera tray open, the existing injured
+   condition panel leaves its stamina reading below the tray, where it can
+   be painted under the two right thumb actions. Use the free left slot
+   following the original route and task stack. Preserve every click target. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:561px) and (max-height:590px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #breath:not([hidden]){
+  top:var(--left-vitals-top)!important;left:8px!important;right:auto;
+  width:max-content;max-width:calc(100% - 212px);box-sizing:border-box;
+  white-space:normal;overflow-wrap:anywhere
+ }
+}
+
+/* The existing compact 320–350px scheme uses the unobstructed top row
+   for vitals. At the intermediate height the old tray stack still
+   overlaps the stick. Reuse that allocation only for the same injured
+   ordinary state in both camera tray states. Pointerdown closes the tray,
+   so task/route touch boxes cannot move before the original click. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:350px) and (min-height:501px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #bearing:not([hidden]){
+  top:56px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #task:not([hidden]){
+  top:104px!important;max-width:max(44px,calc(100% - 212px))
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #world63Condition:not([hidden]){
+  top:6px!important;left:8px;max-width:calc(100% - 130px)!important;
+  padding:2px 4px;font-size:11px;line-height:12px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #world63Condition label:not([hidden]){
+  flex-wrap:wrap;white-space:normal;min-height:12px;gap:2px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #breath:not([hidden]){
+  top:6px!important;left:calc(100% - 116px)!important;width:56px;max-width:56px;
+  box-sizing:border-box;line-height:11px;padding:2px 3px;white-space:normal;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > .pin{
+  top:auto;bottom:calc(var(--base) + 16px);left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 216px);height:24px;min-height:24px;box-sizing:border-box;
+  padding:3px 5px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;
+  touch-action:pan-x;pointer-events:auto;overscroll-behavior-x:contain
+ }
+}
+
+/* At the lower part of that same gap, retain the prior short-portrait
+   adjacent 44px fullscreen and boarding slots. The boarding target itself
+   stays fixed when its real pointerdown closes the camera tray. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:350px) and (min-height:501px) and (max-height:519px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) > #streetActions[data-public-transit-boarding]:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 4px);right:auto;transform:none;bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) #streetActions[data-public-transit-boarding] #streetBoard{
+  width:46px;min-width:46px;min-height:44px;padding:0 4px
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])):has(> #mapPresentationEnter:not([hidden]))::after{height:94px}
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"][data-view-tools-open]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(:has(> #game[data-car="true"],> #game[data-passenger])):not(:has(> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))):has(> #world63Condition:not([hidden]) [data-scene-injury]:not([hidden])) #mapPresentationEnter:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 52px);right:auto;top:150px;
+  width:44px;min-width:44px;height:44px;min-height:44px;padding:0 2px;
+  font-size:11px;line-height:14px;white-space:normal;overflow-wrap:anywhere
+ }
+}
+
+
+/* A real private car door shares the original ordinary street interaction
+   button. Reserve its touch target outside the camera tray in both tray
+   states: pointerdown closes the tray before the original click. Leave
+   public departures, passenger or special scene controls untouched. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:640px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):not(:has(> #game[data-car="true"],> #game[data-carjack-target]:not([data-carjack-target=""]))):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):not(:has(> #game[data-car="true"],> #game[data-carjack-target]:not([data-carjack-target=""]))):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]) > #streetBoard:not([hidden]){
+  min-height:44px
+ }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):not(:has(> #game[data-car="true"],> #game[data-carjack-target]:not([data-carjack-target=""]))):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 4px);right:auto;transform:none
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):not(:has(> #game[data-car="true"],> #game[data-carjack-target]:not([data-carjack-target=""]))):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]) > #streetBoard:not([hidden]){
+  box-sizing:border-box;width:46px;min-width:46px;min-height:44px;padding:0 4px
+ }
+}
+
+
+/* The compact driver already docks camera settings below the map. Very
+   short ordinary views can still put the original alight button above the
+   map or behind the camera toggle. Reuse the same stable centre slot only;
+   the gauge, brake, steering, parking and original click owner stay put. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:480px) and (max-height:560px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):has(> #game[data-car="true"]):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)
+ }
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]):not(.handling):not(.competing):not(.driving-tram) .frame:not([data-map-presentation]) .world[data-map-scene="street"]:not([data-stick-expanded]):not(:fullscreen):not(.eye-level):not(.onHighway):not(.flying):not(.riding):not(.combat-armed):has(> #game[data-car="true"]):not(:has(> #game[data-passenger],> #walkingWith:not([hidden]),> #world63Lake:not([hidden]),> #tramPanel:not([hidden]),> #detentionBanner:not([hidden]),#silverBusHud:not([hidden]),#xlMapInformation:not([hidden]),> #orderHud > button:not([hidden]),> #orderHud > output:not([hidden]):not(:empty),#xlMapChoices:not([hidden]))) > #streetActions:not([hidden]):not([data-public-transit-boarding]) > #streetBoard:not([hidden]){
+  min-height:44px;min-width:68px
+ }
 }

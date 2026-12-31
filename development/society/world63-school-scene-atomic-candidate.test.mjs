@@ -52,7 +52,7 @@ async function setup(t,{target=school,energy=70,enrolled=true,provider=true}={})
  const ctx=user=>({user:user.id,action:'pose',pin,bundleDigest,releaseDigest});
  let reads=0,armed=null,failedFence=0;
  const asset={};
- const register=()=>registerReviewedSchoolSceneProvider(d1,{asset,pin,bundleDigest,releaseDigest,activeRelease,contracts,open:async()=>{reads++;return {view,openActor:actor}}});
+ const register=(resource=asset)=>registerReviewedSchoolSceneProvider(d1,{asset:resource,pin,bundleDigest,releaseDigest,activeRelease,contracts,open:async()=>{reads++;return {view,openActor:actor}}});
  if(provider){assert.equal(register(),true);assert.equal(register(),true)}
  const stop=()=>{release=null};t.after(stop);
  const app=world63OwnerEntry({});
@@ -95,7 +95,7 @@ async function setup(t,{target=school,energy=70,enrolled=true,provider=true}={})
   if(armed){const fn=armed;armed=null;await fn();try{return await originalBatch(statements)}catch(e){if(String(e.message).includes('society_conflict'))failedFence++;throw e}}
   return originalBatch(statements);
  };
- return {env,db,one,two,clock,lot,target,advance,call,enter,opening,schoolCmd,send,records,readState:()=>readState(d1),stop,reads:()=>reads,arm:fn=>armed=fn,failedFence:()=>failedFence};
+ return {env,db,one,two,clock,lot,target,register,advance,call,enter,opening,schoolCmd,send,records,readState:()=>readState(d1),stop,reads:()=>reads,arm:fn=>armed=fn,failedFence:()=>failedFence};
 }
 test('original full school receipt transaction: actual signed school arrival and replay exactly one, old presence not rewritten',{skip:!root},async t=>{
  const f=await setup(t),p=await f.enter(),before=f.records();assert.equal(before.presence.room,'street');
@@ -181,4 +181,15 @@ test('actual R1033 packed school function A/B with actual signed original owner 
   assert.equal(oldFn(structuredClone(clocked),originalStudent,cmd,legacy,check),newFn(structuredClone(clocked),newLegacy,cmd,legacy,check));assert.deepEqual(originalStudent,newLegacy);
   assert.deepEqual(f.records(),before);
  }
+});
+
+test('failed registration revokes a pending fence and subsequent signed requests',{skip:!root},async t=>{
+ const f=await setup(t),p=await f.enter(),before=f.records(),cmd=f.schoolCmd(p,'revoked-school-owner-001');
+ const {readSchoolSceneCandidate}=await import('../map-versioning/rebuild/official/school-scene-shared-entry.mjs');
+ const proof=await readSchoolSceneCandidate(f.env,f.one.id,cmd,before.player,cmd.schoolScene.scope,before.world.version,f.clock);
+ assert.ok(proof);
+ assert.equal(f.register(null),false);
+ assert.equal(await proof.finish(),null);
+ assert.equal((await f.send(f.one,cmd)).status,409);
+ assert.deepEqual(f.records(),before);
 });

@@ -3,6 +3,7 @@
 // browser storage, and which instance serves the next request are irrelevant.
 // No account lookup, guest, SQL binding, public route or publication here.
 import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-contract.js';
+import {sameRecord} from './json-equal.mjs';
 import {readPublicClock} from '../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {guideDestination} from '../../../site/city2d-rebuild-native.js';
@@ -60,6 +61,14 @@ function subject(owner,context) {
   return freeze({epochId,epochAt,cid,generation});
 }
 
+// A scoped browser-only reconciliation tag, not a database key or a
+// receipt. The exact original actor context is already authenticated. The
+// distinct domain prevents reuse for any other service or account lookup.
+async function ordinaryLocalLife(user,{cid,generation,epochId,epochAt}){
+  const input=JSON.stringify(['xile-ordinary-local-position-life:v1',user,cid,generation,epochId,epochAt]);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function publicDoors(index,view,pin,term,position) {
   expectRevision(index.pin,pin);
   const shortlist=await index.search(term,{point:[...position],limit:12});
@@ -85,6 +94,37 @@ async function publicDoors(index,view,pin,term,position) {
   return rows;
 }
 
+// Only a successful ordinary final ACK may be reopened once after the
+// original owner explicitly returns false. No boarding, legacy/native
+// arrival, worker duty, training, cancellation or staged posting qualifies.
+function ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckPark,tick}){
+  const state=mode==='link'?prior?.link:mode==='air'?prior?.air:null;
+  const trip=state?.trip,receipt=trip?.receipt;
+  if(!trip||body?.id!=='ack'||Object.keys(body).length!==2||body.seq!==state.seq||
+    heldMetro||prior.ground?.pose?.scene!=='street'||canCheckPark||tick.paused||
+    !services||services.occupied!==false||services.rights?.vehicle!==false||
+    services.legacy?.active||services.legacy?.unclaimedArrival||
+    typeof receipt?.id!=='string'||!receipt.id||receipt.runId!==trip.runId||
+    !step.ok||step.changed===false||step.reply?.settled!==true||
+    step.state?.seq!==state.seq+1||step.reply.seq!==state.seq+1||step.state.trip!==null||
+    !Array.isArray(step.land)||step.land.length!==2||!step.land.every(Number.isFinite)||
+    step.dutyResult||step.jobChange||services.commerce&&
+      services.commerce.hasPendingPosting?.()!==false)return null;
+  if(mode==='link'){
+    if(!['bus','tram','ferry'].includes(receipt.mode)||trip.legacy||trip.cancelMs!=null||
+      receipt.service!==trip.service||!Number.isSafeInteger(trip.boardedMs)||
+      !Number.isSafeInteger(trip.exitMs))return null;
+  }else if(mode==='air'){
+    if(!services.commerce||trip.kind!=='air'||trip.role!==null||trip.stage!=='aboard'||
+      receipt.mode!=='air'||!count(trip.seat)||trip.trial||trip.job||
+      !Array.isArray(trip.events)||trip.events.length||
+      step.state.lock!==null||!sameRecord(step.state.log,state.log))return null;
+  }else return null;
+  return {mode,seq:state.seq,receipt:structuredClone(receipt),point:[...step.land],
+    rights:structuredClone(services.rights),legacy:structuredClone(services.legacy??null),
+    coastPilot:!!services.coastPilot,occupied:services.occupied};
+}
+
 // openActor(env, context) is an internal capability. Its verified snapshot
 // supplies the character, tick, current rights, scene version and optional
 // original migration projection. finish() rechecks those facts and the
@@ -93,10 +133,45 @@ async function publicDoors(index,view,pin,term,position) {
 export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
-  async function execute(env,context,body) {
+  async function execute(env,context,body,moveRetry=null,landingRetry=null,initialReadRetry=null) {
+    // One guard per attempt. A prior explicit false proves that the first
+    // CAS did not commit. Never inherit that proof across a new finish().
+    const phase={denial:moveRetry?.denial??null};
+    try{return await executeOnce(env,context,body,moveRetry,landingRetry,initialReadRetry,phase)}
+    catch(error){
+      if(phase.denial)return reply(409,phase.denial);
+      throw error;
+    }
+  }
+  async function executeOnce(env,context,body,moveRetry,landingRetry,initialReadRetry,phase){
     const {action}=context;
-    const owner=await openActor(env,context);
+    let owner,reopened=false;
+    try{owner=await openActor(env,context)}
+    catch(error){
+      // The original authenticated actor loader is read-only. No movement
+      // has been prepared. One fresh read must still pass the life fence.
+      if(moveRetry||!context.ordinaryFootCandidate||!context.ordinaryLocalLife)throw error;
+      reopened=true;owner=await openActor(env,context);
+    }
+    // An earlier heartbeat may commit after the clock read but before
+    // the journey read. Refresh the whole owner once, never a synthetic
+    // time. Keep both original and refreshed role checks before restore.
+    const observed=owner?.record?.ground;
+    if(!reopened&&!moveRetry&&!initialReadRetry&&action==='pose'&&
+       (!body||context.ordinaryFootCandidate&&context.ordinaryLocalLife)&&observed?.pose?.scene==='street'&&
+       (observed.pose.motionMs>owner.clock?.motionMs||observed.revision>owner.clock?.revision)){
+      const previous=subject(owner,context),fresh=await openActor(env,context);
+      if(fresh.scope!==owner.scope||!sameActor(subject(fresh,context),previous))
+        return reply(409,{ok:false,reason:'actor-life-changed'});
+      owner=fresh;
+    }
     const actor=subject(owner,context),{scope,version}=owner;
+    const localLife=(action==='pose'&&!body||context.ordinaryLocalLife!==undefined)?
+      await ordinaryLocalLife(context.user,actor):null;
+    // A new client binds every ordinary movement to the same original
+    // life tag. A concurrent CID change cannot retarget the old gesture.
+    if(context.ordinaryLocalLife!==undefined&&context.ordinaryLocalLife!==localLife)
+      return reply(409,{ok:false,reason:'actor-life-changed'});
     const tick=freeze(structuredClone(owner.clock));
     check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
     const clock=()=>tick;
@@ -108,11 +183,30 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     }
     const prior=structuredClone(owner.record);
     const first=prior===null;
+    if(initialReadRetry&&(scope!==initialReadRetry.scope||!sameRecord(actor,initialReadRetry.actor)))
+      return reply(409,{ok:false,reason:'actor-life-changed'});
+    // Retrying an uncommitted step must never bind to a newer life or head.
+    if(moveRetry&&(scope!==moveRetry.scope||version!==moveRetry.version||
+      !sameRecord(actor,moveRetry.actor)||!sameRecord(prior,moveRetry.prior)))
+      return reply(409,moveRetry.denial);
+    if(landingRetry&&(scope!==landingRetry.scope||version!==landingRetry.version||
+      !sameRecord(actor,landingRetry.actor)||!sameRecord(prior,landingRetry.prior)||
+      tick.paused||tick.revision!==landingRetry.tick.revision||tick.motionMs<landingRetry.tick.motionMs||
+      tick.worldMs<landingRetry.tick.worldMs))return reply(409,landingRetry.denial);
     if(first){
       check(version===0&&typeof owner.initialDoor==='string');
     }else{
       check(version>0&&prior?.format===format&&prior.scope===scope&&sameActor(prior.subject,actor));
       expectRevision(prior.pin,pin);
+      // Only an identified, same-pin ordinary street movement can receive
+      // a pre-write negative. Every stale/malformed context stays unknown.
+      const base=prior.ground?.pose,services=owner.mobility;
+      if(context.ordinaryFootCandidate&&localLife&&body?.action==='move'&&
+        Number.isSafeInteger(body.seq)&&body.seq>=0&&base?.scene==='street'&&base.seq===body.seq&&
+        sameRecord(body.pin,pin)&&!prior.transit?.saved&&!prior.air?.trip&&!prior.link?.trip&&
+        !services?.occupied&&!services?.rights?.vehicle&&!services?.commerce&&!owner.canCheckPark&&
+        !services?.legacy?.active&&!services?.legacy?.unclaimedArrival)
+        phase.denial={ok:false,reason:'move-not-committed',scope,pin,seq:body.seq};
     }
     const initial=first?await view.locate(owner.initialDoor,pin):null;
     if(first)check(initial?.id===owner.initialDoor);
@@ -180,7 +274,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       if(outcome.ok)arrival=requireId(proof.receiptId);
       return outcome;
     }
-    let result;
+    let result,landingProof=null;
     let changed=first||ground.seq!==prior.ground.pose.seq;
     let air=prior?.air??null,link=prior?.link??null;
     const services=owner.mobility;
@@ -190,6 +284,17 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
     check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);
+    const ordinaryPosition=action==='pose'&&!first&&!away&&!heldMetro&&
+      !services?.occupied&&!services?.rights?.vehicle&&!commerce&&!owner.canCheckPark&&
+      !services?.legacy?.active&&!services?.legacy?.unclaimedArrival;
+    const ordinaryMove=ordinaryPosition&&body?.action==='move';
+    if(moveRetry){
+      if(!ordinaryMove||!sameRecord(services?.rights??null,moveRetry.rights)||
+        ground.seq!==body.seq||!sameRecord(ground,prior.ground.pose))
+        return reply(409,moveRetry.denial);
+      const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
+      if(!sameRecord(lot?access(lot):[],moveRetry.units))return reply(409,moveRetry.denial);
+    }
     // A new claim on the street is forbidden until the transport owner
     // confirms the final threshold crossing in this same conditional write.
     const travel=(mode,intent)=> {
@@ -204,15 +309,32 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const step=await travel(action,body);
       result=step.reply;
       if(body)commerce?.checkIn(step);
+      landingProof=ordinaryLandingProof({mode:action,body,prior,step,services,heldMetro,
+        canCheckPark:owner.canCheckPark,tick});
+      if(landingRetry&&(!landingProof||!sameRecord(landingProof,landingRetry.proof)))
+        return reply(409,landingRetry.denial);
       if(step.ok&&body&&step.changed!==false){
         if(step.land){
           check(step.reply.settled&&!step.state?.trip&&!heldMetro);
           const landed=await pose.handoff(scope,ground.seq,step.land);
           if(!landed.ok)return reply(409);
           ground=landed.pose;
+          if(landingProof&&(ground.scene!=='street'||ground.seq!==prior.ground.pose.seq+1||
+            !sameRecord(ground.point,landingProof.point)))landingProof=null;
+          if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);
         }
         if(action==='air')air=step.state;
-        else link=step.state;
+        else {
+          link=step.state;
+          // A confirmed railway entry completes its ground approach. A
+          // different saved destination can still be useful after the ride.
+          const leg=result.model?.leg;
+          if((body.id==='wait'||body.id==='waitRail')&&
+             (leg?.mode==='rail'||leg?.mode==='hsr')&&guide===leg.siteId){
+            result={...result,reachedGuide:guide};
+            guide=null;
+          }
+        }
         check(Number(!!air?.trip)+Number(!!link?.trip)+Number(heldMetro)<=1);
         changed=true;
       }
@@ -224,11 +346,16 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
       result={...move,scope,guide,units:lot?access(lot):[],walkPrefix:1};
+      // Read-only private metadata. It cannot be supplied by a client to
+      // change the authoritative coordinate or claim a door, route or asset.
+      const locationPending=pose.locationPending(scope);
+      if(locationPending)result.locationPending=locationPending;
       if(lot&&ground.level===1&&lot.spec.kind==='service'){
         const place=describePlace(lot,pin);
         if(place?.kind)result.place=place;
       }
       if(!body){
+        result.ordinaryLocalLife=localLife;
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;
@@ -311,8 +438,39 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       ...(air?{air}:{}),...(link?{link}:{}),...(meter?{metroMeter:meter}:{})}:null;
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
-    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
-    return accepted===true?reply(200,result):reply(409);
+    const ordinaryFoot=ordinaryMove&&arrival===null&&result?.ok===true&&Number.isSafeInteger(body.seq)&&
+      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1&&ground.scene===prior.ground.pose.scene;
+    // pose.move has already walked the signed geometry, checked this door,
+    // stairs and private floor access. No building command is ever retried.
+    const ordinaryBuilding=ordinaryPosition&&!!context.buildingStep&&arrival===null&&
+      result?.ok===true&&Number.isSafeInteger(body.seq)&&
+      body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1;
+    // Clear BEFORE entering storage, even if it throws synchronously.
+    phase.denial=null;
+    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot,ordinaryBuilding});
+    if(accepted===true)return reply(200,result);
+    if((ordinaryFoot||moveRetry)&&accepted!==false)return reply(503);
+    // A GET's first original presence pin may lose an exact-row CAS to a
+    // more recent accepted heartbeat. Re-read once in the same life only;
+    // never retry an unknown result or any ordinary movement transaction.
+    if(accepted===false&&!initialReadRetry&&first&&!body&&action==='pose'&&owner.initialPresence)
+      return execute(env,context,body,null,null,{scope,actor});
+    if(initialReadRetry)return accepted===false?reply(409,{ok:false,reason:'initial-position-not-committed'}):reply(503);
+    if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);
+    if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){
+      const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};
+      return execute(env,context,body,null,{denial,scope,actor,version,prior,tick,proof:landingProof});
+    }
+    // Once only, reopen the original owner and validate a step known not to
+    // have committed. A second CAS rejection is explicit, never a replay
+    // grant. Exceptions (including unknown storage outcomes) do not retry.
+    if(moveRetry)return reply(409,moveRetry.denial);
+    if(ordinaryFoot){
+      const denial={ok:false,reason:'move-not-committed',scope,pin,seq:body.seq};
+      return execute(env,context,body,{denial,scope,actor,version,prior,
+        rights:structuredClone(services?.rights??null),units:structuredClone(result.units)});
+    }
+    return reply(409);
   }
   return async function scene(request,env,binding){
     try{
@@ -327,12 +485,28 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
+      const ordinaryLife=post&&action==='pose'&&['move','handoff'].includes(body?.action)?
+        request.headers.get('X-Map-Local-Life'):null;
+      if(ordinaryLife!==null&&!sha(ordinaryLife))return reply(403);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...!post&&action==='pose'?{initialPositionRead:true}:{},
+        ...ordinaryLife!==null?{ordinaryLocalLife:ordinaryLife}:{},
+        // Read the private movement witness only for a possible ordinary POST.
+        ...(post&&action==='pose'&&body?.action==='move'?{ordinaryFootCandidate:true}:{}),
+        ...(post&&action==='pose'&&['enter','exit','level'].includes(body?.action)?
+          {buildingStep:freeze({kind:body.action,door:body.door,level:body.level})}:{}),
         ...['link','air','crowd'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
       // can observe the winner's committed record. Never retry a command.
-      return !post&&response.status===409?await execute(env,context,null):response;
+      if(!post&&response.status===409){
+        const denial=await response.clone().json().catch(()=>null);
+        // A bounded initial read cannot escape its original life or start
+        // a third attempt through the older generic concurrent-read retry.
+        if(['actor-life-changed','initial-position-not-committed'].includes(denial?.reason))return response;
+        return execute(env,context,null);
+      }
+      return response;
     }catch{return reply(503)}
   };
 }

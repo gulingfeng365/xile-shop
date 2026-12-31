@@ -1,0 +1,17 @@
+{
+  "sourceBase": "eb1e484b9abf526a51d715b099f71b8ec7a8cadb",
+  "path": "site/city2d-society.js",
+  "beforeSha256": "22e19bef5f16d19f3bd2ba6d2735476a2fa320e8fe5459d1c96a4db9796355a0",
+  "afterSha256": "9b608f8431f132237cf14b50d86b46facb5e7dac170e53827c632667b5b7caac",
+  "anchors": [
+    {
+      "old": "   const viewSignature=formalMarket?homeMarketViewSignature(data,city):null;\n   const signature=viewSignature&&!(me.lease?.until>data.tick)?viewSignature:null;\n   if(world63OwnerPlay&&!data.preview&&!signature)currentListing=null;\n   if(signature&&currentListing?.signature===signature&&homeMarketCheckout.phase({...volunteerScope()})==='ready'){\n    body.append(currentListing.node)\n   }else if(data.preview&&data.homeMarket||formalMarket){\n",
+      "new": "   const viewSignature=formalMarket?homeMarketViewSignature(data,city):null;\n   const signature=viewSignature&&!(me.lease?.until>data.tick)?viewSignature:null;\n   // A confirmed unchanged quote may retain a manual selection only within\n   // the same live view epoch. After pagehide/resume every old confirmation\n   // closure is deliberately stale even if the role and prices did not change.\n   const listingIdentity=signature?volunteerScope():null;\n   const sameListing=!!listingIdentity&&currentListing?.signature===signature&&\n    currentListing.scene===listingIdentity.scene&&currentListing.traffic===listingIdentity.traffic;\n   if(world63OwnerPlay&&!data.preview&&!sameListing)currentListing=null;\n   if(sameListing&&homeMarketCheckout.phase(listingIdentity)==='ready'){\n    body.append(currentListing.node)\n   }else if(data.preview&&data.homeMarket||formalMarket){\n"
+    },
+    {
+      "old": "    const marketTicket=()=>({...marketIdentity,snapshot:data});\n    const marketPhase=()=>marketPreview?'ready':homeMarketCheckout.phase(marketTicket());\n    if(!marketPreview)currentListing=signature&&marketPhase()==='ready'?{signature,node:market}:null;\n    const prompt=el(market,'div');\n    if(!data.preview&&marketPhase()==='verify'){\n",
+      "new": "    const marketTicket=()=>({...marketIdentity,snapshot:data});\n    const marketPhase=()=>marketPreview?'ready':homeMarketCheckout.phase(marketTicket());\n    if(!marketPreview)currentListing=signature&&marketPhase()==='ready'?\n     {signature,node:market,scene:marketIdentity.scene,traffic:marketIdentity.traffic}:null;\n    const prompt=el(market,'div');\n    if(!data.preview&&marketPhase()==='verify'){\n"
+    }
+  ],
+  "scope": "only cached original authorized housing quote DOM same view scene+traffic epoch; retain explicit choice and all original transaction validation"
+}

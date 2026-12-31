@@ -1,0 +1,64 @@
+{
+  "schema": "xile-residence-map-navigation-exact-delta-v1",
+  "status": "candidate",
+  "sourceBase": "5f9f384d456f6209ac081ee97782fea7fcf826c9",
+  "scope": "官网无参数 /home 的两条导航和两条返回地图链接改向 /open-world。家屋交互、路由参数、后台 API、无 href 元素、旧会话接续和其他页面原样。",
+  "provider": {
+    "name": "xile-home-classic63",
+    "module": "worker.mjs",
+    "version": "be703361-97bd-4e4c-95f3-71cf6a16d519",
+    "deployment": "b4ac4231-dfc5-4185-a140-85c2937e4572",
+    "beforeSha256": "117e9db58b41cd416b59eab251a5d289b356336b2de97538520f7b6f851ae534",
+    "beforeBytes": 9559,
+    "existingRoutes": [
+      "https://xn--fjqs1p.shop/",
+      "https://xn--fjqs1p.shop/shop"
+    ],
+    "addExactRoute": "https://xn--fjqs1p.shop/home",
+    "edits": [
+      {
+        "before": "async function shopNavigation(request){",
+        "after": "async function publicMapNavigation(request,pathname){"
+      },
+      {
+        "before": " return new HTMLRewriter()\n    .on('header.xile-nav nav > a[href=\"/\"]',{element(e){e.setAttribute('href','/open-world');}})\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n    .transform(updated);",
+        "after": " const mapLink={element(e){e.setAttribute('href','/open-world');}};\n const navigation=new HTMLRewriter()\n    .on('header.xile-nav nav > a[href=\"/\"]',mapLink)\n    .on('header.xile-nav .xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}});\n if(pathname==='/home'){\n  navigation.on('.home-path a[href=\"/\"]',mapLink)\n    .on('.home-hero-links a[href=\"/\"]',mapLink);\n }\n return navigation.transform(updated);"
+      },
+      {
+        "before": " if(hostname==='xn--fjqs1p.shop'&&pathname==='/shop')return !search?shopNavigation(request):fetch(request);",
+        "after": " if(hostname==='xn--fjqs1p.shop'&&(pathname==='/shop'||pathname==='/home'))return !search?publicMapNavigation(request,pathname):fetch(request);"
+      }
+    ],
+    "afterSha256": "59fe2221ac8fd9b4f89ddecd9d5d924848facb95df4e0370c3fde6a2fda7c2cb",
+    "afterBytes": 9785,
+    "patchBytes": 13280,
+    "reverseSha256": "117e9db58b41cd416b59eab251a5d289b356336b2de97538520f7b6f851ae534",
+    "compatibilityDate": "2026-12-12",
+    "compatibilityFlags": [],
+    "bindingCount": 0,
+    "assetBinding": false,
+    "trafficPercentage": 100
+  },
+  "selectors": [
+    "header.xile-nav nav > a[href=\"/\"]",
+    "header.xile-nav .xile-nav-more a[href=\"/explore\"]",
+    ".home-path a[href=\"/\"]",
+    ".home-hero-links a[href=\"/\"]"
+  ],
+  "officialEvidence": {
+    "publicUrl": "https://xn--fjqs1p.shop/home",
+    "beforeSha256": "d7f75a893dffce9c34060ac8fc1d438b899f7a30d08071db85a9335bda86696a",
+    "originUrl": "https://xile-shop.pages.dev/home",
+    "originSha256": "a23d148c0049d8093bbfaae5618944b9c5933479bf98b783a193dda4cb725c4d",
+    "source": "真实官网匿名页面原链接已读回。现役 Worker 无 /home 路由。候选在正式字节上只读合成，三个唯一锚点与整个模块逐字节逆回；候选未发布。"
+  },
+  "postRelease": [
+    "先核原首页和 /shop 渲染与原同版本导航一致。",
+    "官网 /home 确认四条新地图入口，读取实际角色家屋区域和返回街坊、访客入口。只做获准读操作。",
+    "检查带参数的 /home 查询、HEAD 和 Range 保留给 Pages。唤起游戏或表单提交不在导航验证范围。"
+  ],
+  "rollback": {
+    "removeRoute": "https://xn--fjqs1p.shop/home",
+    "workerVersion": "be703361-97bd-4e4c-95f3-71cf6a16d519"
+  }
+}

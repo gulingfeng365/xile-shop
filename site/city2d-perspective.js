@@ -10,7 +10,7 @@ import * as coastVisualSource from './city2d-coast-ferry.js?v=w63owner2-r149-pr7
 import {section} from './city2d-corridors.js';
 import * as nativeTramGroundModule from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1';
 import {spineHalf,parkEntrances} from './city2d-network.js';
-import {furniture,shelves,trees} from './city2d-geometry.js';
+import * as streetFixtureSource from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
@@ -22,6 +22,8 @@ import {catalog as vehicleCatalogue} from './city2d-catalog.js';
 // the same ground artwork export is available, keep the prior eye
 // presentation, with no new tram or floating tracks.
 const hasNativeTramGround=typeof nativeTramGroundModule.nativeTramTrackRects==='function';
+const {furniture,shelves,trees}=streetFixtureSource;
+const nativeStreetBench=typeof streetFixtureSource.streetBench==='function'?streetFixtureSource.streetBench:()=>null;
 const {coastFerryStops,coastSea,paintCoastFerry}=coastVisualSource;
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -593,6 +595,66 @@ function roomGround(room){
  return room.startsWith('metro-')?'#bbb6a2':'#e4c38e';
 }
 
+
+const signedStaticGroundCache=new WeakMap(),sealedStaticGroundBlocks=new WeakSet();
+function measuredParcelRows(blocks,patch){
+ const parcels=new Set();
+ for(const block of blocks)for(const lot of block.lots){
+  if(parcels.has(lot.id))continue;
+  parcels.add(lot.id);
+  const [x,y,w,h]=lot.parcel;
+  if(w<=4||h<=4)continue;
+  patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);
+  patch([x,y,1,h],'#8d9b6538',.012);
+  patch([x,y,w,1],'#8d9b6538',.012);
+ }
+}
+function measuredParkingRows(blocks,patch){
+ const parkedRects=new Set();
+ for(const b of blocks)for(const plot of b.lots){
+  for(const [x,y,w,h] of plot.bays){
+   const key=[x,y,w,h].join('/');
+   if(parkedRects.has(key))continue;
+   parkedRects.add(key);
+   patch([x,y,w,h],'#6b7b6f',.09);
+   // Clip only AFTER deriving the original whole bay outline.
+   for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
+     [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
+    patch(r,'#f2ebce',.10);
+  }
+  patch(plot.approach,'#ece2c5',.10);
+ }
+}
+// Signed map-reader seals a block after generating the original lots and
+// reserved station bays. Never cache mutable/unverified geometry. This
+// does not cache traffic restrictions, rights, occupancy, or camera pixels.
+function canCacheStaticGround(block){
+ if(sealedStaticGroundBlocks.has(block))return true;
+ if(!Object.isFrozen(block)||!Object.isFrozen(block.lots)||
+    !block.lots.every(lot=>Object.isFrozen(lot)&&Object.isFrozen(lot.parcel)&&
+     Object.isFrozen(lot.spec)&&Object.isFrozen(lot.approach)&&Object.isFrozen(lot.bays)&&
+     lot.bays.every(Object.isFrozen)))return false;
+ sealedStaticGroundBlocks.add(block);
+ return true;
+}
+function staticMeasuredGround(tile){
+ const {blocks,bounds}=tile.rebuild,saved=signedStaticGroundCache.get(tile);
+ if(saved&&saved.bounds.every((v,i)=>v===bounds[i])&&
+    saved.blocks.length===blocks.length&&saved.blocks.every((v,i)=>v===blocks[i]))return saved;
+ if(!blocks.every(canCacheStaticGround))return null;
+ const [left,top,w,h]=bounds,parcels=[],parking=[];
+ const collect=rows=>([x,y,width,depth],colour,z)=>{
+  const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
+  if(a<u&&b<v)rows.push([a,b,u-a,v-b,colour,z]);
+ };
+ measuredParcelRows(blocks,collect(parcels));
+ measuredParkingRows(blocks,collect(parking));
+ const value={bounds:bounds.slice(),blocks:blocks.slice(),parcels,parking};
+ // Bound additional retained arrays even for unusually large signed tiles.
+ if(parcels.length+parking.length<=512)signedStaticGroundCache.set(tile,value);
+ return value;
+}
+
 export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
@@ -620,7 +682,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  };
  canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
  canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
- function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilFerries=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,streetModels=[],streetModelsHistorical=false,signalAt,civilTrams=[],civilFerries=[],civilRailBridge=[],civilRoadVehicles=[],civilRoadExtras=[],civilRoadLowBeam=false,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   const streetScope=preparePerspectiveStreetModels(streetModels,room,streetModelsHistorical);
   // Authoritative model removal or mode change must retire the old visual
   // even within the ordinary paint interval. Stable and additive sources
@@ -674,7 +736,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   // Peer and our registered parked car use the actual existing overhead
   // body colors/brake state. Their original motor() path has no ambient
   // night-beam flag; it is not inferred from local sky or the clock.
-  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[];
+  const civilRoadArt=indoor?[]:civilRoadArtwork(civilRoadVehicles,civilRoadLowBeam),tramArt=indoor||!hasNativeTramGround?[]:civilTramArtwork(civilTrams),ferryArt=coastVisible?civilFerryArtwork(civilFerries):[],bridgeArt=!indoor&&Array.isArray(civilRailBridge)?civilRailBridge:[];
   if(!indoor&&Array.isArray(civilRoadExtras)&&civilRoadExtras.length)civilRoadArt.push(...civilRoadArtwork(civilRoadExtras,false));
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
@@ -689,6 +751,59 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
+  }
+  // Optional, same-frame original rail painter output. It is only
+  // street artwork: never a new rail owner, walkable deck or collision.
+  function drawCivilRailBridge(rows){
+   if(indoor||!Array.isArray(rows))return;
+   const seenPiers=new Set();
+   const prism=(u,v,axis,a,b,half,low,high,style,capStart=true,capEnd=true,innerHalf=0)=>{
+    const cs=Math.cos(axis),sn=Math.sin(axis),dx=x-u,dy=y-v;
+    const lx=dx*cs+dy*sn,ly=-dx*sn+dy*cs;
+    const p=(s,t,z)=>[u+s*cs-t*sn,v+s*sn+t*cs,z];
+    const points=[];
+    for(const s of [a,b])for(const t of [-half,half])for(const z of [low,high])points.push(view(...p(s,t,z)));
+    const sideMax=(w/2+2)/lens,topMax=(horizon+2)/lens,bottomMax=(h-horizon+2)/lens;
+    if(points.every(q=>q[2]<near)||points.every(q=>q[2]>1100)||
+       points.every(q=>q[0]>sideMax*q[2])||points.every(q=>q[0]<-sideMax*q[2])||
+       points.every(q=>q[1]>topMax*q[2])||points.every(q=>q[1]<-bottomMax*q[2]))return;
+    // Use the same conservative complete-height rendered-wall occlusion
+    // as existing ordinary civil traffic; partial silhouettes remain.
+    const middle=p((a+b)/2,0,0),groundCorners=[p(a,-half,0),p(a,half,0),p(b,-half,0),p(b,half,0)];
+    if(civilBodyHidden(middle[0],middle[1],groundCorners,high))return;
+    const top=(t,z)=>[p(a,-t,z),p(b,-t,z),p(b,t,z),p(a,t,z)];
+    if(eye>high){
+     const depth=face(top(half,high),style.top);
+     if(innerHalf>0&&depth!=null)face(top(innerHalf,high),style.inner,null,false,depth);
+    }
+    if(eye<low)face(top(half,low),style.bottom);
+    for(const d of [-1,1])if(ly*d>=half){
+     const side=(lo,hi)=>[p(a,d*half,lo),p(b,d*half,lo),p(b,d*half,hi),p(a,d*half,hi)];
+     const depth=face(side(low,high),style.side);
+     if(style.band&&depth!=null)face(side(high-(high-low)*.73,high),style.band,null,false,depth);
+    }
+    if(capStart&&lx<=a)face([p(a,-half,low),p(a,half,low),p(a,half,high),p(a,-half,high)],style.side);
+    if(capEnd&&lx>=b)face([p(b,-half,low),p(b,half,low),p(b,half,high),p(b,-half,high)],style.side);
+   };
+   const slab={top:'#62584f',inner:'#b5ac99',bottom:'#736654',side:'#736654',band:'#c9baa2'};
+   const concrete={top:'#e5dbc5',bottom:'#8a8176',side:'#8a8176',band:'#e0d5bf'};
+   const base={top:'#786e62',bottom:'#786e62',side:'#786e62'};
+   for(const r of rows){
+    if(!r||!Array.isArray(r.span)||r.span.length!==2||![r.x,r.y,r.axis,...r.span,r.half,r.innerHalf,r.top,r.bottom].every(Number.isFinite)||
+       r.span[1]<=r.span[0]||r.half<=0||r.innerHalf<=0||r.innerHalf>r.half||r.bottom<0||r.top<=r.bottom)continue;
+    prism(r.x,r.y,r.axis,...r.span,r.half,r.bottom,r.top,slab,!!r.capStart,!!r.capEnd,r.innerHalf);
+    for(const p of Array.isArray(r.piers)?r.piers:[]){
+     if(!p||![p.x,p.y].every(Number.isFinite))continue;
+     const key=p.x+':'+p.y;if(seenPiers.has(key))continue;seenPiers.add(key);
+     // Original 2D artwork's actual base footprint (56×20), upright
+     // 40-unit shaft and 114-unit head, only at the original painted pier.
+     // Use that footprint for visible depth; it is not a new measured
+     // structural or collision record.
+     prism(p.x,p.y-3,0,-28,28,10,0,3,base);
+     prism(p.x,p.y-3,0,-20,20,10,3,r.bottom,concrete);
+     prism(p.x,p.y-3,0,-57,57,10,Math.max(3,r.bottom-8),r.bottom,concrete);
+    }
+   }
   }
   function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2,opening=38,roofMode=null){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
@@ -1042,6 +1157,19 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    if(national&&tile.lake&&!tile.rebuild){paintParkRows(nativeParkArtwork(tile).paths);return}
    if(tile.rebuild){
     const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;
+    // Every ordinary measured ground polygon below (including apron,
+    // lanes, parcels, bays, arrows, crossings and water) is clipped to
+    // these exact signed bounds. The existing per-face rejection planes
+    // are linear in ground coordinates. Reject a whole set only when ALL
+    // four bounds corners are strictly outside the SAME original plane.
+    // A bridge-bank may extend beyond bounds, so keep its original path.
+    if([left,top,w,h].every(Number.isFinite)&&w>0&&h>0&&
+       !(tile.boxes??[]).some(q=>q[4]==='bridge-bank')){
+     const camera=[[left,top],[left+w,top],[left+w,top+h],[left,top+h]].map(p=>view(...p,0)),eps=1e-6;
+     if(camera.every(p=>p[2]<near-eps)||camera.every(p=>p[2]>1100+eps)||
+       camera.every(p=>p[0]>(p[2]+8)*1.2+eps)||
+       camera.every(p=>p[0]<-(p[2]+8)*1.2-eps))return;
+    }
     const patch=([x,y,width,depth],colour,z)=>{
      const a=Math.max(x,left),b=Math.max(y,top),u=Math.min(x+width,left+w),v=Math.min(y+depth,top+h);
      if(a<u&&b<v)rectangle(a,b,u-a,v-b,colour,z);
@@ -1049,16 +1177,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // The same signed parcel paint as the original 2D map depicts
     // land use and the actual boundary, not a new wall or access right.
     // Split only the existing flat tint/border at the loaded tile edge.
-    const parcels=new Set();
-    for(const block of blocks)for(const lot of block.lots){
-     if(parcels.has(lot.id))continue;
-     parcels.add(lot.id);
-     const [x,y,w,h]=lot.parcel;
-     if(w<=4||h<=4)continue;
-     patch([x+2,y+2,w-4,h-4],lot.spec.kind==='housing'?'#d2de7833':'#e3d3a773',.01);
-     patch([x,y,1,h],'#8d9b6538',.012);
-     patch([x,y,w,1],'#8d9b6538',.012);
-    }
+    const staticRows=staticMeasuredGround(tile);
+    if(staticRows)for(const row of staticRows.parcels)rectangle(...row);
+    else measuredParcelRows(blocks,patch);
     // Preserve the existing road/water overlay order: a physical deck
     // or marked carriageway wins wherever actual surfaces meet.
     for(const p of extraFootways(tile))patch(p,'#ebd9b7',.11);
@@ -1071,24 +1192,14 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      patch([x-r,y-r,u-x+r*2,v-y+r*2],'#536562',.10);
      for(const p of s.sidewalks)patch(p,'#ebd9b7',.11);
     }
-    const parkedRects=new Set();
-    for(const b of blocks){
-     for(const plot of b.lots){
-      for(const [x,y,w,h] of plot.bays){
-       const key=[x,y,w,h].join('/');
-       if(parkedRects.has(key))continue;
-       parkedRects.add(key);
-       patch([x,y,w,h],'#6b7b6f',.09);
-       // Original measured slot outline, clipped AFTER deriving it from
-       // the whole signed bay. A tile seam is not a parking delimiter.
-       for(const r of [[x+1,y+1,w-2,2],[x+1,y+h-3,w-2,2],
-          [x+1,y+3,2,h-6],[x+w-3,y+3,2,h-6]])
-        patch(r,'#f2ebce',.10);
-      }
-      patch(plot.approach,'#ece2c5',.10);
-     }
-
+    // Paint the exact accepted dry shoulder approach once, on its
+    // surveyed tile only, before bays and the unchanged road markings.
+    for(const {axis,half,points} of tile.rebuild.walkwayTransitions??[]){
+     const rim=(p,side)=>[p[0]+(axis?side*half:0),p[1]+(axis?0:side*half),.112];
+     face([...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))],'#ebd9b7',null,true);
     }
+    if(staticRows)for(const row of staticRows.parking)rectangle(...row);
+    else measuredParkingRows(blocks,patch);
     // Draw the original road centre and edge paint on open segments.
     // Batch projected cells to avoid hundreds of separate Canvas fills.
     // Re-check current restrictions each frame; no cached permission.
@@ -1322,11 +1433,15 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    if(ordinary){
     const cx=tile.x+ordinary.cx,cy=tile.y+ordinary.cy;
     const region=[[cx-130,cy-130],[cx+130,cy-130],[cx+130,cy+130],[cx-130,cy+130]].map(([x,y])=>view(x,y,.15));
-    if(region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||
-       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2))return;
+    const outside=region.every(p=>p[2]<near)||region.every(p=>p[2]>1100)||
+       region.every(p=>p[0]>(p[2]+8)*1.2)||region.every(p=>p[0]<-(p[2]+8)*1.2);
+    // The original bus court lies well west of the junction. If the
+    // junction alone is offscreen, still draw that actual independent
+    // surface below in its original overlay order.
+    if(outside&&!tile.busCourt)return;
     // Paint the same four zebra groups, centre gaps and approach-only
     // bars, keeping the original dimensions and one-unit round corners.
-    for(const group of ordinary.groups){
+    if(!outside)for(const group of ordinary.groups){
      if(!ctx.moveTo){for(const q of group)face(q.points,q.color,null,true);continue}
      ctx.fillStyle=group[0].color;ctx.beginPath();let any=false;
      for(const q of group){
@@ -1341,9 +1456,43 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      if(any)ctx.fill();
     }
-   }else for(const side of [-1,1])for(let k=-3;k<=3;k++){
+   // Original native tunnel/underpass has no surface zebra at this
+   // fallback junction. Do not depict a crossing where the original
+   // overhead marks and existing pedestrian ground both forbid it.
+   }else if(!tile.network?.tunnel)for(const side of [-1,1])for(let k=-3;k<=3;k++){
     const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
     rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
+   }
+   // Native paired T-junctions have a real pedestrian pocket in the
+   // overhead roadDetails painter. Preserve its signed, directional
+   // footprint and paving instead of leaving the lawful plaza as turf.
+   if(closed===1||closed===-1){
+    const d=closed,length=d===1?560+tile.dy-cy:cy;
+    const paving=(x,y,w,h,color,z=.15)=>{
+     if(h>0)rectangle(tile.x+420+x,tile.y+cy+(d===1?y:-y-h),w,h,color,z);
+    };
+    paving(-98,44,196,length-44,'#a7c66b');
+    paving(-65,44,130,length-44,'#957653');
+    paving(-62,44,124,length-44,'#ead39d');
+    // Leave the decorative one-unit tile-grid texture to the overhead
+    // painter; the actual material footprints and their boundary agree.
+    paving(-104,43,208,5,'#ffedc9',.152);
+   }
+   // The retained bus court already has a paved, physical departure
+   // lane. Match the original flat blockArt's two rounded footprints
+   // and four edge bars without introducing a vehicle, stop or right.
+   if(tile.busCourt){
+    const rounded=(x,y,w,h,color)=>{
+     const r=4,pts=[];
+     for(const [u,v,start] of [[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],
+         [x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])
+      for(let i=0;i<=4;i++)pts.push([tile.x+u+r*Math.cos(start+i*Math.PI/8),tile.y+v+r*Math.sin(start+i*Math.PI/8),.153]);
+     face(pts,color,null,true);
+    };
+    rounded(0,242,322,55,'#e3cfac');
+    rounded(0,296,365,73,'#55716c');
+    for(const y of [298,365])rectangle(tile.x+4,tile.y+y-1.5,308,3,'#f3dea0',.154);
+    for(const x of [30,290])rectangle(tile.x+x-1.5,tile.y+303,3,57,'#fff3ce',.154);
    }
   }
   function nativeTramGround(tile){
@@ -1497,7 +1646,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of streetBuildings(tile,painted)){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      if(civilRoadArt.length||tramArt.length||ferryArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
+      if(civilRoadArt.length||tramArt.length||ferryArt.length||bridgeArt.length)civilOccluders.push(lot.tower&&!lot.measured?{...solid,height:solid.height/solid.levels}:solid);
       if(lot.tower&&!lot.measured){
        retainedTower(lot,solid,walls[look],roofs[look],doorWall(tile,lot));continue;
       }
@@ -1507,6 +1656,32 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       const spec=lot.measured?.spec,opening=spec?.kind==='housing'?32:spec?.kind==='service'?2*metre:38;
       const roofMode=spec?(spec.type==='detached'||spec.type==='lowrise'?'pitched':'flat'):null;
       boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot),opening,roofMode)
+     }
+     // The native bus dispatch room already has a solid, authored
+     // 80×26 collision footprint. Make that exact obstruction visible;
+     // the original top-down face rises 26 units above its footprint.
+     // This is exterior art only, not a new door, room or collision.
+     if(tile.busCourt&&!tile.rebuild){
+      const dispatch=tile.boxes?.find(q=>q[4]==='dispatch'&&q[0]===228&&q[1]===245&&q[2]===80&&q[3]===26);
+      if(dispatch){
+       const [a,b,w,h]=dispatch,u=tile.x+a,v=tile.y+b,height=26;
+       boxShape(u,v,w,h,height,'#236454');
+       if(eye>height)face([[u,v,height],[u+w,v,height],[u+w,v+h,height],[u,v+h,height]],'#153f42');
+      }
+     }
+     // Use the identical existing bench helper as overhead art and the
+     // sit action. Its exact box stays the physical fixture; the two
+     // elevations below come from the original painted 9/19-unit form.
+     // Do not invent a bench where the source helper has none.
+     const bench=!tile.rebuild&&nativeStreetBench(tile);
+     if(bench){
+      const [a,b,w,h]=bench.box,u=tile.x+a,v=tile.y+b;
+      const wood='#ea9f50',back='#ae6339';
+      for(const q of [5,51])boxShape(u+q,v+2,5,h-4,9,'#213c38');
+      boxShape(u,v,w,h,2,wood,null,7);
+      if(eye>9)face([[u,v,9],[u+w,v,9],[u+w,v+h,9],[u,v+h,9]],wood);
+      boxShape(u,v,w,2,10,back,null,9);
+      if(eye>19)face([[u,v,19],[u+w,v,19],[u+w,v+2,19],[u,v+2,19]],back);
      }
      stationLifts(tile);
      for(const lamp of tile.streetLights??[])streetLight(tile,lamp);
@@ -1753,14 +1928,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    surface([[-34,0,56],[-32,0,56],[-32,0,77],[-34,0,77]],ink,null,true);
    surface([[-32,0,77],[-57,0,70],[-32,0,64]],'#ed7744',null,true);
   }
+  drawCivilRailBridge(bridgeArt);
   for(const ferry of ferryArt)drawCivilFerry(ferry);
   for(const tram of tramArt)drawCivilTram(tram);
   for(const v of civilRoadArt)drawCivilRoadVehicle(v);
   let localStreetDrawn=0;
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
-   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
+   if(q[2]<10||q[2]>470)continue;
+   const wideEdge=Math.abs(q[0])>q[2];
+   // Only existing anonymous street artwork uses the wide camera framing.
+   // Other actors retain their original gate and all people retain occlusion.
+   if(wideEdge&&(room!=='street'||!localStreetVisual(entity)))continue;
    const base=project(q),scale=lens/q[2];
+   if((wideEdge&&!visiblePerspectiveModel(base,scale/rise,w,h))||!canSee(entity.x,entity.y))continue;
    queue.push({depth:q[2]-.1,draw(){
     ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
     // Two people can pass closer than a metre at busy doors.

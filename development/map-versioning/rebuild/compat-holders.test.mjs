@@ -24,6 +24,7 @@ import {reviewSupplementalAliases,withSupplementalAliases} from './compat-aliase
 import {openCoverageCatalogue} from './compat-coverage.mjs';
 import {migrationReviewAuthority as authority} from './compat-owner.mjs';
 import {reviewHolderMigration} from './compat-holders.mjs';
+import {reviewSuppliedHolderCounts} from './compat-rights-summary.mjs';
 import {auditHeldHomes} from './housing-owner.mjs';
 import {housingDesign,legacyProfile} from './housing-design.mjs';
 import {registrationCatalogue,resolveProceduralSource,sourceForAddress} from './sources.mjs';
@@ -450,4 +451,22 @@ test('verified national bundle joins native owners and blocks unindexed private 
   assert.equal(missing.reason,'supplement-required');
   assert.deepEqual(missing.buildInput(authority),{extraAddresses:[oldDoor]});
   await aliases(fixtureMap,missing);
+});
+
+// Use the actual existing owner-review fixture. It demonstrates supplied
+// identities only; no assertion grants completeness or recovery authority.
+test('trusted summary counts actual supplied holder projection without publishing private keys or inventing full coverage',async t=>{
+  const {db,options}=await fixture(t);
+  const before=db.prepare('SELECT total_changes() n').get().n;
+  assert.equal((await reviewSuppliedHolderCounts(options)).reason,'owner-required');
+  const summary=await reviewSuppliedHolderCounts(options,authority);
+  assert.equal(summary.reason,'full-source-and-recovery-proofs-required');
+  assert.equal(summary.complete,false);assert.equal(summary.allPrivateSavesVerified,false);
+  assert.equal(summary.scope,'supplied-holder-review-only');
+  assert.deepEqual(summary.counts.poses,{source:null,verified:2,mapped:2,recoverable:null});
+  for(const category of ['families','titles','leases','parking'])
+    assert.deepEqual(summary.counts[category],{source:null,verified:1,mapped:1,recoverable:null});
+  assert.deepEqual(summary.counts.addresses,{source:null,verified:null,mapped:null,recoverable:null});
+  assert(!/fixture-|road-|vehicleInstance|asset-|#/.test(JSON.stringify(summary)));
+  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
 });

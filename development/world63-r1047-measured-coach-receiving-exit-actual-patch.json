@@ -1,0 +1,17 @@
+{
+  "source": "1605a6b208b88838023cf352acaf58f891afb170",
+  "module": "city2d-ambient-motion.js",
+  "actualOldSha256": "205590a5836f7340acb0fb7761c9725be1cf0fad04441cada596a94197eebc48",
+  "sourceOldSha256": "3552670e7d127ab18d94705ae0040de9c5b44a32dd6a5bd9f1858d080ba6fa64",
+  "sourceNewSha256": "b1a91726672f1e4535718eb18b8d4a3be7dc4e463980ab4f217016683008dc8e",
+  "patches": [
+    {
+      "old": "   const {turn,body}=chosen,main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];",
+      "new": "   const {turn,body}=chosen,main=1-turn.axis,right=turn.axis?-turn.d:turn.d,u=main?'y':'x',v=main?'x':'y',poses=arc(turn,body),mainRows=[];\n   // Check the actual full receiving swept body before an uncommitted long\n   // measured turn enters; a short predecessor may still occupy that lane.\n   const exitBlocked=r=>{\n    if(kind!=='measured'||r.committed||r.body.halfLength<110)return false;\n    const t=r.turn,m=1-t.axis,d=t.axis?-t.d:t.d,u=m?'y':'x',p=r===chosen?poses:arc(t,r.body);\n    return streets.some(q=>q.key!==r.key&&q.car.axis===m&&q.car.d===d&&(q.body[u]-t[u])*d>0&&p.some(a=>overlap(a,q.body)))\n   };\n   const blockedExit=exitBlocked(chosen);\n   for(const r of rows)if(r===chosen?blockedExit:exitBlocked(r))blocked.set(r.key,r.turn);"
+    },
+    {
+      "old": "   const reserve=chosen.committed||!cooling&&(!occupied||now-chosen.wait>=3000);",
+      "new": "   const reserve=chosen.committed||!blockedExit&&!cooling&&(!occupied||now-chosen.wait>=3000);"
+    }
+  ]
+}

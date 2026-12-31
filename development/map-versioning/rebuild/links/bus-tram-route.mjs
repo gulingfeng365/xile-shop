@@ -55,24 +55,37 @@ function exactEnds(old,leg){
     close(Math.cos(at(old,i).angle),Math.cos(at(leg,i).angle))&&close(Math.sin(at(old,i).angle),Math.sin(at(leg,i).angle)));
 }
 
-function divert(data,route,source,k,track,{road,grounds,limit,level}){
+// Track centres recur every 1.5 blocks, so the two departure directions
+// meet the same junction geometry every third block. If a west-facing curb
+// has only one block to reach the median, it may be safer to travel briefly
+// in the eastbound lane and cross at another junction. This is a search
+// hint only. A valid signal window and the surveyed physical turn are
+// required for each individual application.
+export function preferredCrossing(column,incoming,outgoing){
+  const ix=column%3;
+  if(incoming===2||outgoing===2)return false;
+  if(incoming===outgoing)return incoming===0||ix===2;
+  if(incoming===1&&outgoing===0)return ix!==0;
+  if(incoming===0&&outgoing===3)return ix!==1;
+  return incoming===3&&outgoing===0||incoming===0&&outgoing===1;
+}
+function junctionChoices(road,route,k,track,level,limit){
   const row=streetRow(track.top+96),left=track.left/840;
-  const stats={edges:0,trials:0,operator:0,lane:0,phase:0};
-  const prior=route.legs[k];
-  // Enter the tramway on an uninterrupted perpendicular street, favouring
-  // the physical gaps between stop positions over the three-block repeat.
   function safe(i,j,incoming,outgoing){
     if(j!==row||i<left||i>=left+72)return true;
+    if(level===3)return preferredCrossing(i-left,incoming,outgoing);
     if(incoming===outgoing&&incoming%2){
       const ix=(i-left)%3;
       return ix===2||level>0&&ix===(incoming===1?1:0)||level>1;
     }
-    if(level<2)return false;
-    // Avoid driving against the tram in the median. The existing road and
-    // signal planners still have final say on a parallel eastbound bend.
-    return level>2||incoming!==2&&outgoing!==2;
+    return level>=2&&incoming!==2&&outgoing!==2;
   }
-  const candidates=road.turns(route,k,safe,limit);
+  return road.turns(route,k,safe,limit);
+}
+function divert(data,route,source,k,track,{road,grounds,limit,level}){
+  const stats={edges:0,trials:0,operator:0,lane:0,phase:0};
+  const prior=route.legs[k];
+  const candidates=junctionChoices(road,route,k,track,level,limit);
   const backs=[road.originalTurns(route,source,1-k),source.turns[1-k]];
   const seen=new Set();
   for(const option of candidates){
@@ -102,11 +115,27 @@ export function attestUrbanClock(spec,g,original){
   return auditBusMotion(g,probe.dispatcher,original);
 }
 
-export async function planTramDiversion(spec,base,track,options,{maxLevel=2,limit=6,trace}={}){
+export async function planTramDiversion(spec,base,track,options,{maxLevel=2,limit=6,trace,retry}={}){
   const {original,groundAt}=options;
   assert.ok(base.city===track.id&&base.key===spec.key&&!base.fleet&&!base.vehicles&&base.vehicleId===base.key+':vehicle');
   const calls=base.calls.slice(),replacements=[],omitted=[];
-  const missed=calls.map(c=>!safeWindows(c,track));
+  let missed;
+  if(retry){
+    // Reuse every already surveyed leg. Do not spend another pass on a
+    // confirmed crossing or remeasure a junction sequence already rejected.
+    const {record,draft}=retry;
+    assert.ok(record.reason==='unresolved-road'&&record.omitted.length>0&&maxLevel===3);
+    const slots=new Set(record.omitted.map(q=>q.i));
+    assert.equal(slots.size,record.omitted.length);
+    missed=calls.map((_,i)=>slots.has(i));
+    assert.equal(missed.filter(Boolean).length,slots.size);
+    for(const q of record.replacements){
+      assert.ok(!slots.has(q.i)&&q.service===calls[q.i].service);
+      const {rows,travel,length}=draft.calls[q.i];
+      calls[q.i]={...calls[q.i],rows,travel,length};
+      replacements.push(q);
+    }
+  }else missed=calls.map(c=>!safeWindows(c,track));
   if(missed.some(Boolean)){
     const {probe,records,used}=replayData(spec,base,original);
     const grounds=await corridorGrounds(spec,groundAt);
@@ -119,7 +148,18 @@ export async function planTramDiversion(spec,base,track,options,{maxLevel=2,limi
         if(!missed[i])continue;
         const ctx={tried:new Set(),work:probe.work};
         let q;
-        if(source.corridor&&source.surveyedEnvelope)for(let level=0;level<=maxLevel;level++){
+        if(retry){
+          const prior=retry.record.omitted.find(x=>x.i===i);
+          assert.ok(prior.k===k&&prior.service===source.key);
+          for(const t of retry.record.trace){
+            if(t.k!==k||t.service!==source.key)continue;
+            assert.ok(t.level>=0&&t.level<3&&!t.found);
+            for(const v of junctionChoices(road,old,k,track,t.level,retry.record.limit??6))
+              ctx.tried.add(JSON.stringify(v.turns));
+          }
+          assert.equal(ctx.tried.size,prior.attempted);
+        }
+        if(source.corridor&&source.surveyedEnvelope)for(let level=retry?3:0;level<=maxLevel;level++){
           q=divert(ctx,old,source,k,track,{road,grounds,limit,level});
           trace?.({service:source.key,k,level,...q.stats,found:!!q.rows});
           if(q.rows)break;
@@ -149,4 +189,57 @@ export function sealTramDiversion(spec,base,track,original,calls,replacements){
   if(!checked.ok)return {reason:'inconclusive',checked,replacements,calls};
   attestUrbanClock(spec,g,original);
   return {group:g,checked,replacements,changes:schedule.changes};
+}
+
+// Independent admission starts with the pinned old trajectory. Apply only
+// the listed junction orders through the original operator. The proposed
+// rows are comparison data and cannot supply a new road or stop.
+export async function validateTramDiversion({spec,base,proposed,record,track,original,groundAt}){
+  assert.equal(record.status,'candidate');assert.equal(base.key,record.key);
+  assert.equal(record.previousMs,base.period);assert.equal(record.nextMs,proposed.period);
+  assert.equal(track.id,base.city);assert.equal(record.city,base.city);
+  assert.deepEqual(proposed.stations,base.stations);
+  const calls=base.calls.slice(),replaced=new Map();
+  for(const q of record.replacements){
+    assert.ok(Number.isSafeInteger(q.i)&&calls[q.i]?.service===q.service&&!replaced.has(q.i));
+    assert.ok(q.k===0||q.k===1);
+    assert.ok(Array.isArray(q.turns)&&q.turns.length<=10&&q.turns.every(t=>Array.isArray(t)&&t.length>=4&&
+      t.length<=5&&t.slice(0,2).every(Number.isSafeInteger)&&t.slice(2,4).every(d=>
+        Array.isArray(d)&&d.length===2&&d.every(Number.isInteger)&&Math.abs(d[0])+Math.abs(d[1])===1)&&
+      (t.length===4||Number.isSafeInteger(t[4])&&t[4]>=75&&t[4]<=180)));
+    replaced.set(q.i,q);
+  }
+  if(replaced.size){
+    const {probe,records,used}=replayData(spec,base,original);
+    const grounds=await corridorGrounds(spec,groundAt);assert.ok(grounds?.length);
+    const road=busDiversions(spec,grounds,original);
+    for(const source of used){
+      const route=records.get(source.key);
+      const orders=route.legs.map(p=>replaced.get(p.slot));
+      if(!orders.some(Boolean))continue;
+      assert.ok(source.corridor&&source.surveyedEnvelope);
+      const proposedTurns=orders.map((q,k)=>q?[q.turns]:[road.originalTurns(route,source,k),source.turns[k]]);
+      let measured;
+      for(const a of proposedTurns[0])for(const b of proposedTurns[1])
+        measured??=road.measure(probe.work,source,[a,b]);
+      assert.ok(measured,'unapproved lane '+source.key);
+      for(const [k,order] of orders.entries()){
+        if(!order)continue;
+        const p=route.legs[k],before=calls[p.slot],leg=measured.legs[k];
+        assert.equal(order.k,k);
+        assert.ok(exactEnds(p,leg)&&order.beforeM===before.length/24&&order.beforeMs===before.travel&&
+          order.afterM===leg.length/24&&order.measuredMs===leg.travel);
+        const rows=compactBusRows(leg.poses);
+        assert.equal(busObstruction(rows,grounds),null);
+        calls[p.slot]={...before,rows,travel:leg.travel,length:leg.length};
+        replaced.delete(p.slot);
+      }
+    }
+    assert.equal(replaced.size,0);
+  }
+  const admission=sealTramDiversion(spec,base,track,original,calls,record.replacements);
+  assert.ok(admission.group,'invalid clock '+record.id);
+  assert.deepEqual(admission.group,proposed);
+  assert.deepEqual(admission.checked,record.checked);assert.deepEqual(admission.changes,record.changes);
+  return admission.checked;
 }

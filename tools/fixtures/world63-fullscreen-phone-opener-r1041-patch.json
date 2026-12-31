@@ -1,0 +1,28 @@
+{
+  "base": "a040b1961a083586b12e8ee48283da1347c17758",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "oldSHA256": "0bd13305ee348d13e29b11edf3e70414f72e5886aea41799f09d76097bbfff22",
+      "newSHA256": "a06b9b455f66def8619f232b7508b830a104338194572f89b8b59be91ff07b22",
+      "patches": [
+        {
+          "before": "  enter.addEventListener('click',closeViewTools);",
+          "after": "  enter.addEventListener('click',closeViewTools);\n  // Keep the same authorized phone opener reachable when its header is hidden.\n  // Never duplicate its session, readback, or original submit handlers.\n  const phone=$('world63PhoneLink'),tools=$('tools');\n  if(phone&&tools&&phone.parentElement){\n   const home=document.createComment('street-phone-header-home');\n   phone.before(home);\n   const syncPhoneDock=()=>{\n    const dock=worldFrame.hasAttribute('data-map-presentation')&&\n     worldViewport.dataset.mapScene==='street'&&!worldViewport.matches('.eye-level,.onHighway,.flying,.riding,.driving-tram')&&\n     !document.body.matches('[data-world63-auth-readonly],.handling,.competing,.driving-tram')&&\n     canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&\n     !tools.hidden&&!tools.classList.contains('inside')&&!phone.hidden;\n    const focus=document.activeElement===phone;\n    if(dock&&phone.parentElement!==tools)tools.append(phone);\n    else if(!dock&&phone.parentElement!==home.parentElement)home.after(phone);\n    else return;\n    if(focus&&phone.getClientRects().length)phone.focus({preventScroll:true});\n   };\n   const phoneDockObserver=new MutationObserver(syncPhoneDock);\n   phoneDockObserver.observe(worldFrame,{attributes:true,attributeFilter:['data-map-presentation']});\n   phoneDockObserver.observe(worldViewport,{attributes:true,attributeFilter:['data-map-scene','class']});\n   phoneDockObserver.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});\n   phoneDockObserver.observe(tools,{attributes:true,attributeFilter:['hidden','class']});\n   phoneDockObserver.observe(phone,{attributes:true,attributeFilter:['hidden']});\n   phoneDockObserver.observe(document.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly']});\n   syncPhoneDock();\n  }"
+        }
+      ]
+    },
+    {
+      "path": "/city2d.css",
+      "oldSHA256": "19f984c7303b274cb36d969d01c738e26a411b513c6d76d0ac034f6601a1307a",
+      "newSHA256": "75a64ed1cad146603cbbc3c33ceeca4de0d90555a162831057a2712fd24248b8",
+      "patches": [
+        {
+          "before": "toTripApproval > button:nth-of-type(-n+2){grid-row:3}\n body[data-world63-owner-play] #autoTripApproval > button:last-of-type{grid-row:4}\n}\n",
+          "after": "toTripApproval > button:nth-of-type(-n+2){grid-row:3}\n body[data-world63-owner-play] #autoTripApproval > button:last-of-type{grid-row:4}\n}\n\n/* Fullscreen street: the existing authorized phone link occupies one tool slot.\n   Do not replace its original panel or alter the non-fullscreen header. */\nbody[data-world63-owner-play] .frame[data-map-presentation] #tools > #world63PhoneLink:not([hidden]){\n display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;\n box-sizing:border-box;min-width:44px;min-height:44px;height:44px;padding:4px 6px;\n font-size:12px;color:#fffbe7;background:transparent;border:0;border-radius:15px;\n text-decoration:none\n}\n"
+        }
+      ]
+    }
+  ],
+  "viewSHA": "fa1e72230a891fca14c3e5f6c85a6f3f9e79ce2f237cc2d8b6f9b67a603ab204"
+}

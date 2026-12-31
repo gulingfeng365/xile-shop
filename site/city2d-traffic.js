@@ -115,12 +115,27 @@ export function flows(tile,t,vehicle,wideBlocks,world){
     const side=vehicle.y>=streetY(j)?-1:1;
     const shift=side*localLane/2;
     const mix=smooth((340-distance)/218);
-    y+=mix*shift;
-    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix);
-    // Yielding must never pull a vehicle across the centre line into the
-    // opposing lane. Right-hand traffic keeps eastbound south and westbound north.
-    if(d>0)y=Math.max(y,streetY(j)+8);
-    else y=Math.min(y,streetY(j)-8);
+    const sideYaw=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix),mid=streetY(j);
+    // The nominal avoidance target is not permission to cross the centre.
+    // A long car's rotating front/rear can cross the opposing half even
+    // while its centre is still eight units inside its own lane. Keep the
+    // full ordinary road body, including yaw, within its existing side.
+    if(!bus&&tile.rebuild?.through?.(0,-d)===true){
+     const [length,width]=models[vehicleSpec.shape]??models.sedan;
+     const margin=f=>{const a=angle+f*sideYaw;return (y+f*mix*shift-mid)*d-Math.abs(Math.sin(a))*length-Math.abs(Math.cos(a))*width};
+     // Preserve an existing curved lane's physical envelope. Do not
+     // introduce any additional opposing-side overhang on avoidance.
+     const minimum=Math.min(2,margin(0));
+     let part=1;
+     if(margin(1)<minimum){let lo=0,hi=1;for(let k=0;k<8;k++){
+      const q=(lo+hi)/2;if(margin(q)>=minimum)lo=q;else hi=q
+     }part=lo}
+     y+=part*mix*shift;angle+=part*sideYaw
+    }else{
+     // Unchanged original bus/legacy/one-way lane behavior.
+     y+=mix*shift;angle+=sideYaw;
+     if(d>0)y=Math.max(y,mid+8);else y=Math.min(y,mid-8)
+    }
    }
   }
   out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,outer,lane:outer&&tile.fourLane?1:0,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
@@ -550,17 +565,27 @@ export function verticalLaneInterpolator(world,from,to){
 export function junctionTraffic(){
  const queues=new Map(),diverted=new Map(),priorRules=new Map();
  let scope;
- return function apply(cars,rules,time,world,track=()=>false){
+ return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){
   if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
-  for(const {node,lights,mode} of rules.values()){
-   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
+  for(const [tile,{node,lights,mode}] of rules){
+   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})
   }
   for(const [key,lanes] of queues)if(!visible.has(key)){
    const prior=priorRules.get(key);
-   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);
-   else{queues.delete(key);priorRules.delete(key)}
+   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){
+    // A retained visible body must use the day's actual signal, not
+    // a cached red/green from when its junction was last painted.
+    const fresh=typeof resolveRule==='function'?resolveRule(prior.node,prior.tile):null;
+    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?
+     fresh:{mode:'等待同步',lights:[0,0]};
+    const tile=fresh?.tile??prior.tile;
+    visible.set(key,{tile,node:prior.node,lights:rule.lights});
+    // The same current bar/lights must reach the original physical
+    // entry guard, including a still-visible body near a paint seam.
+    if(tile&&!fresh?.invalidGeometry)rules.set(tile,{mode:rule.mode,lights:rule.lights,node:prior.node});
+   }else{queues.delete(key);priorRules.delete(key)}
   }
   if(!visible.size&&!diverted.size)return cars;
   const queuedRoutes=new Set();
@@ -607,8 +632,8 @@ export function junctionTraffic(){
    if(!queued)result.push(car)
   }
   for(const [key,lanes] of queues){
-   const {node,lights}=visible.get(key);
-   priorRules.set(key,{node,lights});
+   const {tile,node,lights}=visible.get(key);
+   priorRules.set(key,{tile,node,lights});
    for(const lane of lanes){
     let lead;
     for(const entry of lane){
@@ -849,23 +874,35 @@ function followingFootEnvelope(car,body,foot){
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
- const touching=new Set();
+ const touching=new Map();
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ const pose=b=>b&&[b.x,b.y,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>=0&&b.halfWidth>=0?
+  {x:b.x,y:b.y,radius:Math.hypot(b.halfLength,b.halfWidth)}:null;
  return {
   reset:()=>touching.clear(),
   observe(mover,bodies){
    if(!touching.size||!mover)return;
-   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
+   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6},seen=new Set();
    for(const body of bodies){
     const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    if(!touching.has(k))continue;
+    seen.add(k);
+    if(!stationaryRoadOverlap(separated,body))touching.delete(k);
+    else if(pose(body))touching.set(k,pose(body));
+   }
+   // A missing render sample alone never re-arms a cue. If the driver
+   // has actually travelled well beyond that last observed local body,
+   // however, it no longer belongs to this local contact episode.
+   const here=pose(mover);
+   if(here)for(const [k,last] of touching){
+    if(!seen.has(k)&&last&&Math.hypot(here.x-last.x,here.y-last.y)>here.radius+last.radius+600)touching.delete(k);
    }
   },
   enter(body){
    const k=key(body);
    if(!k)return null;
    if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   touching.set(k,pose(body));return true
   }
  }
 }
@@ -893,12 +930,19 @@ export function civilPace(v,world){
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
- return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[])=>{
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[],projectSolid=null)=>{
   if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
   last=time;
   const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
+  const projected=(actor,pose,list)=>projectSolid&&pose?list.map(b=>projectSolid(actor,pose,b)??b):list;
+  const protectedSweep=(actor,from,to,list)=>projected(actor,to,list).flatMap(foot=>{
+   const safe=followingFootEnvelope(actor,from,foot);
+   const gap=followingVehicleEnvelope(actor,from,safe);
+   return [...new Set([foot,safe,gap].filter(Boolean))]
+  });
+
   const output=[],visited=new Set();
   function hold(car,blocker,entry,nominal){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
@@ -930,7 +974,7 @@ export function createRoadClearance(){
     // inside the standing player's feet. Start at BUMPER clearance on the
     // incoming side, never on top of the player, and keep its identity.
     const pose=footprint(v);
-    const overlaps=blockers.filter(b=>stationaryRoadOverlap(pose,b));
+    const overlaps=projected(v,pose,blockers).filter(b=>stationaryRoadOverlap(pose,b));
     if(overlaps.length&&pose){
      const {c,s}=pose;
      let back=0;
@@ -938,10 +982,13 @@ export function createRoadClearance(){
      // obstacles may be behind the first one (e.g. a parked vehicle).
      for(let n=0;n<=blockers.length;n++){
       const check={...pose,x:v.x-c*back,y:v.y-s*back};
-      const hit=blockers.filter(b=>stationaryRoadOverlap(check,b));
+      const hit=projected(v,check,blockers).filter(b=>stationaryRoadOverlap(check,b));
       if(!hit.length)break;
+      // The same physically projected player bumper also has the original
+      // downstream headway envelope. Leave the existing quarter-unit
+      // contact margin beyond that envelope, not an exactly touching spawn.
       for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+
-       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap:.25));
+       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap+(projectSolid&&!blockers.includes(b) ? .25 : 0):.25));
      }
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
      hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
@@ -955,7 +1002,25 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
-    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
+    // Retain an existing still-live courtesy only while the corresponding
+    // same-level pedestrian actually blocks a forward contact probe.
+    // This is the original collision predicate; it never moves the body.
+    const episode=entry.episode,active=prior.yieldPrompt&&(episode==='zebra'&&Number.isFinite(entry.yieldSince)&&time-entry.yieldSince<2200||
+     episode==='road'&&Number.isFinite(entry.askedAt)&&time-entry.askedAt<2000);
+    let genuine=false;
+    if(active){
+     const before=footprint(prior);
+     const feet=before&&blockers.filter(b=>b.kind==='pedestrian'&&b.roadPlace===episode&&
+      (before.level===undefined||b.level===before.level));
+     if(feet?.length){
+      const probe=footprint({...prior,x:prior.x+.25*before.c,y:prior.y+.25*before.s});
+      const guard=protectedSweep(prior,before,probe,feet);
+      genuine=!!probe&&!!roadVehicleContact(guard,before,probe);
+     }
+    }
+    if(!genuine)delete held.yieldPrompt;
+    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time,
+     ...(genuine?{episode,yieldSince:entry.yieldSince,askedAt:entry.askedAt,speed:0}:{})});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
@@ -989,18 +1054,14 @@ export function createRoadClearance(){
    // Keep the exact pedestrian as a separate hard body. The preventive
    // upstream extension affects this car's approach only, never foot/route
    // collision shapes or paths. Existing overlap still permits separation.
-   const guarded=nearSweep.flatMap(foot=>{
-    const safe=followingFootEnvelope(prior,before,foot);
-    const gap=followingVehicleEnvelope(prior,before,safe);
-    return [...new Set([foot,safe,gap].filter(Boolean))]
-   });
-   const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
+   const nextBody=nearSweep.length?footprint(next):null,guarded=protectedSweep(prior,before,nextBody,nearSweep);
+   const contact=guarded.length?roadVehicleContact(guarded,before,nextBody):null;
    // A previous physical stop leaves a sub-step safety gap after bisection.
    // Extremely short render frames can be shorter than that gap. Keep the
    // same waiting episode if the intended forward motion is still blocked;
    // this probe never advances the vehicle or enlarges anyone's footprint.
    if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){
-    const f=Math.min(1,.125/d),probe=f>ratio?roadVehicleContact(guarded,before,footprint(at(f))):null;
+    const f=Math.min(1,.125/d),probeBody=f>ratio?footprint(at(f)):null,probe=f>ratio?roadVehicleContact(projectSolid?protectedSweep(prior,before,probeBody,nearSweep):guarded,before,probeBody):null;
     if(probe){hold(prior,probe,entry,v);continue}
    }
    if(contact){
@@ -1012,7 +1073,7 @@ export function createRoadClearance(){
     for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
      const point=at(f);
-     const candidate=roadVehicleContact(guarded,before,footprint(point));
+     const check=footprint(point),candidate=roadVehicleContact(projectSolid?protectedSweep(prior,before,check,nearSweep):guarded,before,check);
      if(candidate){hi=f;first=candidate}else lo=f
     }
     const held={...at(lo),brake:true,hazard:false,spin:rollWheelSpin(prior.spin,prior,at(lo))};
@@ -1042,12 +1103,8 @@ export function createRoadClearance(){
     // A downstream solver with a visible pose can continue on the
     // actual lane instead of following this extrapolated tangent.
     if(!step){output.push({...before,unscheduled:true});continue}
-    const prior=footprint(before),guarded=blockers.flatMap(foot=>{
-     const safe=followingFootEnvelope(before,prior,foot);
-     const gap=followingVehicleEnvelope(before,prior,safe);
-     return [...new Set([foot,safe,gap].filter(Boolean))]
-    });
-    const contact=roadVehicleContact(guarded,prior,footprint(next));
+    const prior=footprint(before),after=footprint(next),guarded=protectedSweep(before,prior,after,blockers);
+    const contact=roadVehicleContact(guarded,prior,after);
     if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
      const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};

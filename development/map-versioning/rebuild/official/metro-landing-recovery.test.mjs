@@ -39,15 +39,23 @@ async function setup(t,mode,kind='metro'){
   return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await originalFetch(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,metroReads=0,lost=false,before=null,override=null;
+ let acks=0,reads=0,metroReads=0,allPoseReads=0,lost=false,before=null,override=null,activeRace=false,activeGroundStatus=0;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='metro'&&body?.id==='ack';
   if(ack){acks++;if(mode==='auth')return new Response(null,{status:403});
     if(mode==='uncommitted'||mode==='dual-read-uncommitted'){lost=true;return new Response(null,{status:503})}}
-  if(action==='metro'&&!body)metroReads++;
+  if(action==='metro'&&!body)metroReads++;if(action==='pose'&&!body)allPoseReads++;
   const r=await originalFetch(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='pose'&&!body&&activeGroundStatus){
+   const status=activeGroundStatus;activeGroundStatus=0;return new Response(null,{status})
+  }
+  if(activeRace&&action==='metro'&&!body){
+   activeRace=false;const stale=await r.clone().json();assert.equal(stale.pose.stage,'outside');
+   const committed=await originalFetch('metro',{id:'ack',seq:stale.seq});assert.ok((await committed.json()).settled);acks++;
+   return r
+  }
   if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;
    if(['lost-ack','stale-first','dual-read-503','dual-read-auth','dual-read-wrong-foot','dual-read-hidden','dual-read-repeat'].includes(mode))return new Response(null,{status:503});}
   if(lost&&action==='pose'&&!body){reads++;
@@ -71,14 +79,14 @@ async function setup(t,mode,kind='metro'){
  let state=await actual('metro'),destination,earlier=null;
  if(kind==='passage'){
   assert.equal(state.pose.stage,'passage');destination=route.ends[1];
-  if(mode==='competing-read')earlier=session;
+  if(['competing-read','competing-restart','same-active-progress','active-read-race'].includes(mode))earlier=session;
  }else{
   advance(state.pose.proof.readyMs);assert(await session.metro().sync());
   assert.equal(session.metro().pose().stage,'platform');assert(await session.transition('ride',{id:'wait'}));
   state=await actual('metro');advance(Math.max(state.clock.motionMs,state.pose.openMs));assert(await session.metro().sync());
   assert(await session.transition('ride',{id:'board'}));state=await actual('metro');
   assert.equal(state.pose.stage,'ride');destination=line.stations.find(s=>s.id===state.pose.trip.to);assert.notEqual(destination.id,originGate.id);
-  if(mode==='competing-read'){earlier=session;session=await openRebuildSession(binding)}
+  if(['competing-read','competing-restart','same-active-progress','active-read-race'].includes(mode)){earlier=session;session=await openRebuildSession(binding)}
   advance(state.pose.trip.arriveMs+400);assert(await session.metro().sync());
   assert(await session.transition('ride',{id:'alight'}));assert(await session.transition('ride',{id:'exit'}));
   state=await actual('metro');
@@ -86,7 +94,7 @@ async function setup(t,mode,kind='metro'){
  advance(state.pose.proof.readyMs);session=await openRebuildSession(binding);
  assert.equal(session.metro().pose().stage,'outside');assert.deepEqual(session.metro().pose().point,destination.point);
  before=await actual();assert.deepEqual(before.pose.point,originGate.point);
- return {session,earlier,destination,before,db,actual,advance,clock,setOverride:value=>override=value,counts:()=>({acks,reads}),metroReads:()=>metroReads};
+ return {session,earlier,destination,before,db,actual,advance,clock,setOverride:value=>override=value,counts:()=>({acks,reads}),metroReads:()=>metroReads,allPoseReads:()=>allPoseReads,route,armActiveRace:()=>{activeRace=true},armActiveGround:status=>{activeGroundStatus=status}};
 }
 for(const mode of ['lost-ack','stale-first','first-read-503'])test('actual original metro landing survives '+mode+' without replaying ack or moving to the departure',async t=>{
  const {session,destination,before,db,actual,advance,clock,counts}=await setup(t,mode),events=[];
@@ -135,7 +143,7 @@ for(const kind of ['metro','passage'])test('actual '+kind+' committed ACK surviv
 for(const mode of ['dual-read-auth','dual-read-wrong-foot','dual-read-wrong-scope','dual-read-partial-seq','dual-read-uncommitted'])test('actual already committed metro rejects later '+mode+' without releasing stale ground',async t=>{
  const {session,before,counts}=await setup(t,mode);
  assert.equal(await session.transition('landing'),false);assert(session.canRecoverMetroLanding());
- assert.equal(await session.recoverMetroLandingFault(),false);assert.equal(session.canRecoverMetroLanding(),false);
+ assert.equal(await session.recoverMetroLandingFault(),false);assert.equal(session.canRecoverMetroLanding(),mode==='dual-read-uncommitted');
  assert.deepEqual(session.saved().point,before.pose.point);assert.equal(session.scene(),'metro');assert(session.locked());
  assert.deepEqual(counts(),{acks:1,reads:mode==='dual-read-uncommitted'?4:3});
 });
@@ -203,4 +211,45 @@ test('actual previous host with new helper still completes its own ordinary veri
  const mixed=await openOldHost(binding);assert.equal(mixed.scene(),'metro');assert.equal(mixed.fault(),null);
  assert.ok(await mixed.transition('landing'));assert.equal(mixed.scene(),'street');assert.deepEqual(mixed.street(),destination.point);
  assert.equal((await actual()).pose.seq,before.pose.seq+1);assert.deepEqual(counts(),{acks:1,reads:1});
+});
+
+for(const kind of ['metro','passage'])test('actual same-role '+kind+' new active visit after prior landing cannot replace old active mirror',async t=>{
+ const {session,earlier,destination,before,actual,route,counts}=await setup(t,'competing-restart',kind);
+ const old=earlier.metro(),p=old.pose(),events=[];earlier.listen((...e)=>events.push(e));
+ assert.ok(await session.transition('landing'));const landed=await actual();assert.equal(landed.pose.seq,before.pose.seq+1);
+ const next={lineId:route.id,stationId:destination.id,...(kind==='passage'?{exitId:destination.id}:{})};
+ assert.ok(await session.transition('metro',next));const current=await actual();assert.ok(current.journey.pose);
+ assert.deepEqual(current.pose,landed.pose);assert.notDeepEqual(current.pose.point,before.pose.point);
+ assert.equal(await old.sync(),false);assert.deepEqual(old.pose(),p);assert.deepEqual(earlier.saved(),before.pose);
+ assert.equal(earlier.scene(),'metro');assert.ok(earlier.fault());assert.ok(earlier.locked());assert.deepEqual(events,[]);
+ assert.equal(await earlier.transition('landing'),false);assert.equal(counts().acks,1);
+});
+
+for(const kind of ['metro','passage'])test('actual '+kind+' unchanged original ground permits a legitimate active phase advance',async t=>{
+ const {earlier,before,actual,allPoseReads,counts}=await setup(t,'same-active-progress',kind);
+ const old=earlier.metro(),oldSeq=old.sequence(),events=[],reads=allPoseReads();earlier.listen((...e)=>events.push(e));
+ assert.ok(await old.sync());assert.equal(old.pose().stage,'outside');assert.equal(old.sequence(),before.journey.seq);
+ assert.ok(before.journey.seq>=oldSeq);assert.equal(allPoseReads(),reads+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.fault(),null);assert.deepEqual(events,[]);assert.equal(counts().acks,0);
+ const steady=allPoseReads();assert.ok(await old.sync());assert.equal(allPoseReads(),steady);assert.deepEqual(await actual(),before)
+});
+
+for(const kind of ['metro','passage'])test('actual delayed old '+kind+' active outside read cannot release a concurrently completed ground',async t=>{
+ const {earlier,before,actual,armActiveRace,allPoseReads,counts}=await setup(t,'active-read-race',kind);
+ const old=earlier.metro(),p=old.pose(),events=[],reads=allPoseReads();earlier.listen((...e)=>events.push(e));armActiveRace();
+ assert.equal(await old.sync(),false);const settled=await actual();assert.equal(settled.pose.seq,before.pose.seq+1);assert.ok(settled.journey.settled);
+ assert.equal(allPoseReads(),reads+1);assert.deepEqual(old.pose(),p);assert.deepEqual(earlier.saved(),before.pose);assert.ok(earlier.fault());assert.deepEqual(events,[]);
+ assert.equal(await earlier.transition('landing'),false);assert.equal(counts().acks,1)
+});
+
+for(const status of [503,403])test('actual active metro original combined ground '+status+' preserves visible ride and only transient recovers',async t=>{
+ const {earlier,before,actual,armActiveGround,allPoseReads,counts}=await setup(t,'same-active-progress','metro');
+ const old=earlier.metro(),p=old.pose(),reads=allPoseReads(),events=[];earlier.listen((...e)=>events.push(e));armActiveGround(status);
+ assert.equal(await old.sync(),false);assert.deepEqual(old.pose(),p);assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads+1);
+ if(status===503){
+  assert.equal(earlier.fault(),null);assert.ok(await old.sync());assert.equal(old.pose().stage,'outside');assert.equal(allPoseReads(),reads+2)
+ }else{
+  assert.ok(earlier.fault());assert.equal(await old.sync(),false);assert.equal(allPoseReads(),reads+1)
+ }
+ assert.equal(counts().acks,0);assert.deepEqual(await actual(),before)
 });

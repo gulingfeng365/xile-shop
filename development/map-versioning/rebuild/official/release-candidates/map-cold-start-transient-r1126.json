@@ -1,0 +1,24 @@
+{
+  "kind": "official-map-startup-transient-get-retry",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "9f3065a3-f3aa-4c4b-bbeb-a2c1a9be3153",
+  "baselineDeployment": "ce731e0d-91a5-4980-961a-4571c4e9fb1f",
+  "asset": "city2d-rebuild-session.js",
+  "before": "b6e06ac83c25db4befd6bac4e8d0185d603b4d5f13426a5f359f02f383e90b86",
+  "after": "47f15d91b5aab7dfe445331c3703981f34f7f777f7afe681b5483c271187d596",
+  "reverse": "b6e06ac83c25db4befd6bac4e8d0185d603b4d5f13426a5f359f02f383e90b86",
+  "edits": [
+    {
+      "before": "  // Restore the ground foot and any journey from the same committed\n",
+      "after": "  async function readInitialPose(){\n    for(const pause of [350,1050]){\n      try{return await exchange('pose')}\n      catch(error){\n        if(!reviewed||![502,503,504].includes(error?.status))throw error;\n        await startupRead(()=>new Promise(resolve=>setTimeout(resolve,pause)));\n      }\n    }\n    return exchange('pose');\n  }\n  // Restore the ground foot and any journey from the same committed\n"
+    },
+    {
+      "before": "      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')",
+      "after": "      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),readInitialPose()"
+    }
+  ],
+  "officialRepro": "A normal authorized player reload received HTTP 503 on the initial position GET and remained on the reconnect screen. On a later normal reload the same account received HTTP 200.",
+  "productionVerify": "Repeat the normal game entrance on the original approved account; confirm one authoritative session and no changes to position or journey. When a naturally occurring first 502/503/504 is observed, verify bounded serial reads or exhaustion in the shared startup deadline. Record no authenticated browser content."
+}

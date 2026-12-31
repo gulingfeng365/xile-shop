@@ -1,0 +1,110 @@
+{
+  "base": "R1080/R1082 identical packed road assets",
+  "scope": "Ordinary retained queue signal refresh, exact signed/native current geometry. No authoritative changes. Two copies independently pinned.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "0ba2ac74a6a436578f94afd27f9b76fcbb542d49dbf295356673a1a90caba0c6",
+      "after": "d93663782209b12bf03ce84e43c638f029daec9938fba243df999303d68c4679",
+      "matches": [
+        1,
+        1
+      ],
+      "inverse": true,
+      "bytes": 683551,
+      "path": "/city2d.js",
+      "patches": [
+        {
+          "before": "   const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,\n    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);",
+          "after": "   const readRetainedRoadSignal=node=>{\n    const tile=world.at(node.x,node.y),current=tile&&installation(tile);\n    if(!current?.signal||current.key!==node.key||current.x!==node.x||current.y!==node.y||\n       current.median!==node.median||current.bars.some((v,i)=>v!==node.bars[i])||\n       current.widths.some((v,i)=>v!==node.widths[i]))return {invalidGeometry:true};\n    return {...streetInstruction(current,streetEventsNow,roadTime),tile};\n   };\n   const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,\n    world63OwnerPlay?watchedRoadCar:undefined,readRetainedRoadSignal),scenes,closures);",
+          "count": 1
+        },
+        {
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-retained-junction-live-signal-v1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "4567472f46d4464e65f600350e05077b9eabac7af6d39d2c31c1f7401fc2a6b2",
+      "after": "4390e8d9e96297b6388e2daac11be6f7a66d82e9465f6c9de06d30da8fd106e0",
+      "matches": [
+        1,
+        2
+      ],
+      "inverse": true,
+      "bytes": 825979,
+      "path": "/city2d.js",
+      "patches": [
+        {
+          "before": "   const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,\n    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures,world);",
+          "after": "   const readRetainedRoadSignal=node=>{\n    const tile=world.at(node.x,node.y),current=tile&&installation(tile);\n    if(!current?.signal||current.key!==node.key||current.x!==node.x||current.y!==node.y||\n       current.median!==node.median||current.bars.some((v,i)=>v!==node.bars[i])||\n       current.widths.some((v,i)=>v!==node.widths[i]))return {invalidGeometry:true};\n    return {...streetInstruction(current,streetEventsNow,roadTime),tile};\n   };\n   const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,\n    world63OwnerPlay?watchedRoadCar:undefined,readRetainedRoadSignal),scenes,closures,world);",
+          "count": 1
+        },
+        {
+          "before": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1",
+          "after": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "71ef6a3c1944325d2d747c04d2c87c8898c03a6b94938974a6277133009c759f",
+      "after": "e3bc24960d4c06a51022df9ba64ab818324bd5d1b116270b904213573d9943d4",
+      "matches": [
+        1,
+        1
+      ],
+      "inverse": true,
+      "bytes": 50036,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": " return function apply(cars,rules,time,world,track=()=>false){\n  if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}\n  for(const [id,until] of diverted)if(time>until)diverted.delete(id);\n  const visible=new Map();\n  for(const {node,lights,mode} of rules.values()){\n   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})\n  }\n  for(const [key,lanes] of queues)if(!visible.has(key)){\n   const prior=priorRules.get(key);\n   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);\n   else{queues.delete(key);priorRules.delete(key)}\n  }\n",
+          "after": " return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){\n  if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}\n  for(const [id,until] of diverted)if(time>until)diverted.delete(id);\n  const visible=new Map();\n  for(const [tile,{node,lights,mode}] of rules){\n   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})\n  }\n  for(const [key,lanes] of queues)if(!visible.has(key)){\n   const prior=priorRules.get(key);\n   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){\n    // A retained visible body must use the day's actual signal, not\n    // a cached red/green from when its junction was last painted.\n    const fresh=typeof resolveRule==='function'?resolveRule(prior.node,prior.tile):null;\n    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?\n     fresh:{mode:'等待同步',lights:[0,0]};\n    const tile=fresh?.tile??prior.tile;\n    visible.set(key,{tile,node:prior.node,lights:rule.lights});\n    // The same current bar/lights must reach the original physical\n    // entry guard, including a still-visible body near a paint seam.\n    if(tile&&!fresh?.invalidGeometry)rules.set(tile,{mode:rule.mode,lights:rule.lights,node:prior.node});\n   }else{queues.delete(key);priorRules.delete(key)}\n  }\n",
+          "count": 1
+        },
+        {
+          "before": "   const {node,lights}=visible.get(key);\n   priorRules.set(key,{node,lights});",
+          "after": "   const {tile,node,lights}=visible.get(key);\n   priorRules.set(key,{tile,node,lights});",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "n": "city2d-traffic.js",
+      "member": "world63-map296-entry.mjs",
+      "active": true,
+      "before": "a4f016a2204ff1ff316d24fba508cbbef3feb75d20697c3e2bfe896391e2fb24",
+      "after": "c3f3bd7173b2cf06b78954dd5ac41207e32c49abf9b535845684601327905839",
+      "matches": [
+        1,
+        1
+      ],
+      "inverse": true,
+      "bytes": 58289,
+      "path": "/city2d-traffic.js",
+      "patches": [
+        {
+          "before": " return function apply(cars,rules,time,world,track=()=>false){\n  if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}\n  for(const [id,until] of diverted)if(time>until)diverted.delete(id);\n  const visible=new Map();\n  for(const {node,lights,mode} of rules.values()){\n   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})\n  }\n  for(const [key,lanes] of queues)if(!visible.has(key)){\n   const prior=priorRules.get(key);\n   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);\n   else{queues.delete(key);priorRules.delete(key)}\n  }\n",
+          "after": " return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){\n  if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}\n  for(const [id,until] of diverted)if(time>until)diverted.delete(id);\n  const visible=new Map();\n  for(const [tile,{node,lights,mode}] of rules){\n   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})\n  }\n  for(const [key,lanes] of queues)if(!visible.has(key)){\n   const prior=priorRules.get(key);\n   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){\n    // A retained visible body must use the day's actual signal, not\n    // a cached red/green from when its junction was last painted.\n    const fresh=typeof resolveRule==='function'?resolveRule(prior.node,prior.tile):null;\n    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?\n     fresh:{mode:'等待同步',lights:[0,0]};\n    const tile=fresh?.tile??prior.tile;\n    visible.set(key,{tile,node:prior.node,lights:rule.lights});\n    // The same current bar/lights must reach the original physical\n    // entry guard, including a still-visible body near a paint seam.\n    if(tile&&!fresh?.invalidGeometry)rules.set(tile,{mode:rule.mode,lights:rule.lights,node:prior.node});\n   }else{queues.delete(key);priorRules.delete(key)}\n  }\n",
+          "count": 1
+        },
+        {
+          "before": "   const {node,lights}=visible.get(key);\n   priorRules.set(key,{node,lights});",
+          "after": "   const {tile,node,lights}=visible.get(key);\n   priorRules.set(key,{tile,node,lights});",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

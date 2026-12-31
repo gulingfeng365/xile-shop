@@ -10,6 +10,24 @@ const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-
 const recenterDistance=300;
 const fresh=300000,modes=['live-v1','historical-v1','off'];
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
+// Reuse only the already evaluated screen decision, never an old pose,
+// packet expiry or owner authority. The next real render still decides what
+// is drawn. A changed roster, time order, map, viewport or scope resets it.
+function sameEvaluatedStreetPacket(a,b){
+ const ordered=p=>p?.available===true&&p.source==='anonymous-current-street-scene-v1'&&
+  p.modelOnly===true&&p.formalPresence===false&&p.formalWrites===0&&
+  validTime(p.scope?.worldMs)&&validTime(p.worldMs)&&validTime(p.sealAsOfWorldMs)&&
+  validTime(p.sealSequence)&&p.sealAsOfWorldMs<=p.scope.worldMs&&p.scope.worldMs<=p.worldMs&&p.worldMs-p.sealAsOfWorldMs<=fresh;
+ if(!ordered(a)||!ordered(b)||b.scope.worldMs<a.worldMs||
+    a.viewerScope!==b.viewerScope||a.mode!==b.mode||a.district!==b.district||a.surface!==b.surface||
+    !sameRevision(a.pin,b.pin)||a.rate!==b.rate||a.paused!==b.paused||
+    a.samplingPolicy!==b.samplingPolicy||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||
+    !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||
+    !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;
+ const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;
+ return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&
+  JSON.stringify(a.plans)===JSON.stringify(b.plans);
+}
 export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
  let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,screenEvaluated=false,last=null,recenterAt=Infinity;
  let status=enabled?'idle':'not-enabled';
@@ -75,7 +93,14 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
     packet=null;next=now()+(q.reason==='sealed-model-stale'?30000:12000);
     change(q.reason);return;
    }
-   packet=q;screenEvaluated=false;until=now()+15000;
+   // If the owner has just re-attested the identical still-fresh scene,
+   // the last actual empty frame remains the last evaluated frame. Resetting
+   // it here briefly drains the existing local schedule and can permanently
+   // discard a real door departure falling in that single frame.
+   const emptyStillEvaluated=mode==='live-v1'&&screenEvaluated&&shown===0&&now()<until&&last&&
+    last.scope===session.scope&&last.d===d&&packet&&near(last.p,packet.viewport)&&
+    last.t>=packet.sealAsOfWorldMs&&last.t-packet.sealAsOfWorldMs<=fresh&&sameEvaluatedStreetPacket(packet,q);
+   packet=q;screenEvaluated=!!emptyStillEvaluated;until=now()+15000;
    // At high clock speed one seal can expire within six wall seconds.
    // Discard it at its real in-game deadline, regardless of network RTT.
    const cadence=mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000;
@@ -168,17 +193,22 @@ export function anonymousStreetFigureInViewport(sx,sy,w,h,scale){
 // The broad original viewport remains the first admission check (including
 // contact markers and unrecognised artwork). Precisely retire an ordinary
 // sealed standing figure only when its native sprite and rendered label
-// are both horizontally outside. Upright art cancels the camera yaw but
+// are both outside the frame. Upright art cancels the camera yaw but
 // the original figure rounds its model footpoint before drawing.
-export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false){
- if(sx>=0&&sx<=w)return true;
+export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historical=false,sy,h){
+ const vertical=Number.isFinite(sy)&&Number.isFinite(h)&&h>0;
+ if(sx>=0&&sx<=w&&(!vertical||sy>=0&&sy<=h))return true;
  if(p?.source!=='anonymous-sealed-model-visual-only'||p.formalPresence!==false||p.interactable!==false||p.solid!==false||
     p.avatar||p.child||p.bag||p.gesture||p.heldSide||p.groceries||p.commuting||p.umbrella||p.hat||p.nurse||p.downed||p.flinch||p.seated)return true;
  const dx=Math.round(p.x)-p.x,dy=Math.round(p.y)-p.y;
  const body=sx+(dx*Math.cos(angle)-dy*Math.sin(angle))*scale;
  // The shadow and hair of the original .76-size standing sprite supply
  // its widest horizontal bounds. Keep an antialias pixel at both ends.
- if(body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;
+ // Rounded ground coordinates can shift the foot by less than one world
+ // unit on either axis (even at full pitch). Ordinary .76-size figures
+ // span at most 49 units up (hair bun) and 5 units down (ground shadow).
+ const bodyY=!vertical||sy+(5*.76+1)*scale+2>=0&&sy-(49*.76+1)*scale-2<=h;
+ if(bodyY&&body+11.4*scale+1>=0&&body-11.1*scale-1<=w)return true;
  ctx.save();try{
   ctx.font='bold 10px sans-serif';ctx.textAlign='center';
   const m=ctx.measureText(historical?'历史快照':p.activity),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;
@@ -188,7 +218,13 @@ export function anonymousStreetArtworkInViewport(ctx,p,sx,w,scale,angle,historic
   if(!Number.isFinite(L)||!Number.isFinite(R))return true;
   // The original centred text is stroked 3 world pixels wide; preserve
   // genuine label-only edge visibility, including browser CJK fallback.
-  return sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;
+  const withinX=sx+(R+1.5)*scale>=0&&sx-(L+1.5)*scale<=w;
+  if(!withinX||!vertical)return withinX;
+  const ascent=m.actualBoundingBoxAscent,descent=m.actualBoundingBoxDescent;
+  if(!Number.isFinite(ascent)||!Number.isFinite(descent))return true;
+  // Rendering uses the actual label at -47, with a 3-unit stroke; keep
+  // two CSS pixels for antialiasing and large map-coordinate rounding.
+  return sy+(-47+descent+1.5)*scale+2>=0&&sy+(-47-ascent-1.5)*scale-2<=h;
  }finally{ctx.restore()}
 }
 // A previously authorized anonymous model is not the same identity as a

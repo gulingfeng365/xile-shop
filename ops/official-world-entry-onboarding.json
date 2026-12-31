@@ -1,0 +1,54 @@
+{
+  "schema": "xile-official-world-entry-onboarding-v1",
+  "status": "candidate",
+  "fixedBrowserEntry": {
+    "request": "GET /open-world with an HTML Accept header and existing 401 result",
+    "account": "/account#world-entry",
+    "destination": "/open-world"
+  },
+  "accountAsset": {
+    "source": "site/account-world-entry.js",
+    "path": "/account-world-entry.js?v=1",
+    "sha256": "07c5571fb7d58465a73ebb429775b47b262458c6b1aca2faeae7a08b9ef47adc"
+  },
+  "providers": [
+    {
+      "name": "xile-mailbox-owner-card-console",
+      "sourceFile": "site/account-world-entry.js",
+      "parent": "fc5ef679-03b8-47ba-b9ed-790ec798998b",
+      "rollbackDeployment": "a46c40e6-27b2-4ef8-9827-ed99224e9e5c",
+      "candidate": "0dc0089f-3c30-4452-8cee-2ab485331fb0",
+      "before": "1bfa645157261e4a69041d256e2292469acfd0b8bf932850cf2a801e3cd76c1f",
+      "after": "78c348ee941c4cc7f921efc758f1638a54e5f71d3a3d63ee55a54e220271c6e9",
+      "reversibleEdits": [
+        "Embed and serve the same client file at the existing account Worker route.",
+        "Append the deferred script to the existing account document head rewriter."
+      ]
+    },
+    {
+      "name": "xile-world63-official",
+      "sourceFile": "development/society/world63-owner-entry.mjs",
+      "parent": "d6526da9-9135-4129-bc63-77c7c1d30ba8",
+      "rollbackDeployment": "334ad0ef-a1d2-4f0f-b4fe-1ee16badcb2c",
+      "candidate": "9f08d1d8-4c87-4237-9f09-0fec3a9d0b2f",
+      "router": "worker.js",
+      "before": "7675b8c27815caf854bf676a30525860a9094c1bc5df9be83fadb11553846fef",
+      "after": "0ba5df00438a5137a8a5c3a6fb5439a6dcef09d54fe31d9d5709fc250d8485aa",
+      "edit": {
+        "before": "Location:\"/account#desk\"",
+        "after": "Location:\"/account#world-entry\""
+      },
+      "entrySha256": "fcce937fa17151baa09821ed231b2f534b807fb1666e87472b2988e7a59938af",
+      "untouchedModules": 69
+    }
+  ],
+  "acceptance": [
+    "先上线账户文档及附属脚本，验证原账户首页和管理脚本，再启用固定进图来源。",
+    "由官网普通账号真实注册、真实登录，各自自动进入现役签图街面。失败仍在原弹窗，已登录重新访问走原正式鉴权。",
+    "官网普通账户入口、购物车、HTTP JSON 401、旧兼容入口和注册奖励继续原样。"
+  ],
+  "rollback": [
+    "先回退地图浏览器入口 Worker，恢复原账户目标。",
+    "再视影响回退账户 Worker。"
+  ]
+}

@@ -98,7 +98,7 @@ export function cabinetVisit(q,tick){
  const result={firm:city*12+to,title,city,to};
  if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};
  const [prompt,n,unit]={
-  3:['用计算器核对 '+amount+' 份早餐，每份 8 元，共多少元？',amount*8,' 元'],
+  3:['用计算器核对 '+amount+' 份早餐，每份 8 联邦币，共多少联邦币？',amount*8,' 联邦币'],
   6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],
   7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],
   8:['有 '+(amount*2-1)+' 箱麦粮，手推车每趟运 2 箱，最少几趟？',amount,' 趟'],

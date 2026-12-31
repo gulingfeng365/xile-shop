@@ -15,8 +15,14 @@ import {readStreetProjection} from '../map-versioning/rebuild/population/scene.m
 const qms=target+1000,scopeId='local-test';
 function fixture(lotId='xlb-yd-xl-xlc-main-0001-10zz'){
  const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),bytes=readFileSync(process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root));
- assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
- const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root))),dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root)));
+ // Both source bundles are immutable: never use the current-map geometry
+ // with an unrelated revision just to make a replay pass.
+ const districtSha=pin.manifestDigest==='306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'
+  ?'6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7'
+  :'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4';
+ assert.equal(sha(bytes),districtSha);
+ const dm=openDistrict(JSON.parse(bytes)),lot=dm.locate(lotId),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
  const subject={cid:'isolated-cid',generation:1,epochId,epochAt},actor={verified:true,scope:scopeId,version:1,worldVersion,subject,mobility:{},releaseDigest:'fixture',clock:{worldMs:qms,paused:false,rate:50},record:{scope:scopeId,subject,pin,ground:{pose:{pin,scene:'indoor',district,door:lot.id,level:1,point:floor.plan.entry}}}};
  const view={pin,districtAt:()=>district,district:async()=>dm,locate:async id=>dm.locate(id)},archive=storage(fixtures()),checks=[];
  let materialized=false;
@@ -210,7 +216,7 @@ import {camera,streetBearing} from '../../site/city2d-orbit.js';
 import {upright as stand} from '../../site/city2d-projection.js';
 test('actual overhead sealed model culls wholly offscreen artwork while preserving native CJK edge pixels', {skip:!FIXTURE||!native,timeout:60000}, async()=>{
  if(process.env.XILE_NATIVE_CJK_FONT)assert.ok(native.GlobalFonts.registerFromPath(process.env.XILE_NATIVE_CJK_FONT,'sans-serif'));
- const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&population\.artworkInViewport\?\.\(ctx,q,sx,w,scale,cam\.a,historical\)===false\)continue;\s*painted\.push\(q\);/);
+ const src=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');assert.match(src,/if\(!contact&&population\.artworkInViewport\?\.\(ctx,q,sx,w,scale,cam\.a,historical,sy,h\)===false\)continue;\s*painted\.push\(q\);/);
  const f=await scene(),{p,viewer,t}=f.chosen,w=390,h=844,[x,y]=viewer,base=Math.min(2.15,Math.max(w/840,h/560,.93));
  assert.ok(f.sample(...viewer,t).some(q=>q.id===p.id));assert.equal(f.calls(),1);
  function frame(index,zoom){
@@ -219,7 +225,7 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
   const sx=cam.sx+((p.x-x)*Math.cos(cam.a)-(p.y-y)*Math.sin(cam.a))*scale;
   const sy=cam.sy+((p.x-x)*Math.sin(cam.a)+(p.y-y)*Math.cos(cam.a))*scale*cam.pitch;
   const historical=false,contact=null;
-  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(contact||f.pop.artworkInViewport?.(ctx,p,sx,w,scale,cam.a,historical)!==false);
+  const counted=f.pop.inViewport(sx,sy,w,h,scale)&&(contact||f.pop.artworkInViewport?.(ctx,p,sx,w,scale,cam.a,historical,sy,h)!==false);
   // Always paint to measure whether the real original art/label would show.
   ctx.save();ctx.translate(x,y);stand(ctx);ctx.scale(1,groundPitch);ctx.rotate(cam.a);ctx.translate(-x,-y);actualFigure(ctx,p.x,p.y,p.color||'#4d8079',p.step||0,false,p.dir,p);
   ctx.translate(p.x,p.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle='#195d52';
@@ -239,6 +245,32 @@ test('actual overhead sealed model culls wholly offscreen artwork while preservi
  else assert.deepEqual(incorrect,[],'completely clipped native artwork and label must not be counted');
  for(const r of frames.filter(r=>!r.pixels&&!r.counted)){f.pop.rendered(0);assert.ok(f.pop.ambient());}
  f.pop.rendered(Number(frames[0].counted));assert.equal(f.pop.ambient(),false);
+});
+
+test('verified pedestrians below the portrait or landscape frame do not suppress local street departures', {skip:!FIXTURE||!native,timeout:60000},async()=>{
+ const f=await scene(),{p,t}=f.chosen;
+ // Positions on the measured sidewalk of the signed Yinxing district.
+ // Each remains in the original owner viewport, with a clear sight line.
+ for(const [w,h,dx,dy,k,zooms] of [[390,844,-336,288,6,[1.35,1]],[896,320,-336,0,3,[1.2,.8]]]){
+  const pos=[p.x+dx,p.y+dy];
+  assert.ok(f.world.at(...pos)?.rebuild?.onFootway(...pos)&&f.ground.clear(pos,pos)&&f.sight(...pos,p.x,p.y));
+  assert.ok(f.sample(...pos,t).some(q=>q.id===p.id));
+  for(const [n,zoom] of zooms.entries()){
+   const scale=Math.max(Math.min(2.15,Math.max(w/840,h/560,.93))*zoom,Math.max(w/1280,h/960)),a=streetBearing(k);
+   const c=native.createCanvas(w,h).getContext('2d'),cam=camera(a,...pos,w,h,scale,w/2-pos[0]*scale,h/2-pos[1]*scale);
+   cam.apply(c);const sx=cam.sx+(-dx*Math.cos(a)+dy*Math.sin(a))*scale,sy=cam.sy+(-dx*Math.sin(a)-dy*Math.cos(a))*scale*cam.pitch;
+   assert.ok(f.pop.inViewport(sx,sy,w,h,scale));
+   const counted=f.pop.artworkInViewport(c,p,sx,w,scale,a,false,sy,h);
+   actualFigure(c,p.x,p.y,p.color,p.step,false,p.dir,p);
+   c.save();c.translate(p.x,p.y);stand(c);c.font='bold 10px sans-serif';c.textAlign='center';
+   c.lineWidth=3;c.strokeText(p.activity,0,-47);c.fillText(p.activity,0,-47);c.restore();
+   const bytes=c.getImageData(0,0,w,h).data,pixels=bytes.some((v,i)=>i%4===3&&v!==0);
+   assert.equal(pixels,Boolean(n),'test includes both no pixels and a visible original sprite/label');
+   assert.equal(counted,pixels,'only real artwork may suppress the existing local schedule');
+   f.pop.rendered(+counted);assert.equal(f.pop.ambient(),!pixels);
+  }
+ }
+ assert.equal(f.calls(),1);
 });
 
 test('old and new overhead host adapters tolerate an independently cached module', {skip:!FIXTURE||!native,timeout:60000},async()=>{

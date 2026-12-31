@@ -1,0 +1,484 @@
+{
+  "base": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-station",
+      "point": [
+        7899905.497035214,
+        8322660.414591473
+      ],
+      "depthM": 18,
+      "status": "platform",
+      "blocked": null,
+      "remainingMs": 195295,
+      "toId": "xlt-240781815-hall",
+      "runId": null,
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlt-240781815",
+        "stationId": "xlt-240781815-station",
+        "exitId": "xlt-240781815-station",
+        "startedMs": 0,
+        "readyMs": 20323,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 215618,
+      "departMs": 230618,
+      "arriveMs": 421231
+    },
+    "actions": [
+      {
+        "id": "wait",
+        "label": "候车 · 喜乐银杏机场城市候机厅",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "A": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-station",
+      "point": [
+        7899905.497035214,
+        8322660.414591473
+      ],
+      "depthM": 18,
+      "status": "ready-to-board",
+      "blocked": null,
+      "remainingMs": 0,
+      "toId": "xlt-240781815-hall",
+      "runId": "xlt-240781815/out/210618",
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlt-240781815",
+        "stationId": "xlt-240781815-station",
+        "exitId": "xlt-240781815-station",
+        "startedMs": 0,
+        "readyMs": 20323,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 215618,
+      "departMs": 230618,
+      "arriveMs": 421231
+    },
+    "actions": [
+      {
+        "id": "board",
+        "label": "上车 · 喜乐银杏机场城市候机厅",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "missed": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-station",
+      "point": [
+        7899905.497035214,
+        8322660.414591473
+      ],
+      "depthM": 18,
+      "status": "platform",
+      "blocked": null,
+      "remainingMs": 195618,
+      "toId": "xlt-240781815-hall",
+      "runId": null,
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlt-240781815",
+        "stationId": "xlt-240781815-station",
+        "exitId": "xlt-240781815-station",
+        "startedMs": 0,
+        "readyMs": 20323,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 426236,
+      "departMs": 441236,
+      "arriveMs": 631849
+    },
+    "actions": [
+      {
+        "id": "wait",
+        "label": "候车 · 喜乐银杏机场城市候机厅",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "B": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-station",
+      "point": [
+        7899905.497035214,
+        8322660.414591473
+      ],
+      "depthM": 18,
+      "status": "ready-to-board",
+      "blocked": null,
+      "remainingMs": 0,
+      "toId": "xlt-240781815-hall",
+      "runId": "xlt-240781815/out/421236",
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlt-240781815",
+        "stationId": "xlt-240781815-station",
+        "exitId": "xlt-240781815-station",
+        "startedMs": 0,
+        "readyMs": 20323,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 426236,
+      "departMs": 441236,
+      "arriveMs": 631849
+    },
+    "actions": [
+      {
+        "id": "board",
+        "label": "上车 · 喜乐银杏机场城市候机厅",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "arrival": {
+    "pose": {
+      "stage": "ride",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-station",
+      "point": [
+        7837624.382978701,
+        8346593.382251997
+      ],
+      "depthM": 18,
+      "status": "ready-to-alight",
+      "blocked": null,
+      "remainingMs": 0,
+      "toId": "xlt-240781815-hall",
+      "runId": "xlt-240781815/out/421236",
+      "atStop": "xlt-240781815-hall",
+      "trip": {
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+        "lineId": "xlt-240781815",
+        "vehicleId": "xlt-240781815/train/1",
+        "runId": "xlt-240781815/out/421236",
+        "direction": 1,
+        "dueMs": 421236,
+        "departMs": 441236,
+        "openMs": 426236,
+        "closeMs": 440836,
+        "from": "xlt-240781815-station",
+        "to": "xlt-240781815-hall",
+        "headsign": "喜乐银杏机场城市候机厅",
+        "arriveMs": 631849,
+        "alightMs": 632249,
+        "canBoard": true,
+        "waitMs": 0,
+        "rideMs": 190613,
+        "status": "riding",
+        "boardedMs": 426236,
+        "ticketId": null,
+        "seatId": null
+      },
+      "proof": {
+        "lineId": "xlt-240781815",
+        "vehicleId": "xlt-240781815/train/1",
+        "runId": "xlt-240781815/out/421236",
+        "from": "xlt-240781815-station",
+        "to": "xlt-240781815-hall",
+        "departMs": 441236,
+        "arriveMs": 631849,
+        "direction": 1,
+        "boardedMs": 426236,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+        "ticketId": null,
+        "seatId": null,
+        "status": "riding"
+      },
+      "exitId": null,
+      "openMs": null,
+      "departMs": 441236,
+      "arriveMs": 631849
+    },
+    "actions": [
+      {
+        "id": "alight",
+        "label": "下车 · 喜乐银杏机场城市候机厅",
+        "disabled": false
+      }
+    ]
+  },
+  "next": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlt-240781815",
+      "stationId": "xlt-240781815-hall",
+      "point": [
+        7837642.497035214,
+        8346640.414591473
+      ],
+      "depthM": 18,
+      "status": "platform",
+      "blocked": null,
+      "remainingMs": 4500,
+      "toId": "xlt-240781815-station",
+      "runId": null,
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "lineId": "xlt-240781815",
+        "vehicleId": "xlt-240781815/train/1",
+        "runId": "xlt-240781815/out/421236",
+        "from": "xlt-240781815-station",
+        "to": "xlt-240781815-hall",
+        "departMs": 441236,
+        "arriveMs": 631849,
+        "direction": 1,
+        "boardedMs": 426236,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+        "ticketId": null,
+        "seatId": null,
+        "status": "alighted",
+        "arrivedMs": 632349,
+        "arrivalDirection": -1
+      },
+      "exitId": null,
+      "openMs": 636849,
+      "departMs": 651849,
+      "arriveMs": 842472
+    },
+    "actions": [
+      {
+        "id": "wait",
+        "label": "候车 · 喜乐银杏机场",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "selectA": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlu-yd-xl-xlc-main-0001-l1",
+      "stationId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+      "point": [
+        7790817,
+        8266040
+      ],
+      "depthM": 30,
+      "status": "platform",
+      "blocked": null,
+      "remainingMs": 117687,
+      "toId": "xlu-yd-xl-xlc-main-0001-l1-s2",
+      "runId": null,
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlu-yd-xl-xlc-main-0001-l1",
+        "stationId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+        "exitId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+        "startedMs": 0,
+        "readyMs": 67575,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 185262,
+      "departMs": 200262,
+      "arriveMs": 303872
+    },
+    "actions": [
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s2",
+        "label": "前往喜乐北01站",
+        "disabled": true
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s3",
+        "label": "前往喜乐北60站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s4",
+        "label": "前往喜乐北45站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s5",
+        "label": "前往喜乐北02站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s6",
+        "label": "前往喜乐北54站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s7",
+        "label": "前往喜乐北23站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s8",
+        "label": "前往喜乐北61站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s9",
+        "label": "前往喜乐北03站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s10",
+        "label": "前往喜乐东36站",
+        "disabled": false
+      },
+      {
+        "id": "wait",
+        "label": "候车 · 喜乐北01站",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  },
+  "selectB": {
+    "pose": {
+      "stage": "platform",
+      "lineId": "xlu-yd-xl-xlc-main-0001-l1",
+      "stationId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+      "point": [
+        7790817,
+        8266040
+      ],
+      "depthM": 30,
+      "status": "platform",
+      "blocked": null,
+      "remainingMs": 117687,
+      "toId": "xlu-yd-xl-xlc-main-0001-l1-s3",
+      "runId": null,
+      "atStop": null,
+      "trip": null,
+      "proof": {
+        "kind": "enter",
+        "lineId": "xlu-yd-xl-xlc-main-0001-l1",
+        "stationId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+        "exitId": "xlu-yd-xl-xlc-main-0001-l1-s1",
+        "startedMs": 0,
+        "readyMs": 67575,
+        "revision": "xl-map-02-abaac880d253f4eb34be3271",
+        "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+      },
+      "exitId": null,
+      "openMs": 185262,
+      "departMs": 200262,
+      "arriveMs": 402282
+    },
+    "actions": [
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s2",
+        "label": "前往喜乐北01站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s3",
+        "label": "前往喜乐北60站",
+        "disabled": true
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s4",
+        "label": "前往喜乐北45站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s5",
+        "label": "前往喜乐北02站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s6",
+        "label": "前往喜乐北54站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s7",
+        "label": "前往喜乐北23站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s8",
+        "label": "前往喜乐北61站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s9",
+        "label": "前往喜乐北03站",
+        "disabled": false
+      },
+      {
+        "id": "choose:xlu-yd-xl-xlc-main-0001-l1-s10",
+        "label": "前往喜乐东36站",
+        "disabled": false
+      },
+      {
+        "id": "wait",
+        "label": "候车 · 喜乐北60站",
+        "disabled": false
+      },
+      {
+        "id": "exit",
+        "label": "出站",
+        "disabled": false
+      }
+    ]
+  }
+}

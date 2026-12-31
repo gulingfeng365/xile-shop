@@ -1,0 +1,50 @@
+{
+  "source": "d8a7a23eb4e85a9dc9dd4dc256fa3506b39904df",
+  "release": "R1049",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-legacy-land-owner-v1'",
+        "-legacy-land-owner-v1-legacy-active-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-legacy-land-owner-v1'",
+        "-legacy-land-owner-v1-legacy-active-owner-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "  return !!(p?.legacy===true&&['train','metro'].includes(v?.kind)&&['ride','due','arrived'].includes(v.phase)&&\n    (v.kind==='metro'?l?.mode==='metro':['rail','hsr'].includes(l?.mode))&&\n    ['mode','service','from','to'].every(k=>typeof p[k]==='string'&&p[k]===l[k]))\n}\nfunction capturedLegacyExit(r){\n  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit;\n",
+        "  return !!(p?.legacy===true&&['train','metro'].includes(v?.kind)&&['ride','due','arrived'].includes(v.phase)&&\n    (v.kind==='metro'?l?.mode==='metro':['rail','hsr'].includes(l?.mode))&&\n    ['mode','service','from','to'].every(k=>typeof p[k]==='string'&&p[k]===l[k]))\n}\nfunction sameCapturedLegacyVisit(a,b){\n  if(!capturedLegacyLink(a)||!capturedLegacyLink(b))return false;\n  const x=a.model,y=b.model,phases=['ride','due','arrived'];\n  return ['mode','service','from','to','siteId'].every(k=>x.leg[k]===y.leg[k])&&\n    ['origin','destination'].every(k=>point(x.leg[k]?.street)&&same(x.leg[k].street,y.leg[k]?.street)&&\n      x.leg[k].siteId===y.leg[k].siteId)&&\n    ['kind','departMs','arriveMs'].every(k=>x.visit.legacy[k]===y.visit.legacy[k])&&\n    phases.indexOf(y.visit.legacy.phase)>=phases.indexOf(x.visit.legacy.phase)&&\n    (x.visit.exitMs==null||x.visit.exitMs===y.visit.exitMs)\n}\nfunction capturedLegacyExit(r){\n  const p=r?.pose,l=r?.model?.leg,v=r?.model?.visit;\n"
+      ],
+      [
+        "        if(mode==='link'&&ordinaryLinkVisit(last)&&\n           (!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt)))\n          return changed();\n        if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){\n          const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;\n          if(!civilian(response))return changed();\n",
+        "        if(mode==='link'&&ordinaryLinkVisit(last)&&\n           (!sameOrdinaryVisit(last,response)||last.receipt&&!sameOrdinaryReceipt(last.receipt,response.receipt)))\n          return changed();\n        if(mode==='link'&&capturedLegacyLink(last)){\n          // The original bridge does not expose its private boarding ID.\n          // Only its same captured visit may progress; a new sequence also\n          // needs the current combined ground, not a standalone mirror.\n          if(!sameCapturedLegacyVisit(last,response)||response.seq>last.seq+1)return changed();\n          if(response.seq>last.seq){\n            try{\n              const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;\n              if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||snapshot.parkArrivalPending===true||\n                 inTransit(snapshot.air)||p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||\n                 !link?.ok||link.seq!==response.seq||!Number.isSafeInteger(link.nowMs)||link.nowMs<response.nowMs||\n                 !sameCapturedLegacyVisit(last,link)||!sameCapturedLegacyVisit(response,link)||\n                 link.model.visit.exitMs!==response.model.visit.exitMs)return changed();\n              expectRevision(link.pin,pin);transfers.link=link;guide=snapshot.guide??null;return link\n            }catch{return changed()}\n          }\n        }\n        if(mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role){\n          const civilian=r=>r?.pose?.kind==='air'&&r.itinerary?.kind==='air'&&!r.itinerary.role&&r.itinerary.from===last.itinerary.from;\n          if(!civilian(response))return changed();\n"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "1376ce5dc718eb874dd0c1e5553bd59be0bcd007ce75bc746ca00b9b9464ffc1",
+      "new": "f7bc2514da41cf78d8d1070705cd6eb44e8fc09296170bbd0b4b1ed1fe7e48b8",
+      "anchors": 1,
+      "reverse": "1376ce5dc718eb874dd0c1e5553bd59be0bcd007ce75bc746ca00b9b9464ffc1"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "fbecc2bbef222696a093221df737c10031962f2ece1abaa84a0a92189580950b",
+      "new": "cd34a062eb4d906c88ea8cfb43aa82f5748f299285ffad958b6edf061bb569d4",
+      "anchors": 1,
+      "reverse": "fbecc2bbef222696a093221df737c10031962f2ece1abaa84a0a92189580950b"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "3433ce854406392bc85a21ed5a04af941db4261cce5425eaeaddcdcb394bd2ee",
+      "new": "f773432e94e529dc2cf320b3389ef7827515c901c4696c2e3f1ac010875d5535",
+      "anchors": 2,
+      "reverse": "3433ce854406392bc85a21ed5a04af941db4261cce5425eaeaddcdcb394bd2ee"
+    }
+  },
+  "note": "Four exact unique reversible static anchors. Original captured legacy train/Metro2 active visits must retain same route, original timing, monotone phase and immutable exit; sequence advance additionally reads original combined ground/transport owner. Same sequence remains ordinary projected read. Two old failures, five actual isolated regressions (including delayed original read while another page commits ACK and walks), no permission, server field, money or replay change."
+}

@@ -1,0 +1,66 @@
+{
+  "parent": "88b77aa41a395009af700fed1c08dc6dfeb6a0b1",
+  "sourcePath": "development/map-versioning/rebuild/official/entry-point.mjs",
+  "sourceOldBlob": "8ecb7713cc98ce4304552681cd1f585940df91b8",
+  "sourceNewBlob": "ef3fe3df53f1148f369707b99ec8fc0d3c2acb5c",
+  "runtimePath": "world63-map296-runtime.mjs",
+  "old": "d5977c595ee4ecb4f088f195ca63bffa7b03b336331a4115c3996a82939b6f8e",
+  "new": "a7301ea0b4821da6b601b21c6cb5351f5936c8a89efdc5f79905a3ea33f920f9",
+  "oldBytes": 2177812,
+  "newBytes": 2177847,
+  "unique": 1,
+  "inverse": true,
+  "before": "if((l||!c)&&h&&m.changed&&J4(u.at(...d),d)&&p.clear(d,d,8))",
+  "after": "if((l||!c)&&h&&(m.changed?J4(u.at(...d),d):!t.vehicle&&!t.occupied&&!!m.tile)&&p.clear(d,d,8))",
+  "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "publicCoreSha256": {
+    "ground": "1fa89504a7f12c1b891df7acf1ec404020fd846c06a56af2445668bd3fd291ed",
+    "district": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+    "native": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e",
+    "physics": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+    "rebuildStreets": "bb23cbd58fc5391c6aab734ebf5a906bdfd687738917f540985e38b0885f0dab",
+    "streets": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c",
+    "block": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+    "reader": "5d4a60eda0ba2cf3588ae482fd97664990470a87ff808d268c843fcc18077ba8"
+  },
+  "evidence": {
+    "publicOnly": "3/3 exact current public core JS and signed geometry fixture; supporting dependencies from previous public snapshots, not a whole current production Worker or actual browser.",
+    "owner": "1/1 unchanged original actual source actor + owner + journey revision + SQLite fixture (earlier source geometry same tested point), original and candidate compared.",
+    "district": "YD-XL-XLC-YX",
+    "genuinePublicNativeTile": [
+      9341,
+      11583
+    ],
+    "actualOfficialPublicStart": "xlb-yd-xl-xlc-dispersed-0002-4",
+    "syntheticOldNativeFoot": [
+      7847020,
+      8340360
+    ],
+    "oldWrongOwnerPoint": [
+      7847052,
+      8338886
+    ],
+    "differenceMetres": 61.431138050847004,
+    "newOwnerPoint": [
+      7847020,
+      8340360
+    ],
+    "newLegalMove": [
+      7847028,
+      8340360
+    ],
+    "coldRefreshPreserved": true,
+    "originalActorBytesPreserved": true,
+    "formalMotionHeadProjectionSame": true,
+    "blockedNativePoint": [
+      7846990,
+      8340330
+    ],
+    "blockedNoNewProjection": true,
+    "unavailableNativeNoNewProjection": true,
+    "occupiedOrVehicleNoNewProjection": true,
+    "measuredAndIndoorOriginalProjectionEquivalent": true
+  },
+  "limits": "Only existing first admission path for verified ordinary foot in retained unchanged native tile. Does not change already-created journey records or parking, ownership/rights, original movement/terrain/water law, or authorize all private data migrations. Existing measured clearance unchanged. A native point incompatible with actual terrain keeps original non-migration path; user actual private record never read, no formal data mutation or official browser acceptance."
+}

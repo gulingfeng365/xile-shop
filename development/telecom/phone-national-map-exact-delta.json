@@ -1,0 +1,84 @@
+{
+  "schema": "xile-phone-national-map-exact-delta-v1",
+  "status": "candidate",
+  "worker": "xile-phone-power-style",
+  "module": "index.mjs",
+  "routePatterns": [
+    "xn--fjqs1p.shop/phone*",
+    "xn--fjqs1p.shop/phone.css*"
+  ],
+  "exactDocumentPaths": [
+    "/phone",
+    "/phone/"
+  ],
+  "exactScriptPath": "/phone.js",
+  "baseline": {
+    "version": "c0487bd6-3dab-4be9-95ba-8ab5763bea1b",
+    "deployment": "d88b8b5b-27fb-4240-bd12-b4fd3b0081dc",
+    "trafficPercentage": 100,
+    "moduleCount": 1,
+    "bindingCount": 0,
+    "workerAssets": false,
+    "moduleSha256": "fd90b8fa779350efa5a79798448e0a35a329097a832567148464f159a103a6fb",
+    "moduleBytes": 18302
+  },
+  "candidate": {
+    "moduleSha256": "eb9f43e5f38fae24a90351817b15ff1dea91fc42bdd7da9dd9efaf0f7c5813a3",
+    "moduleBytes": 19843,
+    "moduleCount": 1,
+    "bindingCount": 0,
+    "workerAssets": false
+  },
+  "upstream": {
+    "page": {
+      "url": "https://xile-shop.pages.dev/phone",
+      "sha256": "18010d7665d20128931a69307095587f1a844f820793ceb96b82be9ef9664c14"
+    },
+    "script": {
+      "url": "https://xn--fjqs1p.shop/phone.js?v=47",
+      "sha256": "dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51",
+      "candidateSha256": "25162af82773c3caf1b203eccb87efdb564a5493dd45a637f70a747666cd9e16",
+      "cacheVersion": "47-national-map-v1"
+    },
+    "stylesheet": {
+      "url": "https://xn--fjqs1p.shop/phone.css?v=power-rail-v2",
+      "sha256": "853041296632f1e31c2f725d9a5e90144fb4559e1743f3ed0420e73ac2a9a62c"
+    }
+  },
+  "edits": [
+    {
+      "before": " if(!doc||!r.ok||!r.headers.get('content-type')?.includes('text/html'))return r;",
+      "after": " if(!doc||!r.ok||!r.headers.get('content-type')?.includes('text/html')){\n  if(head||u.pathname!=='/phone.js'||r.status!==200||!r.headers.get('content-type')?.includes('javascript'))return r;\n  const source=await r.clone().text();\n  const oldRoute=\"map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'}\";\n  const index=source.indexOf(oldRoute);\n  if(index<0||source.indexOf(oldRoute,index+oldRoute.length)!==-1)return r;\n  const updated=source.slice(0,index)+\"map:{title:'全国地图',href:'/open-world',copy:'前往开放世界逛街、问候街坊和安排跨区出行。'}\"+source.slice(index+oldRoute.length);\n  const result=new Response(updated,{status:r.status,headers:r.headers});\n  for(const header of ['content-length','content-encoding','etag','last-modified'])result.headers.delete(header);\n  result.headers.set('cache-control','no-store');\n  result.headers.set('x-xile-phone-navigation','national-v1');\n  return result;\n }"
+    },
+    {
+      "before": " return new HTMLRewriter().on('link[href^=\"/phone.css\"]',{element(e){e.setAttribute('href','/phone.css?v=power-rail-v2');}}).transform(result);",
+      "after": " const mapLink={element(e){e.setAttribute('href','/open-world');}};\n return new HTMLRewriter()\n  .on('link[href^=\"/phone.css\"]',{element(e){e.setAttribute('href','/phone.css?v=power-rail-v2');}})\n  .on('script[src=\"/phone.js?v=47\"]',{element(e){e.setAttribute('src','/phone.js?v=47-national-map-v1');}})\n  .on('header.xile-nav nav > a[href=\"/\"]',mapLink)\n  .on('.xile-nav-more a[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('63 城开放世界');}})\n  .on('.phone-device a[data-app=\"map\"][href=\"/\"]',mapLink)\n  .on('#phone-route-open[href=\"/\"]',mapLink)\n  .on('a.phone-exit[href=\"/explore\"]',{element(e){e.setAttribute('href','/open-world');e.setInnerContent('收起手机，回到开放世界 ↗');}})\n  .transform(result);"
+    }
+  ],
+  "verification": {
+    "workflow": "仅采用正式站点证据。早期隔离浏览器结果已撤销，不计入验收。",
+    "sourceReadback": "正式 Worker、路由、Pages 原始页面、官网 JavaScript 和样式的摘要已复核。脚本转换仅处理完整 HTTP 200 响应。",
+    "officialBefore": {
+      "url": "https://xn--fjqs1p.shop/phone",
+      "access": "匿名访问",
+      "steps": [
+        "点击手机主屏幕的「街区地图」",
+        "点击「前往街区地图 ↗」"
+      ],
+      "actualDestination": "https://xn--fjqs1p.shop/",
+      "globalMapHref": "/",
+      "phoneExitHref": "/explore"
+    },
+    "exactReverseModuleSha256": "fd90b8fa779350efa5a79798448e0a35a329097a832567148464f159a103a6fb",
+    "officialAfterRequired": [
+      "匿名在官网 /phone 点击手机内地图，再点击确认按钮，确认请求 /open-world；未登录时沿用现有账户入口。",
+      "核对官网 /phone 顶部地图与手机退出链接都指向 /open-world。",
+      "在官网 /phone 打开「喜乐超市」，确认按钮仍指向 /shop#shop，不提交交易。",
+      "核对官网电话和短信入口、样式响应及旧版回退点。"
+    ]
+  },
+  "rollback": {
+    "version": "c0487bd6-3dab-4be9-95ba-8ab5763bea1b",
+    "trafficPercentage": 100
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "release": "R1109 exact active and legacy",
+  "scope": "existing own clinic availability/receipt only, no new authority, fees, transactions, or API",
+  "variants": [
+    {
+      "kind": "active",
+      "member": "world63-map296-entry.mjs",
+      "asset": "/city2d-society.js",
+      "path": null,
+      "before": "ec55da8e3b70928db88f3793bfd0762be59b6986e4cdc6cb00258b5cdde6f1d8",
+      "after": "dfd53893b3f0b7fbbc2682179f9d10df105725bafea9da05a085a35fae296b9e",
+      "edits": [
+        [
+          "export function connect(travel,clear,syncMap,online,",
+          "// The authenticated clinic owner treats only an absent legacy health field as 100.\n// Require its own accepted scene projection before mirroring that absence in a button.\nexport function ordinaryClinicHealth(me){\n const hp=me?.health;\n if(Number.isSafeInteger(hp)&&hp>=0&&hp<=100)return hp;\n return me&&hp===undefined&&me.sceneCondition?.health?.max===100&&me.sceneCondition.health.value===100?100:null;\n}\nexport function ordinaryClinicCareNeeded(snapshot){\n const me=snapshot?.me,hp=ordinaryClinicHealth(me);\n return hp!==null&&hp>0&&Number.isSafeInteger(me.energy)&&me.energy>=0&&me.energy<=100&&\n  (me.energy<=60||hp<100||!!snapshot.life?.meters?.length);\n}\n// The server already redacts and generation-filters its person's 12 retained\n// receipts in newest-first order. Select this actual hospital, not the global first row.\nexport function latestOwnClinicCare(snapshot,city){\n if(snapshot?.preview!==false||!Number.isSafeInteger(city)||city<0||!Array.isArray(snapshot.me?.formalClinicReceipts))return null;\n const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;\n return snapshot.me.formalClinicReceipts.slice(0,12).find(r=>r?.schema==='world63-formal-clinic-receipt-v1'&&r.formal===true&&\n  r.firmId===city*12+4&&r.city===city&&r.careKind==='existing-hospital-care'&&r.settlement==='existing-society-receipt'&&\n  r.hospitalPresenceVerified===true&&r.currency==='联邦币'&&r.amount===12&&r.stockUsed===1&&\n  integer(r.healthBefore,1,100)&&integer(r.healthAfter,r.healthBefore,100)&&\n  integer(r.energyBefore,0,100)&&integer(r.energyAfter,r.energyBefore,100))??null;\n}\n\nexport function connect(travel,clear,syncMap,online,"
+        ],
+        [
+          "    const lastCare=me.formalClinicReceipts?.[0];\n    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)\n     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');",
+          "    const lastCare=clinicReceiptReadCurrent()?latestOwnClinicCare(data,city):null;\n    if(lastCare){\n     const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');\n     item.dataset.clinicCareReceipt='';\n    }"
+        ],
+        [
+          "  body.querySelector('[data-personal-journal]')?.remove()",
+          "  body.querySelector('[data-personal-journal]')?.remove();\n  body.querySelector('[data-clinic-care-receipt]')?.remove()"
+        ],
+        [
+          "!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length)",
+          "!!careStatus?.blocked||(world63OwnerPlay&&data.preview===false?!ordinaryClinicCareNeeded(data):((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length))"
+        ],
+        [
+          " if(!Number.isSafeInteger(me.health)||me.health<1||me.health>100||!Number.isSafeInteger(me.energy)||me.energy<0||me.energy>100||\n    !(me.energy<=60||me.health<100||snapshot.life?.meters?.length))return false;",
+          " if(!ordinaryClinicCareNeeded(snapshot))return false;"
+        ],
+        [
+          " let lastVerifiedOverview=null;",
+          " let lastVerifiedOverview=null;\n let clinicReceiptRead=null;\n function clearClinicReceiptRead(){\n  clinicReceiptRead=null;\n  body.querySelector('[data-clinic-care-receipt]')?.remove();\n }\n function acceptClinicReceiptRead(issuedScene,issuedTraffic,foreground,accepted){\n  const identity=journalIdentity();\n  if(!identity||accepted!==true||foreground!==true||issuedScene!==sceneWakeEpoch||issuedTraffic!==trafficFocusEpoch||sceneWakePending||sceneAsleep||document.hidden){clearClinicReceiptRead();return}\n  clinicReceiptRead={identity,scene:issuedScene,traffic:issuedTraffic};\n }\n function clinicReceiptReadCurrent(){\n  return !!clinicReceiptRead&&clinicReceiptRead.identity===journalIdentity()&&clinicReceiptRead.scene===sceneWakeEpoch&&\n   clinicReceiptRead.traffic===trafficFocusEpoch&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed';\n }"
+        ],
+        [
+          " const armSceneWake=()=>{sceneWakeEpoch++;",
+          " const armSceneWake=()=>{clearClinicReceiptRead();sceneWakeEpoch++;"
+        ],
+        [
+          "  if(changed){activeOverviewRead?.cancel();resetPersonalView()};",
+          "  if(changed){clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()};"
+        ],
+        [
+          "   data=result;",
+          "   data=result;\n   if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,mapScopeReadState==='confirmed');"
+        ]
+      ]
+    },
+    {
+      "kind": "legacy",
+      "member": "worker.js",
+      "asset": "/city2d-society.js",
+      "path": null,
+      "before": "8a870b298a407d668d9290e14ec27efbaa2c11d48c45f3dc8ee946342c21cbc3",
+      "after": "1c33dd1cf56576122f34efc446fda48a45fc4ba562be30181313f5bdca8379fc",
+      "edits": [
+        [
+          "export function connect(travel,clear,syncMap,online,",
+          "// The authenticated clinic owner treats only an absent legacy health field as 100.\n// Require its own accepted scene projection before mirroring that absence in a button.\nexport function ordinaryClinicHealth(me){\n const hp=me?.health;\n if(Number.isSafeInteger(hp)&&hp>=0&&hp<=100)return hp;\n return me&&hp===undefined&&me.sceneCondition?.health?.max===100&&me.sceneCondition.health.value===100?100:null;\n}\nexport function ordinaryClinicCareNeeded(snapshot){\n const me=snapshot?.me,hp=ordinaryClinicHealth(me);\n return hp!==null&&hp>0&&Number.isSafeInteger(me.energy)&&me.energy>=0&&me.energy<=100&&\n  (me.energy<=60||hp<100||!!snapshot.life?.meters?.length);\n}\n// The server already redacts and generation-filters its person's 12 retained\n// receipts in newest-first order. Select this actual hospital, not the global first row.\nexport function latestOwnClinicCare(snapshot,city){\n if(snapshot?.preview!==false||!Number.isSafeInteger(city)||city<0||!Array.isArray(snapshot.me?.formalClinicReceipts))return null;\n const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;\n return snapshot.me.formalClinicReceipts.slice(0,12).find(r=>r?.schema==='world63-formal-clinic-receipt-v1'&&r.formal===true&&\n  r.firmId===city*12+4&&r.city===city&&r.careKind==='existing-hospital-care'&&r.settlement==='existing-society-receipt'&&\n  r.hospitalPresenceVerified===true&&r.currency==='联邦币'&&r.amount===12&&r.stockUsed===1&&\n  integer(r.healthBefore,1,100)&&integer(r.healthAfter,r.healthBefore,100)&&\n  integer(r.energyBefore,0,100)&&integer(r.energyAfter,r.energyBefore,100))??null;\n}\n\nexport function connect(travel,clear,syncMap,online,"
+        ],
+        [
+          "    const lastCare=me.formalClinicReceipts?.[0];\n    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)\n     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');",
+          "    const lastCare=clinicReceiptReadCurrent()?latestOwnClinicCare(data,city):null;\n    if(lastCare){\n     const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');\n     item.dataset.clinicCareReceipt='';\n    }"
+        ],
+        [
+          "  body.querySelector('[data-personal-journal]')?.remove()",
+          "  body.querySelector('[data-personal-journal]')?.remove();\n  body.querySelector('[data-clinic-care-receipt]')?.remove()"
+        ],
+        [
+          "!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length)",
+          "!!careStatus?.blocked||(world63OwnerPlay&&data.preview===false?!ordinaryClinicCareNeeded(data):((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length))"
+        ],
+        [
+          " let lastVerifiedOverview=null;",
+          " let lastVerifiedOverview=null;\n let clinicReceiptRead=null;\n function clearClinicReceiptRead(){\n  clinicReceiptRead=null;\n  body.querySelector('[data-clinic-care-receipt]')?.remove();\n }\n function acceptClinicReceiptRead(issuedScene,issuedTraffic,foreground,accepted){\n  const identity=journalIdentity();\n  if(!identity||accepted!==true||foreground!==true||issuedScene!==sceneWakeEpoch||issuedTraffic!==trafficFocusEpoch||sceneWakePending||sceneAsleep||document.hidden){clearClinicReceiptRead();return}\n  clinicReceiptRead={identity,scene:issuedScene,traffic:issuedTraffic};\n }\n function clinicReceiptReadCurrent(){\n  return !!clinicReceiptRead&&clinicReceiptRead.identity===journalIdentity()&&clinicReceiptRead.scene===sceneWakeEpoch&&\n   clinicReceiptRead.traffic===trafficFocusEpoch&&!sceneWakePending&&!sceneAsleep;\n }"
+        ],
+        [
+          " const armSceneWake=()=>{sceneWakeEpoch++;",
+          " const armSceneWake=()=>{clearClinicReceiptRead();sceneWakeEpoch++;"
+        ],
+        [
+          "  if(changed)resetPersonalView();",
+          "  if(changed){clearClinicReceiptRead();resetPersonalView()};"
+        ],
+        [
+          "   data=result;",
+          "   data=result;\n   if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,res.ok);"
+        ]
+      ]
+    },
+    {
+      "kind": "canonical",
+      "member": null,
+      "asset": "/city2d-society.js",
+      "path": "site/city2d-society.js",
+      "before": "ec55da8e3b70928db88f3793bfd0762be59b6986e4cdc6cb00258b5cdde6f1d8",
+      "after": "dfd53893b3f0b7fbbc2682179f9d10df105725bafea9da05a085a35fae296b9e",
+      "edits": [
+        [
+          "export function connect(travel,clear,syncMap,online,",
+          "// The authenticated clinic owner treats only an absent legacy health field as 100.\n// Require its own accepted scene projection before mirroring that absence in a button.\nexport function ordinaryClinicHealth(me){\n const hp=me?.health;\n if(Number.isSafeInteger(hp)&&hp>=0&&hp<=100)return hp;\n return me&&hp===undefined&&me.sceneCondition?.health?.max===100&&me.sceneCondition.health.value===100?100:null;\n}\nexport function ordinaryClinicCareNeeded(snapshot){\n const me=snapshot?.me,hp=ordinaryClinicHealth(me);\n return hp!==null&&hp>0&&Number.isSafeInteger(me.energy)&&me.energy>=0&&me.energy<=100&&\n  (me.energy<=60||hp<100||!!snapshot.life?.meters?.length);\n}\n// The server already redacts and generation-filters its person's 12 retained\n// receipts in newest-first order. Select this actual hospital, not the global first row.\nexport function latestOwnClinicCare(snapshot,city){\n if(snapshot?.preview!==false||!Number.isSafeInteger(city)||city<0||!Array.isArray(snapshot.me?.formalClinicReceipts))return null;\n const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;\n return snapshot.me.formalClinicReceipts.slice(0,12).find(r=>r?.schema==='world63-formal-clinic-receipt-v1'&&r.formal===true&&\n  r.firmId===city*12+4&&r.city===city&&r.careKind==='existing-hospital-care'&&r.settlement==='existing-society-receipt'&&\n  r.hospitalPresenceVerified===true&&r.currency==='联邦币'&&r.amount===12&&r.stockUsed===1&&\n  integer(r.healthBefore,1,100)&&integer(r.healthAfter,r.healthBefore,100)&&\n  integer(r.energyBefore,0,100)&&integer(r.energyAfter,r.energyBefore,100))??null;\n}\n\nexport function connect(travel,clear,syncMap,online,"
+        ],
+        [
+          "    const lastCare=me.formalClinicReceipts?.[0];\n    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)\n     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');",
+          "    const lastCare=clinicReceiptReadCurrent()?latestOwnClinicCare(data,city):null;\n    if(lastCare){\n     const item=el(row,'p','本院最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');\n     item.dataset.clinicCareReceipt='';\n    }"
+        ],
+        [
+          "  body.querySelector('[data-personal-journal]')?.remove()",
+          "  body.querySelector('[data-personal-journal]')?.remove();\n  body.querySelector('[data-clinic-care-receipt]')?.remove()"
+        ],
+        [
+          "!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length)",
+          "!!careStatus?.blocked||(world63OwnerPlay&&data.preview===false?!ordinaryClinicCareNeeded(data):((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length))"
+        ],
+        [
+          " if(!Number.isSafeInteger(me.health)||me.health<1||me.health>100||!Number.isSafeInteger(me.energy)||me.energy<0||me.energy>100||\n    !(me.energy<=60||me.health<100||snapshot.life?.meters?.length))return false;",
+          " if(!ordinaryClinicCareNeeded(snapshot))return false;"
+        ],
+        [
+          " let lastVerifiedOverview=null;",
+          " let lastVerifiedOverview=null;\n let clinicReceiptRead=null;\n function clearClinicReceiptRead(){\n  clinicReceiptRead=null;\n  body.querySelector('[data-clinic-care-receipt]')?.remove();\n }\n function acceptClinicReceiptRead(issuedScene,issuedTraffic,foreground,accepted){\n  const identity=journalIdentity();\n  if(!identity||accepted!==true||foreground!==true||issuedScene!==sceneWakeEpoch||issuedTraffic!==trafficFocusEpoch||sceneWakePending||sceneAsleep||document.hidden){clearClinicReceiptRead();return}\n  clinicReceiptRead={identity,scene:issuedScene,traffic:issuedTraffic};\n }\n function clinicReceiptReadCurrent(){\n  return !!clinicReceiptRead&&clinicReceiptRead.identity===journalIdentity()&&clinicReceiptRead.scene===sceneWakeEpoch&&\n   clinicReceiptRead.traffic===trafficFocusEpoch&&!sceneWakePending&&!sceneAsleep&&mapScopeReadState==='confirmed';\n }"
+        ],
+        [
+          " const armSceneWake=()=>{sceneWakeEpoch++;",
+          " const armSceneWake=()=>{clearClinicReceiptRead();sceneWakeEpoch++;"
+        ],
+        [
+          "  if(changed){activeOverviewRead?.cancel();resetPersonalView()};",
+          "  if(changed){clearClinicReceiptRead();activeOverviewRead?.cancel();resetPersonalView()};"
+        ],
+        [
+          "   data=result;",
+          "   data=result;\n   if(!command)acceptClinicReceiptRead(issuedSceneEpoch,requestEpoch,issuedInForeground,mapScopeReadState==='confirmed');"
+        ]
+      ]
+    }
+  ]
+}

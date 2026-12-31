@@ -1,0 +1,25 @@
+{
+  "source": "01b305becf709a4d5fe28bcacb184a3527090197",
+  "files": [
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "6cfb5aeadd2807a0e9539b3dbde3ad8949cac6b11650c92da60782fa954c22d3",
+      "newSha256": "4896ff919e327de452f83f8aac3245549b3838a89d1abbdabde0ebdbd1a88fa2",
+      "liveOldSha256": "6cfb5aeadd2807a0e9539b3dbde3ad8949cac6b11650c92da60782fa954c22d3",
+      "hunks": [
+        {
+          "old": " return {eligible:true,known:true,refresh:false,condition:''};\n}\nconst jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};\nexport function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){\n const me=snapshot?.me,firms=snapshot?.firms;\n if(!me||snapshot.preview!==false||!Array.isArray(firms)||city!==null&&(!Number.isSafeInteger(city)||!towns[city]))return [];\n const home=recruitmentHousingCity(snapshot),rows=[];\n const busy=!!(snapshot.paused||me.work||me.assignment||me.incident||me.suspended||me.review?.length);\n firms.forEach((firm,index)=>{\n",
+          "new": " return {eligible:true,known:true,refresh:false,condition:''};\n}\n// Original checkDeparture also refuses a role change while this same owner\n// has an unresolved assigned case. The existing redacted DTO supplies only\n// own agent/boss booleans. Do not infer another person's identity, and never\n// mislabel absent/old case data as a confirmed block or confirmed clearance.\nexport function originalRecruitmentCaseState(snapshot){\n if(!Array.isArray(snapshot?.cases))return null;\n let unknown=false;\n for(const c of snapshot.cases){\n  if(!c||typeof c.agent!=='boolean'||typeof c.boss!=='boolean'){unknown=true;continue}\n  if(!c.agent&&!c.boss)continue;\n  if(!Object.hasOwn(c,'result')||!(c.result===null||['string','boolean'].includes(typeof c.result))){unknown=true;continue}\n  if(!c.result)return true;\n }\n return unknown?null:false;\n}\nconst jobChoiceOrder={direct:0,appointment:1,exam:2,blocked:3,unknown:4,current:5};\nexport function formalRecruitmentChoices(snapshot,{city=null,sort='conditions'}={}){\n const me=snapshot?.me,firms=snapshot?.firms;\n if(!me||snapshot.preview!==false||!Array.isArray(firms)||city!==null&&(!Number.isSafeInteger(city)||!towns[city]))return [];\n const home=recruitmentHousingCity(snapshot),rows=[],caseState=originalRecruitmentCaseState(snapshot);\n const busy=!!(snapshot.paused||me.work||me.assignment||me.incident||me.suspended||me.review?.length);\n firms.forEach((firm,index)=>{\n"
+        },
+        {
+          "old": "     }else{status='direct';condition='当前公示条件初筛可直接应聘'}\n    }\n   }\n   rows.push({firm:index,role,city:firm.city,sector:firm.sector,name:firm.name,title:job.title,pay,status,condition,\n",
+          "new": "     }else{status='direct';condition='当前公示条件初筛可直接应聘'}\n    }\n   }\n   // An exam is not a job change: preserve the original permitted exam.\n   if(status==='direct'||status==='appointment'){\n    if(caseState===true){status='blocked';condition='本人尚有未结工作事项，须先按原单位规则处理'}\n    else if(caseState===null){status='unknown';condition+=' · 本人未结工作事项待核实'}\n   }\n   rows.push({firm:index,role,city:firm.city,sector:firm.sector,name:firm.name,title:job.title,pay,status,condition,\n"
+        },
+        {
+          "old": "      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);\n     }else el(row,'small','候补信息待确认');\n     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended);\n     if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');\n     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||departureBlocked||!!appointment&&!appointment.eligible);\n     const command={type:'apply',firm:recruitmentTicket.firm,role:i};\n",
+          "new": "      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);\n     }else el(row,'small','候补信息待确认');\n     const caseState=world63OwnerPlay&&data.preview===false?originalRecruitmentCaseState(data):false;\n     const departureBlocked=!!(work||me.review?.length||me.incident||me.suspended||caseState===true);\n     if(!mine&&caseState===true)el(row,'p','本人尚有未结工作事项，须先按原单位规则处理后再申请。');\n     else if(!mine&&departureBlocked)el(row,'p','先完成本人当前班次、事件或审查，再申请原岗位。');\n     else if(!mine&&caseState===null)el(row,'small','本人未结工作事项待核实；仍可手动选择原岗位，实际以服务器核对结果为准。');\n     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||departureBlocked||!!appointment&&!appointment.eligible);\n     const command={type:'apply',firm:recruitmentTicket.firm,role:i};\n"
+        }
+      ]
+    }
+  ]
+}

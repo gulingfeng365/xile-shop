@@ -8,6 +8,8 @@ import {linkGround} from '../links/net.mjs';
 import {silverGroup} from '../links/bus.mjs';
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
+import {railLeg,railSites,railOptions} from '../../../../site/city2d-rebuild-link-rail.js';
+import {railConnection} from '../links/rail-plan.mjs';
 import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
 import {coastFerryStops} from '../../../../site/city2d-coast-ferry.js';
 import {ferryCatalog} from '../links/ferry-owner.mjs';
@@ -23,7 +25,11 @@ const groundAt=linkGround(fixture),tram=await tramLeg(original,tramOptions(tramS
 const silver=await silverGroup(original,groundAt),bus=busLeg(silver,busOptions(silver,silver.stations[0].siteId)[0]);
 const [coast]=coastFerryStops,ferryPoint=[coast.x,coast.landY];
 const ferry=await ferryCatalog({...fixture,ground:{scene:'street',pin,point:ferryPoint,seq:1,district:view.districtAt(...ferryPoint)},coastPilot:true},groundAt).resolve({siteId:'coast-ferry:0',service:'north-bay-ferry:coast-pilot-v1',to:coastFerryStops[1].name});
-const legs={tram,bus,ferry};assert.ok(Object.values(legs).every(Boolean));
+const railTarget='澄岭北站',railOrigin=railSites.find(s=>s.name==='喜乐西站');
+const firstRail=railConnection({original,siteId:railOrigin.siteId,to:railTarget,nowMs:1000}).legs[0];
+const rail=railLeg(original,firstRail),ordinaryRail=railLeg(original,railSites.flatMap(s=>railOptions(s.siteId)).find(o=>o.service==='K102'));
+assert.equal(rail.mode,'hsr');assert.equal(ordinaryRail.mode,'rail');
+const legs={tram,bus,ferry,rail,ordinaryRail};assert.ok(Object.values(legs).every(Boolean));
 const binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest},base='/world63-map/'+pin.revision+'/';
 const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64),origin='https://isolated-link.invalid',user='isolated-link-rider';
 
@@ -31,7 +37,7 @@ async function setup(t,kind,error){
  const leg=legs[kind],start=leg.origin.street,district=view.districtAt(...start);
  const anchor=(await view.district(district)).blocks().next().value.lots[0];
  const {db,d1,set}=database(t);set(user);
- const commerce=kind==='bus',dbAdapter=commerce?fakeLedger(db):d1;
+ const commerce=['bus','rail','ordinaryRail'].includes(kind),dbAdapter=commerce?fakeLedger(db):d1;
  if(commerce)db.prepare('INSERT INTO bank_accounts VALUES(?,300,0)').run(user);
  const env={XILE_DB:dbAdapter,...(kind==='ferry'?{WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:user}:{})};
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
@@ -47,12 +53,13 @@ async function setup(t,kind,error){
    return scene(new Request(origin+'/scene/'+action,{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{})}),env,{user,action,pin,bundleDigest,releaseDigest});
  }
  const actual=async(action='pose')=>{const r=await call(action);assert.equal(r.status,200);return r.json()};
- let acks=0,reads=0,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false;
+ let acks=0,reads=0,allPoseReads=0,movePosts=0,lastMove=null,lost=false,before=null,waitPosts=0,waitReads=0,waitLost=false,activePosts=0,activeReads=0,activeGroundReads=0,activeLost=false,passiveRaceArmed=false;
  const activeAction=error.startsWith('active-loss-')?error.split('-')[2]:null;
  t.mock.method(globalThis,'fetch',async(path,options={})=>{
   assert.ok(path.startsWith(base));const part=path.slice(base.length);
   if(!part.startsWith('scene/'))return new Response(read(part));
   const action=part.slice(6),body=options.body?JSON.parse(options.body):null,ack=action==='link'&&body?.id==='ack';
+  if(action==='pose'&&!body)allPoseReads++;
   const wait=action==='link'&&body?.id==='wait'&&error.startsWith('wait-loss');
   if(wait){waitPosts++;if(waitPosts===1&&error==='wait-loss-uncommitted'){waitLost=true;return new Response(null,{status:503})}}
   if(action==='link'&&!body&&waitLost){waitReads++;if(waitReads===1&&error==='wait-loss-repeat')return new Response(null,{status:503})}
@@ -65,8 +72,18 @@ async function setup(t,kind,error){
   }
   if(action==='pose'&&!body&&waitLost&&error==='wait-loss-scope'){const actual=await call(action);return Response.json({...await actual.json(),scope:'f'.repeat(64)})}
   if(ack){acks++;if(error==='auth')return new Response(null,{status:403});
-    if(error==='uncommitted'||error==='uncommitted-double-read'){lost=true;return new Response(null,{status:503})}}
+    if(error==='known-not-committed'){lost=true;return Response.json({ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq},{status:409});}
+    if(['uncommitted','uncommitted-double-read','uncommitted-wrong-receipt'].includes(error)){lost=true;return new Response(null,{status:503})}}
   const r=await call(action,body,Object.fromEntries(new Headers(options.headers)));
+  if(action==='pose'&&body?.action==='move'){movePosts++;lastMove=await r.clone().json()}
+  if(action==='link'&&!body&&passiveRaceArmed){
+   passiveRaceArmed=false;const stale=await r.clone().json();assert.equal(stale.pose.stage,'outside');assert.ok(stale.receipt?.id);
+   const landed=await call('link',{id:'ack',seq:stale.seq});assert.ok((await landed.json()).settled);acks++;
+   const confirmed=(await actual()).pose,g=await groundAt(confirmed.point);
+   const next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>confirmed.point.map((n,i)=>n+d[i])).find(p=>g.clear(confirmed.point,p));assert.ok(next);
+   advance(clock.motionMs+1000);const moved=await call('pose',{action:'move',pin,seq:confirmed.seq,points:[next]});
+   assert.ok((await moved.json()).ok);return r
+  }
   if(activeWrite&&activePosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);activeLost=true;return new Response(null,{status:503})}
   if(action==='link'&&!body&&activeLost&&activeReads===1&&error.endsWith('-race')){
    // Original owner read captured the admitted vehicle. A separate same-
@@ -81,12 +98,13 @@ async function setup(t,kind,error){
    return r
   }
   if(wait&&waitPosts===1){assert.equal(r.status,200);assert.ok((await r.clone().json()).ok);waitLost=true;return new Response(null,{status:503})}
-  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503'&&error!=='competing-passive')return new Response(null,{status:503})}
+  if(ack){assert.equal(r.status,200);assert.ok((await r.clone().json()).settled);lost=true;if(error!=='normal'&&error!=='first-read-503'&&error!=='competing-passive'&&error!=='competing-restart'&&error!=='idle-roundtrip'&&error!=='idle-dismiss')return new Response(null,{status:503})}
   if(lost&&action==='pose'&&!body){reads++;
     if(error==='first-read-503'&&reads===1||(error.startsWith('double-read')||error.endsWith('-double-read'))&&reads<=(error==='double-read-more'?4:2))return new Response(null,{status:503});
     if(error==='double-read-auth'&&reads>2)return new Response(null,{status:403});
     if(error==='double-read-malformed'&&reads>2)return Response.json({ok:true});
     if(error==='double-read-wrong'&&reads>2){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
+    if(error==='uncommitted-wrong-receipt'&&reads===2){const q=await r.json();return Response.json({...q,link:{...q.link,receipt:{...q.link.receipt,amount:q.link.receipt.amount+1}}})}
     if(error==='stale-first'&&reads===1)return Response.json(before);
     if(error==='wrong-foot'){const q=await r.json();return Response.json({...q,pose:{...q.pose,point:start}})}
     if(error==='partial-seq'){const q=await r.json();return Response.json({...q,link:{...q.link,seq:q.link.seq-1}})}
@@ -97,9 +115,11 @@ async function setup(t,kind,error){
  let session=await openRebuildSession(binding),earlier=null;scope=session.scope;
  assert.deepEqual(session.street(),start);
  const args={siteId:leg.siteId,service:leg.service,to:leg.to};
- const plan=await session.travel('link',{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
+ const plan=await session.travel('link',kind==='rail'?{id:'railPlan',siteId:leg.siteId,to:railTarget}:{id:'plan',...args});assert.ok(plan?.ok,JSON.stringify(plan));assert.ok(plan.plan.canStart);assert.ok(plan.plan.fare.payable);
  if(error.startsWith('wait-loss'))return {session,db,leg,args,actual,advance,clock,waitCounts:()=>({waitPosts,waitReads})};
- const begin=await session.travel('link',{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
+ if(error==='idle-other-page')return {session,db,leg,args,actual,clock,advance,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,moveInfo:()=>({movePosts,lastMove})};
+ if(error==='idle-roundtrip'){earlier=session;session=await openRebuildSession(binding)}
+ const begin=await session.travel('link',kind==='rail'?{id:'waitRail',...args,destination:railTarget}:{id:'wait',...args});assert.ok(begin?.ok,JSON.stringify(begin));
  if(error==='cancel'||error==='cancel-double-read'){
   const cancel=await session.travel('link',{id:'cancel'});assert.ok(cancel?.ok);advance(cancel.pose.stageEndsMs);
   session=await openRebuildSession(binding);before=await actual();
@@ -113,17 +133,24 @@ async function setup(t,kind,error){
  const onboard=await session.travel('link',{id:'board',runId:choice.runId,offer:choice.offer});assert.ok(onboard?.ok,JSON.stringify(onboard));assert.ok(onboard.receipt.id);
  const run=onboard.pose.run;advance(run.alightMs);
  assert.equal((await session.travel('link')).pose.stage,'ride');
- if(error==='competing-passive'){earlier=session;session=await openRebuildSession(binding)}
+ if(['competing-passive','competing-restart','competing-same-link','passive-same-race'].includes(error)){earlier=session;session=await openRebuildSession(binding)}
  if(activeAction==='alight')return {...activeBase(),action:{id:'alight'}};
  const alight=await session.travel('link',{id:'alight'});assert.ok(alight?.ok);advance(alight.pose.stageEndsMs);
  if(activeAction==='exit')return {...activeBase(),action:{id:'exit'}};
- const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok);advance(exit.pose.stageEndsMs);
- session=await openRebuildSession(binding);before=await actual();
- assert.equal(session.journey('link').pose.stage,'outside');assert.deepEqual(before.link.pose.point,leg.destination.street);
+ const exit=await session.travel('link',{id:'exit'});assert.ok(exit?.ok);
+ const projectedAck=error.startsWith('projected-ack');
+ if(projectedAck){
+  advance(Math.max(clock.motionMs,exit.pose.stageEndsMs-150));const edge=await session.travel('link');assert.ok(edge?.ok);assert.equal(edge.pose.stage,'exit');
+ }
+ if(error!=='projected-ack-lag')advance(exit.pose.stageEndsMs);
+ if(!projectedAck)session=await openRebuildSession(binding);before=await actual();
+ assert.equal(session.journey('link').pose.stage,projectedAck?'exit':'outside');
+ if(error==='projected-ack-lag')assert.equal(before.link.pose.stage,'exit');
+ else assert.deepEqual(before.link.pose.point,leg.destination.street);
  assert.deepEqual(session.saved().point,start);
  const receipts=db.prepare('SELECT count(*) n FROM society_receipts').get().n;
  const balance=commerce?db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit:null;
- return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads})};
+ return {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts:()=>({acks,reads}),allPoseReads:()=>allPoseReads,armPassiveRace:()=>{passiveRaceArmed=true},externalAck:()=>call('link',{id:'ack',seq:before.link.seq})};
 }
 
 for(const [kind,error] of [['tram','normal'],['tram','lost'],['tram','stale-first'],['bus','lost'],['ferry','first-read-503']])
@@ -142,7 +169,7 @@ test('actual original '+kind+' landing: '+error+' binds once before resuming ori
 for(const error of ['auth','uncommitted','wrong-foot','wrong-scope','partial-seq'])
 test('actual original tram refuses '+error+' without speculative street release or ack replay',async t=>{
  const {session,before,actual,counts}=await setup(t,'tram',error);
- assert.equal(await session.travel('link',{id:'ack'}),null);assert.ok(session.fault());assert.equal(session.locked(),true);assert.equal(session.canRecoverLinkLanding(),false);
+ assert.equal(await session.travel('link',{id:'ack'}),null);assert.ok(session.fault());assert.equal(session.locked(),true);assert.equal(session.canRecoverLinkLanding(),error==='uncommitted');
  assert.deepEqual(session.saved().point,before.pose.point);assert.equal(await session.travel('link',{id:'ack'}),null);
  assert.equal(counts().acks,1);assert.equal(counts().reads,error==='auth'?0:error==='uncommitted'?2:1);
  const end=await actual();assert.equal(end.link.pose===null,!['auth','uncommitted'].includes(error));
@@ -157,26 +184,25 @@ test('actual cancelling a tram before boarding retains original street on lost a
  assert.deepEqual(counts(),{acks:1,reads:1});
 });
 
-function recoveryButton(session){
+async function automaticLanding(session){
  const source=readFileSync(new URL('../../../../site/city2d.js',import.meta.url),'utf8');
  const exact=source.slice(source.indexOf('let reviewedMoveRecovery=null;'),source.indexOf('if(rebuilt)rebuilt.bind('));
- const state={overlay:false,control:null,notice:{dataset:{}},messages:[]};
+ const state={overlay:false,readout:{textContent:'',hidden:true}};
  const run=new Function('session','v',`
- const rebuilt={session},note=v.notice;
- const document={hidden:false,body:{setAttribute(){v.overlay=true},removeAttribute(){v.overlay=false}}};
- const canvas={parentElement:{setAttribute(){},removeAttribute(){}}};
- note.after=control=>{v.control=control};
- const $=id=>id==='world63LoadingText'?note:id==='world63Loading'?{setAttribute(){v.overlay=false},removeAttribute(){v.overlay=true}}:null;
- const button=(label,click)=>({label,click,disabled:false,remove(){v.control=null}});
- const reviewedMapIdentityReady=()=>true,clearInput=()=>{},tell=message=>v.messages.push(message);
- let path=[],nav='',last=0,lastAutoNavAdvance=null;
+ const rebuilt={session},society={visualReturnScope:()=>session.scope};
+ const document={hidden:false,body:{setAttribute(){v.overlay=true}}};
+ const $=id=>id==='xlMapInformation'?v.readout:null;
+ const reviewedMapIdentityReady=()=>true;
+ let last=0,lastAutoNavAdvance=null;
  ${exact}
+ const submitted=holdRebuildFrame(session.fault());
  holdRebuildFrame(session.fault());
- return ()=>v;
+ return submitted;
  `)(session,state);
- return run();
+ await run;
+ return state;
 }
-for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK plus two 503: explicit read-only recovery',async t=>{
+for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK plus two 503: automatic read-only recovery',async t=>{
  const {session,before,db,actual,receipts,balance,leg,counts}=await setup(t,kind,'double-read-503');
  const events=[];session.listen(x=>events.push(x));
  assert.equal(await session.travel('link',{id:'ack'}),null);
@@ -193,15 +219,14 @@ for(const kind of ['tram','bus'])test('actual original '+kind+' committed ACK pl
   assert.ok(session.fault());assert.deepEqual(session.saved().point,before.pose.point);
  }
  if(kind==='tram'){
-  const ui=recoveryButton(session);assert.equal(ui.overlay,true);assert.equal(ui.control.label,'重新核对下车位置');
-  await ui.control.click();assert.equal(ui.overlay,false);assert.equal(ui.control,null);
-  assert.ok(ui.messages.some(s=>s.includes('原下车位置')));
+  const ui=await automaticLanding(session);
+  assert.equal(ui.overlay,false);assert.equal(ui.readout.hidden,true);
  }else assert.equal(await session.recoverLinkLandingFault(()=>true),true);
  assert.equal(session.fault(),null);assert.equal(session.locked(),false);assert.equal(session.scene(),'street');
  assert.deepEqual(session.saved().point,leg.destination.street);assert.deepEqual(session.street(),leg.destination.street);
  assert.equal(session.journey('link').recoveredLanding,true);
  assert.equal(session.journey('link').receipt,undefined);
- assert.deepEqual(counts(),{acks:1,reads:kind==='bus'?4:3});assert.deepEqual(events,['scene']);
+ assert.deepEqual(counts(),{acks:1,reads:3});assert.deepEqual(events,['scene']);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
  if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
 });
@@ -228,7 +253,7 @@ test('actual uncommitted tram ACK plus read outage does not create an arrival on
  const {session,before,actual,counts}=await setup(t,'tram','uncommitted-double-read');
  assert.equal(await session.travel('link',{id:'ack'}),null);assert.equal(session.canRecoverLinkLanding(),true);
  assert.equal(await session.recoverLinkLandingFault(()=>true),false);
- assert.equal(session.canRecoverLinkLanding(),false);assert.ok(session.fault());
+ assert.equal(session.canRecoverLinkLanding(),true);assert.ok(session.fault());
  const after=await actual();assert.equal(after.link.seq,before.link.seq);assert.deepEqual(after.pose,before.pose);
  assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(counts(),{acks:1,reads:4});
 });
@@ -363,7 +388,7 @@ test('actual free-pilot ferry boarding repeat outage holds the original and a va
 });
 
 
-for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' settlement and lawful subsequent walk cannot replace the old active ride via passive GET',async t=>{
+for(const kind of ['bus','tram','ferry','rail','ordinaryRail'])test('actual other-page '+kind+' settlement and lawful subsequent walk cannot replace the old active ride via passive GET',async t=>{
  const {session,earlier,before,db,actual,receipts,balance,leg,advance,clock,counts}=await setup(t,kind,'competing-passive');
  const old=earlier.journey('link'),events=[];earlier.listen((...e)=>events.push(e));assert.equal(old.pose.stage,'ride');
  assert.ok((await session.travel('link',{id:'ack'}))?.settled);const arrival=(await actual()).pose;
@@ -379,4 +404,172 @@ for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' settle
  if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
  const rebound=await openRebuildSession(binding);assert.equal(rebound.scene(),'street');assert.deepEqual(rebound.street(),after.pose.point);
  assert.equal((await actual()).pose.seq,after.pose.seq);
+});
+
+
+for(const kind of ['bus','tram','ferry'])test('actual other-page '+kind+' next legitimate return trip cannot replace a different active visit from the former route',async t=>{
+ const {session,earlier,before,db,actual,balance,leg,counts}=await setup(t,kind,'competing-restart');
+ const old=earlier.journey('link');assert.equal(old.pose.stage,'ride');assert.ok((await session.travel('link',{id:'ack'}))?.settled);
+ const returned=(await actual()).pose;assert.deepEqual(returned.point,leg.destination.street);
+ const option=kind==='bus'?busOptions(silver,leg.destination.siteId).find(o=>o.to===leg.from):
+   kind==='tram'?tramOptions(leg.destination.siteId).find(o=>o.to===leg.from):{service:leg.service};
+ assert.ok(option);const args={siteId:leg.destination.siteId,service:option.service,to:leg.from};
+ const plan=await session.travel('link',{id:'plan',...args});assert.ok(plan?.ok&&plan.plan.canStart,JSON.stringify(plan));
+ const waited=await session.travel('link',{id:'wait',...args});assert.ok(waited?.ok);const real=await actual();
+ assert.equal(real.link.model.leg.siteId,args.siteId);assert.notEqual(real.link.model.leg.siteId,old.model.leg.siteId);
+ assert.equal(real.pose.seq,before.pose.seq+1);assert.deepEqual(real.pose.point,returned.point);
+ const result=await earlier.travel('link');assert.deepEqual(earlier.journey('link'),old);assert.equal(result,null);assert.equal(earlier.scene(),'link');
+ assert.deepEqual(earlier.saved(),before.pose);assert.ok(earlier.fault());assert.ok(earlier.locked());assert.equal(await earlier.travel('link'),null);
+ assert.deepEqual(counts(),{acks:1,reads:1});
+ if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);
+ const rebound=await openRebuildSession(binding);assert.deepEqual(rebound.street(),returned.point);assert.equal(rebound.journey('link').seq,real.link.seq);
+});
+
+
+for(const kind of ['bus','rail','ordinaryRail'])test('actual another page advances a legitimate same original '+kind+' visit, verifying a sequence advance once and avoiding steady extra lookup',async t=>{
+ const {earlier,before,actual,counts,allPoseReads}=await setup(t,kind,'competing-same-link');
+ const old=earlier.journey('link');assert.equal(old.pose.stage,'ride');const count=allPoseReads(),out=await earlier.travel('link');assert.ok(out?.ok);assert.equal(allPoseReads(),count+1);
+ assert.equal(out.pose.stage,'outside');assert.equal(out.receipt.id,old.receipt.id);
+ assert.equal(out.model.visit.enteredMs,old.model.visit.enteredMs);assert.deepEqual(out.model.visit.start,old.model.visit.start);
+ assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual((await actual()).pose,before.pose);
+ assert.equal(earlier.scene(),'link');assert.equal(earlier.fault(),null);assert.deepEqual(counts(),{acks:0,reads:0});
+ const steady=await earlier.travel('link');assert.ok(steady?.ok);assert.equal(steady.seq,out.seq);assert.equal(allPoseReads(),count+1);
+});
+
+
+for(const kind of ['bus','tram','ferry','rail','ordinaryRail'])test('actual other-page '+kind+' new wait cannot enter a street browser whose original mirror was idle',async t=>{
+ const {session,db,args,actual,counts,allPoseReads}=await setup(t,kind,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding),wait=await other.travel('link',kind==='rail'?{id:'waitRail',...args,destination:railTarget}:{id:'wait',...args});assert.ok(wait?.ok);assert.ok(wait.pose);
+ const current=await actual();assert.ok(current.link.pose);assert.equal(current.link.seq,before.link.seq+1);assert.deepEqual(current.pose,before.pose);
+ const old=session.journey('link'),reads=allPoseReads();session.listen((...e)=>events.push(e));const result=await session.travel('link');
+ assert.equal(session.scene(),'street');assert.equal(result,null);assert.deepEqual(session.journey('link'),old);
+ assert.deepEqual(session.saved(),before.pose);assert.ok(session.fault());assert.ok(session.locked());
+ assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads);assert.deepEqual(counts(),{acks:0,reads:0});
+ assert.equal(await session.travel('link',{id:'wait',...args}),null);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+});
+test('actual other-page ferry roundtrip settlement cannot leave an old idle link mirror authorized to walk from old ground',async t=>{
+ const {session,earlier,before,actual,leg,counts,allPoseReads}=await setup(t,'ferry','idle-roundtrip');
+ assert.ok((await session.travel('link',{id:'ack'}))?.settled);const after=await actual();assert.equal(after.link.pose,null);
+ assert.deepEqual(after.pose.point,leg.destination.street);assert.equal(after.pose.seq,before.pose.seq+1);
+ const old=earlier.journey('link'),reads=allPoseReads();assert.equal(await earlier.travel('link'),null);
+ assert.deepEqual(earlier.journey('link'),old);assert.deepEqual(earlier.saved(),before.pose);assert.equal(earlier.scene(),'street');assert.ok(earlier.fault());assert.ok(earlier.locked());
+ assert.equal(allPoseReads(),reads+1);assert.deepEqual(counts(),{acks:1,reads:2});
+});
+
+
+test('actual legacy rail connection dismissal in another page is a legal empty sequence advance with unchanged original ground',async t=>{
+ const {session,db,actual,counts,balance,allPoseReads}=await setup(t,'rail','idle-dismiss');
+ const finished=await session.travel('link',{id:'ack'});assert.ok(finished?.settled);assert.equal(finished.nextRail.to,railTarget);
+ const before=await actual(),other=await openRebuildSession(binding);
+ const dismissed=await other.travel('link',{id:'dismissRail'});assert.ok(dismissed?.dismissed);
+ const current=await actual();assert.equal(current.link.seq,before.link.seq+1);assert.deepEqual(current.pose,before.pose);
+ const reads=allPoseReads(),observed=await session.travel('link');assert.ok(observed?.ok);assert.equal(observed.seq,current.link.seq);
+ assert.equal(allPoseReads(),reads+1);assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(session.saved(),before.pose);
+ assert.ok((await session.travel('link'))?.ok);assert.equal(allPoseReads(),reads+1);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance);assert.equal(counts().acks,1);
+});
+
+
+for(const kind of ['bus','tram','ferry'])test('actual direct walking owner journey-active '+kind+' rejection must not repeatedly rewind and re-enable the old street',async t=>{
+ const {session,args,actual,clock,advance,moveInfo}=await setup(t,kind,'idle-other-page'),before=await actual(),events=[];
+ const other=await openRebuildSession(binding);assert.ok((await other.travel('link',{id:'wait',...args}))?.ok);
+ const ground=session.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>before.pose.point.map((n,i)=>n+d[i])).find(p=>ground.clear(before.pose.point,p));assert.ok(next);
+ advance(clock.motionMs+1000);session.listen((...e)=>events.push(e));session.mark(next);assert.equal(await session.flush(),false);
+ const {movePosts,lastMove}=moveInfo();assert.equal(movePosts,1);assert.equal(lastMove.reason,'journey-active');
+ assert.equal(lastMove.pose.seq,before.pose.seq);assert.deepEqual(lastMove.pose.point,before.pose.point);
+ assert.deepEqual(session.saved(),before.pose);assert.deepEqual(session.street(),before.pose.point);
+ assert.ok(session.fault());assert.ok(session.locked());assert.deepEqual(events,[]);
+ session.mark(before.pose.point);assert.equal(await session.flush(),false);assert.equal(moveInfo().movePosts,1);
+ const actualOwner=await actual();assert.deepEqual(actualOwner.pose,before.pose);assert.ok(actualOwner.link.pose);
+});
+
+for(const kind of ['bus','tram','ferry'])test('actual '+kind+' passive same-visit stale exit reply after another page completes and legally walks must retain original ride',async t=>{
+ const {earlier,before,db,actual,receipts,balance,counts,allPoseReads,armPassiveRace}=await setup(t,kind,'passive-same-race');
+ const old=earlier.journey('link'),reads=allPoseReads(),events=[];assert.equal(old.pose.stage,'ride');earlier.listen((...e)=>events.push(e));
+ armPassiveRace();assert.equal(await earlier.travel('link'),null);
+ const current=await actual();assert.equal(current.pose.seq,before.pose.seq+2);assert.equal(current.link.pose,null);assert.equal(current.link.seq,before.link.seq+1);
+ assert.deepEqual(earlier.saved(),before.pose);assert.deepEqual(earlier.journey('link'),old);assert.equal(earlier.scene(),'link');assert.ok(earlier.fault());assert.equal(earlier.locked(),true);
+ assert.deepEqual(events,[]);assert.equal(allPoseReads(),reads+1);assert.equal(await earlier.travel('link',{id:'ack'}),null);
+ assert.equal(counts().acks,1);assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
+ if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance)
+});
+
+for(const kind of ['tram','ferry','rail','ordinaryRail'])test('actual '+kind+' projected-only exit waits for authoritative outside before the once-only automatic ACK',async t=>{
+ const {session,before,actual,clock,db,receipts,balance,counts,leg}=await setup(t,kind,'projected-ack-loss');
+ assert.equal(session.journey('link').pose.stage,'exit');assert.equal(before.link.pose.stage,'outside');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[],notices=[];
+ let local=session.journey('link').nowMs;
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell:m=>notices.push(m)},
+  act,read:()=>session.journey('link'),controls,readout,now:()=>local});
+ t.after(()=>game.dispose());
+ async function drain(){for(let i=0;i<6||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}}
+ local=clock.motionMs;game.step(local);await drain();
+ assert.equal(requests[0],null,'the first projected-only exit action must be owner read, not ACK');
+ assert.deepEqual(counts(),{acks:0,reads:0});assert.equal(session.journey('link').pose.stage,'outside');
+ game.step(local);await drain();const landed=await actual();
+ assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.equal(landed.link.pose,null);
+ assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(session.saved(),landed.pose);
+ assert.deepEqual(counts(),{acks:1,reads:1});assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
+ if(balance!==null)assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user).deposit,balance)
+});
+
+test('actual previous cached link host cannot submit owner ACK from an unconfirmed projected exit',async t=>{
+ const {session,before,actual,counts,leg}=await setup(t,'tram','projected-ack-loss');
+ assert.equal(session.journey('link').pose.stage,'exit');const original=await session.travel('link',{id:'ack'});
+ assert.equal(original?.ok,false);assert.equal(counts().acks,0);assert.deepEqual((await actual()).pose,before.pose);assert.equal(session.scene(),'link');
+ const fresh=await session.travel('link');assert.ok(fresh?.ok);assert.equal(fresh.pose.stage,'outside');
+ const completed=await session.travel('link',{id:'ack'});assert.ok(completed?.recoveredLanding);const landed=await actual();
+ assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);
+ assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+test('actual original bus already at authoritative outside still automatically settles once without a projected-exit check',async t=>{
+ const {session,before,actual,clock,counts,leg}=await setup(t,'bus','normal');
+ assert.equal(session.journey('link').pose.stage,'outside');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[];
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell(){}},act,read:()=>session.journey('link'),controls,readout,now:()=>clock.motionMs});
+ t.after(()=>game.dispose());game.step(clock.motionMs);
+ for(let i=0;i<5||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}
+ assert.deepEqual(requests,[{id:'ack'}]);const landed=await actual();assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);assert.equal(session.scene(),'street');assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+test('actual tram projection slightly ahead of owner reads once immediately, waits the old gap, then settles once',async t=>{
+ const {session,before,actual,clock,advance,counts,leg}=await setup(t,'tram','projected-ack-lag');
+ const doc=new WaitDocument(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement(),pending=new Set(),requests=[];
+ let local=session.journey('link').nowMs;const end=session.journey('link').pose.stageEndsMs;
+ const act=fields=>{requests.push(fields);const q=session.travel('link',fields);pending.add(q);q.finally(()=>pending.delete(q));return q};
+ const game=createLinkGame({session,context:{canvas,point:()=>session.street(),walking:()=>false,tell(){}},act,read:()=>session.journey('link'),controls,readout,now:()=>local});
+ t.after(()=>game.dispose());async function drain(){for(let i=0;i<5||pending.size;i++){if(pending.size)await Promise.all([...pending]);else await Promise.resolve()}}
+ local=end;game.step(local);await drain();assert.deepEqual(requests,[null]);assert.equal(session.journey('link').pose.stage,'exit');assert.equal(counts().acks,0);
+ for(const dt of [10,50,100,300,600]){local=end+dt;game.step(local);await drain()}
+ assert.deepEqual(requests,[null]);assert.equal(counts().acks,0);
+ advance(end);local=end+651;game.step(local);await drain();assert.deepEqual(requests,[null,null]);assert.equal(session.journey('link').pose.stage,'outside');
+ game.step(local);await drain();const landed=await actual();assert.deepEqual(requests,[null,null,{id:'ack'}]);assert.equal(landed.pose.seq,before.pose.seq+1);assert.deepEqual(landed.pose.point,leg.destination.street);assert.deepEqual(session.saved(),landed.pose);assert.equal(session.fault(),null);assert.deepEqual(counts(),{acks:1,reads:1})
+});
+
+for(const error of ['uncommitted','known-not-committed'])test('actual same original tram outside remains read-only and may confirm a later legitimate owner landing '+error,async t=>{
+ const q=await setup(t,'tram',error),{session,before,leg,counts}=q;
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ assert.equal(session.canRecoverLinkLanding(),true);
+ if(error==='known-not-committed')assert.match(session.fault(),/尚未提交/);
+ assert.deepEqual(session.saved().point,before.pose.point);
+ assert.deepEqual(counts(),{acks:1,reads:2});
+ assert.equal(await session.recoverLinkLandingFault(),false);
+ assert.equal(session.canRecoverLinkLanding(),true);
+ assert.deepEqual(counts(),{acks:1,reads:4});
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ // A separate original same-scope page can later legally finalize its
+ // actual trip; this tab's recovery does not call the ACK again.
+ const separate=await q.externalAck();assert.equal(separate.status,200);assert.equal((await separate.json()).settled,true);
+ assert.equal(await session.recoverLinkLandingFault(),true);
+ assert.deepEqual(session.saved().point,leg.destination.street);
+ assert.equal(session.canRecoverLinkLanding(),false);assert.deepEqual(counts(),{acks:1,reads:5});
+});
+test('old outside with changed receipt amount is not a pending ordinary proof',async t=>{
+ const {session,before,counts}=await setup(t,'tram','uncommitted-wrong-receipt');
+ assert.equal(await session.travel('link',{id:'ack'}),null);
+ assert.equal(session.canRecoverLinkLanding(),false);
+ assert.deepEqual(session.saved().point,before.pose.point);assert.deepEqual(counts(),{acks:1,reads:2});
 });

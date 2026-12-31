@@ -9,13 +9,13 @@ function status(row){
  case '犯罪':
   return ['criminal','recorded'];
  case '行政处置':
-  return ['administrative',label==='行政拘留期满'?'completed':label==='行政拘留'?'detained':'recorded'];
+  return ['administrative',(label==='行政拘留期满'||label==='行政拘留期满，自动离所')?'completed':label==='行政拘留'?'detained':'recorded'];
  case '刑事程序':
   return ['procedure',label.startsWith('刑事拘留')?'detained':'recorded'];
  case '刑事判决':
   return ['judgment',label.startsWith('法院宣判')?'decided':
    label==='法院复核后维持判决'?'upheld':label.startsWith('法院复核后减轻')?'adjusted':
-   label==='刑期届满，办理出所'?'completed':'recorded'];
+   (label==='刑期届满，办理出所'||label==='刑期届满，自动离所')?'completed':'recorded'];
  default:
   return null;
  }

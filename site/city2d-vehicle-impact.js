@@ -13,8 +13,9 @@ export function vehiclePersonOverlap(body,person,radius=8){
 export function impactNormal(body,person){
  const dx=person.x-body.x,dy=person.y-body.y;
  const p=dx*(body.c??1)+dy*(body.s??0),q=dy*(body.c??1)-dx*(body.s??0);
- const absP=Math.abs(p),absQ=Math.abs(q);
- const along=absP/(body.halfLength||1),across=absQ/(body.halfWidth||1);
+ // Both face clearances are in world units. Dividing by the two unequal
+ // half-extents instead labels the corners of a long bumper as the flank.
+ const along=Math.abs(p)-(body.halfLength||0),across=Math.abs(q)-(body.halfWidth||0);
  if(across>=along){
   const sign=q===0?(body.s??0)>=0?1:-1:Math.sign(q);
   return {x:-(body.s??0)*sign,y:(body.c??1)*sign};
@@ -55,20 +56,25 @@ export function applyImpactVitals(actor,speed,now=0){
  const next={...actor,vitals:{...(actor?.vitals||{})}};
  const shield=Math.max(0,Number(next.vitals.natural??next.shield??30));
  const health=Math.max(1,Number(next.health??100));
- const shieldHit=Math.min(shield,hit.shield);
- let rest=hit.shield-shieldHit;
- const healthHit=Math.min(health-1,hit.health+rest);
+ // The two legacy components are the existing total game contact budget,
+ // not independent bars. Local bloodless feedback must never spend HP
+ // while natural shield remains. This is not an authoritative damage receipt.
+ const amount=hit.shield+hit.health;
+ const shieldHit=Math.min(shield,amount);
+ const healthHit=Math.min(health-1,amount-shieldHit);
  next.vitals.natural=shield-shieldHit;
  next.health=Math.max(1,health-healthHit);
  next.combatInjuredAt=now;
  next.combatRecoverAt=now+IMPACT_RECOVER_MS;
  next.injury=hit.injury;
- if(hit.down||next.health<=1){
-  next.health=1;
+ const down=hit.down||next.health<=1;
+ if(down){
+  // Keep the development life floor and knockdown, without spending
+  // additional HP beyond this collision's original contact budget.
   next.combatKnockdown={at:now,until:now+IMPACT_RECOVER_MS,reason:'vehicle-impact'};
   next.injury='requires-care';
  }
- return {applied:true,actor:next,hit:{...hit,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};
+ return {applied:true,actor:next,hit:{...hit,injury:next.injury,down,shieldLost:shieldHit,healthLost:health-next.health,bloodless:true}};
 }
 
 export function recoverImpactActor(actor,now){
@@ -154,19 +160,33 @@ function candidateContact(oldBody,body,oldPerson,person,dt,placeAt){
  const vx=(body.x-oldBody.x)/seconds,vy=(body.y-oldBody.y)/seconds;
  const px=(person.x-oldPerson.x)/seconds,py=(person.y-oldPerson.y)/seconds;
  const steps=Math.max(1,Math.min(96,Math.ceil((vd+pd+Math.abs(rotation)*body.halfLength)/3)));
+ const startAngle=Math.atan2(oldBody.s,oldBody.c);
+ const at=f=>{
+  const a=startAngle+rotation*f;
+  return [{...body,x:oldBody.x+(body.x-oldBody.x)*f,y:oldBody.y+(body.y-oldBody.y)*f,c:Math.cos(a),s:Math.sin(a)},
+   {...person,x:oldPerson.x+(person.x-oldPerson.x)*f,y:oldPerson.y+(person.y-oldPerson.y)*f}];
+ };
+ // A wholly tangential contact may hold a physical step, but is not an
+ // impact. Only refine a bracket where the moving hull entered the feet.
+ // Twelve bisections on an existing small sample interval keep the first
+ // contact normal, rather than the nearest side later in the same frame.
+ const enters=(b,p)=>vehiclePersonOverlap(b,p,8-1e-6);
  for(let i=1;i<=steps;i++){
-  const f=i/steps,a=Math.atan2(oldBody.s,oldBody.c)+rotation*f;
-  const b={...body,x:oldBody.x+(body.x-oldBody.x)*f,y:oldBody.y+(body.y-oldBody.y)*f,c:Math.cos(a),s:Math.sin(a)};
-  const p={...person,x:oldPerson.x+(person.x-oldPerson.x)*f,y:oldPerson.y+(person.y-oldPerson.y)*f};
-  if(!vehiclePersonOverlap(b,p,8))continue;
-  // Preserve existing explicit sidewalk and zebra protection. A model
-  // drifting into a lane only at reappearance cannot satisfy continuity.
-  if(placeAt(p.x,p.y)!=='road')continue;
+  let f=i/steps,[b,p]=at(f);
+  if(!enters(b,p))continue;
+  let outside=(i-1)/steps;
+  for(let k=0;k<12;k++){
+   const mid=(outside+f)/2,[mb,mp]=at(mid);
+   if(enters(mb,mp)){f=mid;b=mb;p=mp}else outside=mid;
+  }
+  // A protected or non-closing first contact cannot become an injury by
+  // reclassifying an already overlapping pose later in the same frame.
+  if(placeAt(p.x,p.y)!=='road')return null;
   const n=impactNormal(b,p),vehicleToward=vx*n.x+vy*n.y,closing=(vx-px)*n.x+(vy-py)*n.y;
   // Actual moving approach only. A pedestrian approaching the rear of a
   // moving-away vehicle, or a tangential brush, is not a full-speed strike.
   const speed=Math.min(vehicleSpeed,vehicleToward,closing);
-  if(speed<=IMPACT_CRAWL_SPEED)continue;
+  if(speed<=IMPACT_CRAWL_SPEED)return null;
   return {body:b,person:p,speed,atFraction:f};
  }
  return null;

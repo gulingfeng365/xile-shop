@@ -22,16 +22,21 @@ export function validSchoolOpening(a,p,scope){
 }
 export async function readSchoolSceneCandidate(env,user,command,person,scope,worldVersion,clock){
  if(!validSchoolOpening(command,person,scope))return null;
- const provider=providers.get(env.XILE_DB);if(!provider)return null;
+ const db=env.XILE_DB,provider=providers.get(db);if(!provider)return null;
+ const current=()=>env.XILE_DB===db&&providers.get(db)===provider;
  try{
   const q=await provider(env,user,command.schoolScene,command);
-  if(q?.verified!==true||q.sourceKind!=='committed-signed-map-scene-v1'||q.schoolLocationEquivalent!==true||q.kind!=='school'||q.sourceWorldVersion!==worldVersion||q.request!==command.request||q.operation!==command.op||
+  if(!current()||q?.verified!==true||q.sourceKind!=='committed-signed-map-scene-v1'||q.schoolLocationEquivalent!==true||q.kind!=='school'||q.sourceWorldVersion!==worldVersion||q.request!==command.request||q.operation!==command.op||
      q.scope!==scope||q.subject?.cid!==person.cid||q.subject.generation!==(person.generation??1)||q.source?.person!==command.person||q.source.school!==person.students?.[command.person]?.school||
      q.door!==command.schoolScene.door||q.level!==command.schoolScene.level||q.seq!==command.schoolScene.seq||typeof q.atomicSchoolFence!=='function')return null;
   const location=Object.freeze({scope,cid:person.cid,generation:person.generation??1,person:command.person,
    school:q.source.school,door:q.door,level:q.level,operation:command.op,request:command.request});
   locations.add(location);
-  return {location,finish:async()=>q.atomicSchoolFence({user,worldVersion,clock,command})};
+  return {location,finish:async()=>{
+   if(!current())return null;
+   const fence=await q.atomicSchoolFence({user,worldVersion,clock,command});
+   return current()?fence:null;
+  }};
  }catch{return null}
 }
 export function schoolLocationEquivalent(location,person,command,school,level){
@@ -40,20 +45,22 @@ export function schoolLocationEquivalent(location,person,command,school,level){
   school?.index===location.school&&school.id===location.door&&level===location.level;
 }
 
-// Reviewed map installation is an internal capability, not a setting or a
-// client-controlled identity. A second isolate never sees this WeakMap.
-// A provider is bound to the exact same existing D1 + public asset resource +
-// active compiled release. Repeated ordinary POSTs don't multiply providers.
+// Candidate only. No national entry registration. A future live integration
+// must carry request-specific authority independently of database identity.
 const reviewed=new WeakMap();
-export function installReviewedSchoolSceneProvider(db,{asset,pin,bundleDigest,releaseDigest,activeRelease},provider){
- if(!db?.prepare||!asset||typeof asset!=='object'||!pin||!hash(pin.manifestDigest)||!hash(bundleDigest)||!hash(releaseDigest)||
-    typeof activeRelease!=='function'||activeRelease()!==releaseDigest||typeof provider!=='function')return false;
+export function installReviewedSchoolSceneProvider(db,options,provider){
+ const {asset,pin,bundleDigest,releaseDigest,activeRelease}=options??{};
  const previous=reviewed.get(db);
- if(previous&&previous.asset===asset&&previous.pinRevision===pin.revision&&previous.manifestDigest===pin.manifestDigest&&
-    previous.bundleDigest===bundleDigest&&previous.releaseDigest===releaseDigest&&previous.activeRelease()===releaseDigest)return true;
- // An isolated fixture's provider cannot be overwritten implicitly.
- if(providers.has(db)&&!previous)return false;
- reviewed.set(db,{asset,pinRevision:pin.revision,manifestDigest:pin.manifestDigest,bundleDigest,releaseDigest,activeRelease});
- providers.set(db,async(...args)=>activeRelease()===releaseDigest?provider(...args):null);
+ // A failed renewal must not retain the former authorization. An isolated
+ // fixture's explicit provider, if present, is never replaced or removed.
+ if(previous){
+  reviewed.delete(db);
+  if(providers.get(db)===previous)providers.delete(db);
+ }
+ if(!db?.prepare||providers.has(db)||!asset||typeof asset!=='object'||!pin||!hash(pin.manifestDigest)||!hash(bundleDigest)||!hash(releaseDigest)||
+    typeof activeRelease!=='function'||activeRelease()!==releaseDigest||typeof provider!=='function')return false;
+ const guarded=async(...args)=>activeRelease()===releaseDigest?provider(...args):null;
+ reviewed.set(db,guarded);
+ providers.set(db,guarded);
  return true;
 }

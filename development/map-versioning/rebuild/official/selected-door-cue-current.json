@@ -1,0 +1,76 @@
+{
+  "basis": "dc9246f585dd942dad01b372284fb6ac4259cb58752aa8e44ead006b570c38c2",
+  "before": "dc9246f585dd942dad01b372284fb6ac4259cb58752aa8e44ead006b570c38c2",
+  "after": "335cbf724fc2f6c1b2721737589ff061893fb1875baf4f8739c7a5f9f891ec0e",
+  "undo": "dc9246f585dd942dad01b372284fb6ac4259cb58752aa8e44ead006b570c38c2",
+  "patches": [
+    [
+      "function draw(t){",
+      "// Paint only the existing selected destination's cue above ordinary exterior\n// facades. The verified door position, ground ring and hit targets stay put.\nfunction drawSelectedMapCue(ctx,u,v){\n ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);\n ctx.fillStyle='#ffcf50';ctx.strokeStyle='#815815';ctx.lineWidth=2;\n ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()\n}\nfunction draw(t){"
+    ],
+    [
+      "  for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){",
+      "  let selectedExteriorCue=null;\n  for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){"
+    ],
+    [
+      "      ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);\n      ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()",
+      "      if(!indoor()&&!scene&&!perspective&&!cab&&!bridgeRide&&!sports.active())selectedExteriorCue=[u,v];\n      else drawSelectedMapCue(ctx,u,v)"
+    ],
+    [
+      "  if(bridgeRide||sports.active())drawPlayer();",
+      "  if(selectedExteriorCue)drawSelectedMapCue(ctx,...selectedExteriorCue);\n  if(bridgeRide||sports.active())drawPlayer();"
+    ]
+  ],
+  "modules": {
+    "/city2d-orbit.js": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+    "/city2d-projection.js": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+    "/city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "/city2d-rebuild-district.js": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+    "/city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+    "/city2d-rebuild-world.js": "58f70e0c44da2b4df96f72d8466978be41cf6dc37c0de87fcef6057a8aa5bc72",
+    "/city2d-twilight-visual.js": "50abb47b752a48acc5346482568ba1c4ae3ec6ac964871bb5bcb734da9b9d26e",
+    "/city2d-rebuild-impact-art.js": "5f82ec9255826d4070e3f05f6128c99e1ddc4a3279ccefd45dff1f6672305bde",
+    "/city2d-rebuild-air-roof.js": "1cba3055b314b135c3f5168f5a65e05d6e31790a4a1071e38953b84316fb8112",
+    "/city2d-towers.js": "48cc1d7d35be07324990ab0e70213e2ca6fe7f83effdb297db21c3ce995275fd",
+    "/city2d-cull.js": "6e3d76e779b5674f30914b877fceff8dbb7f157c60a9ae369a9e4b1000e00834",
+    "/city2d-development.js": "7a631a4b312906f08a03d7b6966006dd13be357f38702c9724c4f65ffb275b99",
+    "/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "/city2d-streets.js": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c",
+    "/city2d-law.js": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+    "/city2d-reading.js": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+    "/city2d-g102-cabin.js": "d9ae893b904b449f6eb3ce909d834899407661a8b52e85a9f4c9d26c784a5de9",
+    "/city2d-map-contract.js": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+    "/city2d-nation.js": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "/city2d-district-infill-polygons.js": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+    "/city2d-rebuild-ground.js": "1fa89504a7f12c1b891df7acf1ec404020fd846c06a56af2445668bd3fd291ed",
+    "/city2d-rebuild-exterior.js": "e9b1b77094aa05b4fb1e67ede1e0be5312f8b1e91ea56f7d101472b55921cbc0",
+    "/city2d-rebuild-housing.js": "d580cf36ef1f8a1bdbd85497a1a2654a553f96bcafebed2565af7fe84abd729d",
+    "/city2d-rebuild-native.js": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e",
+    "/city2d-gear-catalog.js": "857d40b0f10700f1762e7b2fba71fec57b636648f8a573e95a8a414f926e7823",
+    "/city2d-rebuild-damage.js": "f6e7f6dd3766680634bd02133f7ed639e57a638aee3502d8db2676e71c667c11",
+    "/city2d-rebuild-armor-art.js": "ef5e0f20b8be11a339393860492e18a3c4bddd5a58fd62a261629e060ce3003b",
+    "/city2d-rebuild-air-geometry.js": "9928e7873dbad39dbf452f1cbac94e8d8f484621acb700cbee68651c6893a26c",
+    "/city2d-rebuild-air-place.js": "4287b0b6b1e3818639e58361b101e6013c812f21b6fae4e7b0c6fd8d9645a8a3",
+    "/city2d-rebuild-air-sites.js": "6e6d419fdb16918719735c14ddc4f7a1caef78229ae40153870b022f8ebce049",
+    "/city2d-cities.js": "ce24498a40079708772395d79d0be664a1229033e20a5ac14d19a71049be1e6e",
+    "/city2d-parcels.js": "f04798e06030ad85568359136c6596a68b7af146659bb89148da6e5df4559b54",
+    "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "/city2d-network.js": "f3a66f93d2252a959133865b0e7cf3970c8676b3ea250f1f064b5432f58e9937",
+    "/city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "/city2d-coast-port-access.js": "93c98628240dcbc05cad9eb63cb591a02e0bd4a0032fbabe8f5aa710e8447b36",
+    "/city2d-rail-resume.js": "4a776554959697b8a3039a70f24e7033bd8a63c84b3e236809336993c1b57cbe",
+    "/city2d-rebuild-physics.js": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+    "/city2d-rebuild-streets.js": "bb23cbd58fc5391c6aab734ebf5a906bdfd687738917f540985e38b0885f0dab",
+    "/city2d-rebuild-links.js": "ab5ecb787887583286ddda6d1c6264d4ba2ddc7c44ec9a145270931d3a315ec8",
+    "/city2d-rebuild-air-airport.js": "ce755380319112733bb208a7b5a2308cfc4ed59cce111298356d6891a3125bc3",
+    "/city2d-rebuild-services.js": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+    "/city2d-rebuild-area.js": "0106159bb2da9ae01805219fc3b71632aa29c4a8d307dbecaa0e3d9f5715859e",
+    "/city2d-territories.js": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+    "/city2d-rebuild-air-catalog.js": "d2bf60fae332783ae015c5ba130c3cf9a659b29dfd4593a92b23bb3720159ae3",
+    "/city2d-rail-time.js": "053c8f1eca278950e07b8bd2f167013a6a3b271a0076d62cc599a4b945f94775",
+    "/city2d-rebuild-air-docks.js": "5aea2ae4f627f69dfcccff609f896d0c098a784892cd67ee05e35982a8330f9b",
+    "/city2d-rebuild-air-airfield.js": "07fdc79f177728575713f03053b6931da8315908a757f5b3d26912e682818274"
+  },
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+}

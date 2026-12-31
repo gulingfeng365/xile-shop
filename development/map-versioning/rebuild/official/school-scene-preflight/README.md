@@ -1,5 +1,7 @@
 # R1033/R1035 original school scene-owner preflight — **DO NOT DEPLOY**
 
+> **Historical evidence only.** Reproduce the R1033/R1035 hashes below from commit `7d370a5226ed54d6736623d6e550aef91fefad16` only. After the merge of #1950 and the update to #1651 at `b30ec8b41`, the school reader has new final checks and the old generated artifact no longer represents current sources. Do not apply these hunks or their shared module to the live Worker. The draft keeps the national entry identical to its target and removes automatic provider registration. A future authorized integration must bind the reviewed school capability to one authenticated request. A shared database object alone cannot identify the approved entry. A fresh build from current sources, exact module review, rollback proof and original-path official acceptance remain outstanding.
+
 This is an independent source and reversible packed-overlay candidate for the already existing lawful school `attend` / `practice` actions. It does not activate all NPCs, teachers, scholarships, enrolment, or a market counter. It remains a review/approval prerequisite, not a released game feature. No production write, user-private data read, account operation, configuration, database/binding change, or live rollout was performed.
 
 ## Exact original production evidence

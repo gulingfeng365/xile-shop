@@ -24,23 +24,48 @@ const hair=[0,1,2,3,4];
 // The national planner has settlement envelopes, not individual home
 // assignments. Partition its anonymous ordinals once across all surveyed
 // blocks in the same place. A viewer never determines a route or a home.
-export function streetGeometry(district,position,original=null){
+export function streetGeometry(district,position,original=null,{nearOriginRecovery=false}={}){
  if(!point(position)||!district?.blockSlot)throw Error('invalid sealed street observer');
  const ground=streetGround(district,original),known=new Map(),paths=new Map(),nearby=new Map();
  const radius=1500;
+ // Keep the same admitted visual radius. Only the source candidate centre
+ // gains a bounded halo equal to the original owner-recheck movement
+ // allowance; never expand a published model observation or route proof.
+ const sourceHalo=420,maxOriginBlocks=36,maxNearbyDoors=16,maxHomesPerBlock=48;
  const origins=places=>{
-  const accepted=new Set(places.map(p=>p.id)),eligible=[];
-  for(const block of district.around(box(position,radius))){
+  const accepted=new Set(places.map(p=>p.id)),eligible=[],normalBlocks=district.around(box(position,radius));
+  function candidate(block,recovered=false){
    const homes=origin(block).sort(stable),near=closest(homes,position);
-   if(!homes.length||near>radius)continue;
+   if(!homes.length||near>radius+(recovered?sourceHalo:0)||recovered&&near<=radius)return null;
    const slot=district.blockSlot(block);
-   if(!slot||!accepted.has(slot.placeId))continue;
-   const tileKey=block.i+'_'+block.j;
-   const o={...slot,tileKey,partition:'public-only-v1'};
-   known.set(o,{block,homes});
-   eligible.push({o,near});
+   if(!slot||!accepted.has(slot.placeId))return null;
+   const tileKey=block.i+'_'+block.j,o={...slot,tileKey,partition:'public-only-v1',...(recovered?{recoveryCandidate:true}:{})};
+   return {o,block,homes,near,recovered};
   }
-  return eligible.sort((a,b)=>a.near-b.near||a.o.index-b.o.index).slice(0,6).map(e=>e.o);
+  for(const block of normalBlocks){const row=candidate(block);if(row)eligible.push(row)}
+  const byDistance=(a,b)=>a.near-b.near||a.o.index-b.o.index;
+  const preferred=eligible.sort(byDistance).slice(0,6);
+  // Preserve every original eligible candidate and its order. Only unused
+  // slots may search at most two neighbouring origin blocks whose genuine
+  // public activity door lies within the original observer radius. The
+  // original model's destination selection and actual position/route
+  // proof remain unchanged; no observer-derived identity or visit.
+  if(nearOriginRecovery===true&&preferred.length<6){
+   const doors=normalBlocks.flatMap(b=>b.lots).filter(l=>l.spec.kind==='service'&&
+    ['retail','education','office','civic'].includes(l.spec.use)&&distance(position,l.point)<=radius)
+    .sort((a,b)=>distance(position,a.point)-distance(position,b.point)||stable(a,b)).slice(0,maxNearbyDoors);
+   if(doors.length){
+    const blocks=district.around(box(position,radius+sourceHalo)),extras=[];
+    if(blocks.length<=maxOriginBlocks)for(const block of blocks){
+     const row=candidate(block,true);
+     if(!row||row.homes.length>maxHomesPerBlock||
+        !doors.some(l=>l.settlementId===row.o.placeId&&row.homes.some(h=>distance(h.point,l.point)<=2400)))continue;
+     extras.push(row);
+    }
+    preferred.push(...extras.sort(byDistance).slice(0,Math.min(2,6-preferred.length)));
+   }
+  }
+  return preferred.map(row=>{known.set(row.o,row);return row.o});
  };
  function route(o,place,ordinal,win,allow,requiredVenue=null){
   const slot=known.get(o),intent=win?.intent;
@@ -62,6 +87,7 @@ export function streetGeometry(district,position,original=null){
   // but it must never change which shop a model was already assigned. Reject
   // other deterministic targets BEFORE spending a bounded route attempt.
   if(requiredVenue!==null&&(intent!=='shopping'||target.id!==requiredVenue))return null;
+  if(slot.recovered&&distance(position,target.point)>radius)return null;
   const key=home.id+'|'+target.id;
   if(!paths.has(key)){
    if(allow()!==true)return null;

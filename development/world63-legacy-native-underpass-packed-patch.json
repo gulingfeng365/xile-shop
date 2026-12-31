@@ -1,0 +1,88 @@
+{
+  "base": "R1094 official actual 100% source 292824a7f566e8e7f181c724fb92d85703c09d7f; main fcd5038fd008e227508fe96d73598d648fc7532fb6d286b65a97e153e1e9cfd9, entry cb882f4f8b4ad8d5746cd0c3f3be216b1a1c2de99ff3eb5f166bc25a0961d64c; exact legacy #2077 terminal dry guard and #2078 common clock.",
+  "scope": "Legacy official owner scene civilian native vertical grade-separated road positions and physical collision only. No new route, map, ownership, player, formal transit, or state. Preserve #2077 actual dry geometry guard and #2078 corridor clock when current.",
+  "variants": [
+    {
+      "n": "city2d-traffic.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "530e9cd634b5c0e49ed054bdf42a011c9d0a281609db5ba3d0b821e794f2efde",
+      "after": "0eef2fbbf5d8567669650359e13f0110714fbddd89e8f3b1baedd35c78abc718"
+    },
+    {
+      "n": "city2d-ambient-motion.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "88e59f6eb30bea88f61c3bcc3c23b7524ee1089a0ac7913d04df956f431faea7",
+      "after": "1048f449090ecf25d23bdd8876436f304121b1716ee1ebe6c4987da6c43833fe"
+    },
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "0748c688afcfb26d35e31b394f0233dc96da8ffc9a3c20ea05da62d75462d884",
+      "after": "e4b2b5d62ef1d35a720d13771c424c1e162b2089feec3cea1d208bb0addb5577"
+    }
+  ],
+  "legacyTraffic": [
+    [
+      "export function flows(tile,t,vehicle,wideBlocks){\n if(tile.lake)return [];\n if(tile.avenue)return corridorFlow(tile,t,vehicle);\n const out=[],i=tile.x/840,j=streetRow(tile.y);",
+      "// A retained grade-separated spine is the same vertical street before,\n// beneath and after the expressway. Do not infer it from avenue paint:\n// both live adjoining road tiles must actually carry the same spine.\nfunction throughUnderpass(tile,world){\n const n=tile.network,spine=n?.spine;\n if(!tile.avenue||tile.avenue.tram||!n?.tunnel||!spine||n.edge||n.closed||\n    ![spine.number,spine.i,spine.city].every(Number.isSafeInteger)||\n    typeof world?.at!=='function')return false;\n const same=t=>t&&!t.lake&&!t.rebuild&&!t.network?.closed&&t.network?.spine?.number===spine.number&&\n  t.network.spine.i===spine.i&&t.network.spine.city===spine.city;\n const middle=world.at(tile.x+420,tile.y+rail.mid);\n if(!same(middle)||middle.x!==tile.x||middle.y!==tile.y||!middle.network.tunnel||\n    middle.network.edge||!middle.avenue||middle.avenue.tram)return false;\n return same(world.at(tile.x+420,tile.y-1))&&same(world.at(tile.x+420,tile.y+560+tile.dy));\n}\nexport function flows(tile,t,vehicle,wideBlocks,world){\n if(tile.lake)return [];\n const underpass=throughUnderpass(tile,world);\n if(tile.avenue&&!underpass)return corridorFlow(tile,t,vehicle);\n const out=underpass?corridorFlow(tile,t,vehicle):[],i=tile.x/840,j=streetRow(tile.y);"
+    ],
+    [
+      " // westward trip, making up the time between stations.\n for(const d of [-1,1]){",
+      " // westward trip, making up the time between stations.\n if(!underpass)for(const d of [-1,1]){"
+    ],
+    [
+      "   const [mix,slope]=laneBlend(tile,1,v,wideBlocks);",
+      "   // Retain the same outer lane as the two adjoining arterial blocks.\n   const [mix,slope]=underpass?[tile.network.spine.kind>=2?0:1,0]:laneBlend(tile,1,v,wideBlocks);"
+    ],
+    [
+      "  out.push({route:\"v\"+i+\"/\"+id+\"/\"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})",
+      "  out.push({route:\"v\"+i+\"/\"+id+\"/\"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,\n   ...(underpass?{underpassSlot:true}:{}),stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})"
+    ]
+  ],
+  "legacyAmbient": [
+    [
+      "export function createAmbientMotion(){",
+      "// A cold underpass slot has the same real static hull rule as existing\n// visible cars that clear an unsampled avenue. The new nominal position is\n// not permission to enter a barrier or change deck. Check the swept path,\n// including the first/last fragment across the two retained block seams.\nfunction underpassGround(world,from,to){\n if(typeof world?.at!=='function')return false;\n const model=[to.halfLength,to.halfWidth];\n const pass=(x,y,a)=>{\n  const t=world.at(x,y);\n  if(!t||t.lake)return false;\n  if(t.network?.tunnel&&(!t.avenue||t.avenue.tram||!t.network.spine||t.network.closed||\n     Math.abs(Math.sin(a))<.98||Math.abs(x-t.x-420)+model[1]>2*localLane))return false;\n  return clearDriveHull(world,model,x,y,a);\n };\n const end={x:to.x,y:to.y,heading:Math.atan2(to.s,to.c)};\n if(!from)return pass(end.x,end.y,end.heading);\n if(!world.at(from.x,from.y)?.network?.tunnel&&!world.at(to.x,to.y)?.network?.tunnel)return true;\n const start={x:from.x,y:from.y,heading:Math.atan2(from.s,from.c)};\n const distance=Math.hypot(end.x-start.x,end.y-start.y);\n if(distance<=40)return sweptDriveGround(start,end,pass);\n const mid={x:(start.x+end.x)/2,y:(start.y+end.y)/2,heading:start.heading+angleBetween(start.heading,end.heading)/2};\n return sweptDriveGround(start,mid,pass)&&sweptDriveGround(mid,end,pass);\n}\nexport function createAmbientMotion(){"
+    ],
+    [
+      "   if(!entry&&persistentStreet(wanted)&&!dryAmbientStreet(world,null,wantedBody))continue;\n   const rule=approach(current??wanted);",
+      "   if(!entry&&persistentStreet(wanted)&&!dryAmbientStreet(world,null,wantedBody))continue;\n   if(!entry&&wanted.underpassSlot&&!underpassGround(world,null,wantedBody))continue;\n   const rule=approach(current??wanted);"
+    ],
+    [
+      "   const clear=b=>{\n    if(persistentStreet(wanted)&&!dryAmbientStreet(world,entry.body,b))return false;",
+      "   const clear=b=>{\n    if(persistentStreet(wanted)&&!dryAmbientStreet(world,entry.body,b))return false;\n    if((current.underpassSlot||wanted.underpassSlot)&&!underpassGround(world,entry.body,b))return false;"
+    ]
+  ],
+  "legacyHost": [
+    [
+      "   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,\n    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));",
+      "   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,\n    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks,world63OwnerPlay?world:undefined));"
+    ]
+  ],
+  "publicLegacyDependencies": {
+    "site/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "site/city2d-nation.js": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "site/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "site/city2d-streets.js": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+    "site/city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "site/city2d-junction.js": "a5c405b56c0de157cb212799335c1ec75e0fd28c6f9e37f321b79002fd0f2eff",
+    "site/city2d-corridors.js": "bdc40bca27fe99b5b6f25e837e9f8db4efe01cd65059f74c24581ce89fc9ad26",
+    "site/city2d-geometry.js": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+    "site/city2d-fleet.js": "9d03135e220540958be6c41cb844384d373de057479363394ed7c9a778dc7a82",
+    "site/city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+    "site/city2d-projection.js": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+    "site/city2d-traffic-panic.js": "02e842ed13d55632439f11e94bdbd897b2e8cbe5eaa2b5eee5e61c9165c8c83d",
+    "site/city2d-drive-ground.js": "80952aa7dd34912eec0ede2316dfc98566effbdb725cdaf6be5a3a865bd28858",
+    "site/city2d-coast-ferry.js": "ea584789c082901cd30ccdda9c9b93884ef00f5e73af61e0518de6be8e5348be",
+    "site/city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+    "site/city2d-engine.mjs": "c5168ab5374ee9225e82d495c8d3ea29d14b79843932c05414fe95868116e550"
+  },
+  "acceptableLegacyBoulevard": [
+    "515b6eb8969551a1095987899dcc3f8ea9261b89e026d334c2f1733e8daf4966",
+    "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c"
+  ],
+  "currentLegacyBoulevard": "1da680bb3c2ec2f0e6079c5abb019208f73e0c6f22722e4d9822bb5443cae89c"
+}

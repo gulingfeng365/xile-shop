@@ -1,0 +1,33 @@
+{
+  "baseline": "1262ad2e33bc3ac0d1138b7d8034e8a498deed8d",
+  "status": "candidate",
+  "scope": "自动核对建筑、地铁与换乘原回执，离线不误发进出请求，收录 18c7bbfac 普通商店空值修复",
+  "version": "480974c4-3ec6-4538-a440-3a6e31c1def3",
+  "deployment": "d2834b56-1fe3-4b33-92d4-5123800055d8",
+  "baseTree": "ef6f10a45a582f0bdea0523b203710b06b9d93eeadc2e033e072355e0d8e884e",
+  "oldEntry": "98f1754f7156cc34e90a2e2b3f973f55c6af06a0a339f5df51d6fb2fa8902f0d",
+  "entrySha256": "76b22b80d9711bc20314a77bbdd03e4760c72fb04cefcca1891dfa4a26f2f3f2",
+  "releaseDigest": "c62b2ec3862153ead85e98f7a196a332d7b67574a8b8126b4ad8f30b8b7afa43",
+  "modules": 71,
+  "tree": "d040dc79f3e4b6df8c1cd096e7c6bfccbd8ef80d4a345d3395a14f052e7603a3",
+  "retained": "2465a9d178a04853211ffa827ab788d30312ca4645a37f78e03ceb9964de1964",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177,
+  "rollback": "480974c4-3ec6-4538-a440-3a6e31c1def3",
+  "updated": {
+    "/city2d-rebuild-game.js": {
+      "before": "4abd55d7a42986b70d9398f0fcb381553652d398cdb6c645b4db074c19da3f58",
+      "after": "d9566223410403c53132b8c4bcf60e63bd9cda52c0c5002151de223e9a48ff4b"
+    },
+    "/city2d-rebuild-session.js": {
+      "before": "d7ffbc81b760c3a9d61a5ba6df729e5dc99d2a3d49e7b580ee6b559f034f8572",
+      "after": "7e8c06bd552fe50e10b4c17ce70e4c03fddee0eb5be23e7eba0f7e601f058cdc"
+    },
+    "/city2d.js": {
+      "before": "351cb6b4dc3ca0dc07d3c42aa7999b13996a5a0902d11dad9a24623c7a9448a0",
+      "after": "425e972fd43083c55ef8640f6e0f1e65126a10241ed35c7c86d77cd6a9ddb0a7"
+    }
+  },
+  "review": "独立复审后修正空引用、切后台、身份、提示残留及响应超时。仅 GET 核对，旧回执及未提交的出站不重放，不放宽身份、落点、车票、入户资格。仅官网普通测试号验收。"
+}

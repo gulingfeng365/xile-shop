@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "project": "xile-shop",
+  "pullRequest": 2060,
+  "logicCommit": "ed5ea053e69c942ffb40aa3ffb88800746da65c1",
+  "module": "world63-map296-runtime.mjs",
+  "verifiedSource": "Cloudflare original multipart module, assembled locally without modifying production",
+  "before": {
+    "sha256": "0133f68089736456fbb5e7570bf9730187badf038c8a17ea6829f6391339d971",
+    "utf8Bytes": 2183783
+  },
+  "after": {
+    "sha256": "afd77a42e9882f041fcb2b52f75703679e3e6b1bc70c5491de96375c9d6f73f6",
+    "utf8Bytes": 2185485
+  },
+  "unchangedImports": {
+    "world63-reviewed-park-handoff.mjs": "37758f23bf707ce528e5895c035f8cfd1bf34a261ac331cb23a6b59ff6f031fc",
+    "world63-vehicle-water-map-shared.mjs": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+  },
+  "algorithm": "Require exact before digest and UTF-8 size. Apply each [old,new] exactly once, requiring one and only one occurrence at that step. Use literal slicing, not string replacement with replacement-pattern semantics. Require exact after digest and size. For rollback apply reversed pairs in reverse order; require full original bytes and original SHA-256. No other module, binding or manifest edit specified by this recipe.",
+  "edits": [
+    [
+      "function mk({pin:t,view:e,initial:n,clock:o,access:i=()=>[],original:r=null,readPin:s=()=>e.pin,retained:a,validScope:c=yL",
+      "function __xile2060LakeFooting(tile,x,y){\n if(!tile?.lake)return null;\n const [u,v,rx,ry]=U9,px=x-tile.x,py=y-tile.y;\n const depth=((px-u)/rx)**2+((py-v)/ry)**2;\n return depth<1?{kind:depth<.46?'deep':'shore',lake:tile.key,x:px,y:py}:null\n}\nfunction __xile2060NativeShore(network,a,b){\n  const i=Math.floor(a[0]/840),j=G0(a[1]);\n  if(i!==Math.floor(b[0]/840)||j!==G0(b[1]))return false;\n  const cell=network.lookup(i,j),{tile,terrain,bounds}=cell;\n  if(cell.changed||!tile?.lake||!Array.isArray(tile.water)||\n    !m0(tile.water,U9)||terrain?.water?.length!==1||!bounds||\n    ![a,b].every(p=>X0(bounds,...p,8))||v5(a,b))return false;\n  const [u,v,rx,ry]=U9,cx=tile.x+u,cy=tile.y+v;\n  const relative=p=>[(p[0]-cx)/rx,(p[1]-cy)/ry];\n  const [ax,ay]=relative(a),[bx,by]=relative(b),dx=bx-ax,dy=by-ay,d=dx*dx+dy*dy;\n  // In normalized ellipse coordinates the perpendicular projection is\n  // the deepest point of the whole segment, not just a sampled endpoint.\n  const k=d?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/d)):0;\n  const at=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];\n  if(__xile2060LakeFooting(tile,...at(k))?.kind==='deep')return false;\n  if(Y7({water:terrain.water},a,b,{radius:8})||\n    !Y7({solids:terrain.solids},a,b,{radius:8}))return false;\n  // Keep the entire exception in the local lakeside enclosure. Never use\n  // the water contact to cross a dry road or skip a neighbouring obstacle.\n  const n=Math.max(1,Math.ceil(Wl(a,b)/2));\n  for(let k=0;k<=n;k++){\n    const p=at(k/n);\n    if(F0(tile,...p))return false;\n  }\n  return true;\n}\n\nfunction mk({pin:t,view:e,initial:n,clock:o,access:i=()=>[],original:r=null,readPin:s=()=>e.pin,retained:a,validScope:c=yL"
+    ],
+    [
+      "async function I(R,Q=!1){let J,z,T=new Map;for(let N=0;N<R.length;N++)",
+      "async function I(R,Q=!1,__ordinaryFoot=!1){let J,z,T=new Map;for(let N=0;N<R.length;N++)"
+    ],
+    [
+      "for(let _ of W)if(!_.clear(O,V,8)){if(Q&&N>1",
+      "for(let _ of W)if(!(_.clear(O,V,8)||__ordinaryFoot&&__xile2060NativeShore(_,O,V))){if(Q&&N>1"
+    ],
+    [
+      "{district:n1,count:P0}=await I(_,!0);return P0<V.length",
+      "{district:n1,count:P0}=await I(_,!0,!0);return P0<V.length"
+    ],
+    [
+      "let t8=await I(_);if(!B0)return{credit:R4",
+      "let t8=await I(_,!1,!B0);if(!B0)return{credit:R4"
+    ],
+    [
+      "J.scene===\"street\"&&await I([J.point])===J.district,\"unavailable-street\"",
+      "J.scene===\"street\"&&await I([J.point],!1,!0)===J.district,\"unavailable-street\""
+    ],
+    [
+      "let x0=function(V0,Y0,Q0,n1){f0(r5(Q0)&&V0.districtAt(...Q0)===Y0.district",
+      "let x0=function(V0,Y0,Q0,n1,__ordinaryFoot=!1){f0(r5(Q0)&&V0.districtAt(...Q0)===Y0.district"
+    ],
+    [
+      "(P0.changed||P0.tile)&&n1.clear(Q0,Q0,8),\"blocked-street\"",
+      "(P0.changed||P0.tile)&&(n1.clear(Q0,Q0,8)||__ordinaryFoot&&__xile2060NativeShore(n1,Q0,Q0)),\"blocked-street\""
+    ],
+    [
+      "let d5=e8.point;x0(R,Q0,d5,P0);let ae=T0(Q0,d5)",
+      "let d5=e8.point;x0(R,Q0,d5,P0,!0);let ae=T0(Q0,d5)"
+    ],
+    [
+      "\"changed-station\"),x0(Q,n1,ce,E1),o0.set(l5",
+      "\"changed-station\"),x0(Q,n1,ce,E1,!0),o0.set(l5"
+    ]
+  ],
+  "evidence": {
+    "testEnvironment": "Node v24.24.0, isolated authentic original SQLite owner and civil web session; no production accounts, data or mutation. Complete downloaded module and both unmodified original dependencies. To address the internal mk owner in Node tests, a test-only export was appended after copies; it is absent from both release digests and is never shipped.",
+    "signedMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "nativeLakeKey": 121,
+    "ordinaryInput": "steer(-2,0,true) ×6, original mark/flush compressed to one ordinary move POST",
+    "bank": [
+      7844562,
+      8347863
+    ],
+    "points": [
+      [
+        7844560,
+        8347863
+      ],
+      [
+        7844550,
+        8347863
+      ]
+    ],
+    "original": {
+      "http": 200,
+      "ok": false,
+      "reason": "blocked-street",
+      "coldSeq": 1,
+      "coldPoint": [
+        7844562,
+        8347863
+      ]
+    },
+    "candidate": {
+      "http": 200,
+      "ok": true,
+      "coldSeq": 2,
+      "coldPoint": [
+        7844550,
+        8347863
+      ]
+    },
+    "regressionSuite": "development/map-versioning/rebuild/official/ordinary-work-heartbeat-cas.test.mjs",
+    "signedOwnerCounts": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    "realSteerReproductionOldAndNew": "1/1 each; old reproduction expected failure; candidate actual new point restored; 1 POST for both.",
+    "negativeCases": [
+      "unchanged dry navigation graph cannot route into lake",
+      "no arbitrary river/bridge passage or permission for nationally reserved wet channels",
+      "deep centre and shallow-to-shallow chord through deep centre rejected",
+      "physical tree trunk and road block retained",
+      "wrong sequence and clock/velocity limit rejected",
+      "concurrent other tab, occupied role/vehicle, original tenancy and existing building guards remain intact",
+      "shore return and zero mutation to original actor swimming/rescue fields"
+    ],
+    "publicAcceptance": "Not deployed or browser-tested with a production account by this artifact; #32 queue must perform release and in-game acceptance."
+  }
+}

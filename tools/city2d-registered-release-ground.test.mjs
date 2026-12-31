@@ -41,11 +41,12 @@ import {expand} from '../site/city2d-roam.js';
 import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from '../development/society/world63-vehicle-parking.mjs';
 import {readRegisteredParkExit} from '../development/map-versioning/rebuild/official/registered-park-exit.mjs';
+import {openRebuildSession} from '../site/city2d-rebuild-session.js';
 import {openParkScenario} from './fixtures/xl-registered-park-map-scenario.mjs';
 import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
 import {atOrdinaryDrive,verifiedOrdinaryDrive,recoverOrdinaryDrive,registeredDepartureClaim,verifiedRegisteredDeparture,knownRegisteredDepartureRefusal,verifiedUnstartedRegisteredDeparture} from '../site/city2d-rebuild-vehicle-resume.js';
 import {registeredVehicleReleaseReason} from '../site/city2d-society.js';
-for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual original vehicle return: '+scenario,async t=>{
+for(const scenario of ['midride','pre-handoff','normal','expired','competing-later-return','competing-exact-arrival','generic-handoff-normal','generic-handoff-competing','generic-handoff-lost','generic-handoff-absent','generic-handoff-stride-stop','generic-handoff-stride-running','generic-handoff-stride-other-actor','generic-handoff-atomic-work','generic-handoff-atomic-rollback','generic-handoff-atomic-replay','generic-handoff-atomic-other-actor','generic-handoff-atomic-competition'])test('actual original vehicle return: '+scenario,async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -63,6 +64,8 @@ for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual 
   const r=await app.fetch(new Request(origin+'/api/world/world63/society'+suffix,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
   const data=await r.json();assert.equal(r.status,status,JSON.stringify({error:data.error,op:body?.op}));return data
  };
+ const atomic=scenario.startsWith('generic-handoff-atomic-');
+ if(atomic){await call(a,{type:'apply',firm:6,role:0,request:crypto.randomUUID()});await call(a,{type:'start',request:crypto.randomUUID()})}
  const model=fleet.findIndex(m=>m[4]==='v-bean'),rent=who=>call(who,{type:'rentCar',model,city:0,price:quoteCar(model).daily,request:crypto.randomUUID()});
  const ar=await rent(a),br=await rent(b),car=ar.me.caravan,other=br.me.caravan;
  const own=async who=>(await readState(env.XILE_DB)).state.people[who.id],scope=async who=>world63VisualReturnScope(env.XILE_DB,who.id,await own(who));
@@ -81,6 +84,8 @@ for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual 
  const hold=async()=>{const c=await getContext(),h=await stepFormalPlayerMotion(env,a.id,{requestId:crypto.randomUUID(),expectedSeq:start.head.seq,direction:'hold'},c,formalMotionEncounterAuthority);assert.equal(h.ok,true,JSON.stringify(h));start=h;return c};
  await fresh(a,door,false);await hold();await fresh(a,door,false);
  const mapScenario=await openParkScenario({env,actor:a.id,world,door,clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
+ if(atomic)env.WORLD63_ATOMIC_REGISTERED_EGRESS_SCOPE=JSON.stringify({v:1,uid:scenario.endsWith('other-actor')?b.id:a.id,cid:ctx.actorCid,generation:ctx.actorGeneration,expiresAt:Date.now()+120000});
+ if(atomic){await fresh(a,door,false);await hold();await fresh(a,door,false)}
  const prep=await action(a,as,car,'preparePickup');
  await fresh(a,p);await action(a,as,car,'depart',200,{pickupId:prep.me.caravan.vehicleParking.pickup.id});
  await fresh(a,p);await new Promise(r=>setTimeout(r,200));await fresh(a,q);
@@ -125,6 +130,180 @@ for(const scenario of ['midride','pre-handoff','normal','expired'])test('actual 
   const impossible=await mapScenario.call({action:'handoff',pin:mapScenario.pin,seq:lost.pose.seq,points:[]});
   assert.equal(impossible.ok,false);return;
  }
+ if(scenario.startsWith('generic-handoff-')){
+  const pin=mapScenario.pin,prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
+  t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert.ok(url.startsWith(prefix));const path=url.slice(prefix.length);
+   if(path!=='scene/pose')return new Response(readFileSync(new URL('../development/map-versioning/rebuild/rail-map/'+path,import.meta.url)));
+   if(options.body)counts.posts++;else counts.reads++;
+   const body=options.body?JSON.parse(options.body):null;
+   const data=await mapScenario.call(body),{status,...reply}=data;
+   if(body?.action==='handoff'&&scenario==='generic-handoff-lost'){assert.ok(data.ok);return Response.json({error:'temporary'}, {status:503})}
+   return Response.json(reply,{status})
+  });
+  const prior=await openRebuildSession(binding),events=[];prior.listen((...event)=>events.push(event));assert.deepEqual(prior.saved(),departureMap.pose);
+  if(atomic){
+   const request=crypto.randomUUID(),park=(status=200,id=request)=>action(a,as,car,'park',status,{request:id});
+   const receipts=()=>env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND CASE WHEN json_valid(command) THEN json_extract(command,'$.type')='vehicleParking' AND json_extract(command,'$.op')='park' END").get(a.id).n;
+   const originalCount=receipts(),heldOldTab=scenario.endsWith('-work')?await openRebuildSession(binding):null;
+   await fresh(a,q);await new Promise(r=>setTimeout(r,350));await fresh(a,q);
+   if(scenario.endsWith('rollback')){
+    // Original parking failure AFTER the prepared map update: the local D1
+    // transaction must roll the already executed map statement back too.
+    env.db.exec(`CREATE TRIGGER tmp_parking_owner_refusal BEFORE INSERT ON society_receipts
+      WHEN CASE WHEN json_valid(NEW.command) THEN json_extract(NEW.command,'$.op')='park' END
+      BEGIN SELECT RAISE(ABORT,'isolated parking owner refusal'); END;`);
+    await park(503);assert.deepEqual((await mapScenario.call()).pose,departureMap.pose);assert.equal(receipts(),originalCount);
+    assert.equal((await own(a)).caravan.vehicleParking.status,'driving');env.db.exec('DROP TRIGGER tmp_parking_owner_refusal');
+   }
+   let response;
+   if(scenario.endsWith('competition')){
+    const d1=env.XILE_DB,originalBatch=d1.batch;let competing=null,armed=true;
+    d1.batch=async function(statements){
+      if(armed){armed=false;competing=await park(200,crypto.randomUUID())}
+      return originalBatch.call(this,statements);
+    };
+    try{await park(409);response=competing;assert.ok(response)}finally{d1.batch=originalBatch}
+   }else response=await park();
+   const foot=response.me.caravan.vehicleParking.footHead.position,initial=(await mapScenario.call());
+   if(scenario.endsWith('other-actor')){
+    assert.equal(initial.parkArrivalPending,true);assert.deepEqual(initial.pose,departureMap.pose);return;
+   }
+   assert.notEqual(initial.parkArrivalPending,true);assert.deepEqual(initial.pose.point,foot);assert.equal(initial.pose.seq,departureMap.pose.seq+1);
+   assert.equal(receipts(),originalCount+1);assert.equal((await call(a)).account.deposit,balance);
+   if(scenario.endsWith('replay')){
+    await park();assert.equal(receipts(),originalCount+1);assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+   }
+   const before=await own(a);await call(a,{type:'pulse',request:crypto.randomUUID()});const after=await own(a);
+   assert.equal(before.work.offSite,false);assert.equal(after.work.offSite,true);assert.ok(after.work.elapsed>before.work.elapsed);
+   assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+   const priorPost=counts.posts;assert.equal(await prior.confirmRegisteredPark(foot),true);assert.deepEqual(prior.saved(),initial.pose);
+   const reopened=await openRebuildSession(binding);assert.deepEqual(reopened.saved(),initial.pose);assert.equal(reopened.locked(),false);
+   assert.equal(counts.posts,priorPost,'neither a warm acknowledgement nor a cold open issues a second write');
+   if(heldOldTab){
+    // Return through the real native owner at the observed pressed door. A
+    // cached tab may never write its old departure back over the next walk.
+    await fresh(a,{x:foot[0],y:foot[1]},false);
+    const title=await call(a,{...command,request:crypto.randomUUID()});
+    assert.ok(!title.me.caravan);assert.deepEqual((await mapScenario.call()).pose,initial.pose);
+    now+=2000;motion+=2000;
+    const point=[foot[0]+3,foot[1]],moved=await mapScenario.call({action:'move',pin,seq:initial.pose.seq,points:[point]});
+    assert.equal(moved.ok,true,JSON.stringify(moved));assert.deepEqual(moved.pose.point,point);
+    assert.equal(await heldOldTab.confirmRegisteredPark(foot),false);
+    assert.deepEqual((await mapScenario.call()).pose,moved.pose);
+    const reopenedAgain=await openRebuildSession(binding);assert.deepEqual(reopenedAgain.saved(),moved.pose);
+    assert.equal(counts.posts,priorPost,'old client writes nothing over a later genuine walk and return');
+   }
+   return;
+  }
+  let expected=departureMap.pose;
+  if(scenario!=='generic-handoff-absent'){
+   const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position;
+   let pending=await mapScenario.call();assert.equal(pending.parkArrivalPending,true);
+   if(scenario.startsWith('generic-handoff-stride-')){
+    const who=scenario.endsWith('other-actor')?b:a;
+    const originalReceipt=(await own(a)).caravan.vehicleParking.footHead.receiptId;
+    assert.ok(originalReceipt);assert.equal(parked.me.caravan.vehicleParking.footHead.receiptId,undefined);
+    const stride=async run=>{
+     const command={type:'stride',run,request:crypto.randomUUID()};
+     await call(who,command);
+     const r=env.db.prepare('SELECT actor,command,delta FROM society_receipts WHERE request_id=?').get(command.request);
+     assert.equal(r.actor,who.id);assert.deepEqual(JSON.parse(r.command),command);assert.equal(r.delta,0);
+    };
+    if(scenario.endsWith('running'))await stride(true);
+    await stride(false);
+    pending=await mapScenario.call();
+    if(scenario.endsWith('running')){
+     // A later stop cannot launder a previous non-admitted event.
+     assert.notEqual(pending.parkArrivalPending,true);assert.deepEqual(pending.pose,departureMap.pose);
+     const rejected=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});
+     assert.equal(rejected.ok,false);assert.deepEqual((await mapScenario.call()).pose,departureMap.pose);return;
+    }
+    assert.equal(pending.parkArrivalPending,true);assert.deepEqual(pending.pose,departureMap.pose);
+    const before={...counts},freshSession=await openRebuildSession(binding);
+    // Cold start must actually consume the existing original proof once, never display its departure.
+    assert.deepEqual(freshSession.saved().point,foot);assert.equal(freshSession.saved().seq,pending.pose.seq+1);
+    assert.equal(counts.posts,before.posts+1);
+    const reconciled=(await mapScenario.call()).pose;assert.deepEqual(reconciled.point,foot);
+    const reloaded=await openRebuildSession(binding);assert.deepEqual(reloaded.saved(),reconciled);
+    assert.equal(counts.posts,before.posts+1,'reload must not issue a second handoff');
+    const position=await own(a);assert.deepEqual(position.caravan.vehicleParking.footHead.position,foot);
+    assert.equal(position.caravan.vehicleParking.footHead.receiptId,originalReceipt);
+    return;
+   }
+   if(scenario==='generic-handoff-competing'){
+    const settled=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});assert.ok(settled.ok);
+    const otherTab=await openRebuildSession(binding),g=otherTab.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>foot.map((n,i)=>n+d[i])).find(p=>g.clear(foot,p));assert.ok(next);
+    now+=1500;motion+=1000;otherTab.mark(next);assert.ok(await otherTab.flush());
+    expected=(await mapScenario.call()).pose;assert.equal(expected.seq,pending.pose.seq+2);assert.deepEqual(expected.point,next);
+   }
+  }
+  const before={...counts},ok=await prior.transition('handoff',{});
+  if(scenario==='generic-handoff-absent'||scenario==='generic-handoff-competing'){
+   assert.equal(ok,false);assert.deepEqual(prior.saved(),departureMap.pose);assert.ok(prior.fault());assert.deepEqual(events,[]);
+   assert.deepEqual(counts,{posts:before.posts,reads:before.reads+1});
+   assert.equal(await prior.transition('handoff',{}),false);assert.deepEqual((await mapScenario.call()).pose,expected);
+  }else{
+   assert.ok(ok);const final=(await mapScenario.call()).pose;assert.equal(final.seq,departureMap.pose.seq+1);assert.deepEqual(prior.saved(),final);
+   assert.deepEqual(events,[['scene']]);assert.equal(prior.fault(),null);
+   assert.deepEqual(counts,{posts:before.posts+1,reads:before.reads+2});
+  }
+  return;
+ }
+ if(scenario==='competing-later-return'||scenario==='competing-exact-arrival'){
+  const pin=mapScenario.pin,prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},binding={pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest};
+  t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert.ok(url.startsWith(prefix));const path=url.slice(prefix.length);
+   if(path!=='scene/pose')return new Response(readFileSync(new URL('../development/map-versioning/rebuild/rail-map/'+path,import.meta.url)));
+   if(options.body)counts.posts++;else counts.reads++;
+   const data=await mapScenario.call(options.body?JSON.parse(options.body):null),{status,...reply}=data;return Response.json(reply,{status})
+  });
+  const prior=await openRebuildSession(binding);assert.deepEqual(prior.saved(),departureMap.pose);
+  assert.equal(await prior.confirmRegisteredPark(departureMap.pose.point),false,'no native map arrival and no previous local receipt');assert.equal(prior.fault(),null);assert.equal(counts.posts,0);
+  const parked=await action(a,as,car,'park'),foot=parked.me.caravan.vehicleParking.footHead.position,pending=await mapScenario.call();
+  assert.equal(pending.parkArrivalPending,true);
+  const arrived=await mapScenario.call({action:'handoff',pin,seq:pending.pose.seq,points:[]});
+  assert.ok(arrived.ok);assert.equal(arrived.pose.seq,pending.pose.seq+1);assert.deepEqual(arrived.pose.point,foot);
+  const otherTab=await openRebuildSession(binding);assert.deepEqual(otherTab.saved(),arrived.pose);
+  if(scenario==='competing-later-return'){
+   const g=otherTab.world.ground(),next=[[8,0],[-8,0],[0,8],[0,-8]].map(d=>foot.map((n,i)=>n+d[i])).find(p=>g.clear(foot,p));assert.ok(next);
+   now+=1500;motion+=1000;otherTab.mark(next);assert.ok(await otherTab.flush());
+   now+=1500;motion+=1000;otherTab.mark(foot);assert.ok(await otherTab.flush());
+  }
+  const latest=await mapScenario.call();assert.deepEqual(latest.pose.point,foot);assert.notEqual(latest.parkArrivalPending,true);
+  const posts=counts.posts;let expectedPosts=posts,final=latest.pose;
+  if(scenario==='competing-later-return'){
+   assert.equal(latest.pose.seq,prior.saved().seq+3);
+   assert.equal(await prior.confirmRegisteredPark(foot),false);assert.deepEqual(prior.saved(),departureMap.pose);
+   assert.ok(prior.fault());assert.equal(await prior.confirmRegisteredPark(foot),false);
+  }else{
+   assert.equal(latest.pose.seq,prior.saved().seq+1);
+   assert.ok(await prior.confirmRegisteredPark(foot));assert.deepEqual(prior.saved(),arrived.pose);
+   // A repeat of this already-confirmed original receipt need not write.
+   assert.ok(await prior.confirmRegisteredPark(foot));assert.deepEqual(prior.saved(),arrived.pose);
+   // A second genuine pickup uses the same freshly confirmed side door.
+   // Its new driving interval has no parking arrival yet. The local prior
+   // parked receipt must never be reusable for this distinct interval.
+   const nextHold=await prior.holdStreetFoot();assert.ok(nextHold);assert.equal(nextHold.seq,arrived.pose.seq);
+   try{
+    await fresh(a,{x:foot[0],y:foot[1]},false);
+    const nextPickup=await action(a,as,car,'preparePickup');
+    await fresh(a,q);const departed=await action(a,as,car,'depart',200,{pickupId:nextPickup.me.caravan.vehicleParking.pickup.id});
+    assert.equal(departed.me.caravan.vehicleParking.status,'driving');
+   }finally{nextHold.release()}
+   const secondDrive=await mapScenario.call();assert.deepEqual(secondDrive.pose,arrived.pose);assert.notEqual(secondDrive.parkArrivalPending,true);
+   assert.equal(await prior.confirmRegisteredPark(foot),false,'previous local parking receipt cannot settle a new driving interval');
+   assert.equal(prior.fault(),null);assert.deepEqual(prior.saved(),arrived.pose);
+   await fresh(a,q);await new Promise(r=>setTimeout(r,350));await fresh(a,q);
+   const secondParked=await action(a,as,car,'park'),secondFoot=secondParked.me.caravan.vehicleParking.footHead.position,secondPending=await mapScenario.call();
+   assert.equal(secondPending.parkArrivalPending,true);assert.equal(secondPending.pose.seq,arrived.pose.seq);
+   assert.ok(await prior.confirmRegisteredPark(secondFoot));final=(await mapScenario.call()).pose;
+   assert.equal(final.seq,arrived.pose.seq+1);assert.deepEqual(final.point,secondFoot);
+   assert.ok(await prior.confirmRegisteredPark(secondFoot));assert.deepEqual(prior.saved(),final);expectedPosts++;
+  }
+  assert.equal(counts.posts,expectedPosts);assert.deepEqual((await mapScenario.call()).pose,final);
+  return
+ }
  const parked=await action(a,as,car,'park');
  const foot=parked.me.caravan.vehicleParking.footHead.position;
  const pending=await mapScenario.call();
@@ -168,9 +347,54 @@ test('reverse mixed cache fails closed at the existing reviewed loading screen b
  const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const actual=city.slice(city.indexOf('async function loadRebuild(){'),city.indexOf('const rebuilt=rebuildBinding?'));
  const note={textContent:''};
- const load=new Function('societyModule','document',actual+';return loadRebuild')({}, {getElementById:()=>note});
+ const load=new Function('societyModule','document','qa5StartupPhase',actual+';return loadRebuild')({}, {getElementById:()=>note},phase=>assert.equal(phase,'map-module-incompatible'));
  await assert.rejects(load(),/registered vehicle release gate not loaded/);
  assert.match(note.textContent,/请刷新页面/);
  assert.match(note.textContent,/原存档及车辆记录均保留/);
  assert.match(city,/import \* as societyModule from '\.\/city2d-society\.js\?[^']*registered-release-ground-v1'/);
+});
+
+test('native travel host holds an old session only when a distinct native exit actually needs an owner handoff',()=>{
+ const src=readFileSync(new URL('../site/city2d-rebuild-game.js',import.meta.url),'utf8');
+ const exact=src.slice(src.indexOf('      if(away){'),src.indexOf('      if(!session.ready(...p))'));
+ assert.ok(exact.includes("session.transition('handoff',{})"));
+ const run=(guard,point,locked=false,halt=true)=>{
+  const v={calls:[],halts:[],readout:{hidden:true,textContent:''}};
+  const hold=src.includes('  function holdOwnerFrame(')?src.slice(src.indexOf('  function holdOwnerFrame('),src.indexOf('  function frame(options)')):'';
+  const result=new Function('v','guard','point','locked','halt',`
+   let away=true;const p=point,distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const session={nativeHandoffGuard:guard,street:()=>[1,1],locked:()=>locked,metro:()=>({pending:()=>false}),transition:(...a)=>v.calls.push(a)};
+   const context=halt?{halt:s=>v.halts.push(s)}:{},readout=v.readout,set=(el,value)=>{el.textContent=value};
+   ${hold}
+   const handled=(()=>{${exact};return false})();return {away,handled};
+  `)(v,guard,point,locked,halt);return {...v,...result}
+ };
+ const old=run(undefined,[2,1]);assert.equal(old.handled,true);assert.equal(old.away,true);assert.equal(old.halts.length,1);assert.deepEqual(old.calls,[]);
+ const current=run(1,[2,1]);assert.equal(current.handled,true);assert.equal(current.away,false);assert.deepEqual(current.halts,[]);assert.deepEqual(current.calls,[['handoff',{}]]);
+ const same=run(undefined,[1,1]);assert.equal(same.handled,false);assert.equal(same.away,false);assert.deepEqual(same.calls,[]);assert.deepEqual(same.halts,[]);
+ const held=run(1,[2,1],true);assert.equal(held.handled,true);assert.equal(held.away,true);assert.deepEqual(held.calls,[]);
+ const missing=run(undefined,[2,1],false,false);assert.equal(missing.handled,true);assert.equal(missing.away,true);assert.deepEqual(missing.calls,[]);assert.equal(missing.readout.hidden,false);assert.match(missing.readout.textContent,/刷新/);
+ // The same fallback must cover a real owner fault, not merely the old
+ // handoff capability warning. An old host missing halt must never throw.
+ const faultFrame=src.slice(src.indexOf('    if(session.fault())'),src.indexOf('    sync();',src.indexOf('    if(session.fault())')));
+ const helper=src.slice(src.indexOf('  function holdOwnerFrame('),src.indexOf('  function frame(options)'));
+ const faultView=new Function(`const context={},session={fault:()=> '请重新连接'},readout={hidden:true,textContent:''},set=(el,m)=>el.textContent=m,population={suspend(){}},retailModels={clear(){}};${helper};const result=(()=>{${faultFrame}})();return {result,readout};`)();
+ assert.equal(faultView.result,true);assert.equal(faultView.readout.hidden,false);assert.equal(faultView.readout.textContent,'请重新连接');
+});
+
+test('entry retries only the pinned map import and prepares the session once outside its deadline',()=>{
+ const city=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const helper=city.slice(city.indexOf('async function loadMapModule('),city.indexOf('async function loadRebuild('));
+ const boot=city.slice(city.indexOf('async function loadRebuild('),city.indexOf('const rebuilt=rebuildBinding?'));
+ const urls=[...helper.matchAll(/import\('([^']+)'\)/g)].map(m=>m[1]);
+ assert.equal(urls.length,2);
+ assert.ok(urls[0].startsWith('./city2d-rebuild-game.js?v='));
+ assert.equal(urls[1],urls[0]+'&retry=1');
+ assert.match(helper,/expired\|\|!\(error instanceof TypeError\)/);
+ assert.match(helper,/map-module-timeout/);
+ assert.match(helper,/finally\{clearTimeout\(deadline\);clearTimeout\(delay\)/);
+ assert.doesNotMatch(helper,/prepareRebuildGame|fetch\(|sessionStorage|localStorage/);
+ assert.equal(boot.match(/await prepareRebuildGame\(binding\)/g)?.length,1);
+ assert.ok(boot.indexOf('registeredVehicleReleaseReason')<boot.indexOf('await loadMapModule(note)'));
+ assert.ok(boot.indexOf('await loadMapModule(note)')<boot.indexOf('await prepareRebuildGame(binding)'));
 });

@@ -1,0 +1,15 @@
+// Offline, read-only audit unless --out writes to a NEW temporary artifact directory.
+// No Cloudflare API, service credentials, deployment, database or permissions.
+import fs from 'node:fs/promises';import {join,resolve} from 'node:path';import {createHash} from 'node:crypto';import {spawnSync} from 'node:child_process';import assert from 'node:assert/strict';
+const arg=process.argv.slice(2),folder=arg[0],oi=arg.indexOf('--out'),out=oi<0?null:arg[oi+1];if(!folder||oi!==-1&&!out)throw Error('usage: node tools/verify-ordinary-egress-pack.mjs <original-module-dir> [--out <NEW-dir>]');
+const m=JSON.parse(await fs.readFile(new URL('./fixtures/r1097-ordinary-egress-pack.json',import.meta.url),'utf8')),root=new URL('../',import.meta.url),sha=x=>createHash('sha256').update(x).digest('hex'),src=new Map,updated=new Map;
+const files=await fs.readdir(folder,{withFileTypes:true});assert.equal(files.length,m.base.moduleCount);for(const file of files){assert.ok(file.isFile()&&/^[\w.-]+$/.test(file.name));src.set(file.name,await fs.readFile(join(folder,file.name)))}
+const checked=(s,n)=>{const r=spawnSync(process.execPath,['--input-type=module','--check'],{input:s,encoding:'utf8',maxBuffer:1024*1024});assert.equal(r.status,0,'syntax '+n+': '+r.stderr.slice(0,200))};
+const replace=(source,list)=>{for(const [a,b]of list){assert.equal(source.split(a).length,2,'absent or ambiguous anchor '+a.slice(0,80));source=source.replace(a,()=>b)}return source};
+for(const[n,h]of Object.entries(m.before))assert.equal(sha(src.get(n)),h,'wrong original '+n);
+for(const[n,k]of Object.entries({'worker.js':'main','vehicle-parking-runtime.mjs':'pk','world63-map296-runtime.mjs':'rt'}))updated.set(n,replace(src.get(n).toString(),m.patches[k]));
+const en='world63-map296-entry.mjs';let entry=src.get(en).toString();
+for(const [n,anchors]of Object.entries(m.patches.stat)){const mark='"'+n+'":"',at=entry.indexOf(mark);assert.ok(at>=0&&at===entry.lastIndexOf(mark),n);const start=at+mark.length,end=entry.indexOf('"',start);const gz=Buffer.from(entry.slice(start,end),'base64'),raw=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();assert.equal(sha(raw),m.assetHashes[n][0],n);const v=replace(raw,anchors);assert.equal(sha(v),m.assetHashes[n][1],n);checked(v,n);const bytes=Buffer.from(await new Response(new Blob([v]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());entry=entry.slice(0,start)+bytes.toString('base64')+entry.slice(end)}
+updated.set(en,entry);updated.set('world63-reviewed-park-handoff.mjs',await fs.readFile(new URL(m.parkSource,root),'utf8'));
+for(const[n,str]of updated){checked(str,n);assert.equal(sha(str),m.after[n],'different candidate bytes '+n)}
+assert.equal(src.size-updated.size,m.base.unchangedCount);if(out){await fs.mkdir(resolve(out));for(const [n,v]of src){await fs.writeFile(join(out,n),updated.get(n)??v,{flag:'wx'})}}console.log(JSON.stringify({base:m.base.release,checked:[...updated.keys()],unchanged:src.size-updated.size,sourceAssets:Object.keys(m.assetHashes).length,published:false}));

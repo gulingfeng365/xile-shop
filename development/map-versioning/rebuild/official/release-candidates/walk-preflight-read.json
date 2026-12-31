@@ -1,0 +1,59 @@
+{
+  "baseline": "4e8e908bb64989574c8f6361cf2dfc7c0c085fea",
+  "scope": "Ordinary street walks. Separate verified failures before storage from ambiguous results. One extra read of the original actor on a transient open or older clock observation, with existing scope, life and version checks. No changes to clock, schema, permissions, bindings, assets other than session JS, or the conditional write.",
+  "version": "1e50bfc7-d393-424f-9f00-27e2c0436c79",
+  "deployment": "f6d3b91a-0200-4f95-845d-b7a30db8d289",
+  "baseTree": "7d9bd371b6d963bd6071e21bfa0d4a7f630bd6068f4b4bd5ab8bb6e0a067853a",
+  "oldEntry": "07f3169e3ea97e6d128050596462e465251c8c32fb767950febb88fb14e61fbb",
+  "entrySha256": "d0d23df1fb500a24cac9259db5e3c9c37d8c13c5d548411b07edbdf3df36604e",
+  "releaseDigest": "753e38c2cdc7a5b3f5c6521b7f04e123c63f110468608ea49677d1438c75a69f",
+  "modules": 71,
+  "tree": "cd9b85d6f13ffe7a297b89dd12e5407596831899a8c9bab84c798bf66d1c35ef",
+  "retained": "6b3a925ce13d7c9c17b74a97319c692df280820645c6af0d12de75383aefa2da",
+  "runtime": "7eee6279c3c2c5726238057fd471c1026e44ba5dcebdfbcd0ef9bbfd45549098",
+  "previousRuntime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 177,
+  "rollback": "1e50bfc7-d393-424f-9f00-27e2c0436c79",
+  "updated": {
+    "/city2d-rebuild-session.js": {
+      "before": "60c5db25a7586563e63eed96f848cc7cc882aed0bc307d6fe7fd8f0a9aee9a5a",
+      "after": "4071183dbef5c87ad1ae224d963833a652d4b19c9f273bdb8ffaacd40cfc8b86"
+    }
+  },
+  "status": "candidate",
+  "member": "world63-map296-runtime.mjs",
+  "edits": [
+    [
+      "initialReadRetry=null){let{action:A}=c,d=await n(a,c),f=YY(d,c)",
+      "initialReadRetry=null){const _walkPhase={denial:moveRetry?.denial??null};try{let{action:A}=c,d,__walkReopened=false;try{d=await n(a,c)}catch(err){if(moveRetry||!c.ordinaryFootCandidate||!c.ordinaryLocalLife)throw err;__walkReopened=true;d=await n(a,c)}const __walkObserved=d?.record?.ground;if(!__walkReopened&&!moveRetry&&!initialReadRetry&&A===\"pose\"&&(!l||c.ordinaryFootCandidate&&c.ordinaryLocalLife)&&__walkObserved?.pose?.scene===\"street\"&&(__walkObserved.pose.motionMs>d.clock?.motionMs||__walkObserved.revision>d.clock?.revision)){const previous=YY(d,c),fresh=await n(a,c);if(fresh.scope!==d.scope||!wY(YY(fresh,c),previous))return z1(409,{ok:false,reason:'actor-life-changed'});d=fresh}let f=YY(d,c)"
+    ],
+    [
+      "l0(g.pin,r));let x=y?",
+      "l0(g.pin,r));if(!y){const base=g.ground?.pose,svc=d.mobility;if(c.ordinaryFootCandidate&&__life&&l?.action===\"move\"&&Number.isSafeInteger(l.seq)&&l.seq>=0&&base?.scene===\"street\"&&base.seq===l.seq&&m0(l.pin,r)&&!g.transit?.saved&&!g.air?.trip&&!g.link?.trip&&!svc?.occupied&&!svc?.rights?.vehicle&&!svc?.commerce&&!d.canCheckPark&&!svc?.legacy?.active&&!svc?.legacy?.unclaimedArrival)_walkPhase.denial={ok:false,reason:\"move-not-committed\",scope:u,pin:r,seq:l.seq}}let x=y?"
+    ],
+    [
+      ",_xileLandingAcceptedR1068=await d.finish(",
+      ";_walkPhase.denial=null;const _xileLandingAcceptedR1068=await d.finish("
+    ],
+    [
+      "return z1(200,v);if(_xileLandingAcceptedR1068===false",
+      "return z1(200,v);if((ordinaryFoot||moveRetry)&&_xileLandingAcceptedR1068!==false)return z1(503);if(_xileLandingAcceptedR1068===false"
+    ],
+    [
+      "units:structuredClone(v.units)}):z1(409)}",
+      "units:structuredClone(v.units)}):z1(409)}catch(err){if(_walkPhase.denial)return z1(409,_walkPhase.denial);throw err}}"
+    ]
+  ],
+  "checks": [
+    "World 1151 on the official game. Ordinary desktop account, reload during walk, resume walking. POST pose 503 then GET 503 then repeated GET at seq 3. A fresh login differed by 38 units. The response did not reveal the failure stage.",
+    "Static module syntax, runtime scene and client patch reversal, unchanged hashes for the other 69 modules. No local game, fixtures or simulation.",
+    "After publication, check the official ordinary entry, movement during save, reload, fresh login and mobile. Keep the original 503 case pending until reproduced. A gateway, an unknown write or a changed identity cannot grant a retry."
+  ]
+}
