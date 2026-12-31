@@ -6,23 +6,58 @@ import {clearPilotCabExit,hasPilotCabExit,rememberPilotCabExit,pendingPilotCabEx
 const path='/api/world/world63/cab-pilot';
 // Map entry is only present after a real same-origin pilot GET proves the
 // exact live scope. The caller supplies all physical/rendering guards.
-export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,follow,onExit,onClaim,onRelease,onStatus,storage=()=>sessionStorage,fetcher=(...args)=>globalThis.fetch(...args)}){
+export function installCabPilotMap({travel,scope,clock,feet,recoveryFeet=feet,canFollow,canExit,follow,onExit,onClaim,onRelease,onStatus,storage=()=>sessionStorage,fetcher=(...args)=>globalThis.fetch(...args)}){
  let data=null,frame=null,busy=false,loading=false,claimed=false,disposed=false,button,modal,disposePanel,exiting=null,exitId=null,lastTick=null,justStarted=null,landingId=null;
- const response=async(command)=>{
-   const r=await fetcher(path,{credentials:'same-origin',cache:'no-store',...(command?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)}:{})});
-   if(!r.ok){if(r.status===403||r.status===404){clearPilotCabExit(storage);reset();return null}const d=await r.json().catch(()=>null);throw Error(d?.error||'独立叫车服务暂不可用')}
-   const d=await r.json();
-   if(d?.pilot!==true||!d.scope||d.scope!==scope()||!Number.isSafeInteger(d.generation))throw Error('角色已变更');
-   data=d;return d
+ let epoch=0,landingActive=null,observedScope=null,readScope=null,verifyAfterWrite=false;
+ const response=async command=>{
+   const actor=scope(),ticket=++epoch;
+   if(!actor||disposed)return null;
+   const current=()=>!disposed&&epoch===ticket&&scope()===actor;
+   const controller=command?null:new AbortController();
+   let timer;
+   const receive=async()=>{
+     const r=await fetcher(path,{credentials:'same-origin',cache:'no-store',...(command?
+       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)}:{signal:controller.signal})});
+     if(!current())return null;
+     if(!r.ok){
+       if([401,403,404].includes(r.status)){
+         if(r.status!==401&&hasPilotCabExit(storage,actor))clearPilotCabExit(storage);
+         reset();return null
+       }
+       const d=await r.json().catch(()=>null);throw Error(d?.error||'独立叫车服务暂不可用')
+     }
+     const d=await r.json();
+     // A poll can finish parsing after a newer arrival or a role change.
+     if(!current())return null;
+     if(d?.pilot!==true||d.scope!==actor||!Number.isSafeInteger(d.generation))throw Error('角色已变更');
+     data=d;if(!command)verifyAfterWrite=false;return d
+   };
+   // Only GET may be aborted. A late POST cannot replace newer data, and
+   // losing the response grants no permission to send a second command.
+   try{return await Promise.race([receive(),new Promise((_,reject)=>{
+     timer=setTimeout(()=>{
+       if(epoch===ticket)epoch++;
+       reject(Error('叫车服务响应较慢，等待核对行程'));controller?.abort();
+     },command?12000:8000)
+   })])}finally{clearTimeout(timer)}
  };
  const read=()=>({balance:data?.balance,journey:data?.journey,receipt:data?.receipt,arrival:data?.arrival,generation:data?.generation});
  const origin=()=>{const xy=feet();return xy?cabLegs.findIndex(p=>Math.hypot(xy[0]-p.point.x,xy[1]-p.point.y)<29):-1};
  function reset(){
-  data=null;frame=null;exiting=null;exitId=null;lastTick=null;justStarted=null;landingId=null;
+  epoch++;landingActive=null;verifyAfterWrite=false;data=null;frame=null;exiting=null;exitId=null;lastTick=null;justStarted=null;landingId=null;
   if(claimed)onRelease?.();claimed=false;button?.remove();if(modal?.open)modal.close()
  }
  const atDoor=q=>{const xy=feet();return !!xy&&cabDoorGeometry(q.index,{x:xy[0],y:xy[1]})};
- function clearRole(){const current=scope();if(data&&data.scope!==current){if(current)clearPilotCabExit(storage);reset()}}
+ function clearRole(){
+  const current=scope();
+  if(observedScope!==current){
+   observedScope=current;readScope=null;epoch++;
+  }
+  if(data&&data.scope!==current){
+   if(current&&hasPilotCabExit(storage,data.scope))clearPilotCabExit(storage);
+   reset()
+  }
+ }
  function provedExit(){
   const local=clock()?.motionMs,owner=data?.clock?.motionMs;
   const times=[local,owner].filter(Number.isSafeInteger);
@@ -30,13 +65,21 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
  }
  function recoverExit(){
   const proof=provedExit();if(!proof)return false;
-  const at=feet();
+  const at=recoveryFeet();
   if(at&&Math.hypot(at[0]-proof.door.x,at[1]-proof.door.y)<=1){
-   clearPilotCabExit(storage);landingId=null;exiting=null;exitId=null;
+   clearPilotCabExit(storage);landingActive=null;landingId=null;exiting=null;exitId=null;
    if(claimed)onRelease?.();claimed=false;frame=null;return true
   }
-  if(landingId===proof.id)return true; // real foot movement is still in progress
-  if(!pilotCabRecoveryOrigin(proof,at))return false;
+  if(landingId===proof.id){
+   if(!at||!landingActive||landingActive())return true;
+   // Manual input or a collision cancelled the local connector. The owner
+   // already confirmed arrival. Never pull a walking player back to the car.
+   clearPilotCabExit(storage);landingId=null;landingActive=null;return true;
+  }
+  if(!pilotCabRecoveryOrigin(proof,at)){
+   if(claimed)onRelease?.();
+   claimed=false;frame=null;return false;
+  }
   const previous=frame;
   frame=proof.frame; // canExit excludes the exact original registered vehicle
   const path=cabExitPath(frame,canExit);
@@ -48,7 +91,9 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
   // Restore it first on cold start; never walk a direct line from origin.
   if(typeof onExit!=='function'){frame=previous;return false}
   follow?.(frame.passenger);
-  onExit(path);landingId=proof.id;exiting=null;exitId=null;claimed=false;frame=null;
+  const active=onExit(path);
+  landingActive=typeof active==='function'?active:null;
+  landingId=proof.id;exiting=null;exitId=null;claimed=false;frame=null;
   if(modal?.open)modal.close();
   return true
  }
@@ -76,8 +121,9 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
   justStarted=null;frame=fresh;return frame
  }
  async function reload(){
-  if(loading||busy||disposed||document.hidden||!scope())return;
-  loading=true;
+  clearRole();
+  if(loading||busy||disposed||document.hidden||!observedScope)return;
+  readScope=observedScope;loading=true;
   try{if(await response())showButton()}catch{}
   finally{loading=false}
  }
@@ -105,6 +151,7 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
    isReady:q=>!!frame&&frame.id===q?.id&&frame.state===q?.state&&frame.ready&&(q.state!=='waiting'||atDoor(q)),origin,
    async send(a){
     if(!data||busy||data.scope!==scope())throw Error('角色或行程已变化');
+    if(verifyAfterWrite){void reload();throw Error('正在核对原叫车请求，请稍候')}
     if(!data.journey&&hasPilotCabExit(storage,scope()))throw Error('请先恢复已确认的原下车侧门');
     let request=crypto.randomUUID();
     if(a.op==='board'){
@@ -116,12 +163,19 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
      request=rememberPilotCabExit(storage,scope(),data,frame,request);
      if(!request)throw Error('无法保存下车恢复凭据，请保留当前行程后重试');
     }
+    const passenger=scope();
     busy=true;
     try{
      const d=await response({...a,request});
      if(!d)throw Error('试点已关闭');if(a.op==='call')justStarted='waiting';if(a.op==='board'){justStarted='riding';modal.close();}
      return read()
-    }finally{busy=false}
+    }catch(error){
+     if(data&&passenger===scope()&&data.scope===passenger)verifyAfterWrite=true;
+     throw error
+    }finally{
+     busy=false;
+     if(verifyAfterWrite)void reload();
+    }
    },
    land(arrival){
     if(!data?.arrival||arrival.id!==data.arrival.id||data.scope!==scope()||
@@ -130,14 +184,14 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
   })
  }
  const observe=new MutationObserver(()=>{if(travel.open)void reload()});observe.observe(travel,{attributes:true,attributeFilter:['open']});
- const timer=setInterval(()=>{clearRole();if(travel.open||data?.journey||hasPilotCabExit(storage,scope()))void reload()},2000);
+ const timer=setInterval(()=>{clearRole();if(verifyAfterWrite||travel.open||data?.journey||hasPilotCabExit(storage,scope()))void reload()},2000);
  // Restore accepted ride across refresh even when transport menu is closed.
- let seenScope=null;
  return {tick(){
-  const current=scope();
-  if(!current)seenScope=null;
-  else if(current!==seenScope){seenScope=current;void reload()}
+  // Invalidate the previous passenger before scheduling the next GET.
+  // A busy or hidden first frame must not consume the new role's read.
+  clearRole();
+  if(observedScope&&observedScope!==readScope)void reload();
   return tick()
- },riding:()=>!!data&&data.scope===scope()&&(data.journey?.state==='riding'||!data.journey&&!landingId&&hasPilotCabExit(storage,scope())),frame:()=>frame,
+ },riding:()=>!!data&&data.scope===scope()&&(data.journey?.state==='riding'||!data.journey&&claimed&&!landingId&&hasPilotCabExit(storage,scope())),frame:()=>frame,
  dispose(){disposed=true;reset();clearInterval(timer);observe.disconnect();disposePanel?.();button?.remove();modal?.remove()}};
 }

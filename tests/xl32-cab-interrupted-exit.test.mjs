@@ -21,19 +21,19 @@ async function until(f){for(let i=0;i<1000&&!f();i++)await new Promise(r=>setTim
 const source=readFileSync(new URL('../site/city2d-cab-pilot-host.js',import.meta.url),'utf8')
  .replace(/^import .*;\s*$/gm,'').replace(/\bexport /g,'');
 function browser({scope,clock,initial,storage,fetcher,opened=false,blocked=false}){
- let panel,coords=initial.slice(),visible=opened,obstructed=blocked,land=[],follow=[],claimed=0,released=0,currentScope=scope;
+ let routeActive=false,checks=0,refresh,panel,coords=initial.slice(),visible=opened,obstructed=blocked,land=[],follow=[],claimed=0,released=0,currentScope=scope;
  const element=()=>({isConnected:false,open:false,append(){},prepend(b){b.isConnected=true;this.button=b},remove(){this.isConnected=false},
   showModal(){this.open=true},close(){this.open=false;this.onclose?.()}});
  const travel=element();travel.open=visible;
  const document={hidden:false,createElement:element,body:{append(){}}};
  const install=new Function('cabMapFrame','cabExitPath','mountCab','cabLegs','cabDoorGeometry',...Object.keys(recovery),'document','MutationObserver','setInterval','clearInterval','performance','crypto',
   source+';return installCabPilotMap')(cabMapFrame,cabExitPath,(_,o)=>{panel=o;return()=>{}},cabLegs,cabDoorGeometry,...Object.values(recovery),document,
-  class{observe(){}disconnect(){}},()=>1,()=>{},{now:()=>0},crypto);
- const model=install({travel,scope:()=>currentScope,clock:()=>clock,feet:()=>coords,storage,fetcher,
+  class{observe(){}disconnect(){}},fn=>{refresh=fn;return 1},()=>{},{now:()=>0},crypto);
+ const model=install({travel,scope:()=>currentScope,clock:()=>clock,feet:()=>model.riding()?null:coords,recoveryFeet:()=>{checks++;return coords},storage,fetcher,
   canFollow:()=>!obstructed,canExit:()=>!obstructed,
   follow:p=>{follow.push([p.x,p.y]);coords=[p.x,p.y]},
-  onClaim:()=>{claimed++;return true},onRelease:()=>released++,onStatus:()=>{},onExit:path=>land.push(path)});
- return {model,travel,panel:()=>panel,land,follow,feet:()=>coords,setFeet:p=>{coords=p},block:b=>{obstructed=b},setScope:v=>{currentScope=v},claimed:()=>claimed,released:()=>released}
+  onClaim:()=>{claimed++;return true},onRelease:()=>released++,onStatus:()=>{},onExit:path=>{land.push(path);routeActive=true;return ()=>routeActive}});
+ return {model,travel,document,checks:()=>checks,refresh:()=>refresh(),interrupt:()=>{routeActive=false},panel:()=>panel,land,follow,feet:()=>coords,setFeet:p=>{coords=p},block:b=>{obstructed=b},setScope:v=>{currentScope=v},claimed:()=>claimed,released:()=>released}
 }
 test('actual original scoped gateway: precommit loss and postcommit lost response, cold GET restores one exact side door with original paid receipt',async t=>{
  const formal=sandbox(),pilot=sandbox();t.after(()=>{formal.db.close();pilot.db.close()});
@@ -67,7 +67,7 @@ test('actual original scoped gateway: precommit loss and postcommit lost respons
  const paid=await req(u,cmd('board',{id:q.id,quoteId:q.quoteId,fare:q.fare}));assert.equal(paid.status,200,paid.data.error);
  assert.equal(paid.data.balance,24);const ride=paid.data.journey;
  advance(ride.plan.until);
- const scope=paid.data.scope,storage=localStorage();let attempts=[],getCount=0,stage='drop-before';
+ const scope=paid.data.scope,storage=localStorage();let attempts=[],getCount=0,stage='drop-before',readsDone=0;
  const fetcher=async(_,opts)=>{
   const command=opts.method==='POST'?JSON.parse(opts.body):null;
   if(command?.op==='arrive'){
@@ -76,13 +76,16 @@ test('actual original scoped gateway: precommit loss and postcommit lost respons
   }else if(!command)getCount++;
   const r=await req(u,command);
   if(command?.op==='arrive'&&stage==='drop-after'){stage='read-only';assert.equal(r.status,200,r.data.error);throw Error('network after owner committed')}
+  if(!command)readsDone++;
   return {ok:r.status===200,status:r.status,json:async()=>r.data};
  };
  const initial=[q.boardDoor.x,q.boardDoor.y];
  const live=browser({scope,clock,initial,storage,fetcher,opened:true});
  live.model.tick();await until(()=>!!live.travel.button);await live.travel.button.onclick();await until(()=>!!live.panel());
  live.model.tick();assert.equal(live.model.frame().ready,true);
+ const beforeLoss=readsDone;
  await assert.rejects(live.panel().send({op:'arrive',id:q.id}),/network before owner/);
+ await until(()=>readsDone>beforeLoss);await new Promise(r=>setTimeout(r,0));
  assert.equal((await req(u)).data.journey.id,q.id);assert.equal((await req(u)).data.balance,24);
  assert.equal(recovery.hasPilotCabExit(storage,scope),true);
  await assert.rejects(live.panel().send({op:'arrive',id:q.id}),/network after owner committed/);
@@ -91,18 +94,18 @@ test('actual original scoped gateway: precommit loss and postcommit lost respons
  assert.equal(settled.data.arrival.arrivalRequest,attempts[0].request);assert.equal(settled.data.arrival.receiptId,paid.data.receipt.receiptId);
  assert.deepEqual(settled.data.arrival.point,ride.exitDoor);
  assert.notDeepEqual(settled.data.arrival.point,cabLegs[1].point);
- live.model.dispose();
+ await until(()=>readsDone>=getCount);live.model.dispose();
  // Real cold GET with the original saved source point, not a synthetic
  // position or a second arrival/payment. The geometry gate can delay recovery.
  const cold=browser({scope,clock,initial,storage,fetcher,blocked:true});
- const reads=getCount;cold.model.tick();await until(()=>getCount>reads);await until(()=>cold.model.riding());
+ const reads=getCount;cold.model.tick();await until(()=>getCount>reads);await until(()=>{cold.model.tick();return cold.checks()>0});
  cold.model.tick();assert.equal(cold.follow.length,0);assert.equal(cold.land.length,0);
  // A transient auth bootstrap with no scope cannot move anything; the
  // same verified life may recover after the actual read returns again.
  cold.setScope(null);cold.model.tick();assert.equal(cold.model.riding(),false);
  assert.equal(recovery.hasPilotCabExit(storage,scope),true);
- cold.setScope(scope);const reread=getCount;cold.model.tick();await until(()=>getCount>reread);await until(()=>cold.model.riding());
- cold.block(false);cold.setFeet([0,0]);cold.model.tick();assert.equal(cold.follow.length,0);
+ cold.setScope(scope);const reread=getCount,prior=cold.checks();cold.model.tick();await until(()=>getCount>reread);await until(()=>{cold.model.tick();return cold.checks()>prior});
+ cold.block(false);cold.setFeet([0,0]);cold.model.tick();assert.equal(cold.follow.length,0);assert.equal(cold.model.riding(),false);
  cold.setFeet(initial);cold.model.tick();assert.equal(cold.follow.length,1);
  assert.deepEqual(cold.follow[0],[cabStopPose(1).x,cabStopPose(1).y]);
  assert.deepEqual(cold.land,[[[ride.exitDoor.x,ride.exitDoor.y]]]);
@@ -150,4 +153,58 @@ test('same exact owner scope, request and side door required; station marker, al
  const legacy=localStorage();const me={cid:'same-life',generation:g,cabJourney:journey,cabReceipt:receipt};
  assert.equal(rememberCabExit(legacy,scope,me,journey.id),true);
  assert.deepEqual(pendingCabExit(legacy,scope,{...me,cabJourney:undefined,cabArrival:arrival},0,time.motionMs),door);
+});
+
+test('a completed door handoff wins over a late riding poll and a cancelled connector never pulls the actor back',async()=>{
+ const a=cabLegs[0],b=cabLegs[1],scope='a'.repeat(64),generation=2,storage=localStorage();
+ const journey={id:'trip',vehicleId:instance,index:0,city:0,generation,state:'riding',mode:'出租车',from:a.name,to:b.name,
+  boardDoor:{x:7843617,y:8346762},exitDoor:{x:7844228,y:8347161},fare:6,quoteId:'quote',plan:{start:0,depart:100,until:100+a.duration,waits:[]}};
+ const receipt={...journey,receiptId:'paid',status:'settled'};
+ const clock={protocol:'world63-dual-phase-v1',revision:1,motionMs:journey.plan.until,worldMs:100000,paused:false,rate:1.5};
+ const riding={pilot:true,scope,generation,journey,receipt,clock};
+ let delayed=false,release,writes=0;
+ const fetcher=async(_,opts)=>{
+  if(!opts.body)return {ok:true,json:()=>delayed?new Promise(r=>{release=()=>r(riding)}):riding};
+  const command=JSON.parse(opts.body);assert.equal(command.op,'arrive');writes++;
+  return {ok:true,json:()=>({...riding,journey:undefined,arrival:{id:journey.id,generation,to:b.name,point:journey.exitDoor,
+   stationPoint:b.point,motionMs:clock.motionMs,vehicleId:instance,receiptId:receipt.receiptId,arrivalRequest:command.request}})};
+ };
+ const live=browser({scope,clock,initial:[journey.boardDoor.x,journey.boardDoor.y],storage,fetcher,opened:true});
+ try{
+  live.model.tick();await until(()=>!!live.travel.button);await live.travel.button.onclick();
+  live.model.tick();assert.ok(live.model.riding());
+  delayed=true;live.refresh();await until(()=>!!release);
+  const result=await live.panel().send({op:'arrive',id:journey.id});
+  live.panel().land(result.arrival);
+  assert.equal(live.land.length,1);assert.equal(live.model.riding(),false);
+  const count=live.follow.length;
+  release();await new Promise(r=>setTimeout(r,0));live.model.tick();
+  assert.equal(live.model.riding(),false);assert.equal(live.follow.length,count);
+  live.interrupt();live.setFeet([journey.exitDoor.x+4,journey.exitDoor.y]);
+  live.model.tick();live.model.tick();
+  assert.equal(live.follow.length,count);assert.equal(live.land.length,1);
+  assert.equal(recovery.hasPilotCabExit(storage,scope),false);assert.equal(writes,1);
+ }finally{release?.();live.model.dispose()}
+});
+
+test('hidden or busy first frame preserves the next passenger read, including direct scope switches',async()=>{
+ const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64);
+ let release,calls=0;
+ const fetcher=async(_,opts)=>{
+  assert.ok(!opts.body);
+  const index=calls++;
+  const payload={pilot:true,generation:1,scope:[a,b,c][index]};
+  if(index===0)return {ok:true,json:()=>new Promise(r=>{release=()=>r(payload)})};
+  return {ok:true,json:async()=>payload};
+ };
+ const live=browser({scope:a,clock:{},initial:[0,0],storage:localStorage(),fetcher});
+ try{
+  live.document.hidden=true;live.model.tick();assert.equal(calls,0);
+  live.document.hidden=false;live.model.tick();await until(()=>!!release);
+  live.setScope(b);live.model.tick();assert.equal(calls,1);
+  release();await new Promise(r=>setTimeout(r,0));live.model.tick();assert.equal(calls,2);
+  await new Promise(r=>setTimeout(r,0));live.model.tick();assert.equal(calls,2);
+  live.setScope(c);live.travel.open=true;live.model.tick();await until(()=>!!live.travel.button);
+  assert.equal(calls,3);assert.equal(live.model.riding(),false);
+ }finally{release?.();live.model.dispose()}
 });
