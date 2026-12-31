@@ -4,6 +4,7 @@ import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {ordinarySeatRecoveryAvailable,mayStopOrdinaryCar,stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
 import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
+import {currentExamCancellation} from './world63-exam-cancel.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {prepareVehicleWaterActionWorld} from './world63-vehicle-water-map.mjs';
 import {waterCommandFence} from './world63-vehicle-water-presence-fence.mjs';
@@ -120,6 +121,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+   if(env[existingWorld63]===true&&command.type==='exam'&&command.op==='cancel'){
+    const actor=s.people[user],scope=await world63VisualReturnScope(db,user,actor);
+    if(!scope||scope!==command.scope)throw new RuleError('请刷新页面，重新核对当前角色和试卷。');
+    if(!receipt&&!currentExamCancellation(actor?.exam,command,scope))throw new RuleError('原岗位考核已变化，请重新查看当前试卷。');
+   }
    // Authenticate the existing passage even for a repeated request. No client
    // scope, new receipt or historical identity is manufactured on a replay.
    const railActor=command.type==='railLife'&&!['lighter','matches','stock'].includes(command.op)?s.people[user]:null;
