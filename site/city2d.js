@@ -4412,28 +4412,36 @@ function draw(t){
   const nameRects=[],peerTags=[];
   function peerLabel(name,u,v,player){
    const a=ctx.getTransform(),scale=Math.hypot(a.a,a.b);
-   if(!scale||!Number.isFinite(scale))return;
+   if(!Number.isFinite(scale)||scale<=0)return;
    const px=a.a*u+a.c*v+a.e,py=a.b*u+a.d*v+a.f;
+   if(px<0||px>canvas.width||py<0||py>canvas.height+32*scale)return;
    const ox=(player.x-px)/scale,oy=(player.y-py)/scale;
-   const wide=car||cab||cycleRide;
-   ctx.font='bold 12px system-ui';ctx.textAlign='center';
-   const half=Math.ceil(ctx.measureText(name).width/2)+8;
-   for(const [dx,dy] of [[0,-57],[-(half+18),-23],[half+18,-23],[0,21]]){
-    if(Math.abs(dx-ox)<half+(wide?57:24)&&dy-oy>(wide?-85:-64)&&dy-oy<(wide?54:23))continue;
-    const l=px+(dx-half)*scale,r=px+(dx+half)*scale,b=py+(dy+10)*scale,top=b-20*scale;
-    if(l<3*d||r>canvas.width-3*d||top<3*d||b>canvas.height-3*d||
-       nameRects.some(q=>q.r>=l&&q.l<=r&&q.b>=top&&q.top<=b))continue;
-    // Do not let a facade slice off the end of a tag. On the flat
-    // street prefer a shoulder over the clear side of the pavement.
-    if(!indoor()&&!yawAngle&&(!walkable(u,v)||!walkable(u+dx+half,v+dy)||!walkable(u+dx-half,v+dy)))continue;
-    nameRects.push({l,r,b,top});
-    if(yawAngle||indoor())return paint();
-    peerTags.push(paint);return;
-    function paint(){ctx.save();ctx.setTransform(a);
-    ctx.font='bold 12px system-ui';ctx.textAlign='center';
-    ctx.fillStyle='#522f4ae8';ctx.beginPath();ctx.roundRect(u+dx-half,v+dy-10,2*half,20,8);ctx.fill();
-    ctx.fillStyle='#fff7dc';ctx.fillText(name,u+dx,v+dy+4);ctx.restore()}
+   // Street north is a full turn. Wait for this frame's facade polygons,
+   // using the same CSS-pixel to camera conversion as pointer selection.
+   function blocked(dx,dy){
+    return faces.length&&hitFace(faces,((px+dx*scale)/d-cam.sx)/cam.scale,
+     ((py+dy*scale)/d-cam.sy)/cam.scale)!=null;
    }
+   const draw=()=>{
+    if(blocked(0,-17))return;
+    const wide=car||cab||cycleRide;
+    ctx.save();ctx.setTransform(scale,0,0,scale,px,py);
+    ctx.font='bold 12px system-ui';ctx.textAlign='center';
+    const half=Math.ceil(ctx.measureText(name).width/2)+8;
+    const above=talking.some(q=>q.speech==='警察，请停下配合。')?-82:-57;
+    for(const [dx,dy] of [[0,above],[-18,above],[18,above],[-(half+18),-23],[half+18,-23],[0,21]]){
+     if(Math.abs(dx-ox)<half+(wide?57:24)&&dy-oy>(wide?-85:-64)&&dy-oy<(wide?54:23))continue;
+     const l=px+(dx-half)*scale,r=px+(dx+half)*scale,b=py+(dy+10)*scale,top=b-20*scale;
+     if(l<3*d||r>canvas.width-3*d||top<3*d||b>canvas.height-3*d||
+        nameRects.some(q=>q.r>=l&&q.l<=r&&q.b>=top&&q.top<=b))continue;
+     if(blocked(dx-half,dy)||blocked(dx+half,dy)||blocked(dx,dy))continue;
+     nameRects.push({l,r,b,top});
+     ctx.fillStyle='#522f4ae8';ctx.beginPath();ctx.roundRect(dx-half,dy-10,2*half,20,8);ctx.fill();
+     ctx.fillStyle='#fff7dc';ctx.fillText(name,dx,dy+4);break
+    }
+    ctx.restore()
+   };
+   if(indoor())draw();else peerTags.push(draw);
   }
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
@@ -4883,7 +4891,10 @@ function draw(t){
     const remain=Number.isFinite(remainingMs)?Math.max(0,Math.ceil(remainingMs/1000)):0;
     const injury=playerImpact?hurt.injury:hurt.sceneCondition?.injury;
     const caption=(hurt.combatKnockdown?'倒地':injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
-    if(flash.textContent!==caption)flash.textContent=caption;
+    const bar=$('world63Condition');
+    const duplicate=!remain&&!hurt.combatKnockdown&&bar&&!bar.hidden&&bar.textContent.includes(caption);
+    const line=duplicate?'':caption;
+    if(flash.textContent!==line)flash.textContent=line;
    }
   }else if($('playerHitFlash'))$('playerHitFlash').hidden=true;
   armory.drawReticle(ctx,cam,x,y,w,h,d);
