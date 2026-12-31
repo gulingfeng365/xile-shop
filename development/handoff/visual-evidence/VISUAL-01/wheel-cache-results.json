@@ -1,0 +1,88 @@
+{
+  "task": "VISUAL-01 wheel ellipse path cache",
+  "generated": "2026-12-16",
+  "method": {
+    "browser": "Chromium 156",
+    "sampleMsPerView": 1000,
+    "viewports": {
+      "desktop": "1280x860",
+      "mobile": "390x844"
+    },
+    "bearings": 16,
+    "scenario": "station; real /life → /city2d route"
+  },
+  "before": {
+    "desktop": {
+      "bearingCount": 16,
+      "meanFrameMedianMs": 40.86,
+      "meanFrameP95Ms": 52.48,
+      "peakHeapMiB": 56.9,
+      "peakChromiumTreeRssMiB": 181.1,
+      "bearing10": {
+        "medianMs": 54.9,
+        "p95Ms": 74.54,
+        "people": 82,
+        "visitors": 51,
+        "queuedVehicles": 0
+      },
+      "pageErrors": 0
+    },
+    "mobile": {
+      "bearingCount": 16,
+      "meanFrameMedianMs": 33.51,
+      "meanFrameP95Ms": 35.52,
+      "peakHeapMiB": 49.7,
+      "peakChromiumTreeRssMiB": 161.5,
+      "bearing10": {
+        "medianMs": 33.2,
+        "p95Ms": 37.95,
+        "people": 41,
+        "visitors": 31,
+        "queuedVehicles": 0
+      },
+      "pageErrors": 0
+    }
+  },
+  "after": {
+    "desktop": {
+      "bearingCount": 16,
+      "meanFrameMedianMs": 39.53,
+      "meanFrameP95Ms": 48.08,
+      "peakHeapMiB": 55.5,
+      "peakChromiumTreeRssMiB": 126.3,
+      "bearing10": {
+        "medianMs": 47.75,
+        "p95Ms": 65.19,
+        "people": 82,
+        "visitors": 51,
+        "queuedVehicles": 0
+      },
+      "pageErrors": 0
+    },
+    "mobile": {
+      "bearingCount": 16,
+      "meanFrameMedianMs": 33.33,
+      "meanFrameP95Ms": 38.03,
+      "peakHeapMiB": 49.4,
+      "peakChromiumTreeRssMiB": 128.7,
+      "bearing10": {
+        "medianMs": 32.5,
+        "p95Ms": 36.5,
+        "people": 42,
+        "visitors": 30,
+        "queuedVehicles": 0
+      },
+      "pageErrors": 0
+    }
+  },
+  "visual": {
+    "staticGalleryBeforeAfterPixelIdentical": true,
+    "galleryFile": "wheel-cache-gallery.png",
+    "liveRouteScreenshots": [
+      "wheel-cache-live-bearing-00.png",
+      "wheel-cache-live-bearing-10.png"
+    ],
+    "liveBearing10YawDegrees": 225,
+    "liveRoutePageErrors": 0
+  }
+}

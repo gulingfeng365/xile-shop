@@ -97,7 +97,8 @@ import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r80';
+import {qualityForViewport,weatherAnimationTime,lightingLayer} from './city2d-light.js';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -1539,7 +1540,9 @@ function draw(t){
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
-   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+   const worldMs=society?.sceneTime?.()??0,quality=qualityForViewport(w,h,d);
+   weatherLayer(ctx,weather[city]?.sky,weatherAnimationTime(worldMs),w,h,d,quality);
+   lightingLayer(ctx,worldMs,tile.climate,w,h,d,quality)
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
@@ -1616,16 +1619,40 @@ function leverInput(v){
  }
  return true
 }
-function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+let stickPress=null;
+function release(){
+ const id=stickPointer;
+ leverChoice='';stickPointer=null;stickPress=null;stick=[0,0];stickEl.firstElementChild.style.transform='';
+ try{if(id!==null&&stickEl.hasPointerCapture?.(id))stickEl.releasePointerCapture(id)}catch{}
+}
+function releaseMovedStick(){
+ if(stickPointer===null)return;
+ const box=stickEl.getBoundingClientRect();
+ if(['left','top','width','height'].some(k=>Math.abs(box[k]-stickPress[k])>.5))release()
+}
+window.addEventListener('resize',releaseMovedStick);
+const stickResize=new ResizeObserver(releaseMovedStick);
+stickResize.observe(stickEl);stickResize.observe(canvas);
 function clearInput(){cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
+  releaseMovedStick();
+  if(stickPointer===null)return;
   const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
   stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];
   leverInput(stick[1]);
   stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'
 }
-stickEl.onpointerdown=e=>{if(stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
+stickEl.onpointerdown=e=>{
+ if(stickPointer!==null||e.button!==0)return;
+ const box=stickEl.getBoundingClientRect();
+ if(box.width<=0||box.height<=0)return;
+ try{
+  stickEl.setPointerCapture(e.pointerId);
+  if(stickEl.hasPointerCapture?.(e.pointerId)===false)return
+ }catch{return}
+ stickPointer=e.pointerId;stickPress=box;joystick(e)
+};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer)release()};
 // Follow the resident's route, without moving the resident to the player.
@@ -2226,8 +2253,11 @@ function compass(){
   }
   const dir='→↘↓↙←↖↑↗'[(8+Math.round((Math.atan2(dy,dx)+angle())*4/Math.PI))%8];
   const distance=metres>1000?(metres/1000).toFixed(1)+' km':Math.round(metres)+' m';
-  const display=dir+' '+waypoint.name+' · '+distance+' ×';
-  if($('bearing').textContent!==display)$('bearing').textContent=display
+  const display=dir+' '+waypoint.name+' · '+distance;
+  if($('bearing').textContent!==display){
+   $('bearing').textContent=display;
+   $('bearing').setAttribute('aria-label','取消导航 · '+display)
+  }
 }
 function toggleRace(){
   if(race){race=null;tell('已结束试跑。');$('run').textContent='计时赛';return}
