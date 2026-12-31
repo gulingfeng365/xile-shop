@@ -22,6 +22,9 @@ if(national)for(const [index,{i,j}] of parcels.entries()){
 export const byDoor=new Map(districtSites.map(q=>[q.id,q]));
 export function structure(q,entry){
  const phase=entry?.phase??q.phase;
+ if(phase==='open'&&entry.exterior&&entry.building){
+  return {name:'试建住宅',use:'civic',floors:entry.exterior.floors.length,buildingId:'trial-site:'+entry.building};
+ }
  if(phase==='open'){
   const build=builds[entry.kind],floors=entry.floors??build.floors,place=entry.place;
   const tower=placeTower({buildingId:place?.buildingId||q.id,floors,use:build.use,city:regionStyle(q.city)});

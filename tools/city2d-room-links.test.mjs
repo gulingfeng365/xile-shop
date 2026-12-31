@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addressFor,streetAddress,enterRoom,changeFloor,exitRoom} from '../site/city2d-room-links.js';
+import {addressFor,streetAddress,enterHomeUnit,enterRoom,changeFloor,exitRoom} from '../site/city2d-room-links.js';
 
 test('building, floor, and room keys are stable and keep the old presence address',()=>{
  const first=addressFor('district-0-5',2,'classroom');
@@ -63,4 +63,13 @@ test('nested entry exits to its prior room and invalid addresses are rejected',(
  assert.throws(()=>addressFor('',1));
  assert.throws(()=>addressFor('school',0));
  assert.throws(()=>addressFor('school',1,'\u0000'));
+});
+
+test('101 and 102 use distinct rooms and share one original street return',()=>{
+ const origin=streetAddress({x:165,y:200,door:'home'});
+ const a=enterHomeUnit('home:1:101',origin),b=enterHomeUnit('home:1:102',origin);
+ assert.equal(a.legacyRoom,'home:1');assert.equal(b.legacyRoom,'home-102:1');
+ assert.equal(a.buildingKey,b.buildingKey);assert.notEqual(a.roomKey,b.roomKey);
+ assert.equal(exitRoom(a),origin);assert.equal(exitRoom(b),origin);
+ assert.throws(()=>enterHomeUnit('home:1:103',origin),RangeError)
 });
