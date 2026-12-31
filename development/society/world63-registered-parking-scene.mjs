@@ -1,3 +1,4 @@
+import {createDurableDrivingStore} from './world63-registered-driving-store.mjs';
 import {verifiedDepotParkingPose} from './world63-depot-pose-validation.mjs';
 import {activeDepotTitle} from '../../site/city2d-depot-title.js';
 import {parseFleetPlate} from '../../site/city2d-fleet.js';
@@ -25,10 +26,16 @@ const boxKey=o=>[o.x,o.y,o.heading,o.halfLength,o.halfWidth,o.level].join(':');
 // PRIVATE server simulation adapter. No HTTP mounts, caller coordinates,
 // signup spawns, client clock, or EmptySpace default. Every accepted motion
 // segment (including sitting still) needs the trusted world scene owner's span.
-export function createRegisteredParkingScene({db,world,clock,readActor,readOccupancySpan,capacity=32}={}){
+export function createRegisteredParkingScene({db,world,clock,readActor,readOccupancySpan,capacity=32,durable=false}={}){
  if(!db?.prepare||typeof world?.at!=='function'||![clock,readActor,readOccupancySpan].every(x=>typeof x==='function')
-  ||!Number.isSafeInteger(capacity)||capacity<1||capacity>256)throw TypeError('server scene dependencies required');
+  ||!Number.isSafeInteger(capacity)||capacity<1||capacity>256||typeof durable!=='boolean')throw TypeError('server scene dependencies required');
  const scenes=new Map();
+ const storage=durable?createDurableDrivingStore(db,world):null;
+ const transaction=fn=>storage?storage.transaction(fn):fn();
+ const get=scope=>storage?storage.get(scope):scenes.get(scopeId(scope));
+ const save=s=>{if(storage)storage.put(s);else scenes.set(scopeId(s.scope),s)};
+ const count=()=>storage?storage.activeCount():scenes.size;
+ const markBroken=(s,code)=>{s.broken=true;save(s);return fail(code)};
  const walkable=(x,y)=>!blocker('street',x,y,world,true);
  const running=()=>{
   const c=clock();
@@ -53,8 +60,10 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
  const shape=(s,p)=>({...roadVehicleFootprint({...p,shape:s.shape,angle:p.heading}),level:'surface'});
  const clear=(s,x,y,h)=>!!driveSurface(world.at(x,y),x,y)&&clearDriveHull(world,s.model,x,y,h);
  function collisionSpan(s,from,to){
-  const r=readOccupancySpan(Object.freeze({...s.scope,bay:s.bay.key,revision:s.revision,
-   from:from.motion,through:to.motion,x:from.x,y:from.y,toX:to.x,toY:to.y}));
+  const key=Object.freeze({...s.scope,bay:s.bay.key,revision:s.revision,
+   from:from.motion,through:to.motion,x:from.x,y:from.y,toX:to.x,toY:to.y});
+  const r=readOccupancySpan(key);
+  if(storage&&(!r||Object.keys(key).some(k=>r[k]!==key[k])))return null;
   if(r?.complete!==true||r.from!==from.motion||r.through!==to.motion||r.epoch!==s.scope.epoch||
    r.epochAt!==s.scope.epochAt||r.city!==s.scope.city||r.revision!==s.revision||
    !Array.isArray(r.cells)||r.cells.length>128)return null;
@@ -66,13 +75,13 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   }
   return cells;
  }
- function start(scope){
+ function startInner(scope){
   if(!scopeOk(scope))return fail('invalid-scene-scope');
-  const c=running(),id=scopeId(scope),row=c&&readRow(db,scope);
+  const c=running(),row=c&&readRow(db,scope);
   if(!row?.occupied||row.motion>=c.motion)return fail('no-parked-anchor');
-  const prior=scenes.get(id);
-  if(prior&&prior.anchorRev>=row.rev&&prior.revision===c.revision)return fail('scene-in-use');
-  if(!prior&&scenes.size>=capacity)return fail('scene-capacity');
+  const prior=get(scope);
+  if(prior&&prior.anchorRev>=row.rev&&(storage||prior.revision===c.revision))return fail('scene-in-use');
+  if(!prior&&count()>=capacity)return fail('scene-capacity');
   const title={city:scope.city,model:scope.model},shape=fleet[scope.model]?.[4],model=models[shape];
   const bay=chooseRegisteredDepotBay(world,title).pickup;
   const p=model&&bay&&verifiedDepotParkingPose(world,title,row.bay,row);
@@ -86,18 +95,18 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   const scene={scope:keys,revision:c.revision,anchorRev:row.rev,bay,shape,model,
    ticks:[{...p,motion:c.motion,driver:scope.cid,speed:0,cells:[]}],stage:'depart',haltSince:null};
   if(!current(scene,c))return fail('no-authoritative-title');
-  scenes.set(id,scene);
+  save(scene);
   return {ok:true};
  }
- function step(scope,{gear=0,steer=0,exit=false}={}){
-  const s=scopeOk(scope)&&scenes.get(scopeId(scope)),c=running(),row=s&&current(s,c);
+ function stepInner(scope,{gear=0,steer=0,exit=false}={}){
+  const s=scopeOk(scope)&&get(scope),c=running(),row=s&&current(s,c);
   if(!s||!row)return fail('no-current-scene');
   if(row.rev===s.anchorRev+2)return fail('scene-closed');
   if(s.stage==='depart'&&row.rev===s.anchorRev+1){s.stage='park';s.haltSince=null}
   const p=s.ticks.at(-1),dt=c.motion-p.motion;
   if(![-1,0,1].includes(gear)||![-1,0,1].includes(steer)||typeof exit!=='boolean'||(exit&&(gear||steer)))
    return fail('invalid-controls');
-  if(dt>maxStepMs){s.broken=true;return fail('scene-clock-gap')}
+  if(dt>maxStepMs)return markBroken(s,'scene-clock-gap');
   if(dt<minStepMs||s.broken||p.driver!==s.scope.cid)return fail('no-contiguous-step');
   const heading=steer&&gear?angle(p.heading+steer*dt*.001):p.heading;
   const surface=driveSurface(world.at(p.x,p.y),p.x,p.y);
@@ -113,11 +122,11 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
      !obs.some(o=>stationaryRoadOverlap(footprint,o))&&!roadVehicleContact(obs,from,footprint);
   };
   let cells=collisionSpan(s,p,next);
-  if(!cells){s.broken=true;return fail('missing-authoritative-span')}
+  if(!cells)return markBroken(s,'missing-authoritative-span');
   if(!check(next,cells)){
    next={...p,motion:c.motion,speed:0};
    cells=collisionSpan(s,p,next);
-   if(!cells||!check(next,cells)){s.broken=true;return fail('unclear-stationary-scene')}
+   if(!cells||!check(next,cells))return markBroken(s,'unclear-stationary-scene');
   }
   const still=next.x===p.x&&next.y===p.y&&next.heading===p.heading;
   const haltSince=still?(s.haltSince??next.motion):null;
@@ -133,11 +142,12 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   s.haltSince=haltSince;
   s.ticks.push({...next,cells});
   if(s.ticks.length>maxHistory)s.ticks.shift();
+  save(s);
   return {ok:true,motion:next.motion,speed:next.speed};
  }
  function observe(expected){
   if(!scopeOk(expected))return null;
-  const s=scenes.get(scopeId(expected)),c=running(),row=s&&current(s,c),last=s?.ticks.at(-1);
+  const s=get(expected),c=running(),row=s&&current(s,c),last=s?.ticks.at(-1);
   if(!row||s.broken||s.stage!==expected.op||row.rev!==expected.rev||expected.revision!==s.revision||
    expected.version!==db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version||
    c.motion!==last.motion||last.motion<=row.motion)return null;
@@ -166,5 +176,35 @@ export function createRegisteredParkingScene({db,world,clock,readActor,readOccup
   }
   return null;
  }
- return {start,step,observe,forget:scope=>scopeOk(scope)&&scenes.delete(scopeId(scope))};
+ // Private readback, only an exact accepted physical instant. A missing
+ // span, clock gap or stale world head is not a vehicle parked elsewhere.
+ function view(scope){
+  if(!storage||!scopeOk(scope))return null;
+  return transaction(()=>{
+   const s=get(scope),c=running(),row=s&&current(s,c),last=s?.ticks.at(-1);
+   if(!row)return null;
+   const state=row.occupied&&row.rev===s.anchorRev+2?'parked':
+    s.broken||last.motion!==c.motion||s.worldVersion!==db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version?'awaiting-scene':
+    last.driver===null?'awaiting-park-commit':row.occupied?'leaving':'driving';
+   if(state==='parked'){
+    const pose=verifiedDepotParkingPose(world,scope,row.bay,row);
+    return pose?{state,pose,motion:row.motion}:null
+   }
+   if(state==='awaiting-scene')return {state,lastMotion:last.motion};
+   return {state,pose:{x:last.x,y:last.y,heading:last.heading},motion:last.motion,speed:last.speed,driver:last.driver};
+  });
+ }
+ function forget(scope){
+  if(!scopeOk(scope))return false;
+  if(!storage)return scenes.delete(scopeId(scope));
+  return transaction(()=>{
+   const s=get(scope),c=running(),r=s&&current(s,c),last=s?.ticks.at(-1);
+   // Never forget an actual departed/moved scene and recreate it from the
+   // original anchor. Only an unchanged, stationary verified parked pose
+   // or a completed physical park can be released.
+   if(!r?.occupied||!last||last.speed!==0||last.x!==r.x||last.y!==r.y||last.heading!==r.heading)return false;
+   return storage.erase(scope);
+  });
+ }
+ return {start:scope=>transaction(()=>startInner(scope)),step:(scope,controls)=>transaction(()=>stepInner(scope,controls)),observe,forget,view};
 }
