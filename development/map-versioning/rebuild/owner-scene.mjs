@@ -134,8 +134,37 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
   async function execute(env,context,body,moveRetry=null,landingRetry=null,initialReadRetry=null) {
+    // One guard per attempt. A prior explicit false proves that the first
+    // CAS did not commit. Never inherit that proof across a new finish().
+    const phase={denial:moveRetry?.denial??null};
+    try{return await executeOnce(env,context,body,moveRetry,landingRetry,initialReadRetry,phase)}
+    catch(error){
+      if(phase.denial)return reply(409,phase.denial);
+      throw error;
+    }
+  }
+  async function executeOnce(env,context,body,moveRetry,landingRetry,initialReadRetry,phase){
     const {action}=context;
-    const owner=await openActor(env,context);
+    let owner,reopened=false;
+    try{owner=await openActor(env,context)}
+    catch(error){
+      // The original authenticated actor loader is read-only. No movement
+      // has been prepared. One fresh read must still pass the life fence.
+      if(moveRetry||!context.ordinaryFootCandidate||!context.ordinaryLocalLife)throw error;
+      reopened=true;owner=await openActor(env,context);
+    }
+    // An earlier heartbeat may commit after the clock read but before
+    // the journey read. Refresh the whole owner once, never a synthetic
+    // time. Keep both original and refreshed role checks before restore.
+    const observed=owner?.record?.ground;
+    if(!reopened&&!moveRetry&&!initialReadRetry&&action==='pose'&&
+       (!body||context.ordinaryFootCandidate&&context.ordinaryLocalLife)&&observed?.pose?.scene==='street'&&
+       (observed.pose.motionMs>owner.clock?.motionMs||observed.revision>owner.clock?.revision)){
+      const previous=subject(owner,context),fresh=await openActor(env,context);
+      if(fresh.scope!==owner.scope||!sameActor(subject(fresh,context),previous))
+        return reply(409,{ok:false,reason:'actor-life-changed'});
+      owner=fresh;
+    }
     const actor=subject(owner,context),{scope,version}=owner;
     const localLife=(action==='pose'&&!body||context.ordinaryLocalLife!==undefined)?
       await ordinaryLocalLife(context.user,actor):null;
@@ -169,6 +198,15 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     }else{
       check(version>0&&prior?.format===format&&prior.scope===scope&&sameActor(prior.subject,actor));
       expectRevision(prior.pin,pin);
+      // Only an identified, same-pin ordinary street movement can receive
+      // a pre-write negative. Every stale/malformed context stays unknown.
+      const base=prior.ground?.pose,services=owner.mobility;
+      if(context.ordinaryFootCandidate&&localLife&&body?.action==='move'&&
+        Number.isSafeInteger(body.seq)&&body.seq>=0&&base?.scene==='street'&&base.seq===body.seq&&
+        sameRecord(body.pin,pin)&&!prior.transit?.saved&&!prior.air?.trip&&!prior.link?.trip&&
+        !services?.occupied&&!services?.rights?.vehicle&&!services?.commerce&&!owner.canCheckPark&&
+        !services?.legacy?.active&&!services?.legacy?.unclaimedArrival)
+        phase.denial={ok:false,reason:'move-not-committed',scope,pin,seq:body.seq};
     }
     const initial=first?await view.locate(owner.initialDoor,pin):null;
     if(first)check(initial?.id===owner.initialDoor);
@@ -407,8 +445,11 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const ordinaryBuilding=ordinaryPosition&&!!context.buildingStep&&arrival===null&&
       result?.ok===true&&Number.isSafeInteger(body.seq)&&
       body.seq===prior.ground.pose.seq&&ground.seq===body.seq+1;
+    // Clear BEFORE entering storage, even if it throws synchronously.
+    phase.denial=null;
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival,ordinaryFoot,ordinaryBuilding});
     if(accepted===true)return reply(200,result);
+    if((ordinaryFoot||moveRetry)&&accepted!==false)return reply(503);
     // A GET's first original presence pin may lose an exact-row CAS to a
     // more recent accepted heartbeat. Re-read once in the same life only;
     // never retry an unknown result or any ordinary movement transaction.

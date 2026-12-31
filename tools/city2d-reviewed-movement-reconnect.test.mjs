@@ -79,3 +79,14 @@ test('without an accepted count, a repeated foot cannot authorize suffix replay'
  assert.equal(sessionSource.match(/uniqueWalkPrefix\(request.points,p.point\)/g)?.length,2);
  assert.match(sessionSource,/Number.isSafeInteger\(count\).*same\(request.points\[count-1\],q.point\)/);
 });
+test('a second exact CAS negative schedules another guarded read, never an immediate POST',()=>{
+ const defer=section('function deferRejectedWalk','const canRecoverMovement');
+ assert.match(defer,/candidate.retryUsed=false/);
+ assert.match(defer,/candidate.pauseNextAt=performance.now\(\)\+500/);
+ assert.doesNotMatch(defer,/fetch\(|exchange\(|outbox\./);
+ const recovery=section('async function recoverMovementFault','const canRecoverBuilding');
+ assert.match(recovery,/candidate.lateRefusal==='cas'&&candidate.retryUsed\)deferRejectedWalk/);
+ assert.match(recovery,/status===409&&e.moveNotCommitted===true\)deferRejectedWalk/);
+ assert.match(recovery,/candidate.denials&&p.motionMs!==before.motionMs/);
+ assert.ok(recovery.indexOf('candidate.pauseNextAt??0')<recovery.indexOf('await visibleWalkRead()'));
+});
