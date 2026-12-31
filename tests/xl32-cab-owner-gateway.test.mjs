@@ -16,8 +16,9 @@ test('actual owner-route scoped independent database and real formal authenticat
  pilot.db.prepare('INSERT INTO xl32_cab_pilot_identity VALUES(1,?,?,?,?,?)').run('isolated-cab-pilot-v1',user.id,cid,2,actor.id);
  const env={...formal,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)},XL32_CAB_PILOT_DB:pilot.XILE_DB};
  const app=world63OwnerEntry({});const origin='https://cab-owner-gateway.invalid';
+ let userFeet=cabLegs[0].point;
  const req=async(who,command)=>{
-  const {x,y}=cabLegs[0].point;
+  const {x,y}=who.id===user.id?userFeet:cabLegs[0].point;
   formal.db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)').run(who.id,'street',x,y,0,Date.now(),'fixture');
   const res=await app.fetch(new Request(origin+'/api/world/world63/cab-pilot',{headers:{origin,'Content-Type':'application/json',cookie:'__Host-xile_session='+who.token},...(command?{method:'POST',body:JSON.stringify(command)}:{})}),env);
   return {status:res.status,data:await res.json()};
@@ -32,11 +33,12 @@ test('actual owner-route scoped independent database and real formal authenticat
  const q=called.data.journey;assert.equal(q.vehicleId,instance);assert.equal(called.data.balance,30);
  clock.worldMs+=Math.ceil((q.plan.until-clock.motionMs)*clock.rate);clock.motionMs=q.plan.until;
  const board=command('board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
+ const wrongDoor=await req(user,board);assert.equal(wrongDoor.status,409);assert.equal((await req(user)).data.balance,30);userFeet=q.boardDoor;
  const boarded=await req(user,board);assert.equal(boarded.status,200,boarded.data.error);assert.equal(boarded.data.balance,24);
  const replay=await req(user,board);assert.equal(replay.status,200,replay.data.error);assert.equal(replay.data.balance,24);
  const ride=boarded.data.journey;clock.worldMs+=Math.ceil((ride.plan.until-clock.motionMs)*clock.rate);clock.motionMs=ride.plan.until;
  const arrived=await req(user,command('arrive',{id:q.id}));assert.equal(arrived.status,200,arrived.data.error);assert.equal(arrived.data.balance,24);
- assert.equal(arrived.data.arrival.to,cabLegs[1].name);
+ assert.equal(arrived.data.arrival.to,cabLegs[1].name);assert.deepEqual(arrived.data.arrival.point,ride.exitDoor);
  assert.equal(digest(formal.db),before);assert.equal(formal.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user.id).deposit,100);
  // Binding alias or wrong life must not expose the independent account.
  env.XL32_CAB_PILOT_DB=formal.XILE_DB;assert.equal((await req(user)).status,404);

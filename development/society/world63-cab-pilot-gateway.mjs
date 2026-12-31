@@ -83,8 +83,13 @@ export async function fetchCabPilot(request,env,{authorize,process=processWorld}
   const pilotEnv={SOCIETY:'sandbox',XL32_CAB:'isolated-v1',WORLD63_DUAL_PHASE:'isolated-v1',XILE_DB:db,WORLD_CLOCK:env.WORLD_CLOCK};
   const result=await process(pilotEnv,scope.pilotUid,command);
   const clock=await readClock(pilotEnv);
-  // Never expose synthetic UID, raw operator data or official wallet.
+  // The opaque owner scope already binds the authenticated formal current
+  // life. Expose only the original isolated trip's display/receipt fields,
+  // not its synthetic actor/CID or the private fleet/official account.
+  const q=result.me?.cabJourney;
+  const journey=q?Object.fromEntries(['id','mode','city','from','to','vehicleId','index','generation','state',
+   'plan','expires','quoteId','fare','boardDoor','exitDoor'].map(k=>[k,q[k]])):undefined;
   return reply({pilot:true,scope:scopeKey,generation:scope.generation,clock:trafficClockProjection(clock),
-   balance:result.account?.deposit,journey:result.me?.cabJourney,receipt:result.me?.cabReceipt,arrival:result.me?.cabArrival});
+   balance:result.account?.deposit,journey,receipt:result.me?.cabReceipt,arrival:result.me?.cabArrival});
  }catch(error){return error instanceof RuleError?reply({error:error.message},409):reply({error:'独立叫车服务暂不可用'},503)}
 }

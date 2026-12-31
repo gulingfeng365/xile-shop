@@ -61,8 +61,9 @@ export function mountCab(host,{load,send,now,origin,land,visualTime=()=>undefine
   if(!data||stopped)return;
   const q=data.journey,t=now(),at=origin(data),r=data.receipt;
   const shown=visualTime(q);draw(q,shown===undefined?t:shown??(q?.plan.depart??t));
+  const reached=q&&t>=q.plan.until&&(shown===undefined||shown!==null&&shown>=q.plan.until);
   const ready=q&&t>=q.plan.until&&isReady(q),expired=q&&t>=q.expires;
-  const key=[q?.id,q?.state,ready,expired,at,data.balance].join('/');
+  const key=[q?.id,q?.state,ready,reached,expired,at,data.balance].join('/');
   if(previous===key)return;
   previous=key;controls.replaceChildren();
   balance.textContent='银行存款 '+data.balance+' 联邦币';
@@ -73,7 +74,7 @@ export function mountCab(host,{load,send,now,origin,land,visualTime=()=>undefine
     button(mode+' → '+to,'call',{mode,from,to});
    }
   }else if(q.state==='waiting'){
-   status.textContent=q.mode+' · '+q.from+' → '+q.to+' · '+q.fare+' 联邦币 · '+(expired?'已过期':ready?'车辆已到':'正在接驾');
+   status.textContent=q.mode+' · '+q.from+' → '+q.to+' · '+q.fare+' 联邦币 · '+(expired?'已过期':ready?'车辆已到 · 已在车门':reached?'车辆已到 · 请步行到实际侧门':'正在接驾');
    if(ready&&!expired)button('确认上车并扣 '+q.fare+' 联邦币','board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
    button('取消叫车','cancel',{id:q.id});
   }else{

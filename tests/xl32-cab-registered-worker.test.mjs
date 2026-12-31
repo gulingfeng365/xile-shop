@@ -18,9 +18,9 @@ test('actual isolated Worker: protected registry, one reservation, charge replay
  s.cabFleetPilot={scope:'isolated-cab-pilot-v1',vehicles:[{id,mode:'出租车',city:0,ownerKind:'enterprise',operatorId:'pilot-operator',licensed:true,serviceStatus:'active',stopIndex:1,seats:4}]};
  XILE_DB.batch(writeState(XILE_DB,s,7));
  const positions=new Map();
- function place(actor,index){positions.set(actor.id,index);const {x,y}=cabLegs[index].point;db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)').run(actor.id,'street',Math.round(x),Math.round(y),0,Date.now(),'cabtest')}
+ function place(actor,index,point=cabLegs[index].point){positions.set(actor.id,{index,point});const {x,y}=point;db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)').run(actor.id,'street',Math.round(x),Math.round(y),0,Date.now(),'cabtest')}
  const req=async(actor,cmd)=>{
-  if(positions.has(actor.id))place(actor,positions.get(actor.id));
+  if(positions.has(actor.id)){const p=positions.get(actor.id);place(actor,p.index,p.point);}
   const origin='https://cab-pilot-proof.invalid';
   const res=await worker.fetch(new Request(origin+'/api/world/society',{headers:{origin,'Content-Type':'application/json',cookie:'trial_id='+actor.token},
    ...(cmd?{method:'POST',body:JSON.stringify(cmd)}:{})}),env);
@@ -39,16 +39,18 @@ test('actual isolated Worker: protected registry, one reservation, charge replay
  const board=command('board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
  assert.equal((await req(a,board)).status,409);
  move(q.plan.until);place(a,0);
+ const wrongDoor=await req(a,board);assert.equal(wrongDoor.status,409);assert.match(wrongDoor.data.error,/实际车辆侧门/);
+ assert.equal((await req(a)).data.account.deposit,30);place(a,0,q.boardDoor);
  const boarded=await req(a,board);assert.equal(boarded.status,200,boarded.data.error);
  assert.equal(boarded.data.account.deposit,24);
  const replay=await req(a,board);assert.equal(replay.status,200,replay.data.error);assert.equal(replay.data.account.deposit,24);
  const ride=(await req(a)).data.me.cabJourney;
  assert.equal(ride.id,q.id);assert.equal(ride.vehicleId,id);assert.equal((await req(a,command('arrive',{id:q.id}))).status,409);
  move(ride.plan.until);const arr=await req(a,command('arrive',{id:q.id}));assert.equal(arr.status,200,arr.data.error);assert.equal(arr.data.account.deposit,24);
- assert.equal(arr.data.me.cabArrival.to,cabLegs[1].name);
+ assert.equal(arr.data.me.cabArrival.to,cabLegs[1].name);assert.deepEqual(arr.data.me.cabArrival.point,ride.exitDoor);
  const state=await readState(XILE_DB);assert.equal(state.state.cabFleetPilot.vehicles[0].stopIndex,1);assert.equal(state.state.cabFleetPilot.vehicles[0].reservation,undefined);
  place(b,1);const poor=await req(b,call(1));assert.equal(poor.status,200,poor.data.error);
- const p=poor.data.me.cabJourney;assert.equal(p.plan.until,clock.motionMs);
+ const p=poor.data.me.cabJourney;assert.equal(p.plan.until,clock.motionMs);place(b,1,p.boardDoor);
  const poorBoard=await req(b,command('board',{id:p.id,quoteId:p.quoteId,fare:p.fare}));assert.equal(poorBoard.status,409);
  const restored=await req(b);assert.equal(restored.data.account.deposit,5);assert.equal(restored.data.me.cabJourney.state,'waiting');assert.equal(restored.data.me.cabReceipt,undefined);
  assert.equal((await req(b,command('cancel',{id:p.id}))).status,200);
