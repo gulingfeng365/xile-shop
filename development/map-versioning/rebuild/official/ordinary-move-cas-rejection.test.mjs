@@ -34,8 +34,8 @@ test('ordinary CAS retry commits once; repeated conflict, concurrent head, right
  const redirects=new Map([[door.district,[null,null,null,'shop']]]);
  const env={XILE_DB:d1Race};
  const open=()=>liveActor({view,original,redirects,activeRelease:()=>releaseDigest,readClock:()=>({...tick}),onJourneyHold:reason=>assert.fail(reason)});
- const send=async body=>{const handler=createOwnerScene({view,original,openActor:open()});
- const r=await handler(new Request(origin+'/pose',{headers:{Origin:origin,'Content-Type':'application/json','If-Match':'"'+pin.manifestDigest+'"'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env,{user,action:'pose',pin,bundleDigest,releaseDigest});
+ const send=async (body,loader=open(),life=null)=>{const handler=createOwnerScene({view,original,openActor:loader});
+ const r=await handler(new Request(origin+'/pose',{headers:{...(life?{'X-Map-Local-Life':life}:{}),Origin:origin,'Content-Type':'application/json','If-Match':'"'+pin.manifestDigest+'"'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env,{user,action:'pose',pin,bundleDigest,releaseDigest});
  return {status:r.status,body:await r.json()};};
  const initial=await send();assert.equal(initial.status,200,JSON.stringify(initial));assert.deepEqual(initial.body.pose.point,p);
  const rows=()=>db.prepare('SELECT revision,seq,state_json FROM world63_map_journeys_v1').all();
@@ -44,6 +44,41 @@ test('ordinary CAS retry commits once; repeated conflict, concurrent head, right
  const candidates=at=>offsets.map(([dx,dy])=>[at[0]+dx,at[1]+dy]).filter(v=>view.districtAt(...v)===door.district&&ground.clear(at,v,8));
  tickMore();
  const request={pin,action:'move',seq:initial.body.pose.seq,points:[p,q],acceptPrefix:true};
+ {
+ const life=initial.body.ordinaryLocalLife;
+ let reads=0,writes=0;
+ const loader=open();
+ const rejectRead=async()=>{reads++;throw Error('read failed')};
+ assert.equal((await send(request,rejectRead,life)).status,503);
+ assert.equal(reads,2);
+ reads=0;
+ assert.equal((await send(request,rejectRead)).status,503);
+ assert.equal(reads,1);
+ const failedPrepare=async(...args)=>{
+   const owner=await loader(...args);
+   const record=structuredClone(owner.record);
+   // Force restore to fail after canonical role, pin and seq verification.
+   record.ground.pose.point=null;
+   return {...owner,record,async finish(){writes++;throw Error('must not be called')}};
+ };
+ const preflight=await send(request,failedPrepare,life);
+ assert.equal(preflight.status,409);assert.equal(preflight.body.reason,'move-not-committed');
+ assert.equal(preflight.body.scope,initial.body.scope);assert.equal(preflight.body.seq,request.seq);
+ assert.equal((await send(request,failedPrepare)).status,503);
+ assert.equal(writes,0);
+ for(const ambiguous of [async()=>undefined,async()=>{throw Error('lost response')}]){
+   const result=await send(request,async(...args)=>({...await loader(...args),async finish(){writes++;return ambiguous()}}),life);
+   assert.equal(result.status,503);assert.deepEqual(result.body,{ok:false});
+ }
+ assert.equal(writes,2);assert.deepEqual(rows(),before);
+ let samples=0;
+ const staleClock=async(...args)=>{
+   const owner=await loader(...args);
+   return ++samples===1?{...owner,clock:{...owner.clock,motionMs:initial.body.pose.motionMs-1}}:owner;
+ };
+ assert.equal((await send(null,staleClock)).status,200);assert.equal(samples,2);
+ assert.deepEqual(rows(),before);
+ }
  armed=1;const once=await send(request);assert.equal(injected,1);assert.equal(once.status,200,JSON.stringify(once));assert(once.body.ok);assert.deepEqual(once.body.pose.point,q);assert.equal(once.body.pose.seq,initial.body.pose.seq+1);assert.equal(rows()[0].seq,before[0].seq+1);
  const confirmed=rows();const current=once.body.pose;
  const [target,other]=candidates(q);assert(target&&other);

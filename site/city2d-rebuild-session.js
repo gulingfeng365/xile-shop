@@ -1534,6 +1534,14 @@ export async function openRebuildSession(binding) {
       if([401,403].includes(e?.status))record('denied');
     }).catch(()=>{}); // An unverified late reply grants no permission.
   }
+  // One new allowance per proven rejection of the exact retry. It is
+  // never serialized and still requires a new current-life owner read.
+  function deferRejectedWalk(candidate){
+    candidate.awaitingCommit=false;candidate.definiteRefusal=true;
+    candidate.retryUsed=false;candidate.timingRefusal=false;
+    candidate.denials=Math.min(4,(candidate.denials??0)+1);
+    candidate.pauseNextAt=performance.now()+500*2**candidate.denials;
+  }
   const canRecoverMovement=()=>!!fault&&!!movementFault;
   function retireMovementFault(preserve=false){
     if(preserve)persistMovement(movementFault);else outbox.clear();
@@ -1545,14 +1553,15 @@ export async function openRebuildSession(binding) {
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
     if(candidate.lateRefusal){
       if(candidate.lateRefusal==='denied'){retireMovementFault(true);return false}
-      if(candidate.timingRefusal&&candidate.lateRefusal==='timing'){
+      if(candidate.lateRefusal==='cas'&&candidate.retryUsed)deferRejectedWalk(candidate);
+      if(candidate.retryUsed&&candidate.lateRefusal==='timing'){
         candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
       }
       candidate.timingRefusal=candidate.lateRefusal==='timing';
       candidate.definiteRefusal=true;candidate.awaitingCommit=false;
       candidate.lateRefusal=null;
     }
-    if(candidate.timingRefusal&&performance.now()<(candidate.pauseNextAt??0))return false;
+    if(performance.now()<(candidate.pauseNextAt??0))return false;
     // Manual/visibility recovery already consumes the one pending
     // automatic check; an insufficient clock or read failure never loops.
     if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;
@@ -1613,6 +1622,7 @@ export async function openRebuildSession(binding) {
         // identical head permits one exact retry. A local journal, old GET
         // or gateway status can never authorize this POST.
         if(candidate.retryUsed){retireMovementFault(true);return false}
+        if(candidate.denials&&p.motionMs!==before.motionMs){retireMovementFault(true);return false}
         if(candidate.timingRefusal){
           const clock=current.journey?.clock;
           const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
@@ -1633,9 +1643,7 @@ export async function openRebuildSession(binding) {
         try{reply=await exchange('pose',request);q=verified(reply)}
         catch(e){
           if(e?.walkReceipt)watchLateWalk(candidate,e.walkReceipt);
-          if(e?.status===409&&e.moveNotCommitted===true){
-            candidate.awaitingCommit=false;candidate.definiteRefusal=true;
-          }
+          if(e?.status===409&&e.moveNotCommitted===true)deferRejectedWalk(candidate);
           return false;
         }
         if(!stillCurrent()){
@@ -1658,7 +1666,8 @@ export async function openRebuildSession(binding) {
           // known-negative state return. Ordinary non-time retries remain
           // used once; timed pause/too-fast may be explicitly checked later.
           candidate.awaitingCommit=false;candidate.definiteRefusal=true;
-          if(candidate.timingRefusal&&['paused','too-fast'].includes(reply.reason)){
+          if(['paused','too-fast'].includes(reply.reason)){
+            candidate.timingRefusal=true;
             candidate.retryUsed=false;candidate.pauseNextAt=performance.now()+1000;
           }
           return false;
