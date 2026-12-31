@@ -2,16 +2,7 @@
 // position mutation, old presence adapter, business authorization or receipt.
 // Caller must already have authenticated the original World63 account and
 // opened its original command. The expected browser receipt can only narrow.
-import {lifeScope} from './actor.mjs';
 import {sameRecord as same} from '../json-equal.mjs';
-import {requirePin} from '../../../../site/city2d-map-contract.js';
-import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
-import {createFloorVisit} from '../../../../site/city2d-rebuild-floor.js';
-import {contains} from '../../../../site/city2d-rebuild-block.js';
-import {schools} from '../../../../site/city2d-schools.js';
-import {address,towns} from '../../../../site/city2d-jobs.js';
-import {counters} from '../../../../site/city2d-market.js';
-import {WALKING_PRESENCE_MS} from '../../../society/presence.mjs';
 
 const hash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
 const nat=n=>Number.isSafeInteger(n)&&n>=0, pos=n=>nat(n)&&n>0;
@@ -39,19 +30,42 @@ const read=`SELECT p.revision actorRevision,w.version worldVersion,json_extract(
  AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'
  AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1 AND coalesce(vehicle,0)<>0)
  AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?1 AND request_id=?5)`;
+// The original society_guard receipt version is forced invalid if this
+// exact current row condition fails. No client SQL, separate transaction,
+// staged balance, legacy coordinates, or new table. Only school can use it.
+function schoolFence(user,command,observation){
+ const {row,key,baseKey}=observation;
+ const parent=key===baseKey?'1=1':row.parentState===null?
+  'NOT EXISTS(SELECT 1 FROM world63_map_journeys_v1 b WHERE b.scope=?)':
+  'EXISTS(SELECT 1 FROM world63_map_journeys_v1 b WHERE b.scope=? AND b.revision=? AND b.seq=? AND b.state_json=?)';
+ const parentBind=key===baseKey?[]:row.parentState===null?[baseKey]:[baseKey,row.parentRevision,row.parentSeq,row.parentState];
+ return Object.freeze({sql:`EXISTS(SELECT 1 FROM society_world w CROSS JOIN (${epoch}) e
+ JOIN society_entities p ON p.kind='people' AND p.entity_id=?
+ JOIN world63_map_journeys_v1 j ON j.scope=?
+ WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=?
+ AND e.request_id=? AND e.world_ms=? AND p.revision=? AND json_extract(p.body,'$.cid')=?
+ AND coalesce(json_extract(p.body,'$.generation'),1)=?
+ AND (CASE ? WHEN 'self' THEN json_extract(p.body,'$.students.self') WHEN 'child' THEN json_extract(p.body,'$.students.child') END) IS ?
+ AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased' AND coalesce(json_extract(p.body,'$.deceased'),0)=0 AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead' AND j.revision=? AND j.seq=? AND j.state_json=?
+ AND (${parent})
+ AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND coalesce(vehicle,0)<>0)
+ AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?))`,
+ bind:Object.freeze([user,key,row.worldVersion,row.worldMs,row.epochId,row.epochAt,row.actorRevision,row.cid,row.generation,command.person,row.student,
+ row.revision,row.seq,row.state,...parentBind,user,user,command.request])});
+}
 async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,'0')).join('')}
-function classify(a){
+function classify(a,market){
  check(a&&/^[-a-zA-Z0-9]{8,64}$/.test(a.request));
  if(a.type==='school'&&['attend','practice'].includes(a.op)&&['self','child'].includes(a.person))return {kind:'school',person:a.person};
- if(a.type==='produce'&&['buy','mediate','partner'].includes(a.op)&&nat(a.city)&&towns[a.city]&&nat(a.index)&&counters[a.index]&&pos(a.price)&&nonempty(a.item))
+ if(a.type==='produce'&&['buy','mediate','partner'].includes(a.op)&&nat(a.city)&&market?.towns[a.city]&&nat(a.index)&&market.counters[a.index]&&pos(a.price)&&nonempty(a.item))
   return {kind:'market',person:null};
  throw Error('unsupported business');
 }
 function subjectMatches(a,b){return a&&b&&['epochId','epochAt','cid','generation'].every(k=>a[k]===b[k])}
-function currentClock(owner,ground){
+function currentClock(owner,ground,readPublicClock,walkingPresenceMs){
  const c=readPublicClock(owner.clock),p=ground.pose;
  check(c?.epoch==='world63-dual-phase-v1'&&!c.paused&&c.worldMs>=owner.subject.epochAt&&
-  c.revision===ground.revision&&nat(p.motionMs)&&c.phase>=p.motionMs&&c.phase-p.motionMs<=WALKING_PRESENCE_MS);
+  c.revision===ground.revision&&nat(p.motionMs)&&c.phase>=p.motionMs&&c.phase-p.motionMs<=walkingPresenceMs);
  return c;
 }
 async function rawMatches(row,owner,checkpoint,baseKey,view){
@@ -79,7 +93,7 @@ async function rawMatches(row,owner,checkpoint,baseKey,view){
  check(same(logical,checkpoint.record)&&same(logical,owner.record));
  return raw;
 }
-function originalLocation(kind,command,row,lot,p){
+function originalLocation(kind,command,row,lot,p,schools,market){
  const {spec,source:s}=lot;
  check(spec.kind==='service'&&s&&p.door===lot.id&&p.district===lot.district&&p.level<=spec.levels);
  if(kind==='school'){
@@ -90,7 +104,7 @@ function originalLocation(kind,command,row,lot,p){
   return {school:school.index,person:command.person};
  }
  const city=command.city;
- check(p.level===1&&lot.id===address(city,10).id&&s.city===city&&s.sector===10&&spec.type==='produce-market-agricultural-service'&&spec.use==='retail');
+ check(p.level===1&&lot.id===market?.address(city,10).id&&s.city===city&&s.sector===10&&spec.type==='produce-market-agricultural-service'&&spec.use==='retail');
  return {city,stall:command.index};
 }
 
@@ -99,11 +113,16 @@ function originalLocation(kind,command,row,lot,p){
  * and add the exact same-row CAS to its original atomic transaction before
  * any future integration. A replay remains the ORIGINAL receipt owner's job.
  */
-export function createBusinessSceneReader({view,openActor,activeRelease}){
+export function createBusinessSceneReader({view,openActor,activeRelease,contracts}){
+ const {lifeScope,requirePin,readPublicClock,createFloorVisit,contains,schools,localDay,walkingPresenceMs,market}=contracts??{};
+ // The reviewed packed map already owns the actual pin, clock, life key,
+ // school catalogue, and measured floor constructor. Inject those exact
+ // functions from that instance; never compile a second map/actor owner.
+ check([lifeScope,requirePin,readPublicClock,createFloorVisit,contains,localDay].every(f=>typeof f==='function')&&Array.isArray(schools)&&walkingPresenceMs===18000);
  const pin=Object.freeze({...requirePin(view.pin)});
  check(typeof openActor==='function'&&typeof activeRelease==='function');
  async function observation(env,context,expected,command){
-  const business=classify(command);
+  const business=classify(command,market);
   check(context?.user&&context.action==='pose'&&hash(context.bundleDigest)&&hash(context.releaseDigest)&&
     activeRelease()===context.releaseDigest&&same(context.pin,pin)&&same(view.pin,pin)&&
     hash(expected?.scope)&&nonempty(expected.cid)&&pos(expected.generation)&&same(expected.pin,pin)&&pos(expected.seq)&&nonempty(expected.door)&&pos(expected.level));
@@ -117,13 +136,13 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
   check(p?.scene==='indoor'&&same(p.pin,pin)&&p.seq===expected.seq&&nonempty(p.door)&&point(p.point)&&pos(p.level)&&
     expected.door===p.door&&expected.level===p.level&&
     record.transit?.saved===null&&!record.air?.trip&&!record.link?.trip&&!record.metroMeter);
-  const clock=currentClock(owner,ground),baseKey=await lifeScope(context.user,owner.subject);
+  const clock=currentClock(owner,ground,readPublicClock,walkingPresenceMs),baseKey=await lifeScope(context.user,owner.subject);
   const row=await env.XILE_DB.prepare(read).bind(context.user,checkpoint.key,baseKey,business.person,command.request).first();
   await rawMatches(row,owner,checkpoint,baseKey,view);
   check(clock.worldMs>=row.worldMs&&clock.phase>=p.motionMs);
   const lot=await view.locate(p.door,pin);
   check(lot?.id===p.door&&lot.district===p.district);
-  const source=originalLocation(business.kind,command,row,lot,p);
+  const source=originalLocation(business.kind,command,row,lot,p,schools,market);
   // Reconstruct actual measured room/solid geometry, never convert point to
   // legacy room coordinates or imply proximity to a former numbered stall.
   const visit=createFloorVisit({lot,level:p.level,visibleUnits:[],point:p.point});
@@ -134,8 +153,8 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
   if(expected.room!==undefined)check(expected.room===(room?.id??null));
   if(business.kind==='market')check(room?.kind==='produce');
   const identity={kind:business.kind,operation:command.op,commandDigest:await digest(JSON.stringify(command)),source,door:p.door,level:p.level,room:room?.id??null,
-    seq:p.seq,sceneVersion:owner.version,scope:owner.scope,subject:owner.subject,pin,
-    clockRevision:clock.revision,motionMs:p.motionMs,worldMs:row.worldMs,request:command.request};
+    seq:p.seq,sceneVersion:owner.version,sourceWorldVersion:owner.worldVersion,scope:owner.scope,subject:owner.subject,pin,
+    clockRevision:clock.revision,clockRate:clock.rate,motionMs:p.motionMs,worldMs:row.worldMs,request:command.request};
   return {identity,row,clock,key:checkpoint.key,baseKey};
  }
  async function readCurrent(env,context,expected,command){
@@ -144,7 +163,7 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
    context=structuredClone(context);expected=structuredClone(expected);command=structuredClone(command);
    const first=await observation(env,context,expected,command),second=await observation(env,context,expected,command);
    check(same(first.identity,second.identity)&&same(first.row,second.row)&&second.clock.phase>=first.clock.phase&&
-    first.key===second.key&&first.baseKey===second.baseKey&&second.clock.worldMs>=first.clock.worldMs&&activeRelease()===context.releaseDigest);
+    first.key===second.key&&first.baseKey===second.baseKey&&second.clock.worldMs>=first.clock.worldMs&&activeRelease()===context.releaseDigest&&same(view.pin,pin));
    const school=second.identity.kind==='school';
    // This closure is internal only, never a new bearer receipt. It cannot be
    // replayed across an actor, command, scene step or original committed id.
@@ -157,12 +176,28 @@ export function createBusinessSceneReader({view,openActor,activeRelease}){
       q.key===second.key&&q.baseKey===second.baseKey&&activeRelease()===context.releaseDigest&&same(view.pin,pin);
     }catch{return false}
    };
+   // Only the isolated, same-instance original school command owner can use
+   // this in its EXISTING guarded receipt+state batch. The read result itself
+   // is never a formal authorization. Market never gets a mutation fence.
+   const atomicSchoolFence=async({user,worldVersion,clock,command:original})=>{
+    if(!school||user!==context.user||worldVersion!==second.row.worldVersion||!same(command,original))return null;
+    const c=readPublicClock(clock);
+    if(c?.epoch!=='world63-dual-phase-v1'||c.paused||c.revision!==second.identity.clockRevision||
+       c.rate!==second.clock.rate||c.phase>second.clock.phase||
+       c.worldMs<second.row.worldMs||c.worldMs>second.clock.worldMs||c.phase<second.identity.motionMs||
+       c.phase-second.identity.motionMs>walkingPresenceMs||localDay(c.worldMs)!==localDay(second.clock.worldMs))return null;
+    if(!await verifyBeforeUse())return null;
+    const q=await observation(env,context,expected,command).catch(()=>null);
+    if(!q||q.key!==second.key||q.baseKey!==second.baseKey||!same(q.identity,second.identity)||!same(q.row,second.row)||q.clock.phase<second.clock.phase||
+       q.clock.worldMs<second.clock.worldMs||localDay(q.clock.worldMs)!==localDay(c.worldMs)||activeRelease()!==context.releaseDigest||!same(view.pin,pin))return null;
+    return schoolFence(context.user,command,second);
+   };
    // Do not expose mutable aliases of the witness retained for the final check.
    const published=structuredClone(second.identity);
    Object.freeze(published.source);Object.freeze(published.subject);Object.freeze(published.pin);
    return Object.freeze({...published,observedWorldMs:second.clock.worldMs,observedMotionMs:second.clock.phase,verified:true,sourceKind:'committed-signed-map-scene-v1',
     schoolLocationEquivalent:school,authorizesPurchase:false,authorizesBusinessWrite:false,
-    ...(school?{}:{missing:'original-stall-to-measured-counter-binding'}),verifyBeforeUse});
+    ...(school?{atomicSchoolFence}:{missing:'original-stall-to-measured-counter-binding'}),verifyBeforeUse});
   }catch{return null}
  }
  return Object.freeze({readCurrent});

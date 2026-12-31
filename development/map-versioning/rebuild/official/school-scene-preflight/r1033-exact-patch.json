@@ -1,0 +1,165 @@
+{
+  "source": "a345c025011a2be6c5f8618bd0af57c6bfe513d1",
+  "releaseVersion": "03166ee9-ffb6-4435-9556-2498bd69b346",
+  "currentReleaseDigest": "5933418789b56b1d8839d824e8b1dc76ac1141e035b9a506bd69f613c1892fe2",
+  "files": [
+    {
+      "name": "worker.js",
+      "oldSha": "b49e9867a4e01ca90366271f2e4c29452489a88bec52485c795f8bb0ffea2750",
+      "hunks": [
+        {
+          "old": "import * as __xlWaterMap from \"./world63-vehicle-water-map-shared.mjs\";\n",
+          "new": "import * as __xlSchoolSceneAtomic from \"./world63-school-scene-atomic-shared.mjs\";\nimport * as __xlWaterMap from \"./world63-vehicle-water-map-shared.mjs\";\n"
+        },
+        {
+          "old": "function r7(e,t,n,r,o){",
+          "new": "function r7(e,t,n,r,o,__xlSchoolLocation=null){"
+        },
+        {
+          "old": "let c=W0[a.school];if(n.op===\"answer\"){",
+          "new": "let c=W0[a.school],__xlAtSchool=level=>__xlSchoolLocation?__xlSchoolSceneAtomic.schoolLocationEquivalent(__xlSchoolLocation,t,n,c,level):r?.room===c.id+\":\"+level;if(n.op===\"answer\"){"
+        },
+        {
+          "old": "if(n.op===\"practice\")return o(!a.graduated&&a.major!=null&&!a.practice&&r?.room===c.id+\":2\",",
+          "new": "if(n.op===\"practice\")return o(!a.graduated&&a.major!=null&&!a.practice&&__xlAtSchool(2),"
+        },
+        {
+          "old": "f&&o(!a.graduated&&r?.room===c.id+\":1\",",
+          "new": "f&&o(!a.graduated&&__xlAtSchool(1),"
+        },
+        {
+          "old": "xileIssueInstances=false,xileHighwayContext=null){",
+          "new": "xileIssueInstances=false,xileHighwayContext=null,__xlSchoolLocation=null){"
+        },
+        {
+          "old": "case\"school\":w=r7(e,c,n,o,Y);break;",
+          "new": "case\"school\":w=r7(e,c,n,o,Y,__xlSchoolLocation);break;"
+        },
+        {
+          "old": "__g10QaFence1147,__g10QaArmorFence;if(n){let R=await l(\"SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?\",t,n.request).first();",
+          "new": "__g10QaFence1147,__g10QaArmorFence,__xlSchoolProof=null;if(n){let R=await l(\"SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?\",t,n.request).first();"
+        },
+        {
+          "old": "const __g10R58Role=n.type===\"railLife\"",
+          "new": "const __xlSignedSchool=__xlSchoolSceneAtomic.schoolSceneCommand(n);let __xlSchoolScope=null;if(__xlSignedSchool){const __xlSchoolPerson=h.people[t];__xlSchoolScope=e[u2]===!0?await H3(A,t,__xlSchoolPerson):null;if(!__xlSchoolSceneAtomic.validSchoolOpening(n,__xlSchoolPerson,__xlSchoolScope))throw new d0(\"学校位置或原角色未核实\")}const __g10R58Role=n.type===\"railLife\""
+        },
+        {
+          "old": "if(K.rotated)continue}let S,j;",
+          "new": "if(K.rotated)continue}let S,j;if(__xlSignedSchool){__xlSchoolProof=await __xlSchoolSceneAtomic.readSchoolSceneCandidate(e,t,n,h.people[t],__xlSchoolScope,f.version,d);if(!__xlSchoolProof)throw new d0(\"学校位置或原角色未核实\")}"
+        },
+        {
+          "old": "n.type==='highwayJourney'&&XileHighway518.highwayEnabled(e,e[u2]===!0)?{stamp:Date.now(),scope:e[u2]===!0?await H3(A,t,h.people[t]):t}:null)),__xlParkBefore",
+          "new": "n.type==='highwayJourney'&&XileHighway518.highwayEnabled(e,e[u2]===!0)?{stamp:Date.now(),scope:e[u2]===!0?await H3(A,t,h.people[t]):t}:null,__xlSchoolProof?.location??null)),__xlParkBefore"
+        },
+        {
+          "old": "const __g10QaReceiptFence1147=__g10QaFence1147??__g10QaArmorFence??parkingFence??careerStartFence;try{await A.batch(",
+          "new": "let __xlSchoolFence=null;if(S&&__xlSchoolProof){__xlSchoolFence=await __xlSchoolProof.finish();if(!__xlSchoolFence)throw new d0(\"学校位置已变化，请重新核实\")}const __g10QaReceiptFence1147=__xlSchoolSceneAtomic.combineSchoolFence(__g10QaFence1147??__g10QaArmorFence??parkingFence??careerStartFence,__xlSchoolFence);try{await A.batch("
+        }
+      ],
+      "newSha": "839395edb9ef49cdc91d2f7af540497e172b7a767627bb61e6501a0b90bf5254"
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "oldSha": "564088a283e622fa1b29d2a22d96632a6095818ab06a9a83c8cc029907f5e15b",
+      "hunks": [
+        {
+          "old": "var yM=Object.defineProperty;var s0=",
+          "new": "import * as __xlSchoolSceneAtomic from \"./world63-school-scene-atomic-shared.mjs\";\nvar yM=Object.defineProperty;var s0="
+        },
+        {
+          "old": "return(await X(B,{user:L,pin:A,action:\"pose\",bundleDigest:n,releaseDigest:o})).parkingCheckpoint()}),Na(H,E),",
+          "new": "return(await X(B,{user:L,pin:A,action:\"pose\",bundleDigest:n,releaseDigest:o})).parkingCheckpoint()}),C.XILE_DB&&v.pathname===\"/api/world/world63/society\"&&__xlSchoolSceneAtomic.registerReviewedSchoolSceneProvider(C.XILE_DB,{asset:H,pin:A,bundleDigest:n,releaseDigest:o,activeRelease:p,open:E,contracts:{lifeScope:PT,requirePin:G1,readPublicClock:B2,createFloorVisit:Wi,contains:X0,schools:B6,localDay:now=>Math.floor((now+288e5)/864e5),walkingPresenceMs:18e3}}),Na(H,E),"
+        }
+      ],
+      "newSha": "69d65429945c73207126090e97a404ab753ec46115e66093b76f446d38a1c6ae"
+    }
+  ],
+  "newShared": {
+    "name": "world63-school-scene-atomic-shared.mjs",
+    "sha": "e69a28c93f55f2c5b9992dd27f8a1bbaf86c6b52eb8d22d4308796297a33393d",
+    "bytes": 13113
+  },
+  "syntax": [
+    {
+      "label": "school",
+      "version": "old",
+      "sha": "224bc6001beb295b43972bba5bd24d1d9ee6b83420e71d668d72488a817a4e3b",
+      "bytes": 4165,
+      "syntax": "pass"
+    },
+    {
+      "label": "school",
+      "version": "new",
+      "sha": "12767ae3c46e2d298c4bf9d65215a83fddb41ab5d2a75558f0aacf13e5b8522b",
+      "bytes": 4324,
+      "syntax": "pass"
+    },
+    {
+      "label": "originalModel",
+      "version": "old",
+      "sha": "e6130cad1a5e778acc93024b3f4b039c3eee075b26e400d192cdb764f2640bb8",
+      "bytes": 24274,
+      "syntax": "pass"
+    },
+    {
+      "label": "originalModel",
+      "version": "new",
+      "sha": "1c044336f20698b0a03246937a5d30b7445491e85750c5843d776531c145725a",
+      "bytes": 24317,
+      "syntax": "pass"
+    },
+    {
+      "label": "originalReceiptTransaction",
+      "version": "old",
+      "sha": "7068a4e8fe2986b11f5f5b37df30b428def40dc57e1c6bfb5a5c6ae3553211fe",
+      "bytes": 25322,
+      "syntax": "pass"
+    },
+    {
+      "label": "originalReceiptTransaction",
+      "version": "new",
+      "sha": "25dd75c99104fb9ef21fb079012ce6116fd6f07e997c1781728e56dc0a57847c",
+      "bytes": 26153,
+      "syntax": "pass"
+    },
+    {
+      "label": "reviewedMapOwner",
+      "version": "old",
+      "sha": "1e9e0a8176389fccfd65999eee7632d1212e764ba46b50fefcf6bd718c37ef3e",
+      "bytes": 3736,
+      "syntax": "pass"
+    },
+    {
+      "label": "reviewedMapOwner",
+      "version": "new",
+      "sha": "5777ed04ade162bdd4ef6617bb3752296185740ae65b4280742defcb22500e6f",
+      "bytes": 4097,
+      "syntax": "pass"
+    }
+  ],
+  "actualPackedSchoolA_B": {
+    "oldHelperSha": "da0ac17394b0336fa3e9fc54c19705bbdfd8a93ccea606a4c6821fe69f209558",
+    "isolatedActualSchoolFunctionTest": 1
+  },
+  "retainedShared": [
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha": "08cbcb91a128c52b470306acff3962881fc3459c609bee064b173f01b7deaa05"
+    },
+    {
+      "name": "world63-vehicle-water-map-shared.mjs",
+      "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+    },
+    {
+      "name": "world63-reviewed-park-handoff.mjs",
+      "sha": "eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0"
+    }
+  ],
+  "sourceAlsoVerified": "8bd4238729600b4cbd78606c7244ef888b5940f9",
+  "entry": {
+    "name": "world63-map296-entry.mjs",
+    "r1033Sha": "3b479020f31624006851ef424153ddf3af0398389e7510a1b12b00c3ae8699ce",
+    "unchanged": true,
+    "note": "Future release owner must recompute a fresh release digest and replace exactly its two equal references on the then-current entry; this candidate does not replace current entry/browser assets."
+  }
+}

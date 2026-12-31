@@ -4,13 +4,13 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {database} from './isolated.mjs';
-import {liveActor} from './actor.mjs';
+import {liveActor,lifeScope} from './actor.mjs';
 import {createOwnerScene} from '../owner-scene.mjs';
 import {createBusinessSceneReader} from './business-scene-proof.mjs';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
 import {createFloorVisit} from '../../../../site/city2d-rebuild-floor.js';
 import {schools,tracks} from '../../../../site/city2d-schools.js';
-import {address} from '../../../../site/city2d-jobs.js';
+import {address,towns} from '../../../../site/city2d-jobs.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
 import {region,simulate} from '../../../../site/city2d-region.js';
 import {expand} from '../../../../site/city2d-roam.js';
@@ -19,6 +19,12 @@ import {produceTrade,bazaars} from '../../../society/market.mjs';
 import {create} from '../../../society/model.mjs';
 import {newBlankPlayer} from '../../../society/player-shape.mjs';
 import {counters} from '../../../../site/city2d-market.js';
+import {requirePin} from '../../../../site/city2d-map-contract.js';
+import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
+import {contains} from '../../../../site/city2d-rebuild-block.js';
+import {localDay} from '../../../../site/city2d-leisure.js';
+import {WALKING_PRESENCE_MS} from '../../../society/presence.mjs';
+const contracts={lifeScope,requirePin,readPublicClock,createFloorVisit,contains,schools,localDay,walkingPresenceMs:WALKING_PRESENCE_MS,market:{address,towns,counters}};
 const root=process.env.XILE_ACTUAL_CIVIC_MAP;
 const fixture=JSON.parse(readFileSync(new URL('../../../../tools/fixtures/YD-XL-XLC-YX-civic-door-moved.json',import.meta.url)));
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -58,7 +64,7 @@ async function setup(t,door,{seedIndoor=false,learner=student}={}){
   let response=await scene(new Request(origin+'/scene/pose',{headers,...body?{method:'POST',body:JSON.stringify(body)}:{}}),env,ctx(user));
   const ans=await response.json();assert.equal(response.status,200,JSON.stringify(ans));assert.equal(ans.ok,true,JSON.stringify(ans));return ans;
  }
- const reader=createBusinessSceneReader({view,openActor,activeRelease});
+ const reader=createBusinessSceneReader({view,openActor,activeRelease,contracts});
  const advance=ms=>{clock.motionMs+=ms;clock.worldMs+=ms};
  function snapshot(){return JSON.stringify({people:db.prepare('SELECT * FROM society_entities ORDER BY entity_id').all(),world:db.prepare('SELECT * FROM society_world').all(),receipts:db.prepare('SELECT * FROM society_receipts ORDER BY version').all(),scenes:db.prepare('SELECT * FROM world63_map_journeys_v1 ORDER BY scope').all(),presence:db.prepare('SELECT * FROM society_presence ORDER BY actor').all()})}
  function args(p,user='one',extra={}){return {scope:p.scope,cid:'person-'+user,generation:1,pin,seq:p.pose.seq,door:p.pose.door,level:p.pose.level,...extra}}
@@ -172,4 +178,15 @@ test('release withdrawn during the final position query revokes the read proof',
  assert.ok(proof);f.revokeDuringRead();
  assert.equal(await proof.verifyBeforeUse(),false);
  assert.equal(await proof.verifyBeforeUse(),false);
+});
+
+test('an ahead-of-owner settlement phase or wrong clock rate cannot yield a school fence',{skip:!root},async t=>{
+ const f=await setup(t,school.id),p=await f.walk(await f.enter(),'classroom');
+ for(const change of [{motionMs:f.clock.motionMs+1},{rate:50}]){
+  const q=await f.reader.readCurrent(f.readEnv,f.ctx('one'),f.args(p),schoolCommand);
+  assert.ok(q);
+  const input={user:'one',worldVersion:q.sourceWorldVersion,command:schoolCommand,clock:f.clock};
+  assert.equal(await q.atomicSchoolFence({...input,clock:{...f.clock,...change}}),null);
+  assert.ok(await q.atomicSchoolFence(input));
+ }
 });

@@ -409,7 +409,7 @@ function formalClinicIntent(a){
   '医院操作不匹配。请核对所选服务，导诊和转诊不能代替护理确认。');
  return clean?'sanitation':'care'
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null,schoolLocation=null){
  const clinic=formalWorld63===true&&a.type==='clinic'?formalClinicIntent(a):null;
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
@@ -608,7 +608,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'traffic':[delta,message]=trafficAction(s,id,p,a,spot,check);break;
  case 'highway':[delta,message]=roadStop(s,p,a,spot,check);break;
  case 'highwayJourney':check(highwayContext,'正式高速收费尚未获准');[delta,message]=roadJourneyAction(s,p,a,spot,check,highwayContext);break;
- case 'school':message=schooling(s,p,a,spot,check);break;
+ case 'school':message=schooling(s,p,a,spot,check,schoolLocation);break;
  case 'exam':message=examination(s,p,f,a,check);break;
  case 'registry':{
   const unit=establishment(a.key,a.number,s.labour);
