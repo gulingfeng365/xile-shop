@@ -98,7 +98,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  let aim=null, cursor=null, aimRoom='', tossing=false, pending=false, lastResult='', lastPursuit=0, audio;
  document.getElementById('combatFire')?.remove();
  const reloadPad=document.getElementById('combatReload');
- const autoTargetPad=document.getElementById('combatAutoTarget');
+ // Older page shells can survive an asset update. Retire their control too.
+ document.getElementById('combatAutoTarget')?.remove();
  const field=createImpactDisplay({cases:createCasingPool(),blasts:createExplosionPool()});
  let burst=0,autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const combatQueue=[];
@@ -122,7 +123,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   return button;
  }
  let combatPumping=false,ownedTab='weapon';
- let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,lockTarget=null;
+ // Official street play follows the pointer. Do not scan nearby actors
+ // or move the crosshair to a different person between input and dispatch.
+ const autoTargetEnabled=standalone&&AUTO_TARGET_DEFAULT;
+ let manualPinned=false,lockTarget=null,sightPulseUntil=0;
  // Only fresh shots returned to this foreground player start a new
  // presentation. Background snapshots still use their world-clock age.
  const receipts=new Map(),presented=new Set();
@@ -219,11 +223,16 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   });
  }
  function targetPoint(){
-  const pos=position(),angle=facing();
-  if(firstPerson())return [pos.x+Math.cos(angle)*240,pos.y+Math.sin(angle)*240];
+  const pos=position();
+  const first=firstPerson();
+  if(!first&&!autoTargetEnabled&&aimRoom===pos.room&&aim&&
+     Number.isFinite(aim[0])&&Number.isFinite(aim[1]))return [aim[0],aim[1]];
+  const angle=facing();
+  if(first)return [pos.x+Math.cos(angle)*240,pos.y+Math.sin(angle)*240];
   const pinned=aimRoom===pos.room&&aim?{x:aim[0],y:aim[1]}:null;
   const cursorPoint=!pinned&&aimRoom===pos.room&&cursor?aimPoint(cursor):null;
-  const facingAim={x:pos.x+Math.cos(angle)*(holdingCombat()?weaponReach():92),y:pos.y+Math.sin(angle)*(holdingCombat()?weaponReach():92)};
+  const reach=holdingCombat()?weaponReach():92;
+  const facingAim={x:pos.x+Math.cos(angle)*reach,y:pos.y+Math.sin(angle)*reach};
   lockTarget=currentAutoTarget();
   const resolved=resolveCombatAim({
    autoTargetEnabled,
@@ -289,22 +298,25 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const sx=Math.max(15,Math.min(w-15,pinned?.[0]??(cam.sx+cam.scale*(cs*dx-sn*dy))));
   const sy=Math.max(15,Math.min(h-15,pinned?.[1]??(cam.sy+cam.scale*cam.pitch*(sn*dx+cs*dy))));
   ctx.save();ctx.setTransform(d,0,0,d,0,0);
+  // Contact contracts the sight on the next paint, independently of
+  // dispatch. A drag, a cancelled touch or an empty weapon never reports a hit.
+  const primed=mapTrigger?.armed();
+  const pressed=mapTrigger?.pressed()||(primed&&performance.now()<sightPulseUntil);
   const shape=()=>{
-   ctx.beginPath();ctx.arc(sx,sy,9,0,Math.PI*2);
+   ctx.beginPath();ctx.arc(sx,sy,pressed?7:9,0,Math.PI*2);
    for(const [ax,ay] of [[0,1],[0,-1],[1,0],[-1,0]]){
     ctx.moveTo(sx+ax*6,sy+ay*6);ctx.lineTo(sx+ax*14,sy+ay*14)
    }
    ctx.stroke();
   };
   ctx.lineWidth=4;ctx.strokeStyle='#29282bc9';shape();
-  const primed=mapTrigger?.armed();
   const command=combatQueue[0]?.command;
   if(command?.mounted&&command.op==='fire'&&command.model===drivingCannon()){
    // Trigger acknowledgement only. No hit marker or ammunition change.
    ctx.beginPath();ctx.arc(sx,sy,17,0,Math.PI*2);
    ctx.strokeStyle='#fff0bc';ctx.lineWidth=1.5;ctx.stroke()
   }
-  ctx.lineWidth=1.5;ctx.strokeStyle=tossing||primed?'#ffde8c':'#ffffff';shape();
+  ctx.lineWidth=1.5;ctx.strokeStyle=pressed?'#80fff1':tossing||primed?'#ffde8c':'#ffffff';shape();
   if(primed){
    ctx.fillStyle=holdingFire?'#ff894c':'#ffde8c';
    ctx.beginPath();ctx.arc(sx,sy,holdingFire?3:1.8,0,Math.PI*2);ctx.fill();
@@ -833,9 +845,11 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(holdingFire&&fireSource!=='map')return false;
    const point=aimPoint(e);
    if(!point?.every(Number.isFinite))return false;
+   sightPulseUntil=performance.now()+80;
    choose(point);return true
   },
   fire:pressInfo=>{
+   sightPulseUntil=performance.now()+80;
    // Traverse the turret without spending a shell on release.
    if(drivingCannon()&&(!pressInfo||pressInfo.dragged||!(pressInfo.duration>=0&&pressInfo.duration<400)))return;
    const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch,origin=sight;
@@ -1080,14 +1094,6 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  for(const type of ['pointercancel','lostpointercapture'])pad.addEventListener(type,e=>stopAuto(e.pointerId),true);
  pad.addEventListener('click',e=>{if(canUse())e.stopImmediatePropagation()},true);
  if(reloadPad)reloadPad.onclick=()=>reload();
- if(autoTargetPad){
-  autoTargetPad.onclick=()=>{
-   cancelInput();autoTargetEnabled=!autoTargetEnabled;
-   if(autoTargetEnabled){cursor=null;aim=null;manualPinned=false;lockTarget=null}
-   autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
-   autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
-  };
- }
  addEventListener('keydown',e=>{
   if(e.code==='Escape')cancelInput();
   if(e.code==='Escape'&&tossing&&available()){tossing=false;update();return}
@@ -1096,7 +1102,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
  function cancelInput(){
-  inputEpoch++;sight=null;readingOverview=null;mapTrigger?.reset();stopAuto();
+  sightPulseUntil=0;inputEpoch++;sight=null;readingOverview=null;mapTrigger?.reset();stopAuto();
  }
  addEventListener('blur',cancelInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearReceipts();cancelInput()}});
@@ -1191,7 +1197,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const fireState=cannon||fireButtonState(inventory());
   const combatHud=!!available()&&!!fireState.visible;
   // Keep driving controls (notably brake) and ordinary exit layout on
-  // the tank. The two turret controls sit above the driver's thumb row.
+  // the tank. Keep the reload control clear of the brake.
   const driverHud=!!cannon&&combatHud&&directAim();
   const handHud=combatHud&&!driverHud;
   const world=document.querySelector?.('.world');
@@ -1204,7 +1210,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
   if(reloadPad){
    reloadPad.hidden=!combatHud||!fireState.reload;
-   reloadPad.style.bottom=driverHud?'calc(var(--base) + 112px)':directAim()?'calc(var(--base) + 54px)':'';
+   const reloadBottom=driverHud?'calc(var(--base) + 112px)':directAim()?'calc(var(--base) + 54px)':'';
+   if(reloadPad.style.bottom!==reloadBottom)reloadPad.style.bottom=reloadBottom;
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
     const sending=cannon&&combatQueue[0]?.command?.mounted||combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
@@ -1212,15 +1219,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     const firing=cannon&&combatQueue[0]?.command?.mounted&&combatQueue[0].command.op==='fire';
     const label=firing?(combatQueue[0].flight?.sent?'发射中':'准备中')+' · '+ammo:'装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
-    reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0));
+    const description='装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0);
+    if(reloadPad.getAttribute('aria-label')!==description)reloadPad.setAttribute('aria-label',description);
    }
-  }
-  if(autoTargetPad){
-   autoTargetPad.hidden=!available()||!fireState.visible;
-   autoTargetPad.style.bottom=driverHud?'calc(var(--base) + 60px)':directAim()?'var(--base)':'';
-   autoTargetPad.setAttribute('aria-label',autoTargetEnabled?'自动索敌':'手动瞄准');
-   autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
-   autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
   }
   const canvasAim=document.getElementById('game');
   if(canvasAim)canvasAim.dataset.combatAim=combatHud?'aim':mapTapIntent(inventory());
