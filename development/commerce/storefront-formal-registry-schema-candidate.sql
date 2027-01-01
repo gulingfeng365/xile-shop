@@ -23,7 +23,7 @@ CREATE TABLE world63_commercial_legal_event_v1 (
   decision_digest TEXT NOT NULL CHECK(length(decision_digest)=64 AND decision_digest NOT GLOB '*[^0-9a-f]*'),
   district TEXT NOT NULL,
   event_kind TEXT NOT NULL CHECK(event_kind IN ('register-title','transition-title','transition-unit','transition-vacancy',
-    'transition-offer','transition-lease','revoke-right','attest-epoch-continuity','register-public-key')),
+    'transition-offer','transition-lease','revoke-right','attest-epoch-continuity','register-public-key','register-map-alias')),
   -- These four lookup aliases are null unless the independently signed
   -- original event actually includes a current verified vacancy offer.
   -- The signed decision separately retains original title and principal.
@@ -36,8 +36,14 @@ CREATE TABLE world63_commercial_legal_event_v1 (
   -- legal end event with the original approved finance-owner end receipt.
   lease_state TEXT NOT NULL CHECK(lease_state IN ('unknown','none','active','ended')),
   lease_id TEXT,
+  lease_contract_digest TEXT CHECK(lease_contract_digest IS NULL OR (length(lease_contract_digest)=64 AND lease_contract_digest NOT GLOB '*[^0-9a-f]*')),
   lease_receipt_actor TEXT,
   lease_receipt_request_id TEXT,
+  lease_receipt_hash TEXT CHECK(lease_receipt_hash IS NULL OR (length(lease_receipt_hash)=64 AND lease_receipt_hash NOT GLOB '*[^0-9a-f]*')),
+  lease_receipt_delta INTEGER CHECK(lease_receipt_delta IS NULL OR typeof(lease_receipt_delta)='integer'),
+  lease_accept_actor TEXT,
+  lease_accept_request_id TEXT,
+  lease_accept_hash TEXT CHECK(lease_accept_hash IS NULL OR (length(lease_accept_hash)=64 AND lease_accept_hash NOT GLOB '*[^0-9a-f]*')),
   epoch_id TEXT NOT NULL,
   epoch_at INTEGER NOT NULL CHECK(typeof(epoch_at)='integer' AND epoch_at>=0),
   committed_world_version INTEGER NOT NULL CHECK(typeof(committed_world_version)='integer' AND committed_world_version>0),
@@ -50,6 +56,8 @@ CREATE TABLE world63_commercial_legal_event_v1 (
   -- ONLY the separately approved original commercial-publisher scope;
   -- never the existing restricted address/housing issuer permission.
   issuer_key_id TEXT NOT NULL,
+  issuer_grant_id TEXT NOT NULL,
+  issuer_grant_hash TEXT NOT NULL CHECK(length(issuer_grant_hash)=64 AND issuer_grant_hash NOT GLOB '*[^0-9a-f]*'),
   signed_json TEXT NOT NULL CHECK(json_valid(signed_json)=1 AND length(CAST(signed_json AS BLOB))<=32768),
   signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128 AND signature_hex NOT GLOB '*[^0-9a-f]*'),
   receipt_actor TEXT NOT NULL CHECK(length(receipt_actor)>0),
@@ -57,8 +65,12 @@ CREATE TABLE world63_commercial_legal_event_v1 (
   CHECK((right_id IS NULL AND unit_id IS NULL AND offer_id IS NULL AND occupancy_revision IS NULL) OR
         (right_id IS NOT NULL AND unit_id IS NOT NULL AND offer_id IS NOT NULL AND occupancy_revision IS NOT NULL)),
   CHECK(offer_id IS NULL OR (title_state='active' AND right_id=title_right_id AND lease_state IN ('none','ended'))),
-  CHECK((lease_state IN ('unknown','none') AND lease_id IS NULL AND lease_receipt_actor IS NULL AND lease_receipt_request_id IS NULL) OR
-        (lease_state IN ('active','ended') AND lease_id IS NOT NULL AND lease_receipt_actor IS NOT NULL AND lease_receipt_request_id IS NOT NULL)),
+  CHECK((lease_state IN ('unknown','none') AND lease_id IS NULL AND lease_contract_digest IS NULL AND lease_receipt_actor IS NULL AND lease_receipt_request_id IS NULL
+          AND lease_receipt_hash IS NULL AND lease_receipt_delta IS NULL AND lease_accept_actor IS NULL AND lease_accept_request_id IS NULL AND lease_accept_hash IS NULL) OR
+        (lease_state IN ('active','ended') AND lease_id IS NOT NULL AND lease_contract_digest IS NOT NULL AND lease_receipt_actor IS NOT NULL AND lease_receipt_request_id IS NOT NULL
+          AND lease_receipt_hash IS NOT NULL AND lease_receipt_delta IS NOT NULL AND lease_accept_actor IS NOT NULL AND lease_accept_request_id IS NOT NULL AND lease_accept_hash IS NOT NULL)),
+  CHECK(lease_state<>'active' OR (lease_receipt_actor=lease_accept_actor AND lease_receipt_request_id=lease_accept_request_id AND lease_receipt_hash=lease_accept_hash)),
+  CHECK(lease_state<>'ended' OR ((lease_receipt_actor<>lease_accept_actor OR lease_receipt_request_id<>lease_accept_request_id) AND lease_receipt_hash<>lease_accept_hash)),
   PRIMARY KEY(legal_namespace,sequence),
   UNIQUE(legal_namespace,sequence,revision,head_digest),
   UNIQUE(receipt_actor,receipt_request_id),
@@ -67,12 +79,13 @@ CREATE TABLE world63_commercial_legal_event_v1 (
   FOREIGN KEY(legal_namespace,previous_sequence,previous_revision,previous_head_digest)
     REFERENCES world63_commercial_legal_event_v1(legal_namespace,sequence,revision,head_digest),
   FOREIGN KEY(receipt_actor,receipt_request_id) REFERENCES society_receipts(actor,request_id),
-  FOREIGN KEY(lease_receipt_actor,lease_receipt_request_id) REFERENCES society_receipts(actor,request_id)
+  FOREIGN KEY(lease_receipt_actor,lease_receipt_request_id) REFERENCES society_receipts(actor,request_id),
+  FOREIGN KEY(lease_accept_actor,lease_accept_request_id) REFERENCES society_receipts(actor,request_id)
 );
 CREATE INDEX world63_commercial_legal_event_property_v1 ON world63_commercial_legal_event_v1(legal_namespace,legal_building_id,sequence);
 CREATE INDEX world63_commercial_legal_event_offer_v1 ON world63_commercial_legal_event_v1(legal_namespace,offer_id,unit_id,right_id,occupancy_revision,sequence);
-CREATE INDEX world63_commercial_legal_lease_history_v1 ON world63_commercial_legal_event_v1(legal_namespace,legal_building_id,lease_state,sequence,lease_id);
-CREATE INDEX world63_commercial_legal_lease_closure_v1 ON world63_commercial_legal_event_v1(legal_namespace,legal_building_id,lease_id,lease_state,sequence);
+CREATE INDEX world63_commercial_legal_event_land_v1 ON world63_commercial_legal_event_v1(legal_namespace,legal_land_id,sequence);
+CREATE INDEX world63_commercial_legal_event_map_v1 ON world63_commercial_legal_event_v1(legal_namespace,current_building_id,sequence);
 
 -- One original already-approved canonical namespace. The authorized owner
 -- MUST maintain this exact pointer in the original world CAS transaction.
@@ -103,6 +116,24 @@ CREATE TABLE world63_commercial_public_key_v1 (
   FOREIGN KEY(legal_namespace,allocated_sequence) REFERENCES world63_commercial_legal_event_v1(legal_namespace,sequence)
 );
 
+-- Permanent original map alias allocation: a new map revision/ID cannot
+-- create a different legal building or evade the historical legal land.
+-- ONLY a true signed register-map-alias original event may allocate it.
+CREATE TABLE world63_commercial_legal_map_alias_v1 (
+  map_building_id TEXT PRIMARY KEY,
+  legal_namespace TEXT NOT NULL,
+  legal_building_id TEXT NOT NULL,
+  legal_land_id TEXT NOT NULL,
+  first_map_revision TEXT NOT NULL,
+  first_map_manifest_digest TEXT NOT NULL CHECK(length(first_map_manifest_digest)=64 AND first_map_manifest_digest NOT GLOB '*[^0-9a-f]*'),
+  alias_source_ref TEXT NOT NULL,
+  alias_source_digest TEXT NOT NULL CHECK(length(alias_source_digest)=64 AND alias_source_digest NOT GLOB '*[^0-9a-f]*'),
+  allocated_sequence INTEGER NOT NULL CHECK(typeof(allocated_sequence)='integer' AND allocated_sequence>0),
+  FOREIGN KEY(legal_namespace,allocated_sequence) REFERENCES world63_commercial_legal_event_v1(legal_namespace,sequence)
+);
+CREATE INDEX world63_commercial_legal_alias_property_v1 ON world63_commercial_legal_map_alias_v1(legal_namespace,legal_building_id,map_building_id);
+CREATE INDEX world63_commercial_legal_alias_land_v1 ON world63_commercial_legal_map_alias_v1(legal_namespace,legal_land_id,map_building_id);
+
 -- Legal history and public-key allocation are immutable, including attempted
 -- INSERT OR REPLACE (SQLite replacement can otherwise skip delete triggers).
 -- An append must already follow the one published predecessor at insertion.
@@ -118,6 +149,13 @@ CREATE TRIGGER world63_commercial_public_key_insert_guard_v1 BEFORE INSERT ON wo
  WHEN EXISTS(SELECT 1 FROM world63_commercial_public_key_v1 k WHERE k.public_key=NEW.public_key OR
   (k.legal_namespace=NEW.legal_namespace AND k.key_kind=NEW.key_kind AND k.subject_id=NEW.subject_id AND k.subject_revision=NEW.subject_revision))
  BEGIN SELECT RAISE(ABORT,'commercial public identity cannot be replaced'); END;
+CREATE TRIGGER world63_commercial_legal_alias_insert_guard_v1 BEFORE INSERT ON world63_commercial_legal_map_alias_v1
+ WHEN EXISTS(SELECT 1 FROM world63_commercial_legal_map_alias_v1 a WHERE a.map_building_id=NEW.map_building_id)
+ BEGIN SELECT RAISE(ABORT,'commercial map alias cannot be reassigned'); END;
+CREATE TRIGGER world63_commercial_legal_alias_no_update_v1 BEFORE UPDATE ON world63_commercial_legal_map_alias_v1
+ BEGIN SELECT RAISE(ABORT,'commercial map alias is immutable'); END;
+CREATE TRIGGER world63_commercial_legal_alias_no_delete_v1 BEFORE DELETE ON world63_commercial_legal_map_alias_v1
+ BEGIN SELECT RAISE(ABORT,'commercial map alias is immutable'); END;
 -- No calendar reset
 -- or future normal legal owner transition deletes old exclusive rights.
 -- Authorized remediation must be another properly signed compensating
