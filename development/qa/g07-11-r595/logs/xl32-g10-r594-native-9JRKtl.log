@@ -1,0 +1,10 @@
+✔ in-memory R594 hook works in the original housing handler on disposable local D1 only (10632.89651ms)
+ℹ {"local":true,"deployed":false,"owner":"1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc","panelDigest":"9bad205d6396ce8adc4172de283b7cec7635c3ba52b8476de2da5219bfbc8fea","script":"1d963ebf95e0742cd18839b9b8cc2376dd23e27d6f438d16b9b4eb27d845bf52","bytes":782066,"verifiedCities":[0,1,62],"version":21,"historicalHouseholds":1588069,"stock":8,"prices":{"lower":21,"upper":33},"mutationsDuringReads":0}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12624.863161

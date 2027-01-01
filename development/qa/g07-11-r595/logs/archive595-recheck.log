@@ -1,0 +1,48 @@
+{"sha256":"4c7424ca76ef4590953b9d31ad3b7b04cf4cccb449525f9876d39c100ae8b055","assets":200,"source":"13dc3e040eebe268d1414e3d5d590ba210e76ecd8847bbe5a08a746ae16f94e1","phoneAssets":{"pocket":"744de7514b4f927cbc903002ed255fb8a615b8b70ec8e41393663bd7d00b9ac3","city":"02126b187e60a23fab28f3f52d8c2f06ae6f6baf5343c014b1b7b25e36ed1db7","page":"7b2e3be6516bd0dd03f45592ac258e06682aeb79827f210e6cdfee7b8d5335ec","unchanged":197}}
+{"prior":{"main":"4c7424ca76ef4590953b9d31ad3b7b04cf4cccb449525f9876d39c100ae8b055","city":"02126b187e60a23fab28f3f52d8c2f06ae6f6baf5343c014b1b7b25e36ed1db7","page":"7b2e3be6516bd0dd03f45592ac258e06682aeb79827f210e6cdfee7b8d5335ec"},"worker":"47f83e6ea69a9b12e98ea4107186101ce775eadce655d0f1fec103f87188a48d","city":"d7356876228b83ae1f283d5b7a0090dc93837016bf6ef63320d22be3de8ecf89","page":"1601e31675520f9229e125a7105fcf00739a3b2ed872096b0f6a6b188a243e4e","unchanged":198,"restored":"4c7424ca76ef4590953b9d31ad3b7b04cf4cccb449525f9876d39c100ae8b055","gzipDelta":760}
+joint.mjs: OK
+✔ the existing workplace map resolves all 63 actual police lobbies (45.953508ms)
+✔ resolved call to signed lobby return with persistence, one private receipt, CAS and no payment (3229.445454ms)
+ℹ {"privacyOnly":"0c7f6cf14da280c4a406b46424a2fad17a0e87ec82f989ac020d592d2ee35d51","retained":true}
+ℹ {"artifact":"47f83e6ea69a9b12e98ea4107186101ce775eadce655d0f1fec103f87188a48d","stage":"returned","streetSamples":35,"observedMetres":16.9,"zeroDelta":true,"persisted":true}
+✔ jumping, waiting, forged fields, vehicles, other floors and another shift never create a return (3547.536996ms)
+✔ the actual 390px player detour around the bus sign is valid but missing movement time is not (3.428722ms)
+✔ R594 rounded metal edge keeps a valid street return, never grants a door or crosses the obstacle (1.264001ms)
+✔ an old account can return after the caller makes another report, never backfill an old closure (1677.493218ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8858.073401
+✔ only documented care and cleaning envelopes have a formal intent (1.12508ms)
+✔ intake, referral, transport, research and ambiguous messages cannot book care (769.405034ms)
+✔ an old client can pay once amid concurrent intake and retries; sanitation remains independent (595.618487ms)
+✔ care still requires hospital presence, stock and sufficient bank funds (303.564455ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1677.418052
+✔ C38 covers all cities and districts, exact archived households replace the earlier settlement estimate (645.03606ms)
+ℹ {"historicalHouseholds":13227834,"sourcePeople":25000000,"earlierEstimate":9985763,"change":3242071,"officialWrites":0,"cities":63,"districts":296,"fixtureStock":504,"fixtureEligibleListings":1857}
+✔ native paid sales, rent and consumption change the anonymous outlook only through committed supply (952.961347ms)
+ℹ {"stock":[8,2,0],"price":[18,24],"occupied":[2,3],"minimumRent":[54,56],"fixturePurchases":156,"fixtureRent":54,"transferred":210,"actualEligibleHouseholds":null}
+✔ the original production shift opens a local bakery with a second price and shared city demand (736.517807ms)
+ℹ {"city":0,"open":2,"prices":[21,33],"stock":8,"after":7,"paid":33}
+✔ unavailable shops, depleted bargains and branch counts never increase the city stock (91.906597ms)
+✔ revocations, partial scope, stale versions and replaced district counts fail closed (170.50418ms)
+✔ optional composition keeps the current housing response usable and discards a stale quote or revocation (239.9922ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2842.922613

@@ -1,0 +1,12 @@
+✔ only documented care and cleaning envelopes have a formal intent (1.029461ms)
+✔ intake, referral, transport, research and ambiguous messages cannot book care (1087.69953ms)
+✔ an old client can pay once amid concurrent intake and retries; sanitation remains independent (1347.749371ms)
+✔ care still requires hospital presence, stock and sufficient bank funds (276.30479ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2719.995838

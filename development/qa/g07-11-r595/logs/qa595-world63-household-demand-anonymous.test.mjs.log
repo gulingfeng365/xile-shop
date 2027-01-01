@@ -1,0 +1,14 @@
+✔ C38 covers all cities and districts, exact archived households replace the earlier settlement estimate (1138.672562ms)
+ℹ {"historicalHouseholds":13227834,"sourcePeople":25000000,"earlierEstimate":9985763,"change":3242071,"officialWrites":0,"cities":63,"districts":296,"fixtureStock":504,"fixtureEligibleListings":1857}
+✔ native paid sales, rent and consumption change the anonymous outlook only through committed supply (1877.185838ms)
+ℹ {"stock":[8,2,0],"price":[18,24],"occupied":[2,3],"minimumRent":[54,56],"fixturePurchases":156,"fixtureRent":54,"transferred":210,"actualEligibleHouseholds":null}
+✔ revocations, partial scope, stale versions and replaced district counts fail closed (135.8775ms)
+✔ optional composition keeps the current housing response usable and discards a stale quote or revocation (281.272691ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3446.406737
