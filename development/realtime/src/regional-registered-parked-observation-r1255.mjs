@@ -8,7 +8,7 @@ const parse=s=>{try{return JSON.parse(s)}catch{return null}};
 const pose=p=>p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.angle);
 export const parkedReadSQL=Object.freeze({player:`WITH candidates AS (
  SELECT 'player' kind,e.entity_id actor,e.revision actorRevision,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,
- json_extract(e.body,'$.caravan.vehicleInstanceId') vehicleId,json_extract(e.body,'$.caravan') title
+ json_extract(e.body,'$.caravan.vehicleInstanceId') vehicleId,json_object('vehicleInstanceId',json_extract(e.body,'$.caravan.vehicleInstanceId'),'city',json_extract(e.body,'$.caravan.city'),'model',json_extract(e.body,'$.caravan.model'),'plate',json_extract(e.body,'$.caravan.plate'),'purchased',json_extract(e.body,'$.caravan.purchased'),'vehicleParking',json_object('status',json_extract(e.body,'$.caravan.vehicleParking.status'),'revision',json_extract(e.body,'$.caravan.vehicleParking.revision'),'at',json_extract(e.body,'$.caravan.vehicleParking.at'),'kind',json_extract(e.body,'$.caravan.vehicleParking.kind'),'key',json_extract(e.body,'$.caravan.vehicleParking.key'),'pose',json_object('x',json_extract(e.body,'$.caravan.vehicleParking.pose.x'),'y',json_extract(e.body,'$.caravan.vehicleParking.pose.y'),'angle',json_extract(e.body,'$.caravan.vehicleParking.pose.angle')))) title
  FROM society_entities e INDEXED BY world63_family_vehicle_grid_v1
  WHERE e.kind='people' AND json_extract(e.body,'$.caravan.vehicleParking.pose.x') IS NOT NULL
  AND json_extract(e.body,'$.caravan.vehicleParking.pose.y') IS NOT NULL
@@ -31,7 +31,7 @@ export const parkedReadSQL=Object.freeze({player:`WITH candidates AS (
  FROM candidates q LEFT JOIN world63_family_vehicle_live_v1 l ON l.vehicle_id=q.vehicleId ORDER BY q.actor`,npc:`WITH candidates AS (
  SELECT 'npc' kind,n.principal_key actor,n.actor_revision actorRevision,n.epoch_id epochId,n.epoch_at epochAt,n.ordinal,n.cid,n.generation,n.member_revision memberRevision,
  json_extract(n.actor_json,'$.cid') actorCid,json_extract(n.actor_json,'$.generation') actorGeneration,
- json_extract(n.actor_json,'$.caravan.vehicleInstanceId') vehicleId,json_extract(n.actor_json,'$.caravan') title
+ json_extract(n.actor_json,'$.caravan.vehicleInstanceId') vehicleId,json_object('vehicleInstanceId',json_extract(n.actor_json,'$.caravan.vehicleInstanceId'),'city',json_extract(n.actor_json,'$.caravan.city'),'model',json_extract(n.actor_json,'$.caravan.model'),'plate',json_extract(n.actor_json,'$.caravan.plate'),'purchased',json_extract(n.actor_json,'$.caravan.purchased'),'vehicleParking',json_object('status',json_extract(n.actor_json,'$.caravan.vehicleParking.status'),'revision',json_extract(n.actor_json,'$.caravan.vehicleParking.revision'),'at',json_extract(n.actor_json,'$.caravan.vehicleParking.at'),'kind',json_extract(n.actor_json,'$.caravan.vehicleParking.kind'),'key',json_extract(n.actor_json,'$.caravan.vehicleParking.key'),'pose',json_object('x',json_extract(n.actor_json,'$.caravan.vehicleParking.pose.x'),'y',json_extract(n.actor_json,'$.caravan.vehicleParking.pose.y'),'angle',json_extract(n.actor_json,'$.caravan.vehicleParking.pose.angle')))) title
  FROM society_npc_economic_principals n INDEXED BY world63_family_vehicle_npc_grid_v1
  WHERE n.epoch_id=? AND n.epoch_at=? AND json_extract(n.actor_json,'$.caravan.vehicleParking.pose.x') IS NOT NULL
  AND json_extract(n.actor_json,'$.caravan.vehicleParking.pose.y') IS NOT NULL
