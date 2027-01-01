@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {serviceShell,serviceFloor,institutionalEnvelopeVersion} from '../../../site/city2d-rebuild-services.js';
 import {measureFloor} from '../../../site/city2d-rebuild-area.js';
 import {floorClear} from '../../../site/city2d-rebuild-physics.js';
+import {measureServiceRoomAccess} from '../../../site/city2d-rebuild-floor.js';
 import {verifySpec} from '../../../site/city2d-map-contract.js';
 
 // These are exact official v1 signed public map geometry bytes. No browser,
@@ -16,6 +17,7 @@ const sample=id=>shard.specs[shard.legacy.find(row=>row[0]===id)[1]];
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6, a+' != '+b);
 function measure(spec){
   const total={grossM2:0,usableM2:0,freeM2:0,walkableM2:0},rooms=[],capacity={...spec.capacity,amount:0};
+  let workstations=0;
   for(let level=1;level<=spec.levels;level++){
     const plan=serviceFloor(spec,level);
     const areas=measureFloor(spec,plan);
@@ -26,11 +28,15 @@ function measure(spec){
       assert.ok(floorClear(spec,plan,r.door),'room door must be clear');
       rooms.push([r.id,r.kind]);
       capacity.amount+=r.capacity??0;
+      if(['production','handling','counter'].includes(r.kind))workstations+=r.capacity??0;
     }
+    workstations+=plan.fixtures.filter(f=>f.kind==='workstation').length;
+    assert.ok(measureServiceRoomAccess(spec,level).every(r=>r.reachable),'native route must reach every door');
     const center=[spec.frontage/2,spec.depth/2];
     assert.ok(floorClear(spec,plan,center),'corridor must be clear');
   }
-  return {spec:{...spec,...total,capacity},rooms};
+  capacity.label=capacity.unit==='beds'?'病床':capacity.unit==='visitor-places'?'顾客位':'候机座位';
+  return {spec:{...spec,...total,capacity,beds:capacity.unit==='beds'?capacity.amount:null,workstations:workstations||null,operatingCapacity:null},rooms};
 }
 function shell(spec,version){
   return serviceShell(spec.type,{use:spec.use,levels:spec.levels,programLevels:spec.programLevels,
@@ -50,11 +56,19 @@ for(const [id,oldDims,newDims,gross,capacity] of [
    assert.ok(after.spec.walkableM2>before.spec.walkableM2);
    assert.equal(after.spec.capacity.amount,capacity);
    assert.equal(before.spec.capacity.amount,capacity);
+   assert.equal(after.spec.workstations,before.spec.workstations);
    assert.deepEqual(after.rooms,before.rooms);
    assert.equal(verifySpec(after.spec),after.spec);
    assert.throws(()=>verifySpec({...old,institutionalEnvelope:institutionalEnvelopeVersion}));
    assert.throws(()=>verifySpec({...after.spec,institutionalEnvelope:'future-unsupported'}));
    assert.throws(()=>verifySpec({...after.spec,use:'office'}));
+   for(const k of ['grossM2','usableM2','freeM2','walkableM2'])assert.throws(()=>verifySpec({...after.spec,[k]:after.spec[k]-1}));
+   assert.throws(()=>verifySpec({...after.spec,capacity:{...after.spec.capacity,amount:999999}}));
+   assert.throws(()=>verifySpec({...after.spec,capacity:{...after.spec.capacity,unit:'guest-beds'}}));
+   assert.throws(()=>verifySpec({...after.spec,capacity:{...after.spec.capacity,label:'wrong'}}));
+   assert.throws(()=>verifySpec({...after.spec,beds:999999}));
+   assert.throws(()=>verifySpec({...after.spec,workstations:999999}));
+   assert.throws(()=>verifySpec({...after.spec,operatingCapacity:1}));
  });
 }
 test('town airport lounge, name-only storefront and housing never adopt major profile',()=>{
