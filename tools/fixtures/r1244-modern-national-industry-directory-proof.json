@@ -1,0 +1,78 @@
+{
+  "scope": "source-only modern existing read-only original firm directory; no game runtime, data mutation or deployment",
+  "actual": {
+    "worker": "xile-world63-official",
+    "version": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+    "deployment": "5b32db3a-718c-48f4-8d37-fdc4d27ad3fe",
+    "module": "world63-map296-entry.mjs",
+    "asset": "/city2d-society.js",
+    "parentSha256": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+    "parentBytes": 378275,
+    "candidateSha256": "733445cea8e4268f19a6fffd77bbed921d13f5fe3dc04d74db93add6917109dd",
+    "candidateBytes": 379193,
+    "gitParentBlob": "cd715f1b3cfc0e00da95ac08a75f43c454e344a2",
+    "gitCandidateBlob": "a8d7faf9dbc40c04b9764100210e784939ea39f3"
+  },
+  "source": {
+    "originalFirmProjectionBlob": "97fa0bd95ec2fc4c20f59d8e79d7b784cbfcb74c",
+    "sourceBlockGitActualEqual": true,
+    "oldHardCodedCities": [
+      0,
+      3,
+      12,
+      15
+    ],
+    "oldSectorSelection": [
+      3,
+      7,
+      8,
+      11
+    ],
+    "candidateCityIndexRange": [
+      0,
+      62
+    ],
+    "candidateOriginalCivilianSectors": [
+      6,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "newRequests": 0,
+    "newPermissions": 0,
+    "formalDataWrites": 0
+  },
+  "dealerBoundary": {
+    "checkedRawModules": 71,
+    "decodedPathAssets": 456,
+    "physicalShowroomResolverHits": 0,
+    "originalPhysicalSourcePR": 1526,
+    "originalPhysicalSourceMerged": false,
+    "oldPhysicalNavigationPR": 1529,
+    "independentDeliverySourcePR": 1558,
+    "existingDeliverySourceActuallyPresent": true,
+    "actualModernLegacyDistinguishFreightFromShowroom": true,
+    "physicalDealerBlocker": "No signed current legal showroom/registered commercial title/door/apron proof. Old R866 road parcel set cannot be treated as present on modern map."
+  },
+  "checks": {
+    "fullModernCandidateNodeModuleSyntax": true,
+    "composerNodeModuleSyntax": true,
+    "actualInputComposerHashMatch": true,
+    "actualInputExactInverse": true,
+    "changedParentRejected": true,
+    "gitInputComposerBlobMatch": true,
+    "officialGameRuntimeExecuted": false,
+    "officialSiteAcceptance": false
+  },
+  "limitations": [
+    "No guarantee every original unit has a currently valid signed-map entrance; existing Finder and guards remain sole authority.",
+    "Only original base units already contained in same authorized read-only overview; additional firms, branches and actual vacancies use original directory.",
+    "Modern packed map manifest/cache remain unchanged; integrator must rebase current source, regenerate and verify official signed asset lineage, then authorized actual-site acceptance.",
+    "Legacy asset, official dealer checkout, delivery apron, parking, titles, bank, stock or population data unchanged."
+  ]
+}
