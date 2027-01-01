@@ -89,10 +89,14 @@ test('commute to the actual employer over the full surveyed street, park and ver
  assert.ok(person);
  assert.deepEqual(person.position,receipt.exit.position);
  assert.equal(person.atEntrance,false);
+ q.nowMs+=50;
+ assert.deepEqual(await walk('advance',person.sequence),person);
  q.nowMs+=5000;
- await assert.rejects(walk('advance',0),/同步/);
- person=await walk('hold',0);
+ const prior=person;
+ person=await walk('advance',prior.sequence);
+ assert.equal(person.sequence,prior.sequence+1);
  assert.deepEqual(person.position,receipt.exit.position);
+ assert.equal(person.atEntrance,false);
  for(let i=0;i<50&&!person.atEntrance;i++){
   q.nowMs+=1000;
   const prev=person;

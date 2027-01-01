@@ -579,10 +579,16 @@ export async function familyArrival(db,q,command,authority){
   ok(result?.seq===expected,'步行进度已更新');
   return {handedOff:true};
  }
- ok(q.nowMs>row.real_ms,'请先原位同步步行时钟');
+ const elapsed=q.nowMs-row.real_ms;
+ if(op==='advance'){
+  ok(row.next<JSON.parse(row.route).path.length,'已到达步行终点');
+  // Retain the clock anchor for rapid input. A same-position read is not
+  // a movement commit and cannot consume the interval or create an arrival.
+  if(elapsed>=0&&elapsed<100)return display(row);
+ }
+ ok(elapsed>0,'步行时钟尚未推进');
  const turning=op==='turnBack';
  const route=turning?JSON.stringify(returnPath(row)):row.route;
- if(op==='advance')ok(row.next<JSON.parse(route).path.length,'已到达步行终点');
  const {point:[x,y],index}=turning?{point:[row.x,row.y],index:1}:continueLastLeg(q.map,row,details,q.nowMs,op==='hold');
  const result=await stmt(db,`UPDATE world63_family_vehicle_walk_v1 SET seq=seq+1,real_ms=?,x=?,y=?,next=?,route=?
   WHERE driver=? AND request=? AND seq=? AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)

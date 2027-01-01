@@ -52,9 +52,11 @@ export function continueLastLeg(map,row,details,nowMs,hold){
  const {path,pose}=JSON.parse(row.route);
  const {edgePassable}=walkingMap(map,pose,details.binding.model);
  const dt=nowMs-row.real_ms;
- if(dt<1||!hold&&(dt<100||dt>2000))throw Error('请先原位同步步行时钟');
+ if(dt<1||!hold&&dt<100)throw Error('步行时钟尚未推进');
+ // An ordinary advance after a gap renews the existing clock at the exact
+ // persisted point. Never backfill motion from an unobserved interval.
  const pace=footGait({formal:true,outside:true}).walking;
- let point=[row.x,row.y],index=row.next,remaining=hold?0:Math.floor(pace*dt/1000);
+ let point=[row.x,row.y],index=row.next,remaining=hold||dt>2000?0:Math.floor(pace*dt/1000);
  while(remaining>0&&index<path.length){
   const next=path[index],length=distance(point,next);
   const to=remaining>=length?next:point.map((v,i)=>Math.round(v+(next[i]-v)*remaining/length));
