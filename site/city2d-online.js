@@ -91,7 +91,7 @@ export function createRegisteredVehicleTransport(now=()=>performance.now(),limit
   }
  };
 }
-export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null){
+export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null,reverseMoving=()=>false,gunPlatform=()=>null){
  const registeredVehicleTransport=createRegisteredVehicleTransport();
  let socialAt,cropFrame=null,cropRoom='';
  const endpoint='/api/world/society/presence',peers=new Map();
@@ -113,6 +113,20 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    discardPeers();peerContext={scope,room:sample.room,visible};
   }
   return peerContext;
+ }
+ // A vehicle response can save an extra position round trip only on
+ // this same mounted platform, unchanged since the accepted request.
+ let driveAck=null;
+ function sameMount(p,key){
+  return driveAck&&key&&driveAck.key===key&&driveAck.scope===currentScope()&&
+   p.room==='street'&&p.vehicle&&p.driving&&p.style===driveAck.style&&
+   p.x===driveAck.x&&p.y===driveAck.y&&p.angle===driveAck.angle;
+ }
+ function confirmedMount(){
+  if(!active||leaveRequested||document.hidden||!enabled()||!currentScope()||
+     !sameMount(position(),gunPlatform()))return false;
+  const age=performance.now()-driveAck.sent;
+  return age>=0&&age<4000;
  }
  let acknowledged=null;
  const sameFooting=p=>acknowledged&&acknowledged.scope===currentScope()&&!p.vehicle&&p.room===acknowledged.room&&
@@ -136,7 +150,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   const el=document.getElementById('game');if(!el?.dataset)return;
   el.dataset.presenceSync=state;if(Number.isInteger(http))el.dataset.presenceHttp=String(http);else delete el.dataset.presenceHttp;
  }
- function clearFresh(){acknowledged=null;lastWalkingSync=0;lastWalkingVehicle=true;}
+ function clearFresh(){driveAck=null;acknowledged=null;lastWalkingSync=0;lastWalkingVehicle=true;}
 
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -157,6 +171,8 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   if(document.hidden){cropFrame=null;leave('hidden');return false}
   const sample=position(),sent=performance.now(),scope=currentScope();
   observePeerContext(sample,scope);const frameEpoch=peerEpoch;
+  const platform=sample.vehicle&&sample.driving&&gunPlatform();
+  if(!sameMount(sample,platform))driveAck=null;
   if(!sameFooting(sample))acknowledged=null;
   const observingCrop=!!observeCrop?.(sample);
   if(!enabled()&&!observingCrop){cropFrame=null;leave('disabled');return false}
@@ -208,6 +224,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
    const latest=position(),current=latest.room===sample.room&&latest.x===sample.x&&latest.y===sample.y&&!latest.vehicle;
    acknowledged=active&&!sample.vehicle&&current&&ticket===sequence?{room:sample.room,x:sample.x,y:sample.y,sent,scope}:null;
+   driveAck=active&&platform&&scope&&ticket===sequence?
+    {key:platform,scope,sent,x:sample.x,y:sample.y,angle:sample.angle,style:sample.style}:null;
+   if(!sameMount(latest,gunPlatform()))driveAck=null;
    diagnostic(!active?'paused':sample.vehicle?'vehicle-ack':current?'foot-current':'foot-changed');
    return active;
   }catch(e){clearFresh();diagnostic(e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network-or-response');notifyCourt(false);peers.clear();return false}finally{pending=false}
@@ -226,9 +245,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
  // A slow heartbeat must not enqueue more ticks ahead of explicit actions.
  // Each actual request samples the latest position when it starts.
  setInterval(()=>{if(!pending)refresh()},1200);
- setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
+ setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing||p.vehicle&&reverseMoving())refresh()}},240);
  return {
-  refresh,walkingFresh,confirmedFooting,registeredVehicleTransportInterrupted:()=>registeredVehicleTransport.interrupted(currentScope()),clearRegisteredVehicleTransportGap:()=>registeredVehicleTransport.clear(currentScope()),farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,walkingFresh,confirmedFooting,confirmedMount,registeredVehicleTransportInterrupted:()=>registeredVehicleTransport.interrupted(currentScope()),clearRegisteredVehicleTransportGap:()=>registeredVehicleTransport.clear(currentScope()),farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const {room,visible}=observePeerContext();
    if(!visible||!active||!alias)return [];

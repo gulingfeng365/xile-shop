@@ -450,17 +450,18 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    while(combatQueue.length){
     const job=combatQueue[0];
     const op=job.command?.op;
-    if(combatShotOp(op)&&(!job.valid||job.valid())){
+    if(!job.command.mounted&&combatShotOp(op)&&(!job.valid||job.valid())){
      const wait=nextServerShot-performance.now();
      if(wait>0){await new Promise(r=>setTimeout(r,job.valid?Math.min(40,wait):wait));continue}
     }
     let result;
     try{result=(!job.sameOwner()||job.valid&&!job.valid())?{cancelled:true}:await submit(job.command,job.valid,job.flight,job.sameOwner)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    if(result==null&&job.command.mounted)result={error:'主炮操作未确认，请核对弹量。'};
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
     }
-    if(result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
+    if(!job.command.mounted&&result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
      job.tries=(job.tries||0)+1;
      nextServerShot=Math.max(nextServerShot,performance.now()+80);
      if(job.tries<10){await new Promise(r=>setTimeout(r,80));continue}
@@ -797,9 +798,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   lockTarget=null;
   cursor=null;
  }
- const twoStep=()=>!standalone&&!drivingCannon()&&!throwing()&&!melee()&&!tossing;
+ const twoStep=()=>!standalone&&(!drivingCannon()||!!mounted())&&!throwing()&&!melee()&&!tossing;
  const tapScope=()=>{
-  if(standalone||!canUse()||!holdingCombat()||throwing()||melee()||tossing||drivingCannon())return null;
+  if(!twoStep()||!canUse()||!holdingCombat())return null;
   const owner=mapScope(),item=combatHeld();
   if(!owner||!item||item.pending)return null;
   const data=snapshot();
@@ -821,11 +822,18 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!point?.every(Number.isFinite))return false;
    choose(point);return true
   },
-  fire:()=>{
+  fire:pressInfo=>{
+   // Traverse the turret without spending a shell on release.
+   if(drivingCannon()&&(!pressInfo||pressInfo.dragged||!(pressInfo.duration>=0&&pressInfo.duration<400)))return;
    const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch,origin=sight;
    const valid=()=>!!key&&origin===sight&&mapTrigger.armed()&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
    if(!valid())return;
-   if(!isAutoFire(combatHeld()?.model)){fire(valid,true);return}
+   if(!isAutoFire(combatHeld()?.model)){
+    // A mounted trigger is single-shot. Never buffer another shell
+    // behind a reload or an outstanding position acknowledgement.
+    if(drivingCannon()&&(combatInFlight||heldShots.size)){showBlockedShot();return}
+    fire(valid,true);return
+   }
    const lead=singleLead();
    if(combatInFlight||heldShots.size&&(!lead?.sent||!(combatHeld()?.rounds>1))){
     showBlockedShot();return
@@ -863,6 +871,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(!canUse())return;
   // A footing refresh may move actual dispatch later than the tap.
   // Do not reserve a new interval before the previous one expires.
+  if(drivingCannon()&&(combatInFlight||heldShots.size||performance.now()<Math.max(nextLocalShot,nextServerShot))){
+   notice('主炮尚未就绪。');return
+  }
   if(performance.now()<(burstKey?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
   if(burstKey&&readingOverview){
    if(readingOverview()){
@@ -895,6 +906,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    return;
   }
   if(!item)return;
+  if(item.mounted&&Math.hypot(dx,dy)<1){notice('请把准星移出车身中心。');return}
   if(!Number.isSafeInteger(item.rounds)||item.rounds<1){
    stopAuto();
    const ammo=catalogItem(item.model)?.ammo||item.ammo;
@@ -935,6 +947,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
   }:null;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
+   // A cancelled, never-dispatched tap did not spend a firing interval.
+   if(single&&!burstKey&&flight&&!flight.sent&&flight.reservedUntil===nextLocalShot)
+    nextLocalShot=nextServerShot;
    if(single&&valid()){
     if(result?.error==='请等发射动作结束')notice(result.error);
     else if(!result&&!flight?.sent)showBlockedShot();
@@ -965,6 +980,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   update();
  }
  function reload(){
+  if(drivingCannon()&&(combatInFlight||heldShots.size)){notice('主炮操作确认中。');return}
   cancelInput();
   const item=combatHeld();
   if(!item||throwing()||melee())return;
@@ -1169,7 +1185,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    reloadPad.style.bottom=directAim()?'calc(var(--base) + 54px)':'';
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
-    const sending=combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
+    const sending=cannon&&combatQueue[0]?.command?.mounted||combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
      heldShots.size&&[...heldShots].some(f=>f.sent&&f.current());
     const label='装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
