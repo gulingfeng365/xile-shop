@@ -1,0 +1,91 @@
+{
+  "sourceOnly": true,
+  "readyForRelease": false,
+  "staticPreparationOnly": true,
+  "original": {
+    "worker.js": "d7afe5c0677eda26a712cf7f3291b23ea5321ecd8bff1a62af6b5ed5e598da85",
+    "world63-reviewed-park-handoff.mjs": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+    "world63-vehicle-water-map-shared.mjs": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+  },
+  "candidate": {
+    "worker.js": "4e85bd23b29738f84871e3d78a618186fd77b4aafb543db220dd5f6f4e7bd1c3",
+    "world63-reviewed-park-handoff.mjs": "7d48f820eedef24d8975bd9adcb0cd4b16aa1dbbbf1e8115da7ce7c0774b51dd",
+    "world63-vehicle-water-map-shared.mjs": "b509c11b70db8a2390627bbbe138ea6ec8f0191fccb4a23dc094d262e0763853"
+  },
+  "originalCoordinates": [
+    [
+      "worker.js",
+      2279907,
+      2280033
+    ],
+    [
+      "world63-reviewed-park-handoff.mjs",
+      17022,
+      17125
+    ],
+    [
+      "world63-vehicle-water-map-shared.mjs",
+      427866,
+      428032
+    ]
+  ],
+  "exactInverse": true,
+  "missing": "original-vehicle-complete-dynamic-coverage-and-atomic-lease-owner",
+  "checks": [
+    {
+      "k": "worker.js",
+      "status": 0
+    },
+    {
+      "k": "world63-reviewed-park-handoff.mjs",
+      "status": 0
+    },
+    {
+      "k": "world63-vehicle-water-map-shared.mjs",
+      "status": 0
+    },
+    {
+      "k": "composer",
+      "status": 0
+    },
+    {
+      "k": "ownerSource",
+      "status": 0
+    },
+    {
+      "k": "validatorSource",
+      "status": 0
+    }
+  ],
+  "clientSourceSyntax": 0,
+  "validatorRef": "4b4aaa734f43e240c81e353339b0d9a562adc64e",
+  "noProductionDataRead": true,
+  "d1MetadataOnly": true,
+  "d1ReadOnlyExplain": {
+    "own": {
+      "compiled": true,
+      "bindings": 1,
+      "opcodes": 130
+    },
+    "guard": {
+      "compiled": true,
+      "bindings": 37,
+      "opcodes": 471
+    }
+  },
+  "rawFrameV2": {
+    "explicitPrivateSelector": true,
+    "originalV1Unchanged": true,
+    "maxAdjacentFrames": 256,
+    "minDurationMs": 1,
+    "maxDurationMs": 5000,
+    "maxTotalDurationMs": 320000,
+    "geometryMicrostepsMax": 1024,
+    "signedMapFocusLimit": 112,
+    "noPathSimplification": true
+  },
+  "missingCurrentTrafficProof": true,
+  "noReceiptImplemented": true,
+  "formalQa": false,
+  "releaseAuthorized": false
+}
