@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {national,metre,across,deep,streetRow} from '../../../site/city2d-grid.js';
-import {streetX,streetY,streetRect,sideSetback,overlaps} from '../../../site/city2d-rebuild-block.js';
+import {streetX,streetY,streetRect,sideSetback,verge,overlaps} from '../../../site/city2d-rebuild-block.js';
 import {readBlock,openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {landIndex,siteConstraints,surface,touches} from './land.mjs';
 import {nationalIndex} from './build.mjs';
@@ -39,16 +39,19 @@ function gridCover([x,y,w,h]){
 function barriers(shard){
  const entries=[];
  function addRect(q,source){if(rect(q))entries.push({source,rect:q});}
- function addPath(q,source){if(Array.isArray(q)&&q.length>1&&q.every(point))for(let i=1;i<q.length;i++)entries.push({source,segment:[q[i-1],q[i]]});}
- function addEdge(q,source){if(Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2]))addPath([[streetX(q[0]),streetY(q[1])],[streetX(q[0]+1-q[2]),streetY(q[1]+q[2])]],source);}
+ function addPath(q,source,pad=8){if(Array.isArray(q)&&q.length>1&&q.every(point))for(let i=1;i<q.length;i++)entries.push({source,segment:[q[i-1],q[i]],pad});}
+ function addEdge(q,source){if(Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2]))addPath([[streetX(q[0]),streetY(q[1])],[streetX(q[0]+1-q[2]),streetY(q[1]+q[2])]],source,verge);}
  for(const [i,q] of (shard.footways?.roads??[]).entries())addEdge(q,'footways/roads/'+i);
  for(const [i,q] of (shard.footways?.bridges??[]).entries())addEdge(q.edge,'footways/bridges/'+i);
+ // metro-plan.mjs connections() retains actual authored surface external
+ // last-mile street edges, not an underground railway segment.
+ for(const [i,q] of (shard.metro?.links??[]).entries())addEdge(q,'metro/links/'+i);
  for(const [i,q] of (shard.passages??[]).entries()){for(const [j,e] of (q.ends??[]).entries()){addRect(e.rect,'passages/'+i+'/ends/'+j);if(point(e.point)&&point(e.shaft))addPath([e.point,e.shaft],'passages/'+i+'/ends/'+j);}}
  function station(q,source){addRect(q.rect,source+'/rect');addPath(q.access,source+'/access');for(const [i,a] of (q.anchors??[]).entries())addPath(a.path,source+'/anchors/'+i);}
  for(const [i,q] of (shard.metro?.terminals??[]).entries())station(q,'metro/terminals/'+i);
  for(const [i,l] of (shard.metro?.lines??[]).entries())for(const [j,q] of (l.stations??[]).entries())station(q,'metro/lines/'+i+'/stations/'+j);
  for(const [i,q] of (shard.metro?.city?.stations??[]).entries())station(q,'metro/city/stations/'+i);
- const hit=q=>entries.find(e=>e.rect?overlaps(e.rect,q,.0001):touches(e.segment[0],e.segment[1],q[0],q[1],q[0]+q[2],q[1]+q[3]))?.source??null;
+ const hit=q=>entries.find(e=>e.rect?overlaps(e.rect,q,.0001):touches(e.segment[0],e.segment[1],q[0]-e.pad,q[1]-e.pad,q[0]+q[2]+e.pad,q[1]+q[3]+e.pad))?.source??null;
  return {hit,entries:entries.length};
 }
 function shifted(r,delta){return [r[0]+delta[0],r[1]+delta[1],r[2],r[3]];}
@@ -84,7 +87,9 @@ export function reviewNationalSchoolLand({parentRoot=join(root,'development/map-
    for(const l of block.lots){if(!target(l.spec))continue;observed++;seats+=l.spec.capacity.amount;
     let candidate;try{candidate=schoolCampusCandidate(l);}catch(e){rows.push({sourceId:l.id,state:'blocked-original-school-geometry',reason:String(e?.message??e),sourceSeats:l.spec.capacity.amount,...immutableBoundary});continue;}
     const envelope=candidate.campus.worldEnvelopeProposal,q=gridCover(envelope),geometry=inspectSchoolCampusGeometry(view,candidate,districtSurface),oldSite={physical:geometry.state,withinOriginalSettlement:shape.contains(envelope),withinOriginalDistrict:districtSurface.contains(envelope),noOtherSignedBlock:valid(q)&&cells(q).every(c=>!occupied.has(c)||occupied.get(c)===owner),originalLandConstraint:valid(q)&&land.eligible(shape,...q),signedSurfaceConflict:signed.hit(envelope)};
-    const row={sourceId:l.id,settlement:p.id,sourceType:l.spec.type,sourceSeats:l.spec.capacity.amount,oldBlock:r.slice(0,5),oldFootprint:l.rect,oldPoint:l.point,existingProposalEnvelope:envelope,oldSite,...immutableBoundary};
+    const dependencySources=[];const match=v=>typeof v==='string'?(v===l.id||v===p.id||(v.includes(':')&&v.split(':')[0]===l.id)):v&&typeof v==='object'?Object.values(v).some(match):false;
+    for(const [section,list] of Object.entries({'footways/pairs':shard.footways?.pairs,'footways/transfers':shard.footways?.transfers,passages:shard.passages,'shopping/routes':shard.shopping?.routes,'shopping/doors':shard.shopping?.doors,'shopping/walks':shard.shopping?.walks,'metro/regional':shard.metro?.regional,'metro/access':shard.metro?.access,'metro/city/stations':shard.metro?.city?.stations,'metro/lines':shard.metro?.lines,'metro/terminals':shard.metro?.terminals}))for(const [n,item] of (list??[]).entries())if(match(item))dependencySources.push(section+'/'+n);
+    const row={sourceId:l.id,settlement:p.id,localSignedDependencyLocators:dependencySources,completeNationwideDependencyProof:false,sourceType:l.spec.type,sourceSeats:l.spec.capacity.amount,oldBlock:r.slice(0,5),oldFootprint:l.rect,oldPoint:l.point,existingProposalEnvelope:envelope,oldSite,...immutableBoundary};
     if(geometry.state==='pending-native-land-and-road-authority'&&oldSite.withinOriginalSettlement&&oldSite.withinOriginalDistrict&&oldSite.noOtherSignedBlock&&oldSite.originalLandConstraint&&!oldSite.signedSurfaceConflict){reserve(q,owner);rows.push({...row,state:'retained-location-geometry-candidate'});continue;}
     // Whole-campus nearest bounded proposal retains original school identity
     // only as an explicit old->new mapping. Native block records remain
