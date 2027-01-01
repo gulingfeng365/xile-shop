@@ -1,0 +1,26 @@
+{
+  "scope": "school-candidate-provenance-guard-static-source",
+  "sourceCommit": "3a32fccc90476fbbd43eb6c1b77d5de2bc34af9d",
+  "priorSchoolAdminSource": "99d4f2c6dae9529760aa56345a9eba2946adade1",
+  "originalMapPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "actualNodeTests": {
+    "passed": 8,
+    "total": 8,
+    "failed": 0,
+    "exitCode": 0,
+    "forgedShapeRejected": true,
+    "forgedRouteRejected": true,
+    "forgedCapacityRejected": true,
+    "actualCanonicalDeepCopyAccepted": true
+  },
+  "actualReadOnlyNationalReview": {
+    "observed": 5214,
+    "seats": 4431900,
+    "sourceBlocked": 0,
+    "geometryBlocked": 5214,
+    "districts": 296,
+    "adminDigestsVerified": 296,
+    "exitCode": 0
+  },
+  "method": "Exact source text from GitHub evaluated in memory; original actual linked ESM and signed public source read-only. Prior V2 evidence unchanged. No game runtime, official QA, signing, data or rights writes."
+}
