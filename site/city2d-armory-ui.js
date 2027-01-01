@@ -480,19 +480,27 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  // automatic retries and no unsent backlog behind a slow acknowledgement.
  async function sendHeld(command,valid,flight){
   if(combatInFlight||heldShots.size>=2||!valid())return null;
+  if(heldShots.size&&(!(combatHeld()?.rounds>1)||
+     [...heldShots].some(f=>!f.sent||!f.current()||f.burstKey!==flight.burstKey)))return null;
   heldShots.add(flight);
   try{
    const result=await submit(command,valid,flight);
    if(result?.cancelled)return null;
    // A definite cooldown refusal consumes this input, not the hold.
-   if(result?.error==='请等发射动作结束')return null;
+   if(result?.error==='请等发射动作结束')return flight.single?result:null;
    if(!result||result.error){
-    if(valid()){stopAuto('map');notice(result?.error||'发射未确认，正在核对弹量。')}
-    return null;
+    if(valid()){
+     if(!flight.single||flight.burstKey.joined===burst)stopAuto('map');
+     notice(result?.error||'发射未确认，正在核对弹量。')
+    }
+    return result||null;
    }
    return result;
   }catch{
-   if(valid()){stopAuto('map');notice('发射未确认，正在核对弹量。')}
+   if(valid()){
+    if(!flight.single||flight.burstKey.joined===burst)stopAuto('map');
+    notice('发射未确认，正在核对弹量。')
+   }
    return null;
   }finally{
    heldShots.delete(flight);
@@ -755,6 +763,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const data=snapshot();
   return JSON.stringify([owner,data?.me?.cid,data?.me?.generation??data?.life?.generation,position().room,item.model,item.id??null])
  };
+ // A tap can lead directly into a sweep within the same armed sight.
+ // Invalidate the handoff on every new sight, even for the same weapon.
+ let sight=null;
  const mapTrigger=standalone?null:bindTapAim(document.getElementById('game'),{
   scope:tapScope,primaryOnly:false,canPress:()=>canMapPress()&&(!holdingFire||fireSource==='map'),auto:()=>isAutoFire(combatHeld()?.model),
   reticle:()=>manualPinned&&aim&&aimRoom===position().room?projectAim(aim):null,
@@ -765,11 +776,17 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    choose(point);return true
   },
   fire:()=>{
-   const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch;
-   const valid=()=>!!key&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
-   if(valid())fire(valid,true)
+   const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch,origin=sight;
+   const valid=()=>!!key&&origin===sight&&mapTrigger.armed()&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
+   if(!valid())return;
+   if(!isAutoFire(combatHeld()?.model)){fire(valid,true);return}
+   const lead=singleLead();
+   if(combatInFlight||heldShots.size&&(!lead?.sent||!(combatHeld()?.rounds>1))){
+    notice('同步忙，本次未发射。');return
+   }
+   fire(valid,true,lead?.burstKey??{sight:origin})
   },start:()=>startAuto('map'),stop:()=>stopAuto('map'),
-  ready:()=>{notice(isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。');update()}
+  ready:()=>{sight={};notice(isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。');update()}
  });
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||!autoTargetEnabled?raw:lockPoint(raw);
@@ -840,7 +857,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   // Keep the request id and feedback local to this input across a footing
   // refresh or an explicit rate refusal. Never predict damage or ammunition.
   const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,
-   direction:trajectory,
+   // A tap fires along its own sight. A live sweep samples its newest
+   // position immediately before the actual POST.
+   single,direction:single?()=>({dx,dy}):trajectory,
    ready:()=>!burstKey||performance.now()>=nextServerShot,
    accepts:data=>sameActor(data)&&!!data?.me?.armory&&data?.paused===false,
    current:()=>epoch===viewEpoch&&owner===ownerScope()&&position().room===place&&
@@ -857,7 +876,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
   }:null;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
-   if(single&&!result&&valid())notice('同步忙，本次未发射。');
+   if(single&&valid()){
+    if(result?.error==='请等发射动作结束')notice(result.error);
+    else if(!result&&!flight?.sent)notice('同步忙，本次未发射。');
+   }
    if(!result||result.error||ownerScope()!==owner||position().room!==place)return;
    if(!standalone&&(!sameActor(result)||!sameActor(snapshot())))return;
    const key=result.me?.armory?.lastShot;
@@ -895,14 +917,25 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
   post('reload',{model:item.model,mounted:!!item.mounted,seq:optimistic?.seq});
  }
- // Schedule against the actual local cooldown. setInterval could arrive
- // fractionally early, miss a shot and then wait a whole extra period.
+ // Only an outstanding tap under this exact sight may be followed
+ // by another deliberate tap or handed to one subsequent hold.
+ function singleLead(){
+  if(!sight||heldShots.size!==1)return null;
+  const [lead]=heldShots;
+  return lead.single&&lead.current()&&lead.burstKey?.sight===sight&&
+   !lead.burstKey.joined?lead:null;
+ }
+ // Schedule against the actual local cooldown.
  function startAuto(source){
   if(holdingFire||!canUse()||document.hidden||(source!=='map'&&mapTrigger?.pressed()))return;
   const model=combatHeld()?.model,room=position().room,scope=source==='map'?tapScope():null;
   if(!model||!isAutoFire(model)||tossing||throwing()||melee()){fire();return}
   const token=++burst,owner=ownerScope(),mount=drivingCannon();
-  const burstKey=source==='map'?{}:null;
+  // Reserve the tap even if it is waiting for a footing read. The
+  // pulse still requires dispatch, ammunition and the weapon interval.
+  const lead=source==='map'?singleLead():null;
+  const burstKey=source==='map'?(lead?.burstKey??{}):null;
+  if(lead)burstKey.joined=token;
   holdingFire=true;fireSource=source;
   const valid=()=>token===burst&&holdingFire&&fireSource===source&&!document.hidden&&
    owner===ownerScope()&&mount===drivingCannon()&&position().room===room&&canUse()&&
@@ -914,7 +947,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!valid()){stopAuto(source);return}
    const active=heldShots.size;
    // The second pulse must use a different real input interval and a
-   // confirmed spare round. Never follow another gesture into its slot.
+   // confirmed spare round under this sight and trigger sequence.
    if(!combatInFlight&&performance.now()>=Math.max(nextLocalShot,nextServerShot)&&
       (!active||active===1&&burstKey&&combatHeld()?.rounds>1&&
        [...heldShots].every(f=>f.sent&&f.burstKey===burstKey)))fire(valid,false,burstKey);
@@ -965,7 +998,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
  function cancelInput(){
-  inputEpoch++;mapTrigger?.reset();stopAuto();
+  inputEpoch++;sight=null;mapTrigger?.reset();stopAuto();
  }
  addEventListener('blur',cancelInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearReceipts();cancelInput()}});
