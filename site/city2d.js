@@ -3361,6 +3361,7 @@ let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;
 // Newly expanded local street models are visual pedestrians only. Keep
 // their collision silhouettes, but never treat them as an authoritative
 // person, witness, conversation, transaction or equipment target.
+let streetCards=[];
 const interactiveNpc=p=>!!p&&!p.modelOnly;
 const clamp=(n,min,max)=>min>max?(min+max)/2:Math.max(min,Math.min(max,n));
 function resize(){
@@ -4504,7 +4505,7 @@ function draw(t){
   const personal=data?.me.armory?.witnesses||{};
   const residentAgeTime=society?.residentAgeTime();
   for(const p of crowd){
-   p.avatar=residentProfile(p.id,residentAgeTime,p.child,p.schoolStage);
+   p.avatar=residentProfile(p.residentKey||p.id,residentAgeTime,p.child,p.schoolStage);
    originalPositions.set(p.id,[p.x,p.y]);
    p.affinity=(book.contacts[p.id]?.level||0)+(personal[p.id]?.trust||0);
    const memory=personal[p.id]||memories[p.id];
@@ -4567,6 +4568,7 @@ function draw(t){
   // Preserve the original identities and collision feet. Both cameras
   // consume one pose, including reactions outside the overhead viewport.
   const eyeReactions=perspective?new Map():null;
+  streetCards=[];
   let visiblePeople=0,visibleVisitors=0,visibleStreetArtwork=0;
   for(const p of crowd){
    const knock=impactOffsets.get(p.id);
@@ -4618,6 +4620,10 @@ function draw(t){
    visiblePeople++;if(p.visitor)visibleVisitors++;
    const localArtwork=isLocalStreetArtworkModel(p);
    if(localArtwork)visibleStreetArtwork++;
+   const resident=localArtwork&&p.residentKey;
+   if(resident&&!perspective&&!indoor()){
+    streetCards.push({p,screenX,screenY,scale,at:t,scope:society?.visualReturnScope(),world});
+   }
    const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
    const chatting=!p.gesture&&(p.activity==='和家人聊天'||p.activity==='驻足聊天'||p.activity==='停下交谈');
    const style=downed?{...p,downed:true}:bounce?{...p,gesture:'back',wave:bounce,flinch}:chatting?
@@ -4625,7 +4631,13 @@ function draw(t){
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce&&!downed?Math.abs(Math.sin(t/140))*9:0),p.color,
      downed||bounce?0:dance?4*Math.sin(t/73):(p.step||0)*limp,p.hat,p.dir,style);
-    if(localArtwork)paintLocalStreetArtworkBadge(ctx,u,v,p);
+    if(resident){
+     ctx.save();ctx.translate(u,v);stand(ctx);
+     ctx.textAlign='center';ctx.font='bold 10px sans-serif';ctx.lineWidth=3;
+     ctx.strokeStyle='#fff9e8';ctx.fillStyle='#15544b';
+     const label='模型 · '+resident.slice(0,4).toUpperCase();
+     ctx.strokeText(label,0,-43);ctx.fillText(label,0,-43);ctx.restore();
+    }else if(localArtwork)paintLocalStreetArtworkBadge(ctx,u,v,p);
     if(persist&&((persist.health??100)<100||persist.down||impact||persist.label)){
      ctx.save();ctx.translate(u,v);stand(ctx);
      drawCombatBars(ctx,persist||{health:100,shield:30,shieldMax:30});
@@ -4748,6 +4760,7 @@ function draw(t){
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
   const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
   canvas.dataset.people=visiblePeople;
+  if(canvas.dataset.residentCards!==String(streetCards.length))canvas.dataset.residentCards=String(streetCards.length);
   if(!perspective)canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
@@ -5675,6 +5688,15 @@ canvas.onclick=e=>{
    return
   }
   if(rebuilt&&!indoor()&&!pickingDestination){
+   if(ordinaryTap&&!perspective&&!document.hidden&&!society?.sessionRejected()){
+    const match=streetCards.filter(c=>c.world===world&&c.scope&&c.scope===society?.visualReturnScope()&&
+     performance.now()-c.at>=0&&performance.now()-c.at<250&&Math.abs(i-c.screenX)<12*c.scale&&j<=c.screenY+4*c.scale&&j>=c.screenY-46*c.scale);
+    if(match.length===1){
+     const {p}=match[0];
+     tell('关联居民 '+p.residentKey.slice(0,10).toUpperCase()+' · 模型路线 '+p.origin+' → '+p.destination);
+     return
+    }
+   }
    const id=rebuilt.hit(a,b);
    if(id){if(!ordinaryTap)return;return near()===id&&!path.length?interact():plan(id)}
   }

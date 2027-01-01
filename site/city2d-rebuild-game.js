@@ -85,6 +85,88 @@ export async function prepareRebuildGame(binding) {
   const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
   if(binding.mode==='approved')population.watch(info=>{if(info.mode!=='live-v1'){retailModels.clear();first?.clearRetailModels?.();}});
   const gatePreview=createGatePreview();
+  // Fetch only from the authenticated street owner. The browser supplies
+  // no position, district, member number or house. Expire the whole view
+  // on authorization loss or map revision, including an outstanding read.
+  let rosterJob=null,roster=null,nextRoster=0,streetMode=null,fastRead=false;
+  function clearRoster(){
+    rosterJob?.controller.abort();if(rosterJob||roster)nextRoster=Math.min(nextRoster,performance.now()+5000);
+    rosterJob=null;roster=null;
+  }
+  if(binding.mode==='approved'){
+    population.watch(s=>{if(s.mode!=='live-v1')clearRoster()});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearRoster()});
+    addEventListener('pagehide',clearRoster);
+  }
+  const closeTo=(a,b)=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=420;
+  async function requestRoster(job){
+    const limit=setTimeout(()=>job.controller.abort(),8000);
+    try{
+      const q=await session.population(job.driving?'register-driver-v1':'register-v1',job.controller.signal);
+      if(rosterJob!==job)return;
+      // A mount or alight receipt can reach the browser just before
+      // the matching street heartbeat. Retry this read only once, still
+      // through attachRoster so every scope and foreground guard runs.
+      if(!q?.ok&&q?.reason==='street-register-unavailable'&&job.transition&&!job.controller.signal.aborted){
+        roster=null;nextRoster=performance.now()+650;return;
+      }
+      if(!q?.ok||q.source!=='street-resident-v1'||q.viewerScope!==job.scope||q.formalPresence!==false||
+         q.driving!==job.driving||q.district!==job.district||!sameRevision(q.pin,job.pin)||!closeTo(q.viewport,job.point)||
+         !Array.isArray(q.rows)||q.rows.length>96||document.hidden||job.controller.signal.aborted){
+        roster=null;return;
+      }
+      const cards=new Map(),codes=new Set();
+      for(const row of q.rows){
+        if(!row||typeof row.code!=='string'||typeof row.a!=='string'||typeof row.b!=='string'||!row.a||!row.b||
+           row.a===row.b||cards.has(row.a)||cards.has(row.b)||!/^[a-f0-9]{24}$/.test(row.code)||codes.has(row.code)){
+          roster=null;return;
+        }
+        cards.set(row.a,row);cards.set(row.b,row);codes.add(row.code);
+      }
+      roster={...job,point:q.viewport,cards};
+      nextRoster=performance.now()+20000;
+    }catch{if(rosterJob===job)roster=null}
+    finally{clearTimeout(limit);if(rosterJob===job)rosterJob=null}
+  }
+  function attachRoster(people,person,driver){
+    if(binding.mode!=='approved')return people;
+    const point=driver?[driver.x,driver.y]:context.point(),pin=session.pin,scope=session.scope,view=session.map.view();
+    if(document.hidden||!scope||!view?.pin||!pin||!sameRevision(view.pin,pin)||!world.pin()||!sameRevision(world.pin(),pin)||
+       !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||current()!=='street'||
+       population.snapshot().mode!=='live-v1'||driver&&session.locked()){
+      clearRoster();return people;
+    }
+    // The foot save lock is not an identity change. It cannot grant
+    // admission either. Keep the original server-verified expiry and
+    // never turn the card into movement or combat permission.
+    const district=view.districtAt(...point),now=performance.now();
+    if(!district){clearRoster();return people}
+    if(streetMode!==!!driver){
+      clearRoster();
+      fastRead=streetMode!==null;
+      streetMode=!!driver;
+      if(fastRead)nextRoster=now+900;
+    }
+    const currentCard=v=>v.scope===scope&&v.district===district&&sameRevision(pin,v.pin)&&closeTo(v.point,point);
+    if(rosterJob&&!currentCard(rosterJob))clearRoster();
+    if(roster&&(!currentCard(roster)||now-roster.at>=30000))roster=null;
+    if(!rosterJob&&now>=nextRoster&&(!session.locked()||session.localMovementAllowed?.())){
+      nextRoster=now+7200;
+      rosterJob={driving:!!driver,transition:fastRead,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
+      fastRead=false;
+      void requestRoster(rosterJob);
+    }
+    if(!roster)return people;
+    for(const p of people){
+      const row=roster.cards.get(p.originDoor);
+      if(!row||roster.cards.get(p.destinationDoor)!==row||p.originDoor===p.destinationDoor)continue;
+      const art=person(parseInt(row.code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);
+      // Keep the transient trip and a durable resident distinct. Only this
+      // cosmetic palette follows the resident across departures.
+      Object.assign(p,{residentKey:row.code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});
+    }
+    return people;
+  }
   function walkers(tile,person,frame,scale,driver=null) {
     // A fresh sealed sample stops NEW local trips, not people already on
     // screen. Historical/off and ineligible scenes must still hide immediately.
@@ -117,7 +199,7 @@ export async function prepareRebuildGame(binding) {
       ground=currentGround;samplerPin=pin;
       if(!retained){sampler?.invalidate();sampler=createRebuildWalkers({ground,person,pin});}
     }
-    return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
+    return attachRoster(sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission),person,driver);
   }
   function bind(ui){
     context=ui;frameCurrent=()=>context===ui&&!document.hidden;

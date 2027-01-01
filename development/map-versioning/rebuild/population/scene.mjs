@@ -3,7 +3,7 @@
 // pose read. Neither a viewport, actor nor an ordinal is accepted as input.
 import {populationIndexInfo} from '../../../society/world63-pop-generated-index.mjs';
 import {ANON_STREET_CAPS as caps,anonymousCurrentStreetAuthority as authority,
- createCurrentAnonymousStreetReader,readAnonymousStreetOrdinalCandidates,
+ createCurrentAnonymousStreetReader,streetRosterOrigin,readAnonymousStreetOrdinalCandidates,
  filterMaterializedAnonymousStreet} from '../../../society/world63-current-anonymous-street-reader.mjs';
 import {streetGeometry} from './geometry.mjs';
 import {isRetailStore,serviceFloor} from '../../../../site/city2d-rebuild-services.js';
@@ -40,6 +40,8 @@ async function observe(actor,context,view,mode){
  
 }
 export async function readStreetProjection({env,context,body,owner,view,original,recheck}){
+ if(['register-v1','register-driver-v1'].includes(body?.mode)&&Object.keys(body).length===1&&canRead(env))
+  return readStreetRoster({env,context,owner,view,recheck,driving:body.mode==='register-driver-v1'});
  if(!modeOK(body?.mode)||Object.keys(body).length!==1||!canRead(env))return denied('not-enabled');
  const enabled=()=>canRead(env),observer=await observe(owner,context,view,body.mode);
  if(!observer)return denied('street-required');
@@ -107,4 +109,129 @@ export async function readStreetProjection({env,context,body,owner,view,original
   }
  }
  return reply;
+}
+
+// The signed map chooses the doors. The national place partition chooses
+// a stable resident per pair. Never accept a caller's actor, door or ordinal.
+// Admission is independent of attendance, legal residence and combat motion.
+async function readStreetRoster({env,context,owner,view,recheck,driving}){
+ // A saved journey can still point to a previous door. Use the current
+ // authenticated street heartbeat at both ends; never enlarge the radius.
+ const locate=async actor=>{
+  if(!driving&&(await observe(actor,context,view,'live-v1'))?.surface!=='street')return null;
+  if(actor?.verified!==true||actor.user!==context.user||actor.scope!==context.ownerScope||
+     actor.version<1||actor.record?.scope!==actor.scope||actor.record?.pin?.manifestDigest!==view.pin.manifestDigest||
+     actor.record?.ground?.pose?.scene!=='street'||actor.record.transit?.saved||actor.record.air?.trip||actor.record.link?.trip)return null;
+  const p=await env.XILE_DB.prepare(`SELECT p.x,p.y,p.seen,json_extract(o.detail,'$.drive.style') AS style
+    FROM society_presence p JOIN society_outfits o ON o.actor=p.actor
+    JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
+    WHERE p.actor=? AND p.seen>? AND p.vehicle=? AND p.room='street'
+     AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=?
+     AND (p.vehicle=0 OR (json_extract(o.detail,'$.style')=json_extract(o.detail,'$.drive.style')
+     AND json_extract(o.detail,'$.drive.x')=p.x AND json_extract(o.detail,'$.drive.y')=p.y))`)
+   .bind(context.user,Date.now()-(driving?4000:8000),driving?1:0,actor.subject.cid,actor.subject.generation).first();
+  if(!p||driving&&!p.style||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.seen>Date.now()+1000)return null;
+  const district=view.districtAt(p.x,p.y);
+  if(!district)return null;
+  return {district,position:[p.x,p.y],surface:'street',style:driving?p.style:null,seen:p.seen};
+ };
+ const deniedRoster=()=>({ok:false,reason:'street-register-unavailable'});
+ try{
+  const observer=await locate(owner);
+  if(observer?.surface!=='street'||owner.clock.paused)return deniedRoster();
+  const {district,position}=observer,{epochId,epochAt}=owner.subject,pin=view.pin;
+  const [map,source]=await Promise.all([view.district(district,pin),
+   streetRosterOrigin(env.XILE_CURRENT_LIFE_R2,env.WORLD63_NATIONAL_LIFE_INPUTS,district,epochId,epochAt)]);
+  if(!source||!map||map.district!==district)return deniedRoster();
+  const pairs=[],seen=new Set();
+  for(const block of map.around([position[0]-1300,position[1]-1300,2600,2600])){
+   const slot=map.blockSlot(block),place=slot&&source.places.get(slot.placeId);
+   if(!place)continue;
+   const range=source.range({...slot,tileKey:block.i+'_'+block.j,partition:'public-only-v1'},place);
+   if(!range)continue;
+   // Same perimeter ordering as the official door walker. Never compress
+   // the ranks of impassable pairs or reorder the slots by viewport.
+   const sides=[[],[]];
+   for(const l of block.lots)sides[l.facing==='S'||l.facing==='E'?1:0].push(l);
+   const ring=sides[0].concat(sides[1].reverse());
+   if(sides[0].length&&sides[1].length)ring.push(...ring.splice(0,sides[0].length-1));
+   for(let i=0;i+1<ring.length&&range.lo+i/2<range.hi;i+=2){
+    const a=ring[i],b=ring[i+1];
+    if(a.settlementId!==slot.placeId||b.settlementId!==slot.placeId)continue;
+    const distance=Math.min(Math.hypot(a.point[0]-position[0],a.point[1]-position[1]),Math.hypot(b.point[0]-position[0],b.point[1]-position[1]));
+    if(distance>1450)continue;
+    const ordinal=source.first+range.base+range.stride*(range.lo+i/2);
+    if(!Number.isSafeInteger(ordinal)||ordinal<source.first||ordinal>source.last||seen.has(ordinal))return deniedRoster();
+    seen.add(ordinal);pairs.push({ordinal,a:a.id,b:b.id,distance});
+   }
+  }
+  pairs.sort((a,b)=>a.distance-b.distance||a.ordinal-b.ordinal);
+  pairs.length=Math.min(96,pairs.length);
+  const db=env.XILE_DB,rows=[];
+  if(pairs.length){
+   // The active policy and append approval must agree for this exact epoch,
+   // district and original plan. One consistent read, no full-country scan.
+   const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)))),x=>x.toString(16).padStart(2,'0')).join('');
+   await Promise.all(pairs.map(async pair=>{
+    const {ordinal}=pair;
+    // Use the same population reference and generation as the formal
+    // registry. Neither private CIDs nor national ordinals leave this owner.
+    const ref='world63-pop-index-v1:'+epochId+':'+epochAt+':'+String(ordinal).padStart(8,'0');
+    const cid='npc-cid-'+await hash(['world63-pop-formal-generated-cid-v1',ref]);
+    pair.cid=cid;
+   }));
+   const sql=`WITH candidates AS (SELECT json_extract(value,'$[0]') AS n,json_extract(value,'$[1]') AS cid FROM json_each(?1)),
+    admission AS (
+     SELECT r.ordinal_first AS lo,r.ordinal_last AS hi,r.ranges_json AS intervals,s.bitmap_blob AS bits
+     FROM society_pop_generated_policy p JOIN society_pop_generated_ranges r USING(epoch_id,epoch_at)
+     JOIN society_pop_append_tranche_activations a USING(epoch_id,epoch_at)
+     JOIN society_pop_append_tranche_approvals g ON g.approval_id=a.approval_id AND g.tranche_id=a.tranche_id
+     JOIN world63_c38_allocation_manifest h ON h.epoch_id=p.epoch_id AND h.epoch_at=p.epoch_at AND h.range_plan_hash=p.plan_hash
+     JOIN society_pop_append_tranche_scope t ON t.tranche_id=a.tranche_id AND t.old_range_plan_hash=p.plan_hash
+       AND t.epoch_id=p.epoch_id AND t.epoch_at=p.epoch_at AND t.total_admitted=25000000
+     JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id AND s.origin_district=r.origin_district
+       AND s.ordinal_first=r.ordinal_first AND s.ordinal_last=r.ordinal_last
+     WHERE p.epoch_id=?2 AND p.epoch_at=?3 AND r.origin_district=?4 AND p.world_version<=?5 AND a.world_version<=?5
+       AND t.c38_manifest_id=h.manifest_id AND t.old_range_hash=h.district_ranges_hash AND t.old_allocation_hash=h.allocation_hash
+       AND t.scope_kind IN ('all-complement','historical-selected-subset') AND p.generated_count+p.linked_old_count=600000
+       AND t.selected_count>0 AND t.total_admitted=p.generated_count+t.selected_count
+       AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=h.manifest_id)
+       AND r.ordinal_first=?6 AND r.ordinal_last=?7
+       AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations x WHERE x.approval_id=a.approval_id)
+    )
+    SELECT c.n, (SELECT intervals FROM admission WHERE c.n=?8 LIMIT 1) AS ranges,
+      hex(substr(bits,CAST((c.n-lo)/8 AS INTEGER)+1,1)) AS octet,
+      (EXISTS(SELECT 1 FROM society_pop_members m WHERE (m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=c.n) OR m.cid=c.cid)
+       OR c.cid IN (SELECT json_extract(body,'$.cid') FROM society_entities WHERE kind IN ('npcs','people') AND json_type(body,'$.cid')='text')
+       OR EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=c.cid)
+       OR EXISTS(SELECT 1 FROM world63_c38_alias_index z WHERE (z.formal_cid=c.cid OR z.formal_ordinal=c.n)
+        AND (z.formal_cid IS NOT c.cid OR z.formal_ordinal IS NOT c.n OR z.generation IS NOT 1))) AS occupied
+    FROM admission CROSS JOIN candidates c WHERE c.n BETWEEN lo AND hi`;
+   const r=await db.prepare(sql).bind(JSON.stringify(pairs.map(v=>[v.ordinal,v.cid])),epochId,epochAt,district,owner.worldVersion,source.first,source.last,pairs[0].ordinal).all();
+   if(r.success===false||r.results?.length!==pairs.length)return deniedRoster();
+   const byRank=new Map(r.results.map(v=>[v.n,v])),ranges=JSON.parse(byRank.get(pairs[0].ordinal).ranges);
+   let end=source.first-1;
+   for(const [lo,hi] of ranges){
+    if(!Number.isSafeInteger(lo)||!Number.isSafeInteger(hi)||lo<=end||lo>hi||hi>source.last)return deniedRoster();
+    end=hi;
+   }
+   await Promise.all(pairs.map(async({ordinal,a,b,cid})=>{
+    const rec=byRank.get(ordinal);
+    if(rec?.occupied!==0||!(/^[0-9A-F]{2}$/.test(rec.octet)))return;
+    const appended=!!(parseInt(rec.octet,16)&(1<<((ordinal-source.first)%8)));
+    let lo=0,hi=ranges.length;
+    while(lo<hi){const m=(lo+hi)>>1;if(ranges[m][1]<ordinal)lo=m+1;else hi=m}
+    if(appended===(lo<ranges.length&&ranges[lo][0]<=ordinal))return;
+    const code=(await hash(['street-resident-v1',cid,1])).slice(0,24);
+    rows.push({a,b,code});
+   }));
+  }
+  const after=await recheck(),last=await locate(after);
+  if(!canRead(env)||!sameLife(owner,after)||after.clock.paused||after.version<owner.version||
+     after.worldVersion<owner.worldVersion||after.clock.worldMs<owner.clock.worldMs||after.releaseDigest!==owner.releaseDigest||
+     last?.surface!=='street'||last.district!==district||last.style!==observer.style||last.seen<observer.seen||!near(last.position,position)||
+     view.pin.manifestDigest!==pin.manifestDigest)return deniedRoster();
+  return {ok:true,source:'street-resident-v1',viewerScope:after.scope,driving,district,pin,viewport:position,
+   rows:rows.sort((a,b)=>a.code.localeCompare(b.code)),formalPresence:false};
+ }catch{return deniedRoster()}
 }
