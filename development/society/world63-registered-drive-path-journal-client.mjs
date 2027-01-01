@@ -13,7 +13,10 @@ const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const keys=(v,list)=>v&&typeof v==='object'&&!Array.isArray(v)&&
  Object.keys(v).length===list.length&&list.every(k=>Object.hasOwn(v,k));
 const pose=p=>keys(p,['x','y','angle'])&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&
- Number.isFinite(p.angle)&&Math.abs(p.angle)<=2*Math.PI&&Math.abs(p.angle*100-Math.round(p.angle*100))<1e-7;
+ Number.isFinite(p.angle)&&Math.abs(p.angle)<=2*Math.PI;
+// Server head/receipt uses its exact normalized angle. Only actual local
+// sampled endpoints must have the original client's two-decimal form.
+const samplePose=p=>pose(p)&&Math.abs(p.angle*100-Math.round(p.angle*100))<1e-7;
 const copyPose=p=>Object.freeze({x:p.x,y:p.y,angle:p.angle});
 const samePose=(a,b)=>pose(a)&&pose(b)&&a.x===b.x&&a.y===b.y&&
  Math.abs(Math.atan2(Math.sin(a.angle-b.angle),Math.cos(a.angle-b.angle)))<=1e-9;
@@ -54,13 +57,13 @@ async function digest(v){
 }
 function restored(raw,head){
  if(!raw||raw.version!==VERSION||raw.priorRowHash!==head.priorRowHash||raw.seen!==head.seen||
-   !sameBinding(raw.binding,head)||!samePose(raw.base,head.pose)||!pose(raw.held)||
+   !sameBinding(raw.binding,head)||!samePose(raw.base,head.pose)||!samplePose(raw.held)||
    !nat(raw.elapsed)||raw.elapsed>MAX_MS||!nat(raw.serial)||!Array.isArray(raw.frames)||raw.frames.length>MAX_FRAMES||
    ![null,'continuity','capacity','clock','mount-transition'].includes(raw.breakReason))return null;
  let seq=0,at=0;
  const frames=[];
  for(const f of raw.frames){
-  if(!keys(f,['serial','at','pose'])||!nat(f.serial)||f.serial<=seq||seq!==0&&f.serial!==seq+1||!nat(f.at)||f.at<=at||f.at>raw.elapsed||!pose(f.pose))return null;
+  if(!keys(f,['serial','at','pose'])||!nat(f.serial)||f.serial<=seq||seq!==0&&f.serial!==seq+1||!nat(f.at)||f.at<=at||f.at>raw.elapsed||!samplePose(f.pose))return null;
   frames.push(Object.freeze({serial:f.serial,at:f.at,pose:copyPose(f.pose)}));seq=f.serial;at=f.at;
  }
  if(raw.frames.length&&raw.serial!==seq||raw.elapsed!==(frames.at(-1)?.at??0)||!raw.breakReason&&!samePose(raw.held,frames.at(-1)?.pose??head.pose))return null;
@@ -72,7 +75,7 @@ function restored(raw,head){
   let prev=0,index=0;
   for(const s of p.samples){
    if(!keys(s,['seq','durationMs','pose'])||s.seq!==index+1||!nat(s.durationMs)||
-     s.durationMs<MIN_STEP||s.durationMs>MAX_STEP||!pose(s.pose))return null;
+     s.durationMs<MIN_STEP||s.durationMs>MAX_STEP||!samplePose(s.pose))return null;
    prev+=s.durationMs;
    const f=frames.find(v=>v.at===prev);
    if(!f||!samePose(f.pose,s.pose)||index===p.samples.length-1&&f.serial!==p.throughSerial)return null;
