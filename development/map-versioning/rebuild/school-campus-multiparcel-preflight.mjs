@@ -134,16 +134,28 @@ function pathWithinSignedDistrict(path,surface,radius=8){
   Math.abs(a[0]-b[0])+2*radius,Math.abs(a[1]-b[1])+2*radius]);});
 }
 function pathHits(path,r,radius=8){return path.some((q,i)=>i>0&&clip(r,path[i-1],q,radius));}
-function possibleWalk(ground,school,lot,q,limit,fixedInner,districtSurface){
+function possibleWalk(ground,school,lot,q,limit,fixedInner,districtSurface,routeCache,priorAcceptedLayouts){
  const origin=school.point,anchor=originalCorner(q,lot,ground);
  if(!anchor||dist(origin,anchor)>limit||dist(anchor,lot.corner)>3||
   !ground.clear(anchor,lot.corner,8)||!ground.anchors(anchor).length)return null;
- const forward=ground.walk(origin,anchor,{limit:2500}),reverse=ground.walk(anchor,origin,{limit:2500});
- if(!forward||!reverse||!samePoint(forward.points[0],origin)||!samePoint(forward.points.at(-1),anchor)||
-   !samePoint(reverse.points[0],anchor)||!samePoint(reverse.points.at(-1),origin)||
-  Math.abs(routeMetres(forward.points)-forward.distanceM)>1e-6||Math.abs(routeMetres(reverse.points)-reverse.distanceM)>1e-6||
-  !pathWithinSignedDistrict(forward.points,districtSurface)||!pathWithinSignedDistrict(reverse.points,districtSurface))return null;
+ // Pure, single-original-school memo: different component/facing candidates
+ // often share exactly the same original foot corner. The static ground and
+ // fixed parcel list are immutable until this school completes its allocation.
+ const key=anchor.join(',');
+ if(!routeCache.has(key)){
+  const forward=ground.walk(origin,anchor,{limit:2500}),reverse=ground.walk(anchor,origin,{limit:2500});
+  const valid=forward&&reverse&&samePoint(forward.points[0],origin)&&samePoint(forward.points.at(-1),anchor)&&
+   samePoint(reverse.points[0],anchor)&&samePoint(reverse.points.at(-1),origin)&&
+   Math.abs(routeMetres(forward.points)-forward.distanceM)<=1e-6&&Math.abs(routeMetres(reverse.points)-reverse.distanceM)<=1e-6&&
+   pathWithinSignedDistrict(forward.points,districtSurface)&&pathWithinSignedDistrict(reverse.points,districtSurface);
+  routeCache.set(key,valid?{forward,reverse}:null);
+ }
+ const nativeRoute=routeCache.get(key);if(!nativeRoute)return null;
+ const {forward,reverse}=nativeRoute;
  const connector=[anchor,lot.corner,lot.sidewalk,lot.point];
+ const ownPaths=[forward.points,reverse.points,connector];
+ if(ownPaths.some(path=>lot.proposedNativeLocalLayout.parkingGeometry.some(r=>pathHits(path,r)))||
+   priorAcceptedLayouts.some(layout=>ownPaths.some(path=>layout.parkingGeometry.some(r=>pathHits(path,r)))||layout.roads.some(r=>pathHits(connector,r))))return null;
  const geometryDistance=routeMetres(connector);
  if(Math.max(forward.distanceM,reverse.distanceM)+geometryDistance>limit)return null;
  if(!connector.every(p=>insidePoint(p,streetRect(...q))||samePoint(p,anchor))||
@@ -182,7 +194,9 @@ function physical(c,kind,lot){
   academicSeatsAdded:0};
 }
 function routeThroughOption(route,option){
- return [route.originalForward.points,route.originalReverse.points,route.proposedSameSideConnector].some(p=>pathHits(p,inner(option.q))||pathHits(p,option.lot.rect));
+ const layout=option.lot.proposedNativeLocalLayout;
+ return [route.originalForward.points,route.originalReverse.points,route.proposedSameSideConnector].some(p=>pathHits(p,inner(option.q))||pathHits(p,option.lot.rect)||layout.parkingGeometry.some(r=>pathHits(p,r)))||
+  layout.roads.some(r=>pathHits(route.proposedSameSideConnector,r));
 }
 function chooseComplete(byKind){
  const kinds=Object.keys(byKind).sort((a,b)=>byKind[a].length-byKind[b].length||a.localeCompare(b));
@@ -202,7 +216,7 @@ function chooseComplete(byKind){
 }
 
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
- schoolFile,institutionFile,jointFile,districtIds,searchRadiusCells=12,maxOptions=8,progress=()=>{}}={}){
+ schoolFile,institutionFile,jointFile,districtIds,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{}}={}){
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
@@ -228,7 +242,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
   const land=landIndex({boundary:boundary.payload.boundary,footprints:footprintByDistrict[id],
    landCells:cellsByDistrict[id],constraints,expansionKm2:region.constructionKm2.expansion});
   const barriers=buildSignedSchoolSurfaceBarrierIndex(shard),ground=streetGround(view,native);
-  const occupied=new Set(fixedCells.keys()),fixedInner=prior.reservations.filter(r=>r.district===id).map(r=>inner(r.q)),priorAcceptedPaths=[];
+  const occupied=new Set(fixedCells.keys()),fixedInner=prior.reservations.filter(r=>r.district===id).map(r=>inner(r.q)),priorAcceptedPaths=[],priorAcceptedConnectors=[],priorAcceptedLayouts=[];
   for(const p of shard.places)for(const b of p.blocks)for(const k of cells(b))occupied.add(k);
   const placeMap=new Map(shard.places.map(p=>[p.id,p]));
   for(const row of targets){
@@ -236,7 +250,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
    const lot=view.locate(row.sourceId),shape=land.shapes.get(row.settlement),place=placeMap.get(row.settlement);
    check(lot&&shape&&place&&lot.settlementId===row.settlement&&lot.spec.type===row.sourceType&&
      lot.spec.capacity.amount===row.sourceSeats&&same(lot.rect,row.oldFootprint)&&same(lot.point,row.oldPoint),'retained original school differs');
-   const c=schoolCampusCandidate(lot),limit=maxWalk[c.source.type],byKind={},stats={};
+   const c=schoolCampusCandidate(lot),limit=maxWalk[c.source.type],byKind={},stats={},routeCache=new Map();
    const [x,y]=lot.point,ci=Math.floor((x-420)/840),cj=rowAt(y);
    for(const kind of ['wing','gym','field','court']){
     const spec=dimensions(c,kind),parcels=new Map(),seen=new Set();
@@ -251,8 +265,10 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
      const bounds=streetRect(...q);
      if(barriers.hit(bounds)){stat.protectedRejected++;continue;}
      let proposed;try{proposed=proposalLot(q,spec,facing,'candidate-school/'+lot.id+'/'+kind);}catch{stat.layoutRejected++;continue;}
+     const proposedLayout=proposed.proposedNativeLocalLayout;
+     if(priorAcceptedPaths.some(path=>proposedLayout.parkingGeometry.some(r=>pathHits(path,r)))||priorAcceptedConnectors.some(path=>proposedLayout.roads.some(r=>pathHits(path,r)))){stat.protectedRejected++;continue;}
      if(!inside(proposed.rect,bounds)||!shape.contains(proposed.rect)||!districtSurface.contains(proposed.rect)){stat.layoutRejected++;continue;}
-     const walk=possibleWalk(ground,lot,proposed,q,limit,fixedInner,districtSurface);
+     const walk=possibleWalk(ground,lot,proposed,q,limit,fixedInner,districtSurface,routeCache,priorAcceptedLayouts);
      if(!walk){stat.walkRejected++;continue;}
      if(!samePoint(walk.proposedSameSideConnector.at(-1),proposed.point))throw Error('candidate door connector mismatch');
      stat.routeProved++;
@@ -274,7 +290,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     searchRadiusCells,maxOptions,designWalkLimitM:limit,componentSearch:stats,combinationVisited:combined.visited,
     combinationSearchCapped:combined.searchCapped,...pendingRights};
    if(!combined.selected){
-    geometryBlocked++;rows.push({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
+    geometryBlocked++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'blocked'});rows.push({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
      reason:Object.entries(byKind).filter(([k,v])=>!v.length).map(([k])=>k+' no qualified geometrically connected site').join('; ')||'no disjoint four-component route-compatible allocation'});
     continue;
    }
@@ -283,8 +299,9 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     walk:o.walk,proposedNativeLocalLayout:o.lot.proposedNativeLocalLayout,
     physicalPlan:physical(c,o.kind,o.lot),actualParcelTitle:null,actualNewDoor:null}));
    for(const q of combined.selected){for(const k of cells(q.q)){check(!occupied.has(k)&&!fixedCells.has(k),'candidate overlaps existing reservation');occupied.add(k);fixedCells.set(k,q.lot.id);}fixedInner.push(inner(q.q));
-    priorAcceptedPaths.push(q.walk.originalForward.points,q.walk.originalReverse.points,q.walk.proposedSameSideConnector);}
-   complete++;rows.push({...baseRow,state:'complete-multiparcel-geometry-and-original-road-corner-candidate',components,
+    priorAcceptedPaths.push(q.walk.originalForward.points,q.walk.originalReverse.points,q.walk.proposedSameSideConnector);
+    priorAcceptedConnectors.push(q.walk.proposedSameSideConnector);priorAcceptedLayouts.push(q.lot.proposedNativeLocalLayout);}
+   complete++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'complete',q:components.map(c=>[c.kind,c.q])});rows.push({...baseRow,state:'complete-multiparcel-geometry-and-original-road-corner-candidate',components,
     required:['actual title and legal campus owner','new signed parcel and local roadway continuity','actual signed school-side connector and permission','joint cross-purpose final route dependency closure'],
     originalRoadRoutesVerified:4,formalWriteAuthorized:false,mayActivate:false});
   }
