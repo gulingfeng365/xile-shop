@@ -140,11 +140,11 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    const c=await readMotionContext(env,s.operatorUid);
    if(!c||!eq(c,s,['epochId','epochAt','topologyHash'])||c.uid!==s.operatorUid||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||
     c.clockRunning!==true||c.worldVersion!==scope.worldVersion||c.processedMs!==scope.worldMs||!N(c.worldMs,c.processedMs)||c.worldMs-c.processedMs>300000)return null;
-   const a=await admission(db,{epochId:s.epochId,epochAt:s.epochAt,ordinal:s.ordinal},generatedAdmissionAuthority);
-   if(a?.formalRangeAdmitted!==true||a.materialized!==false||a.registeredCid!==s.cid||a.registeredGeneration!==s.generation||a.sourceKind!=='generated-npc')return null;
+   const a=await compactIdentity(db,s,c.worldVersion);
+   if(!a)return null;
    const proofScope={...scope,ordinal:s.ordinal,cid:s.cid,generation:s.generation,grantId};
    const r=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
-   if(!r||r.grant_id!==grantId||r.grant_approval!==s.packageDigest||r.map_receipt!==s.mapReceipt||!S(r.clearance_receipt)||!H(r.tick_hash)||!H(r.payload_hash))return null;
+   if(!r||r.grant_id!==grantId||r.grant_approval!==s.packageDigest||r.map_receipt!==s.mapReceipt||!clearance(r.clearance_receipt)||!H(r.tick_hash)||!H(r.payload_hash))return null;
    const h=await position(db,c,'generated-npc',String(s.ordinal),formalMotionEncounterAuthority);
    if(h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||
     h.topologyHash!==s.topologyHash||h.seq!==r.head_seq||h.lastRequest!==r.request_id||!xy(h.position,[r.x,r.y]))return null;
