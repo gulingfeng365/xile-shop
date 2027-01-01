@@ -1204,8 +1204,8 @@ function installStreetCityMenu(){
  };
  const eligible=()=>media.matches&&worldViewport.dataset.mapScene==='street'&&
   !document.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
-  !body.matches('.case-admin,.handling,.competing,.driving-tram,.combat-armed,[data-world63-auth-readonly]')&&
-  !worldViewport.matches('.riding,.eye-level,.onHighway,.flying,.combat-armed')&&
+  !body.matches('.case-admin,.handling,.competing,.driving-tram,[data-world63-auth-readonly]')&&
+  !worldViewport.matches('.riding,.eye-level,.onHighway,.flying')&&
   canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
   retryJourney.hidden&&
   (!directions.hasAttribute('data-street-choice-dock')||
@@ -1217,7 +1217,12 @@ function installStreetCityMenu(){
   const show=eligible();
   if(!show&&expanded())set(false);
   const transfer=show&&toggle.hidden&&routes.contains(document.activeElement);
+  const leaving=!media.matches&&document.activeElement===toggle;
   if(toggle.hidden===show)toggle.hidden=!show;
+  if(leaving&&!document.querySelector('dialog:modal')){
+   const target=[civic,works,growth].find(b=>!b.disabled&&b.getClientRects().length);
+   (target||canvas).focus({preventScroll:true});
+  }
   // A landscape dialog can restore focus to a desktop button. On
   // rotation give it to the new trigger before the next real activation.
   if(transfer&&!document.querySelector('dialog:modal'))toggle.focus({preventScroll:true});

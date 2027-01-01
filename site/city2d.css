@@ -1509,6 +1509,26 @@ body[data-world63-owner-play]:not(.case-admin,.handling,.competing,.driving-tram
   top:52px
  }
 }
+/* Armed pedestrians keep the same city toggle as unarmed pedestrians.
+   Reserve a slot beside the three existing tools for the time and schedule
+   so the nearby vehicle action cannot intercept it. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play]:not(.handling,.competing,.driving-tram,.case-admin,[data-world63-auth-readonly]) .frame:not([data-map-presentation]) .world.combat-armed[data-map-scene=street]:not(.riding,.eye-level,.onHighway,.flying,:fullscreen,[data-map-tools-open],[data-stick-expanded]):has(> #game:not([data-car=true],[data-passenger])):has(> #tools:not(.inside,[hidden]) #equipmentShortcut:not([hidden])):has(> #wallet.sceneClock:not([hidden])) > #tools{
+   left:calc(50% - 46px);max-width:min(178px,calc(100% - 100px));box-sizing:border-box
+  }
+ body[data-world63-owner-play]:not(.handling,.competing,.driving-tram,.case-admin,[data-world63-auth-readonly]) .frame:not([data-map-presentation]) .world.combat-armed[data-map-scene=street]:not(.riding,.eye-level,.onHighway,.flying,:fullscreen,[data-map-tools-open],[data-stick-expanded]):has(> #game:not([data-car=true],[data-passenger])):has(> #tools:not(.inside,[hidden]) #equipmentShortcut:not([hidden])):has(> #wallet.sceneClock:not([hidden])) > #wallet.sceneClock{
+   box-sizing:border-box;left:calc(50% + 46px);right:auto;top:auto;bottom:8px;
+   transform:none;width:min(84px,calc(50% - 52px));max-width:none;height:44px;
+   padding:2px 3px;font-size:11px;line-height:15px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+   border-radius:15px
+  }
+ body[data-world63-owner-play]:not(.handling,.competing,.driving-tram,.case-admin,[data-world63-auth-readonly]) .frame:not([data-map-presentation]) .world.combat-armed[data-map-scene=street]:not(.riding,.eye-level,.onHighway,.flying,:fullscreen,[data-map-tools-open],[data-stick-expanded]):has(> #game:not([data-car=true],[data-passenger])):has(> #tools:not(.inside,[hidden]) #equipmentShortcut:not([hidden])):has(> #wallet.sceneClock:not([hidden])) > #wallet.sceneClock::after{margin-inline-start:0}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:340px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world.combat-armed[data-map-scene=street]:not(.eye-level,.riding,.onHighway,.flying,:fullscreen,[data-stick-expanded]):has(> #game:not([data-car=true],[data-passenger])) > #streetActions:not([data-public-transit-boarding]):has(> #streetBoard:not([hidden])){
+  right:calc(var(--inset,10px) + 98px)
+ }
+}
 /* Only collapse the row when the corresponding control is installed. */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
  body[data-world63-owner-play] .frame:not([data-map-presentation]) main:has(#mapCityToggle[aria-expanded=false]:not([hidden])) #routes:not([hidden]){
