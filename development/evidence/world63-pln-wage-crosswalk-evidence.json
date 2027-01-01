@@ -498,9 +498,10 @@
       "industryGradeBands": 5920,
       "employees": 11791445,
       "jobs": 12678963,
-      "anchor": 824047.7142857143,
       "weightedMedianVerified": true,
-      "amountsPublic": false
+      "amountsPublic": false,
+      "numericReferenceValuesPrivatelyHeld": true,
+      "referenceSourceDigest": "c6c1f05032e1e98dac94e2587097669dd395b3cca6676b63d09e9513692216df"
     }
   },
   "crosswalkHash": "775207fab4a734ead4fa2b802738df7cba283953e34c4442f391d6e45a413f43",

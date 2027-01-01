@@ -8,7 +8,7 @@ const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s,'utf8')+'\0'
 const exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b),need=(ok,msg)=>{if(!ok)throw Error(msg)};
 const sourceProof=(s,p)=>typeof s==='string'&&sha(s)===p.sha256&&(!p.blob||blob(s)===p.blob);
 export function verifyOriginalPlnWageCrosswalkEvidence({evidenceBytes,historicalSources,originalMapInputSources,buildReferenceSources,citySources,modelSources,liveModuleSources}){
- need(typeof evidenceBytes==='string'&&sha(evidenceBytes)==='2686eecc237767c8115e1c475feb84b1eb3d28fba870e701e224de9b1357b0d0','exact evidence artifact');
+ need(typeof evidenceBytes==='string'&&sha(evidenceBytes)==='82ee720fa6eea8046f73417671f143ddbb98676d4549744f6bc176ece49ad1f2','exact evidence artifact');
  const e=JSON.parse(evidenceBytes),g=e.historicalGeography,m=e.signedMapArtifact;
  for(const p of g.identicalThreeFiles){const a=historicalSources[p.path],b=originalMapInputSources[p.path],c=buildReferenceSources[p.path];need(sourceProof(a,p)&&sourceProof(b,p)&&sourceProof(c,p)&&a===b&&b===c,'historical/actual map-source input bytes '+p.path)}
  need(readFileSync(new URL('../'+g.originalAdminManifestBuilder.path,import.meta.url),'utf8')===buildReferenceSources[g.originalAdminManifestBuilder.path],'loaded original manifest method must be byte-exact');
