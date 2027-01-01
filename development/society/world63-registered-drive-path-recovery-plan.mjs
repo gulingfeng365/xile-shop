@@ -31,7 +31,8 @@ function matchesOriginalMotionKey(head){
   const motion=JSON.parse(head.motionKey),title=JSON.parse(head.titleKey);
   return Array.isArray(motion)&&motion.length===8&&Array.isArray(title)&&title.length===5&&
    motion[0]===head.cid&&motion[1]===head.generation&&motion[7]===head.revision&&
-   motion[6]===title[0]&&motion[5]===title[1]&&motion[4]===title[2]&&motion[3]===title[3];
+   motion[2]===head.vehicleInstanceId&&motion[6]===title[0]&&motion[5]===title[1]&&motion[4]===title[2]&&motion[3]===title[3]&&
+   title[4]===(head.accessKind==='rental'?head.accessExpires:null);
  }catch{return false}
 }
 
@@ -39,11 +40,13 @@ function matchesOriginalMotionKey(head){
 //  head: immutable server-owned receipt snapshot, not any request fields:
 //     anchorRef (opaque integrity-bound token of exact original head),
 //     cid/generation/titleKey/motionKey/revision/scope/epochId/epochWorldMs,
+//     vehicleInstanceId (explicit original instance or legacy null), accessKind ('rental'/'insured'), accessExpires from original title,
 //     geometryPin/priorRowHash (exact original paired-row digest), seen (real server receipt time), pose, topSpeed (existing fleet value).
 //  now: one real server clock read from the same owner request.
 //  verifySegment: original owner verifies endpoints, swept hull, signed
 //    geometry and currently relevant dynamic occupancy. No fake fallback.
-//    Returns true only after complete path coverage; otherwise false.
+//    Returns exact {seq,epochId,epochWorldMs,geometryPin,regionKeys} for each
+//    verified segment; no boolean shortcut, and regionKeys must cover the whole swept hull.
 //  coverPath: original owner resolves every traversed region and returns
 //    the same verified geometry/epoch scope plus the exact region union.
 //    No server writes are permitted here; commit must recheck it atomically.
@@ -56,6 +59,8 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
  must(head&&HEX.test(head.anchorRef??'')&&typeof head.cid==='string'&&head.cid&&
   natural(head.generation)&&head.generation>0&&typeof head.titleKey==='string'&&head.titleKey&&
   natural(head.revision)&&head.revision>0&&HEX.test(head.scope??'')&&
+  (head.vehicleInstanceId===null||typeof head.vehicleInstanceId==='string'&&head.vehicleInstanceId.length>0&&head.vehicleInstanceId.length<=256)&&
+  ['rental','insured'].includes(head.accessKind)&&natural(head.accessExpires)&&head.accessExpires>head.epochWorldMs&&
   typeof head.epochId==='string'&&head.epochId&&natural(head.epochWorldMs)&&HEX.test(head.geometryPin??'')&&
   HEX.test(head.priorRowHash??'')&&typeof head.motionKey==='string'&&matchesOriginalMotionKey(head)&&
   natural(head.seen)&&pose(head.pose)&&finite(head.topSpeed)&&head.topSpeed>0,'owner-head');
@@ -66,12 +71,13 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
  const elapsed=now-head.seen;
  must(elapsed<=MAX_WINDOW_MS,'window');
  const binding=Object.freeze({anchorRef:head.anchorRef,cid:head.cid,generation:head.generation,
-  titleKey:head.titleKey,motionKey:head.motionKey,revision:head.revision,scope:head.scope,epochId:head.epochId,
+  titleKey:head.titleKey,motionKey:head.motionKey,vehicleInstanceId:head.vehicleInstanceId,accessKind:head.accessKind,accessExpires:head.accessExpires,
+  revision:head.revision,scope:head.scope,epochId:head.epochId,
   epochWorldMs:head.epochWorldMs,geometryPin:head.geometryPin,priorRowHash:head.priorRowHash,seen:head.seen,pose:clonePose(head.pose),topSpeed:head.topSpeed});
  const budgetSpeed=binding.topSpeed*1.15+20;
  // Validate the entire envelope synchronously before any await; no mutable
  // caller objects survive as authority or alter the requested path mid-read.
- let prior=binding.pose,totalMs=0,totalDistance=0;
+ let prior=binding.pose,totalMs=0,totalDistance=0,totalExcessDistance=0;
  const steps=[];
  for(let i=0;i<request.samples.length;i++){
   const sample=request.samples[i];
@@ -79,33 +85,49 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
    sample.durationMs>=MIN_STEP_MS&&sample.durationMs<=MAX_STEP_MS&&samplePose(sample.pose),'sample');
   const p=clonePose(sample.pose),distance=Math.hypot(p.x-prior.x,p.y-prior.y);
   totalMs+=sample.durationMs;totalDistance+=distance;
+  // Earlier slow/stationary segments cannot replenish additive tolerance.
+  totalExcessDistance+=Math.max(0,distance-budgetSpeed*sample.durationMs/1000);
   // Match the existing server per-sample bound and disallow obtaining a
   // second additive 12-unit tolerance for every subdivided segment.
   must(totalMs<=elapsed&&distance<=Math.min(2400,budgetSpeed*sample.durationMs/1000+12)&&
-   totalDistance<=budgetSpeed*totalMs/1000+12,'movement-budget');
+   totalDistance<=budgetSpeed*totalMs/1000+12&&totalExcessDistance<=12+1e-9,'movement-budget');
   steps.push(freezeStep({seq:sample.seq,durationMs:sample.durationMs,from:prior,to:p}));
   prior=p;
  }
  Object.freeze(steps);
  const requestId=request.requestId;
+ const canonicalPayload=JSON.stringify({anchorRef:binding.anchorRef,requestId,samples:steps.map(step=>({seq:step.seq,durationMs:step.durationMs,pose:step.to}))});
  // Never write an historical seen value: current server clock is the sole
  // prospective final commit time. Existing stationary/parking proof starts
  // afresh; no historic stop, collision or payment is inferred.
- for(const step of steps)must(await verifySegment(step,binding)===true,'segment-unverified');
+ const verifiedRegionKeys=v=>Array.isArray(v)&&v.length>0&&v.length<=MAX_STEPS*16&&v.every(k=>typeof k==='string'&&k.length>0&&k.length<=256)&&new Set(v).size===v.length;
+ const frameMatches=v=>v.epochId===binding.epochId&&v.epochWorldMs===binding.epochWorldMs&&v.geometryPin===binding.geometryPin;
+ const union=new Set(),segmentFences=[];
+ for(const step of steps){
+  const result=await verifySegment(step,binding);
+  must(keys(result,['seq','epochId','epochWorldMs','geometryPin','regionKeys'])&&result.seq===step.seq&&
+   frameMatches(result)&&verifiedRegionKeys(result.regionKeys),'segment-unverified');
+  const covered=Object.freeze([...result.regionKeys].sort());
+  for(const key of covered)union.add(key);
+  must(union.size<=MAX_STEPS*16,'path-region-limit');
+  segmentFences.push(Object.freeze({seq:step.seq,regionKeys:covered}));
+ }
+ Object.freeze(segmentFences);
  const region=await coverPath(steps,binding);
- must(keys(region,['epochId','epochWorldMs','geometryPin','regionKeys'])&&region.epochId===binding.epochId&&
-  region.epochWorldMs===binding.epochWorldMs&&region.geometryPin===binding.geometryPin&&Array.isArray(region.regionKeys)&&region.regionKeys.length>0&&
-  region.regionKeys.length<=MAX_STEPS*16&&region.regionKeys.every(k=>typeof k==='string'&&k.length>0&&k.length<=256)&&
-  new Set(region.regionKeys).size===region.regionKeys.length,'region-coverage');
+ must(keys(region,['epochId','epochWorldMs','geometryPin','regionKeys'])&&frameMatches(region)&&
+  verifiedRegionKeys(region.regionKeys)&&region.regionKeys.length===union.size&&region.regionKeys.every(k=>union.has(k)),'region-coverage');
  const regionKeys=Object.freeze([...region.regionKeys].sort());
  return Object.freeze({
-  status:'prospective-review-only',readyForRelease:false,requestId,head:binding,steps,regionKeys,
-  proposedPose:prior,proposedSeen:now,proposedStationarySince:now,totalMs,totalDistance,
+  status:'prospective-review-only',readyForRelease:false,requestId,head:binding,steps,segmentFences,regionKeys,
+  // Owner hashes these exact canonical bytes privately before its transactional
+  // idempotency check. Never return this private path to public scene clients.
+  canonicalPayload,
+  proposedPose:prior,proposedSeen:now,proposedStationarySince:now,totalMs,totalDistance,totalExcessDistance,
   // The original owner must perform an atomic same-head read/CAS over every
   // region and deduplicate requestId by exact payload. This layer never
   // asserts that either happened, even if all geometry checks succeeded.
   commitRequires:Object.freeze(['exact-owner-head-cas','original-presence-outfit-record-cas',
-   'current-world-epoch-and-full-geometry-pin','all-traversed-region-fences',
+   'same-original-vehicle-instance-access-kind-and-expiry','current-world-epoch-and-full-geometry-pin','all-per-segment-traversed-region-fences',
    'same-idempotency-key-exact-payload','postcommit-authoritative-receipt-read'])
  });
 }
