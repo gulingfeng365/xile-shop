@@ -1,0 +1,238 @@
+365 days passed in 16454 ms {
+  day: 1,
+  market: {
+    income: 351362616,
+    expenses: 58989797,
+    spent: 177871747,
+    cash: 114501072,
+    arrears: 0,
+    firmCash: 1010412033,
+    firmArrears: 0,
+    demand: 26058306,
+    sold: 24207316,
+    unmet: 1850990,
+    unaffordable: 1850990,
+    stockout: 0,
+    produced: 22356358,
+    stock: 24207348,
+    profit: 132489693,
+    inputSales: 86609468,
+    operatingCosts: 45382054,
+    rentPaid: 7534129,
+    rentArrears: 0,
+    rentDue: 7534129
+  },
+  rentals: {
+    month: 1,
+    rentalDemand: 1719618,
+    listings: 1719618,
+    leased: 1084654,
+    newLeases: 1084654,
+    renewals: 0,
+    unmet: 634964,
+    unaffordable: 602262,
+    vacant: 634964,
+    monthlyRent: 226068233,
+    saleSupply: 11508216,
+    saleDemand: 11508216
+  },
+  mapped: {
+    population: 25000000,
+    schoolDemand: 3434040,
+    schoolCapacity: 481950,
+    verifiedSchoolCapacity: 0,
+    enrolled: 464107,
+    waitingSchool: 2969933,
+    previousWaitingMedical: 0,
+    medicalDemand: 247495,
+    medicalCapacity: 3780,
+    verifiedMedicalCapacity: 0,
+    treated: 3780,
+    waitingMedical: 243715,
+    oldestWaitDays: 0,
+    oldestSchoolWaitDays: 0,
+    stages: [ [Object], [Object], [Object] ]
+  },
+  planned: {
+    population: 25000000,
+    schoolDemand: 3434040,
+    schoolCapacity: 4302700,
+    verifiedSchoolCapacity: 0,
+    enrolled: 3434040,
+    waitingSchool: 0,
+    previousWaitingMedical: 0,
+    medicalDemand: 247495,
+    medicalCapacity: 544380,
+    verifiedMedicalCapacity: 0,
+    treated: 247495,
+    waitingMedical: 0,
+    oldestWaitDays: 0,
+    oldestSchoolWaitDays: 0,
+    stages: [ [Object], [Object], [Object] ]
+  }
+} {
+  day: 365,
+  market: {
+    income: 351364207,
+    expenses: 59153153,
+    spent: 177177121,
+    cash: 41967482861,
+    arrears: 0,
+    firmCash: 48397226718,
+    firmArrears: 0,
+    demand: 26058306,
+    sold: 24114487,
+    unmet: 1943819,
+    unaffordable: 1840919,
+    stockout: 102900,
+    produced: 24114478,
+    stock: 24114554,
+    profit: 130140025,
+    inputSales: 93443635,
+    operatingCosts: 47037096,
+    rentPaid: 7697485,
+    rentArrears: 0,
+    rentDue: 7697485
+  },
+  rentals: {
+    month: 13,
+    rentalDemand: 1719618,
+    listings: 1719618,
+    leased: 1143320,
+    newLeases: 99196,
+    renewals: 1044124,
+    unmet: 576298,
+    unaffordable: 554443,
+    vacant: 576298,
+    monthlyRent: 230917836,
+    saleSupply: 11508216,
+    saleDemand: 11508216
+  },
+  mapped: {
+    population: 25000000,
+    schoolDemand: 3434040,
+    schoolCapacity: 481950,
+    verifiedSchoolCapacity: 0,
+    enrolled: 464107,
+    waitingSchool: 2969933,
+    previousWaitingMedical: 23356806,
+    medicalDemand: 13110,
+    medicalCapacity: 3780,
+    verifiedMedicalCapacity: 0,
+    treated: 3780,
+    waitingMedical: 23366136,
+    oldestWaitDays: 364,
+    oldestSchoolWaitDays: 364,
+    stages: [ [Object], [Object], [Object] ]
+  },
+  planned: {
+    population: 25000000,
+    schoolDemand: 3434040,
+    schoolCapacity: 4302700,
+    verifiedSchoolCapacity: 0,
+    enrolled: 3434040,
+    waitingSchool: 0,
+    previousWaitingMedical: 0,
+    medicalDemand: 248531,
+    medicalCapacity: 544380,
+    verifiedMedicalCapacity: 0,
+    treated: 248531,
+    waitingMedical: 0,
+    oldestWaitDays: 0,
+    oldestSchoolWaitDays: 0,
+    stages: [ [Object], [Object], [Object] ]
+  }
+}
+verified year
+{"serviceSha":"9172b9e377b96704ca498f597c0c7561850fe493d8ee4969b4e809041c27c7b2","formal":false,"writes":0,"schools":3886,"schoolBuildings":41671,"schoolSeats":3000312,"clinics":4581,"clinicVisits":274860,"population":25000000,"builtOn":1,"firstDayWithoutBacklog":12,"days":[{"day":1,"schoolDemand":3434040,"enrolled":464107,"waitingSchool":2969933,"medicalDemand":247495,"treated":3780,"fromQueue":0,"waitingMedical":243715,"oldestWaitDays":0,"mapOnlyWaitingMedical":243715,"mapOnlyWaitingSchool":2969933},{"day":365,"schoolDemand":3434040,"enrolled":3434040,"waitingSchool":0,"medicalDemand":248534,"treated":248534,"fromQueue":0,"waitingMedical":0,"oldestWaitDays":0,"mapOnlyWaitingMedical":23366136,"mapOnlyWaitingSchool":2969933}],"totalDemand":90696741,"totalTreated":90696741}
+verified expanded
+63 cities × 4 production limits, recovery, changed rents and cash checked [
+  [ 6, -7839716, -55421512 ],
+  [ 7, -7083407, -50006365 ],
+  [ 8, -6327089, -44484717 ],
+  [ 10, -5872768, -41077310 ]
+]
+verified production
+Old parcel checks, floor exclusivity and address round trips passed {
+  cities: 63,
+  splits: 63,
+  joins: 63,
+  rearrangements: 63,
+  checked: 1239
+}
+0 595716 74
+1 681798 131
+2 770899 187
+3 815355 261
+4 865275 349
+5 885545 424
+6 1223135 508
+7 1312767 594
+8 1391022 681
+9 1434751 773
+10 1473000 863
+11 1496927 956
+12 1705203 1045
+13 1771409 1129
+14 1810317 1214
+15 1843954 1302
+16 1861804 1366
+17 2033755 1452
+18 2094358 1539
+19 2135002 1626
+20 2162071 1708
+21 2179366 1773
+22 2438453 1856
+23 2529797 1944
+24 2574692 2018
+25 2612206 2112
+26 2628231 2201
+27 2821782 2292
+28 2910837 2378
+29 2997247 2463
+30 3040455 2540
+31 3076122 2622
+32 3095830 2704
+33 3225613 2789
+34 3253845 2867
+35 3281959 2956
+36 3299775 3040
+37 3421890 3113
+38 3477093 3191
+39 3502795 3277
+40 3530256 3357
+41 3547187 3422
+42 3743649 3513
+43 3809682 3586
+44 3850683 3680
+45 3880456 3760
+46 3898028 3833
+47 4062226 3924
+48 4136699 4011
+49 4170965 4105
+50 4201592 4197
+51 4220371 4283
+52 4505325 4373
+53 4604512 4457
+54 4695244 4545
+55 4748315 4633
+56 4792037 4723
+57 4812231 4803
+58 4957560 4893
+59 5010909 4969
+60 5045671 5061
+61 5081119 5143
+62 5103309 5233
+All city index checks passed {
+  eligibleBuildings: 1061597,
+  entrances: 2172625,
+  tiles: 2751512,
+  familyFloors: 4049297,
+  dwellingFloors: 7847620,
+  units: 5103309,
+  bedPlaces: 11053581,
+  additionalKeys: 1054012,
+  rental: 730200,
+  owned: 4373109,
+  minimumShortage: 5160900
+}

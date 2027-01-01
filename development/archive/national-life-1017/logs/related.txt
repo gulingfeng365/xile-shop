@@ -1,0 +1,73 @@
+✔ development/commerce/formal-household-purchase-read-core.test.mjs (387.236268ms)
+✔ development/society/world63-formal-household-economy.test.mjs (342.972587ms)
+✖ development/society/world63-g07-school-attendance-integration.test.mjs (46562.433364ms)
+node:internal/modules/package_json_reader:331
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'esbuild' imported from <repo>/development/society/world63-g07-school-capacity-formal.native.test.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:331:9)
+    at packageResolve (node:internal/modules/esm/resolve:784:25)
+    at moduleResolve (node:internal/modules/esm/resolve:873:18)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at node:internal/modules/esm/loader:636:32 {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.22.3
+✖ development/society/world63-g07-school-capacity-formal.native.test.mjs (1587.430035ms)
+✔ development/society/world63-g07-school-capacity-read.test.mjs (1917.826248ms)
+✔ development/society/world63-g10-household-life-final.test.mjs (493.973412ms)
+✔ development/society/world63-rail-resume.test.mjs (6147.100959ms)
+✔ development/society/world63-rural-visit.test.mjs (778.636035ms)
+✔ development/society/world63-urban-apartment-catalogue.test.mjs (2169.029108ms)
+file://<repo>/tools/xl32-g09-frontage.mjs:10
+  if(source.split(mark).length!==2)throw Error('unrecognized or repeated map hook');
+                                         ^
+
+Error: unrecognized or repeated map hook
+    at swap (file://<repo>/tools/xl32-g09-frontage.mjs:10:42)
+    at file://<repo>/tools/xl32-g09-frontage.mjs:33:65
+    at Array.reduce (<anonymous>)
+    at unpatchFrontage (file://<repo>/tools/xl32-g09-frontage.mjs:33:36)
+    at candidateMap (file://<repo>/tools/xl32-g09-frontage.mjs:46:49)
+    at file://<repo>/development/society/world63-workplace-frontage.test.mjs:15:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+✖ development/society/world63-workplace-frontage.test.mjs (533.191303ms)
+✔ tools/city2d-frontage-walk.test.mjs (89.910155ms)
+✔ tools/city2d-r829-boulevard-zebra.test.mjs (2287.915224ms)
+✔ tools/city2d-rebuilt-entrances.test.mjs (2682.995914ms)
+✔ tools/city2d-safe-entrance-routing.test.mjs (2403.198817ms)
+✔ tools/national-map.test.mjs (2129.062647ms)
+✔ tools/national-market.test.mjs (925.41934ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 13
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47021.023729
+
+✖ failing tests:
+
+test at development/society/world63-g07-school-attendance-integration.test.mjs:1:1
+✖ development/society/world63-g07-school-attendance-integration.test.mjs (46562.433364ms)
+  'test failed'
+
+test at development/society/world63-g07-school-capacity-formal.native.test.mjs:1:1
+✖ development/society/world63-g07-school-capacity-formal.native.test.mjs (1587.430035ms)
+  'test failed'
+
+test at development/society/world63-workplace-frontage.test.mjs:1:1
+✖ development/society/world63-workplace-frontage.test.mjs (533.191303ms)
+  'test failed'

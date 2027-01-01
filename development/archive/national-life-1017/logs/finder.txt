@@ -1,0 +1,14 @@
+{"source":".","packSHA256":"b2b8e95fb646f30680fd083db18cd09db25b9815077036a749118917b01e07c6","packedCount":259,"hashes":{"city2d-area-budget.js":"47dde2be3ce01f515249718c3b252d89935ce3a7370e26d9f4222ae1bf4bbe1f","city2d-area-prices.js":"4ea9e80577644ce7d52381c33d569f0704870753388d7777a246f85e5cc36b3a","city2d.js":"ea32adb6ffb672b3e1477cf21f1421921a5b199ada189b11ef81c75d05c72545","open-world.html":"116a58b45ee60eaf51153ea51e086724b2840f5a8e8ff1ca21cd1ebce7027c7b","city2d-society.js":"a807512109756189ffe8dd41ec291ee42243736c1a657f9bbdc9c89e20378730"}}
+Chromium 156.0.8078.79
+map-ready 320
+budget-only 320
+reopened 320
+{"width":320,"height":568,"physicalLookup":false,"visibleListed":30,"loaded":[1,1],"distinctSessions":2,"clearOnSwitch":true,"reopen":true,"backgroundPresenceIntercepted":9,"mutationCount":0,"writes":0,"external":0,"positionUnchanged":true,"gets":196}
+map-ready 390
+budget-only 390
+reopened 390
+{"width":390,"height":844,"physicalLookup":false,"visibleListed":30,"loaded":[1,1],"distinctSessions":2,"clearOnSwitch":true,"reopen":true,"backgroundPresenceIntercepted":9,"mutationCount":0,"writes":0,"external":0,"positionUnchanged":true,"gets":196}
+map-ready 1280
+budget-only 1280
+reopened 1280
+{"width":1280,"height":800,"physicalLookup":false,"visibleListed":30,"loaded":[1,1],"distinctSessions":2,"clearOnSwitch":true,"reopen":true,"backgroundPresenceIntercepted":8,"mutationCount":0,"writes":0,"external":0,"positionUnchanged":true,"gets":196}

@@ -1,0 +1,35 @@
+✔ 296 districts expose 7,104 consistent indicative quotes without a household index (39.310121ms)
+✔ No false zero income, no undersized home and no hidden calculator storage (4.208366ms)
+✔ City searches use actual public venues and school stages, never a residence or a planning target (197.574352ms)
+✔ Only this city’s existing seven-day offers and advertised meals are summarized (182.037873ms)
+✔ Seven-day estimates compare visible rent bands and food without transferring a single unit (6.569454ms)
+✔ Every public quote uses the same national model, contains no door or household record (578.778724ms)
+✔ No false zero income, no undersized home and no hidden calculator storage (2.803608ms)
+✔ City searches use actual public venues and school stages, never a residence or a planning target (167.639306ms)
+✔ Only this city’s existing seven-day offers and advertised meals are summarized (3.421785ms)
+✔ Seven-day estimates compare visible rent bands and food without transferring a single unit (2.209458ms)
+✔ Only expand loads the budget. A late failed import cannot stop a newer session (16.756358ms)
+✔ An identity switch during import never opens the old request for the next player (1.16182ms)
+✔ Discard local income and quotes when leaving the area, session or foreground (6.61288ms)
+✔ Only a current official read can supply offers, with static estimates kept separate (1.84802ms)
+✔ Check identity again on a search click, even between timer ticks (1.3332ms)
+✔ After a POST refresh only once via the ordinary GET and consume only the current snapshot (2.074854ms)
+✔ Wait for a busy writer and reuse a concurrent read. No requests from a stale or hidden panel (5.443077ms)
+✔ A closing panel cannot consume a late successful refresh or continue polling (1.131034ms)
+✔ A write or foreground check suppresses the previous read until the session is ready again (1.215892ms)
+✔ Admin panel, HTML and bootstrap stay behind the same current-user gate (276.059188ms)
+✔ Fixed lab output and owner-only frame, no general site output (14.571619ms)
+✔ retire only reviewed address controls and modules, keep both interior modules, restore the exact parent (377.660557ms)
+✔ an existing #1118 budget remains byte-identical after retiring the adjacent #942 finder (571.839961ms)
+✔ the built-in finder, loader digest and budget sources agree without any public lookup slot (168.324054ms)
+✔ reject changed controls, unknown assets, duplicate entries, wrong inputs and a stale parent (944.729842ms)
+✔ unrelated latest map changes survive in either order without private storage or automatic housing queries (276.164462ms)
+✔ clean owner package needs no overlay and carries only the two public budget modules (84.397871ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5752.582523

@@ -1,0 +1,77 @@
+{"office":{"x":7890540,"y":8343720},"west":{"x":7895445,"y":8364445},"east":{"x":7902180,"y":8364445}}
+✔ approved common period has no shared-curb or body conflict and retains continuous physical ride time (602.409427ms)
+✔ changing terrain invalidates the prepared service; no generated actor until actual route validation completes (640.347849ms)
+✔ real-time waiting matches the same physical service in both directions, not an arrival-only or closed layover (422.471565ms)
+✔ 新线路双向使用实际站点和车道，未复用旧站间距 (428.439227ms)
+✔ 未校验前不显示班次，核验后开放全部双向车段 (29355.009697ms)
+✖ 车门开放、离站、到达、同车续乘及折返按站序连续 (2.96194ms)
+✖ 显示的全程距离等于沿路逐点积分，计时不含等车和终点折返 (2.199103ms)
+✔ 市政厅接驳停同一站位，学林线路仍通过联合占用校验 (328.205866ms)
+✔ 道路版本变化清除旧表，过期验线拒绝发车 (10.529148ms)
+✔ 异地查询指定线路优先验该线，同站其他线路不能代替查询结果 (3599.780204ms)
+✔ actual Apricot physical service registry exposes seven routes, 14 directed trips and no duplicate live buses (754.936074ms)
+✔ offscreen reload surveys only certified active and connecting routes and respects revision (227.005147ms)
+✔ a failed priority survey settles without fabricating a service or stranding the next route (0.457724ms)
+✔ after cold eastern reload, a verified western destination cannot settle the departure survey (248.319554ms)
+✔ unavailable departure releases the preview, revision change requires another check (0.29022ms)
+✔ hiding a boarded bus for 10-20s keeps the rider forward on the same vehicle, not back at the boarding stop (0.660942ms)
+✔ returning after the planned alight stop gets off at the destination, never the boarding stop (0.353115ms)
+✔ a resumed ride never rewinds behind the last boarded phase, and a same-tab reload restores the seat (0.565417ms)
+✔ legacy ride without a verified arrival cannot alight for another route, moving bus or mismatched original run (0.134524ms)
+✔ old unnumbered rides still accept a verified same-route stopped bus, or the existing authoritative arrival rules (0.104248ms)
+✔ remote exact Finder query validates the existing Apricot routes, not nearby or planning placeholders (204.697255ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 19
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78298.515492
+
+✖ failing tests:
+
+test at tools/city2d-apricot-network.test.mjs:13:20
+✖ 车门开放、离站、到达、同车续乘及折返按站序连续 (2.96194ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 9450000001000
+  - 9450000000001
+             ^
+
+      at TestContext.<anonymous> (file://<repo>/tools/city2d-apricot-network.test.mjs:80:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 9450000001000,
+    expected: 9450000000001,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tools/city2d-apricot-network.test.mjs:13:20
+✖ 显示的全程距离等于沿路逐点积分，计时不含等车和终点折返 (2.199103ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  2682 !== 2680
+
+      at TestContext.<anonymous> (file://<repo>/tools/city2d-apricot-network.test.mjs:105:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2682,
+    expected: 2680,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

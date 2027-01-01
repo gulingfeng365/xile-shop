@@ -1,0 +1,6 @@
+✔ No catalogue promotion from plans, other districts or inconsistent commitments (201.471752ms)
+✔ Known legacy homes must survive the original verifier without collisions or substitutions (60.14159ms)
+
+Interrupted while running:
+
+⚠ Native D1 link excludes occupied supply and can only propose a review without writes (tools/national-housing-catalogue.test.mjs:95:1)

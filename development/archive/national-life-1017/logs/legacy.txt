@@ -1,0 +1,18 @@
+{
+  "parentSHA": "b220608364f3165df7d6184e453f26c9cbfb3df3085bb409e5f3e94c47aec5f8",
+  "candidateSHA": "61501d0347cdef5acc56f8569d8f8b9f3681ce5a479ecd78dbfddbf821ef635d",
+  "rollbackSHA": "b220608364f3165df7d6184e453f26c9cbfb3df3085bb409e5f3e94c47aec5f8",
+  "removed": {
+    "/city2d-urban-apartment-panel.js": "96eede68765f70732f02826111733fdf85fd7da5cf48161fc223d0a156cd1586",
+    "/city2d-urban-apartment-catalogue.js": "ca660315ef73bee7be00e8647a79bf02bdfd87ccdd856f54dbfea430f105adad"
+  },
+  "changed": {
+    "/city2d.js": "b68c59a040a9e7b83013218c3ed12532905df907dda50add9ddd8ced1b641b74",
+    "/open-world.html": "bd075cb8de0a96ce1b9be522a174e4ee439761266c8a798e93d824a48f9417d6"
+  },
+  "added": {
+    "/city2d-area-budget.js": "47dde2be3ce01f515249718c3b252d89935ce3a7370e26d9f4222ae1bf4bbe1f",
+    "/city2d-area-prices.js": "4ea9e80577644ce7d52381c33d569f0704870753388d7777a246f85e5cc36b3a"
+  },
+  "retained": {}
+}
