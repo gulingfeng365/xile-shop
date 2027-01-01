@@ -7,6 +7,7 @@ const canon=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canon):Object.from
 const enc=x=>new TextEncoder().encode(x),hex=x=>Array.from(new Uint8Array(x),n=>n.toString(16).padStart(2,'0')).join(''),unhex=x=>typeof x==='string'&&/^(?:[0-9a-f]{2})+$/.test(x)?Uint8Array.from(x.match(/../g),n=>parseInt(n,16)):null,sha=async x=>hex(await crypto.subtle.digest('SHA-256',enc(x))),parse=s=>{try{return JSON.parse(s)}catch{return null}};
 function snap(x){const active=new Set();function c(v){if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return v;if(!v||typeof v!=='object'||active.has(v))throw Error('nonplain release proof');active.add(v);
  const a=Array.isArray(v),p=Object.getPrototypeOf(v),d=Object.getOwnPropertyDescriptors(v),ks=Reflect.ownKeys(d);if(a?p!==Array.prototype:p!==Object.prototype&&p!==null)throw Error('nonplain release proof');if(ks.some(k=>typeof k!=='string'||!Object.hasOwn(d[k],'value')||k!=='length'&&!d[k].enumerable))throw Error('live release proof');let z;if(a){const n=d.length.value;if(!N(n)||ks.length!==n+1)throw Error('sparse release proof');z=Array.from({length:n},(_,i)=>{if(!d[String(i)])throw Error('sparse release proof');return c(d[String(i)].value)})}else z=Object.fromEntries(ks.sort().map(k=>[k,c(d[k].value)]));active.delete(v);return Object.freeze(z)}return c(x)}
+const mapStationFields=['operation','requestId','stationUid','formalDatabaseHash','epochId','epochAt','worldVersion','worldMs','exactWorldBodyHash','mapRevision','manifestHash','bundleHash','releaseId','directoryHash','entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId','originalReleaseApprovalId','originalReleaseApprovalHash','expiresRealMs','expiresWorldMs','predecessorReceipt','predecessorHash'];
 const moduleKeys=['versionId','modulesHash','moduleCount','entryModuleHash','runtimeModuleHash','workerModuleHash','bindingCount','bindingTopologyHash','scriptEtag','formalDbId'];
 const validTarget=t=>exact(t,moduleKeys)&&UUID(t.versionId)&&H(t.modulesHash)&&N(t.moduleCount)&&t.moduleCount>=3&&H(t.entryModuleHash)&&H(t.runtimeModuleHash)&&H(t.workerModuleHash)&&N(t.bindingCount)&&t.bindingCount>=2&&H(t.bindingTopologyHash)&&H(t.scriptEtag)&&t.formalDbId===DB_ID;
 const validCurrent=t=>t&&UUID(t.deploymentId)&&validTarget(Object.fromEntries(moduleKeys.map(k=>[k,t[k]])))&&Object.keys(t).length===moduleKeys.length+1;
@@ -64,30 +65,77 @@ export async function observeOriginalOfficialDeployment(transport,account,author
   return snap({...a,...pins,...bindings,scriptEtag:etag})
  }catch{return null}
 }
-const tableColumns=['revision','phase','current_json','operation','lease_hash','approval_hash','queue_receipt','expected_json','observed_json','expires_real_ms','last_map_receipt_json'];
+// Version-scoped GET proves immutable deployed version identity/etag and binding metadata, not bytes.
+// content/v2 is script-scoped; latest upload etag can legitimately differ from active.
+async function observeActiveIdentity(transport,account){
+ try{const path=rootPath(account),get=path=>transport.request({method:'GET',path}),a=deploymentHead(await get(path+'/deployments')),vm=await versionMeta(transport,path,a.versionId),b=deploymentHead(await get(path+'/deployments'));
+ if(!vm||!eq(a,b)||!eq(vm,await versionMeta(transport,path,a.versionId)))return null;return snap({...a,...vm})}catch{return null}
+}
+async function observeUploadedTarget(transport,account,target){
+ try{const path=rootPath(account),vm=await versionMeta(transport,path,target.versionId),etag=await scriptListEtag(transport,account);
+ if(!vm||!same(vm,target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||etag!==target.scriptEtag)return null;
+ const pins=await modulePins(await transport.request({method:'GET',path:path+'/content/v2'}));
+ if(etag!==await scriptListEtag(transport,account)||!eq(vm,await versionMeta(transport,path,target.versionId))||!same(pins,target,['modulesHash','moduleCount','entryModuleHash','runtimeModuleHash','workerModuleHash']))return null;
+ return snap({source:'original-uploaded-version-byte-readback-v1',versionId:target.versionId,scriptEtag:etag,...pins})
+ }catch{return null}
+}
+const tableColumns=['revision','phase','current_json','operation','lease_hash','approval_hash','release_approval_id','release_approval_hash','queue_receipt','expected_json','observed_json','expires_real_ms','last_map_receipt_json'];
 export const originalReleaseGateReadSQL='SELECT '+tableColumns.join(',')+' FROM '+TABLE+' WHERE singleton=1';
 const rowFence=tableColumns.map(k=>k+' IS ?').join(' AND ');
 const rowBinds=r=>tableColumns.map(k=>r[k]);
 const read=async db=>{const r=await db.prepare(originalReleaseGateReadSQL).first();return r?snap(r):null};
 const updateSQL='UPDATE '+TABLE+' SET '+tableColumns.map(k=>k+'=?').join(',')+' WHERE singleton=1 AND '+rowFence;
-const idle=(r,current,lastMap=r.last_map_receipt_json)=>({...r,revision:r.revision+1,phase:'idle',current_json:json(current),operation:null,lease_hash:null,approval_hash:null,queue_receipt:null,expected_json:null,observed_json:null,expires_real_ms:null,last_map_receipt_json:lastMap});
+const idle=(r,current,lastMap=r.last_map_receipt_json)=>({...r,revision:r.revision+1,phase:'idle',current_json:json(current),operation:null,lease_hash:null,approval_hash:null,release_approval_id:null,release_approval_hash:null,queue_receipt:null,expected_json:null,observed_json:null,expires_real_ms:null,last_map_receipt_json:lastMap});
 const advance=(r,phase,more={})=>({...r,revision:r.revision+1,phase,...more});
 const serverExpiry="CAST(unixepoch('subsec')*1000 AS INTEGER)<?";
-const scopeKeys=['account','script','formalDbId','operation','queueReceipt','previous','target','releaseApprovalId','releaseApprovalHash','expiresRealMs','brokerId'];
+const scopeKeys=['account','script','formalDbId','operation','queueReceipt','previous','target','releaseApprovalId','releaseApprovalHash','expiresRealMs','brokerId','uploadEvidenceHash'];
 // Authenticated original queue's actual exclusive release broker must verify
 // station-granted broker signing scope. No key/default or fallback provided.
-async function approvalValid(g,p,account,key){
- if(!exact(p,scopeKeys)||p.account!==account||p.script!==SCRIPT||p.formalDbId!==DB_ID||!['activate','rollback','map-authority'].includes(p.operation)||p.brokerId!==key.brokerId||!K(p.queueReceipt)||!K(p.releaseApprovalId)||!H(p.releaseApprovalHash)||!validCurrent(p.previous)||!validTarget(p.target)||!N(p.expiresRealMs)||p.expiresRealMs<=Date.now()||p.expiresRealMs-Date.now()>900000||g.keyId!==key.id||unhex(g.signature)?.length!==64)return false;
+async function approvalValid(g,p,account,key,historical=false){
+ if(!exact(p,scopeKeys)||p.account!==account||p.script!==SCRIPT||p.formalDbId!==DB_ID||!['activate','rollback','map-authority'].includes(p.operation)||p.brokerId!==key.brokerId||!K(p.queueReceipt)||!K(p.releaseApprovalId)||!H(p.releaseApprovalHash)||!validCurrent(p.previous)||!validTarget(p.target)||!N(p.expiresRealMs)||(!historical&&(p.expiresRealMs<=Date.now()||p.expiresRealMs-Date.now()>900000))||!(p.operation==='map-authority'?p.uploadEvidenceHash===null:H(p.uploadEvidenceHash))||g.keyId!==key.id||unhex(g.signature)?.length!==64)return false;
  if(!same(p.previous,p.target,['formalDbId','bindingCount','bindingTopologyHash'])||p.operation==='map-authority'&&!same(p.previous,p.target,moduleKeys)||p.operation!=='map-authority'&&p.previous.versionId===p.target.versionId)return false;
  const pub=await crypto.subtle.importKey('raw',unhex(key.publicKey),'Ed25519',false,['verify']);
  return crypto.subtle.verify('Ed25519',pub,unhex(g.signature),enc(json(['world63-original-exclusive-release-broker-v1',key.id,p])))
 }
-export function createOriginalOfficialReleaseCoordinator({db,account,transport,approvedBrokerKey,verifyOriginalReleaseQueueSlot},a){
+const recoveryFields=['account','script','formalDbId','brokerId','queueReceipt','releaseApprovalId','releaseApprovalHash','gateRowHash','gateRevision','phase','operation','originalApprovalHash','recoveryExpiresRealMs'];
+const uploadKeys=['account','script','formalDbId','queueReceipt','releaseApprovalId','releaseApprovalHash','target','sourceArtifactSha256','sourceManifestHash','uploadedVersionReceiptId','uploadedVersionReceiptHash','previousVerifiedDeploymentId','evidenceKind'];
+async function verifyVersionEvidence(g,p,key,transport,account,readArtifactBytes,db){
+ try{
+  const q=snap(g),x=q.payload;if(!exact(x,uploadKeys)||!same(x,p,['account','script','formalDbId','queueReceipt','releaseApprovalId','releaseApprovalHash'])||!eq(x.target,p.target)||!H(x.sourceArtifactSha256)||x.sourceManifestHash!==p.target.modulesHash||!K(x.uploadedVersionReceiptId)||!H(x.uploadedVersionReceiptHash)||q.keyId!==key.id||unhex(q.signature)?.length!==64||await sha(json(q))!==p.uploadEvidenceHash)return false;
+  if(p.operation==='activate'?(x.evidenceKind!=='original-uploaded-candidate-byte-proof-v1'||x.previousVerifiedDeploymentId!==null):(x.evidenceKind!=='original-verified-retained-version-artifact-proof-v1'||!UUID(x.previousVerifiedDeploymentId)))return false;
+  const pub=await crypto.subtle.importKey('raw',unhex(key.publicKey),'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',pub,unhex(q.signature),enc(json(['world63-original-version-artifact-proof-v1',key.id,x]))))return false;
+  const artifactBytes=await readArtifactBytes(p.target.versionId,x.uploadedVersionReceiptId,x.uploadedVersionReceiptHash,db,originalOfficialReleaseCoordinatorAuthority);
+  if(typeof artifactBytes!=='string'||await sha(artifactBytes)!==x.sourceArtifactSha256||!same(await modulePins(artifactBytes),p.target,['modulesHash','moduleCount','entryModuleHash','runtimeModuleHash','workerModuleHash']))return false;
+  const vm=await versionMeta(transport,rootPath(account),p.target.versionId);if(!vm||!same(vm,p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag']))return false;
+  // Newly uploaded candidate must have actual script-scoped byte readback with exact matching VERSION etag. No active claim.
+  // For retained rollback where content/v2 is unavailable, a separately approved, genuine archived exact artifact proof is mandatory.
+  return p.operation==='activate'?!!await observeUploadedTarget(transport,account,p.target):true;
+ }catch{return false}
+}
+export function createOriginalOfficialReleaseCoordinator({db,account,transport,approvedBrokerKey,approvedStationMapKey,verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant},a){
  // No real approvedExclusiveBroker grant, credential ownership, DDL or
  // caller exists currently. This source must not be mounted on assertion.
- if(a!==originalOfficialReleaseCoordinatorAuthority||!db?.prepare||!transport?.request||typeof verifyOriginalReleaseQueueSlot!=='function'||!K(approvedBrokerKey?.id)||!H(approvedBrokerKey?.publicKey)||!K(approvedBrokerKey?.brokerId)||!H(approvedBrokerKey?.originalStationExclusiveBrokerGrantHash)||!/^[0-9a-f]{32}$/.test(account))return null;
- const originalDb=db,key=snap(approvedBrokerKey),tickets=new WeakMap,mapPlans=new WeakMap;
+ if(a!==originalOfficialReleaseCoordinatorAuthority||!db?.prepare||!transport?.request||![verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant].every(f=>typeof f==='function')||!K(approvedBrokerKey?.id)||!H(approvedBrokerKey?.publicKey)||!K(approvedBrokerKey?.brokerId)||!H(approvedBrokerKey?.originalStationExclusiveBrokerGrantHash)||!/^[0-9a-f]{32}$/.test(account))return null;
+ const originalDb=db,key=snap(approvedBrokerKey),mapKey=approvedStationMapKey?snap(approvedStationMapKey):null,tickets=new WeakMap,mapPlans=new WeakMap;
  const observe=()=>observeOriginalOfficialDeployment(transport,account,a);
+ // A persisted current tuple originates only from prior actual fully verified deployment observation.
+ // If an upload changed script-scoped latest bytes, compare that persisted immutable version against actual deployment+version metadata; no fresh active-byte claim.
+ const stillPrevious=async(current)=>{
+  if(!validCurrent(current))return false;
+  const full=await observe();if(full)return eq(full,current);
+  const id=await observeActiveIdentity(transport,account);
+  return !!id&&same(id,current,['deploymentId','versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash'])
+ };
+ const artifact=async p=>p.operation==='map-authority'?null:snap(await readOriginalVersionArtifactEvidence(p.target.versionId,p.queueReceipt,originalDb,a));
+  async function reconcileTarget(p,evidence){
+  const full=await observe();if(full)return same(full,p.target,moduleKeys)?full:null;
+  // Retained rollback bytes are independently authenticated historical artifact evidence,
+  // never latest script content claimed as active. New candidate uploads require full actual byte readback.
+  if(p.operation!=='rollback'||!await verifyVersionEvidence(evidence,p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
+  const observed=await observeActiveIdentity(transport,account);
+  if(!observed||!same(observed,p.target,['versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash']))return null;
+  return snap({deploymentId:observed.deploymentId,...p.target});
+ }
  const cas=async(prev,next,expiry=null)=>{
   if(!eq(prev,await read(db)))return false;
   try{const q=await db.prepare(updateSQL+(expiry===null?'':' AND '+serverExpiry)).bind(...rowBinds(next),...rowBinds(prev),...(expiry===null?[]:[expiry])).run();if(q?.meta?.changes!==1)return false}catch{return false}
@@ -98,30 +146,32 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
   try{
    const g=snap(grant),p=g.payload;
    if(!await approvalValid(g,p,account,key)||await verifyOriginalReleaseQueueSlot(p.queueReceipt,p.releaseApprovalId,p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true)return null;
-   const current=await observe(),r=await read(db);
-   if(!current||!r||r.phase!=='idle'||!validCurrent(parse(r.current_json))||!eq(current,parse(r.current_json))||!eq(p.previous,current))return null;
+   const r=await read(db),current=parse(r?.current_json);
+   if(!r||r.phase!=='idle'||!eq(p.previous,current)||!await stillPrevious(current))return null;
+   const evidence=await artifact(p);if(p.operation!=='map-authority'&&!await verifyVersionEvidence(evidence,p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
    // Private random lease secret is never sent or persisted. Hash only in D1.
    const token=hex(crypto.getRandomValues(new Uint8Array(32))),leaseHash=await sha(token),approvalHash=await sha(json(g));
-   const next=advance(r,'held',{operation:p.operation,lease_hash:leaseHash,approval_hash:approvalHash,queue_receipt:p.queueReceipt,expected_json:json(p.target),expires_real_ms:p.expiresRealMs});
+   if(!eq(g,snap(await readOriginalDurableReleaseGrant(p.queueReceipt,approvalHash,originalDb,a))))return null;
+   const next=advance(r,'held',{operation:p.operation,lease_hash:leaseHash,approval_hash:approvalHash,release_approval_id:p.releaseApprovalId,release_approval_hash:p.releaseApprovalHash,queue_receipt:p.queueReceipt,expected_json:json(p.target),expires_real_ms:p.expiresRealMs});
    if(!await cas(r,next,p.expiresRealMs))return null;
-   const ticket=Object.freeze({source:'opaque-original-official-release-lease-v1',operation:p.operation});tickets.set(ticket,{db:originalDb,token,leaseHash,approvalHash,g,p});return ticket
+   const ticket=Object.freeze({source:'opaque-original-official-release-lease-v1',operation:p.operation});tickets.set(ticket,{db:originalDb,token,leaseHash,approvalHash,g,p,evidence});return ticket
   }catch{return null}
  }
  async function rowFor(ticket){
   const t=tickets.get(ticket);if(!t||t.db!==db)return null;
-  const r=await read(db);if(!r||r.phase==='idle'||r.lease_hash!==t.leaseHash||r.approval_hash!==t.approvalHash||r.queue_receipt!==t.p.queueReceipt||r.operation!==t.p.operation||r.expected_json!==json(t.p.target))return null;
+  const r=await read(db);if(!r||r.phase==='idle'||r.lease_hash!==t.leaseHash||r.approval_hash!==t.approvalHash||r.release_approval_id!==t.p.releaseApprovalId||r.release_approval_hash!==t.p.releaseApprovalHash||r.queue_receipt!==t.p.queueReceipt||r.operation!==t.p.operation||r.expected_json!==json(t.p.target))return null;
   return {t,r}
  }
  async function reconcile(ticket,auth){
   if(auth!==a)return null;
   try{
    const v=await rowFor(ticket);if(!v||!['external-pending','external-observed'].includes(v.r.phase))return null;
-   let {r,t}=v;const observed=await observe();
+   let {r,t}=v;const observed=await reconcileTarget(t.p,t.evidence);
    // No automatic retry after any ambiguous API response, including observation
    // of old version. Durable external-pending remains locked indefinitely.
    if(!observed||!same(observed,t.p.target,moduleKeys)||observed.deploymentId===parse(r.current_json).deploymentId)return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
    if(r.phase==='external-pending'){const next=advance(r,'external-observed',{observed_json:json(observed)});if(!await cas(r,next))return null;r=next}
-   if(!eq(observed,parse(r.observed_json))||!eq(observed,await observe()))return null;
+   if(!eq(observed,parse(r.observed_json))||!eq(observed,await reconcileTarget(t.p,t.evidence)))return null;
    const done=idle(r,observed);if(!await cas(r,done))return null;
    tickets.delete(ticket);return snap({ok:true,source:'original-single-release-broker-readback-v1',deployment:observed,verifiedAtRealMs:Date.now()})
   }catch{return null}
@@ -130,7 +180,7 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
   if(auth!==a)return null;
   try{
    const v=await rowFor(ticket);if(!v||v.r.phase!=='held'||!['activate','rollback'].includes(v.r.operation)||Date.now()>=v.r.expires_real_ms)return null;
-   const {r,t}=v;const targetMeta=await versionMeta(transport,rootPath(account),t.p.target.versionId);if(!targetMeta||!same(targetMeta,t.p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||!await approvalValid(t.g,t.p,account,key)||await verifyOriginalReleaseQueueSlot(t.p.queueReceipt,t.p.releaseApprovalId,t.p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true||!eq(parse(r.current_json),await observe()))return null;
+   const {r,t}=v;const targetMeta=await versionMeta(transport,rootPath(account),t.p.target.versionId);if(!targetMeta||!same(targetMeta,t.p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||!await approvalValid(t.g,t.p,account,key)||await verifyOriginalReleaseQueueSlot(t.p.queueReceipt,t.p.releaseApprovalId,t.p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true||!await stillPrevious(parse(r.current_json))||!eq(t.evidence,await artifact(t.p))||!await verifyVersionEvidence(t.evidence,t.p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
    // Durable pending must succeed before the one and only external promotion.
    const pending=advance(r,'external-pending');if(!await cas(r,pending,r.expires_real_ms))return null;
    if(Date.now()>=r.expires_real_ms)return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
@@ -142,28 +192,66 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
  }
  async function cancelUntouched(ticket,auth){
   if(auth!==a)return null;
-  try{const v=await rowFor(ticket);if(!v||v.r.phase!=='held'||!eq(parse(v.r.current_json),await observe()))return null;
+  try{const v=await rowFor(ticket);if(!v||v.r.phase!=='held'||!await stillPrevious(parse(v.r.current_json)))return null;
    const done=idle(v.r,parse(v.r.current_json));if(!await cas(v.r,done))return null;tickets.delete(ticket);return Object.freeze({ok:true,cancelledBeforeExternal:true})
   }catch{return null}
  }
- async function prepareMapFence(ticket,mapSourceProof,auth){
+ async function recover(recoveryGrant,auth){
   if(auth!==a)return null;
   try{
+   const g=snap(recoveryGrant),p=g.payload,r=await read(db);
+   if(!r||r.phase==='idle'||!exact(p,recoveryFields)||p.account!==account||p.script!==SCRIPT||p.formalDbId!==DB_ID||p.brokerId!==key.brokerId||p.gateRowHash!==await sha(json(r))||p.gateRevision!==r.revision||p.phase!==r.phase||p.operation!==r.operation||p.originalApprovalHash!==r.approval_hash||p.queueReceipt!==r.queue_receipt||!K(p.releaseApprovalId)||!H(p.releaseApprovalHash)||!N(p.recoveryExpiresRealMs)||p.recoveryExpiresRealMs<=Date.now()||p.recoveryExpiresRealMs-Date.now()>900000||g.keyId!==key.id||unhex(g.signature)?.length!==64)return null;
+   const pub=await crypto.subtle.importKey('raw',unhex(key.publicKey),'Ed25519',false,['verify']);
+   if(!await crypto.subtle.verify('Ed25519',pub,unhex(g.signature),enc(json(['world63-original-release-recovery-v1',key.id,p])))||await verifyOriginalReleaseQueueSlot(p.queueReceipt,p.releaseApprovalId,p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true)return null;
+   const original=snap(await readOriginalDurableReleaseGrant(r.queue_receipt,r.approval_hash,originalDb,a)),old=original?.payload;
+   if(!old||await sha(json(original))!==r.approval_hash||!await approvalValid(original,old,account,key,true)||old.queueReceipt!==r.queue_receipt||old.releaseApprovalId!==r.release_approval_id||old.releaseApprovalHash!==r.release_approval_hash||old.operation!==r.operation||!eq(old.previous,parse(r.current_json))||!eq(old.target,parse(r.expected_json)))return null;
+   if(r.phase==='held'){
+    // No external call can start before a successful durable pending CAS.
+    // Signed recovery cancels untouched, never reissues a lease or promotes.
+    if(!await stillPrevious(parse(r.current_json))||!await cas(r,idle(r,parse(r.current_json)),p.recoveryExpiresRealMs))return null;
+    return Object.freeze({ok:true,recoveredUntouched:true,externalCalls:0})
+   }
+   if(!['external-pending','external-observed'].includes(r.phase))return null;
+   const ev=await artifact(old);if(!await verifyVersionEvidence(ev,old,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
+   const observed=await reconcileTarget(old,ev);
+   // Old version or an unknown/partial target remains locked. No retry/rollback here.
+   if(!observed||observed.deploymentId===old.previous.deploymentId)return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true,externalCalls:0});
+   let current=r;
+   if(r.phase==='external-pending'){const next=advance(r,'external-observed',{observed_json:json(observed)});if(!await cas(r,next,p.recoveryExpiresRealMs))return null;current=next}
+   if(!eq(parse(current.observed_json),observed)||!eq(observed,await reconcileTarget(old,ev))||!await cas(current,idle(current,observed),p.recoveryExpiresRealMs))return null;
+   return snap({ok:true,reconciled:true,externalCalls:0,deployment:observed})
+  }catch{return null}
+ }
+ async function prepareMapFence(ticket,mapOwnerCapsule,request,auth){
+  if(auth!==a||!mapOwnerCapsule||!request?.headers?.get||!mapKey||!K(mapKey.stationUid)||!K(mapKey.id)||!H(mapKey.publicKey)||!H(mapKey.formalDatabaseHash)||!H(mapKey.originalStationMapSigningGrantHash))return null;
+  try{
    const v=await rowFor(ticket);if(!v||v.r.phase!=='held'||v.r.operation!=='map-authority'||Date.now()>=v.r.expires_real_ms)return null;
-   const {r,t}=v,observed=await observe(),p=snap(mapSourceProof);
-   if(!observed||!eq(observed,parse(r.current_json))||!same(observed,t.p.target,moduleKeys)||!same(p,observed,['deploymentId','entryModuleHash','runtimeModuleHash','workerModuleHash'])||p.source!=='original-current-verified-map-native-source-v1'||!H(p.formalMapApprovalHash)||!K(p.requestId)||!K(p.stationUid)||!N(p.expectedWorldVersion)||!H(p.exactWorldBodyHash)||!eq(r,await read(db)))return null;
-   // Actual native map owner must bind this exact gate predicate in its
-   // own society_guard CAS and change the gate row in the SAME native
-   // receipt+world D1 batch. No real native consume/caller exists today.
-   const proof=Object.freeze({source:'opaque-original-map-release-fence-v1',requiresNativeMapOwner:true,readyForRelease:false,writes:0});
-   const receiptRef={actor:p.stationUid,requestId:p.requestId,worldVersion:p.expectedWorldVersion};
-   const end=idle(r,observed,json(receiptRef));
+   const {r,t}=v,observed=await observe();
+   // Genuine original #2431 owner must expose its private capsule to this exact future native transaction owner. No current adapter/consume exists.
+   const candidate=await verifyOriginalMapPreparedPlan(mapOwnerCapsule,request,originalDb,a);
+   if(!candidate||candidate.db!==originalDb||candidate.request!==request)return null;
+   const q=snap(candidate.proof),p=q.stationApproval,h=q.originalHead,session=q.originalSession,body=q.exactReceiptBody;
+   if(!observed||!eq(observed,parse(r.current_json))||!same(observed,t.p.target,moduleKeys)||q.source!=='original-formal-map-prepared-cas-proof-v3'||!exact(p,mapStationFields)||!same(p,observed,['deploymentId','entryModuleHash','runtimeModuleHash','workerModuleHash'])||p.stationUid!==mapKey.stationUid||p.formalDatabaseHash!==mapKey.formalDatabaseHash||p.originalReleaseApprovalId!==t.p.releaseApprovalId||p.originalReleaseApprovalHash!==t.p.releaseApprovalHash||p.requestId!==q.requestId||!K(q.requestId)||!['approve','revoke'].includes(p.operation)||q.operation!==p.operation||!N(h?.worldVersion)||!N(h.worldVersion+1)||q.expectedWorldVersion!==h.worldVersion+1||!same(p,h,['worldVersion','worldMs','epochId','epochAt'])||typeof h.exactWorldBody!=='string'||p.exactWorldBodyHash!==await sha(h.exactWorldBody)||!N(p.expiresRealMs)||p.expiresRealMs<=Date.now()||!N(p.expiresWorldMs)||p.expiresWorldMs<=h.worldMs||q.stationKeyId!==mapKey.id||unhex(q.stationSignature)?.length!==64||!same(body,p,['epochId','epochAt'])||body.request!==p.requestId||body.authorityDomain!=='formal-official-signed-map'||body.approved!==true||!eq(body.stationApproval,p)||body.stationKeyId!==q.stationKeyId||body.stationSignature!==q.stationSignature)return null;
+   const pub=await crypto.subtle.importKey('raw',unhex(mapKey.publicKey),'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',pub,unhex(q.stationSignature),enc(json(['formal-official-map-station-authorization-v2',mapKey.id,p]))))return null;
+   if(p.operation==='approve'?(body.source!=='original-official-signed-map-release-v2'||body.type!=='formalSignedMapRelease'||body.effectiveVersion!==q.expectedWorldVersion||body.effectiveWorldMs!==h.worldMs||!same(body,p,['mapRevision','manifestHash','bundleHash','releaseId','directoryHash','expiresRealMs','expiresWorldMs'])):(body.source!=='original-signed-map-revocation-v1'||body.type!=='formalSignedMapReleaseRevocation'||body.revokedReceipt!==p.predecessorReceipt||body.revokedPayloadHash!==p.predecessorHash))return null;
+   const raw=request.headers.get('cookie')?.split(/;\\s*/).find(x=>x.startsWith('__Host-xile_session='))?.slice('__Host-xile_session='.length);
+   if(!raw||session?.source!=='original-A2-session-fence-v1'||session.verified!==true||session.actor!==p.stationUid||session.tokenHash!==await sha(raw)||Date.parse(session.expiresAt)<=Date.now())return null;
+   const sr=await db.prepare("SELECT s.user_id actor,s.expires_at expiresAt,s.created_at createdAt FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(session.tokenHash,p.stationUid).first();
+   const head=await db.prepare("SELECT w.version worldVersion,w.body exactWorldBody,json_extract(w.body,'$.now') worldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2").first();
+   if(!same(sr,session,['actor','expiresAt','createdAt'])||!eq(head,h)||!eq(r,await read(db))||!eq(observed,await observe())||Date.now()>=p.expiresRealMs)return null;
+   const again=await verifyOriginalMapPreparedPlan(mapOwnerCapsule,request,originalDb,a);
+   if(!again||again.db!==originalDb||again.request!==request||!eq(q,snap(again.proof)))return null;
+   // This is only a matched private source preparation, NOT a combined transaction.
+   // Future original #2431 native consume must add this exact gate/existing A2/head CAS
+   // to its actual typed receipt and finalize this gate row in the same D1 batch.
+   const proof=Object.freeze({source:'opaque-original-map-release-fence-v2',requiresNativeMapOwner:true,combinedTransaction:false,readyForRelease:false,writes:0});
+   const receiptRef={actor:p.stationUid,requestId:p.requestId,worldVersion:h.worldVersion+1},end=idle(r,observed,json(receiptRef));
    const gateSQL='EXISTS(SELECT 1 FROM '+TABLE+' WHERE singleton=1 AND '+rowFence+' AND '+serverExpiry+')';
-   mapPlans.set(proof,{db,leaseTicket:ticket,gateSQL,gateBinds:Object.freeze([...rowBinds(r),r.expires_real_ms]),endSQL:updateSQL,endBinds:Object.freeze([...rowBinds(end),...rowBinds(r)]),exactSource:p,expectedDeployment:observed});
+   mapPlans.set(proof,{db,leaseTicket:ticket,mapOwnerCapsule,request,gateSQL,gateBinds:Object.freeze([...rowBinds(r),r.expires_real_ms]),endSQL:updateSQL,endBinds:Object.freeze([...rowBinds(end),...rowBinds(r)]),exactSource:q,expectedDeployment:observed});
    return proof
   }catch{return null}
  }
  // No consume or commit is exposed: real #2431 private map writer must
  // integrate this exact mapPlans guard atomically; source-only until then.
- return Object.freeze({acquire,promote,reconcile,cancelUntouched,prepareMapFence})
+ return Object.freeze({acquire,promote,reconcile,cancelUntouched,recover,prepareMapFence})
 }
