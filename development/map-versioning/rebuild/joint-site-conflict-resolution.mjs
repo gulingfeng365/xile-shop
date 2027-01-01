@@ -21,6 +21,7 @@ const noAuthority={actualLandRights:null,actualPlacement:null,actualRoadAccess:n
 const gi=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 const cellKey=(i,j)=>j*across+i;
 function cells([i,j,nx,ny]){const a=[];for(let y=j;y<j+ny;y++)for(let x=i;x<i+nx;x++)a.push(cellKey(x,y));return a;}
+const validGeneral=q=>Array.isArray(q)&&q.length===4&&q.every(Number.isSafeInteger)&&q[0]>=0&&q[1]>=0&&q[2]>0&&q[3]>0&&q[0]+q[2]<=across&&q[1]+q[3]<=deep;
 const valid=q=>q.length>=4&&q.slice(0,4).every(Number.isSafeInteger)&&q[0]>0&&q[1]>0&&q[2]>0&&q[3]>0&&q[2]<=12&&q[3]<=12&&q[0]+q[2]<across-1&&q[1]+q[3]<deep-1;
 const order=(a,b)=>a<b?-1:a>b?1:0;
 const shift=(r,d)=>[r[0]+d[0],r[1]+d[1],r[2],r[3]],inside=(a,b)=>a[0]>=b[0]&&a[1]>=b[1]&&a[0]+a[2]<=b[0]+b[2]&&a[1]+a[3]<=b[1]+b[3];
@@ -78,7 +79,7 @@ function schoolGeometry(shard,p,v){
 // reserve actual geometry externally; this function confers no permission.
 export function chooseMutuallyExclusive(nodes,{searchLimit=200000}={}){
  check(Array.isArray(nodes)&&nodes.length&&Number.isSafeInteger(searchLimit)&&searchLimit>0,'invalid candidate collection');
- check(new Set(nodes.map(n=>n.id)).size===nodes.length&&nodes.every(n=>typeof n.id==='string'&&Array.isArray(n.options)&&n.options.every(o=>valid(o.q)&&Number.isFinite(o.displacement)&&o.displacement>=0&&typeof o.current==='boolean')),'invalid candidate choices');
+ check(new Set(nodes.map(n=>n.id)).size===nodes.length&&nodes.every(n=>typeof n.id==='string'&&Array.isArray(n.options)&&n.options.every(o=>validGeneral(o.q)&&Number.isFinite(o.displacement)&&o.displacement>=0&&typeof o.current==='boolean')),'invalid candidate choices');
  const ordered=[...nodes].sort((a,b)=>a.options.length-b.options.length||order(a.id,b.id)),all=[...nodes].map(n=>n.id).sort(order);
  let best=null,visits=0,capped=false,chosen=[];
  function assess(count,changed,distance){
@@ -97,8 +98,8 @@ export function chooseMutuallyExclusive(nodes,{searchLimit=200000}={}){
  best={count:0,changed:0,distance:0,signature:'',selected:nodes.map(n=>({id:n.id,option:null}))};
  walk(0,0,0,0);return {...best,visits,searchCapped:capped,optimalWithinEnumeratedOptions:!capped};
 }
-export function resolveNationalSiteConflicts({institutionReport,schoolReport,parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),maxOptions=24,progress=null}={}){
- check(national&&metre===24&&Number.isSafeInteger(maxOptions)&&maxOptions>=1&&maxOptions<=64,'invalid national static site resolution');
+export function resolveNationalSiteConflicts({institutionReport,schoolReport,parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),maxOptions=24,expandedOptions=128,progress=null}={}){
+ check(national&&metre===24&&Number.isSafeInteger(maxOptions)&&maxOptions>=1&&maxOptions<=64&&Number.isSafeInteger(expandedOptions)&&expandedOptions>=maxOptions&&expandedOptions<=256,'invalid national static site resolution');
  const A=readExact(institutionReport,expectedInputs.institution),B=readExact(schoolReport,expectedInputs.school),parent=readArtifact(parentRoot,actualPin),m=parent.manifest;
  check(eq(A.pin,B.pin)&&eq(A.pin,parent.pin)&&A.districts.length===296&&B.districts.length===296,'parent map identity mismatch');
  const {base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
@@ -125,7 +126,7 @@ export function resolveNationalSiteConflicts({institutionReport,schoolReport,par
   // original cells already reserved. Fixed proposals' mutual exclusivity
   // was independently proved; original cells are never released.
   for(let i=0;i<fixed.length;i++){check(fixed.slice(0,i).every(y=>!gi(y.q,fixed[i].q)),'unresolved fixed proposal overlap');for(const k of cells(fixed[i].q))reserved.add(k);}
-  const nodes=[];
+  function enumerate(optionCap){const nodes=[];
   for(const n of affectedNodes){
    const p=places.get(n.settlement),shape=land.shapes.get(n.settlement);
    check(p&&shape,'missing original candidate settlement');
@@ -149,15 +150,18 @@ export function resolveNationalSiteConflicts({institutionReport,schoolReport,par
    // site at a made-up point; old occupancy never released.
    const nearest=[];for(const q of rows){const r=[q.i,q.j,q.nx,q.ny];if(eq(r,current)||cells(r).some(c=>reserved.has(c)))continue;
     const x=(streetX(r[0])-streetX(i))**2+(streetY(r[1])-streetY(j))**2;
-    const v={r,x};if(nearest.length>=maxOptions*16&&x>=nearest.at(-1).x)continue;
-    let at=nearest.findIndex(a=>a.x>x||(a.x===x&&order(a.r.join(','),r.join(','))>0));if(at<0)at=nearest.length;nearest.splice(at,0,v);if(nearest.length>maxOptions*16)nearest.pop();
+    const v={r,x};if(nearest.length>=optionCap*16&&x>=nearest.at(-1).x)continue;
+    let at=nearest.findIndex(a=>a.x>x||(a.x===x&&order(a.r.join(','),r.join(','))>0));if(at<0)at=nearest.length;nearest.splice(at,0,v);if(nearest.length>optionCap*16)nearest.pop();
    }
-   for(const a of nearest){if(options.length>=maxOptions)break;add(a.r);}
-   nodes.push({id:n.id,kind:n.kind,sourceKey:n.kind==='institution'?n.v.blockKey:n.v.sourceId,originalProposal:n.q,settlement:n.settlement,originalPlan:n.v,options,actualEligibleSites:rows.length,alternativesEvaluated:seen.size,roadBlocked,optionsBounded:true});
+   for(const a of nearest){if(options.length>=optionCap)break;add(a.r);}
+   nodes.push({id:n.id,kind:n.kind,sourceKey:n.kind==='institution'?n.v.blockKey:n.v.sourceId,originalProposal:n.q,settlement:n.settlement,originalPlan:n.v,options,originalLandGeometryEligibleSitesBeforeReservation:rows.length,alternativesEvaluated:seen.size,roadBlocked,optionsBounded:true});
   }
-  const chosen=chooseMutuallyExclusive(nodes),selected=chosen.selected.filter(x=>x.option),unselected=chosen.selected.filter(x=>!x.option).map(x=>x.id);
+  return nodes;}
+  let nodes=enumerate(maxOptions),chosen=chooseMutuallyExclusive(nodes),expandedSearchUsed=false;
+  if(chosen.count<nodes.length&&expandedOptions>maxOptions){expandedSearchUsed=true;const larger=enumerate(expandedOptions),retry=chooseMutuallyExclusive(larger,{searchLimit:2000000});if(retry.count>=chosen.count){nodes=larger;chosen=retry;}}
+  const selected=chosen.selected.filter(x=>x.option),unselected=chosen.selected.filter(x=>!x.option).map(x=>x.id);
   check(selected.every((x,i)=>selected.slice(0,i).every(y=>!gi(x.option.q,y.option.q))&&cells(x.option.q).every(k=>!reserved.has(k))),'cross-use resolution overlaps reserved land');
-  districts.push({district:d.district,sourceDigest:ref.digest,pairs,nodes,selected,unselected,optimalWithinEnumeratedOptions:chosen.optimalWithinEnumeratedOptions,searchCapped:chosen.searchCapped,selectedCount:chosen.count,changedOriginalProposals:chosen.changed,displacementSquaredSum:chosen.distance});progress?.(d.district,nodes.length,chosen.count);
+  districts.push({district:d.district,sourceDigest:ref.digest,pairs,nodes,selected,unselected,expandedSearchUsed,optimalWithinEnumeratedOptions:chosen.optimalWithinEnumeratedOptions,searchCapped:chosen.searchCapped,selectedCount:chosen.count,changedOriginalProposals:chosen.changed,displacementSquaredSum:chosen.distance});progress?.(d.district,nodes.length,chosen.count);
  }
  check(pairCount===58&&affected===111,'actual expected conflict graph differs');
  return {scope:'joint-site-geometry-resolution-source-v1',pin:parent.pin,originalProofDigests:expectedInputs,originalPairCount:pairCount,affected,unaffectedInstitution:411,unaffectedSchool:1764,districts,priorityPolicy:'equal weight maximizing selected count; minimize altered proposals then squared relocation; stable tie ordering only',...noAuthority};
