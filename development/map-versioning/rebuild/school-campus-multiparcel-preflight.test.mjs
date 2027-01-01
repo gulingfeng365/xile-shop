@@ -35,6 +35,9 @@ test('real YD-BC-04-D02 unresolved school four complete connected geometry compo
   assert.equal(c.actualParcelTitle,null);assert.equal(c.actualNewDoor,null);
   assert.equal(c.walk.actualNewDoorAccess,null);assert.equal(c.walk.actualPublicRoadConnection,null);
   assert.equal(c.physicalPlan.academicSeatsAdded,0);
+  assert.equal(c.proposedNativeLocalLayout.actualNewRoadAuthority,null);
+  assert.equal(c.proposedNativeLocalLayout.actualParkingAssignments,null);
+  assert.equal(row.componentSearch[c.kind].distinctParcelsProved,8);
   assert.ok(fixed.reservations.every(f=>!overlap(c.q,f.q)));
   assert.ok(row.components.slice(0,i).every(other=>!overlap(c.q,other.q)));
   const w=c.walk;
