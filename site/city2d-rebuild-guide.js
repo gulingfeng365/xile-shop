@@ -9,6 +9,29 @@ const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const walkLabel=m=>m>=1000?(m/1000).toFixed(1)+' 公里':Math.ceil(m)+' 米';
 export const publicTitle=lot=>hallId(lot.id)===lot.id?lot.name:hallName(lot);
+// Retained district streets use districtStreet and pedestrianRoadPlace,
+// not the replacement block's crossing table. The fourLane route uses
+// the centre lines through the original corner points (±166).
+function districtZebra(tile,x,y,u,v){
+  if(!tile?.fourLane||tile.dy!==160||tile.rural||tile.avenue||tile.lake||
+     tile.busCourt||tile.harbor||tile.network?.tunnel||tile.network?.closed||
+     tile.roadWorks||tile.place?.promenade||typeof tile.streetSection!=='function')return null;
+  // The path follower consumes a corner within .01 units. Pin the
+  // reservation to the stripe, without snapping the walking position.
+  const cx=tile.x+420,cy=tile.y+440;
+  const vertical=Math.abs(v-y)>Math.abs(u-x);
+  const side=(vertical?x<cx:y<cy)?-166:166;
+  const line=(vertical?cx:cy)+side;
+  if(Math.abs((vertical?x:y)-line)>.01||Math.abs((vertical?u:v)-line)>.01)return null;
+  // Measure the carriageway perpendicular to the walk, including a
+  // retained approach taper. Never reserve the adjacent kerb or turn.
+  const half=tile.streetSection(vertical?0:1,(vertical?420:440)+side)?.half;
+  if(!Number.isFinite(half)||half<72||half>144)return null;
+  const along=vertical?y-cy:x-cx,end=vertical?v-cy:u-cx;
+  if(Math.abs(along-end)<.01||Math.abs(along)>half+2*metre||Math.min(along,end)>half||Math.max(along,end)<-half)return null;
+  return {x:vertical?line:cx,y:vertical?cy:line,c:+!vertical,s:+vertical,
+    halfLength:half,halfWidth:12,level:'surface'};
+}
 // A surveyed route describes permanent ground. Moving traffic has to
 // yield on the actual zebra, and a pedestrian still checks every stride
 // against vehicles already there. Never join a second route to this wait.
@@ -24,8 +47,9 @@ export function createCrossingGuard(){
     return now-held.since<30000;
   }
   function priority(path,x,y,tile){
-    if(path!==route||!path?.length||!tile?.rebuild)return null;
+    if(path!==route||!path?.length)return null;
     const [u,v]=path[0];
+    if(!tile?.rebuild)return districtZebra(tile,x,y,u,v);
     for(const [a,b,w,h] of tile.rebuild.crossings){
       const cx=a+w/2,cy=b+h/2,horizontal=w>h;
       const along=horizontal?x-cx:y-cy,side=horizontal?y-cy:x-cx;

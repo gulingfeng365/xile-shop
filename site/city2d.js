@@ -2777,7 +2777,7 @@ function yieldAtZebra(i,j,d,s){
  if(same&&performance.now()-prior.since>=2500)return false;
  const ahead=Math.min(s+4,d)/d;
  const pending=roadBodies.some(car=>{
-  if(!car.ordinary||car.parked||car.level!=='surface'||Math.abs(car.c*stripe.c+car.s*stripe.s)>.05||
+  if(!(car.ordinary||car.crossingCoach)||car.parked||car.level!=='surface'||Math.abs(car.c*stripe.c+car.s*stripe.s)>.05||
      !stationaryRoadOverlap(car,stripe))return false;
   // Only the front needs a corridor to the far edge. Do not extend
   // a tail back over a crossing that has already cleared.
@@ -3606,6 +3606,10 @@ function draw(t){
    if(body){
     body.stopped=!!v.stopped;
     body.ordinary=ambient&&!v.bus&&!v.special&&!v.npcOwned&&!isSpecialStreetShape(v.shape??v.style);
+    // Long-distance coaches also occur in ordinary through traffic.
+    // Keep special-vehicle rights and scheduled bus motion unchanged.
+    if(ambient&&!v.bus&&!v.special&&!v.npcOwned&&(v.shape??v.style)==='v-coach'&&/^[hv][0-9]+\/-?[0-9]+\/-?1$/.test(v.route))
+     body.crossingCoach=true;
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
      livery:v.livery||0,dx:v.dx||0,dy:v.dy||0,brake:!!v.brake,stopped:!!v.stopped,yielding:!!v.yielding,
