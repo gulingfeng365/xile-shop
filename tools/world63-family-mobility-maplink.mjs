@@ -84,6 +84,33 @@ export function composeFamilyVehicleNetwork(network,replace){
  network=replace(network,'  refresh,walkingFresh,confirmedFooting,','  refresh,withFamilySample,walkingFresh,confirmedFooting,');
  return network;
 }
+// Extract only the dashboard/control reset block, never the native
+// mount/alight or parking receipt tail. The modern setCar has extra
+// authority state and a different footer, so the old footer is not a
+// legal extraction boundary.
+export function composeFamilyVehicleDashboard(src,replace){
+ const signatures=[
+  'function setCar(on,direction=0,revoked=false,confirmed=false){',
+  'function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){'
+ ];
+ const found=signatures.filter(s=>src.split(s).length===2);
+ required(found.length===1&&!src.includes('function applyVehicleDashboard('),'原车控签名');
+ const signature=found[0];
+ const begin='  streetTransmission.reset();streetControlBrake=false;resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;';
+ const end="canvas.focus({preventScroll:true});lastPaint='';\n";
+ // Both source families have exactly one dashboard reset in setCar. The
+ // end expression is scoped by the function's following jumpHeight marker.
+ const at=src.indexOf(signature),after=src.indexOf('\nfunction jumpHeight(t){',at);
+ required(after>at&&src.split(begin).length===2,'原车控范围');
+ const start=src.indexOf(begin),finish=src.indexOf(end,start);
+ required(start>at&&finish>start&&finish<after&&src.slice(start,after).split(end).length===2,'原车控尾部');
+ const stop=finish+end.length,dashboard=src.slice(start,stop);
+ required(dashboard.includes("$('dashboard').hidden=!on")&&dashboard.includes('car=on;')&&dashboard.includes('legacyParkingUnverified')&&
+  !dashboard.includes('beginNativeAlight(')&&!dashboard.includes('beginRegisteredParkingMotion(')&&!dashboard.includes('registeredParkingPending='),'原车控边界');
+ src=replace(src,dashboard,'  applyVehicleDashboard(on,legacyParkingUnverified);\n');
+ src=replace(src,signature,'function applyVehicleDashboard(on,legacyParkingUnverified){\n'+dashboard+'}\n'+signature);
+ return {src,signature};
+}
 export function mapLinkAssets(next,tag,replace){
  const city='/city2d.js',soc='/city2d-society.js',online='/city2d-online.js';
  let src=next.get(city),ui=next.get(soc),network=next.get(online);
@@ -101,16 +128,16 @@ export function mapLinkAssets(next,tag,replace){
  before('let car=false,throttle=0,heading=0,wheelTurn=0,running=false,air=-1000,trail=[],friend=null,job=null;',
   'let familyMounted=null,familyHold=false,familyAckAt=0;');
  edit('const garage=book.garage??=', 'let garage=book.garage??=');
- // Use exactly the original controls on both paths. The shared path keeps
- // its own title, parking, highway transitions and saveBook() unchanged.
- const begin='  streetTransmission.reset();streetControlBrake=false;resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;';
- const end='  if(!on){registeredParkingReady=null;registeredPickupPermit=null;void online?.refresh?.()}';
- required(src.split(begin).length===2&&src.split(end).length===2&&src.indexOf(begin)<src.indexOf(end),'原车控');
- const dashboard=src.slice(src.indexOf(begin),src.indexOf(end));
- edit(dashboard,'  applyVehicleDashboard(on,legacyParkingUnverified);\n');
- before('function setCar(on,direction=0,revoked=false,confirmed=false){',
-  'function applyVehicleDashboard(on,legacyParkingUnverified){\n'+dashboard+'}');
- after('function setCar(on,direction=0,revoked=false,confirmed=false){',
+ // Keep the authoritative native setCar position/parking tail intact.
+ const composed=composeFamilyVehicleDashboard(src,replace);
+ src=composed.src;
+ // Modern registered motion has additional native seat/foot persistence,
+ // a receipt recovery latch, and geometry authority. The family adapter
+ // must implement these before the legacy hold-based host can be mounted.
+ // Dashboard extraction is available now for that integration, but cannot
+ // alone authorize a new vehicle path on the current official world.
+ required(!composed.signature.includes('verifiedExit'),'现役家庭车原生座位/位置接续尚未组装');
+ after(composed.signature,
   " if(familyMounted){tell('请停稳后进入车队 → 家庭车辆 → 用车，确认停放。');return}");
  after('async function beginRoad(destination,finish=null,expressId=null){',
   " if(familyMounted){tell('请沿地图道路驾驶家庭车辆。');return}");
