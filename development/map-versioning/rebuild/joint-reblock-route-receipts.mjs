@@ -22,7 +22,7 @@ import {nationalIndex} from './build.mjs';
 import {hydrography} from './settlement-audit.mjs';
 import {walkBoth} from './regional.mjs';
 import {readArtifact,encode,hash} from './artifact.mjs';
-import {reviewExistingReblockDistrict} from './existing-reblock-impact.mjs';
+import {reviewExistingReblockDistrict,reviewExistingAllocationSplitDistrict,measuredExistingBlockDigest} from './existing-reblock-impact.mjs';
 
 export const routeParentPin=Object.freeze({...mapFormat,revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'});
 export const routeJointProof=Object.freeze({inventorySha256:'348fa7e79f17dfb566f925eb94672dd5650e56eeb33f171b414ca17a9f0a31f3',rawBytes:12123676,rawSha256:'d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c',institutionSha:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',schoolSha:'d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82'});
@@ -99,14 +99,37 @@ function verifySelectedInstitutionBlocks(old,next,impact,plans,wrapper=null){
  }
 }
 
-function blocksImpacted(old,next,impact){
+// The original block index is not the candidate array index after a split.
+// Every part is tied to the original serial allocation, native measured
+// block digest, and the exact row-wise original lot IDs including legacy
+// doors. The count/ranges were independently verified by source owner.
+function routeBlockPairs(old,next,impact){
+ const cursor=new Map(),pairs=new Map();
+ for(const c of impact.changed){
+  const p=old.places.find(x=>x.id===c.placeId),q=next.places.find(x=>x.id===c.placeId);
+  check(p&&q,'unverified changed place');
+  const offset=cursor.get(p.id)??{extra:0,last:-1};
+  check(c.blockIndex>offset.last,'noncanonical original block order');
+  const a=readBlock(old,p,p.blocks[c.blockIndex]),i=c.blockIndex+offset.extra,count=c.afterBlockDigests?.length??1;
+  check([1,2].includes(count),'unexpected split part count');
+  const records=q.blocks.slice(i,i+count),bs=records.map(r=>readBlock(next,q,r)),lots=bs.flatMap(x=>x.lots);
+  check(records.length===count&&a.lots.length===lots.length&&a.lots.every((l,k)=>l.id===lots[k].id&&l.plotId===lots[k].plotId),'changed allocation lot mapping differs');
+  if(c.afterBlockDigests){
+   check(same(c.originalSerial,[a.first,a.end])&&same(c.newSerialRanges,bs.map(b=>[b.first,b.end]))&&bs[0].first===a.first&&bs.at(-1).end===a.end&&bs.every((b,k)=>!k||bs[k-1].end===b.first),'changed allocation serial proof differs');
+   check(measuredExistingBlockDigest(old,p,p.blocks[c.blockIndex])===c.beforeBlockDigest&&same(c.afterBlockDigests,records.map(r=>measuredExistingBlockDigest(next,q,r))),'changed allocation measured part differs');
+  }
+  cursor.set(p.id,{extra:offset.extra+count-1,last:c.blockIndex});pairs.set(c,{a,bs,lots,records,firstIndex:i});
+ }
+ return pairs;
+}
+function blocksImpacted(old,next,impact,pairs=routeBlockPairs(old,next,impact)){
  const extents=[],ids=new Set(),places=new Set(),parking=[];
  for(const c of impact.changed){
   const p=old.places.find(x=>x.id===c.placeId),q=next.places.find(x=>x.id===c.placeId);
   check(p&&q,'unverified changed place');
   places.add(p.id);
-  const a=readBlock(old,p,p.blocks[c.blockIndex]),b=readBlock(next,q,q.blocks[c.blockIndex]);
-  extents.push(a.envelope,b.envelope);
+  const {a,bs}=pairs.get(c);
+  extents.push(a.envelope,...bs.map(b=>b.envelope));
   for(const lot of a.lots)ids.add(lot.id);
  }
  for(const c of impact.changes){
@@ -198,7 +221,7 @@ function edgeReceipt(ground,edge,kind){
  return {ok:true,scope:'signed-public-street-segment',edge,lanes:v.lanes,sidewalks:v.sidewalks,sidewalkCentrePaths:walks,crossings:v.crossings??[],turns:v.turns??[],restrictions:v.restrictions??[],liveTraffic:null};
 }
 const routeAffected=(extents,a,b,budget=800)=>point(a)&&point(b)&&extents.some(r=>distanceRect(a,r)<=budget*metre&&distanceRect(b,r)<=budget*metre);
-function routeRows(old,next,impact,scope){
+function routeRows(old,next,impact,scope,pairs=routeBlockPairs(old,next,impact)){
  const view=openDistrict(next),ground=streetGround(view),rows=[],amendments=[],seen=new Map(),lineMap=new Map((next.metro?.lines??[]).map(l=>[l.id,l]));
  const {ids,places,extents}=scope;
  const refs=impact.routeImpact.beforeRefs;
@@ -216,10 +239,10 @@ function routeRows(old,next,impact,scope){
   for(const e of all){const id=streetId(...e),q=edges.get(id)??{edge:e,before:false,after:false};q[side]=true;edges.set(id,q)}
  }
  for(const c of impact.changed){
-  const p=old.places.find(x=>x.id===c.placeId),q=next.places.find(x=>x.id===c.placeId),a=readBlock(old,p,p.blocks[c.blockIndex]),b=readBlock(next,q,q.blocks[c.blockIndex]);
-  ring(a,'before');ring(b,'after');
+  const {a,bs,lots}=pairs.get(c);
+  ring(a,'before');for(const b of bs)ring(b,'after');
   for(let n=0;n<a.lots.length;n++){
-   const x=a.lots[n],y=b.lots[n],before={point:x.point,threshold:x.threshold,approach:x.approach,sidewalk:x.sidewalk,corner:x.corner},after={point:y.point,threshold:y.threshold,approach:y.approach,sidewalk:y.sidewalk,corner:y.corner};
+   const x=a.lots[n],y=lots[n],before={point:x.point,threshold:x.threshold,approach:x.approach,sidewalk:x.sidewalk,corner:x.corner},after={point:y.point,threshold:y.threshold,approach:y.approach,sidewalk:y.sidewalk,corner:y.corner};
    if(same(before,after))continue;
    const route=[y.point,y.sidewalk,y.corner],ok=route.every(point)&&ground.clear(route[0])&&route.every((v,k)=>!k||ground.clear(route[k-1],v)&&ground.clear(v,route[k-1]));
    add('door-approach',y.id,before,{ok,scope:'signed-built-door-sidewalk-corner',originalDoor:y.id,before,after,forward:route,back:route.toReversed(),ordinaryPositionMigration:false,...(!ok?{reason:'new original approach clearance unverified'}:{})});
@@ -383,6 +406,15 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
   if(onDistrict)onDistrict(structuredClone(result),Object.freeze({...summary,counts:Object.freeze({...summary.counts})}));
   districts.push(retainDistrictReceipts?result:summary);
  }
+ const {crossReferences,sourceContacts,busBounds}=scanRouteSourceDependencies({artifact,manifest,extents,changedIds,transport});
+ return {...accountBoundary,parentPin:routeParentPin,draftKind:inv.kind,verifiedJointSource:jointField,jointReportSupplied:!!joint,selectedDistricts:selected.length,changedDistricts:changedDistricts.size,allParentDistrictReferencesScanned:296,
+  counts:{changedIds:changedIds.size,crossReferences:crossReferences.length,sourceContacts:sourceContacts.length,busBounds:busBounds.length,routeReceipts:districts.reduce((n,d)=>n+d.counts.selectedRouteReceipts,0),narrowVerified:districts.reduce((n,d)=>n+d.counts.verifiedNarrowReceipts,0),unverified:districts.reduce((n,d)=>n+d.counts.unverified,0)},
+  districts,crossReferences,sourceContacts,busBounds,...(!retainDistrictReceipts?{receiptMode:'per-district-sha-summary'}:{}),completeNationwideRouteProof:false};
+}
+
+// Shared source-only dependency scan for the same signed national parent.
+// An incremental route review supplies only changed district envelopes.
+function scanRouteSourceDependencies({artifact,manifest,extents,changedIds,transport}){
  // Cross-shard reference scanning always uses all original 296 shards,
  // never just a candidate district's current objects or an old map.
  const crossReferences=[];
@@ -454,9 +486,7 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
   if(!rect(v))continue;const found=[...new Set(extents.filter(x=>touchesRect(x.rect,v)).map(x=>x.district))];
   if(found.length)busBounds.push({city,routeKey:b.key,districts:found.sort(),boundsDigest:hash(b.bounds),ownerReviewRequired:true});
  }
- return {...accountBoundary,parentPin:routeParentPin,draftKind:inv.kind,verifiedJointSource:jointField,jointReportSupplied:!!joint,selectedDistricts:selected.length,changedDistricts:changedDistricts.size,allParentDistrictReferencesScanned:296,
-  counts:{changedIds:changedIds.size,crossReferences:crossReferences.length,sourceContacts:sourceContacts.length,busBounds:busBounds.length,routeReceipts:districts.reduce((n,d)=>n+d.counts.selectedRouteReceipts,0),narrowVerified:districts.reduce((n,d)=>n+d.counts.verifiedNarrowReceipts,0),unverified:districts.reduce((n,d)=>n+d.counts.unverified,0)},
-  districts,crossReferences,sourceContacts,busBounds,...(!retainDistrictReceipts?{receiptMode:'per-district-sha-summary'}:{}),completeNationwideRouteProof:false};
+ return {crossReferences,sourceContacts,busBounds};
 }
 
 // V2 actually completed the full original source route computation.
@@ -494,4 +524,84 @@ export function verifyV3RouteReceiptInheritance({parentRoot,v2DraftRoot,v3DraftR
  }
  check(changed===287&&localLocators===79,'unexpected exact V3 locator count');
  return {...accountBoundary,parentPin:routeParentPin,formerJoint:routeJointProof.rawSha256,currentJoint:routeJointProofV3.rawSha256,baselineV2ActualRouteReceiptDigest:'5f992c161ca5c1fe177db41d8ae28fde552214ff1274098e8414f5ab95b4944b',verifiedCandidateDistricts:296,identicalChangedBytes:changed,identicalMeasuredImpact:changed,verifiedJointLocalLocators:localLocators,schoolSecondaryExitSourceCount:routeJointProofV3.secondaryExits,schoolMaterialized:false,requiresRouteRecomputation:false,completeNationwideRouteProof:false,results};
+}
+
+export const routeSuppInventoryPin=Object.freeze({inventory:'834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e',prior:routeJointProofV3.inventorySha256,additionalManifest:'a475fd1be411a3e2df19b3b8efeead7cafb350064e84bae479d895f908e655a8'});
+// Re-verify the actual two-part source owner report before any route work;
+// no forced same-index mapping or manufactured serial/lot identity.
+function reviewSupplementDistrict({parentManifestBytes,previousBytes,candidateBytes,impact,boundary,water}){
+ check(impact?.sourceOnly===true&&impact.authorizesWrite===false&&impact.mayActivate===false&&impact.candidateDigest===sha(candidateBytes),'wrong supplemental measured impact');
+ const old=parse(previousBytes,'sup original'),next=parse(candidateBytes,'sup candidate');
+ const plans=impact.changed.map(({placeId,blockIndex,beforeBlockDigest,afterBlockDigests})=>({placeId,blockIndex,beforeBlockDigest,afterBlockDigests}));
+ const proof=reviewExistingAllocationSplitDistrict({expectedParentPin:routeParentPin,parentManifestBytes,previousBytes,candidateBytes,plans});
+ check(same(proof,impact),'actual split-source owner impact differs');
+ const pairs=routeBlockPairs(old,next,impact),scope=blocksImpacted(old,next,impact,pairs),r=routeRows(old,next,impact,scope,pairs);
+ const splitPartReceipts=[];
+ for(const [c,v] of pairs)if(v.bs.length===2){
+  const partRows=v.bs.map((b,i)=>{
+   const streetIds=[];
+   for(let x=b.i;x<b.i+b.nx;x++)streetIds.push(streetId(x,b.j,0),streetId(x,b.j+b.ny,0));
+   for(let y=b.j;y<b.j+b.ny;y++)streetIds.push(streetId(b.i,y,1),streetId(b.i+b.nx,y,1));
+   const keys=[...new Set(streetIds)].sort(),receipts=keys.map(id=>r.rows.find(x=>x.type==='block-ring-street'&&x.id===id));
+   check(receipts.every(x=>x&&x.candidateRing),'part street receipts not bound to actual part');
+   return {part:i,actualCandidateBlockIndex:v.firstIndex+i,serialRange:[b.first,b.end],blockDigest:c.afterBlockDigests[i],grid:v.records[i].slice(0,5),originalLotIds:b.lots.map(l=>l.id),streetIds:keys,verifiedCandidateRing:receipts.filter(x=>x.ok).length,unverifiedCandidateRing:receipts.filter(x=>!x.ok).length};
+  });
+  check(same([...new Set(partRows.flatMap(x=>x.streetIds))].sort(),c.newStreets),'part street union differs from actual source owner');
+  check(same(partRows.map(x=>x.serialRange),c.newSerialRanges)&&same(partRows.flatMap(x=>x.originalLotIds),v.a.lots.map(l=>l.id)),'part serial/lot mapping differs');
+  splitPartReceipts.push({placeId:c.placeId,originalBlockIndex:c.blockIndex,originalSerial:c.originalSerial,parts:partRows,oldStreets:c.oldStreets});
+ }
+ check(splitPartReceipts.length===proof.counts.splitBlocks,'incomplete part receipt');
+ let railGallery=null;
+ if(proof.routeImpact.beforeRefs.some(x=>x.section==='metro'&&['lines','yards','city','crossTown'].includes(x.group)))railGallery=boundary&&typeof water==='function'?railGalleryReceipt(next,boundary,water):{ok:false,reason:'actual signed administrative/water source required'};
+ const result={...accountBoundary,parentPin:routeParentPin,district:old.district,originalDigest:proof.previousDigest,candidateDigest:proof.candidateDigest,impactDigest:hash(proof),routeReceipts:r.rows,prospectiveRouteAmendments:r.amendments,parking:scope.parking,railGallery,splitPartReceipts,
+  counts:{selectedRouteReceipts:r.rows.length,verifiedNarrowReceipts:r.rows.filter(x=>x.ok===true).length,unverified:r.rows.filter(x=>x.ok!==true).length,changedParking:scope.parking.length,prospectiveAmendments:r.amendments.length,splitBlocks:splitPartReceipts.length,splitParts:splitPartReceipts.length*2},
+  unresolved:['actual retained native streets, buses and cross-district owners remain mandatory','original strict compat-ledger and topology survey revision still required','formal legal rights and actual actor/vehicle state not inspected','narrow built path/geometry receipt is not official gameplay acceptance']};
+ return {result,scope};
+}
+// Only the exact 27 actual changed supplemental shards are route-replayed.
+// The other 269 are byte-verified against the earlier V3 candidate and
+// carry inherited old evidence; they do not count as newly route-tested.
+// Original 296-shard reference scan checks new cross-district contacts.
+export function reviewSupplementReblockRoutes({parentRoot,priorDraftRoot,supplementRoot,onDistrict=null,retainDistrictReceipts=false}={}){
+ check(parentRoot&&priorDraftRoot&&supplementRoot&&(onDistrict===null||typeof onDistrict==='function')&&typeof retainDistrictReceipts==='boolean','exact supplemental route inputs required');
+ const parent=readArtifact(parentRoot,routeParentPin),manifest=parent.manifest,parentManifestBytes=readFileSync(join(parentRoot,'manifest.json'));
+ const prior=verifyExactRouteInventory(readFileSync(join(priorDraftRoot,'draft-inventory.json')),routeJointProofV3);
+ const raw=readFileSync(join(supplementRoot,'draft-inventory.json'));check(sha(raw)===routeSuppInventoryPin.inventory,'exact supplemental inventory bytes mismatch');
+ const inv=JSON.parse(raw);
+ check(inv.kind==='unsigned-institutional-supplemental-working-draft-not-a-map'&&strictPin(inv.parentPin)&&inv.sourceOnly===true&&inv.signedMap===false&&inv.mayActivate===false&&inv.authorizesWrite===false&&inv.priorV3InventorySHA===routeSuppInventoryPin.prior&&inv.additionalManifestSHA===routeSuppInventoryPin.additionalManifest&&inv.rows.length===296&&new Set(inv.rows.map(x=>x.district)).size===296&&inv.counts.additionalDistricts===27&&inv.counts.additionalSplitBlocks===30&&inv.counts.totalInstitutions===613,'unexpected exact supplemental roster');
+ const {base}=nationalIndex();check(base.sourceRevision===manifest.sourceRevision&&base.manifestDigest===manifest.sourceManifestDigest&&base.sourceGeometryVersion===manifest.sourceGeometryVersion&&base.seams.length===manifest.seams&&base.shards.every(o=>manifest.districts.find(x=>x.id===o.districtId)?.adminDigest===o.digest),'original national administration differs');
+ const water=hydrography(),hydro=JSON.parse(readFileSync(new URL('../../../design/world/hydrology.json',import.meta.url))),transport=JSON.parse(readFileSync(new URL('../../../design/world/transport-network.json',import.meta.url)));
+ check(hash(hydro)===manifest.waterDigest&&hash(transport)===manifest.transportDigest,'original water and transport differs');
+ const boundaries=new Map(base.shards.map(x=>[x.districtId,x.payload.boundary])),districts=[],inherited=[],extents=[],changedIds=new Map();
+ for(const row of inv.rows){
+  const ref=manifest.districts.find(x=>x.id===row.district),oldRow=prior.rows.find(x=>x.district===row.district);
+  check(ref&&oldRow&&row.originalDigest===ref.digest&&oldRow.originalDigest===ref.digest&&oldRow.unsignedCandidateDigest===row.priorCandidateDigest,'exact original/prior source differs');
+  const original=readFileSync(join(parentRoot,'districts',row.district+'.json')),oldBytes=row.priorCandidateDigest===ref.digest?original:readFileSync(join(priorDraftRoot,'changed-districts',row.district+'.json')),candidate=row.unsignedCandidateDigest===ref.digest?original:readFileSync(join(supplementRoot,'changed-districts',row.district+'.json'));
+  const oldWrapperRaw=readFileSync(join(priorDraftRoot,'reviews',row.district+'.json'));
+  check(sha(original)===ref.digest&&sha(oldBytes)===row.priorCandidateDigest&&sha(candidate)===row.unsignedCandidateDigest&&sha(oldWrapperRaw)===oldRow.reviewDigest,'exact raw district or prior review differs');
+  if(row.priorCandidateDigest===row.unsignedCandidateDigest){check(row.source==='exact inherited V3'&&oldBytes.equals(candidate)&&row.reviewDigest===oldRow.reviewDigest,'invalid claimed inherited district');inherited.push({district:row.district,originalDigest:ref.digest,candidateDigest:row.unsignedCandidateDigest,priorReviewDigest:oldRow.reviewDigest,routeRecomputed:false});continue;}
+  check(row.source==='actual supplementary combined replay','changed raw candidate lacks new review');
+  const wrapperRaw=readFileSync(join(supplementRoot,'new-reviews',row.district+'.json'));check(sha(wrapperRaw)===row.reviewDigest,'unverified supplemental review bytes');
+  const w=JSON.parse(wrapperRaw),o=JSON.parse(oldWrapperRaw),proof=w.review;
+  check(w.district===row.district&&w.previousDigest===ref.digest&&w.priorCandidateDigest===row.priorCandidateDigest&&w.priorReviewDigest===oldRow.reviewDigest&&o.district===row.district&&proof?.previousDigest===ref.digest&&proof.candidateDigest===row.unsignedCandidateDigest&&Array.isArray(w.applied),'supplemental owner binding differs');
+  // Previously selected blocks must retain the exact same old→single
+  // measured part even when their candidate index shifts after another
+  // original allocation is split. Every extra block key is explicit.
+  const existing=o.review?.changed??[];const exactOld=parse(original,'supp original');
+  for(const c of existing){const n=proof.changed.find(x=>x.placeId===c.placeId&&x.blockIndex===c.blockIndex);check(n&&n.beforeBlockDigest===c.beforeBlockDigest&&same(n.afterBlockDigests,[c.afterBlockDigest]),'previous measured reblock changed unexpectedly')}
+  for(const c of proof.changed.filter(x=>!existing.some(a=>a.placeId===x.placeId&&a.blockIndex===x.blockIndex))){
+   const p=exactOld.places.find(x=>x.id===c.placeId),r=p?.blocks[c.blockIndex],key=r&&p.id+':'+r[7]+':'+r[0]+','+r[1];
+   check(key&&w.applied.some(x=>x.blockKey===key&&x.partCount===c.afterBlockDigests.length)&&o.unresolved.some(x=>x.blockKey===key&&x.status==='campus-or-explicit-land-and-migration-required'),'new allocation not exact original unresolved block');
+  }
+  check(proof.counts.changedBlocks===existing.length+w.applied.length,'incomplete supplemental applied roster');
+  const {result,scope}=reviewSupplementDistrict({parentManifestBytes,previousBytes:original,candidateBytes:candidate,impact:proof,boundary:boundaries.get(row.district),water});
+  for(const e of scope.extents)extents.push({district:row.district,rect:e});for(const id of [...scope.ids,...scope.places]){check(!changedIds.has(id)||changedIds.get(id)===row.district,'duplicate permanent ID across changed shards');changedIds.set(id,row.district);}
+  const summary={district:result.district,originalDigest:result.originalDigest,candidateDigest:result.candidateDigest,impactDigest:result.impactDigest,receiptDigest:hash(result),counts:result.counts,railGallery:result.railGallery};
+  if(onDistrict)onDistrict(structuredClone(result),Object.freeze({...summary,counts:Object.freeze({...summary.counts})}));
+  districts.push(retainDistrictReceipts?result:summary);
+ }
+ check(districts.length===27&&inherited.length===269&&districts.reduce((n,x)=>n+x.counts.splitBlocks,0)===30,'incomplete actual incremental district review');
+ const {crossReferences,sourceContacts,busBounds}=scanRouteSourceDependencies({artifact:parent,manifest,extents,changedIds,transport});
+ const counts={changedDistricts:districts.length,inheritedDistricts:inherited.length,splitBlocks:30,splitParts:60,routeReceipts:districts.reduce((n,x)=>n+x.counts.selectedRouteReceipts,0),narrowVerified:districts.reduce((n,x)=>n+x.counts.verifiedNarrowReceipts,0),unverified:districts.reduce((n,x)=>n+x.counts.unverified,0),changedParking:districts.reduce((n,x)=>n+x.counts.changedParking,0),crossReferences:crossReferences.length,sourceContacts:sourceContacts.length,busBounds:busBounds.length};
+ return {...accountBoundary,parentPin:routeParentPin,supplementInventory:routeSuppInventoryPin.inventory,baselineInventory:routeSuppInventoryPin.prior,baselineV2ActualRouteReceiptDigest:'5f992c161ca5c1fe177db41d8ae28fde552214ff1274098e8414f5ab95b4944b',priorInheritanceDigest:'00f3d16280b1c7a231e3e6023f3a5e82df1988604c77406a320532a5818561c0',allParentDistrictReferencesScanned:296,counts,districts,inherited,crossReferences,sourceContacts,busBounds,completeNationwideRouteProof:false};
 }
