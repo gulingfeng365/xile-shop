@@ -22,11 +22,11 @@ export function createNpcRoutineGrantProposal({readCurrentContext,readVerifiedId
   if(authority!==npcRoutineGrantProposalAuthority||!env?.XILE_DB?.prepare||typeof readCurrentContext!=='function'||typeof readVerifiedIdentity!=='function'||typeof behavior?.read!=='function'||!K(q?.epochId)||!N(q.epochAt,1)||pins.slice(2,-1).some(k=>!H(q[k]))||!K(q.originDistrict)||!N(q.ordinal,1,25000000)||!H(q.receiptId)||!H(q.stateId))return deny('proposal-scope-required');
   try{
    const c=await readCurrentContext(env,q),time=now();if(!contextOK(c,q,time))return deny('current-live-clock-or-topology-unavailable');
-   const i=await readVerifiedIdentity(env,q);if(!identityOK(i,q))return deny('original-nonoverlay-identity-unavailable');
+   const i=await readVerifiedIdentity(env,{...q,worldVersion:c.worldVersion});if(!identityOK(i,q))return deny('original-nonoverlay-identity-unavailable');
    const h=await readAnchor(env.XILE_DB,{...q,topologyHash:c.topologyHash},i);if(!anchorOK(h,i,c,now()))return deny('original-generated-scene-anchor-required');
    const p=await behavior.read(env,{...q,map:c.map,worldVersion:c.worldVersion,worldMs:c.worldMs,topologyHash:c.topologyHash},formalRoutineBehaviorAuthority);
    if(p?.ok!==true||p.source!=='formal-committed-routine-motion-plan-v1'||!eq(p,q,[...pins.slice(0,-1),'ordinal','receiptId','stateId'])||!eq(p,i,['cid','generation'])||!eq(p,c,['worldVersion','worldMs','topologyHash'])||!H(p.tickHash)||!N(p.untilWorldMs,c.worldMs+1)||p.head?.receiptId!==h.lastRequest||p.head?.seq!==0||!xy(p.head?.position)||p.head.position[0]!==h.x||p.head.position[1]!==h.y||!Array.isArray(p.route)||p.route.length<2||!K(p.target?.mapReceipt)||p.authorizesEmployment!==false||p.authorizesProperty!==false||p.authorizesPurchase!==false)return deny('current-committed-routine-and-legal-target-required');
-   const latest=await readCurrentContext(env,q),nextId=await readVerifiedIdentity(env,q),nextAnchor=await readAnchor(env.XILE_DB,{...q,topologyHash:c.topologyHash},i),at=now();
+   const latest=await readCurrentContext(env,q),nextId=await readVerifiedIdentity(env,{...q,worldVersion:latest?.worldVersion}),nextAnchor=await readAnchor(env.XILE_DB,{...q,topologyHash:c.topologyHash},i),at=now();
    if(!contextOK(latest,q,at)||!eq(latest,c,['worldVersion','worldMs','topologyHash'])||latest.clock.clockRevision!==c.clock.clockRevision||!identityOK(nextId,q)||!eq(nextId,i,['cid','generation','stateId','receiptId'])||!anchorOK(nextAnchor,i,c,at)||!eq(nextAnchor,h,anchorFields))return deny('proposal-evidence-changed');
    // This proposal contains no verified grantId, approval or granted authority.
    // Root must obtain explicit scope and current committed activity verification
