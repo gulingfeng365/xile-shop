@@ -25,21 +25,21 @@
     },
     "client": {
       "originalEntry": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
-      "candidateEntry": "88ea3f431a8e23c7797909f6254f84640a776ce74002910ba4fdc326b6ea90b0",
+      "candidateEntry": "5c2af7cc92080daf15ba7967adad98f69e84b2447b0223192022d3f8642f82ed",
       "originalLegacyOverlay": "1c4537586710e09d1d84b3e531f2ff0a8748efadb1b7e0f1841bf1e0a51ac5af",
-      "modernOverlay": "79d309952c0750e3b344800d97edc4711ef3f7ce1e914188bfca5e04d3feae24",
-      "gzip": "18ff7f8ccf4075b2e72b942876939752c1159e655f3a7807e401e2f26c3e7888",
+      "modernOverlay": "65f84c999eccd8844593d368f2ba01e74cb6f822a8e7b2a1089481fbf4a414ce",
+      "gzip": "30fa0813c36d673086c81cda25f997e82a60a7b1a7d2a9e31c17eb3f6fbddd74",
       "legacyWorkerUnchanged": true,
       "signedMapUnchanged": true,
       "modernOnly": true,
       "exactInverse": true,
       "sourceOnly": true,
-      "rawCandidate": "7e1aa129df69a016979315226c6420949f2db01c8493377eb8593f910d4d7efe",
-      "bytes": 36870901
+      "rawCandidate": "da52ba873177600efd1aca7abda626cafc7161aebc262484937ce0a50660c800",
+      "bytes": 36870881
     },
     "combined": {
-      "sha": "8a9a311641634d123f0875c2a7edd2b189ac2fffbe0135726c5f9a2a92648d4c",
-      "bytes": 36872032,
+      "sha": "88df0c4c543f8dc6b41856d9e6a6184586d682ce880cbf042fa7517203b202ea",
+      "bytes": 36872012,
       "exactInverse": true
     },
     "clientEditPlan": [
@@ -47,7 +47,7 @@
         "start": 671964,
         "end": 671975,
         "beforeSha256": "388030ef15cfda80991dced8fd63f87bd24dfd41deee59f92f868c6ebb957259",
-        "afterSha256": "e4e1f30744c100274712022e5261a0549283397fac9165bda23427817c8e6354"
+        "afterSha256": "c6fdd5072c9bb62775e09aea6a10dcd64864f4f935b69c7fe270507f37961949"
       }
     ],
     "staticChecks": [
@@ -59,12 +59,12 @@
       {
         "name": "modern overlay",
         "exit": 0,
-        "sha": "79d309952c0750e3b344800d97edc4711ef3f7ce1e914188bfca5e04d3feae24"
+        "sha": "65f84c999eccd8844593d368f2ba01e74cb6f822a8e7b2a1089481fbf4a414ce"
       },
       {
         "name": "modern entry",
         "exit": 0,
-        "sha": "88ea3f431a8e23c7797909f6254f84640a776ce74002910ba4fdc326b6ea90b0"
+        "sha": "5c2af7cc92080daf15ba7967adad98f69e84b2447b0223192022d3f8642f82ed"
       }
     ],
     "serverEditPlan": [
