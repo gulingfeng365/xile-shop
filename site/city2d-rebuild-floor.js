@@ -135,6 +135,17 @@ function planRoute(spec,state,from,to) {
   return route;
 }
 
+// Static geometry/publisher verification: this does not create a visit, actor,
+// runtime state or permission. It calls the same native path/collision owner.
+export function measureServiceRoomAccess(spec,level){
+  if(spec?.kind!=='service')throw Error('service geometry only');
+  const plan=serviceFloor(spec,level),from=level===1?plan.entry:plan.core;
+  if(!from||!floorClear(spec,plan,from))throw Error('invalid service landing');
+  const state={plan,solids:[...plan.walls,...plan.fixtures.map(f=>f.rect)]};
+  return Object.freeze(plan.rooms.map(room=>Object.freeze({id:room.id,
+    reachable:!!planRoute(spec,state,from,room.door)})));
+}
+
 // Stop just before first contact. The planner, the pedestrian and the camera
 // all use an eight-unit square margin and regard wall tangency as blocked.
 function sweep(spec,state,from,to) {
