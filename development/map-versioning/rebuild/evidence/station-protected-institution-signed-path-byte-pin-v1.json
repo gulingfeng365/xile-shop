@@ -1,0 +1,401 @@
+{
+  "scope": "signed-path-supplement-recheck-v1",
+  "parentPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "priorReportSHA256": "187ec26b23f41ba575fa8de61d923efa421507826380c35b706e478a87f851dd",
+  "selected": 21,
+  "conflicts": 0,
+  "checked": [
+    {
+      "district": "YD-BC-04-D01",
+      "blockKey": "YD-BC-04/main/0001:1:17531,9089",
+      "q": [
+        17542,
+        9081,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        14735700,
+        6538760,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "blockKey": "YD-CG-04/main/0001:990:17379,3298",
+      "q": [
+        17376,
+        3286,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        14596260,
+        2366360,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "blockKey": "YD-CG-05/main/0001:1:15294,4593",
+      "q": [
+        15296,
+        4592,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        12849060,
+        3306680,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "blockKey": "YD-CG-05/main/0001:48:15300,4665",
+      "q": [
+        15303,
+        4665,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        12854940,
+        3359240,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "blockKey": "YD-FY-03/main/0001:907:13253,16108",
+      "q": [
+        13236,
+        16084,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        11118660,
+        11580760,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "blockKey": "YD-HT-03/main/0001:5828:9552,2686",
+      "q": [
+        9562,
+        2698,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        8032500,
+        1943000,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "blockKey": "YD-HT-05/main/0001:1:7949,3414",
+      "q": [
+        7930,
+        3403,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        6661620,
+        2450600,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "blockKey": "YD-JC-04/main/0001:798:19322,16882",
+      "q": [
+        19302,
+        16903,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        16214100,
+        12170440,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "blockKey": "YD-JC-05/main/0001:1003:17369,18965",
+      "q": [
+        17358,
+        18964,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        14581140,
+        13654360,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "blockKey": "YD-JH-03/main/0001:1:15641,10925",
+      "q": [
+        15638,
+        10927,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        13136340,
+        7867880,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "blockKey": "YD-JH-05/main/0001:1:13266,13422",
+      "q": [
+        13269,
+        13425,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        11146380,
+        9666280,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "blockKey": "YD-QL-01/main/0001:413:4887,7689",
+      "q": [
+        4900,
+        7673,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        4116420,
+        5525000,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "blockKey": "YD-XL-04/main/0001:1198:7958,12689",
+      "q": [
+        7973,
+        12687,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        6697740,
+        9134920,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-XL-05-D04",
+      "blockKey": "YD-XL-05/town/0017:1:9516,13141",
+      "q": [
+        9519,
+        13139,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        7996380,
+        9460360,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "blockKey": "YD-XL2-02/main/0001:716:5729,15639",
+      "q": [
+        5715,
+        15650,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        4801020,
+        11268280,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "blockKey": "YD-YJ-02/main/0001:1:3952,3685",
+      "q": [
+        3952,
+        3676,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        3320100,
+        2647160,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "blockKey": "YD-YJ-02/main/0001:83:3976,3703",
+      "q": [
+        3962,
+        3686,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        3328500,
+        2654360,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "blockKey": "YD-YJ-02/main/0001:585:3968,3742",
+      "q": [
+        3968,
+        3752,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        3333540,
+        2701880,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "blockKey": "YD-YJ-04/main/0001:1:1203,4246",
+      "q": [
+        1201,
+        4249,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        1009260,
+        3059720,
+        2520,
+        1440
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "blockKey": "YD-YL-01/main/0001:313:10277,6812",
+      "q": [
+        10294,
+        6792,
+        2,
+        4
+      ],
+      "worldEnvelope": [
+        8647380,
+        4890680,
+        1680,
+        2880
+      ],
+      "conflict": null
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "blockKey": "YD-YL-02/main/0001:39:8631,5840",
+      "q": [
+        8632,
+        5829,
+        3,
+        2
+      ],
+      "worldEnvelope": [
+        7251300,
+        4197320,
+        2520,
+        1440
+      ],
+      "conflict": null
+    }
+  ],
+  "screenedShapes": 6,
+  "secondary": 779,
+  "lines": 5500,
+  "yards": 5492,
+  "oldProposalRecomputed": false,
+  "completeNationwideDependencyProof": false,
+  "sourceOnly": true,
+  "actualLandRights": null,
+  "actualStructure": null,
+  "actualPlacement": null,
+  "actualRoadAccess": null,
+  "actualStationConnection": null,
+  "actualMigration": null,
+  "actualNewBuildingId": null,
+  "actualNewParkingIds": null,
+  "actualOperatingCapacity": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "negativeTests": {
+    "changedQ": true,
+    "changedEnvelope": true,
+    "changedScope": true,
+    "whitespaceTamper": true,
+    "allRejectedBeforeDecode": true
+  },
+  "sourceGitBlob": "97779653a31def1cbb1cf088273596acb8e29b50",
+  "priorV6ProofGitBlob": "bd8f6183371d6fe7981636cfa6f7e18f0aaf789a"
+}
