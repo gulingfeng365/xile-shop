@@ -1,0 +1,15 @@
+{
+  "combinedGuard": "9381bb8a0cecf5b664906d11242c0659ea10816f3f10a5a1196b7ac72c35ca09",
+  "target10of10": true,
+  "nativeOriginalRoutineWalk": 1,
+  "nativeOriginalRoutineHold": 1,
+  "forgedRevokedRejected": true,
+  "playerOrdinaryWalkPreserved": true,
+  "nonOverlayRows": 0,
+  "rollbackRestoredExactPriorGuard": true,
+  "actualBusSchemaInstalled": true,
+  "busArrivalOriginalHttpRetestPending": true,
+  "productionWrites": 0,
+  "fixtureSynthetic": true,
+  "originalSourceDependenciesFixtureCallbacks": true
+}
