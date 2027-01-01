@@ -252,11 +252,10 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
   const b=surface.getBoundingClientRect();
   if(!(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom))return false;
   if(!g.canFire)return aim(e);
-  // Drift during a tap must not steer its shot. Carry the latest
-  // displacement into a sustained hold rather than dropping the movement.
-  if(!g.held){g.last={clientX:e.clientX,clientY:e.clientY};return true}
+  // Movement and trigger timing are independent. Never wait for the
+  // long-press timer to catch up with a moving finger.
   const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(!g.dragging&&Math.hypot(dx,dy)<7)return true;
+  if(!g.dragging&&Math.hypot(dx,dy)<(e.pointerType==='mouse'?2:5))return true;
   if(dx===0&&dy===0)return true;
   // Compute each increment against the current view, including movement
   // from the other thumb. Reversing at the edge should work immediately.
@@ -282,10 +281,8 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
   if(g.canFire)g.timer=setTimeout(()=>{
    if(press!==g)return;
    if(!active(g))return reset();
-   g.held=true;
    if(auto()){g.started=true;start()}
-   if(press===g&&g.last&&!track(g.last,g))reset()
-  },300);
+  },145);
  });
  on(surface,'pointermove',e=>{
   const g=press;
