@@ -54,7 +54,25 @@ export async function sample(env){
  const {worldMs,paused,calendar}=await readClock(env);
  return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
-export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
+// Request-local elapsed time only. The Worker clock advances across I/O.
+// Aggregate retries without publishing any command, actor or state data.
+function xlGearTiming(){
+ let start=performance.now();
+ const totals=new Map();
+ return {
+  mark(stage){
+   const end=performance.now();
+   totals.set(stage,(totals.get(stage)??0)+Math.max(0,end-start));
+   start=end;
+  },
+  get active(){return totals.has('state')},
+  header(){
+   return Array.from(totals,([stage,ms])=>'gear-'+stage+';dur='+Math.round(ms)).join(', ');
+  }
+ };
+}
+
+export async function processWorld(env,user=null,command=null,focus,policeFeed=false,gearTimer=null){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
@@ -75,6 +93,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const directGear=env[existingWorld63]===true&&user&&command?.type==='armory'&&
    ['issue','equip','stow','unequip','reload','fire'].includes(command.op)&&
    typeof command.request==='string'&&admitted;
+  if(directGear)gearTimer?.mark('state');
   // The farm projection needs only the immutable initialization receipt
   // and this attempt's admitted player. Settle it before advancing the
   // world. A missing scope stays missing, and retries re-read everything.
@@ -91,6 +110,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(env[existingWorld63]&&!admitted)
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
   const scopeResult=directGear?await gearScope:null;
+  gearTimer?.mark('preflight');
   if(scopeResult&&'error' in scopeResult)throw scopeResult.error;
   const farmScope=directGear?scopeResult.value:await readFarmScope();
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
@@ -134,6 +154,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
+  gearTimer?.mark('world');
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
   // A successful surrender cannot also take return fire in its own tick.
@@ -256,7 +277,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      at=await query(drivingCannon
       ?mountedQuery
       :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+     gearTimer?.mark('position');
      await prepareArmoryField(env,command,at);
+     gearTimer?.mark('map');
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE alias=? AND actor<>? AND room=? AND vehicle=0 AND seen>? LIMIT 1',
@@ -296,6 +319,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
     }
+    gearTimer?.mark('peers');
     const captureEvents=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
     const employee=captureEvents&&['quit','pay','cancel'].includes(command.type)?s.people[user]:null;
     const previousJob=employee?{firm:employee.firm,role:employee.role}:null;
@@ -396,11 +420,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
     ]);
+    gearTimer?.mark('commit');
     // The original CAS batch has committed. A replay, refusal or failed
     // attempt cannot supply the ordering proof for a new trigger input.
     if(posted&&env[existingWorld63]===true&&command.type==='armory'&&command.op==='fire')shotCommit=version;
    }catch(e){
-    if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
+    if(/society_conflict|UNIQUE constraint/.test(e.message)){gearTimer?.mark('retry');continue}
     if(e.message.includes('society_bank'))throw new RuleError('请检查银行开户、冻结状态和存款余额');
     throw e
    }
@@ -414,6 +439,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const [account,ledger]=directGear?
    await db.batch([accountRead,ledgerRead]).then(([a,b])=>[a.results[0]??null,b.results]):
    [await accountRead.first(),(await ledgerRead.all()).results];
+  gearTimer?.mark('account');
   let appointmentHistory,employmentHistory,lineageHistory;
   if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
    employmentHistory=await readEmploymentHistory(db,s,user);
@@ -521,7 +547,14 @@ export default {
    if(req.method==='GET'&&url.searchParams.get('feed')==='police')
     return reply(await processWorld(env,session.user_id,null,undefined,true));
    const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number);
-   return reply(await processWorld(env,session.user_id,a,focus))
+   const gearTimer=env[existingWorld63]===true&&req.method==='POST'&&a?.type==='armory'&&
+    ['issue','equip','stow','unequip','reload','fire'].includes(a.op)&&typeof a.request==='string'?xlGearTiming():null;
+   const response=reply(await processWorld(env,session.user_id,a,focus,false,gearTimer));
+   if(gearTimer?.active){
+    gearTimer.mark('result');
+    response.headers.append('Server-Timing',gearTimer.header());
+   }
+   return response
   }catch(e){
    if(backpack)return reply({error:'官网背包暂不可用',code:'official_inventory_unavailable'},503);
    if(e instanceof RuleError)return reply({error:e.message},409);
