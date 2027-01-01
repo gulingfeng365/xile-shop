@@ -4819,8 +4819,15 @@ function draw(t){
     appendCivilEye(body,cars[model][4],colors[paintFor(garage,model)],false);
    const plate=localRegisteredPlate(key);
    actors.push({x:spot.x,y:spot.y,draw:()=>{
+    const equipmentCar=String(key||'').startsWith('combat:');
+    const close=equipmentCar&&!car&&!cab&&Math.hypot(x-spot.x,y-spot.y)<90;
+    const cover=close&&pedestrianPainted&&body&&coversPerson(spot.x-x,spot.y-y,yawAngle,
+     Math.abs(body.c)*body.halfLength+Math.abs(body.s)*body.halfWidth+8,
+     Math.abs(body.s)*body.halfLength+Math.abs(body.c)*body.halfWidth+8,70);
+    if(cover){ctx.save();ctx.globalAlpha*=.36}
     motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate});
-    if(String(key||'').startsWith('combat:')){
+    if(cover)ctx.restore();
+    if(equipmentCar&&!close){
      const spec=catalogItem(String(key).slice(7));
      ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';
      ctx.fillStyle='#173e36ee';ctx.fillRect(spot.x-52,spot.y-58,104,18);
@@ -9197,6 +9204,33 @@ async function recoverSeatedDriverExit(){
  finally{if(seatedRecoveryProbe===claim)seatedRecoveryProbe=null}
  if(resume&&still())await saveRegisteredParking();
 }
+// Exiting a still equipment vehicle must not move the pedestrian to
+// a synthetic midpoint on a different door. Keep the real boarding foot
+// only while this character, street and physical vehicle are unchanged.
+let stillPickup=null;
+function stillDoorExit(){
+ const q=stillPickup;
+ if(!q||!world63OwnerPlay||q.world!==world||!q.scope||society.sessionRejected()||
+    q.scope!==society.visualReturnScope()||q.session!==rebuilt?.session||
+    (q.session&&q.scope!==q.session.scope)||drivingRegistered!==q.key||
+    garage.selected!==q.model||garage.distance!==q.distance||
+    Math.hypot(x-q.cx,y-q.cy)>.01||Math.abs(Math.atan2(Math.sin(heading-q.angle),Math.cos(heading-q.angle)))>1e-6||
+    roadTrip||hijackedCar&&!hijackedCar.parked||inDetention()||inTunnel(world.at(x,y),x,y,heading))return null;
+ const record=combatParkedVehicles.get(q.key.slice(7));
+ if(record?.key!==q.key||record.model!==q.model||record.scope&&record.scope!==q.scope||
+    !ownedCombatVehicles(society.tradeSnapshot()?.me?.armory).includes(q.key.slice(7)))return null;
+ // Reuse only the actual foot that passed the door test on this mount.
+ // The journal can lag behind live walking; never read it as a landing.
+ const {x:u,y:v}=q;
+ const pose={x,y,heading},hull=driverBody(),guard=pickupGuard(q.model);
+ const clear=(a,b)=>guard.walkable(a,b)&&!occupiedLanding(roadBodies,a,b)&&!occupiedLanding(roadWalkers,a,b);
+ const doors={...guard,walkable:clear};
+ if(hull&&!occupiedLanding([hull],u,v)&&vehicleDoor(pose,u,v,doors))
+  return {x:u,y:v};
+ // Do not turn an obstructed first door into an unchecked midpoint.
+ const other=hull&&pickupDoorPoint(pose,q.x,q.y,doors);
+ return other&&!occupiedLanding([hull],other.x,other.y)?other:false;
+}
 function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){
  if(registeredExternalRelease)return;
  if(reviewedRegisteredDriveGap()){tell('请先核对原登记车辆位置，再使用车辆操作。');return}
@@ -9258,6 +9292,8 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
    if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
   }
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
+  const boardingFoot=world63OwnerPlay&&on&&!car&&!revoked&&!inDetention()&&!society.sessionRejected()
+   ?{x,y,session:rebuilt?.session,scope:society.visualReturnScope(),world}:null;
   const depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
   const depot=depotKey?registeredParked:null;
   if(on&&!depotKey){
@@ -9326,13 +9362,17 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
     if(!spot){tell('这里太窄，请到街面开车。');return}
     [x,y,heading]=spot
   }
+  const stillExit=!on&&car&&!revoked&&!verifiedExit&&!confirmed&&!wet?stillDoorExit():null;
+  if(stillExit===false){tell('车门旁有障碍，请稍候或移到空旷位置再下车。');return}
+  stillPickup=boardingFoot&&drivingRegistered?.startsWith?.('combat:')?
+   {...boardingFoot,key:drivingRegistered,model:garage.selected,distance:garage.distance,cx:x,cy:y,angle:heading}:null;
   if(!on&&car&&inTunnel(world.at(x,y),x,y,heading)){
     const tile=world.at(x,y);
     // Drop off at the nearest portal instead of on water or in moving traffic.
     if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
     else y=tile.y+(tile.lake?(y-tile.y<360?-92:812):(pavement(tile.avenue?.tram,y-tile.y<rail.mid?-1:1)))
   }
-  if(hijackedCar&&!on){
+  if(hijackedCar&&!hijackedCar.parked&&!drivingRegistered&&!on){
    hijackedCar={...hijackedCar,x,y,heading,parked:true};
   }
   if(drivingRegistered){
@@ -9357,6 +9397,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
   if(!on){
     if(wetExit){x=wetExit.x;y=wetExit.y}
     else if(normalExit){x=normalExit.x;y=normalExit.y}
+    else if(stillExit){x=stillExit.x;y=stillExit.y}
     else for(const side of [1,-1]){
       const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
       if(walkable(u,v)){x=u;y=v;break}
