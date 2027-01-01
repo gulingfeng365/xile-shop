@@ -2,6 +2,7 @@
 // measured by the district builder. Local coordinates are in game units. The
 // street door is south; the world placement owns rotation, never the floor.
 import {metre} from './city2d-grid.js';
+import {measureFloor} from './city2d-rebuild-area.js';
 
 const outer = 6, partition = 4; // 250 and ~167 mm
 const pupils = 'pupil-seats', students = 'seminar-seats', visitors = 'visitor-places';
@@ -169,17 +170,89 @@ export function isRetailStore(spec){
 
 export const serviceTypes = Object.freeze(Object.keys(profiles));
 
-export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false} = {}) {
+// Explicit signed-spec opt-in for recalibrated major facilities. Legacy profiles and
+// town satellite halls are unchanged, and location/capacity authority is external.
+// Room/corridor dimensions are game design targets, not real building standards.
+export const institutionalEnvelopeVersion='v1-expanded';
+const expandedTypes=Object.freeze({
+  'hospital-outpatient-and-ward':{bayNumerator:3,bayDenominator:2,depth:2},
+  'multi-tenant-shopping-centre':{bayNumerator:2,bayDenominator:1,depth:2}
+});
+function geometryProfile(type,version,cityHall=false) {
+  const p=profiles[type];
+  if(version===undefined)return p;
+  if(version!==institutionalEnvelopeVersion || cityHall || !Object.hasOwn(expandedTypes,type))
+    throw Error('unsupported institutional envelope');
+  const rule=expandedTypes[type],bay=p.bay*rule.bayNumerator/rule.bayDenominator;
+  if(!Number.isSafeInteger(bay))throw Error('invalid expanded bay');
+  return {...p,bay,roomDepth:p.roomDepth*rule.depth};
+}
+
+export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false, institutionalEnvelope} = {}) {
   if (!Object.hasOwn(profiles,type) || ![levels,programLevels].every(n => Number.isSafeInteger(n) && n > 0 && n <= 99))
     throw Error('invalid service programme');
-  const p = profiles[type];
+  const p = geometryProfile(type,institutionalEnvelope,cityHall);
   const plan = type==='manufacturing-workshop' ? programLevels : Math.max(p.rows.length,programLevels);
   if(cityHall&&!['airport','terminal'].includes(type))throw Error('invalid terminal lounge');
   const label=cityHall?(type==='airport'?'城市候机厅':'城市候车厅'):p.label;
-  return {kind:'service', type, label, ...(cityHall?{cityHall:true}:{}), use:use ?? p.use,
+  return {kind:'service', type, label, ...(cityHall?{cityHall:true}:{}),
+    ...(institutionalEnvelope===undefined?{}:{institutionalEnvelope}), use:use ?? p.use,
     frontage:2*(outer+p.bay+partition)+4*metre,
     depth:2*(outer+p.roomDepth+partition)+p.hall,
     levels:Math.max(plan,levels), programLevels:plan, capacity:{unit:p.unit, amount:0}};
+}
+
+// Require the canonical opt-in shape before a signed spec can be accepted.
+// Absence intentionally retains all previous geometry and serialization.
+function verifyInstitutionalEnvelopeShape(spec){
+  if(spec?.institutionalEnvelope===undefined)return spec;
+  if(spec.kind!=='service')throw Error('institutional envelope requires service');
+  const p=geometryProfile(spec.type,spec.institutionalEnvelope,spec.cityHall);
+  if(!p||spec.use!==p.use)throw Error('institutional use mismatch');
+  const expected=serviceShell(spec.type,{use:spec.use,levels:spec.levels,programLevels:spec.programLevels,
+    cityHall:spec.cityHall,institutionalEnvelope:spec.institutionalEnvelope});
+  if(['frontage','depth','levels','programLevels'].some(k=>expected[k]!==spec[k]))
+    throw Error('institutional envelope dimensions mismatch');
+  return spec;
+}
+
+// Full signed-header check, separate from the raw per-floor constructor.
+// Only a known immutable profile tuple controls the cached geometric result;
+// untrusted metadata is validated on every call. Old specs perform no work.
+const envelopeMeasureCache=new Map(),measureCacheLimit=128;
+const metrics=['grossM2','usableM2','freeM2','walkableM2'];
+export function verifyInstitutionalEnvelope(spec){
+  if(spec?.institutionalEnvelope===undefined)return spec;
+  verifyInstitutionalEnvelopeShape(spec);
+  const key=[spec.type,spec.use,spec.levels,spec.programLevels,spec.institutionalEnvelope].join('/');
+  let expected=envelopeMeasureCache.get(key);
+  if(!expected){
+    const shell=serviceShell(spec.type,{use:spec.use,levels:spec.levels,programLevels:spec.programLevels,
+      institutionalEnvelope:spec.institutionalEnvelope});
+    expected={...Object.fromEntries(metrics.map(k=>[k,0])),
+      capacityUnit:shell.capacity.unit,capacityAmount:0,workstations:0};
+    for(let level=1;level<=shell.levels;level++){
+      const plan=serviceFloor(shell,level),areas=measureFloor(shell,plan);
+      for(const k of metrics)expected[k]+=areas[k];
+      for(const r of plan.rooms){
+        expected.capacityAmount+=r.capacity??0;
+        if(['production','handling','counter'].includes(r.kind))expected.workstations+=r.capacity??0;
+      }
+      expected.workstations+=plan.fixtures.filter(f=>f.kind==='workstation').length;
+    }
+    expected.capacityLabel=expected.capacityUnit==='beds'?'病床':'顾客位';
+    expected.beds=expected.capacityUnit==='beds'?expected.capacityAmount:null;
+    expected.workstations=expected.workstations||null;
+    Object.freeze(expected);
+    envelopeMeasureCache.set(key,expected);
+    if(envelopeMeasureCache.size>measureCacheLimit)envelopeMeasureCache.delete(envelopeMeasureCache.keys().next().value);
+  }
+  const sameArea=k=>Number.isFinite(spec[k])&&Math.abs(spec[k]-expected[k])<1e-6;
+  if(!metrics.every(sameArea)||spec.capacity?.unit!==expected.capacityUnit||
+    spec.capacity.amount!==expected.capacityAmount||spec.capacity.label!==expected.capacityLabel||
+    spec.beds!==expected.beds||spec.workstations!==expected.workstations||spec.operatingCapacity!==null)
+    throw Error('institutional envelope measured data mismatch');
+  return spec;
 }
 
 const roomLabels = {
@@ -206,7 +279,7 @@ const roomLabels = {
 // The capacity of a room is tied to the quantity of equipment that actually
 // fits or, for standing visitors, to net area plus an explicit room cap.
 // A design visit is a scheduling assumption, not a treated patient.
-function furnish(room, fixtures, north, unit, type) {
+function furnish(room, fixtures, north, unit, type, {maxShelfLength=Infinity,officeAreaLimit=Infinity}={}) {
   const [left,top,w,h] = room.rect;
   const kind = room.kind;
   const add = (object, x, y, a, b) => {
@@ -259,11 +332,11 @@ function furnish(room, fixtures, north, unit, type) {
     count('guest-beds',1);
   } else if (kind==='office' || kind==='design') {
     // Up to seven workstations per office, at least 8 m² each.
-    const n = Math.min(kind==='design' ? 6 : 7,Math.floor(w*h/(metre**2*8)));
+    const n = Math.min(kind==='design' ? 6 : 7,Math.floor(Math.min(w*h,officeAreaLimit)/(metre**2*8)));
     grid('workstation',n,Math.min(35,Math.floor((w-32)/2)),19);
     count(desks,n);
   } else if (kind==='tenant'||kind==='sales') {
-    grid('shelf',w>=200 ? 6 : 2,18,h-60,w>=200 ? 3 : 1);
+    grid('shelf',w>=200 ? 6 : 2,18,Math.min(h-60,maxShelfLength-60),w>=200 ? 3 : 1);
     const limit=kind==='tenant' ? 30 : type==='food-retail-production' ? 8 : 55;
     count(visitors,Math.min(limit,Math.floor(w*h/(metre**2*4))));
   } else if (kind==='reading'||kind==='theatre'||kind==='lounge') {
@@ -289,7 +362,7 @@ function furnish(room, fixtures, north, unit, type) {
     count(machines,n);
   } else if (['library','archive','warehouse','materials','storage','stock','records','cold','pharmacy','baggage','parcels'].includes(kind)) {
     const columns=Math.max(1,Math.floor((w-40)/116));
-    grid('shelf',2*columns,20,h-56,columns);
+    grid('shelf',2*columns,20,Math.min(h-56,maxShelfLength-56),columns);
   } else if (['sanitary','clean','soiled','wash','laundry','changing'].includes(kind)) {
     grid('washbasin',2,22,15);
   } else if (type==='cafe' && kind==='seating') {
@@ -308,7 +381,8 @@ export function serviceFloor(spec,level) {
   if (spec?.kind!=='service' || !Object.hasOwn(profiles,spec.type) ||
       ![spec.levels,spec.programLevels,level].every(n=>Number.isSafeInteger(n) && n>=1 && n<=99) ||
       spec.programLevels>spec.levels || level>spec.levels) throw Error('invalid service floor');
-  const p=profiles[spec.type], {frontage:w,depth:h}=spec;
+  verifyInstitutionalEnvelopeShape(spec);
+  const p=geometryProfile(spec.type,spec.institutionalEnvelope,spec.cityHall), {frontage:w,depth:h}=spec;
   const front=w/2, corridor=h/2, aisle=4*metre, d=p.roomDepth;
   if (2*(outer+p.bay+partition)+aisle!==w || 2*(outer+d+partition)+p.hall!==h)
     throw Error('inconsistent service dimensions');
@@ -321,7 +395,7 @@ export function serviceFloor(spec,level) {
   else walls.push([0,h-outer,w,outer]);
   if (core) {
     // One fixed landing per level. Both solids leave an unobstructed approach.
-    fixtures.push({kind:'stairs',rect:[front-46,outer,48,d-48]});
+    fixtures.push({kind:'stairs',rect:[front-46,outer,48,spec.institutionalEnvelope===undefined?d-48:Math.min(d-48,profiles[spec.type].roomDepth-48)]});
     fixtures.push({kind:'lift',rect:[front+6,outer,40,46]});
   }
   for (let i=0;i<4;i++) {
@@ -330,20 +404,24 @@ export function serviceFloor(spec,level) {
     const start=i%2 ? front+aisle/2+partition : outer;
     const end=start+p.bay, kinds=faces[i];
     walls.push([i%2 ? start-partition : end,north ? y : wallY,partition,d+partition]);
-    let next=start, above=start;
+    let next=start, above=start, originalUsed=0;
     for (const [j,programme] of kinds.entries()) {
       // The satellite lounge offers travel information and waiting seats.
       // Admission, ticket gates and vehicle access remain at the native site.
       const kind=spec.cityHall ? ({checkin:'information',platform:'information',ticketing:'timetable'})[programme]??programme : programme;
       const label=kind==='lounge'&&spec.type==='airport'?'候机厅':roomLabels[kind];
       const width=Math.floor((end-next+partition)/(kinds.length-j))-partition;
+      // Reconstruct the original bay division in order to preserve established
+      // design workstation counts until the employer owner changes its plan.
+      const originalWidth=Math.floor((profiles[spec.type].bay-originalUsed+partition)/(kinds.length-j))-partition;
+      originalUsed+=originalWidth+partition;
       const cx=next+width/2;
       const doorWidth=Math.min(width-24,p.hall>=4*metre ? 3*metre : 1.5*metre);
       walls.push([above,wallY,cx-doorWidth/2-above,partition]);
       above=cx+doorWidth/2;
       const room={id:level+'-'+i+'-'+j,kind,label,rect:[next,y,width,d],
         door:[cx,wallY+partition/2],point:[cx,y+d/2]};
-      furnish(room,fixtures,north,p.unit,spec.type);
+      furnish(room,fixtures,north,p.unit,spec.type,spec.institutionalEnvelope===undefined?{}:{maxShelfLength:profiles[spec.type].roomDepth,officeAreaLimit:originalWidth*profiles[spec.type].roomDepth});
       rooms.push(room);
       next+=width+partition;
       if (j<kinds.length-1) walls.push([next-partition,y,partition,d]);

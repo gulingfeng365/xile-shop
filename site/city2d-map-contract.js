@@ -3,6 +3,8 @@
 import {metre,pixelsPerKm} from './city2d-grid.js';
 import {parkingLength,parkingDepth,frontSetback,walkLine,directions,fromFloor,overlaps} from './city2d-rebuild-block.js';
 
+import {verifyInstitutionalEnvelope} from './city2d-rebuild-services.js';
+
 export const mapFormat=Object.freeze({
   world:'YD', major:1, minor:0, frame:'XL-KM-SE-1', unitsPerMetre:24
 });
@@ -99,6 +101,7 @@ export function verifySpec(s) {
     throw Error('invalid dwelling count');
   if(s.kind==='service' && (!identifier(s.capacity?.unit)||!Number.isSafeInteger(s.capacity.amount)||s.capacity.amount<0))
     throw Error('invalid design capacity');
+  verifyInstitutionalEnvelope(s);
   return s;
 }
 export function verifyLot(b) {
