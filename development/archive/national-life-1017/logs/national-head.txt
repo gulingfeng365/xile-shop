@@ -1,0 +1,145 @@
+Economy: isolated household and four-stage supply checks passed, 63 cities × 60 days.
+{
+  areas: 592,
+  affluent: 87,
+  tenantTarget: 1719618,
+  before: 499785,
+  after: 1084654,
+  vacant: 634964,
+  unaffordable: 602262,
+  replayedMonths: 120
+}
+National day 1 {
+  income: 351362616,
+  spent: 178235961,
+  profit: 132759611,
+  demand: 26058306,
+  sold: 24257818,
+  stockout: 0,
+  unaffordable: 1800488,
+  produced: 22457362
+}
+National day 365 {
+  income: 351364207,
+  spent: 177613207,
+  profit: 130519794,
+  demand: 26058306,
+  sold: 24174504,
+  stockout: 104986,
+  unaffordable: 1778816,
+  produced: 24174552
+}
+C38 budgets, 63-city cash and stock reconciliation, 365 days and stress recovery passed.
+{
+  sites: 17943,
+  buildings: 1167378,
+  units: 8154066,
+  beds: 14797795,
+  floors: 6474726
+}
+{
+  units: 8154066,
+  urban: 5160900,
+  rural: 2993166,
+  rental: 995272,
+  owned: 7158794,
+  rows: 551
+}
+{
+  people: 25000000,
+  households: 13227834,
+  singleHouseholds: 5463382,
+  multiHouseholds: 7764452,
+  tenantTarget: 1719618,
+  ownerTarget: 11508216,
+  baseUnits: 10879469,
+  addedUnits: 3396718,
+  units: 14276187,
+  buildings: 4710256,
+  addedBuildings: 1450184,
+  floors: 7979736,
+  beds: 26048353,
+  spare: 1048353,
+  shortage: 0,
+  bySize: [ 5463382, 4476014, 2569162, 719276 ]
+}
+{ verifiedDesignAddresses: 14276187 }
+✔ 296 districts expose 7,104 consistent indicative quotes without a household index (16.665696ms)
+✔ No false zero income, no undersized home and no hidden calculator storage (4.370153ms)
+✔ City searches use actual public venues and school stages, never a residence or a planning target (299.132778ms)
+✔ Only this city’s existing seven-day offers and advertised meals are summarized (9.531247ms)
+✔ Seven-day estimates compare visible rent bands and food without transferring a single unit (4.867798ms)
+✔ Every public quote uses the same national model, contains no door or household record (332.251526ms)
+✔ No false zero income, no undersized home and no hidden calculator storage (2.538297ms)
+✔ City searches use actual public venues and school stages, never a residence or a planning target (147.801041ms)
+✔ Only this city’s existing seven-day offers and advertised meals are summarized (6.048039ms)
+✔ Seven-day estimates compare visible rent bands and food without transferring a single unit (1.904447ms)
+✔ Only expand loads the budget. A late failed import cannot stop a newer session (12.401501ms)
+✔ An identity switch during import never opens the old request for the next player (1.27316ms)
+✔ Discard local income and quotes when leaving the area, session or foreground (8.091737ms)
+✔ Only a current official read can supply offers, with static estimates kept separate (1.811265ms)
+✔ Check identity again on a search click, even between timer ticks (1.418029ms)
+✔ After a POST refresh only once via the ordinary GET and consume only the current snapshot (1.947112ms)
+✔ Wait for a busy writer and reuse a concurrent read. No requests from a stale or hidden panel (5.436241ms)
+✔ A closing panel cannot consume a late successful refresh or continue polling (0.77832ms)
+✔ A write or foreground check suppresses the previous read until the session is ready again (1.269695ms)
+✔ 63 cities resolve their own map schools and sector 4 address (5.000681ms)
+✔ school seats survive refresh, transfers and stage transitions free places (0.875768ms)
+✔ closed, sealed, unrelated firms and stock shortage; urgent then FIFO; no mutation (0.497885ms)
+✔ age, unknowns, deterministic demand, duplicate rejection and browser API (55.450329ms)
+✔ Empty sites, paired and odd studios, floor transitions, invalid ordinals and maxima (4.985408ms)
+✔ Every unit across all cities round-trips to its building, floor and slot (1968.489062ms)
+✔ 63 cities, 296 districts and 18,138 settlements reconcile across all four size thresholds (135.852443ms)
+✔ Four-bed shortage survives excess small homes; large units substitute downwards (3.601611ms)
+✔ No rural cross-settlement pooling, duplicate doors or unknown-bed credit (3.849305ms)
+✔ tools/national-economy.cjs (0.074313ms)
+✔ Every district class keeps its household histogram, local population, stock and occupancy (125.279614ms)
+✔ Addresses cannot alias another settlement, city, floor or street door (6.159999ms)
+✔ Stream every door and round-trip via its stable design key (20654.540924ms)
+✔ tools/national-housing-market.test.mjs (0.09898ms)
+✔ All districts and strata count whole and split units once and roundtrip in the original plan (679.155906ms)
+✔ Bounded pages preserve the exact selected sequence, price and city revision (36.254093ms)
+✔ Only a realized connected map passes frontage, entrance and mutually exclusive geometry checks (121.393804ms)
+✔ Single-city integration load reproduces the nationwide shard without initializing the world (102.064355ms)
+✔ Admin panel, HTML and bootstrap stay behind the same current-user gate (205.551752ms)
+✔ Fixed lab output and owner-only frame, no general site output (10.530406ms)
+✔ retire only reviewed address controls and modules, keep both interior modules, restore the exact parent (322.67626ms)
+✔ an existing #1118 budget remains byte-identical after retiring the adjacent #942 finder (641.430559ms)
+✔ the built-in finder, loader digest and budget sources agree without any public lookup slot (202.370988ms)
+✔ reject changed controls, unknown assets, duplicate entries, wrong inputs and a stale parent (765.19538ms)
+✔ unrelated latest map changes survive in either order without private storage or automatic housing queries (304.928086ms)
+✔ clean owner package needs no overlay and carries only the two public budget modules (118.087534ms)
+✔ one national NW origin and a continuous, reversible address space (41.522457ms)
+✔ all seats, campuses, apartments, travellers and stops resolve (598.221861ms)
+✔ civilian fare, military duty, flight dynamics and fleet permits (177.492424ms)
+✔ family visits, suppliers, freight, construction and school meals are shared (40.914469ms)
+✔ four tiers, three federal offices and every coordination target resolve (328.071837ms)
+✔ reserve vacant and derelict parcels clear of existing sites, charge once, reopen at same address (306.929941ms)
+✔ archived road points have a surface tier, runways clear roads (10.098771ms)
+✔ all helicopter gates resolve to their live block, hover and rejoin without skipping time (2.121927ms)
+✔ Ginkgo Road is surrounded on all sides by paved, occupied neighbourhoods (91.063565ms)
+✔ tools/national-market-cohorts.test.mjs (0.155656ms)
+✔ produce stalls in 63 cities conserve farm inventory, vendor and buyer funds (51.401741ms)
+✔ conflict, mediation and a shared purchase change real sales and stock (14.052978ms)
+✔ one street seller per market rotates on duty, shares stock and respects closing time (142.21404ms)
+✔ 25M residents across 296 districts use 567 map schools and 63 hospitals, never higher stages (62.281381ms)
+✔ planning capacities include shared hubs exactly once; zero capacity and percentage changes (47.262584ms)
+✔ observed stock, closures and bounded capacity override modeled percentages; older requests served first (3.467568ms)
+✔ saturated queues admit no duplicates, including tiny cohorts and long closures (140.887012ms)
+✔ bad snapshots, stale or duplicate days, changed cohorts and mixed plans are rejected (2.209359ms)
+✔ one full national year conserves patient flows through closures and reopening (4124.844766ms)
+✔ Retain each open campus, transfer before new admissions and count travel only within the same city and stage (5.007658ms)
+✔ Each completion has an age cohort, wait and real hospital, with stock capped at the supplied amount (1.537131ms)
+✔ One-day exercises can close an individual map venue without being counted as verified capacity (2.913473ms)
+{ cities: 63, floors: 610, units: 790 }
+✔ All national cities expose genuine, exclusive catalogue addresses (1009.771731ms)
+✔ Exact urban totals, batched replay, ownership and concurrent reads (112.415655ms)
+✔ Reject inconsistent profiles and preserve rural-only demand (0.984543ms)
+ℹ tests 70
+ℹ suites 0
+ℹ pass 70
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40426.89905

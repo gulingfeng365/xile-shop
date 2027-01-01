@@ -1,0 +1,19 @@
+{
+  urbanPeople: 19289129,
+  ruralPeople: 5710871,
+  urbanHouseholds: 10206376,
+  ruralHouseholds: 3021458,
+  singles: 5463382,
+  days: 108040,
+  householdDays: 4828159410,
+  mealDemand: 9511281690,
+  sold: 8804101414,
+  unaffordable: 671472705,
+  stockout: 35707571,
+  rentPaid: 2811259107,
+  schoolDemand: 3434040,
+  waitingSchoolDays: 2969933,
+  medicalDemand: 90696741,
+  treated: 90696741,
+  waitingMedical: 0
+}

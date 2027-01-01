@@ -1,0 +1,11 @@
+✔ No catalogue promotion from plans, other districts or inconsistent commitments (80.189566ms)
+✔ Known legacy homes must survive the original verifier without collisions or substitutions (21.276917ms)
+✔ Native D1 link excludes occupied supply and can only propose a review without writes (4797.120218ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7501.34442

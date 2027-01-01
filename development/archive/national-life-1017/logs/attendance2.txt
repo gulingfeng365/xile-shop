@@ -1,0 +1,10 @@
+{"isolated":true,"formalMutationEligible":false,"actualMotionReceipts":159,"registered":1,"lessonStarted":1,"lessonCompleted":1,"mastery":39,"attendance":1,"gameElapsedMs":1200000,"realElapsedMs":24000}
+✔ disposable named school: original motion to distinct registrar/student stations; committed enrollment and lesson start, no shortcut to completed attendance (68529.35302ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69240.555737

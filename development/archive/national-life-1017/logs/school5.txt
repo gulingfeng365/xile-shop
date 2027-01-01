@@ -1,0 +1,12 @@
+{"native":true,"actualOriginalCAS":true,"capacity":{"enrolled":1,"waitlisted":0},"winner":"one","mastery":39,"attendance":1,"energy":97,"zeroDelta":true,"receipts":24,"formalSyntheticSentinelUnchanged":true,"explicitStaleCASRejected":true,"legacyBookPreserved":true}
+✔ development/society/world63-g07-school-capacity-formal.native.test.mjs (8708.436217ms)
+{"native":true,"syntheticOwnerFixture":true,"positive":1,"denials":16,"readOnly":true}
+✔ development/society/world63-g07-school-formal-authority.native.test.mjs (5778.95285ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14501.254559

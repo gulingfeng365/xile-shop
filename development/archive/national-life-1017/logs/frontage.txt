@@ -1,0 +1,12 @@
+✔ correct only single developments that leave no pedestrian foot in interaction range (1718.865668ms)
+✔ paired openings, residential neighbours and all original boards keep their ownership and marker (2076.033893ms)
+✔ same-phase snapshot refresh, paired rebuild and exit through the actual furniture layout (145.318688ms)
+✔ unsafe setbacks, neighbouring markers, stale lots and unexpected clients do not receive an entrance (19.322286ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4744.186067

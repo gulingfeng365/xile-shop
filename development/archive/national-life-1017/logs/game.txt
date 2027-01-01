@@ -1,0 +1,35 @@
+Isolated city game 2627 http://127.0.0.1:PORT
+Lab unavailable to visitor and normal user
+lab Error: 无效的网点推演设置
+    at Q3 (http://127.0.0.1:PORT/_labs/national-life:329:1083188)
+    at http://127.0.0.1:PORT/_labs/national-life:329:1173602
+    at Array.map (<anonymous>)
+
+Single campus closure, attendance, stock limit, rejection, v3 and v4 replay passed
+lab Error: 补建记录与当前城市或日期不符
+    at Lr (http://127.0.0.1:PORT/_labs/national-life:329:1173985)
+Owner city / nationwide campus and clinic build, queues, street access, mobile and replay passed
+Owner lab district, building, floor, price and one-city construction passed
+lab Error: 限产城市、行业、比例或时长无效
+    at B2 (http://127.0.0.1:PORT/_labs/national-life:198:244228)
+    at http://127.0.0.1:PORT/_labs/national-life:329:1173405
+    at Array.map (<anonymous>
+Industry capacity, unmet orders, production recovery, mobile, replay and invalid input passed
+lab Error: 旧房改造校验失败 · 原楼层、道路或地址已变化
+    at l0 (http://127.0.0.1:PORT/_labs/national-life:329:1132360)
+    at g5 (http://127.0.0.1:PORT/_labs/national-life:329:1135232)
+    at async xe
+Original floor renovation, split, undo, merge, re-plan, road access and tamper checks passed
+GET /city2d-urban-apartment-catalogue.js 404
+GET /world63-assets/city2d-urban-apartment-catalogue.js 404
+GET /city2d-urban-apartment-panel.js 404
+GET /world63-assets/city2d-urban-apartment-panel.js 404
+GET /world63-assets/_labs/national-life 404
+console Connecting to 'http://127.0.0.1:PORT/api/world/world63/society/formal-encounter' violates the following Content Security Policy directive: "connect-src http://127.0.0.1:PORT/api/
+console Fetch API cannot load http://127.0.0.1:PORT/api/world/world63/society/formal-encounter. Refused to connect because it violates the document's Content Security Policy.
+本市可见挂牌 30 套 · 7 天租金 54–66 元，售价 6,480–7,920 元。
+面包房营养餐 18 元一份，现有 8 份。
+console Connecting to 'http://127.0.0.1:PORT/api/world/world63/society/formal-encounter' violates the following Content Security Policy directive: "connect-src http://127.0.0.1:PORT/api/
+console Fetch API cannot load http://127.0.0.1:PORT/api/world/world63/society/formal-encounter. Refused to connect because it violates the document's Content Security Policy.
+Player prices, budget, privacy and native map search passed 喜乐城中心医院
+Isolated city game closed

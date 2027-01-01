@@ -1,0 +1,62 @@
+✖ development/society/world63-g07-school-capacity-formal.native.test.mjs (1.690051ms)
+✖ development/society/world63-g07-school-formal-authority.native.test.mjs (0.194424ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2361.609636
+
+✖ failing tests:
+
+test at development/society/world63-g07-school-capacity-formal.native.test.mjs:1:1
+✖ development/society/world63-g07-school-capacity-formal.native.test.mjs (1.690051ms)
+  MiniflareCoreError [ERR_VALIDATION]: Unexpected options passed to `new Miniflare()` constructor:
+  {
+    ...,
+    workers: [
+      /* [0] */ {
+        ...,
+        modules: undefined,
+                 ^1 Required *or*
+        script: undefined,
+                ^1 Required *or*
+        scriptPath: undefined,
+                    ^1 Required
+      },
+    ],
+  }
+      at validateOptions (<scratch>/national-deps/node_modules/miniflare/dist/src/index.js:102668:23)
+      at new _Miniflare (<scratch>/national-deps/node_modules/miniflare/dist/src/index.js:103157:38)
+      at file://<repo>/development/society/world63-g07-school-capacity-formal.native.test.mjs:11:10
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    code: 'ERR_VALIDATION',
+    cause: [Getter]
+  }
+
+test at development/society/world63-g07-school-formal-authority.native.test.mjs:1:1
+✖ development/society/world63-g07-school-formal-authority.native.test.mjs (0.194424ms)
+  MiniflareCoreError [ERR_VALIDATION]: Unexpected options passed to `new Miniflare()` constructor:
+  {
+    ...,
+    workers: [
+      /* [0] */ {
+        ...,
+        modules: undefined,
+                 ^1 Required *or*
+        script: undefined,
+                ^1 Required *or*
+        scriptPath: undefined,
+                    ^1 Required
+      },
+    ],
+  }
+      at validateOptions (<scratch>/national-deps/node_modules/miniflare/dist/src/index.js:102668:23)
+      at new _Miniflare (<scratch>/national-deps/node_modules/miniflare/dist/src/index.js:103157:38)
+      at file://<repo>/development/society/world63-g07-school-formal-authority.native.test.mjs:8:10
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    code: 'ERR_VALIDATION',
+    cause: [Getter]
+  }

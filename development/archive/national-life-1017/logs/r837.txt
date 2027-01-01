@@ -1,0 +1,17 @@
+{"line":6,"fleetCount":4,"original":"apricot-city-v2/6#1","originalCycle":2,"laterVehicle":"apricot-city-v2/6#2","laterCycle":2,"originalHeld":true,"legacyRecovered":true,"badStampRejected":6,"throughVehiclePreserved":true,"formalWrites":0}
+{"office":{"x":7890540,"y":8343720},"west":{"x":7895445,"y":8364445},"east":{"x":7902180,"y":8364445}}
+✔ hiding a boarded bus for 10-20s keeps the rider forward on the same vehicle, not back at the boarding stop (6.926928ms)
+✔ returning after the planned alight stop gets off at the destination, never the boarding stop (2.173835ms)
+✔ a resumed ride never rewinds behind the last boarded phase, and a same-tab reload restores the seat (1.085916ms)
+✔ legacy ride without a verified arrival cannot alight for another route, moving bus or mismatched original run (0.410913ms)
+✔ old unnumbered rides still accept a verified same-route stopped bus, or the existing authoritative arrival rules (0.273034ms)
+✔ exact R837 physical Apricot survey, original run across storage and next fleet cycle (5292.338864ms)
+✔ remote exact Finder query validates the existing Apricot routes, not nearby or planning placeholders (329.521143ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6911.127848
