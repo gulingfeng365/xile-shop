@@ -29,6 +29,7 @@ export function projectJointDistrict(land,school,joint){
    ck(Array.isArray(r)&&same(r.slice(0,4),o.q)&&[0,1].includes(r[4])&&r[7]===Number(p.blockKey.split(':').at(-2))&&Array.isArray(r[5])&&Array.isArray(r[6]),'invalid selected raw block');
    // Rebuild specs from the canonical expanded design, not per-option local ids.
    p.candidateBlock=r.slice(0,5);p.candidateRowSplit=r[5].length;p.prospectiveAddressAndParking=o.proof.prospectiveAddressAndParking;
+   if(o.proof.localSignedDependencyLocators){ck(Array.isArray(o.proof.localSignedDependencyLocators)&&o.proof.localSignedDependencyLocators.every(k=>typeof k==='string')&&o.proof.completeNationwideDependencyProof===false,'invalid joint local dependency locators');p.jointSelectedDependencyLocators=o.proof.localSignedDependencyLocators;}
   }else{
    ck(n.kind==='school'&&id==='school:'+n.sourceKey,'bad joint kind');const p=sp.get(n.sourceKey),r=o.proof;
    ck(p&&same(p,n.originalPlan)&&same(p.candidate.q,n.originalProposal)&&n.settlement===p.settlement&&r.originalSchoolId===p.sourceId&&r.sourceSeats===p.sourceSeats&&r.requiresMultiBlockOwner===true,'school original mismatch');
