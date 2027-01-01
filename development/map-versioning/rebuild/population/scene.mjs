@@ -180,7 +180,9 @@ async function readStreetRoster({env,context,owner,view,recheck,driving}){
     const cid='npc-cid-'+await hash(['world63-pop-formal-generated-cid-v1',ref]);
     pair.cid=cid;
    }));
-   const sql=`WITH candidates AS (SELECT json_extract(value,'$[0]') AS n,json_extract(value,'$[1]') AS cid FROM json_each(?1)),
+   const sql=`WITH candidates AS MATERIALIZED (SELECT json_extract(value,'$[0]') AS n,json_extract(value,'$[1]') AS cid FROM json_each(?1)),
+    memberCidMatches AS MATERIALIZED (SELECT DISTINCT m.cid FROM society_pop_members m WHERE m.cid IN (SELECT cid FROM candidates)),
+    legacyCidMatches AS MATERIALIZED (SELECT DISTINCT l.cid FROM society_pop_legacy_identity l WHERE l.cid IN (SELECT cid FROM candidates)),
     admission AS (
      SELECT r.ordinal_first AS lo,r.ordinal_last AS hi,r.ranges_json AS intervals,s.bitmap_blob AS bits
      FROM society_pop_generated_policy p JOIN society_pop_generated_ranges r USING(epoch_id,epoch_at)
@@ -201,9 +203,10 @@ async function readStreetRoster({env,context,owner,view,recheck,driving}){
     )
     SELECT c.n, (SELECT intervals FROM admission WHERE c.n=?8 LIMIT 1) AS ranges,
       hex(substr(bits,CAST((c.n-lo)/8 AS INTEGER)+1,1)) AS octet,
-      (EXISTS(SELECT 1 FROM society_pop_members m WHERE (m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=c.n) OR m.cid=c.cid)
-       OR c.cid IN (SELECT json_extract(body,'$.cid') FROM society_entities WHERE kind IN ('npcs','people') AND json_type(body,'$.cid')='text')
-       OR EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=c.cid)
+      (EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=c.n)
+       OR EXISTS(SELECT 1 FROM memberCidMatches m WHERE m.cid=c.cid)
+       OR EXISTS(SELECT 1 FROM society_entities e INDEXED BY society_pop_source_cid_idx WHERE e.kind IN ('people','npcs') AND json_type(e.body,'$.cid')='text' AND json_extract(e.body,'$.cid')=c.cid)
+       OR EXISTS(SELECT 1 FROM legacyCidMatches l WHERE l.cid=c.cid)
        OR EXISTS(SELECT 1 FROM world63_c38_alias_index z WHERE (z.formal_cid=c.cid OR z.formal_ordinal=c.n)
         AND (z.formal_cid IS NOT c.cid OR z.formal_ordinal IS NOT c.n OR z.generation IS NOT 1))) AS occupied
     FROM admission CROSS JOIN candidates c WHERE c.n BETWEEN lo AND hi`;
