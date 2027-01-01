@@ -2,18 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {openDistrict} from '../../../site/city2d-rebuild-district.js';
+import {fileURLToPath} from 'node:url';
 import {floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {measureFloor} from '../../../site/city2d-rebuild-area.js';
 import {schoolCampusCandidate} from './school-campus-native-candidate.mjs';
-import {inspectSchoolCampusGeometry} from './school-campus-site-review.mjs';
-import {surface} from './land.mjs';
+import {inspectSchoolCampusGeometry,openVerifiedSchoolBoundaryContext} from './school-campus-site-review.mjs';
 
 const raw=readFileSync(new URL('./rail-map/districts/YD-XL-XLC-YX.json',import.meta.url));
 assert.equal(createHash('sha256').update(raw).digest('hex'),'6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7');
-const shard=JSON.parse(raw),view=openDistrict(shard);
-const district=JSON.parse(readFileSync(new URL('../../../design/world/administrative-boundaries.geojson',import.meta.url))).features.find(f=>f.id===shard.district);
-const boundary=surface(district.geometry);
+const shard=JSON.parse(raw),context=openVerifiedSchoolBoundaryContext(fileURLToPath(new URL('./rail-map/',import.meta.url)));
+const {view,districtSurface:boundary,adminDigest}=context.districtFor(shard.district);
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 
 for(const [id,type,grade,floors,mainGross,envelope,outdoor] of [
@@ -58,6 +56,7 @@ for(const [id,type,grade,floors,mainGross,envelope,outdoor] of [
   if(floors===4){
    const preflight=inspectSchoolCampusGeometry(view,c,boundary);
    assert.equal(preflight.state,'blocked-existing-signed-geometry-or-road');
+   assert.equal(preflight.sourceAdminDigest,adminDigest);
    assert.ok(preflight.shapeChecks.every(q=>q.insideOriginalDistrict));
    assert.ok(preflight.shapeChecks.some(q=>q.positiveHits.existingBuildings>0));
    assert.ok(preflight.shapeChecks.some(q=>q.positiveHits.existingRoadStrips>0));
@@ -70,4 +69,19 @@ test('name-only and contradictory source grade cannot promote a generic school o
  const actual=view.locate('road-964043880');
  assert.throws(()=>schoolCampusCandidate({...actual,source:{...actual.source,schoolStage:2}}));
  assert.equal(schoolCampusCandidate(view.locate('plot-ginkgo-008')),null);
+});
+
+test('exact original administrative blobs and all 296 signed adminDigests bind the native view; arbitrary or cross-district surface denied',()=>{
+ assert.equal(context.administrativeEvidence.districtAdminDigestsVerified,296);
+ const ref=context.artifact.manifest.districts.find(r=>r.id===shard.district);
+ assert.equal(adminDigest,ref.adminDigest);
+ assert.equal(context.administrativeEvidence.sourceManifestDigest,context.artifact.manifest.sourceManifestDigest);
+ const c=schoolCampusCandidate(view.locate('plot-ginkgo-016'));
+ assert.throws(()=>inspectSchoolCampusGeometry(view,c,{contains:()=>true}),/exact signed school administrative boundary required/);
+ assert.throws(()=>inspectSchoolCampusGeometry(view,c,context.surfaceFor('YD-XL-02-D01')),/exact signed school administrative boundary required/);
+ assert.throws(()=>context.surfaceFor('fake-district'),/unknown exact signed district/);
+ const genuine=inspectSchoolCampusGeometry(view,c,boundary);
+ const spoofed={district:shard.district,locate:()=>null,around:()=>[]};
+ assert.deepEqual(inspectSchoolCampusGeometry(spoofed,c,boundary),genuine);
+ assert.ok(Object.isFrozen(view.locate('plot-ginkgo-016').rect));
 });

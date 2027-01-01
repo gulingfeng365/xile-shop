@@ -7,14 +7,14 @@ import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {national,metre,across,deep,streetRow} from '../../../site/city2d-grid.js';
 import {streetX,streetY,streetRect,sideSetback,verge,overlaps} from '../../../site/city2d-rebuild-block.js';
-import {readBlock,openDistrict} from '../../../site/city2d-rebuild-district.js';
-import {landIndex,siteConstraints,surface,touches} from './land.mjs';
+import {readBlock} from '../../../site/city2d-rebuild-district.js';
+import {landIndex,siteConstraints,touches} from './land.mjs';
 import {nationalIndex} from './build.mjs';
-import {readArtifact,hash} from './artifact.mjs';
+import {hash} from './artifact.mjs';
 import {schoolCampusCandidate} from './school-campus-native-candidate.mjs';
-import {inspectSchoolCampusGeometry,expectedSchoolSourcePin} from './school-campus-site-review.mjs';
+import {inspectSchoolCampusGeometry,openVerifiedSchoolBoundaryContext} from './school-campus-site-review.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),sourceRef='c8fab364ad3578ce7b1b39015c719ab1da1a7d11',
- geometryRef='57d2227e183d2ec2cbbf9a5d564a6a3b0ad02073';
+ geometryRef='97e0a46f544e01a3cdbb9106f3299f390490be00';
 const sourceBlobs={'settlement-footprints.geojson':'10628fc45ebef2d35dac4aad3273f022d12dbb3a','settlements.json':'5809312bd9ca55ca561f0facb8d10084518b647f','land-cells.json':'f429a93e0b5109a421140a26fb83d3edc9f26b8f'};
 const types=new Set(['school','primary-school','lower-secondary-school','upper-secondary-school']);
 const check=(ok,error)=>{if(!ok)throw Error(error);};
@@ -36,7 +36,7 @@ function gridCover([x,y,w,h]){
  const i=Math.floor((x-420)/840),j=rowAt(y);
  return [i,j,Math.max(1,Math.ceil((x+w-streetX(i))/840)),Math.max(1,rowAt(y+h)+1-j)];
 }
-function barriers(shard){
+export function buildSignedSchoolSurfaceBarrierIndex(shard){
  const entries=[];let secondaryExitCount=0;
  function addRect(q,source){if(rect(q))entries.push({source,rect:q});}
  function addPath(q,source,pad=8){if(Array.isArray(q)&&q.length>1&&q.every(point))for(let i=1;i<q.length;i++)entries.push({source,segment:[q[i-1],q[i]],pad});}
@@ -57,8 +57,9 @@ function barriers(shard){
  for(const [i,q] of (shard.metro?.terminals??[]).entries())station(q,'metro/terminals/'+i);
  for(const [i,l] of (shard.metro?.lines??[]).entries())for(const [j,q] of (l.stations??[]).entries())station(q,'metro/lines/'+i+'/stations/'+j);
  for(const [i,q] of (shard.metro?.city?.stations??[]).entries())station(q,'metro/city/stations/'+i);
- const hit=q=>entries.find(e=>e.rect?overlaps(e.rect,q,.0001):touches(e.segment[0],e.segment[1],q[0]-e.pad,q[1]-e.pad,q[0]+q[2]+e.pad,q[1]+q[3]+e.pad))?.source??null;
- return {hit,entries:entries.length,secondaryExitCount};
+ const hitFrom=(q,rows)=>rows.find(e=>e.rect?overlaps(e.rect,q,.0001):touches(e.segment[0],e.segment[1],q[0]-e.pad,q[1]-e.pad,q[0]+q[2]+e.pad,q[1]+q[3]+e.pad))?.source??null;
+ const secondary=entries.filter(e=>e.source.includes('/exits/'));
+ return {hit:q=>hitFrom(q,entries),secondaryHit:q=>hitFrom(q,secondary),entries:entries.length,secondaryExitCount};
 }
 function shifted(r,delta){return [r[0]+delta[0],r[1]+delta[1],r[2],r[3]];}
 function inside(a,b){return a[0]>=b[0]&&a[1]>=b[1]&&a[0]+a[2]<=b[0]+b[2]&&a[1]+a[3]<=b[1]+b[3];}
@@ -72,7 +73,7 @@ export function reviewNationalSchoolLand({parentRoot=join(root,'development/map-
   const path='development/map-versioning/rebuild/'+file;
   check(readFileSync(join(root,path)).equals(git(['show',geometryRef+':'+path])),'reviewed school geometry differs '+file);
  }
- const parent=readArtifact(parentRoot,expectedSchoolSourcePin),m=parent.manifest,{base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
+ const boundaryContext=openVerifiedSchoolBoundaryContext(parentRoot),parent=boundaryContext.artifact,m=parent.manifest,{base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
  check(m.sourceRevision===base.sourceRevision&&m.sourceManifestDigest===base.manifestDigest&&m.sourceGeometryVersion===base.sourceGeometryVersion&&m.seams===base.seams.length&&m.waterDigest===hash(hydro)&&m.transportDigest===hash(transport),'original map boundary/land/transport input differs');
  const footprints=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId),landCells=Object.groupBy(world('land-cells.json'),r=>r[0]),settlements=Object.groupBy(world('settlements.json'),r=>r.districtId),constraints=siteConstraints(hydro,transport);
  const ids=districtIds??m.districts.map(r=>r.id),districts=[];let observed=0,seats=0;
@@ -83,7 +84,7 @@ export function reviewNationalSchoolLand({parentRoot=join(root,'development/map-
   const byId=new Map(settlements[id].map(q=>[q.id,q])),footById=new Map(footprints[id].map(q=>[q.id,q]));
   check(byId.size===settlements[id].length&&footById.size===footprints[id].length&&byId.size===footById.size,'duplicate/missing original settlement geometry');
   for(const p of shard.places){const q=byId.get(p.id),f=footById.get(p.id);check(q&&f&&q.districtId===id&&q.cityId===shard.city&&q.name===p.name&&q.kind===p.kind&&f.properties?.districtId===id&&f.properties?.id===p.id&&Math.abs(q.areaKm2-f.properties.areaKm2)<.00001,'signed school district/place mismatch');}
-  const land=landIndex({boundary:boundary.payload.boundary,footprints:footprints[id],landCells:landCells[id],constraints,expansionKm2:region.constructionKm2.expansion}),districtSurface=surface(boundary.payload.boundary),signed=barriers(shard),view=openDistrict(shard),occupied=new Map(),rows=[];
+  const land=landIndex({boundary:boundary.payload.boundary,footprints:footprints[id],landCells:landCells[id],constraints,expansionKm2:region.constructionKm2.expansion}),districtSurface=boundaryContext.surfaceFor(id),signed=buildSignedSchoolSurfaceBarrierIndex(shard),view=boundaryContext.districtFor(id).view,occupied=new Map(),rows=[];
   function reserve(q,owner){for(const k of cells(q)){check(!occupied.has(k)||occupied.get(k)===owner,'overlapping old/proposed site');occupied.set(k,owner);}}
   for(const p of shard.places)for(const r of p.blocks)reserve(r,key(p,r));
   for(const p of shard.places)for(const r of p.blocks){
@@ -120,5 +121,5 @@ export function reviewNationalSchoolLand({parentRoot=join(root,'development/map-
   districts.push({district:id,sourceDigest:ref.digest,signedBarrierCount:signed.entries,secondaryExitCount:signed.secondaryExitCount,counts,rows});progress?.({district:id,counts});
  }
  if(districtIds===null)check(districts.length===296&&observed===5214&&seats===4431900&&seats===m.summary.services.schoolSeats&&districts.reduce((n,d)=>n+d.secondaryExitCount,0)===779,'national school or secondary-exit count mismatch');
- return {scope:'national-signed-school-campus-land-preflight-v1',pin:parent.pin,sourceLandGitRef:sourceRef,sourceLandBlobs:sourceBlobs,geometryGitRef:geometryRef,searchRadiusCells,districts,observed,seats,...immutableBoundary};
+ return {scope:'national-signed-school-campus-land-preflight-v1',pin:parent.pin,sourceLandGitRef:sourceRef,sourceLandBlobs:sourceBlobs,geometryGitRef:geometryRef,administrativeEvidence:boundaryContext.administrativeEvidence,searchRadiusCells,districts,observed,seats,...immutableBoundary};
 }
