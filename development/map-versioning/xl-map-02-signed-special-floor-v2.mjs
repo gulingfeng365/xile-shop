@@ -33,8 +33,10 @@ const shapeKeys=['type','frame','coordinates'];
 const floorShape=g=>exact(g,shapeKeys)&&g.frame==='world-units'&&['Rectangle','Polygon','MultiPolygon'].includes(g.type);
 const checkedArea=g=>{
   if(!floorShape(g)||metre!==24)throw Error('unverified world floor frame');
-  const xs=g.type==='Rectangle'?[g.coordinates[0],g.coordinates[1],g.coordinates[0]+g.coordinates[2],g.coordinates[1]+g.coordinates[3]]:polygons(g).flat(3);
-  if(!xs.every(n=>Number.isFinite(n)&&Math.abs(n)<=1e9))throw Error('invalid world coordinate');
+  // Every single held ground/slab/surface, even a gross-only floor with
+  // no measured child, must pass the same exact lattice/vertex guard
+  // before the original topology/area calculation.
+  exactShapes(g);
   const a=measurePublicFloorOutline(g);
   if(!num(a.grossM2)||a.grossM2<=0||!num(a.exteriorM2)||!num(a.voidM2)||!near(a.grossM2+a.voidM2,a.exteriorM2))
     throw Error('invalid signed floor area');
@@ -43,7 +45,7 @@ const checkedArea=g=>{
 const metrics=m=>exact(m,publicMetricKeys)&&publicMetricKeys.every(k=>m[k]===null||num(m[k]))&&
   num(m.grossM2)&&m.grossM2>0&&num(m.exteriorM2)&&num(m.voidM2)&&near(m.grossM2+m.voidM2,m.exteriorM2)&&
   ['usableM2','freeM2','walkableM2'].every(k=>m[k]===null||m[k]<=m.grossM2+1e-6)&&
-  (m.walkableM2===null||m.freeM2!==null&&m.walkableM2<=m.freeM2+1e-6);
+  (m.walkableM2===null||m.walkableM2===0||m.freeM2!==null&&m.walkableM2<=m.freeM2+1e-6);
 const metricNear=(a,b)=>publicMetricKeys.every(k=>a[k]===null?b[k]===null:b[k]!==null&&near(a[k],b[k]));
 
 // Existing v1 signed polygon topology validator remains the ONLY arithmetic
@@ -51,13 +53,6 @@ const metricNear=(a,b)=>publicMetricKeys.every(k=>a[k]===null?b[k]===null:b[k]!=
 // containment for clearance/usable subsets (shared boundaries are allowed).
 // It never rounds geometry, fills holes, invents room topology, or grants
 // route traversal. Bound the work for one requested actual floor.
-function polygons(g){
-  if(g.type==='Rectangle'){
-    const [x,y,w,h]=g.coordinates;
-    return [[[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]]];
-  }
-  return g.type==='Polygon'?[g.coordinates]:g.coordinates;
-}
 const decimal=n=>{
   if(!Number.isFinite(n)||Math.abs(n)>1e9)throw Error('unsupported world coordinate');
   const [mant,exp='0']=String(n).toLowerCase().split('e'),negative=mant.startsWith('-');
@@ -67,13 +62,34 @@ const decimal=n=>{
   const key=(negative? -1n:1n)*BigInt(a+b);
   return {key,scale};
 };
+const addDecimal=(a,b)=>{
+  const scale=Math.max(a.scale,b.scale);
+  return {key:a.key*10n**BigInt(scale-a.scale)+b.key*10n**BigInt(scale-b.scale),scale};
+};
+const decimalInWorld=d=>{
+  const a=d.key<0n?-d.key:d.key,limit=1000000000n;
+  return d.scale<0?a*10n**BigInt(-d.scale)<=limit:a<=limit*10n**BigInt(d.scale);
+};
+function decimalParts(g){
+  if(g.type==='Rectangle'){
+    // Original JSON x,y,width,height are independently exact decimals.
+    // Never derive the rectangle endpoint with floating x+w (0.1+0.2).
+    const [x,y,w,h]=g.coordinates.map(decimal);
+    if(w.key<=0n||h.key<=0n)throw Error('degenerate exact clearance edge');
+    const right=addDecimal(x,w),bottom=addDecimal(y,h);
+    if(!decimalInWorld(right)||!decimalInWorld(bottom))throw Error('unsupported world coordinate');
+    return [[[[x,y],[right,y],[right,bottom],[x,bottom],[x,y]]]];
+  }
+  const parts=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  return parts.map(p=>p.map(ring=>ring.map(p=>p.map(decimal))));
+}
 function exactShapes(a,b){
-  const parts=[polygons(a),polygons(b)];
+  const raw=b===undefined?[decimalParts(a)]:[decimalParts(a),decimalParts(b)];
   let maxScale=0,vertices=0;
-  const raw=parts.map(p=>p.map(r=>r.map(ring=>ring.map(pt=>{
+  for(const set of raw)for(const p of set)for(const ring of p)for(const pt of ring){
     if(++vertices>1024)throw Error('bounded clearance geometry');
-    return pt.map(x=>{const d=decimal(x);maxScale=Math.max(maxScale,d.scale);return d});
-  }))));
+    for(const d of pt){if(!decimalInWorld(d))throw Error('unsupported world coordinate');maxScale=Math.max(maxScale,d.scale)}
+  }
   const scaled=raw.map(p=>p.map(r=>r.map(ring=>ring.map(pt=>pt.map(d=>d.key*10n**BigInt(maxScale-d.scale))))));
   for(const set of scaled)for(const p of set)for(const ring of p)for(let i=1;i<ring.length;i++)
     if(ring[i][0]===ring[i-1][0]&&ring[i][1]===ring[i-1][1])throw Error('degenerate exact clearance edge');
@@ -151,8 +167,10 @@ function surface(s){
 }
 function below(child,parent){
   if(child.area===null)return true;
-  if(parent.area===null)return false;
+  // Actual owner-confirmed empty is a subset of every possible parent,
+  // even when the parent's measured area is still unknown.
   if(child.area===0)return true;
+  if(parent.area===null)return false;
   return parent.area>0&&subset(child.shape,parent.shape);
 }
 function readMetrics(f){
@@ -201,14 +219,15 @@ function buildingRecord(r,b,ctx){
    'ground','groundSourceDigest','groundM2','inventory','inventoryComplete','inventoryDigest','floorRefs'];
   if(!exact(r,keys)||r.schema!==specialFloorSchema||r.revision!==ctx.pin.revision||r.districtId!==ctx.districtId||
      r.districtDigest!==ctx.districtDigest||r.buildingId!==b.id||r.doorId!==b.id||!point(r.doorPoint)||!same(r.doorPoint,b.point)||
-     typeof r.inventoryComplete!=='boolean'||!sha(r.groundSourceDigest)||!sha(r.inventoryDigest)||
+     typeof r.inventoryComplete!=='boolean'||!sha(r.groundSourceDigest)||!sha(r.inventoryDigest)||!num(r.groundM2)||r.groundM2<=0||
      !uniqueFloors(r.inventory)||!r.inventory.every(floorIdentity)||!uniqueFloors(r.floorRefs)||!r.floorRefs.every(floorRef)||
      new Set(r.floorRefs.map(f=>f.asset.digest)).size!==r.floorRefs.length||
      hashRecord(r.inventory)!==r.inventoryDigest)return false;
   const ids=new Set(r.inventory.map(inventoryKey)),refs=new Set(r.floorRefs.map(inventoryKey));
+  const groundM2=checkedArea(r.ground).grossM2;
   return r.floorRefs.every(x=>ids.has(inventoryKey(x)))&&
     (!r.inventoryComplete||r.inventory.length>0&&ids.size===refs.size)&&
-    near(checkedArea(r.ground).grossM2,r.groundM2);
+    near(groundM2,r.groundM2)?groundM2:null;
 }
 function floorRecord(f,b,r,ctx){
   if(!exact(f,['schema','revision','districtId','districtDigest','buildingId','floorId','ordinal','sourceFloorDigest','sourceCollisionDigest',
@@ -251,7 +270,12 @@ export function createSpecialFloorReader({mapOwner,readAsset,verifyPublishedPin,
     if(!current()||!(raw instanceof Uint8Array||raw instanceof ArrayBuffer))throw Error('special-floor asset unavailable');
     const bytes=raw instanceof ArrayBuffer?new Uint8Array(raw.slice(0)):new Uint8Array(raw);
     if(bytes.byteLength!==r.bytes||hashBytes(bytes)!==r.digest)throw Error('special-floor asset digest mismatch');
-    return deepFreeze(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes),value=JSON.parse(text);
+    // Future v2 assets use exact canonical compact JSON. Reject duplicate
+    // keys, alternate numeric lexical encodings (including silent parse
+    // rounding) and BOM/whitespace instead of reconstructing signed bytes.
+    if(JSON.stringify(value)!==text)throw Error('noncanonical signed special-floor asset');
+    return deepFreeze(value);
   }
   async function context(buildingId,expected){
     if(!id(buildingId))throw Error('invalid actual building id');
@@ -282,7 +306,8 @@ export function createSpecialFloorReader({mapOwner,readAsset,verifyPublishedPin,
     const r=await checked('special-floors-v2/buildings/'+item.asset.digest+'.json',item.asset,maxBuildingAsset,pin,current);
     const ctx=Object.freeze({pin,districtId,buildingId,districtDigest,extensionIndexDigest:district.index.digest,
       buildingAssetDigest:item.asset.digest,inventoryDigest:r.inventoryDigest});
-    if(!buildingRecord(r,lot,ctx)||!current())throw Error('invalid actual floor inventory/geometry');
+    const groundM2=buildingRecord(r,lot,ctx);
+    if(!num(groundM2)||groundM2<=0||!current())throw Error('invalid actual floor inventory/geometry');
     const proof=await sourceOwner.verifyBuilding(r,ctx);
     if(!current()||!ownerProofMatches(proof,ctx,item.asset.digest)||proof.originalOwnerRevision!==ownerRevision||
        proof.actualPlacementVerified!==true||proof.actualStoreyInventoryVerified!==true||proof.currentAuthoritativeGeometryMounted!==true||proof.uniqueActualFloorOwnership!==true||proof.actualGroundSourceDigest!==r.groundSourceDigest||
@@ -294,7 +319,7 @@ export function createSpecialFloorReader({mapOwner,readAsset,verifyPublishedPin,
     // The original owner explicitly attests that every published reference
     // has its independent actual polygon/measurement source, not a C/D plan
     // or a proposed footprint multiplied by floors. Per-floor reads recheck.
-    return {r,lot,ctx,current,legacy,ownerRevision};
+    return {r,lot,ctx,current,legacy,ownerRevision,groundM2};
   }
   return Object.freeze({
     async building(buildingId,expected){
@@ -303,7 +328,7 @@ export function createSpecialFloorReader({mapOwner,readAsset,verifyPublishedPin,
         if(c.unknown)return c.unknown;if(!c.current())return unknown('active-map-changed');
         const {r,ctx}=c;
         return deepFreeze({ok:true,source:specialFloorSchema,buildingId,districtId:ctx.districtId,pin:ctx.pin,
-          footprintM2:r.groundM2,...completeTotals(r,true),floorRefs:r.floorRefs.map(f=>({floorId:f.floorId,ordinal:f.ordinal,metrics:f.metrics})),
+          footprintM2:c.groundM2,...completeTotals(r,true),floorRefs:r.floorRefs.map(f=>({floorId:f.floorId,ordinal:f.ordinal,metrics:f.metrics})),
           routeVerified:false,authorizesEntry:false,writes:0,legacyV1:c.legacy});
       }catch(e){return unknown(readFailure(e))}
     },
@@ -325,7 +350,7 @@ export function createSpecialFloorReader({mapOwner,readAsset,verifyPublishedPin,
            proof.actorRadiusUnits!==8||proof.clearanceModel!==f.clearanceModel||
            !same(proof.measuredSurfaceSourceDigests,[f.usable.sourceDigest,f.free.sourceDigest,f.walkable.sourceDigest])||
            (f.metrics.freeM2!==null&&(proof.actualFreeSurfaceVerified!==true||proof.currentCollisionContractMounted!==true))||
-           (f.metrics.walkableM2!==null&&proof.actualWalkableClearanceVerified!==true)||
+           (f.metrics.walkableM2!==null&&(proof.actualWalkableClearanceVerified!==true||proof.currentCollisionContractMounted!==true))||
            (f.metrics.usableM2!==null&&proof.actualUsablePartitionVerified!==true))
           return unknown('original-floor-collision-owner-unverified');
         return deepFreeze({ok:true,source:specialFloorSchema,pin:ctx.pin,buildingId,districtId:ctx.districtId,
