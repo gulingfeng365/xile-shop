@@ -9,6 +9,35 @@ export const nativeManifest='306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f
 export const nativeOrdinarySourceOwner='native-ordinary-ground-v1';
 const meta='world63_region_native_journey_revision_v1';
 const schemaPins=Object.freeze({
+  "world63_family_npc_no_second_foot_v1": "9d54eaa17e1a580f2f241bd03a61ee484a916fc071216aed554a6aa154cad29e",
+  "world63_formal_motion_apply": "d8d4afd1c66c9cc03d343eda92f709160ef3e2508d7a6a3ce2e6bbe821337500",
+  "world63_formal_motion_head_insert_guard": "5b41cdca5d19c2866995682049c48880e6282eaa77492f71aa249faafb6ef8cd",
+  "world63_formal_motion_head_no_delete": "02bf93ec1480a29319ec8c679637ae5fa3609d489db78ee5632767408186c0c2",
+  "world63_formal_motion_head_update_guard": "07e5d46a4217234bda832d18ab431962605ce0bd00847981d021a6d8aa696d2e",
+  "world63_formal_motion_receipt_no_delete": "fae12847044a4296445e32f2ac8e114764240705f54c16fa54452b5ae61dca7c",
+  "world63_formal_motion_receipt_no_update": "2bed8e83691197f55f1aa2cf35a1530e1296f3c1ec65bc23637253035f7a62b9",
+  "world63_formal_motion_static_fence_v1": "8f4bc938b2dd3a6e4d83c1c09d441b1b898ea880fd0197a6e47f7e5f523cee87",
+  "world63_npc_static_reverify_guard_v1": "0d0f048203c19bfcdf3bf6e82582bca27eeb2072de5235a425e4a241a3993f11",
+  "world63_region_frame_apply_v1": "f4a2090785e4e0d94b5edba182d3963e02c7104d49184358572db14484c93636",
+  "world63_region_frame_event_no_delete_v1": "11a81a13d44e6d3f8417d5609b851297484a6efaab5dea76c738a7221d817741",
+  "world63_region_frame_event_no_update_v1": "50faf1fb86685933f0d185a2e687aac3a19ecbe1c878e88fe77e17f3579fa04e",
+  "world63_region_lease_cell_no_delete_v1": "0e79fb040814e65d96c643a87c1921617dc1b3d77f376d9366b1f27c9952f923",
+  "world63_region_lease_cell_no_update_v1": "6bc200b39e9267caf86b59dfcc563a7a4d2e13ac4a92356bbc79aa5be64c7c77",
+  "world63_region_lease_insert_apply_v1": "f24e90af005bf0317fcda42b4f6c78c23fbdb65fcccc61db6f3c0dacf463b109",
+  "world63_region_lease_intent_no_delete_v1": "64516384f01356e95d5cfc352b41ce1f3987b8c2fbb90781520dfcd9575615bc",
+  "world63_region_lease_intent_no_update_v1": "04ddfe3eea6658ba30c63c77da7b293aa1b5cba8227cd3063e24f440f17c631d",
+  "world63_region_lease_no_delete_v1": "11ad7be529fc56871df42e01abff3536cae38598a573e8bf9a996d8f5c94588b",
+  "world63_region_lease_no_update_v1": "af808c1b1fb57556690cdcb6e579488904e1a7c1dad0fdba6689f56b128fcde3",
+  "world63_region_lease_outcome_apply_v1": "c2e34a152982dd252f70df468d46ffda2ed0656d6f2945af6a18aa400218d6b2",
+  "world63_region_lease_outcome_no_delete_v1": "b31f55a0f4b009eac54184c98c70515243672e3dfaa7da69d8baceffea820d60",
+  "world63_region_lease_outcome_no_update_v1": "919648625c29d044be8042c8f9e314746615fcf54d630ab1b3d93d0ee6f4d030",
+  "world63_region_frame_head_insert_guard_v1": "76c2463b081e138b6245be90470ade83d14f0a9e7326edaf7a7899e7c4b0f74c",
+  "world63_region_frame_head_no_delete_v1": "eb2e404ae36f245636e4f6133ac8cbc2ccede51f1d26e875b3478e55493869b4",
+  "world63_region_source_watermark_invalidate_insert_v1": "a6acf63288dd0939b18bd5646ef11887498151d4409e6fbfd2dd6aca8f2c9e5b",
+  "world63_region_source_watermark_invalidate_update_v1": "e381c4d1b74ff5cb184aefb94e5d55005ed018b795e1e5d4a2e0c2ebe0a67d53",
+  "world63_region_source_watermark_no_delete_v1": "6d51d2d7a82daaf2d117ce298d136a5a31c46c9cb9f8ce021b41ac4e00c414c8",
+  "society_guard": "c418e94961a45f0c3f32374cefbe582ca7101c76ce42e36ddaea8d5b445cbe8d",
+  "society_post": "8a987190ce57d61fd17876fc8132c1f1456be2eb11df7a84181b8610d8af3c53",
   society_world:'807a958860473bb0bc648b3024c1597d5989036f40090c0f0cd24e5026e8a43b',
   society_receipts:'1e57d1fcb29f39a838795fbb1a0ebe19810e7566dbd930355b3813092f82d01b',
   world63_formal_motion_heads:'9ca69f8f70763d128017cbe199f3d9a4668630d814de0319cfc8ad014f38de13',
@@ -97,10 +126,10 @@ const writers=[
 ];
 const watermarkWhen=`NEW.category=${sourceKey} AND NEW.source_owner=${owner} AND NEW.valid=1`;
 const watermarkGuard=abort('native ordinary snapshot generation changed',`NEW.topology_hash IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${gen('NEW.receipt_id')}`);
-const frames=trigger('world63_region_native_journey_frame_v1','BEFORE INSERT','world63_region_frame_event_v1',nativeFrame('NEW'),abort('native ordinary snapshot generation changed',`NEW.topology_hash IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${sourceEntry('NEW')} OR NOT ${currentOrdinary('NEW')}`));
-const lease=trigger('world63_region_native_journey_lease_v1','BEFORE INSERT','world63_region_lease_v1',nativeLease('NEW'),abort('native ordinary lease snapshot changed',`json_extract(NEW.claim_json,'$.topologyHash') IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT (${allRefs('NEW')})`));
+const frames=trigger('world63_region_native_journey_frame_v1','BEFORE INSERT','world63_region_frame_event_v1',nativeFrame('NEW'),abort('native ordinary snapshot generation changed',`NEW.topology_hash IS NOT ${manifest} OR EXISTS(SELECT 1 FROM world63_region_frame_event_v1 prior WHERE prior.epoch_id=NEW.epoch_id AND prior.epoch_at=NEW.epoch_at AND prior.cell_key=NEW.cell_key AND prior.revision=NEW.revision) OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${sourceEntry('NEW')} OR NOT ${currentOrdinary('NEW')}`));
+const lease=trigger('world63_region_native_journey_lease_v1','BEFORE INSERT','world63_region_lease_v1',nativeLease('NEW'),abort('native ordinary lease snapshot changed',`json_extract(NEW.claim_json,'$.topologyHash') IS NOT ${manifest} OR EXISTS(SELECT 1 FROM world63_region_lease_v1 prior WHERE prior.lease_id=NEW.lease_id) OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT (${allRefs('NEW')})`));
 const intent=trigger('world63_region_native_journey_intent_v1','BEFORE INSERT','world63_region_lease_intent_v1',`EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${nativeLease('l')})`,
- abort('native ordinary intent snapshot changed',`NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${currentAll('l')})`));
+ abort('native ordinary intent snapshot changed',`EXISTS(SELECT 1 FROM world63_region_lease_intent_v1 prior WHERE prior.lease_id=NEW.lease_id) OR NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${currentAll('l')})`));
 const newWalk=`NEW.subject_kind='generated-npc' AND NEW.kind IN ('walk','hold') AND EXISTS(SELECT 1 FROM world63_region_lease_intent_v1 i JOIN world63_region_lease_v1 l USING(lease_id)
  WHERE i.request_id=NEW.request_id AND l.epoch_id=NEW.epoch_id AND l.epoch_at=NEW.epoch_at
  AND json_extract(l.claim_json,'$.subjectKey') IS NEW.subject_key AND ${nativeLease('l')})`;
@@ -120,7 +149,7 @@ const receipt=trigger('world63_region_native_journey_receipt_v1','BEFORE INSERT'
 // need not be valid. The original outcome guard verifies actual head+receipt.
 // Ensure the native generation did not change before final committed outcome.
 const outcome=trigger('world63_region_native_journey_outcome_v1','BEFORE INSERT','world63_region_lease_outcome_v1',`NEW.kind='committed' AND EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${nativeLease('l')})`,
- abort('native ordinary completion snapshot changed',`NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${exactEpoch('l.epoch_id','l.epoch_at')} AND (${allRefs('l')}))`));
+ abort('native ordinary completion snapshot changed',`EXISTS(SELECT 1 FROM world63_region_lease_outcome_v1 prior WHERE prior.lease_id=NEW.lease_id) OR NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${exactEpoch('l.epoch_id','l.epoch_at')} AND (${allRefs('l')}))`));
 const guards=[trigger('world63_region_native_journey_watermark_i_v1','BEFORE INSERT','world63_region_source_watermark_v1',watermarkWhen,watermarkGuard),trigger('world63_region_native_journey_watermark_u_v1','BEFORE UPDATE','world63_region_source_watermark_v1',watermarkWhen,watermarkGuard),frames,lease,intent,receipt,outcome];
 const metaGuards=[
  trigger('world63_region_native_journey_meta_insert_v1','BEFORE INSERT',meta,'',abort('native generation already initialized or invalid origin',`EXISTS(SELECT 1 FROM ${meta}) OR NEW.singleton IS NOT 1 OR NEW.revision IS NOT 1 OR NEW.unavailable IS NOT 0`)),
