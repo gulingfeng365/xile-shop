@@ -1,0 +1,95 @@
+{
+  "result": {
+    "/city2d.js": {
+      "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+      "candidate": "b99f510ec20c0141313900c73884119704b27ad8be1a3a852e267a3f765676b4",
+      "packedParent": "0ff5105cf907ee083d0679c36d636f46a906a196c17c38b61491a7d421f97bcf",
+      "packedCandidate": "129b49e9b672704ed7b7c4af4a5e47bdbe0b9fca177aa8a1dd09f37ba0167f75",
+      "range": [
+        1942250,
+        2355942
+      ],
+      "bytes": 961754
+    },
+    "/city2d-online.js": {
+      "parent": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+      "candidate": "1c486044a7f19d6964fc8e789b65d5dd4b3bef6faff62ffc83e9110fc4cbddae",
+      "packedParent": "2363a80fd7fb218603c4b57a281389943704729b12ad1500ad863fd7b9a92b31",
+      "packedCandidate": "94bbafa52afe2452484dda40f9829c8219d1f1296d8511fe2ae169fb56b4f1cb",
+      "range": [
+        2747203,
+        2753727
+      ],
+      "bytes": 14087
+    },
+    "/open-world.html": {
+      "parent": "bb5adde95c1a57affec2f984d4267a0d1255d7cc7eb3d2da93d8e3601e4fe5b3",
+      "candidate": "f629b9e803680a0f4ffe3773b9dfdac83e6b39586715bdf73299881330e13373",
+      "packedParent": "ab7ccf97c0353f5098d584b73c1490404f29f23ecfc34887b8062e164865e89b",
+      "packedCandidate": "7375c973947d394287ceed9174ce98ca2498cc553940893c34f6feee4dca3f1e",
+      "range": [
+        3722127,
+        3733827
+      ],
+      "bytes": 21309
+    }
+  },
+  "owner": {
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "e39ab8446d3335ee594d6425fa3847625db61e2afa26aafddbf9ebe9722f772c"
+  },
+  "worker": {
+    "parent": "d7afe5c0677eda26a712cf7f3291b23ea5321ecd8bff1a62af6b5ed5e598da85",
+    "candidate": "2432f6f55ba6fbeb60dd350e28c41a2d090ba80b224b6bc7e20cba30aa781ccc"
+  },
+  "gapSpan": [
+    527655,
+    533020
+  ],
+  "gapBefore": "873f478e539763d2a19d75cf9082e5f9f63e6cf8cf2d7504717979798e1116e9",
+  "gapAfter": "fcb18ad30a429147be2ffab61959d0b61655bb9e5490d9a760fb0b0337a5d1d8",
+  "oldHtml": "-street-order-retail-v1-r1247-bus-stride-park-market-viewport-typed-walk-8b3b0c0ab593\"",
+  "newHtml": "-street-order-retail-v1-r1247-bus-stride-park-market-viewport-typed-walk-registered-gap-b99f510ec20c\"",
+  "exactInverse": true,
+  "readyForRelease": false,
+  "blockedBy": "missing-original-server-issued-changed-pose-anchor-and-atomic-path-CAS",
+  "checks": [
+    {
+      "k": "composer",
+      "status": 0
+    },
+    {
+      "k": "city",
+      "status": 0
+    },
+    {
+      "k": "online",
+      "status": 0
+    },
+    {
+      "k": "owner",
+      "status": 0
+    },
+    {
+      "k": "worker",
+      "status": 0
+    }
+  ],
+  "previousParkingAndWalkPreserved": true,
+  "actualVersion": "58d40f13… (root deployment verified, actual 72 module GET pins)",
+  "sourceOnly": true,
+  "officialQa": false,
+  "releaseAuthorized": false,
+  "existingDrafts": [
+    2339,
+    2343
+  ],
+  "retainsPriorTypedWalkAndCommittedParking": true,
+  "limitations": [
+    "Actual changed-pose movement remains authority-gated; update ordinary drive returns during unconfirmed gap until server owner can accept legal path. Retains joystick input, painted view and prior observed local frames, but does not yet allow continued nonblocking physical driving in this interval.",
+    "Local observations are bounded in-memory, no persistence across reload, no server receipt, no client time accepted as world time or private data projected.",
+    "No false parking, exit, collision, claim or signed location; no automatic movement to older coordinates, no manual recheck button for ordinary sync in staged source.",
+    "Exact same-position recovery needs original role/title/revision, fresh owner projection and signed local geometry, same-position heartbeat and final independent reread. Explicit auth denial remains blocked.",
+    "Separate contracted path owner must issue the exact server anchor and verify path segment bounds, real server elapsed, identity/epoch/current region fences, dynamic occupancy, geometry and exact CAS/receipt."
+  ]
+}
