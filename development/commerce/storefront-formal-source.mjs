@@ -57,22 +57,30 @@ export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate}
  if(authority!==commercialSiteReadAuthority||!db?.prepare||!scope||!nat(scope.worldVersion)||!scope.worldVersion||!nat(scope.worldMs)||!nat(scope.elapsedMs)||
    towns.length!==63||!Array.isArray(doors)||doors.length>128||doors.some(d=>!id(d))||
    new Set(doors).size!==doors.length||typeof readPin!=='function'||typeof locate!=='function')return deny('scope');
- const district=territories.find(t=>t.id===scope.district&&t.tier==='district'),city=cities.findIndex(t=>t.id===district?.parentId);
- if(city<0)return deny('district');
  try{
-   requirePin(scope.pin);
-   if(!sameRevision(readPin(),scope.pin))return deny('map-changed');
-   const r=await db.prepare(SQL).bind(JSON.stringify(doors),city).first();
-   if(!sameWorld(r,scope))return deny('world-head-changed');
+   // Capture only the existing trusted owner scope and exact requested doors.
+   // Never let mutation by a concurrent host operation produce a mixed page.
+   const rawPin=requirePin(scope.pin),pin=Object.freeze({world:rawPin.world,major:rawPin.major,minor:rawPin.minor,
+     frame:rawPin.frame,unitsPerMetre:rawPin.unitsPerMetre,revision:rawPin.revision,manifestDigest:rawPin.manifestDigest});
+   const snapshot=Object.freeze({district:scope.district,worldVersion:scope.worldVersion,worldMs:scope.worldMs,elapsedMs:scope.elapsedMs,pin});
+   const requested=Object.freeze([...doors]);
+   const currentScope=()=>scope.district===snapshot.district&&sameWorld(scope,snapshot)&&scope.elapsedMs===snapshot.elapsedMs&&
+     sameRevision(scope.pin,pin)&&doors.length===requested.length&&requested.every((door,index)=>doors[index]===door)&&sameRevision(readPin(),pin);
+   const district=territories.find(t=>t.id===snapshot.district&&t.tier==='district'),city=cities.findIndex(t=>t.id===district?.parentId);
+   if(city<0)return deny('district');
+   if(!currentScope())return deny('map-changed');
+   const r=await db.prepare(SQL).bind(JSON.stringify(requested),city).first();
+   if(!sameWorld(r,snapshot)||!currentScope())return deny('world-head-changed');
    const f=parse(r.firms),d=parse(r.development),e=parse(r.enterprises);
-   if(f.length>2000||d.length>doors.length||e.length>doors.length)return deny('source-over-limit');
-   const claims=cityClaims(f,city,new Set(doors),scope.worldVersion);
+   if(f.length>2000||d.length>requested.length||e.length>requested.length)return deny('source-over-limit');
+   const claims=cityClaims(f,city,new Set(requested),snapshot.worldVersion);
    const developments=new Map(d.map(x=>[x.door,x])),enterprises=new Map(e.map(x=>[x.door,x]));
    if(developments.size!==d.length||enterprises.size!==e.length)return deny('duplicate-source');
    const rows=[];
-   for(const door of doors){
-     const space=await locate(scope.district,door);
-     if(!space||space.id!==door||space.district!==scope.district||space.kind!=='building'||space.use!=='retail'||
+   for(const door of requested){
+     const space=await locate(snapshot.district,door);
+     if(!currentScope())return deny('head-changed');
+     if(!space||space.id!==door||space.district!==snapshot.district||space.kind!=='building'||space.use!=='retail'||
        space.door?.id!==door||!Array.isArray(space.door.point)||space.door.point.length!==2||
        !space.door.point.every(Number.isFinite)||!Number.isFinite(space.usableM2)||space.usableM2<=0){
        rows.push({buildingId:door,registration:'geometry-unverified',rent:null,legalVacancy:null});continue;
@@ -85,12 +93,16 @@ export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate}
      else if(registeredCounter)registration=ep.opened===1?'licensed-counter-open':'licensed-counter-closed';
      else if(ep)registration='counter-registration-unverified';
      else if(dev)registration='development-record-no-lease-right';
-     rows.push({buildingId:door,district:scope.district,door:[...space.door.point],usableM2:space.usableM2,
+     rows.push({buildingId:door,district:snapshot.district,door:[...space.door.point],usableM2:space.usableM2,
        registration,rent:null,legalVacancy:null,commercialTitle:null});
    }
-   if(!sameRevision(readPin(),scope.pin)||!sameWorld(await db.prepare(HEAD).first(),scope))return deny('head-changed');
-   return {ok:true,source:'original-commercial-location-evidence-v1',district:scope.district,pin:scope.pin,
-     worldVersion:scope.worldVersion,elapsedMs:scope.elapsedMs,rows,
+   if(!currentScope())return deny('head-changed');
+   const head=await db.prepare(HEAD).first();
+   // Recheck pin/scope AFTER the awaited final owner head read, not before it.
+   // A map switch during that wait invalidates the entire old result.
+   if(!sameWorld(head,snapshot)||!currentScope())return deny('head-changed');
+   return {ok:true,source:'original-commercial-location-evidence-v1',district:snapshot.district,pin:snapshot.pin,
+     worldVersion:snapshot.worldVersion,elapsedMs:snapshot.elapsedMs,rows,
      // #1678/#1689 may consume this as an explicitly incomplete page.
      // Empty VERIFIED listings is not an actual vacancy census.
      listings:[],complete:false,fromStart:false,cursor:null,verifiedVacantCount:null,
