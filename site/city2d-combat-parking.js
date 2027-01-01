@@ -25,16 +25,51 @@ export function combatParkLabel(world,spot){
  return '银杏路停车位';
 }
 
+// Project both oriented rectangles onto the axes of each body.
+function touches(a,b,margin=0){
+ const span=(q,t)=>q.halfLength*Math.abs(Math.cos(q.heading-t))+q.halfWidth*Math.abs(Math.sin(q.heading-t));
+ for(const t of [a.heading,a.heading+Math.PI/2,b.heading,b.heading+Math.PI/2]){
+  const gap=Math.abs((a.x-b.x)*Math.cos(t)+(a.y-b.y)*Math.sin(t))-span(a,t)-span(b,t);
+  if(margin?gap>=margin-1e-7:gap>1e-7)return false;
+ }
+ return true;
+}
+
+export function combatBayConflict(body,reserved){
+ return reserved.some(p=>p.key!=null&&p.key===body.key||!pose(p)||!Number.isFinite(p.halfLength)||
+  !Number.isFinite(p.halfWidth)||touches(body,p,4));
+}
+
 export function occupiesThroughLane(world,spot,model){
  if(!spot||!world?.at||!model)return true;
  const tile=world.at(spot.x,spot.y);
  if(!tile||tile.lake)return false;
- const samples=[];
+ const samples=[],checked=new Set();
+ const hull={x:spot.x,y:spot.y,heading:spot.heading||0,halfLength:model[0],halfWidth:model[1]};
  const c=Math.cos(spot.heading||0),s=Math.sin(spot.heading||0);
  for(const along of [-model[0],0,model[0]])for(const lat of [-model[1],0,model[1]])
   samples.push({x:spot.x+along*c-lat*s,y:spot.y+along*s+lat*c});
  for(const p of samples){
   const block=world.at(p.x,p.y);if(!block)continue;
+  // A rebuilt block need not have a street through its centre. Its
+  // onRoad also admits the parking apron, whereas place uses the actual
+  // open street segments and pedestrian crossings only.
+  if(block.rebuild){
+   const place=block.rebuild.place(p.x,p.y);
+   if(place==='road'||place==='zebra')return true;
+   // A diagonal edge may nick the end of a street between probes.
+   // Match the segment end caps used by rebuild-world.streets().
+   if(!checked.has(block)){
+    checked.add(block);
+    for(const segment of block.rebuild.segments){
+     if(segment.restrictions.includes('closed'))continue;
+     const [a,b]=segment.points;
+     if(touches(hull,{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,heading:0,
+        halfLength:Math.abs(b[0]-a[0])/2+localLane,halfWidth:Math.abs(b[1]-a[1])/2+localLane}))return true;
+    }
+   }
+   continue;
+  }
   const u=p.x-block.x,v=p.y-block.y;
   if(block.avenue){
    const laneA=throughLane(block,u,-1),laneB=throughLane(block,u,1);
@@ -49,7 +84,8 @@ export function occupiesThroughLane(world,spot,model){
  return false;
 }
 
-function reservedHit(bay,body,reserved){
+function reservedHit(bay,body,reserved,measured){
+ if(measured)return combatBayConflict(body,reserved);
  return reserved.some(p=>{
   if(p.key===bay.key)return true;
   const dx=Math.abs(p.x-body.x),dy=Math.abs(p.y-body.y);
@@ -70,7 +106,7 @@ function accept(world,model,index,candidate,reserved){
  if(!clearDriveHull(world,model,candidate.x,candidate.y,candidate.heading))return null;
  if(occupiesThroughLane(world,candidate,model))return null;
  const body={key:candidate.key,x:candidate.x,y:candidate.y,heading:candidate.heading,halfLength:model[0],halfWidth:model[1]};
- if(reservedHit(candidate,body,reserved))return null;
+ if(reservedHit(candidate,body,reserved,world.at(candidate.x,candidate.y)?.rebuild))return null;
  const door=doorFor(world,candidate,model);
  return {ok:true,pickup:{...candidate,model:index,door:door||null},reservedFootprint:body};
 }
@@ -106,7 +142,8 @@ export function chooseCombatVehicleBay(world,vehicle,{reserved=[],persisted=null
   if(tile.network?.tunnel||tile.lake)continue;
   for(const bay of parkingBays(tile)){
    if(bay.length<need)continue;
-   const heading=bay.dir===1?0:Math.PI;
+   if(tile.rebuild&&(!Number.isFinite(bay.angle)||!(bay.width>=2*model[1])))continue;
+   const heading=tile.rebuild?bay.angle:bay.dir===1?0:Math.PI;
    const hit=accept(world,model,index,{
     key:'street:'+tile.x+':'+tile.y+':'+bay.x+':'+bay.y,
     x:tile.x+bay.x,y:tile.y+bay.y,heading

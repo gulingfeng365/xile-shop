@@ -19,9 +19,10 @@ import {createStreetAccess} from './city2d-rebuild-access.js?v=w63owner3-nation2
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
+const walkSync='位置正在同步，仍可正常行走。',driveSync='位置同步中';
 const set=(el,value)=>{
   if(el.textContent===value)return;
-  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value==='位置正在同步，仍可正常行走。');
+  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value===walkSync||value===driveSync);
   el.textContent=value
 };
 const ordinaryWalkingNotice='本机仍在步行，位置待确认。';
@@ -298,6 +299,9 @@ export async function prepareRebuildGame(binding) {
       if(type==='native-arrival-synced'){
         // A startup handoff can finish outside the frame's retry callback.
         // Retire its view as soon as the original owner accepts the arrival.
+        // A completed foot read must not teleport a later native trip
+        // or clear the driver's active controls.
+        if(ui.travelling?.()){closeNativeArrivalUI();ui.invalidate();return}
         away=false;closeNativeArrivalUI();
         // The native renderer already shows the actual side door or
         // local walking tail. Do not reload a scene, clear the camera or
@@ -309,7 +313,7 @@ export async function prepareRebuildGame(binding) {
       if(type==='movement-time-synced'){
         // This is an ordinary same-life accepted path prefix. The native
         // or floor renderer already owns the physical camera and point.
-        if(['位置正在同步，仍可正常行走。',ordinaryWalkingNotice,ordinaryWaitingNotice].includes(readout?.textContent))
+        if([walkSync,driveSync,ordinaryWalkingNotice,ordinaryWaitingNotice].includes(readout?.textContent))
           readout.hidden=!['metro','floor'].includes(mode);
         return;
       }
@@ -743,9 +747,10 @@ export async function prepareRebuildGame(binding) {
     choices.hidden=shortcut.hidden&&connection.hidden&&shop.hidden&&stopGuide.hidden;
   }
   const pendingParkNotice='正在确认下车位置。当前显示上次确认的街面。';
+  const visibleArrivalStatus=()=>!!readout&&!readout.hidden&&[pendingParkNotice,walkSync,driveSync].includes(readout.textContent);
   function closeNativeArrivalUI(){
     if(!nativeArrivalUI)return;
-    if(nativeArrivalUI.painted&&[pendingParkNotice,'位置正在同步，仍可正常行走。'].includes(readout?.textContent))readout.hidden=true;
+    if(nativeArrivalUI.painted&&[pendingParkNotice,walkSync,driveSync].includes(readout?.textContent))readout.hidden=true;
     nativeArrivalUI=null;
   }
   function beginNativeAlight(p,equipment=null){
@@ -754,7 +759,7 @@ export async function prepareRebuildGame(binding) {
       // Invalidate an older asynchronous read before the next frame. Its
       // completion must not close or repaint this later observation.
       away=true;
-      nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:false};
+      nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:visibleArrivalStatus()};
       return true;
     }
     away=true;
@@ -762,7 +767,7 @@ export async function prepareRebuildGame(binding) {
       away=false;return false;
     }
     if(session.nativeArrivalViewGuard!==1||!session.beginNativeArrival?.(p))return false;
-    if(!nativeArrivalUI)nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:false};
+    if(!nativeArrivalUI)nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:visibleArrivalStatus()};
     return true;
   }
   const nativeArrivalViewActive=()=>!!nativeArrivalUI||!!session.nativeArrivalNotice?.();
@@ -780,7 +785,7 @@ export async function prepareRebuildGame(binding) {
       // and let the existing owner read establish the actual position.
       if(!remembered&&away)session.beginNativeArrival?.(p);
       const point=remembered?remembered.point:[...p];
-      nativeArrivalUI={point,busy:false,attempts:0,started:time,next:0,painted:false};
+      nativeArrivalUI={point,busy:false,attempts:0,started:time,next:0,painted:visibleArrivalStatus()};
     }
     const state=nativeArrivalUI;
     function paint(){
@@ -788,7 +793,7 @@ export async function prepareRebuildGame(binding) {
       const walking=session.nativeArrivalCanWalk?.();
       if(!walking&&!session.nativeArrivalNotice?.()?.ownerMarker)return;
       state.painted=true;readout.hidden=false;
-      set(readout,walking?'位置正在同步，仍可正常行走。':pendingParkNotice);
+      set(readout,walking?(context.travelling?.()?driveSync:walkSync):pendingParkNotice);
     }
     async function retry(){
       if(state.busy||nativeArrivalUI!==state||!frameCurrent())return;
@@ -832,7 +837,7 @@ export async function prepareRebuildGame(binding) {
             const lastMove=moved?time:pendingStreetMotion?.lastMove??-Infinity;
             pendingStreetMotion={point,lastMove};
             set(readout,time-lastMove<500?ordinaryWalkingNotice:ordinaryWaitingNotice);
-          }else set(readout,'位置正在同步，仍可正常行走。');
+          }else set(readout,options.nativeTrip?driveSync:walkSync);
         }
       }else{
         population.suspend();retailModels.clear();return holdOwnerFrame(fault);
@@ -842,6 +847,10 @@ export async function prepareRebuildGame(binding) {
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
       const p=context.point();
+      // A pending walk notice can outlive the transition into a car.
+      // Only change that status, never suppress a fault or an arrival.
+      if(readout?.classList.contains('streetSyncHint')&&[walkSync,driveSync].includes(readout.textContent))
+        set(readout,options.nativeTrip?driveSync:walkSync);
       if(!options.onFoot){
         // Native interiors/passenger views can bypass street drawing. Ordinary
         // outdoor driving keeps the existing per-render eligibility decision.
