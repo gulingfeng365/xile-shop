@@ -1,0 +1,27 @@
+{
+  "official": {
+    "release": "R1247",
+    "owner": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+    "asset": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+    "observedBy": "root ordinary official QA6 modern map; 云埠市 five verified stock quotes; route buttons present but disabled after read",
+    "source": "Actual source route buttons only created if registered base/frontage resolver returns a target. sync() renders while busy=true; final busy reset then updateIndustryControls(), but existing nav never registered there."
+  },
+  "change": "Single exact market navigate block. Wire original route buttons to existing update lifecycle, retain exact original door and role/scope/scene/current snapshot/clock/busy guard; stale card gets read-only refresh, not new purchase or location sync. No new maps or authority.",
+  "checks": [
+    {
+      "parent": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+      "candidate": "dc007a9523ea00fa36c10eb0ed5f2a824e98e689bb1a2d542e3192333cc2505b",
+      "bytes": 382574,
+      "syntax": 0,
+      "inverse": true
+    },
+    {
+      "parent": "41138ac6d0030b342b87bacc0db01794f8bf4e263c840182ed604c70716cf4cb",
+      "candidate": "9ca4fe5600bdd161b05348e6a43cf85cb902e1bfe1343db77ef7a4067ed749d3",
+      "bytes": 385006,
+      "syntax": 0,
+      "inverse": true
+    }
+  ],
+  "officialAcceptance": "Not tested by this subagent; follow actual modern primary route, wait normal read, select original listed shop, verify signed actual destination, no financial action."
+}
