@@ -173,9 +173,10 @@ export function inspectStationInstitutionSites({parentRoot=join(root,'developmen
 }
 
 /** Recheck only the previous proposals against complete signed rail access paths. */
-export function recheckStationProposalAccess({parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),previousReport}={}){
+export function recheckStationProposalAccess({parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),previousReportBytes}={}){
  check(national&&metre===24,'national geometry required');
  verifyNativeSource(root);
+ const previousReport=readExact(previousReportBytes,'187ec26b23f41ba575fa8de61d923efa421507826380c35b706e478a87f851dd');
  check(previousReport?.scope==='station-protected-institution-existing-owner-source-review-v1'&&eq(previousReport.parentPin,pin)&&eq(previousReport.priorProofDigests,pins)&&previousReport.rows?.length===22,'wrong prior station proposal');
  const parent=readArtifact(parentRoot,pin),stationIds=new Set(),terminalPlots=new Set(),wanted=previousReport.rows;
  for(const r of wanted){const d=parent.district(r.district),p=d.places.find(x=>x.id===r.settlementId),b=p?.blocks.find(q=>key(p,q)===r.blockKey);check(b&&eq(b,r.oldBlockRecord),'prior block differs');const original=readBlock(d,p,b);check(sha(JSON.stringify(oldBlockGeometry(original)))===r.oldBlockProof,'prior block geometry differs '+r.blockKey+' '+sha(JSON.stringify(oldBlockGeometry(original)))+' '+r.oldBlockProof);for(const t of original.stations??[])stationIds.add(t.id);for(const t of original.lots.filter(l=>l.source?.terminalMode||l.spec.capacity?.unit==='waiting-seats'))terminalPlots.add(t.id);}
@@ -183,5 +184,5 @@ export function recheckStationProposalAccess({parentRoot=join(root,'development/
  const proposals=wanted.filter(r=>r.geometryCandidate).map(r=>{const c=r.geometryCandidate;check(valid(c.q)&&eq(streetRect(...c.q),c.worldEnvelope),'prior envelope differs');return {district:r.district,blockKey:r.blockKey,q:c.q,worldEnvelope:c.worldEnvelope};});
  const barriers=barrierIndex(parent,proposals.map(p=>p.worldEnvelope),stationIds,terminalPlots);
  const checked=proposals.map(p=>({...p,conflict:barriers.hit(p.worldEnvelope)}));
- return {scope:'signed-path-supplement-recheck-v1',parentPin:pin,selected:checked.length,conflicts:checked.filter(x=>x.conflict).length,checked,screenedShapes:barriers.localScreenedShapes,secondary:barriers.secondary,lines:barriers.lines,yards:barriers.yards,oldProposalRecomputed:false,...noAuthority};
+ return {scope:'signed-path-supplement-recheck-v1',parentPin:pin,priorReportSHA256:'187ec26b23f41ba575fa8de61d923efa421507826380c35b706e478a87f851dd',selected:checked.length,conflicts:checked.filter(x=>x.conflict).length,checked,screenedShapes:barriers.localScreenedShapes,secondary:barriers.secondary,lines:barriers.lines,yards:barriers.yards,oldProposalRecomputed:false,...noAuthority};
 }
