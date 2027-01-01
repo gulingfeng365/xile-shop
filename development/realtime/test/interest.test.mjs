@@ -88,3 +88,87 @@ test('regional projection sends explicit removals with no duplicate rendering on
  on.clear();r.region.broadcast();
  assert.equal(c.views.size,0);assert.ok(c.wire.frames.at(-1).remove.length>64);
 });
+
+// Regression definitions for the original source; not official game acceptance.
+// A retained display must never keep the pre-handoff alias pose/vehicle.
+test('same alias owner or vehicle transition invalidates cosmetic detail cadence immediately',()=>{
+ const a=interest(),old=person('q',5,{avatar:{outfit:1}}),rows=list([old]);
+ const first=a.project(viewer,rows,0);assert.equal(first.get('q').vehicle,false);
+ const next={...old,owner:2,life:2,handle:'new-lease',vehicle:true,canRide:true,x:old.x+12,angle:0,style:'compact',avatar:{outfit:2}};
+ rows.set('q',next);const changed=a.project(viewer,rows,1).get('q');
+ assert.equal(changed.x,next.x);assert.equal(changed.vehicle,true);assert.equal(changed.outfit,2);
+ assert.equal(Object.hasOwn(changed,'handle'),false);assert.equal(Object.hasOwn(changed,'owner'),false);
+ const foot={...next,vehicle:false,x:next.x+5};rows.set('q',foot);
+ const walked=a.project(viewer,rows,2).get('q');assert.equal(walked.vehicle,false);assert.equal(walked.x,foot.x);
+});
+
+// PublicFloor must be active here, not Plaza's live detail reads.
+// All actors are within its common 200 m audience; the target alone owns
+// its old 10 m density cell and crosses into another while sending.
+function denseSweep(){
+ const v=member('dense-v',{x:2000,y:3000});
+ const opts=regionalView({bounds:testMap,publicStreet:{admit:p=>p.allowed===true,contacts:()=>[]},maxDetail:0});
+ const prepare=opts.project.prepare;
+ let prepares=0;
+ opts.project.prepare=members=>{
+  const batch=prepare(members);prepares++;
+  assert.equal(batch.public,true,'must exercise shared public density');
+  return batch;
+ };
+ const r=isolated(v,opts),first=r.join(v),next=r.join(member('dense-next',{x:2010,y:3000}));
+ const target=r.join(member('dense-target',{x:2390,y:3000}));
+ for(let n=0;n<190;n++)r.join(member('dense-'+n,{x:2020,y:3010}));
+ return {r,first,next,target,prepares:()=>prepares};
+}
+function onFirstSend(first,update){
+ const captured=first.wire.send;
+ let changed=false;
+ first.wire.send=data=>{
+  captured(data);
+  if(!changed){changed=true;update()}
+ };
+ return ()=>changed;
+}
+function checkMoved(next){
+ assert.equal(countVisible(next.views),192);
+ assert.equal(next.views.has('rt-density.9.12'),false,'old cell must not retain the target');
+ assert.equal(next.views.get('rt-density.10.12')?.count,1,'new cell must count the target once');
+ assert.equal(next.views.get('rt-density.8.12')?.count,191);
+}
+test('synchronous owner update crossing a public density cell rebuilds shared geometry once',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ let confirmed=false;
+ const changed=onFirstSend(first,()=>{
+  confirmed=r.region.confirm(target,{...target.actor,version:target.actor.version+1,x:2410});
+ });
+ r.region.broadcast();
+ assert.ok(changed()&&confirmed);
+ checkMoved(next);
+ assert.equal(prepares(),2,'only rebuild on actual projection mutation');
+});
+test('same-size replacement during a public density sweep removes the old occupant and counts only the successor',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ const oldSize=r.region.members.size;
+ let successor;
+ const changed=onFirstSend(first,()=>{
+  successor=r.join({...target.actor,owner:2,life:2,handle:'dense-new-lease',x:2410});
+ });
+ r.region.broadcast();
+ assert.ok(changed()&&target.closed&&successor?.ready);
+ assert.equal(r.region.members.size,oldSize);
+ assert.equal(r.region.members.get(target.actor.alias),successor);
+ checkMoved(next);
+ assert.equal(prepares(),2);
+});
+test('direct owner pose hook invalidates public density without a grant replacement',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ const changed=onFirstSend(first,()=>{
+  target.actor={...target.actor,x:2410,vx:1,vy:0};
+  target.invalidateProjection();
+ });
+ r.region.broadcast();
+ assert.ok(changed());
+ checkMoved(next);
+ assert.equal(next.views.get('rt-density.10.12').vx,1);
+ assert.equal(prepares(),2);
+});

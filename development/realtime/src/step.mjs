@@ -31,12 +31,12 @@ export class FootSteps{
     break;
    }
    pose??={...p};pose.x=x;pose.y=y;
-   c.actor=pose;s.at+=quantum;
+   c.actor=pose;c.invalidateProjection?.();s.at+=quantum;
   }
   if(at>=s.until)s.input=still;
   if(!moving(s.input)){
    this.awake.delete(c);s.at=at;
-   c.actor.vx=0;c.actor.vy=0;
+   if(c.actor.vx!==0||c.actor.vy!==0){c.actor.vx=0;c.actor.vy=0;c.invalidateProjection?.()}
   }
   this.dirty=true;
   return true;
@@ -58,10 +58,11 @@ export class FootSteps{
   s.input={dx:q.dx,dy:q.dy,run:q.run};s.until=now+hold;s.next=now+(this.promptStart?quantum:q.run?50:100);
   c.processed=q.seq;
   if(stop){
-   this.awake.delete(c);s.at=now;c.actor.vx=0;c.actor.vy=0;
+   this.awake.delete(c);s.at=now;
+   if(c.actor.vx!==0||c.actor.vy!==0){c.actor.vx=0;c.actor.vy=0;c.invalidateProjection?.()}
   }else{
    this.awake.add(c);
-   c.actor.vx=q.dx;c.actor.vy=q.dy;
+   if(c.actor.vx!==q.dx||c.actor.vy!==q.dy){c.actor.vx=q.dx;c.actor.vy=q.dy;c.invalidateProjection?.()}
   }
   this.dirty=true;
   return true;
