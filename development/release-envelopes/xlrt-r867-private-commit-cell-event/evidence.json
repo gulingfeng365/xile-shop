@@ -1,0 +1,356 @@
+{
+  "actualNativeWorkerdV1Steady12": {
+    "ownerCommitEventPath": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 12,
+    "peak": 12,
+    "initialPositive": 12,
+    "elapsedMs": 9063.441253,
+    "rounds": [
+      {
+        "seq": 2,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 339.41724299999987
+      },
+      {
+        "seq": 3,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 335.7853019999993
+      },
+      {
+        "seq": 4,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 322.47954000000027
+      },
+      {
+        "seq": 5,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 319.62041900000077
+      },
+      {
+        "seq": 6,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 315.871717
+      },
+      {
+        "seq": 7,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 317.60148500000105
+      },
+      {
+        "seq": 8,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 362.2255690000002
+      },
+      {
+        "seq": 9,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 361.19405800000095
+      },
+      {
+        "seq": 10,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 316.0769369999998
+      },
+      {
+        "seq": 11,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 316.4861839999994
+      }
+    ],
+    "closeReasons": [],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 12
+  },
+  "actualNativeWorkerdV2Steady12": {
+    "ownerCommitEventPath": true,
+    "staticV2ActualSchema": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 12,
+    "peak": 12,
+    "initialPositive": 12,
+    "elapsedMs": 9079.008053000001,
+    "rounds": [
+      {
+        "seq": 2,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 340.2255660000001
+      },
+      {
+        "seq": 3,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 350.7027189999999
+      },
+      {
+        "seq": 4,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 344.2064680000003
+      },
+      {
+        "seq": 5,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 337.2502320000003
+      },
+      {
+        "seq": 6,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 336.7052820000008
+      },
+      {
+        "seq": 7,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 332.4011329999994
+      },
+      {
+        "seq": 8,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 330.5794879999994
+      },
+      {
+        "seq": 9,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 360.193854000001
+      },
+      {
+        "seq": 10,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 364.1223659999996
+      },
+      {
+        "seq": 11,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 357.63718400000107
+      }
+    ],
+    "closeReasons": [],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 12
+  },
+  "measuredSharedSource": {
+    "stats": {
+      "reads": 0,
+      "full": 0,
+      "delta": 0,
+      "invalidate": 0,
+      "overload": 0,
+      "rows": 156,
+      "bytes": 0,
+      "worstReadMs": 0,
+      "cellPrepare": 12
+    },
+    "ownerCommitEventPath": true,
+    "staticV2ActualSchema": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 12,
+    "peak": 12,
+    "initialPositive": 12,
+    "elapsedMs": 9332.089650000002,
+    "rounds": [
+      {
+        "seq": 2,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 369.3642659999996
+      },
+      {
+        "seq": 3,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 375.7043829999993
+      },
+      {
+        "seq": 4,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 365.38694699999996
+      },
+      {
+        "seq": 5,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 350.0976749999991
+      },
+      {
+        "seq": 6,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 335.40482800000063
+      },
+      {
+        "seq": 7,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 365.49830999999904
+      },
+      {
+        "seq": 8,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 368.8519610000003
+      },
+      {
+        "seq": 9,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 345.33173499999975
+      },
+      {
+        "seq": 10,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 367.1632009999994
+      },
+      {
+        "seq": 11,
+        "refreshOk": 12,
+        "actualPositiveTarget": 12,
+        "activeSockets": 12,
+        "refreshMs": 365.9204460000001
+      }
+    ],
+    "closeReasons": [],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 12
+  },
+  "nativeV2Negatives": {
+    "staticV2Fixture": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "privateCommitEventOriginalSource": true,
+    "positive": true,
+    "denials": {
+      "wrong-cid": true,
+      "wrong-generation": true,
+      "wrong-coordinate": true,
+      "wrong-receipt": true,
+      "wrong-epoch": true,
+      "wrong-topology": true,
+      "replay": true,
+      "wrong-revision": true,
+      "wrong-cap": true,
+      "activeBus": true,
+      "mismatchedPresence": true,
+      "staleV2Fence": true
+    },
+    "production": false
+  },
+  "failed20": {
+    "ownerCommitEventPath": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 20,
+    "peak": 20,
+    "initialPositive": 20,
+    "elapsedMs": 1423.7142640000002,
+    "rounds": [
+      {
+        "seq": 2,
+        "refreshOk": 0,
+        "actualPositiveTarget": 0,
+        "activeSockets": 0,
+        "refreshMs": 323.5505459999995
+      }
+    ],
+    "closeReasons": [
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access"
+    ],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 0
+  },
+  "nativeOriginalGateway": {
+    "actualOriginalHold": true,
+    "callbackActualReceipt": true,
+    "replayNoEvent": true,
+    "failureNoEvent": true,
+    "noDeferNormalHTTP": true,
+    "privateBridgeStub": true
+  },
+  "productionWrites": 0
+}
