@@ -1,0 +1,1282 @@
+{
+  "scope": "unsigned-national-remaining-institution-site-reports-v2",
+  "parentPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "originalSearchResultSha256": "e1e02c42b90402ebc8e5940c5613bdf716d4b939570be78f9bb4cb4c04cf21c7",
+  "sourceInputs": {
+    "institution": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+    "school": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+    "joint": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035",
+    "schoolMaterialized": "d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82",
+    "jointMaterialized": "d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c",
+    "inventory": "348fa7e79f17dfb566f925eb94672dd5650e56eeb33f171b414ca17a9f0a31f3",
+    "schoolLatest": "46f5b4c50fac5d345495e2f1ed42733ecc1b09404bd04d74ee9cf6c4adba81df",
+    "jointLatest": "f864636a293d58dca3aece3b93f9d335cf586c8468f0b481d3f939af0a3473a4"
+  },
+  "sourceRefs": {
+    "landPreflight": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+    "jointProofOriginal": "568148d575ae17917787cb9fdb24a4e567f355f0",
+    "airportSource": "af62c91",
+    "airportSourceBlob": "772fa215423c0f498f9e0b6a564a9ea3e4d69d00",
+    "airportSourceSha256": "ba6161c514390abab3850f49a6947d6ac414872b5bccd18960cd5fddcfce66b9",
+    "previousMaterialized": "1d47afe752f757375e822b8b4d6520ea8f76d33b",
+    "schoolSourceMerged": "90ade7a",
+    "jointSourceMerged": "6677800f"
+  },
+  "v4RowsEqualV3": true,
+  "fixedProof": {
+    "institution": 464,
+    "school": 1822,
+    "reviewed": 296,
+    "changed": 287,
+    "secondaryExitCount": 779,
+    "airportReservations": [
+      {
+        "id": "metro-240781815",
+        "fieldDistrict": "YD-XL-XLC-YX",
+        "planningEnvelope": [
+          8244902.4,
+          8120800.800000001,
+          25728,
+          4056
+        ],
+        "footprint": [
+          8249918.4,
+          8122696.800000001,
+          15696,
+          1536
+        ],
+        "plaza": [
+          8249918.4,
+          8124232.800000001,
+          15696,
+          288
+        ],
+        "street": [
+          8249918.4,
+          8124520.800000001,
+          15696,
+          336
+        ],
+        "portalShaft": [
+          8257922.4,
+          8124340.800000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          8248094.4,
+          8122696.800000001,
+          1824,
+          1248
+        ],
+        "sideService": [
+          8265614.4,
+          8122696.800000001,
+          1824,
+          1248
+        ]
+      },
+      {
+        "id": "metro-221724453",
+        "fieldDistrict": "YD-XL-02-D01",
+        "planningEnvelope": [
+          9142742.4,
+          7659844.800000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          9153062.4,
+          7661740.800000001,
+          5088,
+          1248
+        ],
+        "plaza": [
+          9153062.4,
+          7662988.800000001,
+          5088,
+          288
+        ],
+        "street": [
+          9153062.4,
+          7663276.800000001,
+          5088,
+          336
+        ],
+        "portalShaft": [
+          9155378.4,
+          7663096.800000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          9158150.4,
+          7661740.800000001,
+          840,
+          840
+        ],
+        "sideService": [
+          9152222.4,
+          7661740.800000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-226117115",
+        "fieldDistrict": "YD-XL-03-D01",
+        "planningEnvelope": [
+          6820567.199999999,
+          7697620.8,
+          25728,
+          3768
+        ],
+        "footprint": [
+          6831295.199999999,
+          7698244.8,
+          4272,
+          1248
+        ],
+        "plaza": [
+          6831295.199999999,
+          7697956.8,
+          4272,
+          288
+        ],
+        "street": [
+          6831295.199999999,
+          7697620.8,
+          4272,
+          336
+        ],
+        "portalShaft": [
+          6833203.199999999,
+          7698064.8,
+          72,
+          72
+        ],
+        "sideParking": [
+          6835567.199999999,
+          7698652.8,
+          840,
+          840
+        ],
+        "sideService": [
+          6830455.199999999,
+          7698652.8,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-265691847",
+        "fieldDistrict": "YD-XL-04-D01",
+        "planningEnvelope": [
+          6510799.2,
+          9262207.2,
+          25728,
+          3768
+        ],
+        "footprint": [
+          6522223.2,
+          9264103.2,
+          2880,
+          1248
+        ],
+        "plaza": [
+          6522223.2,
+          9265351.2,
+          2880,
+          288
+        ],
+        "street": [
+          6522223.2,
+          9265639.2,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          6523819.2,
+          9265459.2,
+          72,
+          72
+        ],
+        "sideParking": [
+          6521383.2,
+          9264103.2,
+          840,
+          840
+        ],
+        "sideService": [
+          6525103.2,
+          9264103.2,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-274858663",
+        "fieldDistrict": "YD-XL-05-D01",
+        "planningEnvelope": [
+          8471352,
+          9652653.600000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          8482776,
+          9654549.600000001,
+          2880,
+          1248
+        ],
+        "plaza": [
+          8482776,
+          9655797.600000001,
+          2880,
+          288
+        ],
+        "street": [
+          8482776,
+          9656085.600000001,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          8484372,
+          9655905.600000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          8481936,
+          9654549.600000001,
+          840,
+          840
+        ],
+        "sideService": [
+          8485656,
+          9654549.600000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-261612782",
+        "fieldDistrict": "YD-XL-06-D01",
+        "planningEnvelope": [
+          9675751.2,
+          9071942.4,
+          25728,
+          3768
+        ],
+        "footprint": [
+          9687175.2,
+          9072566.4,
+          2880,
+          1248
+        ],
+        "plaza": [
+          9687175.2,
+          9072278.4,
+          2880,
+          288
+        ],
+        "street": [
+          9687175.2,
+          9071942.4,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          9688771.2,
+          9072386.4,
+          72,
+          72
+        ],
+        "sideParking": [
+          9686335.2,
+          9072974.4,
+          840,
+          840
+        ],
+        "sideService": [
+          9690055.2,
+          9072974.4,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-32303007",
+        "fieldDistrict": "YD-HT-01-D01",
+        "planningEnvelope": [
+          6417813.600000001,
+          1168262.4000000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          6429237.600000001,
+          1170158.4000000001,
+          2880,
+          1248
+        ],
+        "plaza": [
+          6429237.600000001,
+          1171406.4000000001,
+          2880,
+          288
+        ],
+        "street": [
+          6429237.600000001,
+          1171694.4000000001,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          6430833.600000001,
+          1171514.4000000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          6428397.600000001,
+          1170158.4000000001,
+          840,
+          840
+        ],
+        "sideService": [
+          6432117.600000001,
+          1170158.4000000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-40445678",
+        "fieldDistrict": "YD-HT-02-D01",
+        "planningEnvelope": [
+          5302164,
+          1423209.6,
+          25728,
+          3768
+        ],
+        "footprint": [
+          5313588,
+          1425105.6,
+          2880,
+          1248
+        ],
+        "plaza": [
+          5313588,
+          1426353.6,
+          2880,
+          288
+        ],
+        "street": [
+          5313588,
+          1426641.6,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          5315184,
+          1426461.6,
+          72,
+          72
+        ],
+        "sideParking": [
+          5312748,
+          1425105.6,
+          840,
+          840
+        ],
+        "sideService": [
+          5316468,
+          1425105.6,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-56236975",
+        "fieldDistrict": "YD-HT-03-D01",
+        "planningEnvelope": [
+          8062891.2,
+          2114932.8000000003,
+          25728,
+          3768
+        ],
+        "footprint": [
+          8074315.2,
+          2116828.8000000003,
+          2880,
+          1248
+        ],
+        "plaza": [
+          8074315.2,
+          2118076.8000000003,
+          2880,
+          288
+        ],
+        "street": [
+          8074315.2,
+          2118364.8000000003,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          8075911.2,
+          2118184.8000000003,
+          72,
+          72
+        ],
+        "sideParking": [
+          8073475.2,
+          2116828.8000000003,
+          840,
+          840
+        ],
+        "sideService": [
+          8077195.2,
+          2116828.8000000003,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-70001211",
+        "fieldDistrict": "YD-HT-04-D01",
+        "planningEnvelope": [
+          4677674.4,
+          2500267.2,
+          25728,
+          3768
+        ],
+        "footprint": [
+          4689098.4,
+          2502163.2,
+          2880,
+          1248
+        ],
+        "plaza": [
+          4689098.4,
+          2503411.2,
+          2880,
+          288
+        ],
+        "street": [
+          4689098.4,
+          2503699.2,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          4690694.4,
+          2503519.2,
+          72,
+          72
+        ],
+        "sideParking": [
+          4688258.4,
+          2502163.2,
+          840,
+          840
+        ],
+        "sideService": [
+          4691978.4,
+          2502163.2,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-161210542",
+        "fieldDistrict": "YD-QL-01-D06",
+        "planningEnvelope": [
+          3866436,
+          5386785.600000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          3877860,
+          5388681.600000001,
+          2880,
+          1248
+        ],
+        "plaza": [
+          3877860,
+          5389929.600000001,
+          2880,
+          288
+        ],
+        "street": [
+          3877860,
+          5390217.600000001,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          3879072,
+          5390037.600000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          3880740,
+          5388681.600000001,
+          840,
+          840
+        ],
+        "sideService": [
+          3877020,
+          5388681.600000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-142365688",
+        "fieldDistrict": "YD-YL-01-D01",
+        "planningEnvelope": [
+          8395156.8,
+          4773588,
+          25728,
+          3768
+        ],
+        "footprint": [
+          8406580.8,
+          4775484,
+          2880,
+          1248
+        ],
+        "plaza": [
+          8406580.8,
+          4776732,
+          2880,
+          288
+        ],
+        "street": [
+          8406580.8,
+          4777020,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          8408176.8,
+          4776840,
+          72,
+          72
+        ],
+        "sideParking": [
+          8405740.8,
+          4775484,
+          840,
+          840
+        ],
+        "sideService": [
+          8409460.8,
+          4775484,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-249389054",
+        "fieldDistrict": "YD-JH-01-D01",
+        "planningEnvelope": [
+          11777844,
+          8346420.000000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          11789268,
+          8348316.000000001,
+          2880,
+          1248
+        ],
+        "plaza": [
+          11789268,
+          8349564.000000001,
+          2880,
+          288
+        ],
+        "street": [
+          11789268,
+          8349852.000000001,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          11790864,
+          8349672.000000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          11788428,
+          8348316.000000001,
+          840,
+          840
+        ],
+        "sideService": [
+          11792148,
+          8348316.000000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-355390876",
+        "fieldDistrict": "YD-JC-01-D06",
+        "planningEnvelope": [
+          14341137.6,
+          12042249.6,
+          25728,
+          3768
+        ],
+        "footprint": [
+          14352561.6,
+          12044145.6,
+          2880,
+          1248
+        ],
+        "plaza": [
+          14352561.6,
+          12045393.6,
+          2880,
+          288
+        ],
+        "street": [
+          14352561.6,
+          12045681.6,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          14353773.6,
+          12045501.6,
+          72,
+          72
+        ],
+        "sideParking": [
+          14355441.6,
+          12044145.6,
+          840,
+          840
+        ],
+        "sideService": [
+          14351721.6,
+          12044145.6,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-156640034",
+        "fieldDistrict": "YD-BC-01-D01",
+        "planningEnvelope": [
+          13847044.8,
+          5310379.2,
+          25728,
+          3768
+        ],
+        "footprint": [
+          13858468.8,
+          5312275.2,
+          2880,
+          1248
+        ],
+        "plaza": [
+          13858468.8,
+          5313523.2,
+          2880,
+          288
+        ],
+        "street": [
+          13858468.8,
+          5313811.2,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          13859680.8,
+          5313631.2,
+          72,
+          72
+        ],
+        "sideParking": [
+          13861348.8,
+          5312275.2,
+          840,
+          840
+        ],
+        "sideService": [
+          13857628.8,
+          5312275.2,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-262626398",
+        "fieldDistrict": "YD-SY-01-D01",
+        "planningEnvelope": [
+          3563800.8,
+          8826736.8,
+          24528,
+          3768
+        ],
+        "footprint": [
+          3574624.8,
+          8828632.8,
+          2880,
+          1248
+        ],
+        "plaza": [
+          3574624.8,
+          8829880.8,
+          2880,
+          288
+        ],
+        "street": [
+          3574624.8,
+          8830168.8,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          3575836.8,
+          8829988.8,
+          72,
+          72
+        ],
+        "sideParking": [
+          3577504.8,
+          8828632.8,
+          840,
+          840
+        ],
+        "sideService": [
+          3573784.8,
+          8828632.8,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-371174035",
+        "fieldDistrict": "YD-FY-01-D01",
+        "planningEnvelope": [
+          10106160,
+          12522583.200000001,
+          25728,
+          3768
+        ],
+        "footprint": [
+          10117584,
+          12524479.200000001,
+          2880,
+          1248
+        ],
+        "plaza": [
+          10117584,
+          12525727.200000001,
+          2880,
+          288
+        ],
+        "street": [
+          10117584,
+          12526015.200000001,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          10118796,
+          12525835.200000001,
+          72,
+          72
+        ],
+        "sideParking": [
+          10120464,
+          12524479.200000001,
+          840,
+          840
+        ],
+        "sideService": [
+          10116744,
+          12524479.200000001,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-90889405",
+        "fieldDistrict": "YD-YJ-01-D05",
+        "planningEnvelope": [
+          2321930.4,
+          3202288.8000000003,
+          25728,
+          3768
+        ],
+        "footprint": [
+          2333354.4,
+          3204184.8000000003,
+          2880,
+          1248
+        ],
+        "plaza": [
+          2333354.4,
+          3205432.8000000003,
+          2880,
+          288
+        ],
+        "street": [
+          2333354.4,
+          3205720.8000000003,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          2334950.4,
+          3205540.8000000003,
+          72,
+          72
+        ],
+        "sideParking": [
+          2332514.4,
+          3204184.8000000003,
+          840,
+          840
+        ],
+        "sideService": [
+          2336234.4,
+          3204184.8000000003,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-66448010",
+        "fieldDistrict": "YD-CG-01-D01",
+        "planningEnvelope": [
+          11709208.799999999,
+          2178984,
+          25728,
+          3768
+        ],
+        "footprint": [
+          11720632.799999999,
+          2180880,
+          2880,
+          1248
+        ],
+        "plaza": [
+          11720632.799999999,
+          2182128,
+          2880,
+          288
+        ],
+        "street": [
+          11720632.799999999,
+          2182416,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          11722228.799999999,
+          2182236,
+          72,
+          72
+        ],
+        "sideParking": [
+          11719792.799999999,
+          2180880,
+          840,
+          840
+        ],
+        "sideService": [
+          11723512.799999999,
+          2180880,
+          840,
+          840
+        ]
+      },
+      {
+        "id": "metro-334489237",
+        "fieldDistrict": "YD-XL2-01-D01",
+        "planningEnvelope": [
+          6056064,
+          11287012.8,
+          25728,
+          3768
+        ],
+        "footprint": [
+          6067488,
+          11288908.8,
+          2880,
+          1248
+        ],
+        "plaza": [
+          6067488,
+          11290156.8,
+          2880,
+          288
+        ],
+        "street": [
+          6067488,
+          11290444.8,
+          2880,
+          336
+        ],
+        "portalShaft": [
+          6069084,
+          11290264.8,
+          72,
+          72
+        ],
+        "sideParking": [
+          6066648,
+          11288908.8,
+          840,
+          840
+        ],
+        "sideService": [
+          6070368,
+          11288908.8,
+          840,
+          840
+        ]
+      }
+    ]
+  },
+  "counts": {
+    "districts": 27,
+    "selectedBlocks": 148,
+    "selectedInstitutions": 149,
+    "singleBlock": 118,
+    "twoBlock": 30,
+    "nativeRawBlocks": 178,
+    "originalLots": 907,
+    "originalParking": 3164,
+    "newUnassignedParking": 1912,
+    "stationExcluded": 22
+  },
+  "summary": {
+    "counts": {
+      "two-native-block-campus-review": 30,
+      "unbounded-same-settlement-whole-block-review": 118
+    },
+    "targets": {
+      "multi-tenant-shopping-centre": 45,
+      "hospital-outpatient-and-ward": 104
+    },
+    "allLots": 907,
+    "addressCount": 907,
+    "dMinM": 102.59142264341595,
+    "dMaxM": 5528.343445373125,
+    "dAverageM": 2474.4815506499326,
+    "area": {
+      "old": 1165139.4722222215,
+      "new": 3246589.638888894
+    },
+    "variants": 338,
+    "sites": 88289750,
+    "protected": 347,
+    "layoutRejected": 251,
+    "oldCap": 148,
+    "rawBlocks": 178,
+    "sha": "e1e02c42b90402ebc8e5940c5613bdf716d4b939570be78f9bb4cb4c04cf21c7",
+    "oldParking": 3164,
+    "newUnassignedParking": 1912,
+    "completeLocalRefs": 880
+  },
+  "districts": [
+    {
+      "district": "YD-BC-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-BC-01-D01.json",
+      "blob": "3a93d485180783e71be54d1506c09f1e8075f5b8",
+      "sha256": "78ba16ca4501640679c25157a9702f8aaf2cafedf1c3768b1456bc621e3fec7d",
+      "bytes": 44431,
+      "count": 3,
+      "targets": 3,
+      "split": 3
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-CG-01-D01.json",
+      "blob": "2fe865cc4c1a984899864583ee30aa89ae4d2023",
+      "sha256": "fd64bb4b573056361775cbd5adf67e40687f041b12c061d517803cd4ca1b3de1",
+      "bytes": 128752,
+      "count": 11,
+      "targets": 11,
+      "split": 0
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-CG-02-D01.json",
+      "blob": "5ab6b11ea9d219d995653d88b3f31d069a7ab1eb",
+      "sha256": "20145a5e0f46307612fe55684988f3f4a56eb7a3d0742ce2152c2d28de7efba0",
+      "bytes": 81221,
+      "count": 6,
+      "targets": 6,
+      "split": 2
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-CG-06-D01.json",
+      "blob": "1e12ad733d25fcaada787224793889c31a15a97d",
+      "sha256": "1e797ffb46006e9173d1bf306711adc32f6e8468e45e4d5101a9a60b4bc27e0a",
+      "bytes": 12340,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-FY-01-D01.json",
+      "blob": "6d75f92af71f720c664bb1a7f0997a2f33093f99",
+      "sha256": "83190d149ebb9bd24159083035eae101e88079a6b7c28340a217fe5f54ce8cf1",
+      "bytes": 203866,
+      "count": 14,
+      "targets": 14,
+      "split": 3
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-FY-04-D01.json",
+      "blob": "d228dcf31797203da0ba48d1b5435bec3281b220",
+      "sha256": "d0629daf705b84ea1a20e1eea17c3086357b58af18e3280aa86854ddd3891ad2",
+      "bytes": 12466,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-HT-01-D01.json",
+      "blob": "1a1d423f8f0f6a674796673c1a7a37bdeebb18d4",
+      "sha256": "50c121fa51c0dc2098e54490ea717d8c5494a7db9efcd5c835ed3b216e74d256",
+      "bytes": 168637,
+      "count": 15,
+      "targets": 15,
+      "split": 0
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-HT-02-D01.json",
+      "blob": "da692518c0bb4fd08bc34e51d4542cc68c4bdbca",
+      "sha256": "fe996e7a389331389fd0572b842133bcfa393be75aa2ab50df8465d1f42b49d4",
+      "bytes": 82428,
+      "count": 6,
+      "targets": 6,
+      "split": 2
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-HT-04-D01.json",
+      "blob": "f422a4260cd57b9c23c1ac8dc4a46aa56527da74",
+      "sha256": "5eb02a3db46b6cabce2eb74f8a3443a0e029ba30d0fbb2687934eacfe4b84b18",
+      "bytes": 33427,
+      "count": 2,
+      "targets": 2,
+      "split": 1
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-HT-06-D01.json",
+      "blob": "ae794dca68d11c0edf66dc7c26573cede788110f",
+      "sha256": "7df13de780ff32ce34b62f8f6b657dcb9f876c60af6b33a00a8b53e3ed998fb5",
+      "bytes": 12259,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-JC-01-D01.json",
+      "blob": "1bd982d295c5581de0c36ce05022f21a313d3aec",
+      "sha256": "076e9b4ab333fbbfedae448b3c4df08f2a371a94239f79192ff9c76ec21685dc",
+      "bytes": 169974,
+      "count": 12,
+      "targets": 12,
+      "split": 4
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-JC-02-D01.json",
+      "blob": "e9550ac5971baacb349cd035cc8310d26655cb8c",
+      "sha256": "fdf411ccd8cf3777c05b425a378b02f3300186b09092c61b24dec09f7d9419e3",
+      "bytes": 13383,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-JC-03-D01.json",
+      "blob": "655698eee63c9fc365261a48948318b7d81fe081",
+      "sha256": "9df8cd8a4935c1186abce88ddc54a3aef4722a5e8fb8f530e6af059da58b2192",
+      "bytes": 40037,
+      "count": 3,
+      "targets": 3,
+      "split": 1
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-JH-01-D01.json",
+      "blob": "f6b43b834d648be5f2b63876b73afbbf98a4582a",
+      "sha256": "b993236bf8a83bbafc9bcf34ed5eb7e930a842fe5c687f796c220a8d2c632d94",
+      "bytes": 71414,
+      "count": 6,
+      "targets": 6,
+      "split": 0
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-JH-02-D01.json",
+      "blob": "f3975d6e781b3f26fb3a04a095b3521717768f07",
+      "sha256": "aef8aef0e1daa27d10427a03adfe07988b2312d27255c68042df12b931d56f2a",
+      "bytes": 49155,
+      "count": 3,
+      "targets": 3,
+      "split": 1
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-QL-01-D01.json",
+      "blob": "a8a0ee31afaf17ea04b88e9d1761bb5b85b69c6c",
+      "sha256": "0897c5955e8ca251aced7fee1b1cc86776501270e40958d7e5a832cd43c8b9ff",
+      "bytes": 44109,
+      "count": 3,
+      "targets": 3,
+      "split": 3
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-QL-03-D01.json",
+      "blob": "b8c8db0d84a224e58a3f86bc7dd24e397d4dee18",
+      "sha256": "8cb0d44a6119f7c76ce1cbf4d5e0f4a70b0192273ef26ebeee605aa191f53dc3",
+      "bytes": 16714,
+      "count": 1,
+      "targets": 1,
+      "split": 1
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-SY-02-D01.json",
+      "blob": "cf81f4f734b5ee9eb5e2a9ec527bd9f9c22bb201",
+      "sha256": "15ff346955eb150e1e646a4c05a8534e6ffba2df25f422be9bbbf2b9bdef8419",
+      "bytes": 42980,
+      "count": 3,
+      "targets": 3,
+      "split": 2
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-SY-03-D01.json",
+      "blob": "fbefcd88c5b280e5ef348d64214bd987a90568c1",
+      "sha256": "dd4fb64a6edcbec67dbec51189441c2c848b95f23d16cffefa51b1f9797cb939",
+      "bytes": 11980,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL-02-D01.json",
+      "blob": "125a5b5dea7f43fb92b55414ffa207a6ef9e6c0c",
+      "sha256": "3ec5ce066d2fe9cd37c8b0765724e51aa81a384d80650c5f23281918c495bea8",
+      "bytes": 14221,
+      "count": 1,
+      "targets": 1,
+      "split": 1
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL-03-D01.json",
+      "blob": "681f1eb475a25f051367894151d2190ca9c8866b",
+      "sha256": "fe2f6cdfeda5859e196db2c56047a8415cd51eeaa4ff51fe8bd2eb0226d5d8a8",
+      "bytes": 22155,
+      "count": 2,
+      "targets": 2,
+      "split": 0
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL-XLC-YX.json",
+      "blob": "d82b10ff3fac7573c4c61c39b25a340ad85ba9f0",
+      "sha256": "ec87744661f311561258ea76766fadd1491e3ad12fccbc3896894a64ca374692",
+      "bytes": 450267,
+      "count": 37,
+      "targets": 38,
+      "split": 0
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL2-01-D01.json",
+      "blob": "a6d678f88a7e13fceaa4dd79a1d9f5bf3f3d93ac",
+      "sha256": "810221c4432ac90b1fed8ac5eca826b91f929d653fc8221d606171d03e0021c1",
+      "bytes": 12238,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL2-02-D01.json",
+      "blob": "fad099fba07a9f654239994a6f57a4d53c5fe0c5",
+      "sha256": "f95b1b5c7da297feb3c702273cb230acd77b6903ce0374ca2d31c59ffdad4473",
+      "bytes": 12158,
+      "count": 1,
+      "targets": 1,
+      "split": 0
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-XL2-05-D01.json",
+      "blob": "d47f33bdd1306a5b57ceaf69c6d5b23cb3510103",
+      "sha256": "6482f5be02f4f17cfdc3babfc4a647aa003699f9a65ccaccccfa755a3d1a4c33",
+      "bytes": 12583,
+      "count": 1,
+      "targets": 1,
+      "split": 1
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-YJ-01-D01.json",
+      "blob": "40bb266dd2ff59b5464fab809993054dbad0f52e",
+      "sha256": "6fac6ac7463b70221812dd315731ca7f8e6294e125608a7429ba78800750a5d5",
+      "bytes": 136358,
+      "count": 10,
+      "targets": 10,
+      "split": 3
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reports-v2/YD-YL-01-D01.json",
+      "blob": "20e96ce52529029ed519eae7e26c825ce9fdfea4",
+      "sha256": "a52bae413841537008ea5ab3be5ddb9a57a2db4b042b581c4eb4bdbb76eae8fa",
+      "bytes": 30127,
+      "count": 2,
+      "targets": 2,
+      "split": 2
+    }
+  ],
+  "mayActivate": false,
+  "formalWriteAuthorized": false,
+  "actualLandRights": null,
+  "actualRoadAccess": null,
+  "actualMigrationApproval": null,
+  "actualOperatingCapacity": null
+}
