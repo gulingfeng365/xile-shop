@@ -92,8 +92,18 @@ export function createNpcAnchorApprovalPreparation({loadOriginalScene,loadOrigin
     if(!C.fixedPreviewOK(second,r.i,latest,obs2)||second.candidateKey!==r.preview.candidateKey||!sameXY(second.position,r.preview.position)||await overlap(second.position)||await head(r.q.ordinal)||nearOther(second.position,verified))continue;
     verified.push(r);
    }
+   // Candidate checks themselves are asynchronous. Re-read exactly the
+   // original bounded compact proofs and persisted observer after them,
+   // then re-read the actual authoritative frame LAST. A same old local
+   // object is not evidence that the world remained unchanged.
+   const finalParts=await parts(latest),finalObserver=await ob(latest,true);
+   if(!finalParts||!finalParts.every((p,i)=>eq(p,partitions[i],partitionFields))||
+      !C.goodObserver(finalObserver,latest)||!C.observerSame(obs2,finalObserver))return none('original-compact-or-observer-changed');
    const scope3=C.readOriginalScope(env),approval3=scope3?await readApprovedPreparation(env,scope3):null;
-   if(!C.scopeSame(scope3,s)||!prepOK(approval3,s,now())||!samePrep(approval,approval3)||await verifyApprovedPreparation(env,approval3,scope3)!==true||await authorize(request,env)!==s.uid||!C.frameValid(latest,s,now()))return none('original-authority-expired-or-session-changed');
+   if(!C.scopeSame(scope3,s)||!prepOK(approval3,s,now())||!samePrep(approval,approval3)||await verifyApprovedPreparation(env,approval3,scope3)!==true||await authorize(request,env)!==s.uid)return none('original-authority-expired-or-session-changed');
+   const final=await ctx();
+   if(env.XILE_DB!==db||!C.scopeSame(C.readOriginalScope(env),s)||!prepOK(approval3,s,now())||
+      !C.frameValid(final,s,now())||!C.frameSame(latest,final))return none('original-frame-or-preview-approval-changed');
    const candidates=verified.map(({q})=>Object.freeze({ordinal:q.ordinal,originDistrict:q.originDistrict,compactReceiptId:q.receiptId,stateId:q.stateId,candidateOnly:true,formalPresence:false,positionPersisted:false,requiresSeparateExactTargetApproval:true,requiresOriginalPlacementOwner:true,requiresCompleteRegionalClearance:true,requiresSeparateMotionGrant:true}));
    return Object.freeze({ok:true,code:'bounded-original-target-authorization-preparation-only',readOnly:true,writes:0,authorizesAnyWrite:false,authorizesPlacement:false,authorizesMovement:false,authorizesAttendance:false,actualPresence:false,completeRegionalClearance:false,candidateOnly:true,originalPlacementScopeUnchanged:true,moreRequiresSeparateReview:true,candidates:Object.freeze(candidates)});
   }catch{return none('original-preparation-source-unavailable')}
