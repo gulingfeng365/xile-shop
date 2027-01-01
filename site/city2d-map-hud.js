@@ -71,30 +71,36 @@ function viewportBox(win, world) {
  return {width, height};
 }
 
+// 拖动时会多次同步。相同的值无需反复写入样式、触发属性监听和布局。
+function setStyle(el, key, value) {
+ const style = el?.style;
+ if (!style || style.getPropertyValue?.(key) === value) return;
+ if (value) style.setProperty?.(key, value);
+ else style.removeProperty?.(key);
+}
+function setData(el, key, value) {
+ if (el.dataset && el.dataset[key] !== String(value)) el.dataset[key] = String(value);
+}
+
 export function syncStickViewport({world, stick, frame, doc, win, compact = false} = {}) {
  if (!world || !stick) return null;
  const expanded = isExpandedViewport({doc, world, frame});
  world.toggleAttribute?.('data-stick-expanded', expanded);
  const box = viewportBox(win, world);
- if (expanded) {
-  const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
-  world.style?.removeProperty?.('--stick-pad');
-  world.style?.setProperty?.('--pad', pad + 'px');
-  world.dataset && (world.dataset.stickPad = String(pad));
- } else {
-  world.style?.removeProperty?.('--pad');
-  const pad=normalStickPad({viewportWidth:box.width,viewportHeight:box.height,compact});
-  world.style?.setProperty?.('--stick-pad',pad+'px');
-  if (world.dataset) world.dataset.stickPad=String(pad);
- }
+ const pad = (expanded ? fullscreenStickPad : normalStickPad)({
+  viewportWidth: box.width, viewportHeight: box.height, compact
+ });
+ setStyle(world, '--pad', expanded ? pad + 'px' : '');
+ setStyle(world, '--stick-pad', expanded ? '' : pad + 'px');
+ setData(world, 'stickPad', pad);
  const geometry = readStickGeometry(stick);
- stick.dataset && (stick.dataset.radius = String(geometry.radius));
- stick.dataset && (stick.dataset.deadzone = String(geometry.deadzone));
- stick.dataset && (stick.dataset.maxTravel = String(geometry.maxTravel));
- stick.style?.setProperty?.('--stick-radius', geometry.radius + 'px');
- stick.style?.setProperty?.('--stick-deadzone', geometry.deadzone + 'px');
- stick.style?.setProperty?.('--stick-max-travel', geometry.maxTravel + 'px');
- stick.style?.setProperty?.('--stick-visual-travel', geometry.visualTravel + 'px');
+ setData(stick, 'radius', geometry.radius);
+ setData(stick, 'deadzone', geometry.deadzone);
+ setData(stick, 'maxTravel', geometry.maxTravel);
+ setStyle(stick, '--stick-radius', geometry.radius + 'px');
+ setStyle(stick, '--stick-deadzone', geometry.deadzone + 'px');
+ setStyle(stick, '--stick-max-travel', geometry.maxTravel + 'px');
+ setStyle(stick, '--stick-visual-travel', geometry.visualTravel + 'px');
  return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
 }
 

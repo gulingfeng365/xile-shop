@@ -2628,3 +2628,53 @@ body[data-world63-owner-play] main:has(> .world[data-map-scene=floor] #xlMapCont
   overflow-wrap:anywhere;touch-action:manipulation
  }
 }
+
+/* A short landscape street can lose 148px to three separate driving rows.
+   Keep the real dashboard, exit and keys together. Keep the aiming lane clear
+   between the two thumb areas, even on a 568 × 288 viewport. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:520px) and (max-height:500px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly],[data-world63-map-loading],.handling,.competing,.case-admin,.case-held,.driving-tram)
+ .frame:not([data-map-presentation],:fullscreen) > main[data-map-space=compact]:has(> #play > #dashboard[data-compact-dashboard]:not([hidden])) >
+ .world[data-map-scene=street]:not(:fullscreen,.riding,.flying,.onHighway,.eye-level,.combat-armed,[data-stick-expanded]):has(> #game[data-car=true]:not([data-passenger])){
+  & ~ #play{
+   grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;
+  }
+  & ~ #play > #dashboard{
+   flex-wrap:nowrap;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;
+   touch-action:pan-x;scrollbar-width:none
+  }
+  & ~ #play > #dashboard #speedometer{flex:none;white-space:nowrap}
+  & > #mapDrivingReadout{display:none}
+  & > #stick{bottom:8px}
+  /* Navigation and road checks may need a third action. Never push the
+     brake into the row occupied by the cannon controls. */
+  & > #thumb:not([hidden]){
+   display:flex;align-items:center;justify-content:flex-end;gap:4px;
+   width:max-content;bottom:6px;right:8px
+  }
+  & > #thumb #quick{order:-1;width:44px;height:44px;font-size:12px;line-height:14px}
+  & > #wallet:not([hidden]){top:8px;bottom:auto}
+  & > :is(#combatReload,#combatAutoTarget):not([hidden]){
+   bottom:56px!important;right:8px;width:92px;min-height:44px;
+   box-sizing:border-box;padding:2px 4px;font-size:13px;line-height:16px;overflow-wrap:anywhere
+  }
+  & > #combatReload:not([hidden]){right:106px}
+  & > #thumb :is(#run,#jump){width:44px;height:44px;line-height:15px;font-size:12px}
+ }
+ /* Only suppress redundant exits while the real footer exit is enabled. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly],[data-world63-map-loading],.handling,.competing,.case-admin,.case-held,.driving-tram)
+ .frame:not([data-map-presentation],:fullscreen) > main[data-map-space=compact]:has(> #play > #dashboard[data-compact-dashboard]:not([hidden])):has(.act #action[data-car-exit]:enabled:not([hidden])) >
+ .world[data-map-scene=street]:not(:fullscreen,.riding,.flying,.onHighway,.eye-level,.combat-armed,[data-stick-expanded]):has(> #game[data-car=true]:not([data-passenger])):has(#vehicle[data-car-exit]):has(#quick[data-car-exit])
+ :is(#tools #vehicle[data-car-exit],#streetActions:not([data-public-transit-boarding]) #streetBoard,#thumb #quick[data-car-exit]){
+  display:none!important
+ }
+ /* Walking up to the vehicle and departure reconciliation share a slot.
+    Do not move the public transit or passenger controls. */
+ body[data-world63-owner-play]:not([data-world63-auth-readonly],[data-world63-map-loading],.handling,.competing,.case-admin,.case-held,.driving-tram)
+ .frame:not([data-map-presentation],:fullscreen) > main[data-map-space=compact] >
+ .world[data-map-scene=street]:not(:fullscreen,.riding,.flying,.onHighway,.eye-level,.combat-armed,[data-stick-expanded]):has(> #game:not([data-passenger]))
+ > #streetActions:not([hidden],[data-public-transit-boarding]){
+  top:8px;bottom:auto;right:66px;
+  & > #streetBoard{min-height:44px;max-width:102px;padding-inline:8px}
+ }
+}
