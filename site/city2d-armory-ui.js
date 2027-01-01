@@ -807,6 +807,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  };
  // A tap can lead directly into a sweep within the same armed sight.
  // Invalidate the handoff on every new sight, even for the same weapon.
+ const blockedShot='同步忙，本次未发射。';
+ let blockedSequence=0;
+ const showBlockedShot=()=>{blockedSequence++;notice(blockedShot)};
+ const aimHint=()=>isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。';
  let sight=null;
  const mapTrigger=standalone?null:bindTapAim(document.getElementById('game'),{
   scope:tapScope,primaryOnly:false,canPress:()=>canMapPress()&&(!holdingFire||fireSource==='map'),auto:()=>isAutoFire(combatHeld()?.model),
@@ -824,11 +828,11 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!isAutoFire(combatHeld()?.model)){fire(valid,true);return}
    const lead=singleLead();
    if(combatInFlight||heldShots.size&&(!lead?.sent||!(combatHeld()?.rounds>1))){
-    notice('同步忙，本次未发射。');return
+    showBlockedShot();return
    }
    fire(valid,true,lead?.burstKey??{sight:origin})
   },start:()=>startAuto('map'),stop:()=>stopAuto('map'),
-  ready:()=>{sight={};notice(isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。');update()}
+  ready:()=>{sight={};notice(aimHint());update()}
  });
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||!autoTargetEnabled?raw:lockPoint(raw);
@@ -862,7 +866,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(performance.now()<(burstKey?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
   if(burstKey&&readingOverview){
    if(readingOverview()){
-    if(single)notice('同步忙，本次未发射。');
+    if(single)showBlockedShot();
     return;
    }
    readingOverview=null;
@@ -907,7 +911,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const sameActor=data=>data?.me?.cid===cid&&(data?.me?.generation??data?.life?.generation)===generation;
   // Keep the request id and feedback local to this input across a footing
   // refresh or an explicit rate refusal. Never predict damage or ammunition.
-  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,reservedUntil:nextLocalShot,
+  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,reservedUntil:nextLocalShot,blockedSequence,
    // A tap fires along its own sight. A live sweep samples its newest
    // position immediately before the actual POST.
    single,direction:single?()=>({dx,dy}):trajectory,
@@ -921,6 +925,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     this.sentAt=performance.now();
     if(burstKey)nextServerShot=this.sentAt+weaponFireDelayMs(item.model);
     if(first&&valid()&&this.current()){
+     // A later dispatch supersedes only our own rejection. Leave
+     // new street, custody and other action messages untouched.
+     if(burstKey&&this.blockedSequence===blockedSequence&&document.getElementById('status')?.textContent===blockedShot)
+      notice(aimHint());
      this.recoilAt=trigger(item);
      sound();
     }
@@ -929,7 +937,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
    if(single&&valid()){
     if(result?.error==='请等发射动作结束')notice(result.error);
-    else if(!result&&!flight?.sent)notice('同步忙，本次未发射。');
+    else if(!result&&!flight?.sent)showBlockedShot();
    }
    if(!result||result.error||ownerScope()!==owner||position().room!==place)return;
    if(!standalone&&(!sameActor(result)||!sameActor(snapshot())))return;
