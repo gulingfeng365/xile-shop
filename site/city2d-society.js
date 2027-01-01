@@ -4575,8 +4575,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
    if(manufacturing)manufacturingInFlight=true;
    if(command)volunteerPending.sent(command);
+   // Let the browser prioritise direct combat and equipment inputs over
+   // background downloads. Keep request ids, ordering and timeouts intact.
+   const immediate=world63OwnerPlay&&command?.type==='armory'&&
+    ['fire','reload','equip','unequip','stow','throw','strike'].includes(command.op);
    const response=overviewRead?overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
-    fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat||pair?requestBody():pending.body,...(pair?{signal:AbortSignal.timeout(15000)}:{}),...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+    fetch(url,command?{method:'POST',...(immediate?{priority:'high'}:{}),headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat||pair?requestBody():pending.body,...(pair?{signal:AbortSignal.timeout(15000)}:{}),...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
    // The browser has taken the POST. Cosmetic failures must not lose its receipt.
    if(flight&&command?.type==='armory'&&command.op==='fire'){
     try{flight.dispatch()}catch{}
