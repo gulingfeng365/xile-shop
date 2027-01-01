@@ -46,7 +46,7 @@ export const currentMaterializedFamilyMotionReadSQL=`SELECT
    AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')<=?8
    AND json_extract(w.body,'$.now')>=h.world_ms
    AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world'
-     AND delta=0 AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1)e
+     AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e
        WHERE e.request_id=?1 AND e.world_ms=?2)
    AND m.source_kind='generated-npc' AND a.source_kind='generated-npc' AND m.world_version<=?7
    AND json_extract(m.current_json,'$.household')=a.household_id AND json_extract(m.current_json,'$.lifeState')='active'
@@ -71,10 +71,10 @@ function validRow(r,q,now){
  fresh(r.real_ms,now)&&nat(r.world_ms)&&r.world_ms<=q.worldMs&&q.worldMs-r.world_ms<=CAP.worldFreshMs&&r.world_version<=q.worldVersion&&
  pos(r.member_revision)&&hex(r.registration_hash)&&hex(r.state_hash)&&text(r.family_approval)&&text(r.manifest_id)&&r.until_ms>q.worldMs&&
  pos(r.static_revision)&&hex(r.static_map_revision)&&hex(r.release_proof)&&r.current_world_version===q.worldVersion&&
- nat(r.current_processed_ms)&&r.current_processed_ms<=q.worldMs&&r.current_processed_ms>=r.world_ms;
+ nat(r.current_processed_ms)&&r.current_processed_ms<=q.worldMs&&q.worldMs-r.current_processed_ms<=CAP.worldFreshMs&&r.current_processed_ms>=r.world_ms;
 }
 const currentKey=r=>JSON.stringify(rowFields.map(k=>r[k]));
-const releaseFields=['source','ownerClass','active','sameFrame','epochId','epochAt','worldVersion','worldMs','releaseDigest','nativeTopologyHash','nativeStaticMapRevision','staticRevision','staticReleaseProof','frame','unitsPerMetre','manifestDigest','mapWorld','mapMajor','mapMinor','mapRevision','committedNativeFrame','nativeReceiptId','nativeReceiptHash','nativeSeq','nativeRealMs','nativeWorldMs','district','scene','public','vehicle','currentDynamicClearance','clearanceReceipt','clearanceWorldVersion','clearanceMapDigest','clearanceX','clearanceY','expiresRealMs'];
+const releaseFields=['source','ownerClass','active','sameFrame','epochId','epochAt','worldVersion','worldMs','releaseDigest','nativeTopologyHash','nativeStaticMapRevision','staticRevision','staticReleaseProof','frame','unitsPerMetre','manifestDigest','mapWorld','mapMajor','mapMinor','mapRevision','committedNativeFrame','subjectKind','subjectKey','cid','generation','ordinal','originalEpochId','originalEpochAt','originalSubjectKind','originalSubjectKey','originalReceiptId','originalReceiptHash','originalReceiptExpectedSeq','originalReceiptKind','originalSourceReceipt','originalReceiptWorldVersion','originalReceiptWorldMs','originalReceiptRealMs','originalTopologyHash','originalX0','originalY0','originalX','originalY','nativeReceiptId','nativeReceiptHash','nativeSeq','nativeRealMs','nativeWorldMs','district','scene','positionX','positionY','public','vehicle','currentDynamicClearance','clearanceSource','clearanceReceiptVerified','clearanceReceipt','clearanceRevision','clearanceHash','clearanceBindingDigest','clearanceIssuedRealMs','clearanceExpiresRealMs','clearanceWorldVersion','clearanceWorldMs','clearanceMapDigest','clearanceReleaseDigest','clearanceReceiptSubjectKind','clearanceReceiptSubjectKey','clearanceReceiptCid','clearanceReceiptGeneration','clearanceOriginalReceiptId','clearanceScene','clearanceX','clearanceY','expiresRealMs'];
 // This must be issued by the original signed modern map owner together with
 // the original formal motion owner. It is not a map conversion: original
 // receipt coordinates must have been committed directly in the current native
@@ -87,47 +87,94 @@ function nativeOK(n,row,q,pin,releaseDigest,view,now){
  eq(n,q,['epochId','epochAt','worldVersion','worldMs'])&&n.releaseDigest===releaseDigest&&n.nativeTopologyHash===row.topology_hash&&
  n.nativeStaticMapRevision===row.static_map_revision&&row.static_map_revision===pin.manifestDigest&&n.staticRevision===row.static_revision&&n.staticReleaseProof===row.release_proof&&
  n.committedNativeFrame===true&&n.frame===pin.frame&&n.unitsPerMetre===pin.unitsPerMetre&&n.manifestDigest===pin.manifestDigest&&n.mapWorld===pin.world&&n.mapMajor===pin.major&&n.mapMinor===pin.minor&&n.mapRevision===pin.revision&&
+ n.subjectKind===row.subject_kind&&n.subjectKey===row.subject_key&&n.cid===row.cid&&n.generation===row.generation&&n.ordinal===q.ordinal&&
+ n.originalEpochId===row.epoch_id&&n.originalEpochAt===row.epoch_at&&n.originalSubjectKind===row.subject_kind&&n.originalSubjectKey===row.subject_key&&
+ n.originalReceiptId===row.request_id&&n.originalReceiptHash===row.payload_hash&&n.originalReceiptExpectedSeq===row.expected_seq&&n.originalReceiptKind===row.kind&&n.originalSourceReceipt===row.source_receipt&&
+ n.originalReceiptWorldVersion===row.world_version&&n.originalReceiptWorldMs===row.world_ms&&n.originalReceiptRealMs===row.real_ms&&n.originalTopologyHash===row.topology_hash&&n.originalX0===row.x0&&n.originalY0===row.y0&&n.originalX===row.x&&n.originalY===row.y&&
  n.nativeReceiptId===row.request_id&&n.nativeReceiptHash===row.payload_hash&&n.nativeSeq===row.seq&&n.nativeRealMs===row.real_ms&&n.nativeWorldMs===row.world_ms&&
- n.scene==='street'&&n.public===true&&n.vehicle===false&&n.currentDynamicClearance===true&&text(n.clearanceReceipt)&&n.clearanceWorldVersion===q.worldVersion&&n.clearanceMapDigest===pin.manifestDigest&&n.clearanceX===row.x&&n.clearanceY===row.y&&nat(n.expiresRealMs)&&n.expiresRealMs>now&&
+ n.scene==='street'&&n.positionX===row.x&&n.positionY===row.y&&n.public===true&&n.vehicle===false&&n.currentDynamicClearance===true&&
+ n.clearanceSource==='existing-native-current-dynamic-clearance-v1'&&n.clearanceReceiptVerified===true&&text(n.clearanceReceipt)&&pos(n.clearanceRevision)&&hex(n.clearanceHash)&&hex(n.clearanceBindingDigest)&&
+ fresh(n.clearanceIssuedRealMs,now)&&nat(n.clearanceExpiresRealMs)&&n.clearanceExpiresRealMs>now&&n.clearanceExpiresRealMs-n.clearanceIssuedRealMs<=CAP.realFreshMs&&
+ n.clearanceWorldVersion===q.worldVersion&&n.clearanceWorldMs===q.worldMs&&n.clearanceMapDigest===pin.manifestDigest&&n.clearanceReleaseDigest===releaseDigest&&
+ n.clearanceReceiptSubjectKind===row.subject_kind&&n.clearanceReceiptSubjectKey===row.subject_key&&n.clearanceReceiptCid===row.cid&&n.clearanceReceiptGeneration===row.generation&&n.clearanceOriginalReceiptId===row.request_id&&n.clearanceScene==='street'&&
+ n.clearanceX===row.x&&n.clearanceY===row.y&&nat(n.expiresRealMs)&&n.expiresRealMs>now&&n.expiresRealMs<=n.clearanceExpiresRealMs&&
  text(n.district)&&view.districtAt(row.x,row.y)===n.district;
 }
+// The native clearance owner's own proof hash is retained. This secondary
+// binding digest only ties it to the complete exact selected event/current
+// signed scene; it cannot create or substitute the native owner's proof.
+const clearanceDigest=async n=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['native-public-clearance-binding-v1',n.clearanceReceipt,n.clearanceRevision,n.clearanceHash,n.clearanceIssuedRealMs,n.clearanceExpiresRealMs,n.epochId,n.epochAt,n.worldVersion,n.worldMs,n.releaseDigest,n.manifestDigest,n.mapRevision,n.frame,n.unitsPerMetre,n.subjectKind,n.subjectKey,n.cid,n.generation,n.ordinal,n.originalReceiptId,n.originalReceiptHash,n.originalReceiptExpectedSeq,n.originalTopologyHash,n.positionX,n.positionY,n.district,n.scene])))),v=>v.toString(16).padStart(2,'0')).join('');
 // Exact original owner scoped private read, with no new DB boundary. The
 // native proof callback is deliberately mandatory and unavailable in R1254.
 // A caller may not substitute a user-selected ordinal/CID or generic QA
 // scope: readOriginalScope is the original single-target signed owner, and
-// confirm must revalidate its current approval + exact SQL row + current
-// native release/dynamic clearance in one authoritative final snapshot.
+// readOriginalScope must return scope and independently authenticated current
+// operator proof, not a caller echo. confirm must reacquire that actual current
+// authenticated operator and clock/head, revalidate current approval + exact
+// SQL row + current native release/dynamic clearance in one final snapshot.
 export function createExistingMaterializedNativeReceiptLink({db,view,enabled=()=>false,readOriginalScope,readNativeLink,confirm,now=Date.now}={},authority){
  if(authority!==existingMaterializedNativeLinkAuthority||!db?.prepare||!pinOK(view?.pin)||typeof view.districtAt!=='function'||
  typeof enabled!=='function'||typeof readOriginalScope!=='function'||typeof readNativeLink!=='function'||typeof confirm!=='function'||typeof now!=='function')return null;
  const pin=copy(view.pin,PF),districtAt=view.districtAt;
  const bound=call=>call?.env?.XILE_DB===db&&call.view===view&&view.districtAt===districtAt&&eq(pin,view.pin,PF);
  const readRow=async q=>{const t=now();let r=await db.prepare(currentMaterializedFamilyMotionReadSQL).bind(q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.topologyHash,q.worldVersion,q.worldMs,t-CAP.realFreshMs,t,Math.max(q.epochAt,q.worldMs-CAP.worldFreshMs)).first();return r?copy(r,rowFields):null};
- const scFields=[...keys,'source','approvalId','approvalRevision','operatorUid','operatorCid','operatorGeneration','operatorScope','expiresRealMs','releaseDigest'];
- const validScope=(q,call,t)=>scopeOK(q)&&q.source==='existing-approved-single-target-materialized-motion-v1'&&text(q.approvalId)&&text(q.approvalRevision)&&
- text(q.operatorUid)&&text(q.operatorCid)&&pos(q.operatorGeneration)&&nat(q.expiresRealMs)&&q.expiresRealMs>t&&hex(q.releaseDigest)&&q.operatorUid===call.context?.user&&q.operatorScope===call.context?.ownerScope&&call.owner?.verified===true&&call.owner.user===q.operatorUid&&call.owner.scope===q.operatorScope&&call.owner.subject?.cid===q.operatorCid&&call.owner.subject.generation===q.operatorGeneration&&call.owner.subject.epochId===q.epochId&&call.owner.subject.epochAt===q.epochAt&&call.owner.worldVersion===q.worldVersion&&call.owner.releaseDigest===q.releaseDigest;
+ const scFields=[...keys,'source','approvalId','approvalRevision','operatorUid','operatorCid','operatorGeneration','operatorScope','operatorOwnerVersion','operatorGroundSeq','expiresRealMs','releaseDigest'];
+ const opFields=['uid','scope','cid','generation','epochId','epochAt','ownerVersion','worldVersion','worldMs','releaseDigest','groundSeq','scene','x','y'];
+ const operatorSnapshot=(context,owner)=>{
+  const r=owner?.record,g=r?.ground,p=g?.pose,sub=owner?.subject;
+  if(owner?.verified!==true||owner.user!==context.user||owner.scope!==context.ownerScope||r?.scope!==owner.scope||
+    !eq(sub,r.subject,['cid','generation','epochId','epochAt'])||!text(sub?.cid)||!pos(sub.generation)||!text(sub.epochId)||!pos(sub.epochAt)||
+    !pos(owner.version)||!pos(owner.worldVersion)||!hex(owner.releaseDigest)||owner.clock?.paused!==false||!nat(owner.clock.worldMs)||owner.clock.worldMs<sub.epochAt||
+    !eq(r.pin,pin,PF)||!eq(p?.pin,pin,PF)||!nat(p.seq)||!text(p.scene)||!Array.isArray(p.point)||p.point.length!==2||
+    !p.point.every(Number.isSafeInteger))return null;
+  return Object.freeze({uid:context.user,scope:owner.scope,cid:sub.cid,generation:sub.generation,epochId:sub.epochId,epochAt:sub.epochAt,
+   ownerVersion:owner.version,worldVersion:owner.worldVersion,worldMs:owner.clock.worldMs,releaseDigest:owner.releaseDigest,groundSeq:p.seq,scene:p.scene,x:p.point[0],y:p.point[1]});
+ };
+ const proofFields=['source','verified','current','authorizationId','authorizationRevision','authorizationHash','checkedRealMs','expiresRealMs','processedMs',...opFields];
+ const validOperator=(proof,actual,wall)=>proof.source==='existing-authenticated-native-operator-proof-v1'&&proof.verified===true&&proof.current===true&&
+  eq(proof,actual,opFields)&&text(proof.authorizationId)&&text(proof.authorizationRevision)&&hex(proof.authorizationHash)&&fresh(proof.checkedRealMs,wall)&&
+  nat(proof.expiresRealMs)&&proof.expiresRealMs>wall&&nat(proof.processedMs)&&proof.processedMs>=proof.epochAt&&proof.processedMs<=proof.worldMs&&proof.worldMs-proof.processedMs<=CAP.worldFreshMs;
+ const sameAuthority=(a,b)=>eq(a,b,['authorizationId','authorizationRevision','authorizationHash','processedMs',...opFields])&&b.checkedRealMs>=a.checkedRealMs;
+ const validScope=(q,op,t)=>scopeOK(q)&&q.source==='existing-approved-single-target-materialized-motion-v1'&&text(q.approvalId)&&text(q.approvalRevision)&&
+  text(q.operatorUid)&&text(q.operatorCid)&&pos(q.operatorGeneration)&&nat(q.expiresRealMs)&&q.expiresRealMs>t&&hex(q.releaseDigest)&&
+  q.operatorUid===op.uid&&q.operatorScope===op.scope&&q.operatorCid===op.cid&&q.operatorGeneration===op.generation&&q.operatorOwnerVersion===op.ownerVersion&&q.operatorGroundSeq===op.groundSeq&&
+  eq(q,op,['epochId','epochAt','worldVersion','worldMs','releaseDigest']);
  return Object.freeze({async read(call,cap){
   try{
-   if(cap!==existingMaterializedNativeLinkAuthority||enabled()!==true||!bound(call))return null;
-   // No actor selector supplied by the caller. The original owner resolves
-   // the one previously approved exact target from authenticated context.
+   if(cap!==existingMaterializedNativeLinkAuthority||enabled()!==true||!bound(call)||typeof call.recheck!=='function')return null;
+   // No actor selector supplied by caller. Reacquire the real native owner
+   // before the original single-target signed owner resolves the target.
    const originalContext=call.context,originalOwner=call.owner,originalRecheck=call.recheck,context=copy(originalContext,['user','ownerScope']);
    const boundCall=()=>bound(call)&&call.context===originalContext&&call.owner===originalOwner&&call.recheck===originalRecheck&&eq(copy(originalContext,['user','ownerScope']),context,['user','ownerScope']);
-   const scope=copy(await readOriginalScope(db,view,Object.freeze({context,owner:originalOwner,recheck:originalRecheck})),scFields);
-   if(!boundCall()||!validScope(scope,call,now()))return null;
+   const initial=operatorSnapshot(context,originalOwner),liveOwner=await originalRecheck(),op=operatorSnapshot(context,liveOwner);
+   if(!boundCall()||!eq(initial,op,opFields))return null;
+   const approved=await readOriginalScope(db,view,Object.freeze({context,owner:liveOwner,recheck:originalRecheck}));
+   const scope=copy(data(approved,'scope'),scFields),operatorProof=copy(data(approved,'operatorProof'),proofFields);
+   if(!boundCall()||!validScope(scope,op,now())||!validOperator(operatorProof,op,now()))return null;
    const row=await readRow(scope);
-   if(!boundCall()||!validRow(row,scope,now()))return null;
-   const req=Object.freeze({scope,pin,originalReceiptKey:currentKey(row),originalReceiptId:row.request_id,originalReceiptHash:row.payload_hash,originalSeq:row.seq});
+   if(!boundCall()||!validRow(row,scope,now())||row.current_processed_ms!==operatorProof.processedMs)return null;
+   const req=Object.freeze({scope,pin,operator:op,operatorAuthorizationHash:operatorProof.authorizationHash,originalReceiptKey:currentKey(row),
+    originalReceiptId:row.request_id,originalReceiptHash:row.payload_hash,originalSeq:row.seq});
    const native=copy(await readNativeLink(db,view,req),releaseFields);
-   if(!boundCall()||!nativeOK(native,row,scope,pin,scope.releaseDigest,view,now()))return null;
+   if(!boundCall()||!nativeOK(native,row,scope,pin,scope.releaseDigest,view,now())||await clearanceDigest(native)!==native.clearanceBindingDigest||!boundCall())return null;
+   // A second actual native owner reacquisition must agree exactly on current
+   // world clock/version, release, operator identity and owner ground head.
+   // Advancing the display/elapsed clock between callbacks fails closed here;
+   // a fresh request must obtain its own present scope and receipt age.
+   const last=operatorSnapshot(context,await originalRecheck());
+   if(!boundCall()||!eq(op,last,opFields)||!validScope(scope,last,now())||!validOperator(operatorProof,last,now()))return null;
    const checked=await confirm(db,view,req);
-   const finalScope=copy(data(checked,'scope'),scFields),finalRow=copy(data(checked,'originalRow'),rowFields),finalNative=copy(data(checked,'nativeLink'),releaseFields);
-   // The native owner confirms current approved scope/committed original row
-   // and dynamic scene proof as one final snapshot, without a second position
-   // ledger. No subsequent asynchronous operation can change the snapshot.
+   const finalScope=copy(data(checked,'scope'),scFields),finalRow=copy(data(checked,'originalRow'),rowFields),finalNative=copy(data(checked,'nativeLink'),releaseFields),
+    finalOperator=copy(data(checked,'operatorProof'),proofFields);
+   // Final native/original owner callback must independently obtain current
+   // authenticated operator proof together with the actual current world,
+   // approved scope, current original row and native dynamic clearance.
+   // No later async operation may intervene before this private read result.
    const wall=now();
-   if(!boundCall()||enabled()!==true||!validScope(finalScope,call,wall)||!eq(finalScope,scope,scFields)||currentKey(finalRow)!==currentKey(row)||
-     !validRow(finalRow,finalScope,wall)||!eq(finalNative,native,releaseFields)||!nativeOK(finalNative,finalRow,finalScope,pin,finalScope.releaseDigest,view,wall))return null;
+   if(!boundCall()||enabled()!==true||!validOperator(finalOperator,last,wall)||!sameAuthority(operatorProof,finalOperator)||
+     !validScope(finalScope,last,wall)||!eq(finalScope,scope,scFields)||currentKey(finalRow)!==currentKey(row)||
+     !validRow(finalRow,finalScope,wall)||finalRow.current_processed_ms!==finalOperator.processedMs||
+     !eq(finalNative,native,releaseFields)||!nativeOK(finalNative,finalRow,finalScope,pin,finalScope.releaseDigest,view,wall))return null;
    return {source:'private-original-native-formal-position-link-v1',actualMotionReceiptVerified:true,nativeReceiptLinked:true,
     publicPresenceAuthority:false,actualRendering:null,formalWrites:0,identity:{verified:true,source:'current-materialized-member',lifeState:'active',cid:row.cid,generation:row.generation,epochId:row.epoch_id,epochAt:row.epoch_at},
     head:Object.fromEntries(['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','seq','last_request','world_version','world_ms','real_ms','topology_hash','x','y'].map(k=>[k,row[k]])),
