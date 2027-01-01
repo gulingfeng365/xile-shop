@@ -330,8 +330,8 @@ export function reviewReblockRouteDistrict({parentManifestBytes,previousBytes,ca
 
 // Exact nationwide public dependency scan. It returns real old references
 // and geometry contact only, never chooses a new bus/rail line or timetable.
-export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportBytes,institutionReportBytes,districtIds=null}={}){
- check(parentRoot&&draftRoot,'exact source directories required');
+export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportBytes,institutionReportBytes,districtIds=null,retainDistrictReceipts=true,onDistrict=null}={}){
+ check(parentRoot&&draftRoot&&typeof retainDistrictReceipts==='boolean'&&(onDistrict===null||typeof onDistrict==='function'),'exact source directories required');
  const artifact=readArtifact(parentRoot,routeParentPin),parent=readFileSync(join(parentRoot,'manifest.json')),manifest=artifact.manifest;
  const inv=JSON.parse(readFileSync(join(draftRoot,'draft-inventory.json')));
  check(inv.sourceOnly===true&&inv.signedMap===false&&inv.mayActivate===false&&inv.authorizesWrite===false&&strictPin(inv.parentPin)&&Array.isArray(inv.rows)&&inv.rows.length===296&&new Set(inv.rows.map(x=>x.district)).size===296,'wrong draft inventory');
@@ -356,7 +356,14 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
   const a=JSON.parse(old),b=JSON.parse(next);verifySelectedInstitutionBlocks(a,b,impact,institutions.get(row.district)??[]);
   const s=blocksImpacted(a,b,impact);for(const x of s.extents)extents.push({district:row.district,rect:x});for(const id of [...s.ids,...s.places]){check(!changedIds.has(id)||changedIds.get(id)===row.district,'duplicate permanent ID across changed shards');changedIds.set(id,row.district);}
   changedDistricts.add(row.district);
-  districts.push(reviewReblockRouteDistrict({parentManifestBytes:parent,previousBytes:old,candidateBytes:next,impact,boundary:bounds.get(row.district),water,expectedJointProof:jointField}));
+  const result=reviewReblockRouteDistrict({parentManifestBytes:parent,previousBytes:old,candidateBytes:next,impact,boundary:bounds.get(row.district),water,expectedJointProof:jointField});
+  const summary={district:result.district,originalDigest:result.originalDigest,candidateDigest:result.candidateDigest,impactDigest:result.impactDigest,receiptDigest:hash(result),counts:result.counts,railGallery:result.railGallery};
+  // Optional source artifact sink receives the complete immutable-by-copy
+  // district document and its digest; it is separate from game writes.
+  // Default keeps the whole original return shape. Streaming callers can
+  // release large path arrays after archiving each district receipt.
+  if(onDistrict)onDistrict(structuredClone(result),Object.freeze({...summary,counts:Object.freeze({...summary.counts})}));
+  districts.push(retainDistrictReceipts?result:summary);
  }
  // Cross-shard reference scanning always uses all original 296 shards,
  // never just a candidate district's current objects or an old map.
@@ -431,5 +438,5 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
  }
  return {...accountBoundary,parentPin:routeParentPin,draftKind:inv.kind,verifiedJointSource:jointField,jointReportSupplied:!!joint,selectedDistricts:selected.length,changedDistricts:changedDistricts.size,allParentDistrictReferencesScanned:296,
   counts:{changedIds:changedIds.size,crossReferences:crossReferences.length,sourceContacts:sourceContacts.length,busBounds:busBounds.length,routeReceipts:districts.reduce((n,d)=>n+d.counts.selectedRouteReceipts,0),narrowVerified:districts.reduce((n,d)=>n+d.counts.verifiedNarrowReceipts,0),unverified:districts.reduce((n,d)=>n+d.counts.unverified,0)},
-  districts,crossReferences,sourceContacts,busBounds,completeNationwideRouteProof:false};
+  districts,crossReferences,sourceContacts,busBounds,...(!retainDistrictReceipts?{receiptMode:'per-district-sha-summary'}:{}),completeNationwideRouteProof:false};
 }
