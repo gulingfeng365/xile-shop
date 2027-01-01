@@ -1,0 +1,196 @@
+{
+  "scope": "source-only-static-geometry-screen",
+  "sourceRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "sourceManifest": "development/map-versioning/rebuild/rail-map/manifest.json",
+  "method": "Public sealed shard UTF-8 bytes independently SHA-256 hashed; original streetRect world-frame formulas (coreJ=11593) against terminal/plaza/localStreet rectangles; original surface() district polygon containment. No actual native-ground/protected-land/support/rights tests claimed.",
+  "originalAirports": 20,
+  "originalNativeServices": 54,
+  "screenedGeometry": "terminal/plaza/localStreet only; future parking/service reservations not included",
+  "results": [
+    {
+      "id": "metro-240781815",
+      "district": "YD-XL-XLC-YX",
+      "sha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-221724453",
+      "district": "YD-XL-02-D01",
+      "sha": "f379714d84ab89117ab3f042de09366ca94c4aa67ed89e4be1a5f4cf68e38c08",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-226117115",
+      "district": "YD-XL-03-D01",
+      "sha": "dfee9e2c422f7aad61788dece657cae4baeef461602960b5f058caa3b4699f52",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-265691847",
+      "district": "YD-XL-04-D01",
+      "sha": "ca3e7fa6b17068b39aad79d5a2cfd613246c7528a1528f1a55ec215d0a9cd0ee",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-274858663",
+      "district": "YD-XL-05-D01",
+      "sha": "d3919c802445fb019936331d5ec315c0034c5112fd67852460735420273e2699",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-261612782",
+      "district": "YD-XL-06-D01",
+      "sha": "a0983046a3e9b1ff2abbd4c7d9ed0d82e931e6f4f9b6ef83dcf57908cd5d7e68",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-32303007",
+      "district": "YD-HT-01-D01",
+      "sha": "68bb65dc613045b646ac0e46b16b6993d6e94cac53ef39fec7f34b4da74e88ad",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-40445678",
+      "district": "YD-HT-02-D01",
+      "sha": "f8b9dbb432d3e1cb0786d777d956afca0fc336d092324ce0a12dc0c566796261",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-56236975",
+      "district": "YD-HT-03-D01",
+      "sha": "d39e4a011d100c8b940643319b91697bb04c842cc50f382845016718b1ff3070",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-70001211",
+      "district": "YD-HT-04-D01",
+      "sha": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-161210542",
+      "district": "YD-QL-01-D06",
+      "sha": "f38ced8405a3c5b4d2fab76241e7048d8f25897dbb966485942732ef4a7a4aa0",
+      "terminal": 2,
+      "plaza": 1,
+      "street": 2,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-142365688",
+      "district": "YD-YL-01-D01",
+      "sha": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-249389054",
+      "district": "YD-JH-01-D01",
+      "sha": "6fc959272cf98cafaebb22e39c0461da5ac7935a5a57ef28ccf654ec5e079274",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-355390876",
+      "district": "YD-JC-01-D06",
+      "sha": "34a878bfea20da678febb2c0a7bc18ef3e335a1c419beeeaef3bdf0a893f9d8c",
+      "terminal": 3,
+      "plaza": 2,
+      "street": 3,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-156640034",
+      "district": "YD-BC-01-D01",
+      "sha": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-262626398",
+      "district": "YD-SY-01-D01",
+      "sha": "e34ee37889a2f60d02c6f7c81550a34f3b7c1b6c820f5769c37fdce781157be7",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-371174035",
+      "district": "YD-FY-01-D01",
+      "sha": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-90889405",
+      "district": "YD-YJ-01-D05",
+      "sha": "2fd17191fea513a260c4f4570713edc304d55aee60800e3695b04890da88be21",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-66448010",
+      "district": "YD-CG-01-D01",
+      "sha": "7231ca4546bedf0bee1d1c745aa1738e55b666e561c94c26951f21ef128e2454",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    },
+    {
+      "id": "metro-334489237",
+      "district": "YD-XL2-01-D01",
+      "sha": "70408abc329886579718cf600944426c2c6ba021c0afc96347bc31c85f6941d9",
+      "terminal": 0,
+      "plaza": 0,
+      "street": 0,
+      "districtContainsAllThree": true
+    }
+  ],
+  "actualPlacement": null,
+  "actualLandTitle": null,
+  "actualPublicRoadConnection": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
