@@ -9,57 +9,76 @@ const xy=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);
 const keys=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId','ordinal','cid','generation','receiptId','stateId','tickHash','worldVersion','worldMs','topologyHash','expectedSeq','priorMotionReceipt','realMs','from','to','kind','targetVenue','mapReceipt','clearanceReceipt'];
 const same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
 const qhash=async(s,grant)=>hash(['formal-routine-motion-receipt-v1',grant,...keys.map(k=>s[k])]);
-const nowMS="CAST(strftime('%s','now') AS INTEGER)*1000";
-// Reuse exact existing guard, not drop/recreate any other trigger. Existing
-// generated anchor, player hold/walk, encounter and receipt guards untouched.
-export async function prepareFormalRoutineMotionMigration(existingGuard,{verifiedExistingGuardSHA256}={}){
- const guardSHA=typeof existingGuard==='string'?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(existingGuard))),b=>b.toString(16).padStart(2,'0')).join(''):null;
- if(!H(verifiedExistingGuardSHA256)||verifiedExistingGuardSHA256!==guardSHA)throw Error('verified exact existing guard SHA required');
- const a="OR (NEW.subject_kind='generated-npc' AND (",b="OR (NEW.expected_seq>=0 AND (NEW.kind NOT IN ('walk','hold') OR NEW.subject_kind<>'player' OR NOT EXISTS(";
- if(typeof existingGuard!=='string'||existingGuard.split(a).length!==2||existingGuard.split(b).length!==2||!existingGuard.includes("NEW.source_receipt NOT IN ('direction:north','direction:south','direction:east','direction:west')"))throw Error('exact original motion guard required');
- // An existing generated NPC anchor may still be read. Movement is permitted
- // only by a new immutable step authorization inserted in the same atomic batch.
- const core=`EXISTS(SELECT 1 FROM world63_formal_routine_step_intent_v1 k JOIN world63_formal_routine_motion_grant_v1 g ON g.grant_id=k.grant_id JOIN world63_formal_motion_heads h ON h.epoch_id=NEW.epoch_id AND h.epoch_at=NEW.epoch_at AND h.subject_kind=NEW.subject_kind AND h.subject_key=NEW.subject_key JOIN society_world w ON w.singleton=1 AND w.version=NEW.world_version
- WHERE k.request_id=NEW.request_id AND k.payload_hash=NEW.payload_hash AND g.epoch_id=NEW.epoch_id AND g.epoch_at=NEW.epoch_at AND g.ordinal=CAST(NEW.subject_key AS INTEGER) AND g.cid=NEW.cid AND g.generation=NEW.generation AND g.topology_hash=NEW.topology_hash
- AND k.expected_seq=NEW.expected_seq AND k.world_version=NEW.world_version AND k.world_ms=NEW.world_ms AND k.real_ms=NEW.real_ms AND k.kind=NEW.kind AND (k.x0,k.y0,k.x,k.y)=(NEW.x0,NEW.y0,NEW.x,NEW.y)
- AND json_extract(w.body,'$.now')=NEW.world_ms AND NEW.world_ms BETWEEN g.start_world_ms AND g.end_world_ms AND NEW.real_ms>=g.issued_real_ms AND NEW.real_ms<g.expires_real_ms AND ${nowMS}<g.expires_real_ms
- AND h.last_request=k.prior_motion_receipt AND h.seq=NEW.expected_seq AND h.cid=NEW.cid AND h.generation=NEW.generation AND h.topology_hash=NEW.topology_hash AND (h.x,h.y)=(NEW.x0,NEW.y0) AND NEW.real_ms>h.real_ms AND NEW.world_ms>=h.world_ms AND NEW.world_version>=h.world_version AND (NEW.kind='hold' AND (NEW.x,NEW.y)=(NEW.x0,NEW.y0) OR NEW.kind='walk' AND NEW.real_ms-h.real_ms BETWEEN 100 AND 2000 AND (NEW.x=NEW.x0 OR NEW.y=NEW.y0) AND abs(NEW.x-NEW.x0)+abs(NEW.y-NEW.y0) BETWEEN 1 AND 80))`;
- const pop=`EXISTS(SELECT 1 FROM world63_formal_routine_step_intent_v1 k JOIN world63_formal_routine_motion_grant_v1 g ON g.grant_id=k.grant_id JOIN world63_pop_activity_tick_v1 t ON t.state_id=k.state_id AND t.tick_hash=k.tick_hash AND t.receipt_id=k.activity_receipt JOIN world63_pop_initial_simulation_partition_v1 i ON i.state_id=t.state_id AND i.receipt_id=t.receipt_id AND i.state_hash=t.state_hash JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=i.receipt_id
- WHERE k.request_id=NEW.request_id AND g.activity_receipt=t.receipt_id AND g.state_id=t.state_id AND (r.epoch_id,r.epoch_at)=(g.epoch_id,g.epoch_at) AND g.ordinal BETWEEN r.first_ordinal AND r.last_ordinal AND NEW.world_ms BETWEEN t.from_world_ms AND t.through_world_ms AND t.sequence=(SELECT MAX(z.sequence) FROM world63_pop_activity_tick_v1 z WHERE z.state_id=t.state_id)
- AND ((instr('0123456789abcdef',lower(substr(hex(i.initialized_bitmap),2*CAST((g.ordinal-r.first_ordinal)/8 AS INTEGER)+CASE WHEN (g.ordinal-r.first_ordinal)%8<4 THEN 2 ELSE 1 END,1)))-1)&(1<<((g.ordinal-r.first_ordinal)%4)))<>0 AND NOT EXISTS(SELECT 1 FROM json_each(t.current_overlay_ordinals) WHERE value=g.ordinal) AND NOT EXISTS(SELECT 1 FROM society_pop_members cm WHERE cm.epoch_id=g.epoch_id AND cm.epoch_at=g.epoch_at AND (cm.ordinal=g.ordinal OR cm.cid=g.cid)))`;
- const approvals=`EXISTS(SELECT 1 FROM world63_formal_routine_step_intent_v1 k JOIN world63_formal_routine_motion_grant_v1 g ON g.grant_id=k.grant_id JOIN world63_pop_activity_tick_v1 t ON t.state_id=k.state_id AND t.tick_hash=k.tick_hash JOIN world63_pop_initial_simulation_partition_v1 i ON i.state_id=t.state_id JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=i.receipt_id JOIN world63_pop_simulation_admission_v1 ad ON ad.receipt_id=r.receipt_id JOIN world63_pop_activity_approval_v1 ap ON ap.activity_approval_id=t.activity_approval_id AND ap.approval_hash=t.approval_hash JOIN world63_c38_allocation_manifest m ON m.manifest_id=r.manifest_id AND m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at JOIN society_pop_append_tranche_activations v ON v.tranche_id=r.append_tranche_id AND v.epoch_id=r.epoch_id AND v.epoch_at=r.epoch_at
- WHERE k.request_id=NEW.request_id AND NOT EXISTS(SELECT 1 FROM world63_pop_initial_simulation_revocation_v1 z WHERE z.initialization_approval_id=i.initialization_approval_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_activity_revocation_v1 z WHERE z.activity_approval_id=ap.activity_approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=m.manifest_id) AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=v.tranche_id) AND NOT EXISTS(SELECT 1 FROM world63_formal_routine_motion_revocation_v1 z WHERE z.grant_id=g.grant_id))`;
- // All preexisting generated admission/range/identity checks remain intact.
- // Only the old directional source literal and player-only continuation clause
- // defer to the independent exact generated routine authorization trigger.
- const routed="(NEW.subject_kind='generated-npc' AND NEW.expected_seq>=0 AND NEW.source_receipt='routine:'||NEW.request_id)";
- const direction="NEW.source_receipt NOT IN ('direction:north','direction:south','direction:east','direction:west')";
- if(existingGuard.split(direction).length!==2)throw Error("exact generated direction gate required");
- let replacement=existingGuard.replace(direction,"(NOT "+routed+" AND "+direction+")").replace(b,"OR (NEW.expected_seq>=0 AND NOT "+routed+" AND (NEW.kind NOT IN ('walk','hold') OR NEW.subject_kind<>'player' OR NOT EXISTS(");
- const ddl=[
- "CREATE TABLE world63_formal_routine_motion_grant_v1(grant_id TEXT PRIMARY KEY,approval_receipt TEXT NOT NULL,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL CHECK(generation=1),topology_hash TEXT NOT NULL,activity_receipt TEXT NOT NULL,state_id TEXT NOT NULL,start_world_ms INTEGER NOT NULL,end_world_ms INTEGER NOT NULL CHECK(end_world_ms>start_world_ms),issued_real_ms INTEGER NOT NULL,expires_real_ms INTEGER NOT NULL CHECK(expires_real_ms>issued_real_ms AND expires_real_ms-issued_real_ms<=21600000))",
- "CREATE TABLE world63_formal_routine_motion_revocation_v1(grant_id TEXT PRIMARY KEY,receipt TEXT NOT NULL)",
- "CREATE TABLE world63_formal_routine_step_intent_v1(request_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES world63_formal_routine_motion_grant_v1(grant_id),state_id TEXT NOT NULL,activity_receipt TEXT NOT NULL,tick_hash TEXT NOT NULL,expected_seq INTEGER NOT NULL,prior_motion_receipt TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,real_ms INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('hold','walk')),x0 INTEGER NOT NULL,y0 INTEGER NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,map_receipt TEXT NOT NULL,clearance_receipt TEXT NOT NULL,payload_hash TEXT NOT NULL)",
- ...['world63_formal_routine_motion_grant_v1','world63_formal_routine_motion_revocation_v1','world63_formal_routine_step_intent_v1'].flatMap(table=>['UPDATE','DELETE'].map(op=>`CREATE TRIGGER ${table}_no_${op.toLowerCase()} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(ABORT,'immutable routine motion evidence'); END`)),
- `CREATE TRIGGER world63_formal_routine_motion_guard_v1 BEFORE INSERT ON world63_formal_motion_receipts WHEN ${routed} BEGIN SELECT RAISE(ABORT,'unverified generated routine motion') WHERE NOT ${core}; SELECT RAISE(ABORT,'unverified routine activity actor') WHERE NOT ${pop}; SELECT RAISE(ABORT,'routine owner proof revoked') WHERE NOT ${approvals}; END`,
- 'DROP TRIGGER world63_formal_motion_guard',replacement
- ];
- return Object.freeze({candidateOnly:true,requiresSeparateProductionMigration:true,priorGuardSHA256:guardSHA,statements:ddl,rollbackGuard:existingGuard,rollbackStatements:['DROP TRIGGER world63_formal_motion_guard',existingGuard,'DROP TRIGGER world63_formal_routine_motion_guard_v1'],preservesCommittedHistoryOnRollback:true});
+// Keep both entry points on the same current-scope checks. There is no
+// standalone legacy-only schema path on the approved family-motion guard.
+export {prepareCurrentRoutineMotionMigration as prepareFormalRoutineMotionMigration}
+ from './world63-formal-routine-motion-current-candidate.mjs';
+
+// A receipt remains authoritative after later moves. Never resubmit an
+// ambiguous command, or attribute a newer position to an earlier step.
+const evidence=`SELECT r.request_id,r.expected_seq,r.x,r.y,r.kind
+ FROM world63_formal_motion_receipts r
+ JOIN world63_formal_routine_step_intent_v1 k ON k.request_id=r.request_id AND k.payload_hash=r.payload_hash
+ JOIN world63_formal_routine_motion_grant_v1 g ON g.grant_id=k.grant_id AND g.approval_receipt=k.approval_receipt
+ WHERE r.epoch_id=?1 AND r.epoch_at=?2 AND r.subject_kind='generated-npc' AND r.subject_key=?3
+ AND r.cid=?4 AND r.generation=?5 AND r.request_id=?6 AND r.payload_hash=?6 AND r.source_receipt='routine:'||?6
+ AND r.expected_seq=?7 AND k.grant_id=?8 AND k.prior_motion_receipt=?9
+ AND (g.epoch_id,g.epoch_at,CAST(g.ordinal AS TEXT),g.cid,g.generation,g.topology_hash)=
+ (r.epoch_id,r.epoch_at,r.subject_key,r.cid,r.generation,r.topology_hash)
+ AND (r.expected_seq,r.world_version,r.world_ms,r.real_ms,r.kind,r.x0,r.y0,r.x,r.y)=
+ (k.expected_seq,k.world_version,k.world_ms,k.real_ms,k.kind,k.x0,k.y0,k.x,k.y)`;
+const readback=(db,q,head)=>db.prepare(evidence+(head?` AND EXISTS(
+ SELECT 1 FROM world63_formal_motion_heads h WHERE
+ (h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.cid,h.generation,h.seq,h.x,h.y,h.last_request)=
+ (r.epoch_id,r.epoch_at,r.subject_kind,r.subject_key,r.cid,r.generation,r.expected_seq+1,r.x,r.y,r.request_id))`:''))
+ .bind(q.epochId,q.epochAt,String(q.ordinal),q.cid,q.generation,q.receiptId,q.expectedSeq,q.grantId,q.priorMotionReceipt);
+const unknown=q=>({ok:false,code:'routine-motion-unconfirmed',receiptId:q.receiptId,reconciliation:q,writes:null,actualMovementCommitted:null,noResubmit:true});
+export async function reconcileFormalRoutineMotion(env,q,authority){
+ if(authority!==formalRoutineMotionAuthority||!H(q?.receiptId)||!N(q.expectedSeq)||!K(q.epochId)||!N(q.epochAt)||
+    !K(q.cid)||!N(q.ordinal,1)||q.generation!==1||!K(q.grantId)||!K(q.priorMotionReceipt))return no('invalid-receipt');
+ try{
+  const row=await readback(env.XILE_DB,q,false).first();
+  if(!row)return unknown(q);
+  return {ok:true,receiptId:row.request_id,receiptPosition:[row.x,row.y],seq:row.expected_seq+1,
+   historical:true,writes:0,actualMovementCommitted:row.kind==='walk',actualPositionCommitted:true,noResubmit:true};
+ }catch{return unknown(q)}
 }
 export function createFormalRoutineMotionOwner({behavior,readApprovedGrant,now=Date.now}={}){
  return Object.freeze({async advance(env,{plan,grantId},authority){
   if(authority!==formalRoutineMotionAuthority||!behavior?.nextStep||typeof readApprovedGrant!=='function'||!K(grantId)||!env?.XILE_DB?.batch)return no('motion-owner-required');
+  let submitted=null;
+  const uncertain=()=>reconcileFormalRoutineMotion(env,submitted,authority);
   try{
    const step=await behavior.nextStep(env,plan,formalRoutineBehaviorAuthority);
    if(step?.ok!==true||step.source!=='formal-routine-step-candidate-v1'||!H(step.token)||!H(step.tickHash)||!H(step.stateId)||!H(step.receiptId)||!xy(step.from)||!xy(step.to)||!N(step.expectedSeq)||!K(step.priorMotionReceipt)||!K(step.clearanceReceipt)||!K(step.mapReceipt)||!N(step.realMs)||step.realMs>now()||now()-step.realMs>2000)return no('routine-step-proof');
    const g=await readApprovedGrant(env,grantId,step);
-   if(g?.verified!==true||g.grantId!==grantId||!same(g,step,['epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId'])||!N(g.issuedRealMs)||!N(g.expiresRealMs,g.issuedRealMs+1)||now()<g.issuedRealMs||now()>=g.expiresRealMs||!N(g.startWorldMs)||!N(g.endWorldMs,g.startWorldMs+1)||step.worldMs<g.startWorldMs||step.worldMs>g.endWorldMs)return no('motion-grant-unverified');
-   const db=env.XILE_DB,id=await qhash(step,grantId),sql="INSERT INTO world63_formal_routine_step_intent_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",motion="INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-   const r=await db.batch([db.prepare(sql).bind(id,grantId,step.stateId,step.receiptId,step.tickHash,step.expectedSeq,step.priorMotionReceipt,step.worldVersion,step.worldMs,step.realMs,step.kind,...step.from,...step.to,step.mapReceipt,step.clearanceReceipt,id),db.prepare(motion).bind(step.epochId,step.epochAt,'generated-npc',String(step.ordinal),step.cid,step.generation,id,step.expectedSeq,step.kind,step.worldVersion,step.worldMs,step.realMs,step.topologyHash,...step.from,...step.to,'routine:'+id,id)]);
-   if(r.some(x=>x.success===false))return no('routine-motion-unconfirmed');
-   const actual=await db.prepare("SELECT seq,x,y,last_request FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc' AND subject_key=? AND cid=? AND generation=?").bind(step.epochId,step.epochAt,String(step.ordinal),step.cid,step.generation).first();
-   if(actual?.last_request!==id||actual.seq!==step.expectedSeq+1||actual.x!==step.to[0]||actual.y!==step.to[1])return {...no('routine-motion-unconfirmed'),noResubmit:true};
-   return {ok:true,source:'formal-routine-motion-owner-v1',receiptId:id,position:[actual.x,actual.y],seq:actual.seq,actualMovementCommitted:step.kind==='walk',actualPositionCommitted:true,writes:2,authorizesEmployment:false,authorizesProperty:false,authorizesPurchase:false};
-  }catch{return {...no('routine-motion-cas-or-proof-failed'),noResubmit:true}}
+   if(g?.verified!==true||!K(g.approvalReceipt)||g.grantId!==grantId||!same(g,step,['epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId'])||!N(g.issuedRealMs)||!N(g.expiresRealMs,g.issuedRealMs+1)||now()<g.issuedRealMs||now()>=g.expiresRealMs||!N(g.startWorldMs)||!N(g.endWorldMs,g.startWorldMs+1)||step.worldMs<g.startWorldMs||step.worldMs>g.endWorldMs)return no('motion-grant-unverified');
+   if(!['hold','walk'].includes(step.kind)||!N(step.worldVersion,1)||!N(step.worldMs)||!H(step.topologyHash)||
+      !N(step.ordinal,1)||step.generation!==1||!K(step.cid)||!K(step.epochId)||!N(step.epochAt))return no('routine-step-identity');
+   const db=env.XILE_DB,id=await qhash(step,grantId);
+   const key=Object.freeze({epochId:step.epochId,epochAt:step.epochAt,ordinal:step.ordinal,cid:step.cid,generation:step.generation,
+     receiptId:id,expectedSeq:step.expectedSeq,grantId,priorMotionReceipt:step.priorMotionReceipt});
+   const sql=`INSERT INTO world63_formal_routine_step_intent_v1
+    (request_id,grant_id,state_id,activity_receipt,tick_hash,expected_seq,prior_motion_receipt,world_version,world_ms,real_ms,
+     kind,x0,y0,x,y,map_receipt,clearance_receipt,payload_hash,approval_receipt,issued_real_ms,expires_real_ms,start_world_ms,
+     end_world_ms,scope_id,scope_digest,motion_approval) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
+   const motion=`INSERT INTO world63_formal_motion_receipts
+    (epoch_id,epoch_at,subject_kind,subject_key,cid,generation,request_id,expected_seq,kind,world_version,world_ms,real_ms,
+     topology_hash,x0,y0,x,y,source_receipt,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
+   const writes=[db.prepare(sql).bind(id,grantId,step.stateId,step.receiptId,step.tickHash,step.expectedSeq,step.priorMotionReceipt,
+    step.worldVersion,step.worldMs,step.realMs,step.kind,...step.from,...step.to,step.mapReceipt,step.clearanceReceipt,id,
+    g.approvalReceipt,g.issuedRealMs,g.expiresRealMs,g.startWorldMs,g.endWorldMs,g.currentScopeId??null,g.currentScopeDigest??null,g.currentMotionApprovalReceipt??null),
+    db.prepare(motion).bind(step.epochId,step.epochAt,'generated-npc',String(step.ordinal),step.cid,step.generation,id,step.expectedSeq,
+     step.kind,step.worldVersion,step.worldMs,step.realMs,step.topologyHash,...step.from,...step.to,'routine:'+id,id),
+    readback(db,key,true)];
+   const instant=now();
+   if(!N(instant)||instant<step.realMs||instant-step.realMs>2000||instant>=g.expiresRealMs)return no('routine-step-expired');
+   submitted=key;
+   const r=await db.batch(writes);
+   if(!Array.isArray(r)||r.length!==3||!r.every(x=>x?.success===true))return uncertain();
+   const actual=r[2].results?.[0];
+   if(actual?.request_id!==id||actual.expected_seq!==step.expectedSeq||actual.x!==step.to[0]||actual.y!==step.to[1])return uncertain();
+   return {ok:true,source:'formal-routine-motion-owner-v1',receiptId:id,position:[actual.x,actual.y],seq:actual.expected_seq+1,actualMovementCommitted:step.kind==='walk',actualPositionCommitted:true,writes:2,authorizesEmployment:false,authorizesProperty:false,authorizesPurchase:false};
+  }catch{return submitted?uncertain():no('routine-motion-cas-or-proof-failed')}
  }});
 }

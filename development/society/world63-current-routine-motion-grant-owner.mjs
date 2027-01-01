@@ -34,8 +34,7 @@ const insertGrant=`INSERT INTO world63_formal_routine_motion_grant_v1(grant_id,a
  AND NOT EXISTS(SELECT 1 FROM world63_formal_routine_motion_revocation_v1 z WHERE z.grant_id=?)\n AND NOT EXISTS(SELECT 1 FROM world63_formal_routine_motion_grant_v1 g JOIN ${binding} b ON b.grant_id=g.grant_id WHERE g.epoch_id=? AND g.epoch_at=? AND g.ordinal=? AND b.scope_id=? AND g.expires_real_ms>CAST(strftime('%s','now') AS INTEGER)*1000 AND NOT EXISTS(SELECT 1 FROM world63_formal_routine_motion_revocation_v1 z WHERE z.grant_id=g.grant_id))
  AND EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=? AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=? AND COALESCE(json_extract(e.body,'$.deceased'),0)<>1 AND COALESCE(json_extract(e.body,'$.suspended'),0)<>1)`;
 export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDatabaseIdentity,readFormalOperatorApproval,readMotionContext,readTrustedScope,inspectActiveScope,behavior,getApprovedPackage,admission=readGeneratedAdmission,position=readFormalScenePosition,now=()=>Date.now()}={}){
- // The two default functions are the original formal owners; injected
- // replacements are for isolated fixtures or verified production composition.
+ // Only the verified production composition may supply formal owner callbacks.
  const ready=[readVerifiedDatabaseIdentity,readFormalOperatorApproval,readMotionContext,readTrustedScope,inspectActiveScope,getApprovedPackage,admission,position].every(f=>typeof f==='function')&&typeof behavior?.read==='function'&&typeof behavior?.nextStep==='function';
  async function verified(env,s){
   const t=now(),a=deploymentApproval;
@@ -66,6 +65,7 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
   return {c,row,step};
  }
  async function issue(env,grantId,authority){
+  let submitted=false;
   if(authority!==currentMotionGrantAuthority||!env?.XILE_DB?.batch||!S(grantId))return no('grant-owner-authority-required');
   try{
    const db=env.XILE_DB,s=structuredClone(await getApprovedPackage(env,grantId));if(s?.grantId!==grantId||!await verified(env,s))return no('separate-motion-approval-unverified');
@@ -76,15 +76,20 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    if(!proof||proof.row.last_request!==s.initialMotionReceipt||proof.row.seq!==s.initialMotionSeq||proof.row.x!==s.initialX||proof.row.y!==s.initialY)return no('initial-motion-position-or-plan-unverified');
    if(!await verified(env,s))return no('grant-approval-changed');
    const {c,row,step}=proof;
-   let results;try{results=await db.batch([db.prepare(insertGrant).bind(s.grantId,s.packageDigest,s.epochId,s.epochAt,s.ordinal,s.cid,s.generation,s.topologyHash,s.receiptId,s.stateId,s.startWorldMs,s.endWorldMs,s.issuedRealMs,s.expiresRealMs,
+   const statements=[db.prepare(insertGrant).bind(s.grantId,s.packageDigest,s.epochId,s.epochAt,s.ordinal,s.cid,s.generation,s.topologyHash,s.receiptId,s.stateId,s.startWorldMs,s.endWorldMs,s.issuedRealMs,s.expiresRealMs,
     s.epochId,s.epochAt,String(s.ordinal),s.cid,s.generation,s.topologyHash,row.last_request,row.seq,row.x,row.y,row.payload_hash,c.worldVersion,c.processedMs,
     s.stateId,s.receiptId,step.tickHash,s.scopeId,s.scopeDigest,c.worldVersion,c.processedMs,s.epochId,s.epochAt,s.ordinal,s.cid,s.cid,s.cid,s.grantId,s.epochId,s.epochAt,s.ordinal,s.scopeId,s.operatorUid,s.operatorCid,s.operatorGeneration),
-    db.prepare('INSERT INTO '+binding+'(grant_id,scope_id,scope_digest,state_id,activity_receipt,approval_receipt) VALUES(?,?,?,?,?,?)').bind(s.grantId,s.scopeId,s.scopeDigest,s.stateId,s.receiptId,s.packageDigest)])}catch{}
+    db.prepare('INSERT INTO '+binding+'(grant_id,scope_id,scope_digest,state_id,activity_receipt,approval_receipt) VALUES(?,?,?,?,?,?)').bind(s.grantId,s.scopeId,s.scopeDigest,s.stateId,s.receiptId,s.packageDigest)];
+   let results;
+   submitted=true;
+   try{results=await db.batch(statements)}catch{ /* Read back before reporting an ambiguous commit. */ }
    const found=await one(db,grantSQL,grantId);
-   if(!matchesRow(found,s))return {...no('grant-atomic-write-unconfirmed'),noResubmit:true};
-   if(!results?.every(x=>x?.success===true&&x.meta?.changes===1))return {...no('grant-durable-recovery-no-resubmit'),ok:true,replayed:true,noResubmit:true,writes:null};
+   if(!matchesRow(found,s))return {...no('grant-atomic-write-unconfirmed'),noResubmit:true,writes:null};
+   if(!await verified(env,s)||await one(db,'SELECT 1 AS ok FROM world63_formal_routine_motion_revocation_v1 WHERE grant_id=?',grantId))
+    return {...no('grant-no-longer-approved'),noResubmit:true,writes:null};
+   if(!Array.isArray(results)||results.length!==statements.length||!results.every(x=>x?.success===true&&x.meta?.changes===1))return {...no('grant-durable-recovery-no-resubmit'),ok:true,replayed:true,noResubmit:true,writes:null};
    return {...no('grant-committed'),ok:true,replayed:false,writes:2};
-  }catch{return no('grant-source-unavailable')}
+  }catch{return submitted?{...no('grant-readback-unavailable'),noResubmit:true,writes:null}:no('grant-source-unavailable')}
  }
  // For the original movement owner's readApprovedGrant callback. Never signs,
  // never issues on demand, never grants a different route/identity or stale head.
@@ -95,10 +100,12 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    const row=await one(db,grantSQL,grantId),revoked=await one(db,'SELECT 1 AS ok FROM world63_formal_routine_motion_revocation_v1 WHERE grant_id=?',grantId);
    if(revoked||!matchesRow(row,s))return null;
    const c=await readMotionContext(env,s.operatorUid),h=await position(db,c,'generated-npc',String(s.ordinal),formalMotionEncounterAuthority);
-   if(!c||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||!eq(c,s,['epochId','epochAt','topologyHash'])||!c.clockRunning||c.processedMs!==step.worldMs||c.worldVersion!==step.worldVersion||h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||h.seq!==step.expectedSeq||h.lastRequest!==step.priorMotionReceipt||!xy(h.position,step.from))return null;
+   if(!c||c.uid!==s.operatorUid||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||!eq(c,s,['epochId','epochAt','topologyHash'])||c.clockRunning!==true||!N(c.worldMs,c.processedMs)||c.worldMs-c.processedMs>300000||h?.topologyHash!==s.topologyHash||c.processedMs!==step.worldMs||c.worldVersion!==step.worldVersion||h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||h.seq!==step.expectedSeq||h.lastRequest!==step.priorMotionReceipt||!xy(h.position,step.from))return null;
    const at=now(),tick=await one(db,activeTickSQL,s.stateId,s.receiptId,step.tickHash,s.scopeId,s.scopeDigest,s.epochId,s.epochAt,step.worldVersion,step.worldMs,at,at);
    if(tick?.ok!==1||!await verified(env,s))return null;
-   return {verified:true,grantId:s.grantId,epochId:s.epochId,epochAt:s.epochAt,ordinal:s.ordinal,cid:s.cid,generation:s.generation,topologyHash:s.topologyHash,receiptId:s.receiptId,stateId:s.stateId,startWorldMs:s.startWorldMs,endWorldMs:s.endWorldMs,issuedRealMs:s.issuedRealMs,expiresRealMs:s.expiresRealMs,currentScopeId:s.scopeId,currentScopeDigest:s.scopeDigest,currentMotionApprovalReceipt:s.packageDigest};
+   // Both durable rows record the package digest. The operator approval
+   // receipt identifies the issuer and cannot authorize an individual step.
+   return {verified:true,approvalReceipt:row.approval_receipt,grantId:s.grantId,epochId:s.epochId,epochAt:s.epochAt,ordinal:s.ordinal,cid:s.cid,generation:s.generation,topologyHash:s.topologyHash,receiptId:s.receiptId,stateId:s.stateId,startWorldMs:s.startWorldMs,endWorldMs:s.endWorldMs,issuedRealMs:s.issuedRealMs,expiresRealMs:s.expiresRealMs,currentScopeId:s.scopeId,currentScopeDigest:s.scopeDigest,currentMotionApprovalReceipt:row.current_approval};
   }catch{return null}
  }
  // Separate, private source bridge: a durable grant alone never creates a
@@ -115,24 +122,28 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    const row=await one(db,grantSQL,grantId);if(!matchesRow(row,s))return null;
    const c=await readMotionContext(env,s.operatorUid);
    if(!c||!eq(c,s,['epochId','epochAt','topologyHash'])||c.uid!==s.operatorUid||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||
-    c.clockRunning!==true||c.worldVersion!==scope.worldVersion||c.processedMs!==scope.worldMs||c.worldMs<c.processedMs||c.worldMs-c.processedMs>300000)return null;
+    c.clockRunning!==true||c.worldVersion!==scope.worldVersion||c.processedMs!==scope.worldMs||!N(c.worldMs,c.processedMs)||c.worldMs-c.processedMs>300000)return null;
    const a=await admission(db,{epochId:s.epochId,epochAt:s.epochAt,ordinal:s.ordinal},generatedAdmissionAuthority);
    if(a?.formalRangeAdmitted!==true||a.materialized!==false||a.registeredCid!==s.cid||a.registeredGeneration!==s.generation||a.sourceKind!=='generated-npc')return null;
    const proofScope={...scope,ordinal:s.ordinal,cid:s.cid,generation:s.generation,grantId};
    const r=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
-   if(!r||r.grant_id!==grantId||r.map_receipt!==s.mapReceipt||!S(r.clearance_receipt)||!H(r.tick_hash)||!H(r.payload_hash))return null;
+   if(!r||r.grant_id!==grantId||r.grant_approval!==s.packageDigest||r.map_receipt!==s.mapReceipt||!S(r.clearance_receipt)||!H(r.tick_hash)||!H(r.payload_hash))return null;
    const h=await position(db,c,'generated-npc',String(s.ordinal),formalMotionEncounterAuthority);
    if(h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||
     h.topologyHash!==s.topologyHash||h.seq!==r.head_seq||h.lastRequest!==r.request_id||!xy(h.position,[r.x,r.y]))return null;
    if(!await verified(env,s))return null;
    const latest=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
-   if(!latest||!eq(latest,r,['request_id','head_seq','payload_hash','cid','generation','x','y','real_ms','world_ms','world_version']))return null;
+   if(!latest||!eq(latest,r,['grant_approval','grant_id','map_receipt','clearance_receipt','tick_hash','request_id','head_seq','payload_hash','cid','generation','x','y','real_ms','world_ms','world_version']))return null;
+   // A compact identity can have a motion receipt without a life-state overlay.
+   // Movement does not attest health or grant collision / injury authority.
+   const lifeState=a.current?.lifeState??null;
+   if(lifeState!==null&&!['active','injured','recovering','incapacitated'].includes(lifeState))return null;
    // Bounded original owner values only; no private target or operator in the
    // result. These are PRIVATE inputs, not a browser DTO or public location.
    const receipt=Object.fromEntries(['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','request_id','expected_seq','kind','world_version','world_ms','real_ms','topology_hash','x0','y0','x','y','source_receipt','payload_hash'].map(k=>[k,r[k]]));
    const head={...Object.fromEntries(['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','world_version','world_ms','real_ms','topology_hash','x','y'].map(k=>[k,r[k]])),seq:r.head_seq,last_request:r.request_id};
    return {source:'private-current-formal-motion-proof-v1',actualMotionReceiptVerified:true,publicPresenceAuthority:false,roomAuthority:false,writes:0,head,receipt,
-    identity:{verified:true,source:'approved-compact-actual-motion',actualMotionGrant:true,lifeState:'active',epochId:s.epochId,epochAt:s.epochAt,cid:s.cid,generation:s.generation}};
+    identity:{verified:true,source:'approved-compact-actual-motion',actualMotionGrant:true,lifeState,epochId:s.epochId,epochAt:s.epochAt,cid:s.cid,generation:s.generation}};
   }catch{return null}
  }
  return Object.freeze({issue,readApprovedGrant,readCommittedMotion});
