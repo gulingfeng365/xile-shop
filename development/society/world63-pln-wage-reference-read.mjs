@@ -13,8 +13,8 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), weights=[35,25,20,15,5], gradeRa
 const allocate=(n,w)=>{let used=0,cum=0,t=w.reduce((a,b)=>a+b,0);return w.map(x=>{cum+=x;let next=prorate(n,cum,t);let v=next-used;used=next;return v})};
 const weightedMedian=(samples,total,key)=>{let n=0;for(const r of [...samples].sort((a,b)=>a[key]-b[key])){n+=r.people;if(n*2>=total)return r[key]}return fail('empty weighted population')};
 const unknown=reason=>Object.freeze({kind:'reference-not-price',formal:false,publicOutput:false,known:false,reason,referenceGrossMonthlyCents:null,formalQuoteCents:null,newApprovedQuoteCents:null,oldContractCents:null,paidCents:null,contract:null});
-export function makePrivateWageReference({regionsSource, citySourceById, authorizeExistingOwner}){
- if(typeof authorizeExistingOwner!=='function') return null;
+export function makePrivateWageReference({regionsSource, citySourceById, authorizeExistingOwner, readCurrentSignedDistrictMapping}){
+ if(typeof authorizeExistingOwner!=='function'||typeof readCurrentSignedDistrictMapping!=='function') return null;
  if(typeof regionsSource!=='string'||blob(regionsSource)!==spec.source.geoBlob)fail('exact geography source required');
  const geo=JSON.parse(regionsSource), cities=new Map();
  for(const c of geo.filter(x=>x.tier==='city')){
@@ -43,9 +43,31 @@ export function makePrivateWageReference({regionsSource, citySourceById, authori
  if(table.size!==296||amounts.length!==5920||midpoint!==spec.median||Math.min(...amounts)!==spec.min||Math.max(...amounts)!==spec.max)fail('summary mismatch');
  return Object.freeze({
   async lookup(ownerContext, {districtId,cityId,sector,roleKey}={}){
-   // The caller is the established server-side owner authority, not the client.
-   if(await authorizeExistingOwner(ownerContext)!==true)return null;
-   const row=table.get(districtId);if(!row||row.city!==cityId)return unknown('unverified-district-or-city');
+   // No caller-supplied mapping, current revision or historical-id fallback.
+   // Both injected callbacks belong to the existing private server owner.
+   if(typeof districtId!=='string'||!districtId||typeof cityId!=='string'||!cityId||
+      !Number.isInteger(sector)||typeof roleKey!=='string'||!roleKey)return null;
+   const query=Object.freeze({cityId,districtId,sector,roleKey});
+   let mapping;
+   try {
+    const result=await readCurrentSignedDistrictMapping(ownerContext,query);
+    if(!result)return null;
+    mapping=Object.freeze({kind:result.kind,verified:result.verified,current:result.current,
+       cityId:result.cityId,districtId:result.districtId,historicalCityId:result.historicalCityId,
+       historicalDistrictId:result.historicalDistrictId,mapRevision:result.mapRevision,
+       mappingRevision:result.mappingRevision});
+    if(mapping.kind!=='current-signed-district-reference-crosswalk'||
+       mapping.verified!==true||mapping.current!==true||mapping.cityId!==query.cityId||
+       mapping.districtId!==query.districtId||typeof mapping.historicalCityId!=='string'||
+       !mapping.historicalCityId||typeof mapping.historicalDistrictId!=='string'||
+       !mapping.historicalDistrictId||typeof mapping.mapRevision!=='string'||!mapping.mapRevision||
+       typeof mapping.mappingRevision!=='string'||!mapping.mappingRevision)return null;
+    // Final authority must revalidate this exact signed crosswalk/revision and
+    // this exact query under current owner scope before disclosing anything.
+    if(await authorizeExistingOwner(ownerContext,query,mapping)!==true)return null;
+   } catch { return null; }
+   const row=table.get(mapping.historicalDistrictId);
+   if(!row||row.city!==mapping.historicalCityId)return unknown('unverified-historical-district-crosswalk');
    const role=typeof roleKey==='string'?/^base:([0-4])$/.exec(roleKey):null;
    if(!Number.isInteger(sector)||sector<0||sector>11||!role)return unknown('extended-or-unverified-role');
    const industry=spec.macroIndustryBySector[sector],i=spec.sectorKeys.indexOf(industry),j=Number(role[1]),monthly=row.monthly[i][j];
