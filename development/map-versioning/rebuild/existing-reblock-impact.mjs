@@ -2,6 +2,7 @@
 // authorization, asset mutation, map signing or game runtime. Complement to
 // original revise.mjs and compat-ledger.mjs, NOT a replacement for either.
 import {isDeepStrictEqual as same} from 'node:util';
+import {national,metre} from '../../../site/city2d-grid.js';
 import {mapFormat,requirePin,requireId,verifySpec,bayId} from '../../../site/city2d-map-contract.js';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetId} from '../../../site/city2d-rebuild-streets.js';
@@ -140,6 +141,7 @@ function routeRefs(shard,ids,streets,extents){
 // release owner must establish expectedParentPin; this function gives no
 // authority even when all structural facts agree.
 export function reviewExistingReblockDistrict({expectedParentPin,parentManifestBytes,previousBytes,candidateBytes,plans}={}){
+  check(national===true&&metre===24,'current national source frame must be active for static review');
   const pin=requirePin(expectedParentPin),manifest=parse(parentManifestBytes,'parent manifest');
   check(sha(Buffer.from(parentManifestBytes))===pin.manifestDigest&&manifest.revision===pin.revision&&same(manifest.format,mapFormat),
     'wrong parent manifest');
