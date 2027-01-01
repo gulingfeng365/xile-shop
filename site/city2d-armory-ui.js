@@ -105,6 +105,21 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  const heldShots=new Set();
  const pendingArmor=new Map();
  const pendingSupply=new Set();
+ // A hand has one server-selected item. In particular, stow clears
+ // the current selection, even when it came from a previous item's card.
+ let handChange=null,lastHandOwner=null;
+ const bagOwner=(data=snapshot())=>JSON.stringify([ownerScope(),data?.me?.cid,data?.me?.generation??data?.life?.generation]);
+ const pendingHand=()=>handChange&&handChange.owner===bagOwner()?handChange:null;
+ const handItem=id=>Object.hasOwn(models,id);
+ function handControl(button,id){
+  button.dataset.handItem=id;
+  const change=pendingHand();
+  if(change){
+   button.disabled=true;
+   if(change.model===id)button.textContent=change.label;
+  }
+  return button;
+ }
  let combatPumping=false,ownedTab='weapon';
  let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,lockTarget=null;
  // Only fresh shots returned to this foreground player start a new
@@ -140,7 +155,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  }
  const rawInventory=()=>snapshot()?.me?.armory;
  const inventory=()=>{
-  const a=rawInventory();
+  const raw=rawInventory(),change=pendingHand();
+  // Only the current actor can predict a pose. Never predict the bag.
+  const a=raw&&change&&change.epoch===viewEpoch?{...raw,selected:change.selected}:raw;
   if(!a||!optimistic)return a;
   if(combatInFlight<=0&&performance.now()>optimistic.until){optimistic=null;return a}
   const items={};
@@ -148,12 +165,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   for(const [id,rounds] of Object.entries(optimistic.rounds||{})){
    if(items[id]&&Number.isFinite(rounds))items[id].rounds=rounds;
   }
-  return {...a,items,selected:optimistic.selected!==undefined?optimistic.selected:a.selected};
+  return {...a,items};
  };
  const touchOptimistic=(patch={})=>{
   optimistic={
    seq:++localSeq,
-   selected:patch.selected!==undefined?patch.selected:(optimistic?.selected),
+   selected:rawInventory()?.selected,
    rounds:{...(optimistic?.rounds||{}),...(patch.rounds||{})},
    until:performance.now()+1600
   };
@@ -295,13 +312,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id])return ()=>post('use',{model:spec.id});
   if(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id)return ()=>post('stow',{model:spec.id});
   if(armorPanelState(me,spec).worn)return ()=>post('stow',{model:spec.id});
-  if(a?.selected===spec.id)return ()=>{touchOptimistic({selected:null});update();post('stow',{model:spec.id})};
-  if(a?.items?.[spec.id]&&spec.kind!=='vehicle')return ()=>{touchOptimistic({selected:spec.id});update();post('equip',{model:spec.id})};
+  if(a?.selected===spec.id)return ()=>post('stow',{model:spec.id});
+  if(a?.items?.[spec.id]&&spec.kind!=='vehicle')return ()=>post('equip',{model:spec.id});
   if(weaponConfiscated(spec,a))return ()=>notice('已扣押，暂不可免费重新领取或装备');
-  return ()=>{
-   if(['firearm','melee','throwable'].includes(spec.kind)){touchOptimistic({selected:spec.id});update()}
-   post('issue',{model:spec.id});
-  };
+  return ()=>post('issue',{model:spec.id});
  }
  function gearCard(spec,a,me,catalogMode){
   const card=document.createElement('article');
@@ -356,6 +370,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(spec.kind==='ammo')action.textContent=pendingSupply.has(spec.id)?'领取中…':'领取 ×'+spec.pack;
   if(pendingArmor.has(spec.id))action.textContent=pendingArmor.get(spec.id).slice(2,4)+'中…';
   action.disabled=seized||pendingArmor.has(spec.id)||pendingSupply.has(spec.id)||!!bay?.driving;
+  if(handItem(spec.id))handControl(action,spec.id);
   action.onclick=gearAction(spec,a,me);
   card.append(art,title,sub,action);
   if(separate&&owned){
@@ -400,6 +415,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     off.type='button';
     off.textContent='卸下';
     off.disabled=pendingArmor.has(slot.id);
+    if(slot.slot==='weapon')handControl(off,slot.id);
     off.onclick=()=>post('stow',{model:slot.id||undefined});
     row.append(off);
    }
@@ -450,7 +466,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     }
     combatQueue.shift();
     combatInFlight=Math.max(0,combatInFlight-1);
-    if(result?.cancelled){
+    if(result?.cancelled||job.hand&&!job.sameOwner()){
      if(!combatQueue.length)optimistic=null;
      job.resolve(null);update();continue;
     }
@@ -508,7 +524,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    update(true);
   }
  }
- function queueCombat(command,valid,flight){
+ function queueCombat(command,valid,flight,hand=false){
   if(flight?.burstKey)return sendHeld(command,valid,flight);
   return new Promise(resolve=>{
    const initial=snapshot(),owner=ownerScope(),epoch=viewEpoch;
@@ -518,7 +534,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     return standalone||!!owner&&ownerScope()===owner&&cid===data?.me?.cid&&epoch===viewEpoch&&
      generation===(data?.me?.generation??data?.life?.generation)&&!document.hidden;
    };
-   combatQueue.push({command,resolve,valid,flight,sameOwner});
+   combatQueue.push({command,resolve,valid,flight,sameOwner,hand});
    combatInFlight++;
    pumpCombat();
   });
@@ -539,6 +555,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const supply=op==='issue'&&spec?.kind==='ammo';
   if(supply&&pendingSupply.has(spec.id))return null;
   if(armor&&pendingArmor.has(spec.id))return null;
+  const hand=handItem(fields.model)&&['equip','issue','stow','unequip'].includes(op);
+  if(hand&&pendingHand())return null;
+  let change;
   if(!queued)pending=true;
   try{
    if(supply){
@@ -560,8 +579,22 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      document.getElementById('armoryResult').textContent=progress;
     }
    }
+   if(hand){
+    const stow=op==='stow'||op==='unequip';
+    const verb=stow?'卸下':op==='issue'?'领取':'装备';
+    const model=fields.model;
+    change=handChange={model,owner:bagOwner(),epoch:viewEpoch,label:verb+'中…',
+     message:'正在'+verb+models[model].name+'…',selected:stow?null:model};
+    lastResult='';
+    if(panel.open){
+     for(const b of panel.querySelectorAll('button[data-hand-item]'))handControl(b,b.dataset.handItem);
+     document.getElementById('armoryResult').textContent=handChange.message;
+    }
+   }
    if(op==='surrender')notice('正在停下配合…');
-   const result=queued?await queueCombat({type:'armory',op,...fields},valid,flight):await submit({type:'armory',op,...fields});
+   const result=queued?await queueCombat({type:'armory',op,...fields},valid,flight,hand):await submit({type:'armory',op,...fields});
+   if(hand&&(change!==pendingHand()||change.epoch!==viewEpoch||!result))return null;
+   lastHandOwner=change?.owner??null;
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
     ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
     :queued?(result?.error||lastResult||''):'正在同步，请再试一次');
@@ -571,6 +604,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
    if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
    if(armor)pendingArmor.delete(spec.id);
+   if(hand&&handChange===change)handChange=null;
    if(panel.open)render();
    else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
    if((op==='surrender'||op==='release')&&result?.error)notice(result.error);
@@ -580,6 +614,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!queued)pending=false;
    if(supply&&pendingSupply.delete(spec.id)&&panel.open)render();
    if(armor&&pendingArmor.delete(spec.id)&&panel.open)render();
+   if(hand&&handChange===change){handChange=null;if(panel.open)render()}
   }
  }
  function armorStamp(data){
@@ -587,7 +622,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(!me||data.paused)return null;
   const worn=me.wornArmor??me.vitals;
   const pieces=[worn?.armor?.head?.key,worn?.armor?.torso?.key,worn?.riotShield?.key];
-  return JSON.stringify([data.visualReturnScope,me.cid,me.generation,...pieces.map(id=>{
+  return JSON.stringify([data.visualReturnScope,me.cid,me.generation??data.life?.generation,me.armory?.selected,...pieces.map(id=>{
    const state=armorPanelState(me,catalogItem(id));
    return [id,state.durability?.value,state.durability?.max];
   })]);
@@ -595,12 +630,13 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  function render(){
   const adjunct=document.getElementById('armoryTrade');
   adjunct.replaceChildren();
-  const data=snapshot(), a=inventory();
+  const data=snapshot(), a=data?.me?.armory;
+  if(lastHandOwner&&lastHandOwner!==bagOwner(data))lastResult='';
   renderedEquipmentSnapshot=data;renderedArmorStamp=armorStamp(data);
   controls.replaceChildren();
   for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(family===button.textContent));
   cases.replaceChildren();
-  document.getElementById('armoryResult').textContent=pendingArmor.values().next().value??lastResult;
+  document.getElementById('armoryResult').textContent=pendingHand()?.message??pendingArmor.values().next().value??lastResult;
   document.getElementById('armorySummary').textContent=!data?.me?'共享世界未连接':data.paused?'世界时钟已暂停':
    '通用零件 '+(a?.parts||0)+' · 社会信誉 '+(a?.reputation??100)+' · 通缉 '+(a?.case?.level??0)+(a?.gear?.worn?.immunity?' · 免通缉':'');
   if(!data?.me||data.paused){
@@ -693,7 +729,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      palette.setAttribute('aria-label',spec.name+'涂装');
      for(const [index,finish] of finishes.entries())palette.add(new Option(finish,index,index===item.finish,index===item.finish));
      palette.onchange=()=>post('finish',{model,finish:Number(palette.value),trim:item.trim});
-     tools.append(button(a.selected===model?'卸下':'装备',()=>post(a.selected===model?'stow':'equip',{model})),palette,
+     tools.append(handControl(button(a.selected===model?'卸下':'装备',()=>post(a.selected===model?'stow':'equip',{model})),model),palette,
       button(item.trim?'卸下外壳':'装上外壳 · 1 零件',()=>post('finish',{model,finish:item.finish,trim:!item.trim})),
       button('丢弃',()=>post('drop',{model})));
     }else if(['制式','土制'].includes(spec.family)){
@@ -701,10 +737,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      if(local)tools.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
       button('从储物箱偷取',()=>post('steal',{model})));
     }else{
-     tools.append(button('领取并装备',()=>{
-      if(['firearm','melee','throwable'].includes(catalogItem(model)?.kind)){touchOptimistic({selected:model});update()}
-      post('issue',{model});
-     }));
+     tools.append(handControl(button('领取并装备',()=>post('issue',{model})),model));
     }
     group.append(tools);controls.append(group);
    }
