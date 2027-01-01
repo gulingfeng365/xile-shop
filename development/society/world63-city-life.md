@@ -1,5 +1,7 @@
 # 四城街坊邀约与城市生活
 
+[查看双端截图、逐日统计和测试结果](world63-city-evidence/README.md)
+
 [PR #1000](https://github.com/gulingfeng365/xile-shop/pull/1000) 对应 #29 的 LIFE-02 和 #32 的 XL-29-CITY-LIFE。接入点是仓库共享登录地图 `/city2d`。服务端默认关闭，合入源码不会改变发布版本。
 
 ## 在地图上验收

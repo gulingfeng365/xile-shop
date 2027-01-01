@@ -1,0 +1,138 @@
+[pr1000-city2d-daily-purpose.test.mjs.txt]
+✔ 银杏路: no ambient 10-second crosswalk reversals (19.923086ms)
+✔ every named Silver Ginkgo resident completes one real home/work/shop/family circuit per world day (680.366261ms)
+✔ visitor at real frontage walks, dwells, returns, keeps position across reload and the hour (33.550239ms)
+✔ shared hour rollover preserves resident destination; interrupted visit retains position (1.604814ms)
+
+[pr1000-city2d-frontage-walk.test.mjs.txt]
+✔ the credit union frontage advances on foot with a swept bend around the seat (2.825723ms)
+✔ a road, zebra or obstruction across the only bypass leaves the walker waiting (0.462433ms)
+
+[pr1000-city2d-lobby-routine.test.mjs.txt]
+✔ Cloud Port public foyer NPCs follow one door to a real counter per visit, then leave (1804.415778ms)
+✔ Original capital, residence and unsupported workshop keep their own existing crowd policy (133.238304ms)
+✔ Display calendar may be offset from nominal clock without a reversal or pause during the visit (142.126431ms)
+
+[pr1000-city2d-nearby-routine-reply.test.mjs.txt]
+✔ answers from the real map route and same 1.5x-compatible world time as the visible NPC (32.826044ms)
+✔ distance, walls, unsupported visitor identities, forged displayed names and invalid clock do not yield private data (3.223078ms)
+✔ real family/household routes and a stopped schedule do not expose names, private addresses or falsely claim motion (50.494563ms)
+
+[pr1000-city2d-original-frontages.test.mjs.txt]
+✔ original four-lot streets keep both waiting passengers and six walking slots on clear pavements (1243.253794ms)
+
+[pr1000-city2d-pedestrian-road-place.test.mjs.txt]
+✔ ordinary zebra bands use painted strips, including gaps, not any junction or stop line (1.223112ms)
+✔ boulevard side-street crossing corresponds to full painted band; road center and off-road differ (0.701611ms)
+
+[pr1000-city2d-routine.test.mjs.txt]
+✔ Three-city commutes use walkable pavements and real doors in every shift (1216.716196ms)
+✔ Same address, shift and location across clients, room transitions and tile seams (568.858075ms)
+✔ Old street routines respect protected roles and the fixed local contact (155.450269ms)
+✔ Ambient walkers stay off roofs and clear shopfronts and benches in the three business districts (1148.55419ms)
+✔ Each trip reaches the actual door before crossing into the next room (612.962471ms)
+✔ Legacy streets and lobbies keep the same residents as the shared schedule across all three cities (156.818343ms)
+
+[pr1000-city2d-team5-leisure.test.mjs.txt]
+✔ 可用场所逐处核对正式地图，不占学校、已有岗位柜台或其它楼层 (192.057469ms)
+✔ 翻阅短篇与剧场排练要实际完成，记录沿用 leisure 且同日不叠加天数 (6.501879ms)
+✔ 切角色、走开、切后台、关闭、位置未确认和暂停都不提交 (2.200657ms)
+✔ 新对话框不接收旧回执，活动记录不自动重发 (0.491406ms)
+
+[pr1000-daybook.test.mjs.txt]
+✔ Sparse and continuous advancement settle the same retail visits, once per shift (108.815794ms)
+✔ Out of stock and closed stores cannot silently charge the town (2.290988ms)
+✔ Health affects the next visit and a clinic charges for care only upon arrival (189.642027ms)
+✔ A worker meets the same relative as in contacts, or leaves a note if they are away (188.847649ms)
+
+[pr1000-leisure.test.mjs.txt]
+✔ Local invitations respect consent, exact room, fresh presence and the invitation timestamp (102.95601ms)
+✔ Neighbors have stable interests and remember the project beyond chat (252.896485ms)
+✔ Eight interests, a bounded diary and daily progression without currency inflation (198.458895ms)
+✔ the host chooses an actual project, and joining after local midnight records the same project (57.245045ms)
+
+[pr1000-outings.test.mjs.txt]
+✔ Nearby lunch buys one real unit, holds position once and persists a personal memory (218.720977ms)
+✔ Pausing, an apology and meeting at the destination alter trust and do not pay twice (23.299532ms)
+✔ No off-site errands, anonymous impostors or duplicate bookings (25.540167ms)
+✔ Sharing a portion requires proximity and consent and never debits the shop twice (16.186537ms)
+✔ Household contacts resolve to different, real identities across all ten cities (54.204366ms)
+✔ A note changes two personal memories only on face-to-face delivery (105.673295ms)
+
+[pr1000-routine-live.test.mjs.txt]
+✔ Street presence only sends pauses close to this part of the region (7.988173ms)
+✔ A shared meal, interrupted walk and disconnected shift survive storage reload and replay (550.165139ms)
+✔ A short page departure between two pulses excludes the offline seconds from both clocks (26.811764ms)
+✔ A shared portion has one receipt, one social memory and no second charge (24.587551ms)
+
+[pr1000-world63-city-commerce.test.mjs.txt]
+✔ trial attendance requires fresh walking presence, server price and an active memory-only preview (4671.520929ms)
+✔ bank debit, admission pass, taxes and merchant revenue commit once across concurrent retries (1479.717844ms)
+✔ a failed bank posting leaves inventory, venue and seats unchanged; a fresh shopper consumes one unit (478.036264ms)
+✔ NPC reservations block overselling and free park admission leaves the wallet untouched (612.367518ms)
+✔ rival applications for one frontage serialize; the losing company cannot cancel, replay, or see the other owner (1711.020588ms)
+✔ a single-term lease starts on expiry, captures ticket revenue, and never charges an automatic renewal (16258.660851ms)
+✔ purchase and buyback transfer business funds once with server-owned prices (7336.37327ms)
+✔ handover rechecks funds, the business owner, reopening round and registration conditions (302.267027ms)
+
+[pr1000-world63-city-life.test.mjs.txt]
+✔ same two workers read, reply, walk, wait and pay exactly once at the mapped cinema (5758.653458ms)
+✔ unavailable friend, insufficient funds, closure, repricing or a missed deadline cannot charge either friend (426.501892ms)
+✔ four distinct quarters use 24 actual retail parcels and separate places off the road (564.863369ms)
+✔ all 24 frontages have marked outbound walks and routes home for every block (7692.312794ms)
+✔ a blocked departure declines the appointment before reserving any seats (129.614252ms)
+✔ sparse advancement reaches all six kinds; no duplicate inventory sale, cash creation or extra residents (2689.916274ms)
+✔ rent default suspends trading until a separately funded judicial decision; repeat tick is inert (3.855748ms)
+✔ move only from the actual seeking pool into a vacant job and available housing; trips return without changing residency (16.339359ms)
+✔ a working resident needs a real same-sector opening and sufficient savings over the lease (55.546571ms)
+✔ isolated SQLite reads preserve appointment and payment through concurrent refreshes and pause; default stays off (1215.900231ms)
+✔ rival invitations for a two-seat KTV admit one pair, with no charge to the others (259.514099ms)
+✔ forwarded local news changes the next outing, friendship and civic opinion (3570.431777ms)
+✔ the inbox keeps the sent edition across SQLite snapshots and counts each reader once without exposing them (454.028803ms)
+✔ yesterday’s expired article is neither forwarded nor used for a new invitation (72.655533ms)
+✔ friends can return an invitation the next day without a second charge or duplicate reply (4424.634477ms)
+✔ formal worlds ignore an accidentally supplied simulation option (11.085266ms)
+✔ attendance follows the street clock and scoped roster, apart from historical receipts (587.822268ms)
+✔ only a present, uninterrupted and nearby pair can alternate public dialogue (433.858034ms)
+✔ recurring street invitations share the cinema scene but reactions take priority (1.500148ms)
+
+[pr1000-world63-city-runtime.test.mjs.txt]
+✔ shared Worker runs signed NPC activity with no player commerce and commits a meeting once (5141.251336ms)
+✔ NPC integration begins at activation and cannot opt a different world or owner rollout in (365.901557ms)
+✔ switching off cancels pending plans, preserves records and does not bill disabled periods (2668.149807ms)
+
+[pr1000-world63-committed-scene-density-geometry.test.mjs.txt]
+✔ actual surveyed 喜乐城 map geometry: dense route cache grows only proven distinct public visual plans without cold-path burst (1901.403997ms)
+
+[pr1000-world63-formal-entry-employer-daybook.test.mjs.txt]
+✖ actual formal legacy NPC daybook demand and signed owner HTTP admission/expiry (18978.929894ms)
+
+[pr1000-native-control.txt]
+✔ actual protected owner control and native NPC admission/expiry native HTTP (29007.204933ms)
+
+[entry-native.txt]
+✔ A paused clock, missing bank, anonymous session or incomplete migration preserves the current walking map (70.478764ms)
+✔ Walking entry serves one complete module graph in static and gated builds (4061.485266ms)
+✔ national shared candidate identifies /city2d as 63 cities without owner or trial credentials (927.076686ms)
+
+[cleanup-final.txt]
+✔ isolated preview cleanup on success (1229.884702ms)
+✔ isolated preview cleanup on failure (1039.95328ms)
+✔ isolated preview cleanup on interrupt (887.627944ms)
+✔ isolated preview cleanup on lost parent (1113.579661ms)
+✔ manual memory preview expires without requests (1584.468873ms)
+
+[pr1000-latest-cycle.txt]
+✔ national NPC shifts sustain all four districts without double billing or counting visitors as movers (32633.044325ms)
+
+[pr1000-ui--business.txt]
+desktop company / lease / withdrawal 林间剧社
+Four districts linked to the correct employers
+touch company / lease / withdrawal 绿荫剧社
+Four districts linked to the correct employers
+
+[pr1000-ui--desktop.txt]
+desktop { venue: '商业中心电影院', chat: [ '林青禾', '许子涵' ], attendees: 2 } 结尾那趟列车，你看懂了吗？
+
+[pr1000-ui--touch.txt]
+touch { venue: '商业中心电影院', chat: [ '林青禾', '许子涵' ], attendees: 2 } 结尾那趟列车，你看懂了吗？
