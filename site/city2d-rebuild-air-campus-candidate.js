@@ -2,7 +2,9 @@
 // retained surveyed airfield owner. No scene, route, ticket, asset or
 // property is activated. All public and controlled entry paths remain with
 // the original airport owner until a new signed geometry migration.
-import {metre as m} from './city2d-grid.js';
+import {metre as m,national} from './city2d-grid.js';
+import {airPin} from './city2d-rebuild-air-catalog.js';
+import {mapFormat} from './city2d-map-contract.js';
 import {airAirport} from './city2d-rebuild-air-airport.js';
 import {airfieldPoint,airfieldFrame,runway} from './city2d-rebuild-air-airfield.js';
 import {immutable} from './city2d-rebuild-air-geometry.js';
@@ -118,7 +120,12 @@ function plan(width,depth,level,gateOffsets){
   return {level,spec,geometry,metrics,designWaitingSeats:fixtures.filter(f=>f.kind==='waiting-seat').length};
 }
 
+const currentPin={world:'YD',major:1,minor:0,frame:'XL-KM-SE-1',unitsPerMetre:24,
+  revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'};
+const measuredBlockConflicts=Object.freeze({'metro-161210542':[2,1,2],'metro-355390876':[3,2,3]});
 export function remoteAirportCampusCandidate(id){
+  if(!national||m!==24||Object.entries(currentPin).some(([k,v])=>airPin[k]!==v)||
+    Object.keys(mapFormat).some(k=>mapFormat[k]!==currentPin[k]))throw Error('exact current surveyed national map required');
   const site=airAirport(id);
   if(!site)return null;
   const natives=site.doors.map(d=>{
@@ -164,7 +171,10 @@ export function remoteAirportCampusCandidate(id){
   if(!close(curb,frontageV+26))throw Error('airport street section mismatch');
   const deckAreaM2=rectArea(site.deck),terminalAreaM2=rectArea(footprint);
   const plazaAreaM2=rectArea(plaza),localStreetAreaM2=rectArea(localStreet);
+  const conflict=Object.hasOwn(measuredBlockConflicts,id)?Object.freeze([...measuredBlockConflicts[id]]):null;
   const candidate={
+    sourcePin:{...currentPin},siteReview:{state:conflict?'blocked-known-measured-block-overlap':'candidate-pending-full-protected-source-screen',
+      knownCoreBlockConflicts:conflict,actualGroundClearance:null,actualLandRights:null,mayActivate:false},
     scope:'remote-civil-airport-campus-geometry-candidate-v1',airportId:site.id,city:site.city,
     name:site.name,fieldDistrict:site.fieldDistrict,cityLoungeDistrict:site.district,
     existing:{airportId:site.id,cityEntry:[...site.point],cityRoom:site.terminalRoom,
