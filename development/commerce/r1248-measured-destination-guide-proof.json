@@ -1,0 +1,105 @@
+{
+  "official": {
+    "release": "R1248",
+    "version": "58d40f13-ce01-4d86-aa7d-3eb41e9b8db8",
+    "rootObserved": "QA6 primary modern route: 云埠市望江区青池街378号 public store entry resolves, no complete bus-priority itinerary from 喜乐城; 喜乐城秋屿路152号 store route displayed airport feeder, user cancelled before arrival."
+  },
+  "observations": [
+    "openCivicRoute resolves original signed door ID then createDoorGuide.begin. directions() uses only resident districtIds, original metro/passage/walking, no cross-area train bridge or complete intercity route. Existing firstLeg message displayed transfer line and stop but omitted intended final target.",
+    "Independent review identified link.open() may cancel pending existing route or leave half-open transport page after failure. Removed all added active opening/query controls and API calls; only display read-only verified destination guidance and tell player to use existing official “公交、电车与铁路” menu manually. Existing journey and original link owner untouched."
+  ],
+  "sourceAnchors": {
+    "guide": "createDoorGuide.begin and return",
+    "game": "public navigate async plus one guide import suffix",
+    "city2d": "Finder measured selection callback and two normal/retry game import suffixes; crowd changes require coordinated exact source merge and cache boundary re-pin"
+  },
+  "sourceChecks": [
+    {
+      "path": "/city2d-rebuild-guide.js",
+      "parent": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+      "candidate": "e6034cdef3e99d09536995f9cdb33d892566bc37425910769f7dc41566075f43",
+      "gzipCandidate": "11273d8097097f9e5db8a1386d728b1d286f665dedcc5a7cf3b9511f91ebb818",
+      "bytes": 16851,
+      "syntax": 0,
+      "inverse": true,
+      "cache": null
+    },
+    {
+      "path": "/city2d-rebuild-game.js",
+      "parent": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+      "candidate": "30803e5b2f6bb759a534b1461fe5e228d1e8fe8d81da40abe5df4ffd7193daaa",
+      "gzipCandidate": "ac8ff6278d574f15658fa9907b636c0ae736c3fecde61e1f24b3cb89683f28bf",
+      "bytes": 59451,
+      "syntax": 0,
+      "inverse": true,
+      "cache": {
+        "a": "city2d-rebuild-guide.js?v=w63owner3-nation296",
+        "b": "city2d-rebuild-guide.js?v=w63owner3-nation296-shop-guide-e6034cdef3e9",
+        "n": 1
+      }
+    },
+    {
+      "path": "/city2d.js",
+      "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+      "candidate": "b14d073b5d7a9e4b6a97b9814b60dccd773c836edfbdd61cb2c175477a5f25e2",
+      "gzipCandidate": "56d7b1923c950fd255e49a308578db1197a0b50b44ce83a01324491390483303",
+      "bytes": 959267,
+      "syntax": 0,
+      "inverse": true,
+      "cache": {
+        "a": "park-confirmed-read-7e92fb8316f4",
+        "b": "park-confirmed-read-7e92fb8316f4-shop-guide-30803e5b2f6b",
+        "n": 2
+      }
+    }
+  ],
+  "hosted": {
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "2b07f185b744c73f839399956c56026ab751514c02896a8585efd1c1ecdd90aa",
+    "bytes": 2880968,
+    "modules": 72,
+    "unchanged": 71,
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "signedBundle": true,
+    "exactInverse": true,
+    "note": "Original formal R1248 72-module artifact previously read exactly; revised 3 slots are local static source-only candidate. Its unchanged owner parents and signed bundle were checked against retained exact official source; no revised hosted upload."
+  },
+  "node": {
+    "sourceOnly": true,
+    "releaseAuthorized": false,
+    "officialQa": false,
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "2b07f185b744c73f839399956c56026ab751514c02896a8585efd1c1ecdd90aa",
+    "slots": [
+      {
+        "path": "/city2d-rebuild-guide.js",
+        "parent": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+        "candidate": "e6034cdef3e99d09536995f9cdb33d892566bc37425910769f7dc41566075f43",
+        "gzipParent": "10a59eebea7f611151d7c02660ccbbd38a53137d2b341c65abde970fd4946850",
+        "gzipCandidate": "11273d8097097f9e5db8a1386d728b1d286f665dedcc5a7cf3b9511f91ebb818",
+        "bytes": 16851
+      },
+      {
+        "path": "/city2d-rebuild-game.js",
+        "parent": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+        "candidate": "30803e5b2f6bb759a534b1461fe5e228d1e8fe8d81da40abe5df4ffd7193daaa",
+        "gzipParent": "0fb73797ada2cff7196b6e1a7da838a9ca7c32170e041685ae573933fb62655e",
+        "gzipCandidate": "ac8ff6278d574f15658fa9907b636c0ae736c3fecde61e1f24b3cb89683f28bf",
+        "bytes": 59451
+      },
+      {
+        "path": "/city2d.js",
+        "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+        "candidate": "b14d073b5d7a9e4b6a97b9814b60dccd773c836edfbdd61cb2c175477a5f25e2",
+        "gzipParent": "dabcd2135a588ce4bb1536440ddeb26cbe606de421b7be23aa75169024e5b61a",
+        "gzipCandidate": "56d7b1923c950fd255e49a308578db1197a0b50b44ce83a01324491390483303",
+        "bytes": 959267
+      }
+    ],
+    "signedBundle": true,
+    "exactInverse": true,
+    "ownerSyntax": 0,
+    "checks": "Three decoded candidate sources and full assembled owner checked by Node using exact parent anchors, original gzip slots and inverse. No runtime/game execution."
+  },
+  "officialGameplay": "Not performed; no session accessed or booking. Actual same-owner destination, final transfer label, safe manual existing-menu guidance and preservation of existing legitimate journeys should be checked in official primary modern after release."
+}
