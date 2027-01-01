@@ -65,6 +65,25 @@ const serial=`
  }
 `;
 const required=(v,label)=>{if(!v)throw Error('家庭驾驶入口未组装 '+label)};
+// Only the transport adapter is shared between the historical and current
+// official network signatures. Keep the new reverse-moving and platform
+// presence predicates in their original argument positions.
+export function composeFamilyVehicleNetwork(network,replace){
+ const signatures=[
+  'export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null){',
+  'export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null,reverseMoving=()=>false,gunPlatform=()=>null){'
+ ];
+ const found=signatures.filter(s=>network.split(s).length===2);
+ required(found.length===1,'位置接口签名');
+ network=replace(network,found[0],found[0].slice(0,-2)+',beforeSample=null){');
+ network=replace(network,'  const sample=position(),sent=performance.now(),scope=currentScope();',
+  '  if(beforeSample&&!(await beforeSample()))return false;\n  const sample=position(),sent=performance.now(),scope=currentScope();');
+ network=replace(network,'   onTraffic?.(result);',
+  '   if(beforeSample){await onTraffic?.(result,sample);if(ticket!==sequence||document.hidden||currentScope()!==scope)return false;}else onTraffic?.(result);');
+ network=replace(network,' function walkingFresh(maxAge=4000){',serial+' function walkingFresh(maxAge=4000){');
+ network=replace(network,'  refresh,walkingFresh,confirmedFooting,','  refresh,withFamilySample,walkingFresh,confirmedFooting,');
+ return network;
+}
 export function mapLinkAssets(next,tag,replace){
  const city='/city2d.js',soc='/city2d-society.js',online='/city2d-online.js';
  let src=next.get(city),ui=next.get(soc),network=next.get(online);
@@ -72,14 +91,7 @@ export function mapLinkAssets(next,tag,replace){
  const path='./world63-family-mobility-maplink-client.mjs?v='+tag;
  ui="import {familyRoad} from '"+path+"';\n"+replace(ui,'mountFamilyConsole(node,{onChange:',
   'mountFamilyConsole(node,{road:familyRoad(),onChange:');
- network=replace(network,'onTraffic,observeCrop,currentScope=()=>null){',
-  'onTraffic,observeCrop,currentScope=()=>null,beforeSample=null){');
- network=replace(network,'  const sample=position(),sent=performance.now(),scope=currentScope();',
-  '  if(beforeSample&&!(await beforeSample()))return false;\n  const sample=position(),sent=performance.now(),scope=currentScope();');
- network=replace(network,'   onTraffic?.(result);',
-  '   await onTraffic?.(result,sample);\n   if(ticket!==sequence||document.hidden||currentScope()!==scope)return false;');
- network=replace(network,' function walkingFresh(maxAge=4000){',serial+' function walkingFresh(maxAge=4000){');
- network=replace(network,'  refresh,walkingFresh,confirmedFooting,','  refresh,withFamilySample,walkingFresh,confirmedFooting,');
+ network=composeFamilyVehicleNetwork(network,replace);
  const onlineImport=src.match(/\.\/city2d-online\.js\?v=[^'"\s<>]+/g);
  required(onlineImport?.length===1,'位置接口');
  src="import {bindFamilyRoad} from '"+path+"';\n"+replace(src,onlineImport[0],onlineImport[0]+'-'+tag);
