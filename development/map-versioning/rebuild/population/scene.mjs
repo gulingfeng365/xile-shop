@@ -115,25 +115,25 @@ export async function readStreetProjection({env,context,body,owner,view,original
 // a stable resident per pair. Never accept a caller's actor, door or ordinal.
 // Admission is independent of attendance, legal residence and combat motion.
 async function readStreetRoster({env,context,owner,view,recheck,driving}){
- // While driving the walking pose may still refer to the boarding door.
- // Read both ends from the server's driver/outfit receipt instead.
+ // A saved journey can still point to a previous door. Use the current
+ // authenticated street heartbeat at both ends; never enlarge the radius.
  const locate=async actor=>{
-  if(!driving)return observe(actor,context,view,'live-v1');
+  if(!driving&&(await observe(actor,context,view,'live-v1'))?.surface!=='street')return null;
   if(actor?.verified!==true||actor.user!==context.user||actor.scope!==context.ownerScope||
      actor.version<1||actor.record?.scope!==actor.scope||actor.record?.pin?.manifestDigest!==view.pin.manifestDigest||
      actor.record?.ground?.pose?.scene!=='street'||actor.record.transit?.saved||actor.record.air?.trip||actor.record.link?.trip)return null;
   const p=await env.XILE_DB.prepare(`SELECT p.x,p.y,p.seen,json_extract(o.detail,'$.drive.style') AS style
     FROM society_presence p JOIN society_outfits o ON o.actor=p.actor
     JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
-    WHERE p.actor=? AND p.seen>? AND p.vehicle=1 AND p.room='street'
+    WHERE p.actor=? AND p.seen>? AND p.vehicle=? AND p.room='street'
      AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=?
-     AND json_extract(o.detail,'$.style')=json_extract(o.detail,'$.drive.style')
-     AND json_extract(o.detail,'$.drive.x')=p.x AND json_extract(o.detail,'$.drive.y')=p.y`)
-   .bind(context.user,Date.now()-4000,actor.subject.cid,actor.subject.generation).first();
-  if(!p?.style||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.seen>Date.now()+1000)return null;
+     AND (p.vehicle=0 OR (json_extract(o.detail,'$.style')=json_extract(o.detail,'$.drive.style')
+     AND json_extract(o.detail,'$.drive.x')=p.x AND json_extract(o.detail,'$.drive.y')=p.y))`)
+   .bind(context.user,Date.now()-(driving?4000:8000),driving?1:0,actor.subject.cid,actor.subject.generation).first();
+  if(!p||driving&&!p.style||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.seen>Date.now()+1000)return null;
   const district=view.districtAt(p.x,p.y);
   if(!district)return null;
-  return {district,position:[p.x,p.y],surface:'street',style:p.style,seen:p.seen};
+  return {district,position:[p.x,p.y],surface:'street',style:driving?p.style:null,seen:p.seen};
  };
  const deniedRoster=()=>({ok:false,reason:'street-register-unavailable'});
  try{
@@ -229,7 +229,7 @@ async function readStreetRoster({env,context,owner,view,recheck,driving}){
   const after=await recheck(),last=await locate(after);
   if(!canRead(env)||!sameLife(owner,after)||after.clock.paused||after.version<owner.version||
      after.worldVersion<owner.worldVersion||after.clock.worldMs<owner.clock.worldMs||after.releaseDigest!==owner.releaseDigest||
-     last?.surface!=='street'||last.district!==district||driving&&(last.style!==observer.style||last.seen<observer.seen)||!near(last.position,position)||
+     last?.surface!=='street'||last.district!==district||last.style!==observer.style||last.seen<observer.seen||!near(last.position,position)||
      view.pin.manifestDigest!==pin.manifestDigest)return deniedRoster();
   return {ok:true,source:'street-resident-v1',viewerScope:after.scope,driving,district,pin,viewport:position,
    rows:rows.sort((a,b)=>a.code.localeCompare(b.code)),formalPresence:false};

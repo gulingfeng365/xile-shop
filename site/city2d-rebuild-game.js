@@ -90,7 +90,8 @@ export async function prepareRebuildGame(binding) {
   // on authorization loss or map revision, including an outstanding read.
   let rosterJob=null,roster=null,nextRoster=0;
   function clearRoster(){
-    rosterJob?.controller.abort();rosterJob=null;roster=null;nextRoster=0;
+    rosterJob?.controller.abort();if(rosterJob||roster)nextRoster=Math.min(nextRoster,performance.now()+1800);
+    rosterJob=null;roster=null;
   }
   if(binding.mode==='approved'){
     population.watch(s=>{if(s.mode!=='live-v1')clearRoster()});
@@ -131,12 +132,13 @@ export async function prepareRebuildGame(binding) {
     }
     const district=view.districtAt(...point),now=performance.now();
     if(!district){clearRoster();return people}
-    if((rosterJob??roster)?.driving!==undefined&&(rosterJob??roster).driving!==!!driver)clearRoster();
+    const prior=rosterJob??roster;
+    if(prior&&prior.driving!==!!driver){clearRoster();nextRoster=performance.now()+900}
     const currentCard=v=>v.scope===scope&&v.district===district&&sameRevision(pin,v.pin)&&closeTo(v.point,point);
     if(rosterJob&&!currentCard(rosterJob))clearRoster();
     if(roster&&(!currentCard(roster)||now-roster.at>=30000))roster=null;
     if(!rosterJob&&now>=nextRoster){
-      nextRoster=now+12000;
+      nextRoster=now+7200;
       rosterJob={driving:!!driver,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
       void requestRoster(rosterJob);
     }
