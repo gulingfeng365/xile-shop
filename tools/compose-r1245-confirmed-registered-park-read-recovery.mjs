@@ -12,6 +12,13 @@ function unique(s,a,b){
  return s.slice(0,i)+b+s.slice(i+a.length);
 }
 const cityEdits=[
+ ["function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false){","function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,nativeSampled=false,originalParkCommit=null){"],
+ ["  stillPickup=boardingFoot&&drivingRegistered?.startsWith?.('combat:')?","  // The original verified parked receipt can be committed only after all\n  // existing setCar refusal branches above. No mounted pose has changed.\n  let verifiedParkCommit=null,verifiedParkCache=null;\n  if(originalParkCommit!==null){\n   const {hold,receipt}=originalParkCommit;\n   if(on||!car||revoked||!confirmed||!verifiedExit||!normalExit||wet||arrival||stillExit||\n      !currentRegisteredParkReceiptHold(hold)||\n      !sameOriginalParkReceipt(receipt,originalCommittedParkReceipt(society.tradeSnapshot(),hold))||\n      normalExit.x!==receipt.door[0]||normalExit.y!==receipt.door[1]||\n      verifiedExit.x!==receipt.door[0]||verifiedExit.y!==receipt.door[1])return false;\n   verifiedParkCommit=receipt;\n  }\n  stillPickup=boardingFoot&&drivingRegistered?.startsWith?.('combat:')?"],
+ ["  if(!on&&car&&inTunnel(world.at(x,y),x,y,heading)){","  if(!on&&car&&!verifiedParkCommit&&inTunnel(world.at(x,y),x,y,heading)){"],
+ ["    const spot={x,y,heading};\n    if(registeredParked?.key===drivingRegistered){\n     registeredParked.spot=spot;\n     if(registeredParked.scope)parkedLocations.put(registeredParked.scope,drivingRegistered,spot);\n    }","    const spot=verifiedParkCommit?{x:verifiedParkCommit.x,y:verifiedParkCommit.y,heading:verifiedParkCommit.angle}:{x,y,heading};\n    if(registeredParked?.key===drivingRegistered){\n     if(verifiedParkCommit)verifiedParkCache={record:registeredParked,key:drivingRegistered,scope:registeredParked.scope,spot};\n     else{\n      registeredParked.spot=spot;\n      if(registeredParked.scope)parkedLocations.put(registeredParked.scope,drivingRegistered,spot);\n     }\n    }"],
+ ["    else if(normalExit){x=normalExit.x;y=normalExit.y}","    else if(normalExit){x=normalExit.x;y=normalExit.y;if(verifiedParkCommit)heading=verifiedParkCommit.angle}"],
+ ["  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}","  if(verifiedParkCommit){\n   // Only the actual released vehicle and exact owner door may settle the\n   // local display/cache and held receipt. A rejected setCar never reaches\n   // this branch and cannot move the mounted position.\n   if(car||drivingRegistered!==null||x!==verifiedParkCommit.door[0]||y!==verifiedParkCommit.door[1])return false;\n   if(verifiedParkCache&&registeredParked===verifiedParkCache.record){\n    registeredParked.spot=verifiedParkCache.spot;\n    if(verifiedParkCache.scope)parkedLocations.put(verifiedParkCache.scope,verifiedParkCache.key,verifiedParkCache.spot);\n   }\n  }\n  if(!on){registeredParkingReady=null;registeredPickupPermit=null;registeredParkAwaiting=null;registeredDepartureAwaiting=null;void online?.refresh?.()}"],
+ ["  }else if(parkingTitle())void beginRegisteredParkingMotion();\n}\nfunction jumpHeight(t){","  }else if(parkingTitle())void beginRegisteredParkingMotion();\n  if(verifiedParkCommit)return true;\n}\nfunction jumpHeight(t){"],
  ["async function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered;\n if(!title||!scope||registeredParkingReady!==key||registeredParkingPending)return;\n if(throttle>8){tell('请先实际刹车停稳，再办理正式停车。');return}\n registeredParkingPending=true;throttle=0;clearInput();\n stop();setWaypoint(null);if(autoTrip)cancelAutoTrip();\n const current=()=>scope===society?.visualReturnScope()&&key===drivingRegistered&&car;\n const reviewed=rebuilt?.session.scope===scope;\n try{\n  let saved=null;\n  const awaiting=registeredParkAwaiting?.key===key&&registeredParkAwaiting.scope===scope;\n  if(reviewed&&awaiting){\n   const fresh=await society.refreshResidents();\n   if(!current()||fresh?.visualReturnScope!==scope)throw Error('先核对原停车回执，暂不能下车');\n   const t=fresh?.me?.caravan;\n   if(t?.plate!==title.plate||t?.purchased!==title.purchased)throw Error('车辆权属已经变化');\n   if(['parked','stopped'].includes(t.vehicleParking?.status))saved=t.vehicleParking;\n   else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');\n  }\n  if(!saved){\n   if(!await online.refresh()||!current())throw Error('正在核对车辆实际位置，请稍后重试');\n   await new Promise(r=>setTimeout(r,300));\n   if(!await online.refresh()||!current())throw Error('停车位置尚未停稳核验');\n   if(reviewed)registeredParkAwaiting={key,scope};\n   const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});\n   saved=result?.me?.caravan?.vehicleParking;\n   if(!['parked','stopped'].includes(saved?.status)||!saved.pose||!current()){\n    // A confirmed normal rejection may use the original action again after\n    // correcting the bay; an ambiguous reply must never repeat the park.\n    if(reviewed&&result?.error&&!result.error.includes('操作结果未确认')&&\n       /车位|未停稳|核验/.test(result.error))registeredParkAwaiting=null;\n    throw Error(result?.error||'实际停车位尚未核验，请驶入标线车位或正式提车场');\n   }\n  }\n  if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  const nativeDoor=saved.footHead?.position;\n  let exit=Array.isArray(nativeDoor)&&nativeDoor.length===2&&nativeDoor.every(Number.isSafeInteger)?{x:nativeDoor[0],y:nativeDoor[1]}:null;\n  if(reviewed){\n   const p=nativeDoor;\n   if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('原所有者尚未确认合法下车侧门');\n   if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');\n   exit={x:p[0],y:p[1]};\n  }\n  x=saved.pose.x;y=saved.pose.y;heading=bodyYaw=saved.pose.angle;\n  setCar(false,0,false,true,exit);\n  if(car)throw Error('车辆已停车，但下车尚未确认');\n  registeredParkingReady=null;registeredParkAwaiting=null;\n  tell(saved.status==='stopped'?'已在实际侧门下车，车辆临停在原处。此处不是正式车位。':'已保存实际停车位置，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}\n finally{registeredParkingPending=false}\n}\n","async function saveRegisteredParking(){\n const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered;\n if(!title||!scope||registeredParkingReady!==key||registeredParkingPending)return;\n // Repeated normal exit clicks on this original park cannot issue another\n // map handoff; the existing user-requested exit remains pending and its\n // frame-driven continuation is the sole first-attempt owner.\n if(registeredParkAwaitingCurrent()){pumpRegisteredParkReceiptRead(false);tell(registeredParkReceiptNotice());return}\n if(Math.abs(throttle)>8){tell('请先实际刹车停稳，再办理正式停车。');return}\n registeredParkingPending=true;throttle=0;clearInput();\n stop();setWaypoint(null);if(autoTrip)cancelAutoTrip();\n const current=()=>scope===society?.visualReturnScope()&&key===drivingRegistered&&car;\n const reviewed=rebuilt?.session.scope===scope;\n try{\n  if(!await online.refresh()||!current())throw Error('正在核对车辆实际位置，请稍后重试');\n  await new Promise(r=>setTimeout(r,300));\n  if(!await online.refresh()||!current())throw Error('停车位置尚未停稳核验');\n  let hold=null;\n  if(reviewed){\n   hold=makeRegisteredParkReceiptHold(key,scope,title);\n   if(!hold.autoClaim)throw Error('原停车身份未核实，未提交停车；保留实际位置。');\n   registeredParkAwaiting=hold;\n  }\n  const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope});\n  const saved=result?.me?.caravan?.vehicleParking;\n  if(!['parked','stopped'].includes(saved?.status)||!saved.pose||!current()){\n   // The same original normal definitive rejection rules are unchanged.\n   if(reviewed&&registeredParkAwaiting===hold&&result?.error&&!result.error.includes('操作结果未确认')&&\n     /车位|未停稳|核验/.test(result.error))registeredParkAwaiting=null;\n   throw Error(result?.error||'实际停车位尚未核验，请驶入标线车位或正式提车场');\n  }\n  if(!saved?.pose||Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');\n  const nativeDoor=saved.footHead?.position;\n  const exit=Array.isArray(nativeDoor)&&nativeDoor.length===2&&nativeDoor.every(Number.isSafeInteger)?{x:nativeDoor[0],y:nativeDoor[1]}:null;\n  if(reviewed){\n   const q=originalCommittedParkReceipt(society.tradeSnapshot(),hold);\n   if(!q||!exit||q.status!==saved.status||q.x!==saved.pose.x||q.y!==saved.pose.y||\n    q.angle!==saved.pose.angle||q.door[0]!==exit.x||q.door[1]!==exit.y||\n    !await finishRegisteredParkReceipt(hold,q,true))throw Error(registeredParkReceiptNotice());\n   return;\n  }\n  x=saved.pose.x;y=saved.pose.y;heading=bodyYaw=saved.pose.angle;\n  setCar(false,0,false,true,exit);\n  if(car)throw Error('车辆已停车，但下车尚未确认');\n  registeredParkingReady=null;registeredParkAwaiting=null;\n  tell(saved.status==='stopped'?'已在实际侧门下车，车辆临停在原处。此处不是正式车位。':'已保存实际停车位置，刷新后仍从原车位提车。');\n }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}\n finally{registeredParkingPending=false}\n}\n"],
  ["if(registeredParkAwaitingCurrent()){tell('车辆已停车或等待原停车回执，请先核对合法下车侧门。');return}","if(registeredParkAwaitingCurrent()){tell(registeredParkReceiptNotice());return}"],
  ["if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}","if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell(registeredParkReceiptNotice());return}"],
@@ -80,10 +87,25 @@ async function finishRegisteredParkReceipt(hold,q,allowInitialHandoff){
  const first=allowInitialHandoff===true&&hold.handoffAttempted===false;
  const session=hold.autoClaim.session;
  if(!await session.confirmRegisteredPark(q.door,null,!first,sameCurrent,first?claimDispatch:null)||!sameCurrent())return false;
- x=q.x;y=q.y;heading=bodyYaw=q.angle;
- setCar(false,0,false,true,{x:q.door[0],y:q.door[1]});
- if(car)return false;
- registeredParkingReady=null;registeredParkAwaiting=null;
+ // setCar owns the actual physical transition. Never adjust the mounted
+ // pose or clear the receipt hold before its final authorized gate.
+ const mounted={x,y,heading,bodyYaw,key:drivingRegistered,model:garage.selected,paint:garage.paint};
+ const restoreMounted=()=>{
+  // A late synchronous UI error may occur after accepted setCar began.
+  // Restore only this still-mounted original role, never a new role or
+  // a character who really stepped out of the vehicle at the owner door.
+  const me=society.tradeSnapshot()?.me,claim=hold.autoClaim;
+  if(car&&registeredParkAwaiting===hold&&rebuilt?.session===claim.session&&
+   society.visualReturnScope()===hold.scope&&me?.cid===claim.cid&&me.generation===claim.generation&&
+   (drivingRegistered===mounted.key||drivingRegistered===null)){
+    x=mounted.x;y=mounted.y;heading=mounted.heading;bodyYaw=mounted.bodyYaw;
+    drivingRegistered=mounted.key;garage.selected=mounted.model;garage.paint=mounted.paint;
+  }
+ };
+ let accepted;
+ try{accepted=setCar(false,0,false,true,{x:q.door[0],y:q.door[1]},false,{hold,receipt:q})}
+ catch{restoreMounted();return false}
+ if(accepted!==true||car||drivingRegistered!==null||x!==q.door[0]||y!==q.door[1]){restoreMounted();return false}
  tell('原停车和下车回执已经自动核实，已从实际侧门下车。');return true;
 }
 function pumpRegisteredParkReceiptRead(allowInitialHandoff=true){
@@ -117,7 +139,9 @@ const regressionDefinitions=Object.freeze([
  'Exact map restore committed before UI change records local receipt marker; later same-seq read can finish UI without repost.',
  'Native first-snapshot handoff branch remains distinct, existing authority unchanged.',
  'Private parking foot-head metadata is not projected in R1245 actor overview; any shape drift fails closed.',
- 'Reverse parking at absolute speed over original threshold is disallowed.'
+ 'Reverse parking at absolute speed over original threshold is disallowed.',
+ 'Rejected setCar never receives a pre-mutated mounted pose; exact original server spot and door are committed only after final existing refusal gate.',
+ 'Local parking cache/held receipt can clear only once actual unmount, released title and exact authoritative door are confirmed.'
 ]);
 function validateCandidateSource(city,session){
  const count=(s,a)=>s.split(a).length-1,at=(s,a)=>s.indexOf(a);
@@ -138,6 +162,16 @@ function validateCandidateSource(city,session){
   'idempotent marker committed before UI current return');
  must(count(session,"await restore(before,stillCurrent)===false")===1&&count(session,"await restore(snapshot,stillCurrent)===false")===1&&
   count(session,"if(!guarded)fault='原停车后的角色位置已改变，请重新连接核对当前位置。'")===1,'no stale restore or new fault');
+ const finish=city.slice(at(city,'async function finishRegisteredParkReceipt('),at(city,'function pumpRegisteredParkReceiptRead('));
+ must(!finish.includes('x=q.x')&&!finish.includes('heading=bodyYaw')&&count(finish,'try{accepted=setCar(')===1&&
+  count(finish,'if(accepted!==true||car||drivingRegistered!==null||x!==q.door[0]||y!==q.door[1]){restoreMounted();return false}')===1&&
+  count(finish,'catch{restoreMounted();return false}')===1,'no pre-mutation on refusal');
+ const set=city.slice(at(city,'function setCar('),at(city,'function jumpHeight('));
+ must(at(set,'let verifiedParkCommit=null')>at(set,'if(!movedExit)')&&
+  at(set,'let verifiedParkCommit=null')<at(set,'stillPickup=boardingFoot')&&
+  at(set,'if(car||drivingRegistered!==null||x!==verifiedParkCommit.door[0]||y!==verifiedParkCommit.door[1])return false;')<at(set,'registeredParked.spot=verifiedParkCache.spot')&&
+  at(set,'registeredParked.spot=verifiedParkCache.spot')<at(set,'if(!on){registeredParkingReady=null;')&&
+  at(set,'if(!on){registeredParkingReady=null;')<at(set,'if(verifiedParkCommit)return true;'), 'physical acceptance precedes local cache and receipt finalization');
  return regressionDefinitions;
 }
 export function composeR1245RegisteredParkConfirmedRead({city,session}){
