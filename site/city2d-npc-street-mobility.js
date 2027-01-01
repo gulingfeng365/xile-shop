@@ -279,7 +279,7 @@ function yieldDrive(tile,start,end,u,occupied){
 
 // A shared bus can change route at the hub. Link both sides by physical
 // vehicle and scheduled arrival, independent of frame rate and player seat.
-export function scheduledBusRiders(buses,phase){
+export function scheduledBusRiders(buses,phase,clearFootway=null){
  const people=[],onboard=[],handled=new Set();
  if(!Number.isFinite(phase))return {people,onboard,handled};
  for(const b of buses){
@@ -294,7 +294,7 @@ export function scheduledBusRiders(buses,phase){
   const held=b.passengerLayover;
   if(held){
    const {elapsed,name}=held,access=streetBusPassengerDoor(b);
-   if(elapsed>=0&&elapsed<2400&&access?.alightOnly)
+   if(elapsed>=0&&elapsed<2400&&access?.alightOnly&&typeof clearFootway==='function'&&clearFootway(access.standing.x,access.standing.y)===true)
     people.push({...rider(phase-elapsed,name),travel:'下车',step:walkStep(phase),
      x:lerp(access.door.thresholdX,access.standing.x,elapsed/2400),
      y:lerp(access.door.thresholdY,access.standing.y,elapsed/2400)});
@@ -303,8 +303,11 @@ export function scheduledBusRiders(buses,phase){
   if(b.layover)continue;
   const next=rider(b.arrivalPhase,b.nextStop);
   if(!b.stopped||t>=6400){onboard.push(next);continue}
+  // NPC visuals require the original surveyed curb/door witness. A legacy
+  // player-only fallback to the threshold cannot prove a passenger stands outside.
+  if(!b.atStop||![b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite))continue;
   const access=streetBusPassengerDoor(b);
-  if(!access)continue;
+  if(!access||typeof clearFootway!=='function'||clearFootway(access.standing.x,access.standing.y)!==true)continue;
   const {standing,door}=access;
   const place=(person,u,travel)=>people.push({...person,travel,
    x:lerp(standing.x,door.thresholdX,u),y:lerp(standing.y,door.thresholdY,u),step:travel==='候车'?0:walkStep(phase)});
@@ -508,14 +511,15 @@ export function sampleNpcStreetMobility({
  }
 
  // Moving poses have no curb. Never derive a passenger position from a passing hull.
- const scheduled=scheduledBusRiders(buses||[],busPhase);
+ const scheduled=scheduledBusRiders(buses||[],busPhase,clearFootway);
  stats.transitRide+=scheduled.onboard.length;
  for(const rider of scheduled.people){
   people.push(rider);
   stats[rider.travel==='候车'?'transitWait':rider.travel==='上车'?'transitBoard':'transitAlight']++;
  }
- const stopBuses=(buses||[]).filter(b=>!scheduled.handled.has(b)&&b?.stopped&&b.atStop)
-  .map(bus=>({bus,access:streetBusPassengerDoor(bus)})).filter(b=>b.access);
+ const stopBuses=(buses||[]).filter(b=>!scheduled.handled.has(b)&&b?.stopped&&b.atStop&&
+  [b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite))
+  .map(bus=>({bus,access:streetBusPassengerDoor(bus)})).filter(b=>b.access&&clearFootway(b.access.standing.x,b.access.standing.y)===true);
  for(const tile of tiles){
   if(!tile||tile.lake)continue;
   const seed=hash('transit-'+(tile.key||tile.x));
