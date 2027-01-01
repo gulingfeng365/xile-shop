@@ -1,0 +1,29 @@
+# Institutional envelope calibration, source-only candidate
+
+## Current signed source and diagnosis
+
+Official R1256 signed revision remains **xl-map-02-05f56dbbb7a3b6f9ac5af2f9**. The exact public source `rail-map/districts/YD-XL-XLC-YX.json` has SHA-256 `6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7`, matching the current signed district asset descriptor. The previous nationwide area work (#1651, incorporating A–E) is not discarded; it already measured 4,936,772 buildings and 9,206,111 floors. The source cause is the fixed `serviceShell` room-bay profile, not the physical unit conversion (24 units/metre) or the exterior rectangle drawing. The existing map format measures actual rectangular slabs and the existing renderer/collision uses these same dimensions.
+
+Sample signed v1 specifications (figures in m / m²; geometry only, not permissions or actual operation):
+
+| Public building | Existing dimensions | Existing footprint | Existing floors / gross | Proposed dimensions | Proposed footprint | Proposed gross |
+|---|---:|---:|---:|---:|---:|---:|
+| 仁心医院, plot-ginkgo-008 | 56.167×19.833 | 1113.972 | 9 / 10025.750 | 81.833×35.833 | 2932.361 | 26391.250 |
+| 晴日商场, road-965959729 (actual mall type) | 53.167×24.833 | 1320.306 | 4 / 5281.222 | 101.500×44.833 | 4550.583 | 18202.333 |
+| 喜乐银杏机场, metro-240781815 (city satellite lounge) | 47.167×24.833 | 1171.306 | 2 / 2342.611 | unchanged | unchanged | unchanged |
+| 晴日商场, plot-ginkgo-062 (old generic shop, sunnyMall false) | 14.833×13.333 | 197.778 | 2 / 395.556 | unchanged | unchanged | unchanged |
+| 南书学园花园32号楼, residential tower | 19.333×17.667 | 341.556 | 17 / 5806.444 | unchanged | unchanged | unchanged |
+
+The genuine hospital/mall calibrated figures are **game-design proposals**, not reported dimensions of any real building. Existing independent D programmes and multi-parcel campus work (#1449) remain valuable for the functional-room and campus placement stages, but they are not signed live geometry. The town airport satellite lounge is not the remote runway, airside terminal, or entire airport. No area for the entire airport is invented from a lounge. The generic shop has the same legacy display name as the genuine mall, but its original source identifies it as a shop; name must not confer mall classification.
+
+## New native source
+
+The optional signed-spec field `institutionalEnvelope:"v1-expanded"` selects an enlarged rectangular service programme for exactly the hospital and typed mall. The profile increases structural room-bay frontage and depth, not fixture scale or the labels. Shaft/fixture sizes are fixed or capped rather than stretched across the larger rooms. Room IDs, uses, floor count, historical source identity and design capacities are held unchanged. All area metrics are reconstructed with the existing native floor owner, not inferred proportional multipliers. Exact specimen static measurement: hospital usable 21824, actor-centre clear 20225.530; mall usable 15413.333, clear 14641.226. Old metrics also reconstruct exactly. Actual source path geometry gives clear entry/core/doors, and unmodified native collision/route logic finds 168/168 hospital room doors and 32/32 mall room doors. These are entirely static geometric checks; they do not show official opening, authorized access or gameplay acceptance.
+
+`verifySpec` accepts the new signed-spec field only with the exact known native dimensions, programme and use. Unknown values, field on housing/ordinary store/airport lounge, wrong use and old dimensions with new field are invalid. Omission retains all old dimensions, room generation, baseline capacity and serialization. The module does not add network or per-frame work, change the active map manifest, expose housing interiors, or create a new owner. The physical geometry still comes from the single authoritative signed map spec on each future revision; present map bytes unchanged.
+
+## Separate necessary nationwide owner work
+
+This source change alone does not repair the official site or all building classes. A nationwide map generation/placement owner must consume the explicit new profile selectively according to actual typed source. Existing site selection is capped by its compact block layout; an enlarged facility may require a four-grid or multi-parcel site and must not overwrite nearby housing, roads, sidewalks, parking, transit entrances or other rights. Preserve legal stable building, floor, unit and door identities; revalidate frontage, approach, parking IDs and all adjacent spatial references, plus real door thresholds, collision, indoor wall and actor clearance, route graph, public service and retail operation, old/new saved positions, home/rental/private asset and transit rights. Review every shifted object and dependent route, no coordinate/land/right guesses. Reuse the earlier D campus work and A/C measured geometry contracts rather than re-running them or copying historical candidate coordinates. The variable slab/void v2 contract (#2432) is the separate route for genuine uneven floor geometry, not an implicit conversion of the rectangular v1 asset.
+
+Nationwide design-tier definitions must next cover smaller shops and services, schools, civic and transport facilities, housing types, industrial/logistics and remote airport campuses. Distinguish actual source class and intended capacity before changing dimensions. Fully audit the 296 district assets, build a new manifest/digest and compatibility mapping, complete independent geometry review, then obtain precise signed placement/migration authorization before any official attachment or data migration. Actual official-site QA (not old isolated acceptance) is required for changed profiles after authorized release. This PR installs no map, performs no formal DDL or DB/asset writes, does not sign or publish a revision, and claims no whole-country completion.
