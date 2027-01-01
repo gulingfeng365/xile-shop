@@ -290,6 +290,16 @@ function modelEntity(map,origin,scope,dto){
  if(!p||!pass(map,poly,[p.x,p.y]))return null;
  return {...p,formalState:{materialized:false,attendance:null,occupation:null,home:null,household:null,age:null}};
 }
+// The original durable generated-event owner stores both on-duty and off-duty
+// receipts. Truthiness is not attendance verification; the current assignment,
+// explicit duty, exact saved proof and current overlay revision must agree.
+// This reports a verified on-duty status only, not physical workplace arrival.
+function formalSceneDutyFlags(identity,scope){
+ const c=identity.current,o=c?.occupation,a=c?.attendance,key=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x;
+ const occupationKnown=identity.materialized===true&&!!o&&key(o.employerId)&&Number.isSafeInteger(o.sector)&&o.sector>=0&&o.sector<12&&key(o.roleKey)&&key(o.assignmentId);
+ const attendanceVerified=occupationKnown&&c.lifeState!=='incapacitated'&&!!a&&a.duty==='on-duty'&&a.assignmentId===o.assignmentId&&key(a.siteId)&&key(a.proofReceipt)&&Number.isSafeInteger(a.worldMs)&&a.worldMs>=scope.epochAt&&a.worldMs<=scope.worldMs&&Number.isSafeInteger(a.revision)&&a.revision>0&&Number.isSafeInteger(identity.overlayRevision)&&a.revision<=identity.overlayRevision;
+ return {occupationKnown,attendanceVerified};
+}
 function verifiedEntity(map,identity,scope,position){
  if(position?.source!=='authoritative-scene'||position.cid!==identity.registeredCid||position.generation!==identity.registeredGeneration||position.epochId!==scope.epochId||position.epochAt!==scope.epochAt
  ||position.worldVersion!==scope.worldVersion||position.worldMs!==scope.worldMs||position.sceneRevision!==scope.sceneRevision||position.overlayRevision!==identity.overlayRevision||position.room!=='street'||!xy(position.position)||!N(position.city))return null;
@@ -297,7 +307,7 @@ function verifiedEntity(map,identity,scope,position){
  if(!district||identity.current?.district&&identity.current.district!==district||!tile||blocker('street',x,y,map,true)||pedestrianRoadPlace(tile,x,y)==='road')return null;
  return {id:identity.registeredCid,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,ordinal:identity.ordinal,
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
-  originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
+  originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',...formalSceneDutyFlags(identity,scope),overlayRevision:identity.overlayRevision};
 }
 export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene,committedScene,publicVisual=false,committedOnly=false}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
