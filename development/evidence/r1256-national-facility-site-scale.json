@@ -4675,5 +4675,55 @@
   "actualLegalFAR": null,
   "actualHeightM": null,
   "formalWriteAuthorized": false,
-  "activationEligible": false
+  "activationEligible": false,
+  "actualLandPreflight": {
+    "sourceGitRef": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+    "execution": "CITY_NATIONAL=1 node static original module, no game runtime",
+    "nodeVersion": "24.24.0",
+    "nodeSyntaxExit": 0,
+    "completeRunExit": 0,
+    "actualOriginalInputBlobs": [
+      {
+        "path": "design/world/settlement-footprints.geojson",
+        "sha": "10628fc45ebef2d35dac4aad3273f022d12dbb3a",
+        "bytes": 11518296,
+        "rows": 18138
+      },
+      {
+        "path": "design/world/settlements.json",
+        "sha": "5809312bd9ca55ca561f0facb8d10084518b647f",
+        "bytes": 16500733,
+        "rows": 18138
+      },
+      {
+        "path": "design/world/land-cells.json",
+        "sha": "f429a93e0b5109a421140a26fb83d3edc9f26b8f",
+        "bytes": 1575321,
+        "rows": 28698
+      }
+    ],
+    "districts": 296,
+    "facilities": 635,
+    "blocks": 634,
+    "adjacentOnly": {
+      "adjacent": 35,
+      "needsCampusOrExplicitLand": 578,
+      "stationSpecialist": 22
+    },
+    "boundedRelocation": {
+      "limit": 128,
+      "adjacent": 35,
+      "sameSettlementWholeBlockRelocation": 429,
+      "needsCampusOrExplicitLand": 149,
+      "stationSpecialist": 22,
+      "campusBlocks": 148,
+      "cappedSearchBlocks": 577,
+      "localSignedDependencyLocations": 2432,
+      "mutuallyExclusiveSelectedProposals": 464
+    },
+    "actualLandRights": null,
+    "actualRouteOwnerProof": null,
+    "formalWriteAuthorized": false,
+    "activationEligible": false
+  }
 }
