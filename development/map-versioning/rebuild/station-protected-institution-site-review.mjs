@@ -186,3 +186,6 @@ export function recheckStationProposalAccess({parentRoot=join(root,'development/
  const checked=proposals.map(p=>({...p,conflict:barriers.hit(p.worldEnvelope)}));
  return {scope:'signed-path-supplement-recheck-v1',parentPin:pin,priorReportSHA256:'187ec26b23f41ba575fa8de61d923efa421507826380c35b706e478a87f851dd',selected:checked.length,conflicts:checked.filter(x=>x.conflict).length,checked,screenedShapes:barriers.localScreenedShapes,secondary:barriers.secondary,lines:barriers.lines,yards:barriers.yards,oldProposalRecomputed:false,...noAuthority};
 }
+
+// Shared source-only planning predicates; no runtime or write capability.
+export {root,sourceGeometryBlobs,pins,pin,check,sha,noAuthority,readExact,key,q4,valid,gi,cells,world,pt,grow,oldBlockGeometry,expanded,nativeAnnex,reservations,barrierIndex,verifyNativeSource};
