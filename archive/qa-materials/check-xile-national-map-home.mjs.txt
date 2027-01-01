@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+const {chromium} = createRequire(import.meta.url)('playwright');
+
+const checkout = '/workspace/xile-home-cutover';
+const path = 'development/society/classic-home-release/worker.mjs';
+const sha = value => createHash('sha256').update(value).digest('hex');
+const beforeSource = await readFile('/workspace/scratch/xile-national-map-home-original.mjs');
+const afterSource = await readFile(`${checkout}/${path}`);
+const before = (await import(`data:text/javascript;base64,${beforeSource.toString('base64')}`)).default;
+const after = (await import(pathToFileURL(`${checkout}/${path}`).href)).default;
+const origin = 'https://xile-home-fixture.invalid';
+assert.equal(sha(beforeSource), '91eb0af0c3d774eddc2fc27f68517bb8421e87cbb05869e56ee83bc10835289c');
+assert.equal(sha(afterSource), '5f37c17a6d6236e6a2d2bc7982aca91533f49f2b024049e2796b4c6bcdb2d924');
+
+const original = await before.fetch(new Request(origin));
+const updated = await after.fetch(new Request(origin));
+assert.equal(updated.status, 200);
+assert.deepEqual([...updated.headers], [...original.headers]);
+const oldHtml = await original.text();
+const newHtml = await updated.text();
+const unchanged = newHtml
+  .replace('<a href="/open-world">地图</a>', '<a href="/" aria-current="page">地图</a>')
+  .replace('<a href="/open-world">63 城开放世界</a>', '<a href="/explore">第一人称漫游</a>')
+  .replace(' · <a href="/zones">生活区、对练区和住房价目 ↗</a>',
+    ' · <a href="/explore">进入第一人称漫游 ↗</a> · <a href="/zones">生活区、对练区和住房价目 ↗</a>');
+assert.equal(unchanged, oldHtml);
+assert.equal(await (await after.fetch(new Request(origin, {method: 'HEAD'}))).text(), '');
+assert.equal((await after.fetch(new Request(origin, {method: 'POST'}))).status, 405);
+assert.equal((await after.fetch(new Request(`${origin}/open-world`))).status, 404);
+
+const sourceFiles = new Map();
+for (const file of ['district-map.css', 'site-nav.css', 'city-hall.css', 'assembly-notice.js', 'cart-badge.js', 'street-return.js']) {
+  sourceFiles.set(`/${file}`, await readFile(`${checkout}/site/${file}`));
+}
+const browser = await chromium.launch({executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox']});
+const results = [];
+try {
+  for (const [width, height] of [[390, 844], [844, 390], [1280, 800]]) {
+    const context = await browser.newContext({viewport: {width, height}, isMobile: width === 390, hasTouch: width < 1000});
+    await context.route('**/*', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/') return route.fulfill({contentType: 'text/html; charset=utf-8', body: newHtml});
+      if (path === '/open-world') return route.fulfill({status: 303, headers: {location: '/account#desk'}});
+      if (path === '/account') return route.fulfill({contentType: 'text/html', body: '<main id="desk">Fixture account gate</main>'});
+      if (sourceFiles.has(path)) return route.fulfill({body: sourceFiles.get(path), contentType: path.endsWith('.css') ? 'text/css' : 'text/javascript'});
+      return route.fulfill({status: 204});
+    });
+    const page = await context.newPage();
+    const opening = async () => {
+      await page.goto(origin);
+      assert.equal(await page.locator('.district-point').count(), 9);
+      assert.equal(await page.locator('.district-lines').count(), 1);
+      assert.equal(await page.locator('header.xile-nav a[href="/shop#shop"]').count(), 1);
+      assert.equal(await page.locator('a[href="/archive#archive"]').count(), 2);
+      assert.equal(await page.locator('a[href="/explore"]').count(), 0);
+      assert.equal(await page.locator('a[href="/open-world"]').count(), 3);
+    };
+    const clickEntry = async locator => {
+      const [request] = await Promise.all([
+        page.waitForRequest(request => new URL(request.url()).pathname === '/open-world' && request.isNavigationRequest()),
+        locator.click(),
+      ]);
+      assert.equal(request.method(), 'GET');
+      await page.waitForURL(`${origin}/account#desk`);
+    };
+    await opening();
+    await clickEntry(page.locator('header.xile-nav').getByRole('link', {name: '地图', exact: true}));
+    await opening();
+    await page.locator('header.xile-nav summary').click();
+    await clickEntry(page.locator('header.xile-nav').getByRole('link', {name: '63 城开放世界', exact: true}));
+    await opening();
+    await clickEntry(page.getByRole('link', {name: '进入 63 城开放世界 ↗', exact: true}));
+    results.push({width, height, clickRoutes: 3, storefrontAndArchive: true});
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log(JSON.stringify({exactHtmlOutsideNavigation: true, workerHttpBehavior: true, browsers: results}));
