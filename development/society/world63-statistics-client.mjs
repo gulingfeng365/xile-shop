@@ -134,7 +134,8 @@ export function installStatistics(archive,createCounter) {
   function comparable(r) {
     const b=reference,t=r.asOf;
     return !!b && r.section==='population' && b.area===r.area && b.population===r.population &&
-      b.period===r.period && b.covered===r.events.covered && t.version>=b.asOf.version &&
+      b.period===r.period && b.covered===r.events.covered &&
+      b.multi===Object.hasOwn(r.events,'walked') && t.version>=b.asOf.version &&
       t.worldMs>=b.asOf.worldMs && t.worldMs-t.elapsedMs===b.asOf.worldMs-b.asOf.elapsedMs;
   }
   function differences(r) {
@@ -154,6 +155,7 @@ export function installStatistics(archive,createCounter) {
       if(pending || current!==r)return;
       const {area,population:group,period,fromWorldMs,asOf,events}=r;
       reference=reference?null:{area,population:group,period,fromWorldMs,asOf,covered:events.covered,
+        multi:Object.hasOwn(events,'walked'),
         events:Object.fromEntries(measures.map(k=>[k,events[k]]))};
       redraw(r,'compare');
     },'compare');
