@@ -66,14 +66,15 @@ export function extendRegionalFarmHarvestSQL(original){
 }
 export function buildRegionalFarmHarvest(head,raw,territories){
  if(raw?.ready!==1||!nat(raw.harvestObserved)||!nat(raw.harvestVerified)||raw.harvestVerified>raw.harvestObserved||
-  !Array.isArray(territories)||territories.length!==372)return null;
+  !Array.isArray(territories)||territories.length!==372||territories.some(t=>!t||typeof t.id!=='string'||!t.id))return null;
  const all=new Map(territories.map(t=>[t.id,t])),cities=territories.filter(t=>t.tier==='city');
  if(all.size!==372||cities.length!==63||territories.filter(t=>t.tier==='district').length!==296||territories.filter(t=>t.tier==='state').length!==12||territories.filter(t=>t.tier==='federal').length!==1)return null;
- for(const t of territories){const parent={district:'city',city:'state',state:'federal'}[t.tier];if(parent&&all.get(t.parentId)?.tier!==parent)return null;}
+ for(const t of territories){const parent={district:'city',city:'state',state:'federal'}[t.tier];if(parent&&all.get(t.parentId)?.tier!==parent||t.tier==='federal'&&t.parentId!=null)return null;}
  let groups;try{groups=JSON.parse(raw.harvestGroups)}catch{return null}
  if(!Array.isArray(groups)||groups.length>63*catalog.length*2)return null;
  const byArea=new Map(territories.map(t=>[t.id,new Map()])),seen=new Set(),keys=['entries','catalogYieldUnits','purchasedSeedBatches','retainedSeedBatches'];let verified=0;
  for(const g of groups){
+  if(!g)return null;
   const crop=catalogueByName.get(g.product),city=cities[g.cityIndex],k=JSON.stringify([g.window,g.cityIndex,g.product]);
   if(!crop||!city||!nat(g.cityIndex)||!['current','closed'].includes(g.window)||seen.has(k)||!keys.every(k=>nat(g[k]))||
    !g.entries||g.catalogYieldUnits!==g.entries*crop.yieldUnits||g.purchasedSeedBatches+g.retainedSeedBatches!==g.entries)return null;
