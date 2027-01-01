@@ -1,0 +1,61 @@
+{
+  "official": {
+    "release": "R1248",
+    "version": "58d40f13-ce01-4d86-aa7d-3eb41e9b8db8",
+    "rootObserved": "QA6 primary modern: 799m real walk to 南书旧坊·西门西行 9338·11625. Original 19路 → 南书旧坊西园西行 one stop 0.67km menu exists; both auto intent and manual line selection opened unrelated generic railway selector with no formal nearby bus and no unique station. No valid board or arrival established."
+  },
+  "sourceTrace": [
+    "Original silverService.wait -> startReviewedSurfaceTransport -> rebuilt.publicTransport -> link.openNative -> formal nearby, exact station/option, formal plan and explicit wait/board.",
+    "Actual current world63-map296-runtime.mjs Rb busTablePin defaults Ib=null; entry has no linkTables/busTablePin argument. Regional signed table pin not available in actual official owner. Independent population/mobility agent investigates the original private timetable asset; this patch does not open that owner, lower checks or create a bus.",
+    "openNative formerly called open() which defaulted to rail if no stations, then returned true on unmatched requested stop, losing the real intent. In modern auto approach, local caller reported '正在候车' before official plan. Candidate selects exact mode, returns false when no exact plan, preserves scope/pin/same-point from/to/service only in current list, bounds automatic read-only retries to 3 (3000,7000,15000ms), closes/clears when user abandons choice, identity or location changes, superseding real voyage discovered. Real candidate wait and board remain original explicit formal actions; no ticket, debit, position, local simulated bus or acceptance.",
+    "Independent review found close/reopen race. Exact invocation object now owns original street point, scope and pin, with current identity/point validation before/after nearby/inspect/plan and before remembering; explicit close/open/mode/selection/manual route action, hidden page or confirmed other visit invalidates token. Auto retries create new invocation continuing exactly the original point, never accept a later position. Original operation serial remains independent."
+  ],
+  "anchors": {
+    "link": "openNative, open list mode and bounded read retry, existing explicit chooser controls",
+    "game": "unique link-game import cache edge",
+    "city": "actual updateAutoTrip approach message + same two normal/retry game import cache anchors as #2390/crowd candidate: combine independently edited intervals then recompute exact game cache hash once"
+  },
+  "sourceChecks": [
+    {
+      "path": "/city2d-rebuild-link-game.js",
+      "parent": "3bd14be1694ba678123f565690ee26e768499306743f1c13d3e442feb947c031",
+      "candidate": "84ede4e62698bbfaa4a833f498774c1b0575a666cc79734ded0d202f33668c14",
+      "gzipParent": "10fadc36ce7b35fadf19bd62144d02b39e3d70b3b05d21c4efa9f7ee50c805f2",
+      "gzipCandidate": "e1d462aaea5d001fe5ec459cd7d3e86c9febf50677d3031ddf34d2a311f6ee94",
+      "bytes": 43673,
+      "syntax": 0,
+      "inverse": true
+    },
+    {
+      "path": "/city2d-rebuild-game.js",
+      "parent": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+      "candidate": "5cc0f2df8ad51fb7689a1f5dee7504311475756962be500deb82659a60c65c9a",
+      "gzipParent": "0fb73797ada2cff7196b6e1a7da838a9ca7c32170e041685ae573933fb62655e",
+      "gzipCandidate": "2436a33957c6c78c72239f7216314d54d76d5488d63330cc36bf91787888b2c1",
+      "bytes": 59395,
+      "syntax": 0,
+      "inverse": true
+    },
+    {
+      "path": "/city2d.js",
+      "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+      "candidate": "f2baef428b8d002856ebc8beceee2d665d77171b4753f5715c8fef95ef4376b0",
+      "gzipParent": "dabcd2135a588ce4bb1536440ddeb26cbe606de421b7be23aa75169024e5b61a",
+      "gzipCandidate": "603f9f12a800c026cb113431fecbb3f92549ec72a59069d09e7aedc408263f98",
+      "bytes": 959225,
+      "syntax": 0,
+      "inverse": true
+    }
+  ],
+  "owner": {
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "9805d83b718098f4a072946778ea637ef6aa0e3efffad1b86907ebf8398bc104",
+    "bytes": 2881560,
+    "signedBundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "signedBundle": true,
+    "exactInverse": true,
+    "syntax": 0,
+    "sourceOnly": true
+  },
+  "officialGameplay": "Not performed, no session access or deployment. Verify same real 19-route original station with formal source; on absence no railway default, transparent identity, bounded read retries and street close. Successful actual station/plan/wait/board/ride/exit only after backend lawful signed table is connected and official account actually tests."
+}
