@@ -10,15 +10,44 @@ const SQL = `SELECT u.id AS uid, b.deposit, b.frozen, w.version,
 const natural = value => Number.isSafeInteger(value) && value >= 0;
 const fail = (code, retryable = false) => Object.freeze({ok:false,code,retryable});
 
+// Only after session authentication. Clock failure retains priority.
+// No entities are read until both the clock and the account check pass.
+async function xlGearChecks(db,user,clock,sql){
+ const query="SELECT a.*, EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='society_npc_economic_principals') AS gear_typed FROM ("+sql+") AS a";
+ const settle=async run=>{
+  try{return {status:'fulfilled',value:await run()}}
+  catch{return {status:'rejected'}}
+ };
+ const time=settle(clock);
+ const head=settle(()=>db.prepare(query).bind(user).first());
+ const result=await time;
+ if(result.status==='rejected')return {time:result};
+ return {time:result,head:await head};
+}
+
 export async function readAuthority(env, uid) {
+ return composeAuthority(env,uid,null);
+}
+
+export async function readGearAuthority(env,uid,entry){
+ return composeAuthority(env,uid,entry);
+}
+
+async function composeAuthority(env,uid,entry){
  if (typeof uid !== 'string' || !uid) return fail('identity-required');
- let clock;
- try {clock = await readClock(env)} catch {return fail('clock-unavailable',true)}
- // The WHERE uses the account UID, never a display name or a new identity.
- // All DB values come from one SQLite statement; clock and DB remain separate.
- let row;
- try {row = await env.XILE_DB.prepare(SQL).bind(uid).first()}
- catch {return fail('state-unavailable',true)}
+ let clock,row;
+ if(entry){
+  const {time,head}=await xlGearChecks(env.XILE_DB,uid,()=>readClock(env),SQL);
+  if(time.status!=='fulfilled')return fail('clock-unavailable',true);
+  if(head.status!=='fulfilled')return fail('state-unavailable',true);
+  clock=time.value;
+  row=head.value;
+  entry.typed=row?.gear_typed;
+ }else{
+  try {clock = await readClock(env)} catch {return fail('clock-unavailable',true)}
+  try {row = await env.XILE_DB.prepare(SQL).bind(uid).first()}
+  catch {return fail('state-unavailable',true)}
+ }
  if (!row) return fail('identity-missing');
  if (row.version == null) return fail('world-not-initialized',true);
  const {version,processed_ms:processedMs,law_revision:lawRevision,deposit,frozen} = row;
