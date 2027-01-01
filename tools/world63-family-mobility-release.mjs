@@ -3,7 +3,7 @@
 import {createHash} from 'node:crypto';
 import {gunzipSync,gzipSync} from 'node:zlib';
 import {signedHousing66} from './city2d-r847-oblique-cross-compose.mjs';
-import {composeFamilyVehicleAssets} from './world63-family-mobility-compose.mjs';
+import {composeFamilyVehicleAssets,familyVehicleAssetPaths} from './world63-family-mobility-compose.mjs';
 
 const fields=['/open-world.html','/city2d.js','/city2d-society.js','/city2d-online.js'];
 const family='/world63-family-mobility-';
@@ -61,7 +61,8 @@ export function composeFamilyVehicleRelease(main,pin){
  check(restored.size===source.size&&[...source].every(([k,v])=>restored.get(k)===v),'源码恢复');
  verifySources(next,tag);
  const added=[...next.keys()].filter(k=>!before.has(k));
- check(added.length===8&&added.every(k=>k.startsWith(family)&&k.endsWith('.mjs')&&!main.includes('"'+k+'":')),
+ const expected=familyVehicleAssetPaths(true);
+ check(added.length===expected.length&&expected.every(k=>added.includes(k))&&added.every(k=>k.startsWith(family)&&k.endsWith('.mjs')&&!main.includes('"'+k+'":')),
   '新增界面模块');
  const appendix=added.map(k=>','+JSON.stringify(k)+':"'+encode(next.get(k))+'"').join('');
  const edits=fields.map(path=>{
