@@ -1,0 +1,56 @@
+{
+  "scope": "actual static joint site candidate resolution",
+  "sourceGitRef": "1731abdf08da16c00b34cd2bb8c02e4ee40db909",
+  "sourceMapPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9/306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "institutionReport": {
+    "sha256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+    "bytes": 4947304
+  },
+  "schoolReport": {
+    "sha256": "d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82",
+    "bytes": 6192908
+  },
+  "resultReport": {
+    "sha256": "d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c",
+    "bytes": 12123676
+  },
+  "originalConflictPairs": 58,
+  "affectedDistricts": 53,
+  "affectedSites": 111,
+  "independentUnaffectedInstitutions": 411,
+  "independentUnaffectedSchools": 1764,
+  "selected": 111,
+  "unselected": 0,
+  "changed": 57,
+  "sourceValidatedAlternatives": 2845,
+  "searchCappedDistricts": 0,
+  "expandedComponent": {
+    "district": "YD-JC-06-D03",
+    "selected": 3,
+    "options": [
+      128,
+      108,
+      108
+    ]
+  },
+  "kind": {
+    "institution": {
+      "selected": 53,
+      "changed": 19
+    },
+    "school": {
+      "selected": 58,
+      "changed": 38
+    }
+  },
+  "completeCombinedSelection": 2286,
+  "globalCombinedOverlapPairs": 0,
+  "nodeSyntaxExit": 0,
+  "nodeStaticActualRunExit": 0,
+  "pureSolverGuardChecks": 4,
+  "actualLandRights": null,
+  "actualRoadAccess": null,
+  "actualPlacement": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
