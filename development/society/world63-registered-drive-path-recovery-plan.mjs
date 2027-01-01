@@ -8,6 +8,9 @@
 const MAX_STEPS=64;
 const MIN_STEP_MS=100;
 const MAX_STEP_MS=5000;
+// Independent proposed raw-frame protocol. It cannot be selected by a
+// public request on the unmounted original v1 owner.
+const RAW_MAX_STEPS=256,RAW_MIN_STEP_MS=1;
 // A bounded server elapsed window is required. No duration is manufactured
 // by the client's wall clock; a very long gap must remain pending rather than
 // create an unbounded authority grant.
@@ -55,7 +58,8 @@ function matchesOriginalMotionKey(head){
 //    absolute clocks, model speed, previous server state or authority.
 //  A client path remains an untrusted claim. Validation can show it satisfies
 //    current constraints; it cannot prove past collisions, game events or time.
-export function validateRegisteredDrivePathEnvelope(head,request,{now}={}){
+function validateEnvelope(head,request,{now}={},raw=false){
+ const maxSteps=raw?RAW_MAX_STEPS:MAX_STEPS,minStep=raw?RAW_MIN_STEP_MS:MIN_STEP_MS;
  must(head&&HEX.test(head.anchorRef??'')&&typeof head.cid==='string'&&head.cid&&
   natural(head.generation)&&head.generation>0&&typeof head.titleKey==='string'&&head.titleKey&&
   natural(head.revision)&&head.revision>0&&HEX.test(head.scope??'')&&
@@ -65,9 +69,9 @@ export function validateRegisteredDrivePathEnvelope(head,request,{now}={}){
   HEX.test(head.priorRowHash??'')&&typeof head.motionKey==='string'&&matchesOriginalMotionKey(head)&&
   natural(head.seen)&&pose(head.pose)&&finite(head.topSpeed)&&head.topSpeed>0,'owner-head');
  must(natural(now)&&now>head.seen,'owner-clock');
- must(keys(request,['anchorRef','requestId','samples'])&&request.anchorRef===head.anchorRef&&
+ must(keys(request,raw?['format','anchorRef','requestId','samples']:['anchorRef','requestId','samples'])&&(!raw||request.format==='registered-path-raw-frame-v2')&&request.anchorRef===head.anchorRef&&
   typeof request.requestId==='string'&&ID.test(request.requestId)&&Array.isArray(request.samples)&&
-  request.samples.length>=1&&request.samples.length<=MAX_STEPS,'envelope');
+  request.samples.length>=1&&request.samples.length<=maxSteps,'envelope');
  const elapsed=now-head.seen;
  must(elapsed<=MAX_WINDOW_MS,'window');
  const binding=Object.freeze({anchorRef:head.anchorRef,cid:head.cid,generation:head.generation,
@@ -82,7 +86,7 @@ export function validateRegisteredDrivePathEnvelope(head,request,{now}={}){
  for(let i=0;i<request.samples.length;i++){
   const sample=request.samples[i];
   must(keys(sample,['seq','durationMs','pose'])&&sample.seq===i+1&&natural(sample.durationMs)&&
-   sample.durationMs>=MIN_STEP_MS&&sample.durationMs<=MAX_STEP_MS&&samplePose(sample.pose),'sample');
+   sample.durationMs>=minStep&&sample.durationMs<=MAX_STEP_MS&&samplePose(sample.pose),'sample');
   const p=clonePose(sample.pose),distance=Math.hypot(p.x-prior.x,p.y-prior.y);
   totalMs+=sample.durationMs;totalDistance+=distance;
   // Earlier slow/stationary segments cannot replenish additive tolerance.
@@ -96,9 +100,13 @@ export function validateRegisteredDrivePathEnvelope(head,request,{now}={}){
  }
  Object.freeze(steps);
  const requestId=request.requestId;
- const canonicalPayload=JSON.stringify({anchorRef:binding.anchorRef,requestId,samples:steps.map(step=>({seq:step.seq,durationMs:step.durationMs,pose:step.to}))});
+ const canonicalPayload=JSON.stringify({...(raw?{format:'registered-path-raw-frame-v2'}:{}),anchorRef:binding.anchorRef,requestId,samples:steps.map(step=>({seq:step.seq,durationMs:step.durationMs,pose:step.to}))});
  return Object.freeze({binding,steps,requestId,canonicalPayload,proposedPose:prior,totalMs,totalDistance,totalExcessDistance,now});
 }
+// The existing v1 planner is unchanged. Raw v2 is deliberately only an
+// envelope source candidate; neither exports any movement or commit proof.
+export const validateRegisteredDrivePathEnvelope=(head,request,clock)=>validateEnvelope(head,request,clock,false);
+export const validateRegisteredDriveRawPathEnvelope=(head,request,clock)=>validateEnvelope(head,request,clock,true);
 // Full prospective plan still demands actual complete dynamic source coverage.
 // The pure envelope helper above is not an occupancy or commit proof.
 export async function planRegisteredDrivePathRecovery(head,request,{now,verifySegment,coverPath}={}){
