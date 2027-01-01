@@ -88,3 +88,29 @@ test('regional projection sends explicit removals with no duplicate rendering on
  on.clear();r.region.broadcast();
  assert.equal(c.views.size,0);assert.ok(c.wire.frames.at(-1).remove.length>64);
 });
+
+// Regression definitions for the original source; not official game acceptance.
+// A retained display must never keep the pre-handoff alias pose/vehicle.
+test('same alias owner or vehicle transition invalidates cosmetic detail cadence immediately',()=>{
+ const a=interest(),old=person('q',5,{avatar:{outfit:1}}),rows=list([old]);
+ const first=a.project(viewer,rows,0);assert.equal(first.get('q').vehicle,false);
+ const next={...old,owner:2,life:2,handle:'new-lease',vehicle:true,canRide:true,x:old.x+12,angle:0,style:'compact',avatar:{outfit:2}};
+ rows.set('q',next);const changed=a.project(viewer,rows,1).get('q');
+ assert.equal(changed.x,next.x);assert.equal(changed.vehicle,true);assert.equal(changed.outfit,2);
+ assert.equal(Object.hasOwn(changed,'handle'),false);assert.equal(Object.hasOwn(changed,'owner'),false);
+ const foot={...next,vehicle:false,x:next.x+5};rows.set('q',foot);
+ const walked=a.project(viewer,rows,2).get('q');assert.equal(walked.vehicle,false);assert.equal(walked.x,foot.x);
+});
+
+test('synchronous original owner update invalidates shared sweep before next observer',()=>{
+ const v=member('v',{x:2000,y:3000}),r=isolated(v,regionalView({bounds:testMap,visible,priority,publicStreet:undefined}));
+ const all=[r.join(v)];
+ for(let n=0;n<100;n++)all.push(r.join(member('s'+n,{x:2100+n,y:3010})));
+ const first=all[0],next=all[1],target=all[2];
+ const captured=first.wire.send;let changed=false;
+ first.wire.send=data=>{captured(data);if(!changed){changed=true;assert.ok(r.region.confirm(target,{...target.actor,version:target.actor.version+1,x:target.actor.x+40}));}};
+ // Make the first observer's delta nonempty and fresh; the mutation may
+ // occur through the synchronous wire callback during the old batch.
+ r.advance(800);assert.ok(r.region.confirm(next,{...next.actor,version:next.actor.version+1,x:next.actor.x+3}));
+ r.region.broadcast();assert.ok(changed);assert.equal(next.views.get(target.actor.alias)?.x,target.actor.x);
+});
