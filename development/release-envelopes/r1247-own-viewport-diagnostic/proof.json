@@ -42,6 +42,14 @@
       "bytes": 36872032,
       "exactInverse": true
     },
+    "clientEditPlan": [
+      {
+        "start": 671964,
+        "end": 671975,
+        "beforeSha256": "388030ef15cfda80991dced8fd63f87bd24dfd41deee59f92f868c6ebb957259",
+        "afterSha256": "e4e1f30744c100274712022e5261a0549283397fac9165bda23427817c8e6354"
+      }
+    ],
     "staticChecks": [
       {
         "name": "server",
@@ -58,6 +66,20 @@
         "exit": 0,
         "sha": "88ea3f431a8e23c7797909f6254f84640a776ce74002910ba4fdc326b6ea90b0"
       }
+    ],
+    "serverEditPlan": [
+      [
+        1207575,
+        1208094
+      ],
+      [
+        1222554,
+        1222651
+      ],
+      [
+        1225151,
+        1225249
+      ]
     ]
   },
   "proofLimits": {
