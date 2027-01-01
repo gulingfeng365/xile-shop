@@ -1188,21 +1188,39 @@ function installStreetCityMenu(){
  toggle.type='button';toggle.id='mapCityToggle';toggle.textContent='城市';toggle.hidden=true;
  toggle.setAttribute('aria-controls','routes');toggle.setAttribute('aria-expanded','false');
  const expanded=()=>toggle.getAttribute('aria-expanded')==='true';
- const set=open=>toggle.setAttribute('aria-expanded',String(open));
+ let previousScroll=null;
+ const set=open=>{
+  toggle.setAttribute('aria-expanded',String(open));
+  if(!open){
+   if(previousScroll!==null)directions.scrollLeft=previousScroll;
+   previousScroll=null;
+  }else if(directions.hasAttribute('data-street-choice-dock')){
+   // This toolbar scrolls horizontally. Keep the original transit choices
+   // mounted and advance only the toolbar, never the map or page.
+   previousScroll=directions.scrollLeft;
+   const delta=routes.getBoundingClientRect().left-directions.getBoundingClientRect().left;
+   directions.scrollLeft+=delta;
+  }
+ };
  const eligible=()=>media.matches&&worldViewport.dataset.mapScene==='street'&&
   !document.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
   !body.matches('.case-admin,.handling,.competing,.driving-tram,.combat-armed,[data-world63-auth-readonly]')&&
   !worldViewport.matches('.riding,.eye-level,.onHighway,.flying,.combat-armed')&&
   canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
-  !directions.hasAttribute('data-street-choice-dock')&&retryJourney.hidden&&
+  retryJourney.hidden&&
+  (!directions.hasAttribute('data-street-choice-dock')||
+   !!directions.querySelector(':scope > :is(#xlMapChoices,#xlStreetSign):not([hidden])'))&&
   !routes.hidden&&!keys.hidden&&civic.textContent==='城市生活'&&
   [civic,works,growth].every(b=>b.parentNode===routes&&!b.hidden)&&
   [...routes.children].every(b=>b.hidden||b===civic||b===works||b===growth);
  function sync(){
   const show=eligible();
   if(!show&&expanded())set(false);
-  if(show&&toggle.hidden&&routes.contains(document.activeElement))set(true);
+  const transfer=show&&toggle.hidden&&routes.contains(document.activeElement);
   if(toggle.hidden===show)toggle.hidden=!show;
+  // A landscape dialog can restore focus to a desktop button. On
+  // rotation give it to the new trigger before the next real activation.
+  if(transfer&&!document.querySelector('dialog:modal'))toggle.focus({preventScroll:true});
  }
  toggle.addEventListener('click',e=>{
   if(!eligible())return sync();
@@ -1224,8 +1242,11 @@ function installStreetCityMenu(){
   e.preventDefault();e.stopPropagation();set(false);toggle.focus({preventScroll:true});
  });
  const watch=new MutationObserver(sync);
- watch.observe(routes,{childList:true,subtree:true,characterData:true,attributeFilter:['hidden']});
- for(const [node,attributeFilter] of [[retryJourney,['hidden']],[directions,['data-street-choice-dock']],
+ // Keep the short phone's dock one row high even when choices
+ // disappear. Its original buttons fill that row when there is no transit.
+ watch.observe(directions,{childList:true,subtree:true,characterData:true,
+  attributeFilter:['hidden','data-street-choice-dock']});
+ for(const [node,attributeFilter] of [[retryJourney,['hidden']],
   [frame,['data-map-presentation']],[keys,['hidden']],
   [body,['class','data-world63-auth-readonly']],[worldViewport,['class','data-map-scene']],
   [canvas,['data-car','data-passenger']]])watch.observe(node,{attributeFilter});

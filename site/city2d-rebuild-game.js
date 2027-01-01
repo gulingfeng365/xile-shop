@@ -471,13 +471,15 @@ export async function prepareRebuildGame(binding) {
     }
     bar.replaceChildren(...nodes);
   }
+  const walkingHint='正沿室内通道步行。';
+  let walkingHintActive=false;
   function planFloor(p){
     const v=session.floor(),pose=v?.pose();
     if(!pose||!p)return;
     const path=v.planTo(...p);
     if(!path){context.tell('此处有墙面、家具或未授权房门。');return}
     floorPath=path.slice(1);
-    if(floorPath.length)context.tell('正沿室内通道步行。');
+    if(floorPath.length){walkingHintActive=true;context.tell(walkingHint)}
   }
   function canvasClick(e){
     if(!inside())return false;
@@ -619,6 +621,12 @@ export async function prepareRebuildGame(binding) {
     // owner is draining the bounded queue; do not create an oversized
     // path and then rewind it after the server's legal limit rejects.
     if(!paused&&(session.localMovementAllowed?.()??!session.locked()))move(visit,input,dt,run);
+    // A counter can interrupt an approach before its last waypoint. Do
+    // not claim arrival, or overwrite any newer message or receipt.
+    if(walkingHintActive&&!floorPath.length){
+      walkingHintActive=false;
+      if($('status')?.textContent===walkingHint)context.tell('');
+    }
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
