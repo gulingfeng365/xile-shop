@@ -1,0 +1,29 @@
+# R1245 stamina transport / existing owner read recovery — independent source candidate #29
+
+Observed official QA6 by the integration owner: ordinary manual and automatic walking genuinely advanced from 841m to 508m and reached the 2路站 (7m remaining), while HUD still displayed `停止同步中 · 耐力99.1%`. No verified failed POST, network timing, or server stop receipt was observed. Do not infer that the observed label identifies its underlying failure mode.
+
+Actual R1245 packed current modern map assets from read-only Cloudflare content/v2 (not legacy copies in worker):
+- `world63-map296-entry.mjs` /city2d-society.js SHA256 `88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581` → `4ac61c55e0f436d7b5e2b5fbb03e17a850de207803216375172f300b5fa0255d`, 6 unique forward/reverse edits.
+- Same parent /city2d.js SHA256 `ea4f54dd6b11afc9d87e6b861889d80e07e24849e17c1135bed5536cf17ebbd4` → `d361e83a34eb0ebe23c5eb9eb38965811fb765c7c24befaabbc5a370ee8a10b5`, 2 unique forward/reverse edits (one HUD label, one same society module import cache).
+- `worker.js` /open-world.html SHA256 `fc8a6999cf4678dfe5526925d3d189d4ae927c67f5d39f118dc1e04424e9d1f5` → `e3b303e914bad79adf52cfb3ee39a9aeb213018639e2b9343a6a0931a2758ad2`, one same-host cache suffix.
+- All three inverse transformations matched exact original UTF-8 text, including R1245's existing private car/economy/transit/retail and population cache suffixes. The current actual stride helper `817c8c83e976067b59f355ec0253dae4be62b546295da5c5e64f990596342dd9` unchanged.
+- Source composer `tools/compose-r1245-stride-recovery.mjs` requires exact packed asset digests and exact output. Whole parent modules remain the integration owner's responsibility; no shared files directly changed.
+
+## Independently proven source defects
+
+1. Modern `sync(command)` sends `stride` POST without any AbortSignal; both start and stop can hold the shared busy slot, and the original stride helper's inflight request, indefinitely if the transport never settles. The existing other command timeout is unrelated. This can freeze stop presentation and delay shared requests while local walking continues. Candidate bounds only existing stride fetch at 12 seconds; the existing same-id retry, server idempotency, cutoff, grace, and stop response authority are preserved. Abort is not a stop acknowledgement or a new action ID.
+2. Modern `strideNeedsRead` originally returns the same `stopPending:true` as a true pending stop. It relies on one-shot `syncAfterError` scheduling that is cleared before the read is actually performed. If a request is blocked or returns early, the owner read gate may persist without an explicit continued recovery condition. Candidate uses the **existing six-second authorized refresh only**, retains strideNeedsRead until an exact confirmed original owner GET or genuine role reset, and gives required foreground owner/overview recovery priority at each existing cadence. No new timer, shortcut, extra login or manual recheck. Auth denial/hidden guard remains intact.
+3. Existing stride failure previously did not trigger the original owner GET recovery. Candidate requests the same legitimate current-role read before retrying a failed/uncertain stride, so an ambiguous transport or clock-dependent rejection need not repeatedly send blindly. A same-role GET only reopens the existing transport gate; no fabricated receipt, never clears a real stop or renews its request ID. Actual different role still uses original epoch reset.
+4. HUD distinguishes actual transport stop pending from owner state not yet verified (`运动状态核实中`). During either unresolved condition, sprint remains unavailable as before, ordinary walking stays active. Restore the existing confirmed stamina view only through its original authority. This does not hide a true unconfirmed stop or claim that the exact QA symptom has been reproduced.
+
+Original authoritative Worker stride rules, motion/elapsed clock guards, stamina/energy model, owner/CID/generation validation, request ledger, parking/foot positions and all other actions remain unchanged. No real data written and no role, balance, position or receipt fabricated.
+
+## Formal acceptance definitions (not executed)
+
+- On authorized normal website role: run, release, turn, continue ordinary walking/auto-nav. Genuine accepted stop response clears pending via original helper; display then recovers from the original owner. No new manual button or freeze.
+- On a naturally observed stalled stride request, the slot releases at bounded deadline and retains the same request UUID; after real confirmed owner GET, retry original stop. If a prior POST committed but its response was lost, only original idempotent receipt/authoritative stopped response resolves stop. No synthetic faults injected in production; exact loss scenario remains unverified if not observed.
+- A genuine role/scene change or owner read unavailable: HUD indicates verification, no old scope accepted; next ordinary authorized foreground cadence automatically continues exact read until confirmed. Explicit 401/403 stops unauthorized retries, hidden view waits. Existing normal movement remains usable.
+- Ordinary no-stop stable state and valid turn grace remain unchanged; confirm no regressions to shift/assignment recovery or unrelated write request. Confirm no new network cadence beyond the existing stride and automatic refresh.
+- Inspect actual browser/official endpoint receipts if available, not only labels. Differentiate actual ongoing server running state from stale owner read, and don't claim all QA issues fixed from a source candidate.
+
+Static composer V8 module-body syntax and exact packed source forward/inverse anchor proof passed; no game/isolated environment launched, no service call/DB write, no release. Full ESM static check and formal acceptance remain separate.
