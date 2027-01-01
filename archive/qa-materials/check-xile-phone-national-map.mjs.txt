@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import candidate from './xile-phone-national-map-candidate.mjs';
+
+const {chromium} = createRequire(import.meta.url)('playwright');
+const origin = 'https://xn--fjqs1p.shop';
+const originalHtml = await readFile('/workspace/scratch/xile-phone-public-pages.html', 'utf8');
+const originalScript = await readFile('/workspace/scratch/xile-phone-public-v47.js', 'utf8');
+const phoneCss = await readFile('/workspace/scratch/xile-phone-public.css', 'utf8');
+const navCss = await readFile('/workspace/xile-home-cutover/site/site-nav.css', 'utf8');
+const sha = text => createHash('sha256').update(text).digest('hex');
+assert.equal(sha(originalScript), 'dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51');
+assert.equal(sha(phoneCss), '853041296632f1e31c2f725d9a5e90144fb4559e1743f3ed0420e73ac2a9a62c');
+
+let rewrite = [];
+let requests = [];
+globalThis.HTMLRewriter = class {
+  on(selector, handler) {
+    handler.element({setAttribute: (name, value) => rewrite.push({selector, name, value}),
+      setInnerContent: value => rewrite.push({selector, value})});
+    return this;
+  }
+  transform(response) { return response; }
+};
+globalThis.fetch = async (target, options) => {
+  const url = new URL(target);
+  requests.push({path: url.pathname, query: url.search, host: url.hostname, method: options.method});
+  if (url.pathname === '/phone') return new Response(options.method === 'HEAD' ? null : originalHtml,
+    {headers: {'content-type': 'text/html; charset=utf-8', etag: 'old-header'}});
+  if (url.pathname === '/phone.js') return new Response(options.method === 'HEAD' ? null : originalScript,
+    {headers: {'content-type': 'text/javascript; charset=utf-8', etag: 'old-header'}});
+  return new Response('Unchanged proxy output');
+};
+
+const before = await candidate.fetch(new Request(`${origin}/phone/?embed=fixture`));
+assert.equal(before.status, 200);
+assert.equal(before.headers.get('x-xile-phone-document'), 'power-rail-v2');
+assert.deepEqual(requests[0], {path: '/phone', query: '?embed=fixture', host: 'xile-shop.pages.dev', method: 'GET'});
+assert.equal(await before.text(), originalHtml);
+const ops = rewrite;
+rewrite = [];
+const head = await candidate.fetch(new Request(`${origin}/phone`, {method: 'HEAD'}));
+assert.equal(await head.text(), '');
+assert.equal(rewrite.length, 0);
+assert.equal((await candidate.fetch(new Request(`${origin}/phone`, {method: 'POST'}))).status, 405);
+assert.equal(sha(await (await candidate.fetch(new Request(`${origin}/phone.css?v=power-rail-v2`))).text()), sha(phoneCss));
+assert.equal(await (await candidate.fetch(new Request(`${origin}/phone-embed.js?v=1`))).text(), 'Unchanged proxy output');
+
+const rewrittenScript = await candidate.fetch(new Request(`${origin}/phone.js?v=47-national-map-v1`));
+assert.equal(rewrittenScript.headers.get('x-xile-phone-navigation'), 'national-v1');
+assert.equal(rewrittenScript.headers.get('etag'), null);
+const script = await rewrittenScript.text();
+const inverse = script.replace("map:{title:'全国地图',href:'/open-world',copy:'前往开放世界逛街、问候街坊和安排跨区出行。'}",
+  "map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'}");
+assert.equal(inverse, originalScript);
+
+const browser = await chromium.launch({executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox']});
+const results = [];
+try {
+  const tool = await browser.newPage();
+  const {html, touched} = await tool.evaluate(({input, ops}) => {
+    const dom = new DOMParser().parseFromString(input, 'text/html');
+    const touched = [];
+    const matches = new Map(ops.map(({selector}) => [selector, [...dom.querySelectorAll(selector)]]));
+    for (const {selector, name, value} of ops) {
+      const links = matches.get(selector);
+      touched.push({selector, count: links.length});
+      for (const node of links) {
+        if (name) node.setAttribute(name, value);
+        else node.textContent = value;
+      }
+    }
+    return {html: '<!doctype html>' + dom.documentElement.outerHTML, touched};
+  }, {input: originalHtml, ops});
+  await tool.close();
+  assert.ok(touched.every(op => op.count === 1), JSON.stringify(touched));
+  for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {
+    const context = await browser.newContext({viewport, hasTouch: true, isMobile: viewport.width < 500});
+    await context.route('**/*', route => {
+      const p = new URL(route.request().url()).pathname;
+      const asset = {'/phone.css':phoneCss, '/site-nav.css':navCss, '/phone.js':script}[p];
+      if (p === '/phone') return route.fulfill({contentType:'text/html; charset=utf-8', body:html});
+      if (asset) return route.fulfill({contentType: p.endsWith('.css') ? 'text/css' : 'text/javascript', body:asset});
+      return route.fulfill({status:200, body:'Route fixture'});
+    });
+    const page = await context.newPage();
+    await page.goto(`${origin}/phone`);
+    assert.equal(await page.locator('.xile-nav-brand').getAttribute('href'), '/');
+    assert.equal(await page.locator('.phone-exit').getAttribute('href'), '/open-world');
+    await page.locator('.phone-device a[data-app="map"]').click();
+    const mapDestination = page.locator('#phone-route-open');
+    assert.equal(await mapDestination.getAttribute('href'), '/open-world');
+    assert.match(await mapDestination.innerText(), /全国地图/);
+    await Promise.all([page.waitForURL(`${origin}/open-world`), mapDestination.click()]);
+    await page.goto(`${origin}/phone`);
+    await page.locator('.phone-device a[data-app="shop"]').click();
+    assert.equal(await page.locator('#phone-route-open').getAttribute('href'), '/shop#shop');
+    results.push({viewport, realMapClick:true, existingShopClick:true});
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log(JSON.stringify({tests:results, exactScriptReverse: true, workerCssUnchanged:true, directAssetPassthrough:true}));
