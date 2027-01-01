@@ -3655,7 +3655,7 @@ function drawSelectedMapCue(ctx,u,v){
  ctx.fillStyle='#ffcf50';ctx.strokeStyle='#815815';ctx.lineWidth=2;
  ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
 }
-function draw(t){
+function draw(t,holdBackdrop=false){
  const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
@@ -3917,7 +3917,8 @@ function draw(t){
     }
   if(!reuse){
    groundView='';
-   if(viewKey&&viewKey===priorView&&canvas.width*canvas.height<=4000000){
+   // Never seed the terrain cache from a frame with a suppressed paint.
+   if(!holdBackdrop&&viewKey&&viewKey===priorView&&canvas.width*canvas.height<=4000000){
     if(groundFrame.width!==canvas.width||groundFrame.height!==canvas.height){
      groundFrame.width=canvas.width;groundFrame.height=canvas.height;
     }
@@ -6573,6 +6574,36 @@ function reconcileWalkControls(){
   tell(near()?'到了。'+$('action').textContent+'。':'已结束步行。');
  }
 }
+// Only the dimmed backdrop of an open equipment dialog can present
+// less frequently. Keep the ordinary foot frame and its simulation live.
+let lastBagFrame=-Infinity,bagView='';
+function drawEquipmentBackdrop(t,scene){
+ const modal=$('armory');
+ if(!modal?.open){
+  bagView='';
+  draw(t);
+  return;
+ }
+ const data=society?.tradeSnapshot();
+ const eligible=scene==='ordinary-sync-view'&&mapEntryPainted&&lastPaint==='ordinary-local-sync'&&
+  !path.length&&!perspective&&groundView&&!society?.street()&&reviewedMapIdentityReady()&&
+  $('incident').hidden&&data?.me&&!data.me.armory?.case&&!data.me.combatKnockdown&&
+  !data.armorySignals?.length&&!online?.signals()?.length&&armory.backdropIdle?.(t);
+ const key=eligible?[society.visualReturnScope(),x,y,canvas.width,canvas.height,zoom,yaw,groundView].join(':'):'';
+ if(!key||key!==bagView||t<lastBagFrame||t-lastBagFrame>=85){
+  bagView=key;
+  lastBagFrame=t;
+  draw(t);
+  return;
+ }
+ // An empty clip leaves the last dimmed image in place. Running draw()
+ // still advances traffic, crossings, contact checks and health readouts.
+ ctx.save();
+ try{
+  ctx.clip(new Path2D());
+  draw(t,true);
+ }finally{ctx.restore()}
+}
 function pendingLocalFootFrame(t,scene=null){
  const session=rebuilt?.session;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
@@ -6610,7 +6641,7 @@ function pendingLocalFootFrame(t,scene=null){
     waypoint?.pickup&&waypoint.depotKey&&reviewedMapIdentityReady()&&!inDetention()&&
     !registeredDriveGap&&!registeredDepartureAwaitingCurrent()&&!registeredPickupPending&&
     !footRoutePaused())compass();
- draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
+ drawEquipmentBackdrop(t,scene);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
  if(!mapEntryPainted&&(
     scene==='ordinary-sync-view'&&pendingWalkVisible(session)||
     scene==='native-arrival-view'&&!session.fault()&&session.nativeArrivalCanWalk()&&reviewedMapIdentityReady()))
