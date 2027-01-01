@@ -1,0 +1,55 @@
+{
+  "sourceOnly": true,
+  "installedRuntime": false,
+  "officialQa": false,
+  "activeVersion": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+  "cloudflareReadOnlyCombinedAlternative": {
+    "parts": 71,
+    "changed": [
+      "world63-map296-entry.mjs",
+      "worker.js",
+      "world63-statistics-runtime.mjs"
+    ],
+    "unchanged": 68,
+    "assets": [
+      {
+        "name": "city2d-traffic.js",
+        "owner": "world63-map296-entry.mjs",
+        "sha": "c0995d486573e64e4f169438812aff89321e63db914a16f86e05f33162bb2380"
+      },
+      {
+        "name": "city2d-npc-street-mobility.js",
+        "owner": "world63-map296-entry.mjs",
+        "sha": "526b282d25f86e0f1e071adb3f036e89b2f75bf24146b60d1ccdc15fca9469df"
+      },
+      {
+        "name": "city2d-ambient-motion.js",
+        "owner": "world63-map296-entry.mjs",
+        "sha": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455"
+      },
+      {
+        "name": "city2d.js",
+        "owner": "world63-map296-entry.mjs",
+        "sha": "5483d453118f9028af24b290c6cfbc30f1a63cac295aebc89bd91b0524523561"
+      },
+      {
+        "name": "open-world.html",
+        "owner": "worker.js",
+        "sha": "7401c703494c0d1cbcce80c210cfdfa18298aa82f370a1a743a9cc181add857a"
+      },
+      {
+        "name": "city2d.js",
+        "owner": "worker.js",
+        "sha": "91d04819a321e971b7ecc41d174add3c4982cb37c4dc29398abd83675de84685"
+      },
+      {
+        "name": "city2d-ambient-motion.js",
+        "owner": "worker.js",
+        "sha": "dfec235f4fe4e85a6847c7c9e2e1bd9640d022b64f831ef30522d48658ed74c2"
+      }
+    ],
+    "statsSha": "f757cdd4fa8f1bf9f36e1d4b18596c32b9b3ca5d4ab9b08d70560f808736e85e",
+    "exactInverse": true
+  },
+  "notes": "In-memory independent exact transforms against actual official multipart, 71 parts, 68 unchanged, seven assets plus stats. Web gzip byte representation may differ from candidate Node compression; decoded pin required. Legacy inclusion is optional and additionally needs official old-map QA; wrapper takes trusted verified independent composers as callbacks, no network/upload. Current live untouched."
+}
