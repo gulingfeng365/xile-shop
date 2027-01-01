@@ -107,6 +107,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  let readingOverview=null;
  const pendingArmor=new Map();
  const pendingSupply=new Set();
+ const pendingUse=new Set();
+ const useKey=id=>JSON.stringify([bagOwner(),id]);
  // A hand has one server-selected item. In particular, stow clears
  // the current selection, even when it came from a previous item's card.
  let handChange=null,lastHandOwner=null;
@@ -138,7 +140,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
  let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false, armoryTab='owned', nextCaseAttempt=0,caseSubmitting=false;
- let renderedEquipmentSnapshot,renderedArmorStamp;
+ let renderedEquipmentSnapshot,renderedArmorStamp,renderedBag;
+ // Keep DOM identity only within this open panel and verified role.
+ const panelOwner=data=>{
+  const scope=ownerScope(),generation=data?.me?.generation??data?.life?.generation;
+  // POSTs may omit the scope. Never adopt one from a write response.
+  if(standalone||!data?.me?.cid||data.paused||!scope||!Number.isSafeInteger(generation)||
+     data.visualReturnScope!=null&&data.visualReturnScope!==scope)return null;
+  return JSON.stringify([scope,data.me.cid,generation,viewEpoch]);
+ };
  for(const button of filters?.querySelectorAll('button')||[]){
   button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
  }
@@ -329,24 +339,30 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   node.onclick=action;
   return node;
  };
- function gearAction(spec,a,me){
-  if(spec.kind==='ammo')return ()=>post('issue',{model:spec.id});
-  if(spec.kind==='vehicle')return ()=>{
-   if(Number(a?.gear?.owned?.[spec.id]||0)>0)guideVehicle(spec.id);
-   else post('issue',{model:spec.id});
-  };
-  if(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id])return ()=>post('use',{model:spec.id});
-  if(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id)return ()=>post('stow',{model:spec.id});
-  if(armorPanelState(me,spec).worn)return ()=>post('stow',{model:spec.id});
-  if(a?.selected===spec.id)return ()=>post('stow',{model:spec.id});
-  if(a?.items?.[spec.id]&&spec.kind!=='vehicle')return ()=>post('equip',{model:spec.id});
-  if(weaponConfiscated(spec,a))return ()=>notice('已扣押，暂不可免费重新领取或装备');
-  return ()=>post('issue',{model:spec.id});
+ function gearIntent(spec,a,me){
+  if(spec.kind==='ammo')return 'issue';
+  if(spec.kind==='vehicle')return Number(a?.gear?.owned?.[spec.id]||0)>0?'guide':'issue';
+  if(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id])return 'use';
+  if(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id||
+     armorPanelState(me,spec).worn||a?.selected===spec.id)return 'stow';
+  if(a?.items?.[spec.id])return 'equip';
+  return weaponConfiscated(spec,a)?'seized':'issue';
  }
- function gearCard(spec,a,me,catalogMode){
-  const card=document.createElement('article');
-  card.className='combat-gear-card';
-  card.dataset.model=spec.id;
+ function checkedControl(matches,run){
+  const who=bagOwner(),epoch=viewEpoch;
+  return event=>{
+   const data=snapshot();
+   if(!panel.open||document.hidden||!event.currentTarget.isConnected||event.currentTarget.disabled)return;
+   if(!data?.me||data.paused||who!==bagOwner(data)||epoch!==viewEpoch||
+      !standalone&&(!ownerScope()||data.visualReturnScope!=null&&data.visualReturnScope!==ownerScope())||
+      !matches(data.me.armory,data.me)){
+    render();
+    return;
+   }
+   return run();
+  };
+ }
+ function gearPortrait(spec){
   const art=document.createElement('canvas');
   art.width=360;art.height=124;art.setAttribute('aria-hidden','true');
   // The world canvas is absolute. A catalog thumbnail must occupy its own
@@ -371,8 +387,17 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    brush.translate(spec.kind==='throwable'?83:59,32);brush.scale(1.5,1.5);
    drawCatalogWeapon(brush,{model:spec.id},{preview:true});
   }else {art.hidden=true;art.style.display='none'}
-  const title=document.createElement('strong');
-  title.textContent=spec.name;
+  return art;
+ }
+ function gearCard(spec,a,me,catalogMode,previous){
+  const card=previous||document.createElement('article');
+  if(!previous){
+   card.className='combat-gear-card';
+   card.dataset.model=spec.id;
+   const title=document.createElement('strong');
+   title.textContent=spec.name;
+   card.append(gearPortrait(spec),title);
+  }
   const sub=document.createElement('small');
   const seized=weaponConfiscated(spec,a);
   const armor=armorPanelState(me,spec);
@@ -397,40 +422,92 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(pendingArmor.has(spec.id))action.textContent=pendingArmor.get(spec.id).slice(2,4)+'中…';
   action.disabled=seized||pendingArmor.has(spec.id)||pendingSupply.has(spec.id)||!!bay?.driving;
   if(handItem(spec.id))handControl(action,spec.id);
-  action.onclick=gearAction(spec,a,me);
-  card.append(art,title,sub,action);
+  const intent=gearIntent(spec,a,me);
+  action.dataset.gearOp=intent;
+  if(intent==='use'&&pendingUse.has(useKey(spec.id))){
+   action.disabled=true;
+   action.textContent='使用中…';
+  }
+  action.onclick=checkedControl((bag,actor)=>!weaponConfiscated(spec,bag)&&gearIntent(spec,bag,actor)===intent,()=>{
+   if(intent==='guide')return guideVehicle(spec.id);
+   if(intent==='seized')return;
+   return post(intent,{model:spec.id});
+  });
+  // The portrait depends only on the model. Always recompute live ownership,
+  // ammo, seizure and button semantics, even when keeping that canvas.
+  if(previous){
+   const prior=card.children[3];
+   const oldSub=card.children[2];
+   if(oldSub.textContent!==sub.textContent)oldSub.replaceWith(sub);
+   if(prior.dataset.gearOp===intent&&prior.textContent===action.textContent&&prior.disabled===action.disabled)
+    prior.onclick=action.onclick;
+   else prior.replaceWith(action);
+  }else card.append(sub,action);
+  const refill=previous?.querySelector('button[data-supply]');
   if(separate&&owned){
    const pack=itemsByCategory('弹药').find(row=>row.ammo===separate);
    if(pack){
-    const supply=button('领配套弹药 ×'+pack.pack,()=>post('issue',{model:pack.id}));
+    if(refill?.dataset.supply===pack.id){
+     refill.disabled=pendingSupply.has(pack.id);
+     return card;
+    }
+    const supply=button('领配套弹药 ×'+pack.pack,checkedControl(
+     bag=>!pendingSupply.has(pack.id)&&!weaponConfiscated(spec,bag)&&
+      !!(bag?.items?.[spec.id]||Number(bag?.gear?.owned?.[spec.id]||0)>0),
+     ()=>post('issue',{model:pack.id})));
     supply.type='button';supply.dataset.supply=pack.id;supply.disabled=pendingSupply.has(pack.id);
     card.append(supply);
    }
   }
+  refill?.remove();
   return card;
  }
- function fillGearGrid(host,cards,a,me){
+ function fillGearGrid(host,cards,a,me,retain){
+  const specs=cards.map(card=>catalogItem(card.id)).filter(Boolean);
+  const gridBefore=retain&&host.firstElementChild;
+  if(specs.length&&gridBefore?.classList?.contains('combat-catalog-grid')&&
+     gridBefore.children.length===specs.length&&specs.every((spec,i)=>{
+      const row=gridBefore.children[i];
+      return row.dataset.model===spec.id&&row.children[2]?.tagName==='SMALL'&&
+       row.children[3]?.tagName==='BUTTON';
+     })){
+   specs.forEach((spec,i)=>gearCard(spec,a,me,false,gridBefore.children[i]));
+   return;
+  }
+  host.replaceChildren();
   const grid=document.createElement('div');
   grid.className='combat-catalog-grid';
-  if(!cards.length){
+  if(!specs.length){
    const empty=document.createElement('p');
    empty.className='combat-gear-empty';
    empty.textContent='还没有已拥有的作战装备。打开「军械库」领取。';
    host.append(empty);
    return;
   }
-  for(const card of cards){
-   const spec=catalogItem(card.id);
-   if(spec)grid.append(gearCard(spec,a,me,false));
-  }
+  for(const spec of specs)grid.append(gearCard(spec,a,me,false));
   host.append(grid);
  }
- function renderEquippedBar(a,me){
+ function renderEquippedBar(a,me,retain){
   const host=document.getElementById('equippedSlots');
   if(!host)return;
-  host.replaceChildren();
-  for(const slot of equippedSlots(a,me)){
+  const slots=equippedSlots(a,me);
+  if(!retain||host.children.length!==slots.length)host.replaceChildren();
+  for(const [i,slot] of slots.entries()){
+   const prior=host.children[i];
+   const model=slot.id||'';
+   if(prior&&prior.dataset.slot===slot.slot&&prior.dataset.modelKey===model&&
+      (prior.firstElementChild?.textContent===slot.name||slot.slot==='weapon'&&!slot.equipped)&&
+      !!prior.querySelector('button')===slot.equipped){
+    const off=prior.querySelector('button');
+    if(off){
+     off.textContent='卸下';
+     off.disabled=pendingArmor.has(slot.id);
+     if(slot.slot==='weapon')handControl(off,slot.id);
+    }
+    continue;
+   }
    const row=document.createElement('div');
+   row.dataset.modelKey=model;
    row.className='equipped-slot';
    row.dataset.slot=slot.slot;
    const label=document.createElement('span');
@@ -442,10 +519,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     off.textContent='卸下';
     off.disabled=pendingArmor.has(slot.id);
     if(slot.slot==='weapon')handControl(off,slot.id);
-    off.onclick=()=>post('stow',{model:slot.id||undefined});
+    off.onclick=checkedControl((bag,actor)=>equippedSlots(bag,actor).some(current=>
+     current.slot===slot.slot&&current.equipped&&current.id===slot.id),
+     ()=>post('stow',{model:slot.id||undefined}));
     row.append(off);
    }
-   host.append(row);
+   if(prior)prior.replaceWith(row);else host.append(row);
   }
  }
  function beep(){
@@ -593,9 +672,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(armor&&pendingArmor.has(spec.id))return null;
   const hand=handItem(fields.model)&&['equip','issue','stow','unequip'].includes(op);
   if(hand&&pendingHand())return null;
+  const using=op==='use'&&spec?.kind==='consumable'?useKey(spec.id):null;
+  if(using&&pendingUse.has(using))return null;
   let change;
   if(!queued)pending=true;
   try{
+   if(using){
+    pendingUse.add(using);
+    if(panel.open)render();
+   }
    if(supply){
     pendingSupply.add(spec.id);
     if(panel.open)render();
@@ -629,6 +714,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
    if(op==='surrender')notice('正在停下配合…');
    const result=queued?await queueCombat({type:'armory',op,...fields},valid,flight,hand):await submit({type:'armory',op,...fields});
+   if(using){
+    pendingUse.delete(using);
+    if(using!==useKey(spec.id))return null;
+   }
    if(hand&&(change!==pendingHand()||change.epoch!==viewEpoch||!result))return null;
    lastHandOwner=change?.owner??null;
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
@@ -648,6 +737,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    return result;
   }finally{
    if(!queued)pending=false;
+   if(using&&pendingUse.delete(using)&&panel.open)render();
    if(supply&&pendingSupply.delete(spec.id)&&panel.open)render();
    if(armor&&pendingArmor.delete(spec.id)&&panel.open)render();
    if(hand&&handChange===change){handChange=null;if(panel.open)render()}
@@ -658,7 +748,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(!me||data.paused)return null;
   const worn=me.wornArmor??me.vitals;
   const pieces=[worn?.armor?.head?.key,worn?.armor?.torso?.key,worn?.riotShield?.key];
-  return JSON.stringify([data.visualReturnScope,me.cid,me.generation??data.life?.generation,me.armory?.selected,...pieces.map(id=>{
+  return JSON.stringify([data.visualReturnScope,me.cid,me.generation??data.life?.generation,me.armory?.selected,
+   !!me.armory?.items?.[me.armory?.selected],me.armory?.gear?.worn?.immunity,...pieces.map(id=>{
    const state=armorPanelState(me,catalogItem(id));
    return [id,state.durability?.value,state.durability?.max];
   })]);
@@ -668,6 +759,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   adjunct.replaceChildren();
   const data=snapshot(), a=data?.me?.armory;
   if(lastHandOwner&&lastHandOwner!==bagOwner(data))lastResult='';
+  const owner=panelOwner(data);
+  const retain=panel.open&&!!owner&&owner===renderedBag;
+  renderedBag=owner;
   renderedEquipmentSnapshot=data;renderedArmorStamp=armorStamp(data);
   controls.replaceChildren();
   for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(family===button.textContent));
@@ -703,7 +797,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const supply=document.getElementById('armorySupply');
   supply.replaceChildren(local?button('购买 2 份零件 · 36 元',()=>post('parts')):'地下交易点在银杏路的家门口。');
   const wearer=data.me;
-  renderEquippedBar(a,wearer);
+  renderEquippedBar(a,wearer,retain);
   const ownedHost=document.getElementById('ownedGear');
   const catalogHost=document.getElementById('combatCatalog');
   const catalogTab=armoryTab==='catalog';
@@ -711,10 +805,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(kitTabs)kitTabs.hidden=catalogTab;
   if(ownedHost){
    ownedHost.hidden=catalogTab;
-   ownedHost.replaceChildren();
-   if(!catalogTab){
+   if(catalogTab)ownedHost.replaceChildren();
+   else{
     const cards=filterEquipmentTab(catalogEquipmentCards(a,wearer,{ownedOnly:true}),ownedTab==='pocket'?'none':ownedTab);
-    fillGearGrid(ownedHost,cards,a,wearer,false);
+    fillGearGrid(ownedHost,cards,a,wearer,retain);
    }
   }
   const kitTools=document.getElementById('kitTools');
@@ -1168,7 +1262,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const frame=snapshot();
   if(panel.open&&frame!==renderedEquipmentSnapshot){
    renderedEquipmentSnapshot=frame;
-   if(armorStamp(frame)!==renderedArmorStamp)render();
+   if(armorStamp(frame)!==renderedArmorStamp||panelOwner(frame)!==renderedBag)render();
   }
   const a=inventory(),c=a?.case,pos=position();
   const sample=c&&!standalone?caseClock():null;
