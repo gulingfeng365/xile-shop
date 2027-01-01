@@ -1,0 +1,48 @@
+{
+  "scope": "actual public V3 unsigned proposal route-input inheritance only",
+  "sourceCommit": "3022a19d6ec39c27524e01b6534e3b16acb0ce93",
+  "sourceSha256": "f4176e3ca7ea573785608b8fc9fd1872df208ef21f12c80aec8408e1706de8cd",
+  "parentPin": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "formerJoint": "d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c",
+  "currentJoint": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035",
+  "currentInventorySha": "f5f2c8a1e5db01661b1a7594c65fc58544123ac57373d9fe1217d5cd92f0c14c",
+  "baselineV2ActualRouteReceiptDigest": "5f992c161ca5c1fe177db41d8ae28fde552214ff1274098e8414f5ab95b4944b",
+  "execution": {
+    "node": "24.24.0",
+    "exit": 0,
+    "mode": "actual source byte/selection/proof comparison with no route recomputation"
+  },
+  "candidateDistricts": 296,
+  "identicalChangedBytes": 287,
+  "identicalMeasuredImpact": 287,
+  "verifiedJointLocalLocators": 79,
+  "locatorsByGroup": {
+    "metro/regional": 63,
+    "footways/transfers": 2,
+    "passages/records": 5,
+    "metro/lines": 6,
+    "footways/pairs": 3
+  },
+  "unmatched": 0,
+  "schoolSecondaryExitSourceCount": 779,
+  "schoolMaterialized": false,
+  "requiresRouteRecomputation": false,
+  "inheritanceDigest": "00f3d16280b1c7a231e3e6023f3a5e82df1988604c77406a320532a5818561c0",
+  "v3RecomputedThreeDistricts": {
+    "selected": 3,
+    "allParentPublicRefsScanned": 296,
+    "routeReceipts": 520,
+    "narrowVerified": 432,
+    "unverified": 88,
+    "mode": "per-district-sha-summary",
+    "callbackDigestMatches": true
+  },
+  "actualRouteOwnerProof": null,
+  "actualLiveService": null,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "completeNationwideRouteProof": false
+}
