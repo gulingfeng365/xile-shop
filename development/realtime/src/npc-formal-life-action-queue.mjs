@@ -55,8 +55,8 @@ export function createNpcLifeActionQueue({readApprovedPartition,verifyApprovedPa
  const busy=new Set(),privateReceipts=new WeakSet();
  async function run(env,partitionId,cursor,authority){
   if(authority!==npcLifeActionAuthority||!env?.XILE_DB?.prepare||![readApprovedPartition,verifyApprovedPartition,readCurrentContext,readVerifiedIdentity,now].every(f=>typeof f==='function')||!behavior?.read||!motionOwner?.advance||!K(partitionId)||!N(maxWave,1,8)||busy.has(partitionId))return fail('life-action-owner-unavailable');
-  busy.add(partitionId);const committed=[];let considered=0,blocked=0,nextCursor=cursor??null,lastAttemptId=null;
-  const stop=code=>fail(code,{considered,blocked,confirmedActualSteps:committed.length,privateReceipts:committed,nextCursor,privateUnconfirmedAttemptId:lastAttemptId});
+  busy.add(partitionId);const committed=[];let considered=0,blocked=0,atTarget=0,nextCursor=cursor??null,lastAttemptId=null;
+  const stop=code=>fail(code,{considered,blocked,atTarget,confirmedActualSteps:committed.length,privateReceipts:committed,nextCursor,privateUnconfirmedAttemptId:lastAttemptId});
   try{
    const s=await readApprovedPartition(env,partitionId);if(!scopeOK(s,now())||s.scopeId!==partitionId||await verifyApprovedPartition(env,s)!==true)return stop('formal-action-partition-unverified');
    const after=cursor??s.firstOrdinal-1;if(!N(after,s.firstOrdinal-1,s.lastOrdinal))return stop('partition-cursor-invalid');
@@ -71,8 +71,11 @@ export function createNpcLifeActionQueue({readApprovedPartition,verifyApprovedPa
     if(!identityOK(identity,row,s)){blocked++;nextCursor=row.ordinal;continue}
     // Original model tick and owner map determine the current legal plan.
     // #1316 optional preference never supplies location/rights or overrides it.
-    const p=await behavior.read(env,{...Object.fromEntries(pins.map(k=>[k,s[k]])),ordinal:row.ordinal,receiptId:s.receiptId,worldVersion:fresh.worldVersion,worldMs:fresh.worldMs,topologyHash:fresh.topologyHash,map:fresh.map},formalRoutineBehaviorAuthority);
+    const p=await behavior.read(env,{...Object.fromEntries(pins.map(k=>[k,s[k]])),ordinal:row.ordinal,originDistrict:s.originDistrict,receiptId:s.receiptId,worldVersion:fresh.worldVersion,worldMs:fresh.worldMs,topologyHash:fresh.topologyHash,map:fresh.map},formalRoutineBehaviorAuthority);
     if(p?.ok!==true||p.source!=='formal-committed-routine-motion-plan-v1'||!same(p,row,['ordinal','cid','generation','receiptId','stateId','topologyHash'])||!headMatches(p,row)||!H(p.tickHash)){blocked++;nextCursor=row.ordinal;continue}
+    // A verified original public approach can be the current point. Do not
+    // reserve a motion attempt or walk to another venue just to keep moving.
+    if(p.atVerifiedPublicEntrance===true&&p.route?.length===1&&xy(p.route[0])&&p.route[0][0]===row.x&&p.route[0][1]===row.y&&xy(p.target?.position)&&p.target.position[0]===row.x&&p.target.position[1]===row.y){atTarget++;nextCursor=row.ordinal;continue}
     let modelIntentAligned=null;const modelCursor=elapsedModelCursor(fresh.elapsedModelCursor,s);
     if(modelIntent?.read&&modelIntent?.isVerifiedIntent&&modelCursor){
      const advisory=await modelIntent.read(env,{epochId:s.epochId,epochAt:s.epochAt,originDistrict:s.originDistrict,ordinal:row.ordinal,...modelCursor},npcModelIntentAuthority);
@@ -90,7 +93,7 @@ export function createNpcLifeActionQueue({readApprovedPartition,verifyApprovedPa
     if(!await outcome(env.XILE_DB,attempt.id,'durable',m.receiptId,null,now()))return stop('durable-action-outcome-unconfirmed');lastAttemptId=null;
     const proof=Object.freeze({source:'formal-life-new-durable-motion-v1',epochId:s.epochId,epochAt:s.epochAt,originDistrict:s.originDistrict,ordinal:row.ordinal,cid:row.cid,generation:row.generation,receiptId:m.receiptId,seq:actual.seq,position:Object.freeze([actual.x,actual.y]),realMs:actual.realMs,worldMs:actual.worldMs,worldVersion:actual.worldVersion,topologyHash:row.topologyHash,motion:actual.kind,modelIntentAligned});privateReceipts.add(proof);committed.push(proof);nextCursor=row.ordinal;
    }
-   return {ok:true,code:'verified-bounded-life-action-wave',...flags,considered,blocked,confirmedActualSteps:committed.length,privateReceipts:committed,nextCursor:r.results.length>maxWave?nextCursor:null,noResubmit:false};
+   return {ok:true,code:'verified-bounded-life-action-wave',...flags,considered,blocked,atTarget,confirmedActualSteps:committed.length,privateReceipts:committed,nextCursor:r.results.length>maxWave?nextCursor:null,noResubmit:false};
   }catch{return stop('life-action-unconfirmed')}finally{busy.delete(partitionId)}
  }
  async function reconcile(env,partitionId,actionId,authority){
