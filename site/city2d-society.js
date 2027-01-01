@@ -319,6 +319,7 @@ import {branches,calls,post} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {resident} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71';
 import {jobAt,industries,standby,towns,cities,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {models as handModels} from './city2d-armory.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js?v=w63owner2-r149-pr71-xl32pack533-b6d4bc03fb4c';
 const endpoint='/api/world/world63/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
@@ -4515,7 +4516,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // overview's queued click cross a later authenticated role boundary.
    const gear=world63OwnerPlay&&command.type==='armory'&&
     ['issue','equip','stow','unequip'].includes(command.op)&&
-    /^(?:(?:helmet|vest)-lv[1-5]|riotshield|wanted-immunity-badge)$/.test(command.model);
+    (Object.hasOwn(handModels,command.model)||
+     /^(?:(?:helmet|vest)-lv[1-5]|riotshield|wanted-immunity-badge)$/.test(command.model));
    const overviewRole=gear?
     {overviewRole:queuedGearRole(),gearScene:sceneWakeEpoch,needsOverview:!!activeOverviewRead}:
     world63OwnerPlay&&(activeOverviewRead||manufacturingInFlight)?

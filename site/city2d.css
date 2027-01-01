@@ -399,7 +399,14 @@ body.errand #routeCard{display:none}
 #armoryControls section{border-top:1px solid #e2d1ab;padding:8px 0}
 #armoryControls h3{margin:0 0 6px}
 #armoryControls button,#armoryControls select{margin:3px;min-height:44px}
-#armoryResult{display:block;color:#7e4430}
+/* The first pending message must not move a weapon button under the
+   next tap. Keep a status line and the actual action targets full-sized. */
+#armoryResult{display:block;color:#7e4430;font-size:14px;line-height:1.5;min-height:1.5em;overflow-wrap:anywhere}
+#armory #equippedSlots{gap:3px}
+#armory #equippedBar h3{margin-bottom:4px}
+#armory #equippedSlots [data-slot="weapon"]{min-height:44px}
+#armory #equippedSlots [data-slot="weapon"] button{min-width:90px}
+#armory #equippedSlots .equipped-slot:not([data-slot="weapon"]):not(:has(button)){min-height:24px}
 #orderHud{position:absolute;left:10px;top:80px;z-index:4;display:flex;align-items:center;gap:5px}
 #orderStatus{background:#263e4c;color:#fff6db;padding:6px 9px;border-radius:8px}
 #useItem[data-sidearm]{background:#854c37}
