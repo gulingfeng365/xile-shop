@@ -1,0 +1,30 @@
+{
+  "official": {
+    "owner": "d9a3cd783709b0377ac32d9d82c85f355b3efd6c67639fcbbd297a9cfa1139dd",
+    "asset": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+    "modules": 71,
+    "hasPulseWithoutRecruitment": true,
+    "hasExactJob": true,
+    "hasBlindFailure": true
+  },
+  "observation": "Accepted pulse updates snapshot but tab 1 explicitly skips render; current() false plus nested current() failure handler suppresses notice. No stale UI status for recommendation. Existing employer roles remain original owner; no formal vacancy or salary receipt.",
+  "change": "One unique appendCurrentJobChoices interval. Disable stale controls; hide stale cards; signed same-role GET refresh via original sync only; no automatic application. Advisory first known direct/appointment/exam in selected sort and valid public pay; manual full list unchanged. Existing salary, conditions, housing relation, employer owner rights unchanged.",
+  "checks": [
+    {
+      "parent": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+      "candidate": "609c97ba9ae70cdc173906fc26cd1cd7927d80c94ea9460e2cf7380539e301a1",
+      "bytes": 380707,
+      "syntax": 0,
+      "inverse": true
+    },
+    {
+      "parent": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+      "candidate": "41138ac6d0030b342b87bacc0db01794f8bf4e263c840182ed604c70716cf4cb",
+      "bytes": 383264,
+      "syntax": 0,
+      "inverse": true
+    }
+  ],
+  "composerSyntax": 0,
+  "officialGameplay": "Not performed. Do not alter already assembled release. After deployment compare original low-permission account’s current job list, trigger naturally occurring heartbeat while on recruitment panel; verify stale controls visibly disable and a normal read restores choices; verify top advisory candidate vs manually blocked role without hiring."
+}
