@@ -1,0 +1,147 @@
+{
+  "sourceOnly": true,
+  "officialQa": false,
+  "releaseAuthorized": false,
+  "release": "R1248 58d40f13-ce01-4d86-aa7d-3eb41e9b8db8",
+  "mainModule": "world63-map296-entry.mjs",
+  "sourceRefs": [
+    {
+      "pr": 2390,
+      "head": "6655cbf1b0384ea65c4021a4a375fa7dcc1d537c"
+    },
+    {
+      "pr": 2394,
+      "head": "dba3cb96272e3326db9c9bbec0411837d4505cea"
+    },
+    {
+      "pr": 2393,
+      "purpose": "signed building net area reader"
+    },
+    {
+      "pr": 2395,
+      "purpose": "exact area cache chain"
+    }
+  ],
+  "parents": {
+    "entry": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "worker": "d7afe5c0677eda26a712cf7f3291b23ea5321ecd8bff1a62af6b5ed5e598da85"
+  },
+  "sha": {
+    "entry": "9390c49da6ebe9d42b6de685738b72d5578d567176815506b24eb4a87f0c52e2",
+    "worker": "6db173db261549c6cc4bc1ff33ce60cd2b175ba788945f46a739a8f5a2268d80",
+    "guide": "e6034cdef3e99d09536995f9cdb33d892566bc37425910769f7dc41566075f43",
+    "link": "84ede4e62698bbfaa4a833f498774c1b0575a666cc79734ded0d202f33668c14",
+    "access": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+    "counter": "5f2808d962495a6efe3c5ba007882bf41df0a3c507f5267e2f7a873c8af57838",
+    "game": "637290fc32c2972973a5c84e9be5fa43efdbcd54b8e9ae9141a54f0e224ea1b6",
+    "city": "c94184ad189a2fee4ab15c1a3fa766de3d35d690575f168b6a25b631caaea524",
+    "html": "9bc01779fa2164abd4ee3b731f8fb52e4ff661bc9ef5fa8ecf4880ec88980517"
+  },
+  "entryBytes": 2884248,
+  "workerBytes": 5823890,
+  "entryEdits": [
+    {
+      "name": "city2d-rebuild-access.js",
+      "start": 733473,
+      "end": 743845,
+      "originalSha": "cd9a3425ec532b9ecf95a57a17c4018528be519842d9e1a103a93d08d75d1548",
+      "candidateSha": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+      "originalGzipSha": "1671bbfdcc2191fac397293cc4cdfa54f6cf1d60e60c7870f4d3558a5637939e",
+      "candidateGzipSha": "bf1068551cdd6084c4c60c7ede415ba624abba45a5b1f7c4a23378527160aeba",
+      "encodedBytes": 10848
+    },
+    {
+      "name": "city2d-rebuild-counter.js",
+      "start": 977293,
+      "end": 985053,
+      "originalSha": "b06a1d5327a3fec931fb36c4d033febdc7e4491d8980be45d42c698f1cbd6936",
+      "candidateSha": "5f2808d962495a6efe3c5ba007882bf41df0a3c507f5267e2f7a873c8af57838",
+      "originalGzipSha": "a2ea89a1b1e06858fabac98846b45259031c9f284cbd2e163b57b321407ddac9",
+      "candidateGzipSha": "ee191715235be062a8121d5a88f332b11fe860670f3f00c31420b80d77c9bc8d",
+      "encodedBytes": 9020
+    },
+    {
+      "name": "city2d-rebuild-guide.js",
+      "start": 1060661,
+      "end": 1068773,
+      "originalSha": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+      "candidateSha": "e6034cdef3e99d09536995f9cdb33d892566bc37425910769f7dc41566075f43",
+      "originalGzipSha": "10a59eebea7f611151d7c02660ccbbd38a53137d2b341c65abde970fd4946850",
+      "candidateGzipSha": "11273d8097097f9e5db8a1386d728b1d286f665dedcc5a7cf3b9511f91ebb818",
+      "encodedBytes": 8896
+    },
+    {
+      "name": "city2d-rebuild-link-game.js",
+      "start": 1127744,
+      "end": 1144620,
+      "originalSha": "3bd14be1694ba678123f565690ee26e768499306743f1c13d3e442feb947c031",
+      "candidateSha": "84ede4e62698bbfaa4a833f498774c1b0575a666cc79734ded0d202f33668c14",
+      "originalGzipSha": "10fadc36ce7b35fadf19bd62144d02b39e3d70b3b05d21c4efa9f7ee50c805f2",
+      "candidateGzipSha": "e1d462aaea5d001fe5ec459cd7d3e86c9febf50677d3031ddf34d2a311f6ee94",
+      "encodedBytes": 18316
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "start": 1014347,
+      "end": 1040119,
+      "originalSha": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+      "candidateSha": "637290fc32c2972973a5c84e9be5fa43efdbcd54b8e9ae9141a54f0e224ea1b6",
+      "originalGzipSha": "0fb73797ada2cff7196b6e1a7da838a9ca7c32170e041685ae573933fb62655e",
+      "candidateGzipSha": "27ba92b21b6a345a50a0e50e78e39d36a744a0c31b9c7504f8801f7c255340b6",
+      "encodedBytes": 25912
+    },
+    {
+      "name": "city2d.js",
+      "start": 1942250,
+      "end": 2355942,
+      "originalSha": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+      "candidateSha": "c94184ad189a2fee4ab15c1a3fa766de3d35d690575f168b6a25b631caaea524",
+      "originalGzipSha": "dabcd2135a588ce4bb1536440ddeb26cbe606de421b7be23aa75169024e5b61a",
+      "candidateGzipSha": "d6c041b171d0d1dd3a76945ab78ad81e35ca653771b1e5ca26805217efc1fc7c",
+      "encodedBytes": 413780
+    }
+  ],
+  "workerEdits": [
+    {
+      "name": "open-world.html",
+      "start": 3722127,
+      "end": 3733827,
+      "originalSha": "bb5adde95c1a57affec2f984d4267a0d1255d7cc7eb3d2da93d8e3601e4fe5b3",
+      "candidateSha": "9bc01779fa2164abd4ee3b731f8fb52e4ff661bc9ef5fa8ecf4880ec88980517",
+      "originalGzipSha": "cfd01b7048a2a1f6cdf9fb0eee080d5b324aa212d4994d567eaa28d98a4cf31a",
+      "candidateGzipSha": "369e057aea676da6cd43fa62c732ad09baee8ff03d3c3e0a5305a2e29d1e0c6a",
+      "encodedBytes": 11712
+    }
+  ],
+  "signedBundle": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+  "syntax": {
+    "guide": 0,
+    "link": 0,
+    "access": 0,
+    "counter": 0,
+    "game": 0,
+    "city": 0,
+    "entry": 0,
+    "worker": 0
+  },
+  "exactInverse": true,
+  "rejectedParent": 2,
+  "cacheEdges": {
+    "guide": "-shop-guide-e6034cdef3e9",
+    "link": "-native-mode-84ede4e62698",
+    "access": "-building-net-room-4b55a8862252",
+    "counter": "-building-net-room-5f2808d96249",
+    "gameToCity": {
+      "oldSuffix": "-park-confirmed-read-7e92fb8316f4",
+      "newSuffix": "-park-confirmed-read-7e92fb8316f4-building-net-room-637290fc32c2",
+      "occurrences": 2,
+      "includesRetry": true
+    },
+    "cityToHost": {
+      "oldSuffix": "-typed-walk-8b3b0c0ab593",
+      "newSuffix": "-typed-walk-8b3b0c0ab593-building-net-room-c94184ad189a",
+      "occurrences": 1
+    }
+  },
+  "proof": "Node static exact real current R1248 original entry+worker; all six complete decoded JS and both full owner modules --check 0, exact inverse pair, original coordinates disjoint, signed map bytes, nonoriginal parent rejects. 72 actual multipart modules; 70 other module owners untouched by the composer. No gameplay, deployment, formal station table injection, old map, production state writes or acceptance."
+}
