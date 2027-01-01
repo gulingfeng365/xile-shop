@@ -38,7 +38,7 @@ const edits=Object.freeze({
     "const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';",
     "const label=(stride.ownerReadPending?'运动状态核实中':stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';"
   ],
-  null
+  ["import * as societyModule from './city2d-society.js?v=case-clock-1180-retail-88000c2b301e';","import * as societyModule from './city2d-society.js?v=case-clock-1180-retail-88000c2b301e-stride-recovery-4ac61c55e0f4';"]
 ],
  '/open-world.html':[
   [
