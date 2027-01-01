@@ -112,19 +112,23 @@ async function verifyVersionEvidence(g,p,key,transport,account,readArtifactBytes
   return p.operation==='activate'?!!await observeUploadedTarget(transport,account,p.target):true;
  }catch{return false}
 }
-export function createOriginalOfficialReleaseCoordinator({db,account,transport,approvedBrokerKey,approvedStationMapKey,verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant},a){
+export function createOriginalOfficialReleaseCoordinator({db,account,transport,approvedBrokerKey,approvedStationMapKey,verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant,verifyOriginalSingleSendTransport},a){
  // No real approvedExclusiveBroker grant, credential ownership, DDL or
  // caller exists currently. This source must not be mounted on assertion.
- if(a!==originalOfficialReleaseCoordinatorAuthority||!db?.prepare||!transport?.request||![verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant].every(f=>typeof f==='function')||!K(approvedBrokerKey?.id)||!H(approvedBrokerKey?.publicKey)||!K(approvedBrokerKey?.brokerId)||!H(approvedBrokerKey?.originalStationExclusiveBrokerGrantHash)||!/^[0-9a-f]{32}$/.test(account))return null;
+ if(a!==originalOfficialReleaseCoordinatorAuthority||!db?.prepare||!transport?.request||![verifyOriginalReleaseQueueSlot,readOriginalVersionArtifactEvidence,readOriginalVersionArtifactBytes,verifyOriginalMapPreparedPlan,readOriginalDurableReleaseGrant,verifyOriginalSingleSendTransport].every(f=>typeof f==='function')||!K(approvedBrokerKey?.id)||!H(approvedBrokerKey?.publicKey)||!K(approvedBrokerKey?.brokerId)||!H(approvedBrokerKey?.originalStationExclusiveBrokerGrantHash)||!H(approvedBrokerKey?.singleSendTransportSourceHash)||typeof transport.postOfficialDeploymentOnce!=='function'||!/^[0-9a-f]{32}$/.test(account))return null;
  const originalDb=db,key=snap(approvedBrokerKey),mapKey=approvedStationMapKey?snap(approvedStationMapKey):null,tickets=new WeakMap,mapPlans=new WeakMap;
  const observe=()=>observeOriginalOfficialDeployment(transport,account,a);
+ // Future original release broker must deliver the actual audited private single-send adapter, absent today. Generic request/SDK POST is not accepted.
+ const oneSend=async()=>{const p=await verifyOriginalSingleSendTransport(transport,originalDb,account,SCRIPT,a);return !!p&&p.transport===transport&&p.db===originalDb&&p.source==='original-official-release-single-send-transport-v1'&&p.sourceHash===key.singleSendTransportSourceHash&&p.account===account&&p.script===SCRIPT&&p.sdkRetries===0&&p.proxyRetries===0&&p.redirects==='error'&&p.singleSendPerDurablePending===true};
  // A persisted current tuple originates only from prior actual fully verified deployment observation.
  // If an upload changed script-scoped latest bytes, compare that persisted immutable version against actual deployment+version metadata; no fresh active-byte claim.
  const stillPrevious=async(current)=>{
   if(!validCurrent(current))return false;
   const full=await observe();if(full)return eq(full,current);
+  // Identity fallback only when a distinct latest upload explains why full current byte observation is unavailable. Same etag + full failure is a real blocker.
+  const latest=await scriptListEtag(transport,account);if(!H(latest)||latest===current.scriptEtag)return false;
   const id=await observeActiveIdentity(transport,account);
-  return !!id&&same(id,current,['deploymentId','versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash'])
+  return !!id&&same(id,current,['deploymentId','versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash'])&&latest===await scriptListEtag(transport,account)
  };
  const artifact=async p=>p.operation==='map-authority'?null:snap(await readOriginalVersionArtifactEvidence(p.target.versionId,p.queueReceipt,originalDb,a));
   async function reconcileTarget(p,evidence){
@@ -132,8 +136,9 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
   // Retained rollback bytes are independently authenticated historical artifact evidence,
   // never latest script content claimed as active. New candidate uploads require full actual byte readback.
   if(p.operation!=='rollback'||!await verifyVersionEvidence(evidence,p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
+  const latest=await scriptListEtag(transport,account);if(!H(latest)||latest===p.target.scriptEtag)return null;
   const observed=await observeActiveIdentity(transport,account);
-  if(!observed||!same(observed,p.target,['versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash']))return null;
+  if(!observed||!same(observed,p.target,['versionId','scriptEtag','formalDbId','bindingCount','bindingTopologyHash'])||latest!==await scriptListEtag(transport,account))return null;
   return snap({deploymentId:observed.deploymentId,...p.target});
  }
  const cas=async(prev,next,expiry=null)=>{
@@ -180,13 +185,13 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
   if(auth!==a)return null;
   try{
    const v=await rowFor(ticket);if(!v||v.r.phase!=='held'||!['activate','rollback'].includes(v.r.operation)||Date.now()>=v.r.expires_real_ms)return null;
-   const {r,t}=v;const targetMeta=await versionMeta(transport,rootPath(account),t.p.target.versionId);if(!targetMeta||!same(targetMeta,t.p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||!await approvalValid(t.g,t.p,account,key)||await verifyOriginalReleaseQueueSlot(t.p.queueReceipt,t.p.releaseApprovalId,t.p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true||!await stillPrevious(parse(r.current_json))||!eq(t.evidence,await artifact(t.p))||!await verifyVersionEvidence(t.evidence,t.p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
+   const {r,t}=v;if(!await oneSend())return null;const targetMeta=await versionMeta(transport,rootPath(account),t.p.target.versionId);if(!targetMeta||!same(targetMeta,t.p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||!await approvalValid(t.g,t.p,account,key)||await verifyOriginalReleaseQueueSlot(t.p.queueReceipt,t.p.releaseApprovalId,t.p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true||!await stillPrevious(parse(r.current_json))||!eq(t.evidence,await artifact(t.p))||!await verifyVersionEvidence(t.evidence,t.p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
    // Durable pending must succeed before the one and only external promotion.
    const pending=advance(r,'external-pending');if(!await cas(r,pending,r.expires_real_ms))return null;
-   if(Date.now()>=r.expires_real_ms)return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
+   if(Date.now()>=r.expires_real_ms||!await oneSend())return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
    // Future sole release credential, not the Worker or user-facing route.
    // Once pending, never re-send on failure; reconcile authoritative GET.
-   try{await transport.request({method:'POST',path:rootPath(account)+'/deployments',body:{strategy:'percentage',versions:[{version_id:t.p.target.versionId,percentage:100}],annotations:{'workers/message':'Original queue '+t.p.queueReceipt}}})}catch{}
+   try{await transport.postOfficialDeploymentOnce({method:'POST',path:rootPath(account)+'/deployments',retry:'never',redirect:'error',durablePendingRevision:pending.revision,body:{strategy:'percentage',versions:[{version_id:t.p.target.versionId,percentage:100}],annotations:{'workers/message':'Original queue '+t.p.queueReceipt}}})}catch{}
    return await reconcile(ticket,a)
   }catch{return null}
  }
@@ -234,7 +239,7 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
    if(!observed||!eq(observed,parse(r.current_json))||!same(observed,t.p.target,moduleKeys)||q.source!=='original-formal-map-prepared-cas-proof-v3'||!exact(p,mapStationFields)||!same(p,observed,['deploymentId','entryModuleHash','runtimeModuleHash','workerModuleHash'])||p.stationUid!==mapKey.stationUid||p.formalDatabaseHash!==mapKey.formalDatabaseHash||p.originalReleaseApprovalId!==t.p.releaseApprovalId||p.originalReleaseApprovalHash!==t.p.releaseApprovalHash||p.requestId!==q.requestId||!K(q.requestId)||!['approve','revoke'].includes(p.operation)||q.operation!==p.operation||!N(h?.worldVersion)||!N(h.worldVersion+1)||q.expectedWorldVersion!==h.worldVersion+1||!same(p,h,['worldVersion','worldMs','epochId','epochAt'])||typeof h.exactWorldBody!=='string'||p.exactWorldBodyHash!==await sha(h.exactWorldBody)||!N(p.expiresRealMs)||p.expiresRealMs<=Date.now()||!N(p.expiresWorldMs)||p.expiresWorldMs<=h.worldMs||q.stationKeyId!==mapKey.id||unhex(q.stationSignature)?.length!==64||!same(body,p,['epochId','epochAt'])||body.request!==p.requestId||body.authorityDomain!=='formal-official-signed-map'||body.approved!==true||!eq(body.stationApproval,p)||body.stationKeyId!==q.stationKeyId||body.stationSignature!==q.stationSignature)return null;
    const pub=await crypto.subtle.importKey('raw',unhex(mapKey.publicKey),'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',pub,unhex(q.stationSignature),enc(json(['formal-official-map-station-authorization-v2',mapKey.id,p]))))return null;
    if(p.operation==='approve'?(body.source!=='original-official-signed-map-release-v2'||body.type!=='formalSignedMapRelease'||body.effectiveVersion!==q.expectedWorldVersion||body.effectiveWorldMs!==h.worldMs||!same(body,p,['mapRevision','manifestHash','bundleHash','releaseId','directoryHash','expiresRealMs','expiresWorldMs'])):(body.source!=='original-signed-map-revocation-v1'||body.type!=='formalSignedMapReleaseRevocation'||body.revokedReceipt!==p.predecessorReceipt||body.revokedPayloadHash!==p.predecessorHash))return null;
-   const raw=request.headers.get('cookie')?.split(/;\\s*/).find(x=>x.startsWith('__Host-xile_session='))?.slice('__Host-xile_session='.length);
+   const raw=request.headers.get('cookie')?.split(/;\s*/).find(x=>x.startsWith('__Host-xile_session='))?.slice('__Host-xile_session='.length);
    if(!raw||session?.source!=='original-A2-session-fence-v1'||session.verified!==true||session.actor!==p.stationUid||session.tokenHash!==await sha(raw)||Date.parse(session.expiresAt)<=Date.now())return null;
    const sr=await db.prepare("SELECT s.user_id actor,s.expires_at expiresAt,s.created_at createdAt FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(session.tokenHash,p.stationUid).first();
    const head=await db.prepare("SELECT w.version worldVersion,w.body exactWorldBody,json_extract(w.body,'$.now') worldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2").first();
