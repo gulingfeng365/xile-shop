@@ -64,3 +64,9 @@
 ```
 
 只做 Node 源语法、字段/SQL语句类型、表和索引静态边界核对；未将候选DDL或读查询安装/执行于正式或隔离数据库，未启动任何游戏环境。实际查询计划/数据/权源/官网交互待合法接入，不能把静态资料当验收。无正式付款、租约、权限、账号、迁移、数据或发布操作。
+
+### 后续原法定权源候选
+
+本节 V3 指纹与 Node/SQL词法检查是 #2426 原存档版本。后续 [真正原法定登记读取接口](FORMAL_COMMERCIAL_REGISTRY_SOURCE.md) 仅将原 unit 的表级 occupancy CHECK 移到最后列之后，修复 SQLite prepare-only 证实的 `near state` 草案语法问题；列、约束与含义不变。新 SQL 指纹和 7 张候选表的静态 prepare 证据在后续文档；原权源/原实际审批仍未启用、未执行迁移。
+
+后续原登记 V2 在本只读 reader 增加真实 `createCommercialRegistrySourceOwner` 私有品牌要求：同一个 DB、readScope 原函数和 mapOwner 原对象，不能借任意冻结的回调冒充正式法律来源。原 #2426 V3 证据仍为历史版本；后续 reader 新哈希、原法律事件/原合同签名/历史别名完整性及当前原世界和累计时间核验见上述源文档。当前没有真实授权sourceOwner，既有网站与游戏功能未挂载或变动。
