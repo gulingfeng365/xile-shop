@@ -10,6 +10,7 @@ import {readBlock} from '../../../site/city2d-rebuild-district.js';
 import {designService} from './services.mjs';
 import {sha,encode,districtPath} from './artifact.mjs';
 import {reviewExistingReblockDistrict,measuredExistingBlockDigest} from './existing-reblock-impact.mjs';
+import {projectJointDistrict} from './joint-institution-replay.mjs';
 const ck=(b,m)=>{if(!b)throw Error(m)};
 const ready=new Set(['same-block-repack','adjacent-extent-review','same-settlement-whole-block-relocation-review']);
 const schoolReady='whole-campus-relocation-geometric-candidate';
@@ -74,11 +75,11 @@ export function materializeInstitutionalDistrict({pin,parentManifestBytes,previo
   const r=p.blocks[j],prior=readBlock(old,p,r);
   ck(same(r.slice(0,5),plan.parentBlock)&&r[5].length===plan.parentRowSplit&&r[9]==null&&!prior.stations?.length,'actual source block changed');
   const codes=[...r[5],...r[6]],proposals=new Map(plan.expanded.map(x=>[x.id,x]));
-  ck(proposals.size===plan.expanded.length&&proposals.size===plan.targets.length,'incomplete changed design references');
+  ck(proposals.size===plan.expanded.length&&proposals.size===plan.targets.length&&new Set(plan.targets.map(t=>t.id)).size===plan.targets.length&&plan.targets.every(t=>proposals.get(t.id)?.type===t.type),'incomplete or wrong changed design references');
   for(const [i,lot] of prior.lots.entries()){
    const e=proposals.get(lot.id);if(!e)continue;
    ck(e.type===lot.spec.type&&lot.spec.grossM2===e.oldGrossM2&&same(e.designCapacity,lot.spec.capacity)&&
-      e.measuredSpec.levels===lot.spec.levels&&e.measuredSpec.kind===lot.spec.kind&&e.measuredSpec.use===lot.spec.use,
+      e.measuredSpec.levels===lot.spec.levels&&e.measuredSpec.kind===lot.spec.kind&&e.measuredSpec.use===lot.spec.use&&same(e.measuredSpec.capacity,lot.spec.capacity),
       'old measured service capacity or owner type differs');
    const n=addSpec(draft,e.measuredSpec);
    if(codes[i]<0){const k=-codes[i]-1;draft.legacy[k]=draft.legacy[k].slice();draft.legacy[k][1]=n;}
@@ -108,25 +109,31 @@ export function materializeInstitutionalDistrict({pin,parentManifestBytes,previo
 // folder must be new and outside the signed parent. We write only changed
 // district work products and an explicitly non-signable draft inventory.
 // No manifest.json or pin.json child is created.
-export function materializeInstitutionalWorkingDraft({parentRoot,expectedParentPin,landReportBytes,expectedLandReportSha,schoolReportBytes,expectedSchoolReportSha,output}={}){
+export function materializeInstitutionalWorkingDraft({parentRoot,expectedParentPin,landReportBytes,expectedLandReportSha,schoolReportBytes,expectedSchoolReportSha,jointReportBytes=null,expectedJointReportSha=null,output}={}){
  ck(national===true&&metre===24,'national static frame required');
  const pin=requirePin(expectedParentPin),parent=realpathSync(parentRoot);
  const mb=readFileSync(join(parent,'manifest.json')),manifest=pinnedJson(mb,pin.manifestDigest,'parent manifest');
  ck(manifest.revision===pin.revision&&manifest.districts.length===296,'wrong actual national parent');
  const lands=pinnedJson(landReportBytes,expectedLandReportSha,'institutional plan'),schools=pinnedJson(schoolReportBytes,expectedSchoolReportSha,'school plan');
  scope(lands,pin,'institution');scope(schools,pin,'school');
+ const joint=jointReportBytes===null?null:pinnedJson(jointReportBytes,expectedJointReportSha,'joint resolution');
+ ck(!joint||joint.scope==='joint-site-geometry-resolution-source-v1'&&same(joint.pin,pin)&&same(joint.originalProofDigests,{institution:expectedLandReportSha,school:expectedSchoolReportSha})&&joint.formalWriteAuthorized===false&&joint.mayActivate===false&&joint.actualLandRights===null&&joint.actualPlacement===null&&joint.actualRoadAccess===null&&joint.actualMigrationApproval===null,'wrong independently pinned joint proof');
+ const jointBy=new Map((joint?.districts??[]).map(d=>[d.district,d]));ck(!joint||jointBy.size===joint.districts.length,'duplicate joint district');
+
  const landBy=new Map(lands.districts.map(d=>[d.district,d])),schoolBy=new Map(schools.districts.map(d=>[d.district,d]));
  const out=join(realpathSync(dirname(resolve(output))),resolve(output).split(sep).at(-1));
  ck(!existsSync(out)&&out!==parent&&!out.startsWith(parent+sep),'new independent source artifact directory required');
  mkdirSync(out,{mode:0o700});mkdirSync(join(out,'changed-districts'),{mode:0o700});mkdirSync(join(out,'reviews'),{mode:0o700});
- const rows=[],counts={districts:0,changedDistricts:0,selectedBlocks:0,selectedInstitutions:0,withheldBlocks:0,withheldInstitutions:0,crossUseConflicts:0,unresolvedBlocks:0,unresolvedInstitutions:0,changedPublicObjects:0};
+ const rows=[],counts={districts:0,changedDistricts:0,selectedBlocks:0,selectedInstitutions:0,withheldBlocks:0,withheldInstitutions:0,crossUseConflicts:0,unresolvedBlocks:0,unresolvedInstitutions:0,changedPublicObjects:0,jointResolvedNodes:0,jointChangedOriginalProposals:0};
  for(const d of manifest.districts){
   const raw=readFileSync(districtPath(parent,d.id)),l=landBy.get(d.id),s=schoolBy.get(d.id);
   ck(sha(raw)===d.digest&&raw.length===d.bytes&&l?.sourceDigest===d.digest&&s?.sourceDigest===d.digest,'unverified district inputs');
   // Even unchanged districts are accounted for with the real pinned bytes;
   // only actual institutional districts need an expensive reblock replay.
   if(!l.plans.length){rows.push({district:d.id,originalDigest:d.digest,unsignedCandidateDigest:d.digest,status:'no institutional plan'});counts.districts++;continue;}
-  const x=materializeInstitutionalDistrict({pin,parentManifestBytes:mb,previousBytes:raw,landDistrict:l,schoolDistrict:s});
+  const projected=joint?projectJointDistrict(l,s,jointBy.get(d.id)):{land:l,school:s,resolved:0,changed:0};
+  counts.jointResolvedNodes+=projected.resolved;counts.jointChangedOriginalProposals+=projected.changed;
+  const x=materializeInstitutionalDistrict({pin,parentManifestBytes:mb,previousBytes:raw,landDistrict:projected.land,schoolDistrict:projected.school});
   const {review,selected,withheld,unresolved}=x;
   counts.districts++;counts.selectedBlocks+=selected.length;counts.selectedInstitutions+=selected.reduce((a,p)=>a+p.targets.length,0);
   counts.withheldBlocks+=withheld.length;counts.withheldInstitutions+=withheld.reduce((a,p)=>a+p.targets.length,0);
@@ -138,9 +145,9 @@ export function materializeInstitutionalWorkingDraft({parentRoot,expectedParentP
   const proof=encode(rec);writeFileSync(join(out,'reviews',d.id+'.json'),proof,{flag:'wx',mode:0o600});
   rows.push({district:d.id,originalDigest:d.digest,unsignedCandidateDigest:review.candidateDigest,reviewDigest:sha(proof),status:rec.status});
  }
- ck(counts.districts===296,'incomplete source draft');
+ ck(counts.districts===296&&(!joint||counts.jointResolvedNodes===joint.affected&&counts.withheldInstitutions===0&&[...jointBy.keys()].every(k=>landBy.has(k))),'incomplete source draft');
  const inventory={kind:'unsigned-institutional-working-draft-not-a-map',sourceOnly:true,signedMap:false,authorizesWrite:false,mayActivate:false,parentPin:pin,
-   landPreflightSha:expectedLandReportSha,schoolPreflightSha:expectedSchoolReportSha,counts,rows,
+   landPreflightSha:expectedLandReportSha,schoolPreflightSha:expectedSchoolReportSha,jointPreflightSha:expectedJointReportSha,geometryRef,landRef,landBlobs,reblockImpactSource:'0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d',counts,rows,
    unresolved:['cross-purpose alternate sites including airports, housing and industry; this only withheld conflicts against school candidates',
      'original complete route/road/station/land and actual legal rights; permanent addresses/parking and private save migration',
      'original regional allocation ledger re-review, full signed child and actual official acceptance']};
