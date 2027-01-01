@@ -1,0 +1,36 @@
+{
+  "scope": "actual static national joint geometry replay, secondary station exits and refreshed signed dependency locators",
+  "sourceRef": "568148d575ae17917787cb9fdb24a4e567f355f0",
+  "institutionReportSha256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+  "schoolReportSha256": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+  "newJointReport": {
+    "bytes": 12541571,
+    "sha256": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035"
+  },
+  "districtsVerified": 296,
+  "secondaryExitsVerified": 779,
+  "affectedDistricts": 53,
+  "originalPairs": 58,
+  "affected": 111,
+  "selected": 111,
+  "changed": 57,
+  "unselected": 0,
+  "capped": 0,
+  "options": 2845,
+  "selectedLocalSignedDependencyLocators": 171,
+  "unionCount": 2286,
+  "unionGridOverlapPairs": 0,
+  "changedSelectedCoordinatesVersusV2": 0,
+  "nodeSyntaxExit": 0,
+  "nodeActualReplayExit": 0,
+  "previousJointProofArtifact": {
+    "commit": "42df1f6054a05420d91ec46f26baec23516c0c93",
+    "path": "development/artifacts/r1256-site-source-reports/manifest.json",
+    "sha256": "d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c"
+  },
+  "actualLandRights": null,
+  "actualRoadConnection": null,
+  "actualPlacement": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
