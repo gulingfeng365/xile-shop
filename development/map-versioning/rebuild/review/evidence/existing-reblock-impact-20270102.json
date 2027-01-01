@@ -1,9 +1,9 @@
 {
   "status": "unsigned-source-static-review",
   "currentParentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
-  "sourceCommit": "e4194d1a1cce74348ab7714f3530ad0f4bb5bebe",
-  "sourceBlob": "c869afb72f5058a8ee98f7b82f9be841407e2396",
-  "sourceSha256": "1d90700d9811de70b72b0cfcd12b25b5dc1c6cb3693be975558367bf24cd84ae",
+  "sourceCommit": "27d25ae908187ceea0bf3e4db78af4d1790f6a10",
+  "sourceBlob": "9f78a80c448984cb7138abd008acba3776b49c0a",
+  "sourceSha256": "774900fc37c107a4e4ad1225cc51007b8ddcdbcf23b007420cb69e39005d1859",
   "dependencyCheckout": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
   "node": "24.24.0",
   "nodeCheckExit": 0,
@@ -94,7 +94,11 @@
       ]
     ],
     "wrongParentRejected": true,
-    "unboundChangedBlockRejected": true
+    "unboundChangedBlockRejected": true,
+    "actualNativeYardsFlaggedForOwnerReview": 18,
+    "unrelatedRouteRewriteRejected": true,
+    "realServiceThresholdAndNativeRoomPathChecked": true,
+    "returnTrackAndViaAndMetroLinksRecognized": true
   },
   "completeNationwideReferenceScan": false,
   "officialLandTitleVerified": false,
@@ -102,5 +106,6 @@
   "signedMapWrites": 0,
   "productionWrites": 0,
   "authorizesWrite": false,
-  "mayActivate": false
+  "mayActivate": false,
+  "noOpNote": "Exact previous source no-op; new code additionally rejects non-block route rewrites and verifies real door/route for altered specs; positive exact sample re-run after final changes."
 }
