@@ -1,0 +1,94 @@
+{
+  "actualOfficial": {
+    "version": "e543896f-5f4d-46c9-9725-52207fc1250b",
+    "percentage": 100,
+    "moduleCount": 72,
+    "moduleDigestsMatched2374": 72
+  },
+  "sourceProof": {
+    "server": {
+      "version": "e543896f-5f4d-46c9-9725-52207fc1250b",
+      "original": "27c81a92346ac0e1d19bd6c493907ca113fe6438c8c5b29b9058f7efee73c156",
+      "candidate": "cceff1e5c8e599302ec6b3c274879c2bd92484131fe4c3f8f8f8eb1b0c62a48d",
+      "originalModule": "4f87d45db7478d40ff63fdd1a98f37b870fe8a1e736cdd94b0cebdbf92fa67b2",
+      "candidateModule": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a",
+      "modules": 72,
+      "unaffectedOriginalModules": 71,
+      "originalHeadersUnchanged": true,
+      "exactInverse": true,
+      "sourceOnly": true,
+      "officialQa": false,
+      "scopeExpanded": false,
+      "privateOwnerUnchanged": true,
+      "bytes": 36861525,
+      "exactRestore": true
+    },
+    "client": {
+      "originalEntry": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "candidateEntry": "5c2af7cc92080daf15ba7967adad98f69e84b2447b0223192022d3f8642f82ed",
+      "originalLegacyOverlay": "1c4537586710e09d1d84b3e531f2ff0a8748efadb1b7e0f1841bf1e0a51ac5af",
+      "modernOverlay": "65f84c999eccd8844593d368f2ba01e74cb6f822a8e7b2a1089481fbf4a414ce",
+      "gzip": "30fa0813c36d673086c81cda25f997e82a60a7b1a7d2a9e31c17eb3f6fbddd74",
+      "legacyWorkerUnchanged": true,
+      "signedMapUnchanged": true,
+      "modernOnly": true,
+      "exactInverse": true,
+      "sourceOnly": true,
+      "rawCandidate": "da52ba873177600efd1aca7abda626cafc7161aebc262484937ce0a50660c800",
+      "bytes": 36870881
+    },
+    "combined": {
+      "sha": "88df0c4c543f8dc6b41856d9e6a6184586d682ce880cbf042fa7517203b202ea",
+      "bytes": 36872012,
+      "exactInverse": true
+    },
+    "clientEditPlan": [
+      {
+        "start": 671964,
+        "end": 671975,
+        "beforeSha256": "388030ef15cfda80991dced8fd63f87bd24dfd41deee59f92f868c6ebb957259",
+        "afterSha256": "c6fdd5072c9bb62775e09aea6a10dcd64864f4f935b69c7fe270507f37961949"
+      }
+    ],
+    "staticChecks": [
+      {
+        "name": "server",
+        "exit": 0,
+        "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+      },
+      {
+        "name": "modern overlay",
+        "exit": 0,
+        "sha": "65f84c999eccd8844593d368f2ba01e74cb6f822a8e7b2a1089481fbf4a414ce"
+      },
+      {
+        "name": "modern entry",
+        "exit": 0,
+        "sha": "5c2af7cc92080daf15ba7967adad98f69e84b2447b0223192022d3f8642f82ed"
+      }
+    ],
+    "serverEditPlan": [
+      [
+        1207575,
+        1208094
+      ],
+      [
+        1222554,
+        1222651
+      ],
+      [
+        1225151,
+        1225249
+      ]
+    ]
+  },
+  "proofLimits": {
+    "officialQa": false,
+    "actualDataRead": false,
+    "productionWrites": 0,
+    "sourceOnly": true,
+    "modernDisplayOptional": true,
+    "oldEntryUnchanged": true,
+    "serverGateStillMandatory": true
+  }
+}
