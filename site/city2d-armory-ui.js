@@ -1150,6 +1150,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    event.preventDefault();event.stopImmediatePropagation();
   },true);
  }
+ function setHudHidden(element,hidden){
+  if(element.hidden!==hidden)element.hidden=hidden;
+ }
  function update(hudOnly=false){
   mapTrigger?.check();describeControls();
   const frame=snapshot();
@@ -1176,10 +1179,10 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
   if(detained){if(holdingFire||mapTrigger?.pressed())cancelInput();optimistic=null}
   surrender.disabled=caseSubmitting||pending;
-  open.hidden=true;
+  setHudHidden(open,true);
   if(!carried()||combatHeld())tossing=false;
-  throwMode.hidden=!available()||!carried()||!!combatHeld();
-  throwMode.setAttribute('aria-pressed',String(tossing));
+  setHudHidden(throwMode,!available()||!carried()||!!combatHeld());
+  if(throwMode.getAttribute('aria-pressed')!==String(tossing))throwMode.setAttribute('aria-pressed',String(tossing));
   const canvas=document.getElementById('game');
   const state=String(!!aiming());
   if(canvas.dataset.aiming!==state)canvas.dataset.aiming=state;
@@ -1205,11 +1208,14 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   document.body?.classList?.toggle('combat-armed',handHud);
   const thumb=document.getElementById('thumb');
   if(thumb){
-   if(handHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
+   if(handHud){
+    setHudHidden(thumb,true);
+    if(thumb.dataset.combatHidden!=='1')thumb.dataset.combatHidden='1';
+   }
    else if(thumb.dataset?.combatHidden==='1'){thumb.hidden=false;delete thumb.dataset.combatHidden}
   }
   if(reloadPad){
-   reloadPad.hidden=!combatHud||!fireState.reload;
+   setHudHidden(reloadPad,!combatHud||!fireState.reload);
    const reloadBottom=driverHud?'calc(var(--base) + 112px)':directAim()?'calc(var(--base) + 54px)':'';
    if(reloadPad.style.bottom!==reloadBottom)reloadPad.style.bottom=reloadBottom;
    if(!reloadPad.hidden){
@@ -1223,8 +1229,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     if(reloadPad.getAttribute('aria-label')!==description)reloadPad.setAttribute('aria-label',description);
    }
   }
-  const canvasAim=document.getElementById('game');
-  if(canvasAim)canvasAim.dataset.combatAim=combatHud?'aim':mapTapIntent(inventory());
+  const intent=combatHud?'aim':mapTapIntent(inventory());
+  if(canvas.dataset.combatAim!==intent)canvas.dataset.combatAim=intent;
   if(hudOnly===true)return;
   if(!c||detained)surrender.hidden=true;
   status.hidden=!c;
@@ -1360,7 +1366,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    cue.displayResidue=true;remaining--
   }
   const show=receivedHit&&t-receivedHit.t<1900;
-  hitNotice.hidden=!show;
+  setHudHidden(hitNotice,!show);
   if(show){
    const loc=receivedHit.feedback?.location;
    const locLabel=loc==='head'||loc==='头部'?'头部':loc==='thigh'||loc==='大腿'?'大腿':loc==='arm'||loc==='手臂'?'手臂':(loc||'躯干');

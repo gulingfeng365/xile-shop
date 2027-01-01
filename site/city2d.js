@@ -392,6 +392,12 @@ function prepareFormalEncounter(){
 const world63FixturePlay=false; // Never issue a separate fleet via a page marker.
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+// Compare with the element itself. Other scenes may remove or replace these
+// readouts. Do not suppress movement updates or cache across role changes.
+function writeStreetReadout(key,value){
+ const text=String(value);
+ if(canvas.dataset[key]!==text)canvas.dataset[key]=text;
+}
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
@@ -3744,7 +3750,7 @@ function draw(t){
   const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   const flatCabin=flatTrainCabin(),yawAngle=angle(),actors=[];
   $('orbit').hidden=indoor();
-  canvas.dataset.yaw=indoor()?0:yaw;
+  writeStreetReadout('yaw',indoor()?0:yaw);
   if(flatCabin)canvas.dataset.cabinYaw=passage.cabinYaw();else delete canvas.dataset.cabinYaw;
   const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
   cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!flatCabin&&!drawingLandscape&&!yaw,cabLead,flatCabin);
@@ -3933,7 +3939,7 @@ function draw(t){
   if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
   const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;
-  if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
+  if(world63OwnerPlay)writeStreetReadout('worldHour',sceneHour===null?'':String(sceneHour));
   const rules=new Map(),berths=[],paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
   const silverCurb=world63OwnerPlay&&silverRightSurvey.relevant(x,y)?silverRightPlatform(silverRightBus.stops[0].name):null;
   if(silverCurb)paintSpecial.push({i:column(silverCurb.x),j:row(silverCurb.y),name:'4路 · 东向',resolved:silverCurb});
@@ -4018,7 +4024,7 @@ function draw(t){
     traffic.push({...v,shape:v.style,color:colors[v.paint],spin:v.x/8})
    }
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
-   canvas.dataset.couriers=onScreenRuns;
+   writeStreetReadout('couriers',onScreenRuns);
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
    const readRetainedRoadSignal=node=>{
     const tile=world.at(node.x,node.y),current=tile&&installation(tile);
@@ -4097,7 +4103,7 @@ function draw(t){
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
    moving.push(...localBuses);
-   canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
+   writeStreetReadout('queued',moving.reduce((n,v)=>n+Number(!!v.brake),0));
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    const held=busFrame?busVisualContinuity.visualOnly(busFrame):[];
    const paintVehicles=held.length?moving.concat(held):moving;
@@ -4207,15 +4213,15 @@ function draw(t){
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);
-   canvas.dataset.npcCarBoard=String(npcStreetMobility.stats.carBoard);
-   canvas.dataset.npcCarAlight=String(npcStreetMobility.stats.carAlight);
-   canvas.dataset.npcCarDrive=String(npcStreetMobility.stats.carDrive);
-   canvas.dataset.npcTransitWait=String(npcStreetMobility.stats.transitWait);
-   canvas.dataset.npcTransitBoard=String(npcStreetMobility.stats.transitBoard);
-   canvas.dataset.npcTransitAlight=String(npcStreetMobility.stats.transitAlight);
-   canvas.dataset.npcCars=JSON.stringify((npcStreetMobility.cars||[]).map(car=>({
+   writeStreetReadout('npcCarBoard',String(npcStreetMobility.stats.carBoard));
+   writeStreetReadout('npcCarAlight',String(npcStreetMobility.stats.carAlight));
+   writeStreetReadout('npcCarDrive',String(npcStreetMobility.stats.carDrive));
+   writeStreetReadout('npcTransitWait',String(npcStreetMobility.stats.transitWait));
+   writeStreetReadout('npcTransitBoard',String(npcStreetMobility.stats.transitBoard));
+   writeStreetReadout('npcTransitAlight',String(npcStreetMobility.stats.transitAlight));
+   writeStreetReadout('npcCars',JSON.stringify((npcStreetMobility.cars||[]).map(car=>({
     x:Math.round(car.x),y:Math.round(car.y),parked:!!car.selfParked,shape:car.shape,color:car.color,livery:car.livery||0,id:car.id||car.route
-   })));
+   }))));
   }else npcStreetMobility=null;
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
@@ -4272,8 +4278,8 @@ function draw(t){
    crowd.push(...group);
    break
   }
-  canvas.dataset.turnout=assembly?attendance(assembly,now):0;
-  canvas.dataset.assembly=assembly?String(assembly.id):'';
+  writeStreetReadout('turnout',assembly?attendance(assembly,now):0);
+  writeStreetReadout('assembly',assembly?String(assembly.id):'');
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const alias=online?.alias();
   const combatClock=world63OwnerPlay?society?.caseClock():null;
@@ -4309,8 +4315,8 @@ function draw(t){
   }
   if(ownHit?.damage&&ownHit.age<650)staggerUntil=t+(650-ownHit.age);
   const hit=events.findLast(e=>e.impact)?.impact;
-  canvas.dataset.impact=hit?.kind||'';
-  canvas.dataset.impactTarget=hit?.id||'';
+  writeStreetReadout('impact',hit?.kind||'');
+  writeStreetReadout('impactTarget',hit?.id||'');
   aimSubjects=[];
   function combatStateFor(id){
    const street=streetCombatView(streetCombat.get(id));
@@ -4486,7 +4492,7 @@ function draw(t){
     ctx.restore();
    }});
   }
-  canvas.dataset.policeVisual=JSON.stringify(policeVisuals);
+  writeStreetReadout('policeVisual',JSON.stringify(policeVisuals));
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
   const localContact=world63OwnerPlay&&!indoor()&&trafficContact&&t<trafficContact.until?trafficContact:null;
@@ -4521,7 +4527,7 @@ function draw(t){
   if(lesson?.line&&!crowd[1].witness)talking.unshift({...crowd[1],speech:lesson.line});
   if(lesson?.line&&lesson.response==='confront'&&lesson.elapsed>4&&lesson.elapsed<10)
    talking.push({...crowd[0],speech:'都冷静一下，别动手！'});
-  canvas.dataset.witnesses=talking.length;
+  writeStreetReadout('witnesses',talking.length);
   daily.reactions(interactivePeople,players,talking,t);
   if(canvas.dataset.inviter)delete canvas.dataset.inviter;
   if(!talking.length&&!stimuli.length&&!paused()&&!car&&!cab&&data&&!indoor()){
@@ -4533,7 +4539,7 @@ function draw(t){
     talking.push({...host,speech:offer.line})
    }
   }
-  canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
+  writeStreetReadout('reaction',[...new Set(talking.map(p=>p.gesture))].join(','));
   if(!stimuli.length&&!lesson?.line)daily.ambient(interactivePeople,now,talking,t,x,y);
   nearbyPerson=null;
   if(!car&&!cab&&!bridgeRide&&!paused()&&!path.length&&!scene&&!near()){
@@ -4743,14 +4749,29 @@ function draw(t){
      ctx.strokeText(tag,0,-47);ctx.fillText(tag,0,-47);ctx.restore();
     }});
    }
-   if(!perspective){population.rendered(painted.length);canvas.dataset.sealedStreetCount=String(painted.length);}
+   if(!perspective){population.rendered(painted.length);writeStreetReadout('sealedStreetCount',String(painted.length));}
   }
-  canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
-  const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
-  canvas.dataset.people=visiblePeople;
-  if(!perspective)canvas.dataset.streetArtworkModelCount=String(visibleStreetArtwork);
-  canvas.dataset.visitors=visibleVisitors;
-  canvas.dataset.nearby=players.length;
+  writeStreetReadout('formalLocalSceneCount',String(formalVisualCount));
+  writeStreetReadout('formalCommittedLocalSceneCount',String(formalCommittedVisualCount));
+  const formalSceneStatus=formalLocalScene.status();
+  writeStreetReadout('formalSceneDiagnostic',formalSceneStatus.diagnostic);
+  writeStreetReadout('formalSceneProbePending',formalSceneStatus.pending?'yes':'no');
+  writeStreetReadout('formalLocalScenePlans',String(formalSceneStatus.plans));
+  writeStreetReadout('formalLocalSceneAppendPlans',formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'');
+  writeStreetReadout('formalLocalSceneAppendCount',formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'');
+  if(formalSceneReadout){
+   const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;
+   const hidden=!enabled;
+   if(formalSceneReadout.hidden!==hidden)formalSceneReadout.hidden=hidden;
+   if(enabled){
+    const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);
+    if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;
+   }
+  }
+  writeStreetReadout('people',visiblePeople);
+  if(!perspective)writeStreetReadout('streetArtworkModelCount',String(visibleStreetArtwork));
+  writeStreetReadout('visitors',visibleVisitors);
+  writeStreetReadout('nearby',players.length);
   // Project in the same camera as the sprites. Reserve the player and
   // already drawn labels, then try the two shoulders before dropping a tag.
   const nameRects=[],peerTags=[];
@@ -4915,9 +4936,9 @@ function draw(t){
     motor(ctx,hijackedCar.x,hijackedCar.y,hijackedCar.heading,hijackedCar.color||'#8a3d32',false,hijackedCar.shape||'sedan',{livery:hijackedCar.livery||0});
    }});
   }
-  if(world63OwnerPlay)canvas.dataset.nearbyRoad=JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
+  if(world63OwnerPlay)writeStreetReadout('nearbyRoad',JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
    x:Math.round(v.x),y:Math.round(v.y),shape:v.shape||v.style||'sedan',route:v.route||'',npcOwned:!!v.npcOwned
-  })));
+  }))));
   if(world63OwnerPlay&&!indoor())for(const q of data?.vehicleRescueBoard??[]){
    if(!q.pose||!q.dispatch||!cars[q.model]||Math.abs(x-q.pose.x)>=1900||Math.abs(y-q.pose.y)>=1500)continue;
    const spot=q.pose,style=cars[q.model][4];
@@ -4997,14 +5018,14 @@ function draw(t){
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
    if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt,data?.avatar);return}
    const gesture=daily.key(),item=armory.held();
-   canvas.dataset.heldWeapon=item?.model||'';
+   writeStreetReadout('heldWeapon',item?.model||'');
    const hobby=activeHobby(data?.me.leisure?.active,{room:place,x,y},now);
-   canvas.dataset.hobby=hobbies[hobby]?.name||'';
+   writeStreetReadout('hobby',hobbies[hobby]?.name||'');
    const shot=combat.shots.get(alias);
    const aimFace=armory.aimFacing?.(shot,item,cam.a);
    if(aimFace)dir=aimFace;
    const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
-   if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
+   if(armory.aimAngle)writeStreetReadout('aimAngle',String(armory.aimAngle()??''));
    const [u,v,bounce]=paintOffset({x,y},ownHit);
    const seated=!bounce&&!item&&(!!benchPosture.active(benchScope(),x,y,benchOnFoot())||
     !!officialHomeBuild&&officialHomeBuild.room===room&&officialHomeBuild.view.seated(x,y));
@@ -5121,9 +5142,9 @@ function draw(t){
 
   for(const drawTag of peerTags)drawTag();
   if(!scene)armory.field.drawAir(ctx,combat.reduced);
-  canvas.dataset.streetCases=scenes.length;
+  writeStreetReadout('streetCases',scenes.length);
   if(npcVisualScene)npcTrafficFrame={...npcVisualScene,bodies:nextNpcBodies,fringeBodies:nextNpcFringeBodies};
-  canvas.dataset.occluded=String(occluded);
+  writeStreetReadout('occluded',String(occluded));
 
   if(!indoor()&&nightMix>0){
     ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
@@ -5180,7 +5201,7 @@ function draw(t){
     ctx.restore()
   }
   if(world63OwnerPlay&&!indoor()&&!scene)drawBusSigns(ctx,cam,scale,occluded?77+(bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t)):null);
-  canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
+  writeStreetReadout('speech',speech(ctx,talking,cam,x,y,w,h,d).join(' / '));
   if(scene){
    if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
    return
@@ -5231,8 +5252,8 @@ function draw(t){
    }):[];
    const modelPaint=perspective.frame({x,y,room:place,world,people,props,streetModels:perspectiveStreetModels,streetModelsHistorical:perspectiveStreetModelsHistorical,signalAt,civilTrams,civilFerries,civilRoadVehicles:visibleRoadScenes.concat(civilEyeAmbient),civilRoadLowBeam:night&&(world63OwnerPlay||world63ReadOnly),civilRoadExtras:civilEyeExtras,civilRailBridge:railLayers.flatMap(q=>q.eyeBridge||[]),item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
    if(rebuilt?.population&&Number.isSafeInteger(modelPaint?.sealedStreetCount)){
-    rebuilt.population.rendered(modelPaint.sealedStreetCount);canvas.dataset.sealedStreetCount=String(modelPaint.sealedStreetCount);
-    canvas.dataset.streetArtworkModelCount=String(modelPaint.streetArtworkModelCount);
+    rebuilt.population.rendered(modelPaint.sealedStreetCount);writeStreetReadout('sealedStreetCount',String(modelPaint.sealedStreetCount));
+    writeStreetReadout('streetArtworkModelCount',String(modelPaint.streetArtworkModelCount));
    }
   }
   armory.finishFrame(canvas);
@@ -6600,7 +6621,7 @@ function pendingLocalFootFrame(t,scene=null){
    if(x!==px||y!==py){wasMoving=true;footPaceThisFrame=pace;if(gait.sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt;}}
   }
  }
- canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ writeStreetReadout('x',Math.round(x));writeStreetReadout('y',Math.round(y));
  reconcileWalkControls();
  syncFootEquipment();
  // This admitted street walk returns before the normal compass tick.
