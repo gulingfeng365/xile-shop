@@ -33,3 +33,37 @@
 1. 使用现有地铁授权正式专号：真实签图入口进站、同线路/同班真实上车，记下脱敏班次/原收据/位置/序；刷新后原ride同班、进度自然推进、不新扣费。到站开门实际下车、步行出口、刷新确认为原目标街面而非旧起点。
 2. 普铁/高铁同流程，从真实当前签图已核候车入口开始；铁路专号旧 scope 已过期，须获得当前准确目标的实际授权，不扩资格/价格或伪造排班。
 3. 对确实存在的官方冷启动/未知读状态检查：可见页面自动GET，无“重新同步”键，无重复写；真实已有旅行恢复原收据，真实无旅行保持原街面；切页回来同样自动读，失联期间不冒称已到站。保留原 owner 及历史证据，记录实际首次失败步骤。
+
+## V2 independent review correction: owner scope, real ground and no local freeze
+Original R1256 session inTransit(r) equates pose and held, which made cold held/no-pose a transit scene and disabled local movement; travel() also early rejects fault and calls flush() before reading. V2 explicitly keeps a reviewed original street foot visible during this unknown state, permits its existing local movement queue/journal, but blocks any move write/flush or new transport action until the true original combined owner state is resolved. It does not turn a known true trip into free movement. Existing link/air/metro poses remain genuine travel. Actual existing `exchange('pose',null,false,AbortSignal)` is same-origin default GET (no method/body, unlike explicit POST requests), If-Match actual pin, no-store, no travel/flush/restore; 8s abort and bounded retry, no synthetic action. Verify actual original ordinaryLocalLife hash, scope and pin via verifiedMovementRead, exact current saved object/sequence/point/motion time, current street/position and draft length/guide before/after, same original current link sequence/clock/pose and no competing air/metro/parking. UI's original context.counter.identity() must equal session.scope throughout; current actual city2d identity implementation uses live authenticated society.visualReturnScope(), rejects hidden/rejected sessions. A delayed read crossing any local movement or scene/role change is discarded; next read uses unchanged original owner. If no active transport, release only the link mirror, preserve local tail for ordinary real position save; never restore to old foot. If a true same-owner trip appears, preserve existing speculative walking journal, do not submit its tail as an official walk during that actual transit; maintain actual journey until original destination/receipt confirms landing. Same actual live trip actions/clock/fare/receipt unchanged; no replay of unknown write. Existing genuine link landing fault receives automatic original read-only recoverLinkLandingFault; no bypass of its original landing receipt or direction. A mismatched genuine other-page position without exact owner proof remains pending, not fabricated or overridden.
+Leaf V2 adds exact local UI scope/life/pin/scene/position/seq/page read fences, refuses stale reads/identity and null old mirror, no manual sync button. Existing genuine link/rail timing and action controls preserved. Game removes old fallback manual transport verification button only for link; original air path unaffected. Actual ground renderer uses localMovementAllowed for the cold pending case, and normal owner auto writes remain blocked during unknown/active link. No formal transaction/pin/price/permission/seat changed.
+V2 source-only static transforms were applied to the exact live raw leaf/session/game/city, rebuilt both imports and both normal/retry city pins, and inversely restored every original. No Node runtime syntax or actual official play performed here.
+```json
+{
+  "entry": "fd8e048b973702a152567c25374820149d8633d8de3c0f1b531085d2331d3e6e",
+  "leaf": [
+    "84ede4e62698bbfaa4a833f498774c1b0575a666cc79734ded0d202f33668c14",
+    "f36ade91f9a11c182dbde8108ab488979c28e0566dd862f54496b068c5881590"
+  ],
+  "session": [
+    "9df10f4395876a542e360294efaae80c864ff2c42b563269c779a875ba1dc737",
+    "e1680cecf4af6983429fcccc25258cb43a94e1ae86d795265e888335df309fa8"
+  ],
+  "game": [
+    "f33cf235d21f5572195e16fce6269100c8128757b0cd1871c1105176de60f171",
+    "7150c60706523a12518eecd3e199bcc31a0c2f6cb75e22940c29b95b3c2c9530"
+  ],
+  "city": [
+    "9cd7539bb9b8b5754c5561206917f92c861d7f12cfa6aa051d0f98afed16e42d",
+    "51df4c8b747b830c08e2de4dea9d3dc4ccf96208149392822cedf6a0d4b5097a"
+  ],
+  "cityPins": 2,
+  "cityInverse": true,
+  "edits": [
+    17,
+    15,
+    4
+  ]
+}
+``
+Separate actual official QA6 report from root: nearest metro shortcut walk from Renxin Hospital to 喜乐银杏机场城市候机厅, refresh position persists but old hospital bookmark remains and actual auto navigation stops. That is a distinct source issue (nearest-station shortcut must persist true chosen door intent) not evidence of purchased/boarded unknown transit recovery; no change in this candidate. Formal acceptance must separately verify this entrance behavior and the actual cold/ambiguous link owner case. Rail special scope remains expired; no live travel or test action by this agent.
