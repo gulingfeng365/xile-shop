@@ -9,3 +9,6 @@ Node24.24.0实际296/296全源静态完成，14,596原厂全部逐一：7,123个
 
 ## V2 五站优先单一纠正（不重搜/不覆盖其他原候选）
 #2463后额外五站11附楼q，真实报告 raw SHA 93313ec7d73ed1b0674f41f39663f13a1bb21bf9751b6084315d3d8c2af9e89b。实际全部7123 q与11q核对仅一冲突：YD-XL2-01-D01 xlb-yd-xl2-01-main-0001-36v 原建议[7107,16036,1,2]。单区全重算会连锁改变另一工厂，已拒绝；V2锁原112其他选择与295区，只对该厂按同原±6、原地/原安全核验，25候选检查找到替代[7099,16039,1,2]，距原门218.40m，原真实工位96、原8bay、原区块、地址不变。V2原完整修复报告 `evidence/factory-annex-rail-campus-repair-v2.json` raw SHA bc6614e5942f8ddc3d4acc0417e71ead6edbc8d4305ab0b1d83d77b1e20126aa，原district raw SHA 0dd44d63…→e77dbcd1…，其他所有选项/295真实原区证据原样；summary V1和原全量sha 保留历史，组合时仅按V2确切一行替代，不声称重做其他区。工具 repair 模式精确重演。仍全7123独立候选，7442有限未解，31联合待审，全部非正式土地/实际经营。
+
+## V3 学校200候选优先的精确工业修复
+共同源#2465 V2 exact 973b90ab2bbe021985ff2281fe7e9580bc3b9ed1，`evidence/industrial-annex-school-reconcile-v1.json` SHA c6157f889b216eda4e9a133d1330075ff0ef76d007934b77e2868d35337c2c1d。实际200学校q与当前厂7123/货站63交叉14区26厂、1货站。原26厂22同原±6独立替代、4明确school-priority-unresolved；其他7097个独立候选原样（仅此前单一站点V2另有精确修复）。货站唯一已在共同proof替代，当前63。现工厂7119独立规划,7446未解（含4校优先）,31联合待审；原全部14,596厂/原ID、工位、停车、地块现役未修改。**当前完整选中q** `evidence/factory-annex-current-reservations-v3.json` raw SHA 6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca，原V1 compact和V2 repair保留历史，非当前q。当前296区raw hash（14区共同修订+1区五站单一修订）及gzip q在新报告。真实全7119+63+200+11与2机场新厅/shaft4rect冲突0。静态未启用，非正式地权/交通/实际服务。

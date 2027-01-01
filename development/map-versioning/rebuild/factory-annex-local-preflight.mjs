@@ -217,3 +217,16 @@ export async function repairFactoryAnnexRailCampusConflict({sourceRoot,parentRoo
  check(district.plans.every((v,i)=>v===next||eq(v,previousDistrict.plans[i])),'unrelated factory candidate changed');
  return {district,priorDistrictSHA:oldAffectedSHA,revisedDistrictSHA:sha(JSON.stringify(district)),fiveStationReservationSHA,old:target,next,otherOriginalChoicesPreserved:112,examined,...safe};
 }
+
+/** Exact correction of previously captured district; no new search or authority. */
+export function applySchoolPriorityCorrectionToFactoryDistrict(previousDistrict,correction){
+ check(sha(JSON.stringify(correction))==='41ec2b57e70e1df4533e10ccec118f41ac13467f159b744fa855e95e1678eabb','exact common correction proof differs');
+ const d=correction.districts.find(v=>v.district===previousDistrict.district);
+ if(!d)return previousDistrict;
+ check(sha(JSON.stringify(previousDistrict))===d.priorDistrictSHA,'prior affected factory district differs');
+ const changes=d.corrections.filter(v=>v.kind==='factory');
+ check(changes.every(c=>previousDistrict.plans.filter(v=>eq(v,c.old)).length===1),'exact original impacted factory differs');
+ const current={...previousDistrict,plans:previousDistrict.plans.map(v=>changes.find(c=>eq(c.old,v))?.next??v)};
+ check(sha(JSON.stringify(current))===d.revisedDistrictSHA,'corrected factory district differs');
+ return current;
+}
