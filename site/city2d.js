@@ -89,7 +89,7 @@ import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-c
 import {armoryUI} from './city2d-armory-ui.js?v=pursuit-1183';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
-import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey,occupiesThroughLane} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
+import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey,occupiesThroughLane,combatBayConflict} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993-measured-curb-v1';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,projectileBlocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=w63owner2-r149-pr71';
 import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,policePerspectivePerson} from './city2d-police-visual.js?v=w63owner2-r149-pr71';
@@ -229,7 +229,7 @@ async function loadMapModule(note){
  };
  try{
   if(note)note.textContent='正在加载全国地图。';
-  try{return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1'))}
+  try{return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1'))}
   catch(error){
    // A failed module URL can stay failed in this document's module map.
    // Only retry a download failure on this exact version, never evaluation.
@@ -248,7 +248,7 @@ async function loadMapModule(note){
     checkDeadline();
    }
    if(note)note.textContent='正在重新下载全国地图。';
-   return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1&retry=1'))
+   return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1&retry=1'))
   }
  }catch(error){
   if(expired)throw error;
@@ -6704,6 +6704,7 @@ function paintReviewedLawHud(allow=true){
   accepted:allow&&society?.mapScopeReadState?.()==='confirmed'&&!society?.sessionRejected()&&!society?.visualReturnPending(),
   wanted:$('wantedHud'),status:$('orderStatus')});
 }
+function travelling(){return !!(car||cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||roadTrip);}
 function frame(t){
  streetDetail?.checkScope();
  retireMapPickOutsideStreet();
@@ -6765,7 +6766,7 @@ function frame(t){
    last=t;queueMainFrame();return;
   }
   if(inCustody(society?.tradeSnapshot()?.me?.armory?.case)||inDetention())updateDetention();
-  const nativeTrip=!!(car||cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||roadTrip);
+  const nativeTrip=travelling();
   const scene=rebuilt.frame({time:t,worldMs:society?.npcWorldTime(),width:size.w,height:size.h,ratio:size.d,scale:zoom,
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
@@ -8764,7 +8765,7 @@ function measuredEquipmentSpot(p,index,reserved,pendingFoot){
   const spot={x:u,y:v,heading:b.angle};
   const hull={...spot,halfLength:size[0],halfWidth:size[1],c:Math.cos(b.angle),s:Math.sin(b.angle)};
   if(!guard.clear(spot.x,spot.y,b.angle)||occupiesThroughLane(world,spot,size)||
-     blocked.some(q=>stationaryRoadOverlap(hull,q))||occupiedLanding([hull],x,y)||
+     combatBayConflict(hull,reserved)||blocked.some(q=>stationaryRoadOverlap(hull,q))||occupiedLanding([hull],x,y)||
      pendingFoot&&occupiedLanding([hull],pendingFoot[0],pendingFoot[1]))continue;
   const door=curbDoor(spot,{...guard,
    walkable:(u,v)=>guard.walkable(u,v)&&!occupiedLanding(blocked,u,v),
@@ -14191,7 +14192,7 @@ if(rebuilt)rebuilt.bind({
         command.type==='metro2'&&command.op==='arrive'))return false;
   return society.compete(command);
  },
- viewport:worldViewport,canvas,ctx,tell,point:()=>[x,y],go:id=>plan(id),
+ viewport:worldViewport,canvas,ctx,tell,travelling,point:()=>[x,y],go:id=>plan(id),
  counter:{
    identity:()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null,
    venue:id=>world.venues.get(id),modal,button,clearInput,dialogAt,directoryPanel,

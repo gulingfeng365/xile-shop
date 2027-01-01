@@ -2482,6 +2482,14 @@ body[data-world63-owner-play] .world #wallet.sceneClock{
 #streetSceneDetail p{grid-column:1/-1;margin:0;line-height:1.75;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
 .world[data-map-scene=street]:not(.eye-level):not(.flying):has(#wallet.sceneClock:not([hidden])) #xlMapInformation.streetSyncHint{display:none!important}
 .world[data-map-scene=street]:has(#xlMapInformation.streetSyncHint:not([hidden])) #wallet.sceneClock::after{content:'同步 · 日程'}
+/* Driving has a plain clock. Keep pending location feedback beside it
+   instead of covering the street name, health and camera controls. */
+body[data-world63-owner-play]:not(.handling,[data-world63-auth-readonly]) .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway):has(> #game[data-car=true]):has(> #wallet:not(.sceneClock,[hidden])) #xlMapInformation.streetSyncHint:not([hidden]){
+ clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0
+}
+body[data-world63-owner-play]:not(.handling,[data-world63-auth-readonly]) .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway):has(> #game[data-car=true]):has(#xlMapInformation.streetSyncHint:not([hidden])) > #wallet:not(.sceneClock,[hidden])::after{
+ content:'同步中';margin-inline-start:6px;color:#ffe4a8;font-weight:700
+}
 #world63PolicePanel nav{display:flex;gap:8px;flex-wrap:wrap}
 #world63PolicePanel nav a{flex:1 0 auto;justify-content:center;padding:0 10px;background:#e3ecdb;border-radius:12px;color:#17493f;text-decoration:none}
 #world63PolicePanel nav a:first-child{background:#17493f;color:#fffaf0;font-weight:700}
