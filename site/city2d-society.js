@@ -4512,6 +4512,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(command?.type==='stride'&&busy)return;
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;
+  // Mounted commands belong to the current seat. They must never
+  // enter the general queue and run after the driver has left.
+  if(!pair&&busy&&command?.type==='armory'&&command.mounted===true)
+   return {error:'同步忙，本次主炮操作未提交。'};
   if(!pair&&busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    // Preserve the original queued command itself, but do not let an old
    // overview's queued click cross a later authenticated role boundary.

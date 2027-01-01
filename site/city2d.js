@@ -44,7 +44,7 @@ import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63own
 import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,surveyedRuralShoulderPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561-metro-80b261ec9a69-rural-shoulder-4be610e06815-obliqueCross1340';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63owner2-r149-pr71';
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
-import {driverClosingSpeed,applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=street-dr-2';
+import {driverClosingSpeed,impactDamage,applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=street-dr-2';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1-road-clock-hold-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
@@ -2356,9 +2356,14 @@ function sweepArtwork(nx,ny,angle,speed,frameAt){
   const side=(foot.y-y)*from.c-(foot.x-x)*from.s;
   const sign=side<0?-1:1,d=Math.hypot(nx-x,ny-y);
   const carry=Math.min(26,7+pace*.08),out=Math.max(6,from.halfWidth+11-Math.abs(side));
-  ambientDodges.set(key,{swept:true,at:frameAt,dx:foot.x-sample.x,dy:foot.y-sample.y,
+  // The existing street speed bands control the pose only. Freeze
+  // the visual contact origin briefly so a falling walker cannot
+  // keep marching at full speed. Never alter the trip or the roster.
+  const fall=impactDamage(pace).down;
+  ambientDodges.set(key,{swept:true,fall,at:frameAt,originX:foot.x,originY:foot.y,
    x:(nx-x)/d*carry-sign*from.s*out,y:(ny-y)/d*carry+sign*from.c*out,
    strength:Math.min(1,.34+pace/200)});
+  tell(fall?'碰到街区行人，行人跌倒了。':'碰到街区行人，请减速。');
  }
 }
 let driverSlowUntil=0;
@@ -2384,21 +2389,28 @@ function ambientStep(p,vehicle,t){
  }
  if(!cue)return null;
  const age=Math.max(0,t-cue.at);
- if(age>=880)return null;
+ const duration=cue.fall?1360:880;
+ if(age>=duration)return null;
+ if(cue.swept&&Math.hypot(cue.originX-p.x,cue.originY-p.y)>96){
+  ambientDodges.delete(p.id);return null
+ }
  const ease=f=>f*f*(3-2*f);
- const rise=ease(Math.min(1,age/(cue.swept?115:210))),fall=ease(Math.min(1,(880-age)/360));
+ const rise=ease(Math.min(1,age/(cue.swept?115:210)));
+ const fall=ease(Math.min(1,(duration-age)/(cue.fall?560:360)));
  const wave=cue.swept?cue.strength*fall:rise*fall;
- const dx=cue.swept?(cue.dx+rise*cue.x)*fall:17*wave*cue.x;
- const dy=cue.swept?(cue.dy+rise*cue.y)*fall:17*wave*cue.y;
- const steps=Math.ceil(Math.hypot(dx,dy));
- let u=p.x,v=p.y;
+ const dx=cue.swept?(cue.originX-p.x+rise*cue.x)*fall:17*wave*cue.x;
+ const dy=cue.swept?(cue.originY-p.y+rise*cue.y)*fall:17*wave*cue.y;
+ const x0=cue.swept?(cue.lastX??cue.originX):p.x,y0=cue.swept?(cue.lastY??cue.originY):p.y;
+ const ax=p.x+dx-x0,ay=p.y+dy-y0,steps=Math.ceil(Math.hypot(ax,ay));
+ let u=x0,v=y0;
  for(let i=1;i<=steps;i++){
-  const a=p.x+dx*i/steps,b=p.y+dy*i/steps;
+  const a=x0+ax*i/steps,b=y0+ay*i/steps;
   if(!walkable(a,b,0)||pedestrianRoadPlace(world.at(a,b),a,b)==='road'||
      roadBodies.some(q=>q.level==='surface'&&vehiclePersonOverlap(q,{x:a,y:b},6)))break;
   u=a;v=b
  }
- return [u,v,wave]
+ if(cue.swept){cue.lastX=u;cue.lastY=v}
+ return [u,v,wave,!!cue.fall&&age>=115&&age<800]
 }
 let driverSamples=new Map(),previousDriverSamples=null,driverScene=null;
 function resetDriverSamples(){
@@ -4566,16 +4578,16 @@ function draw(t){
    const dance=!p.gesture&&(p.hobby===3||gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175);
    const impact=combat.hits.get(p.id);
    const persist=combatStateFor(p.id);
-   const [u,v,otherBounce]=ambientStep(p,surfaceCar,t)??paintOffset(p,impact);
+   const [u,v,otherBounce,fallen]=ambientStep(p,surfaceCar,t)??paintOffset(p,impact);
    const artwork=surfaceCar&&isLocalStreetArtworkModel(p);
    if(artwork&&Math.abs(u-x)<225&&Math.abs(v-y)<225){
     const foot={x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
-    paintedFeet.set(p.id,paintedFeet.has(p.id)?null:{foot,at:t,x:p.x,y:p.y})
+    paintedFeet.set(p.id,paintedFeet.has(p.id)?null:{foot,at:t})
    }
    const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
    const contactWave=recoils?pedestrianRecoil(localContact,t):0;
    const bounce=otherBounce||contactWave;
-   const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
+   const downed=!!fallen||!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
    const swept=artwork&&otherBounce&&ambientDodges.get(p.id)?.swept;
    const flinch=swept?otherBounce*2.6:contactWave&&!otherBounce?contactWave*2.6:bounce;
@@ -4951,9 +4963,10 @@ function draw(t){
     beams(ctx,x,y,bodyYaw,style,lights.beam);
     const turret=drivingCannonId(),salvo=combat.shots.get(alias);
     const recoil=turret&&salvo?.item?.model===turret?salvo:null;
+    const turretAge=turret?armory.turretAge(turret,recoil):undefined;
     motor(ctx,x,y,bodyYaw,drivenStreetColor(),lights.brake,style,{livery:drivenStreetLivery(),working:operating,
-     turretYaw:recoil&&recoil.age<180?Math.atan2(recoil.dy,recoil.dx):turret?armory.aimAngle():undefined,
-     cannonAge:recoil?.age,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
+     turretYaw:recoil&&turretAge<180&&recoil.age<180?Math.atan2(recoil.dy,recoil.dx):turret?armory.aimAngle():undefined,
+     cannonAge:turretAge,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -5645,6 +5658,9 @@ canvas.onclick=e=>{
   if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
      flatTrainCabin()&&cam.a!==angle())return;
   if(car){
+   // The pointer gesture already placed the sight or fired. The
+   // synthetic click after pointerup must not steer to the trigger finger.
+   if(!perspective&&drivingCannonId()&&armory.tapMode?.())return;
    if(ordinaryTap&&drivingCannonId()&&armory.canUse()&&!perspective){
     const rect=canvas.getBoundingClientRect();
     armory.choose(cam.point(e.clientX-rect.left,e.clientY-rect.top));
@@ -8872,7 +8888,8 @@ function drivingCannonId(){
  const style=cars[garage.selected]?.[4];
  const vehicles=society?.tradeSnapshot()?.me?.armory?.gear?.vehicles||{};
  for(const [id,record] of Object.entries(vehicles)){
-  if(record?.garageStyle===style&&catalogItem(id)?.cannon)return id;
+  if(record?.garageStyle===style&&catalogItem(id)?.cannon&&
+     (!world63OwnerPlay||drivingRegistered===combatParkingKey(id)&&currentEquipmentRecord(combatParkedVehicles.get(id))))return id;
  }
  return null;
 }
@@ -14633,7 +14650,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
  canMapPress:()=>!indoor()&&!perspective&&!rebuilt?.inside(),
- mapScope:()=>world63OwnerPlay&&!pickingDestination&&!car&&!cab&&!bridgeRide&&!passage&&
+ mapScope:()=>world63OwnerPlay&&!pickingDestination&&(!car||!!drivingCannonId()&&!parking&&!ramp&&!operating)&&!cab&&!bridgeRide&&!passage&&
   !cycleRide&&!silverRide&&!coastRide&&!trainRide&&!streetTramRide&&!roadTrip&&
   pointers.size<2&&performance.now()>=blockTap&&mapEntryPainted&&!society?.sessionRejected()
    ?society?.visualReturnScope():null,
@@ -14666,13 +14683,21 @@ const armory=armoryUI({
   const onFoot=!car&&world63OwnerPlay&&command?.type==='armory'&&!command.mounted;
   const personal=onFoot&&(['stow','unequip','reload'].includes(command.op)||
    command.op==='issue'&&(command.model==='riotshield'||['armor','immunity'].includes(catalogItem(command.model)?.kind)));
-  const confirmed=onFoot&&['equip','issue','fire','throw','strike'].includes(command.op)&&online.confirmedFooting();
-  if(!personal&&!confirmed)await online.refresh();
+  const platform=command?.type==='armory'&&command.mounted===true&&['fire','reload'].includes(command.op);
+  const validMount=()=>car&&!roadTrip&&!parking&&!ramp&&!operating&&!reverse&&
+    !document.hidden&&command.model===drivingCannonId();
+  if(platform&&!validMount())return {error:reverse?'请切回前进挡后操作主炮。':'请先驾驶对应车辆。'};
+  const confirmed=platform?online.confirmedMount():onFoot&&['equip','issue','fire','throw','strike'].includes(command.op)&&online.confirmedFooting();
+  if(!personal&&!confirmed){
+   const ok=await online.refresh();
+   if(platform&&!ok)return {error:'车辆位置未确认，本次操作未提交。'};
+  }
+  if(platform&&!validMount())return {cancelled:true};
   if(valid&&!valid())return {cancelled:true};
   const send=()=>sameOwner&&!sameOwner()?{cancelled:true}:
    valid?society.submitHeldFire(command,valid,flight):society.compete(command);
   let result=await send();
-  if(result?.error==='请在步行位置同步后再操作'&&walking&&!flight?.burstKey){
+  if(result?.error==='请在步行位置同步后再操作'&&walking&&!platform&&!flight?.burstKey){
    await online.refresh();
    if(valid&&!valid())return {cancelled:true};
    result=await send();
@@ -14799,7 +14824,11 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
-},sample=>reviewedVehiclePresenceAllowed()&&!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),()=>society?.visualReturnScope());
+},sample=>reviewedVehiclePresenceAllowed()&&!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),()=>society?.visualReturnScope(),
+ // Reverse movement needs the fast heartbeat, but is never a forward
+ // crossing report. Keep these local predicates off the wire.
+ ()=>car&&reverse&&throttle>0&&!roadTrip&&!parking,
+ ()=>car&&!reverse&&!roadTrip&&!parking&&drivingCannonId()?combatParkedVehicles.get(drivingCannonId()):null);
 void online.refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void online.refresh()});
 const presenceBoot=setInterval(()=>{

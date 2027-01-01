@@ -276,7 +276,7 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
   try{surface.setPointerCapture(e.pointerId)}catch{return reset()}
   const canFire=armed===key,origin=canFire?reticle():null;
   if(canFire&&(!origin||!origin.every(Number.isFinite)))return reset();
-  const g=press={id:e.pointerId,key,canFire,started:false,x:e.clientX,y:e.clientY};
+  const g=press={id:e.pointerId,key,canFire,started:false,at:e.timeStamp,x:e.clientX,y:e.clientY};
   if(!track(e,g))return reset();
   if(g.canFire)g.timer=setTimeout(()=>{
    if(press!==g)return;
@@ -294,7 +294,7 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
   if(!valid(g.key)||!canPress()||e.button!==0||!track(e,g))return reset();
   press=null;clearTimeout(g.timer);
   if(g.started){stop();return}
-  if(g.canFire){fire();return}
+  if(g.canFire){fire({dragged:!!g.dragging,duration:e.timeStamp-g.at});return}
   armed=g.key;ready()
  });
  for(const type of ['pointercancel','lostpointercapture'])on(surface,type,e=>{if(e.pointerId===press?.id)reset()});

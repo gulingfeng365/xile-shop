@@ -239,6 +239,13 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(![pos?.x,pos?.y,ax,ay].every(Number.isFinite))return null;
   return Math.atan2(ay-pos.y,ax-pos.x);
  }
+ function turretAge(model,shot){
+  if(displayFxReducedMotion())return Infinity;
+  if(lastFxShot?.triggered&&lastFxShot.model===model&&lastFxShot.owner===ownerScope()&&
+     lastFxShot.room===position().room&&lastFxShot.sameActor?.(snapshot()))
+   return Math.max(0,performance.now()-lastFxAt);
+  return shot?.age;
+ }
  function displayedAngle(shot,item,orbit){
   if(shot?.acknowledged&&shot.poseAge==null&&shot.age<MUZZLE_FLASH_MS&&shot.item?.model===item?.model)
    return Math.atan2(shot.dy,shot.dx)+orbit;
@@ -291,6 +298,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   };
   ctx.lineWidth=4;ctx.strokeStyle='#29282bc9';shape();
   const primed=mapTrigger?.armed();
+  const command=combatQueue[0]?.command;
+  if(command?.mounted&&command.op==='fire'&&command.model===drivingCannon()){
+   // Trigger acknowledgement only. No hit marker or ammunition change.
+   ctx.beginPath();ctx.arc(sx,sy,17,0,Math.PI*2);
+   ctx.strokeStyle='#fff0bc';ctx.lineWidth=1.5;ctx.stroke()
+  }
   ctx.lineWidth=1.5;ctx.strokeStyle=tossing||primed?'#ffde8c':'#ffffff';shape();
   if(primed){
    ctx.fillStyle=holdingFire?'#ff894c':'#ffde8c';
@@ -450,17 +463,18 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    while(combatQueue.length){
     const job=combatQueue[0];
     const op=job.command?.op;
-    if(combatShotOp(op)&&(!job.valid||job.valid())){
+    if(!job.command.mounted&&combatShotOp(op)&&(!job.valid||job.valid())){
      const wait=nextServerShot-performance.now();
      if(wait>0){await new Promise(r=>setTimeout(r,job.valid?Math.min(40,wait):wait));continue}
     }
     let result;
     try{result=(!job.sameOwner()||job.valid&&!job.valid())?{cancelled:true}:await submit(job.command,job.valid,job.flight,job.sameOwner)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    if(result==null&&job.command.mounted)result={error:'主炮操作未确认，请核对弹量。'};
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
     }
-    if(result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
+    if(!job.command.mounted&&result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
      job.tries=(job.tries||0)+1;
      nextServerShot=Math.max(nextServerShot,performance.now()+80);
      if(job.tries<10){await new Promise(r=>setTimeout(r,80));continue}
@@ -797,9 +811,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   lockTarget=null;
   cursor=null;
  }
- const twoStep=()=>!standalone&&!drivingCannon()&&!throwing()&&!melee()&&!tossing;
+ const twoStep=()=>!standalone&&(!drivingCannon()||!!mounted())&&!throwing()&&!melee()&&!tossing;
  const tapScope=()=>{
-  if(standalone||!canUse()||!holdingCombat()||throwing()||melee()||tossing||drivingCannon())return null;
+  if(!twoStep()||!canUse()||!holdingCombat())return null;
   const owner=mapScope(),item=combatHeld();
   if(!owner||!item||item.pending)return null;
   const data=snapshot();
@@ -821,11 +835,18 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!point?.every(Number.isFinite))return false;
    choose(point);return true
   },
-  fire:()=>{
+  fire:pressInfo=>{
+   // Traverse the turret without spending a shell on release.
+   if(drivingCannon()&&(!pressInfo||pressInfo.dragged||!(pressInfo.duration>=0&&pressInfo.duration<400)))return;
    const key=tapScope(),epoch=viewEpoch,gesture=inputEpoch,origin=sight;
    const valid=()=>!!key&&origin===sight&&mapTrigger.armed()&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
    if(!valid())return;
-   if(!isAutoFire(combatHeld()?.model)){fire(valid,true);return}
+   if(!isAutoFire(combatHeld()?.model)){
+    // A mounted trigger is single-shot. Never buffer another shell
+    // behind a reload or an outstanding position acknowledgement.
+    if(drivingCannon()&&(combatInFlight||heldShots.size)){showBlockedShot();return}
+    fire(valid,true);return
+   }
    const lead=singleLead();
    if(combatInFlight||heldShots.size&&(!lead?.sent||!(combatHeld()?.rounds>1))){
     showBlockedShot();return
@@ -863,6 +884,9 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(!canUse())return;
   // A footing refresh may move actual dispatch later than the tap.
   // Do not reserve a new interval before the previous one expires.
+  if(drivingCannon()&&(combatInFlight||heldShots.size||performance.now()<Math.max(nextLocalShot,nextServerShot))){
+   notice('主炮尚未就绪。');return
+  }
   if(performance.now()<(burstKey?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
   if(burstKey&&readingOverview){
    if(readingOverview()){
@@ -895,6 +919,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    return;
   }
   if(!item)return;
+  if(item.mounted&&Math.hypot(dx,dy)<1){notice('请把准星移出车身中心。');return}
   if(!Number.isSafeInteger(item.rounds)||item.rounds<1){
    stopAuto();
    const ammo=catalogItem(item.model)?.ammo||item.ammo;
@@ -929,12 +954,20 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      // new street, custody and other action messages untouched.
      if(burstKey&&this.blockedSequence===blockedSequence&&document.getElementById('status')?.textContent===blockedShot)
       notice(aimHint());
-     this.recoilAt=trigger(item);
+     if(item.mounted){
+      // Move the barrel as soon as fetch accepts this input. Keep the
+      // shell, blast, smoke and spent round on the original receipt.
+      lastFxShot={model:item.model,triggered:true,owner,room:place,sameActor};
+      lastFxAt=this.sentAt;
+     }else this.recoilAt=trigger(item);
      sound();
     }
    }
   }:null;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
+   // A cancelled, never-dispatched tap did not spend a firing interval.
+   if(single&&!burstKey&&flight&&!flight.sent&&flight.reservedUntil===nextLocalShot)
+    nextLocalShot=nextServerShot;
    if(single&&valid()){
     if(result?.error==='请等发射动作结束')notice(result.error);
     else if(!result&&!flight?.sent)showBlockedShot();
@@ -965,6 +998,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   update();
  }
  function reload(){
+  if(drivingCannon()&&(combatInFlight||heldShots.size)){notice('主炮操作确认中。');return}
   cancelInput();
   const item=combatHeld();
   if(!item||throwing()||melee())return;
@@ -1156,29 +1190,34 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const cannon=mounted();
   const fireState=cannon||fireButtonState(inventory());
   const combatHud=!!available()&&!!fireState.visible;
+  // Keep driving controls (notably brake) and ordinary exit layout on
+  // the tank. The two turret controls sit above the driver's thumb row.
+  const driverHud=!!cannon&&combatHud&&directAim();
+  const handHud=combatHud&&!driverHud;
   const world=document.querySelector?.('.world');
-  world?.classList?.toggle('combat-armed',combatHud);
-  document.body?.classList?.toggle('combat-armed',combatHud);
+  world?.classList?.toggle('combat-armed',handHud);
+  document.body?.classList?.toggle('combat-armed',handHud);
   const thumb=document.getElementById('thumb');
   if(thumb){
-   if(combatHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
+   if(handHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
    else if(thumb.dataset?.combatHidden==='1'){thumb.hidden=false;delete thumb.dataset.combatHidden}
   }
   if(reloadPad){
    reloadPad.hidden=!combatHud||!fireState.reload;
-   reloadPad.style.bottom=directAim()?'calc(var(--base) + 54px)':'';
+   reloadPad.style.bottom=driverHud?'calc(var(--base) + 112px)':directAim()?'calc(var(--base) + 54px)':'';
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
-    const sending=combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
+    const sending=cannon&&combatQueue[0]?.command?.mounted||combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
      heldShots.size&&[...heldShots].some(f=>f.sent&&f.current());
-    const label='装填'+(sending?' … ':' · ')+ammo;
+    const firing=cannon&&combatQueue[0]?.command?.mounted&&combatQueue[0].command.op==='fire';
+    const label=firing?(combatQueue[0].flight?.sent?'发射中':'准备中')+' · '+ammo:'装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
     reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0));
    }
   }
   if(autoTargetPad){
    autoTargetPad.hidden=!available()||!fireState.visible;
-   autoTargetPad.style.bottom=directAim()?'var(--base)':'';
+   autoTargetPad.style.bottom=driverHud?'calc(var(--base) + 60px)':directAim()?'var(--base)':'';
    autoTargetPad.setAttribute('aria-label',autoTargetEnabled?'自动索敌':'手动瞄准');
    autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
    autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
@@ -1374,5 +1413,5 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,tapMode:()=>twoStep()&&holdingCombat(),choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
+ return {held,canUse,aiming,holdingCombat,tapMode:()=>twoStep()&&holdingCombat(),choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint,turretAge};
 }
