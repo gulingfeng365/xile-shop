@@ -2413,6 +2413,10 @@ function driverHit(body,step,speed,now){
     now<sample.at||now-sample.at>250||sample.down||impactActors.has(body.id)||
     pedestrianRoadPlace(world.at(body.x,body.y),body.x,body.y)!=='road')return null;
  const from=driverBody(x,y,step.angle),to=driverBody(step.x,step.y,step.angle);
+ // The initial probe starts before the clear prefix. Recheck the final
+ // segment itself and never choose between simultaneous feet by array order.
+ if(step.fixture&&(roadVehicleContact([body],from,to)!==body||
+    roadVehicleContact(roadWalkers.filter(other=>other!==body),from,to)))return null;
  const pace=driverClosingSpeed(from,to,body,prior.body,sample.at-prior.at,speed);
  if(!pace||!impactTracker.allow('local-driver',body.id,now))return null;
  const pushed=knockbackPerson(from,body,{speed:pace,walkable:(u,v)=>{
@@ -2730,13 +2734,15 @@ function stopOnVehicleContact(body,step=null){
  // contact must not repeatedly pin the independent camera.
  if(fresh===true||fresh===null&&now>=contactUntil){
   const result=body.kind==='pedestrian'&&fresh===true&&step&&driverHit(body,step,speed*step.damagePace,now);
-  if(result?.clear){
+  // Even if a pedestrian moved aside, a fixed obstacle still ends this step.
+  const coast=result?.clear&&!step?.fixture;
+  if(coast){
    throttle=speed*.45;brakeUntil=priorBrake;driverSlowUntil=now+100
   }else driverSlowUntil=0
   driveCameraContactUntil=now+550;
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,at:now,until:contactUntil};
-  if(result)tell(impactCaption(result.hit)+(result.clear?'，车辆已减速。':'，车辆已停稳。'));
+  if(result)tell(impactCaption(result.hit)+(step?.fixture?'，前方有障碍，已停车。':coast?'，车辆已减速。':'，车辆已停稳。'));
   else tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
    '，车辆已停下。请确认周围情况后再继续。');
   // Presentation hook only; never a verified crash, repair, fine or payment.
@@ -3159,6 +3165,7 @@ function update(dt,frameAt){
      roadMotion(throttle,dt,moving,braking,limit,pickup);
     throttle=motion.speed;
     const direction=reverse?-1:1;
+    const manualImpact=!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending;
     for(let left=motion.distance*damagePace;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
@@ -3173,17 +3180,26 @@ function update(dt,frameAt){
        if(world63OwnerPlay&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')&&!waterHullClear(world,drivenStreetModel(),nx,ny,hullAngle)&&clearManualWaterHull(world,drivenStreetModel(),nx,ny,hullAngle)&&!carContactAt(nx,ny,hullAngle)){
         throttle=0;void submitVehicleWater('enter',{x:Math.round(nx),y:Math.round(ny),angle:hullAngle});break
        }
-       let movingContact=null,fixedFixtures=null;
+       let movingContact=null,contactStep=null,fixedFixtures=null;
        const settled=world63OwnerPlay&&approachDriveFixture(world,drivenStreetModel(),
         {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
          if(!clearRoad(q.x,q.y,hullAngle,false,false,hullAngle))return false;
          movingContact=carContactAt(q.x,q.y,hullAngle,hullAngle);
+         // Only this intermediate pose passed both ground checks. The full
+         // endpoint is blocked and cannot establish a person contact.
+         if(manualImpact&&movingContact?.kind==='pedestrian')
+          contactStep={x:q.x,y:q.y,angle:hullAngle,damagePace,fixture:true};
          return !movingContact
         },boxes=>fixedFixtures=boxes);
        if(settled){
         const travelled=Math.hypot(settled.x-x,settled.y-y);
+        // Artwork can react only along the actual clear prefix. From that
+        // new origin use the normal identity and closing-speed checks for
+        // the first solid pedestrian, never the rejected fixture endpoint.
+        if(manualImpact&&travelled>0&&paintedFeet.size)
+         sweepArtwork(settled.x,settled.y,hullAngle,throttle*damagePace,frameAt);
         x=settled.x;y=settled.y;garage.distance+=travelled;wheelRoll+=direction*travelled;
-        if(movingContact)stopOnVehicleContact(movingContact);
+        if(movingContact)stopOnVehicleContact(movingContact,contactStep);
         else{
          const now=performance.now();
          if(now>=staticContactUntil){
@@ -3199,11 +3215,11 @@ function update(dt,frameAt){
       }
       const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
       if(contact){
-       stopOnVehicleContact(contact,!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending?
+       stopOnVehicleContact(contact,manualImpact?
         {x:nx,y:ny,angle:hullAngle,damagePace}:null);
        break
       }
-      if(!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending&&paintedFeet.size)
+      if(manualImpact&&paintedFeet.size)
        sweepArtwork(nx,ny,hullAngle,throttle*damagePace,frameAt);
       tangent=Math.atan2(dy*direction,dx*direction);
       const travelled=Math.hypot(dx,dy);
