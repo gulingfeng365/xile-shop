@@ -143,7 +143,8 @@ export async function prepareRebuildGame(binding) {
       if(link.arrived){await guide.cancel();gateKey='';return}
       connection.disabled=true;
       try{
-        if(!await guide.begin(link.id))ui.tell('未能核对接驳路线，请到门口重新规划。');
+        if(!await guide.begin(link.id,link.mode))ui.tell(link.mode==='walkTrip'?
+          '暂时找不到步行路线，请在找地点中重新选路。':'未能核对接驳路线，请到门口重新规划。');
       }finally{connection.disabled=false;gateKey=''}
     });
     connection.id='xlMapConnection';connection.hidden=true;
@@ -182,8 +183,8 @@ export async function prepareRebuildGame(binding) {
       function targetKey(el){
         if(el===streetSign)return streetSign.title;
         if(el===shortcut)return JSON.stringify([nearestGate?.exitId,nearestGate?.entry?.id,nearestGate?.entry?.point]);
-        if(el===stopGuide)return JSON.stringify([guide.goal()?.id]);
-        if(el===connection){const link=guide.stage(ui.point());return JSON.stringify([guide.goal()?.id,link?.id,!!link?.arrived])}
+        if(el===stopGuide)return JSON.stringify([session.guide()]);
+        if(el===connection){const link=guide.stage(ui.point());return JSON.stringify([guide.goal()?.id,link?.id,link?.mode,!!link?.arrived])}
         if(el===shop){const target=shoppingFrom(world.area(),ui.point());return JSON.stringify([target?.destination,target?.from])}
         return null
       }
@@ -704,7 +705,7 @@ export async function prepareRebuildGame(binding) {
     const nextShop=!walking&&!guide.goal()&&link&&shoppingFrom(world.area(),p);
     shop.hidden=!nextShop||nextShop.destination===link.id;
     if(!shop.hidden)set(shop,nextShop.label);
-    stopGuide.hidden=!guide.goal()||link?.arrived;
+    stopGuide.hidden=!session.guide()||link?.arrived;
     const near=walking?null:gatePreview.nearest(world,p,preferred,moving);
     const gates=interchange(world,near?.gate);
     nearestGate=gates.find(g=>g.exitId===selectedGate)??near?.gate;
