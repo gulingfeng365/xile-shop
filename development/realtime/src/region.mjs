@@ -21,6 +21,8 @@ export class Region{
   this.clock=now;this.wall=wall;this.time=now();
   this.membership=membership;this.release=release;this.project=project;this.same=same;this.accept=accept;this.extend=extend;
   this.maximum=maximum;this.members=new Map();this.connections=new Set();
+  // Monotonic in-memory sweep invalidation, no additional database reads.
+  this.projectionRevision=0;
   this.limit=new Budget(this.time,30000,6000);
   this.lagLimit=lagLimit;this.deferred=new Set();
   this.delivery=new Budget(this.time,bytesPerSecond,Math.max(MAX_DOWN,bytesPerSecond/2));
@@ -66,7 +68,7 @@ export class Region{
   if(c.closed)return;
   c.closed=true;this.connections.delete(c);
   if(this.members.get(c.actor.alias)===c){
-   this.members.delete(c.actor.alias);this.membership?.(this);
+   this.members.delete(c.actor.alias);this.projectionRevision++;this.membership?.(this);
   }
   c.views.clear();c.interest?.reset();this.deferred.delete(c);this.stats.closed++;
   try{this.extend?.close?.(c)}catch{this.stats.rejected++}
@@ -92,7 +94,8 @@ export class Region{
   if(!validGrant(p,this.bounds,this.wall())||!sameActor(c.actor,p)||p.owner!==c.actor.owner){this.close(c,'access');return false}
   if(c.frozen||p.version<=c.actor.version)return false;
   if(!this.valid(p)){this.close(c,'access');return false}
-  c.actor={...p};c.sessionUntil=now+Math.max(0,p.expires-this.wall());return true;
+  c.actor={...p};if(c.ready)this.projectionRevision++;
+  c.sessionUntil=now+Math.max(0,p.expires-this.wall());return true;
  }
  reject(c,reason){
   this.stats.rejected++;this.close(c,reason);return false;
@@ -116,7 +119,7 @@ export class Region{
     this.close(previous,'replaced');
    }
    c.ready=true;c.expires=now+LEASE_MS;
-   this.members.set(c.actor.alias,c);
+   this.members.set(c.actor.alias,c);this.projectionRevision++;
    if(this.membership){this.membership(this);return true}
    return this.snapshot(c,true);
   }
@@ -170,8 +173,12 @@ export class Region{
  }
  broadcast(){
   this.expire();
-  const batch=this.project.prepare?.(this.members);
-  for(const c of this.members.values())this.snapshot(c,false,true,batch);
+  const revision=this.projectionRevision,batch=this.project.prepare?.(this.members);
+  // A prior send/release/confirmation can synchronously alter membership or
+  // the original actor object. Equal size is not proof of the same roster.
+  // Use the current per-observer source for the remaining frames after any
+  // change, not a stale shared density or the previous occupant's geometry.
+  for(const c of this.members.values())this.snapshot(c,false,true,this.projectionRevision===revision?batch:null);
  }
  revoke(handle){
   for(const c of this.connections)if(c.actor.handle===handle)this.close(c,'access');
