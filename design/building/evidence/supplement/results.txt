@@ -1,0 +1,22 @@
+[home]
+desktop 1 1920 {'id': 'sofa', 'kind': 'sofa', 'x': 402, 'y': 252, 'r': 1, 'stored': False}
+touch 2 2000 {'id': 'sofa', 'kind': 'sofa', 'x': 444, 'y': 252, 'r': 1, 'stored': False}
+[sync]
+desktop 101 revisions 0–5, 102 revision 1, stale draft retained, balances [2000, 1880, 1880, 1940]
+[synct]
+touch 101 revisions 0–5, 102 revision 1, stale draft retained, balances [2000, 1880, 1880, 1940]
+[site]
+building {"revision":1,"until":5830200}
+building {"revision":3,"until":9851100}
+PASS road-962793970
+[sitet]
+building {"revision":1,"until":5832950}
+building {"revision":3,"until":9202050}
+PASS road-962793970
+[portrait]
+portrait copy, undo, redo, distinct asset, new session 1 1320
+[frames]
+desktop inside {'rafHz': 60.1, 'p95Ms': 17.4, 'mainTaskPct': 11.7, 'scenePeople': '1', 'furniture': 7, 'heapMiB': 21.4}
+desktop editor {'rafHz': 60.2, 'p95Ms': 17, 'mainTaskPct': 3.9, 'scenePeople': '1', 'furniture': 7, 'heapMiB': 22.1}
+touch inside {'rafHz': 60.2, 'p95Ms': 17.7, 'mainTaskPct': 9.4, 'scenePeople': '1', 'furniture': 7, 'heapMiB': 22.5}
+touch editor {'rafHz': 60.2, 'p95Ms': 17, 'mainTaskPct': 3.8, 'scenePeople': '1', 'furniture': 7, 'heapMiB': 23.2}
