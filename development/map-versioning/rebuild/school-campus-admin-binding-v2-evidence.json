@@ -1,0 +1,58 @@
+{
+  "scope": "school-campus-v2-original-admin-and-national-static-evidence",
+  "reviewedSourceCommit": "97e0a46f544e01a3cdbb9106f3299f390490be00",
+  "reviewedFiles": {
+    "school-campus-site-review.mjs": "dbd083c813d3e6933ceeb714180cec06139b3b7e",
+    "school-campus-native-candidate.test.mjs": "de242f7cfbf0ff69133bb79cde225f10b6fbb67b"
+  },
+  "originalPublicMapPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "originalAdminEvidence": {
+    "sourceBlobs": {
+      "design/world/regions.json": "55c96853a7944d40389a8454f7865b5970b4b9a4",
+      "design/world/administrative-boundaries.geojson": "76a6775e60b72685b492929bee2d100516d9d8c0",
+      "design/world/spatial-index.json": "0fc2adaeddefc8eebac34b35ffbd1abc86b8e891",
+      "site/city2d-rural-shard-index.js": "2b0d2b4a392ac406b65ce399e8a44816d5209e47"
+    },
+    "sourceRevision": "dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533",
+    "sourceManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "sourceGeometryVersion": "XL-GEO-1.0-rc1",
+    "districtAdminDigestsVerified": 296
+  },
+  "actualNationalReadOnlyStaticReview": {
+    "districts": 296,
+    "observed": 5214,
+    "seats": 4431900,
+    "sourceBlocked": 0,
+    "geometryBlocked": 5214,
+    "actualPlacedCount": 0,
+    "exitCode": 0
+  },
+  "actualNodeSourceTests": {
+    "node": "v24.24.0",
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "exitCode": 0,
+    "checks": [
+      "typed school retained geometry (four actual types)",
+      "six-floored original teaching building",
+      "name/contradictory stage guard",
+      "296 signed adminDigests, arbitrary surface rejected, cross district rejected, supplied spoofed view cannot replace native source"
+    ]
+  },
+  "execution": "Read-only same current signed source repository; exact school V2 GitHub text read back and compared to evaluated text, relative import and import.meta.url resolution only redirected in memory to actual source worktree. Actual linked ESM Node static source and original signed map bytes; no local/alternate game runtime, official acceptance or production data write. Existing worktree left unchanged.",
+  "actualLandRights": null,
+  "actualCampusAccess": null,
+  "actualPublicRoadConnection": null,
+  "actualOperatingCapacity": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
