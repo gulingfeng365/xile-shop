@@ -54,7 +54,7 @@ function supportGeometry(type,pupils,references){
  const spec={frontage:unit(W),depth:unit(H),levels:2};
  const levels=[];
  for(let level=1;level<=2;level++){
-  const rooms=[],walls=[],fixtures=[],referenceProofs=[];let diningSeats=0;
+  const rooms=[],walls=[],fixtures=[],referenceProofs=[],diningAisleApproaches=[];let diningSeats=0;
   const addWall=(x,y,w,h)=>{const r=rect(x,y,w,h);if(r[2]>0&&r[3]>0)walls.push(r);};
   addWall(0,0,W,wall);addWall(0,wall,wall,H-2*wall);addWall(W-wall,wall,wall,H-2*wall);
   if(level===1){addWall(0,H-wall,mid-door/2,wall);addWall(mid+door/2,H-wall,W-mid-door/2,wall);}
@@ -90,6 +90,7 @@ function supportGeometry(type,pupils,references){
       const xx=1.5+col*3,yy=bank===0?1.5+row*3:H-1.5-row*3;
       addFixture('dining-table',rect(xx,yy-.5,1.4,1));
       for(const dx of [.1,.75])for(const dy of [-1.1,.55]){addFixture('dining-chair',rect(xx+dx,yy+dy,.55,.55));diningSeats++;}
+      diningAisleApproaches.push({door:d,turn:point(xx+2.2,doorY),approach:point(xx+2.2,yy)});
       tables++;
      }
      if(tables!==plannedTables)throw Error('insufficient dining floor');
@@ -124,14 +125,15 @@ function supportGeometry(type,pupils,references){
   // only, no claimed installed operation. Actual owner access remains null.
   fixtures.push({kind:'lift-reserve',rect:rect(L+.25,wall,1.5,2)});
   const entry=point(mid,H-1),landing=point(mid,3),core=point(mid,H/2);
-  const plan={rooms,walls,fixtures,entry,core,landing};
+  const plan={rooms,walls,fixtures,entry,core,landing,diningAisleApproaches};
   const metrics=measureFloor(spec,plan);
   for(const p of [entry,landing,core])if(!floorClear(spec,plan,p))throw Error('blocked school support circulation');
   for(const r of rooms){
    const via=[core[0],r.door[1]];
    if(!floorClear(spec,plan,core,via)||!floorClear(spec,plan,via,r.door))throw Error('blocked school support room door '+r.id);
   }
-  levels.push({level,plan,metrics,referenceProofs,designDiningSeats:diningSeats});
+  for(const q of diningAisleApproaches)if(!floorClear(spec,plan,q.door,q.turn)||!floorClear(spec,plan,q.turn,q.approach))throw Error('blocked school dining table aisle');
+  levels.push({level,plan,metrics,referenceProofs,designDiningSeats:diningSeats,designDiningAisleReachCount:diningAisleApproaches.length});
  }
  return {type:'school-support-candidate',spec,levels,metrics:measure(spec,levels.map(f=>f.plan)),
    designDiningSeats:levels[0].designDiningSeats,assumedMealCohorts:3,actualMealServiceCapacity:null,
@@ -145,7 +147,8 @@ function projectedRect(lot,r){
 const teachingCache=new WeakMap();
 function nativeTeaching(lot){
  const {spec}=lot,levels=[];
- if(teachingCache.has(spec))return teachingCache.get(spec);
+ const fingerprint=JSON.stringify(spec),prior=teachingCache.get(spec);
+ if(prior){if(prior.fingerprint!==fingerprint)throw Error('original school spec changed after measurement');return prior.result;}
  if(!types.has(spec.type)||spec.use!=='education'||spec.capacity?.unit!=='pupil-seats')throw Error('not original typed school');
  for(let n=1;n<=spec.levels;n++){
   const geometry=serviceFloor(spec,n);
@@ -155,7 +158,7 @@ function nativeTeaching(lot){
  const metrics=measure(spec,levels),pupilSeats=levels.flatMap(f=>f.rooms).reduce((s,r)=>s+(r.capacity??0),0);
  if(pupilSeats!==spec.capacity.amount||Object.entries(metrics).some(([k,v])=>!close(v,spec[k])))throw Error('retained school metrics differ');
  const result=freeze({pupilSeats,metrics,levels:levels.map((f,i)=>({level:i+1,rooms:f.rooms.map(r=>({id:r.id,kind:r.kind,rect:[...r.rect],capacity:r.capacity??null})),
-  existingEntry:[...f.entry],existingCore:f.core?[...f.core]:null}))});teachingCache.set(spec,result);return result;
+  existingEntry:[...f.entry],existingCore:f.core?[...f.core]:null}))});teachingCache.set(spec,{fingerprint,result});return result;
 }
 let sportsCache=null;
 function nativeSports(){
@@ -166,7 +169,9 @@ function nativeSports(){
  // D's original unbound sports-training-hall-reference (288m² indoor training
  // hall) is a game-planning design reference, not a legal local standard.
  if(!gyms.length||gyms.some(r=>r.areaM2<288-1e-6))throw Error('native school sports hall below D reference');
- return sportsCache=freeze({spec,geometry,metrics,DIndoorSportsReferenceM2:288,gyms,actualOperatingCapacity:null,academicSeatsAdded:0});
+ return sportsCache=freeze({spec,geometry,metrics,DIndoorSportsReferenceM2:288,gyms,
+  designTrainingPlaces:geometry.rooms.reduce((sum,r)=>sum+(r.capacity??0),0),actualSportsAdmissions:null,
+  actualOperatingCapacity:null,academicSeatsAdded:0});
 }
 const supportCache=new Map();
 function supportFor(type,pupils){
