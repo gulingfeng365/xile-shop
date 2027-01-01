@@ -31,7 +31,7 @@ const scopeMatches=(s,q)=>s&&s.approvalId===q.encounterApprovalId&&s.targetOrdin
 const scopeSame=(a,b)=>eq(a,b,scopeFields.filter(k=>k!=='anchorPosition'))&&sameXY(a.anchorPosition,b.anchorPosition);
 const frameValid=(c,s,now)=>c?.source==='formal-motion-context-v2'&&c.uid===s.uid&&c.actorCid===s.cid&&c.actorGeneration===s.generation&&eq(c,s,['epochId','epochAt','topologyHash'])&&N(c.worldVersion,1)&&N(c.processedMs,c.epochAt)&&N(c.worldMs,c.processedMs)&&c.worldMs-c.processedMs<=300000&&N(c.nowMs,0,now)&&now-c.nowMs<=8000&&c.clockRunning===true&&!!c.map?.at;
 const frameSame=(a,b)=>eq(a,b,frameFields)&&a.clockRunning===true&&b.clockRunning===true&&b.nowMs>=a.nowMs&&b.worldMs>=a.worldMs&&(a.staticMotionFence===undefined||b.staticMotionFence===undefined?a.staticMotionFence===b.staticMotionFence:eq(a.staticMotionFence,b.staticMotionFence,staticFields));
-const goodObserver=(o,c)=>o?.source==='server-owned-motion-preview'&&o.room==='street'&&eq(o,c,['uid','actorCid','actorGeneration','epochId','epochAt','worldVersion','topologyHash'])&&xy(o.position)&&N(o.receiptRevision)&&K(o.receiptId);
+const goodObserver=(o,c,source='server-owned-motion-preview')=>o?.source===source&&o.room==='street'&&eq(o,c,['uid','actorCid','actorGeneration','epochId','epochAt','worldVersion','topologyHash'])&&xy(o.position)&&N(o.receiptRevision)&&K(o.receiptId);
 const observerSame=(a,b)=>eq(a,b,['uid','actorCid','actorGeneration','epochId','epochAt','topologyHash','receiptRevision','receiptId'])&&sameXY(a.position,b.position);
 const identityOK=(i,q,c)=>i?.verified===true&&i.source==='formal-generated-motion-identity-v1'&&i.active===true&&i.canonicalOverlay===false&&eq(i,q,['epochId','epochAt','originDistrict','ordinal','receiptId','stateId'])&&i.worldVersion===c.worldVersion&&i.generation===1&&K(i.cid);
 const identitySame=(a,b)=>eq(a,b,['cid','generation','epochId','epochAt','originDistrict','ordinal','receiptId','stateId','worldVersion']);
@@ -87,3 +87,7 @@ export function createNpcExistingTargetAnchorReadiness({loadOriginalScene,loadOr
   }catch{return result(false,'original-target-source-unavailable')}
  }});
 }
+
+// Internal source composition only. Shared exact original owner frame checks
+// for the separately authorized read-only preparation wave; not a new route.
+export const npcOriginalAnchorReadContract=Object.freeze({readOriginalScope,scopeSame,frameValid,frameSame,goodObserver,observerSame,identityOK,fixedPreviewOK});
