@@ -90,7 +90,7 @@ export async function prepareRebuildGame(binding) {
   // on authorization loss or map revision, including an outstanding read.
   let rosterJob=null,roster=null,nextRoster=0;
   function clearRoster(){
-    rosterJob?.controller.abort();if(rosterJob||roster)nextRoster=Math.min(nextRoster,performance.now()+1800);
+    rosterJob?.controller.abort();if(rosterJob||roster)nextRoster=Math.min(nextRoster,performance.now()+5000);
     rosterJob=null;roster=null;
   }
   if(binding.mode==='approved'){
@@ -127,7 +127,8 @@ export async function prepareRebuildGame(binding) {
     const point=driver?[driver.x,driver.y]:context.point(),pin=session.pin,scope=session.scope,view=session.map.view();
     if(document.hidden||!scope||!view?.pin||!pin||!sameRevision(view.pin,pin)||!world.pin()||!sameRevision(world.pin(),pin)||
        !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||current()!=='street'||
-       population.snapshot().mode!=='live-v1'||session.locked()){
+       population.snapshot().mode!=='live-v1'||session.locked()&&
+       (!!driver||!session.canRecoverMovement()||!session.localMovementAllowed?.())){
       clearRoster();return people;
     }
     const district=view.districtAt(...point),now=performance.now();
