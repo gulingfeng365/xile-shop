@@ -22,3 +22,12 @@
 
 
 现役 XILE_DB 仅 schema metadata 和 `EXPLAIN QUERY PLAN`（以无效参数、未读任何人物数据）核验本身份读取：`society_pop_source_cid_idx` 覆盖 `society_entities` 原 CID 表达式；`society_pop_members` 使用 `(epoch_id,epoch_at,ordinal)` 和 `(epoch_id,epoch_at,cid)` 两个覆盖唯一索引；`society_pop_legacy_identity` 使用 `(epoch_id,epoch_at,cid)` 覆盖唯一索引，不新增全局逐人扫描。原统一追加 owner 与签名 C38 lookup 保留已有全局冲突校验。本查询计划仅 append 治理撤销表沿原 `approval_id OR tranche_id` 条件保留扫描，不扫人口；`rows_read=0`。原 compact review liveSQL（R1244 blob `cbad2ce93d68777021c051ada3056f691423c05b`）本来就要求 60 万首批 + 2440 万追加的同一活动 tranche 为所有 compact receipt 的共同 pin，不扩大或缩减原授权。
+
+### 原正式目标 anchor 的只读接续（2027-01-02）
+依据当前 R1244 的实际读取制品（部署 100% Worker version `127ab292-267d-41a2-9dad-19140f3ecfc3`）：`pop-formal-local-scene-runtime.mjs` SHA256 `b9f1594e29a85f1250cc05cbc19d861c6fd66d14dcfe1ed52b79259768c7b395`，`pop-formal-motion-encounter-runtime.mjs` SHA256 `cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b`。#1507 的历史全列表 preview composer 不可整包复用：现役 listInitialSceneCandidates 仍只接受 server-owned-motion-receipt；现役 fixed reader 已真实支持 server-owned-motion-preview、previewOnly=true、原 exact ordinal，现役 GET 也仅读取既有批准目标。无需另建入口或改写公共地图 host。
+
+新私有 `createNpcExistingTargetAnchorReadiness` 使用现役原 owner 的 loadScene / loadEncounter（分别提供原 formalMotionContextAuthority / formalMotionEncounterAuthority）、原 readAuthority 与请求 authorize，严格继承现役 gate、批准号、当前合法用户/CID/代际/epoch/topology/targetOrdinal 和原已持久化观察者凭证；调用 #2337 统一 compact identity 原读。不新开门禁、不允许换目标、不扩大 #1507 列表、不执行旧练习/隔离。仅返回状态，不返回 CID/UID、坐标、candidate key 或实际授权回执。实际已有 head 走原 readFormalScenePosition 和 exact immutable receipt；若序号 0 的确证原 anchor 存在，可通过已有 grant proposal 的私有 proof 检查仅标示可独立审核，不生成 grant、不读取或提交 movement。任何既有旧或不一致 head 不能被重新包装为未存在候选。未有 head 才检查原 fixed preview，且原真实 head 正确、geometry、无重叠后再次确认身份/世界/会话/observer/head/候选；preview 不等于在场或实际运动授权，任何移动/摆放必须另有正式原 owner 和专项批准。未通过 gate 或身份/正式位置/正常原入口时保持 blocked，不自行开旧专号试点。
+
+实际官网 XILE_DB 的 schema-only `EXPLAIN QUERY PLAN`（无效 epoch 参数，rows_read=0，无真实人员记录读取）：原精确 head 和 receipt 均按 (epoch_id,epoch_at,subject_kind,subject_key[,request_id]) 唯一索引读取，局部重叠按 world63_formal_motion_scene_index 覆盖索引和狭小空间边界读取。只对一个既有授权目标工作，不做全国 head/CID 扫描。
+
+正式验收待现役集成方采用已获批准的正常入口和真实 owner：分别验证已有有效 anchor、已移动 head、未有 head 的 exact fixed preview、原 head 已失效/身份 materialized/正式作用域变化/真实观察者变更，确保无原数据写入、无新 scope/路由、无坐标外泄、无假 movement/attendance。当前仅源码与实际 schema 计划预检，没有调用任何角色、实际游戏状态或写操作，不作为官网验收。
