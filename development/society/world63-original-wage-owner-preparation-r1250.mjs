@@ -203,7 +203,7 @@ export function createOriginalPlayerWagePreparation({readOriginalScope,readAppro
      guard.transaction!==transaction||guard.db!==saved.db||guard.uid!==uid||
      !same(guard.scope,p.scope,scopeFields)||guard.cid!==p.scope.cid||guard.generation!==p.scope.generation||
      !same(guard,p,['epochId','epochAt','worldVersion','worldMs','exactWorldBody','personRevision','personBody','firmRevision','firmBody'])||
-     !eq(guard.startReceipt,p.startReceipt)||!eq(guard.startProof,p.startProof)||guard.escrow!==p.escrow||guard.lockedAmount!==p.lockedAmount||
+     !eq(guard.startReceipt,p.startReceipt)||!eq(guard.startProof,p.startProof)||!eq(guard.policy,p.policy)||!eq(guard.quote,p.quote)||guard.escrow!==p.escrow||guard.lockedAmount!==p.lockedAmount||
      !K(guard.payRequest)||!H(guard.casFenceHash)||guard.command!=='pay'||guard.atomicOriginalCAS!==true)return null;
    if(Date.now()-saved.issuedAt<0||Date.now()-saved.issuedAt>payTokenAgeMs)return null;
    // This exact immutable set is a private *required predicate* for the
