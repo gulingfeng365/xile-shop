@@ -1,0 +1,246 @@
+{
+  "nativeSQLiteActualReadQueryFixture": true,
+  "sourceOnly": true,
+  "NOTD1RowsRead": true,
+  "syntheticSourceOnly": true,
+  "cards": [
+    {
+      "partitionRows": 1322,
+      "jobRows": 56,
+      "syntheticClaimRows": 1008,
+      "readyRows": 1253,
+      "perJobDue3": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=? AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 91,
+        "resultRows": 3,
+        "hotStatementWallP50Ms": 0.01408,
+        "hotStatementWallP95Ms": 0.02378
+      },
+      "claimedLookup": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)"
+        ],
+        "nativeVmSteps": 14,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00328,
+        "hotStatementWallP95Ms": 0.00499
+      },
+      "hourBudget18": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_claim_v1 USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 69,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00443,
+        "hotStatementWallP95Ms": 0.00588
+      },
+      "globalHead64": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_global_due_v1 (status=? AND (due_world_ms,job_id,state_id)>(?,?,?) AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 737,
+        "resultRows": 64,
+        "hotStatementWallP50Ms": 0.06289,
+        "hotStatementWallP95Ms": 0.19041
+      },
+      "global90PercentCursor64": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_global_due_v1 (status=? AND (due_world_ms,job_id,state_id)>(?,?,?) AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 799,
+        "resultRows": 64,
+        "hotStatementWallP50Ms": 0.06308,
+        "hotStatementWallP95Ms": 0.19136
+      },
+      "jobHintPKAndBudget": {
+        "plan": [
+          "SEARCH j USING INDEX sqlite_autoindex_world63_pop_activity_queue_job_v1_1 (job_id=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH z USING COVERING INDEX sqlite_autoindex_world63_pop_activity_revocation_v1_1 (activity_approval_id=?)",
+          "CORRELATED SCALAR SUBQUERY 2",
+          "SEARCH s USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH c USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 36,
+        "resultRows": 0,
+        "hotStatementWallP50Ms": 0.00414,
+        "hotStatementWallP95Ms": 0.00538
+      },
+      "eligibleJobHintPKAndBudget": {
+        "plan": [
+          "SEARCH j USING INDEX sqlite_autoindex_world63_pop_activity_queue_job_v1_1 (job_id=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH z USING COVERING INDEX sqlite_autoindex_world63_pop_activity_revocation_v1_1 (activity_approval_id=?)",
+          "CORRELATED SCALAR SUBQUERY 2",
+          "SEARCH s USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH c USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 116,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00902,
+        "hotStatementWallP95Ms": 0.01388
+      },
+      "head_world_version": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_world_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.003,
+        "hotStatementWallP95Ms": 0.00345
+      },
+      "head_processed_world_ms": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_processed_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00303,
+        "hotStatementWallP95Ms": 0.00388
+      },
+      "head_clock_revision": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_revision_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00302,
+        "hotStatementWallP95Ms": 0.00317
+      },
+      "head_clock_world_ms": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_clock_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00302,
+        "hotStatementWallP95Ms": 0.00322
+      },
+      "requiredAt1_5xPartitionTicksPerHour": 991.5,
+      "idealFull3WaveEventsPerHour": 331
+    },
+    {
+      "partitionRows": 48829,
+      "jobRows": 2035,
+      "syntheticClaimRows": 36630,
+      "readyRows": 46292,
+      "perJobDue3": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=? AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 91,
+        "resultRows": 3,
+        "hotStatementWallP50Ms": 0.01499,
+        "hotStatementWallP95Ms": 0.03349
+      },
+      "claimedLookup": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)"
+        ],
+        "nativeVmSteps": 14,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00357,
+        "hotStatementWallP95Ms": 0.00495
+      },
+      "hourBudget18": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_claim_v1 USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 69,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.0045,
+        "hotStatementWallP95Ms": 0.00564
+      },
+      "globalHead64": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_global_due_v1 (status=? AND (due_world_ms,job_id,state_id)>(?,?,?) AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 737,
+        "resultRows": 64,
+        "hotStatementWallP50Ms": 0.06456,
+        "hotStatementWallP95Ms": 0.11579
+      },
+      "global90PercentCursor64": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_global_due_v1 (status=? AND (due_world_ms,job_id,state_id)>(?,?,?) AND due_world_ms<?)"
+        ],
+        "nativeVmSteps": 928,
+        "resultRows": 64,
+        "hotStatementWallP50Ms": 0.06747,
+        "hotStatementWallP95Ms": 0.12105
+      },
+      "jobHintPKAndBudget": {
+        "plan": [
+          "SEARCH j USING INDEX sqlite_autoindex_world63_pop_activity_queue_job_v1_1 (job_id=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH z USING COVERING INDEX sqlite_autoindex_world63_pop_activity_revocation_v1_1 (activity_approval_id=?)",
+          "CORRELATED SCALAR SUBQUERY 2",
+          "SEARCH s USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH c USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 36,
+        "resultRows": 0,
+        "hotStatementWallP50Ms": 0.00433,
+        "hotStatementWallP95Ms": 0.00502
+      },
+      "eligibleJobHintPKAndBudget": {
+        "plan": [
+          "SEARCH j USING INDEX sqlite_autoindex_world63_pop_activity_queue_job_v1_1 (job_id=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH z USING COVERING INDEX sqlite_autoindex_world63_pop_activity_revocation_v1_1 (activity_approval_id=?)",
+          "CORRELATED SCALAR SUBQUERY 2",
+          "SEARCH s USING COVERING INDEX world63_pop_activity_queue_due_v1 (job_id=? AND status=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH c USING COVERING INDEX world63_pop_activity_queue_hour_v1 (job_id=? AND real_hour=?)"
+        ],
+        "nativeVmSteps": 116,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00945,
+        "hotStatementWallP95Ms": 0.01121
+      },
+      "head_world_version": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_world_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00321,
+        "hotStatementWallP95Ms": 0.00443
+      },
+      "head_processed_world_ms": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_processed_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00313,
+        "hotStatementWallP95Ms": 0.00372
+      },
+      "head_clock_revision": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_revision_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00313,
+        "hotStatementWallP95Ms": 0.00369
+      },
+      "head_clock_world_ms": {
+        "plan": [
+          "SEARCH world63_pop_activity_queue_slot_v1 USING COVERING INDEX world63_pop_activity_queue_clock_head_v1 (job_id=?)"
+        ],
+        "nativeVmSteps": 16,
+        "resultRows": 1,
+        "hotStatementWallP50Ms": 0.00309,
+        "hotStatementWallP95Ms": 0.00408
+      },
+      "requiredAt1_5xPartitionTicksPerHour": 36621.75,
+      "idealFull3WaveEventsPerHour": 12208
+    }
+  ]
+}
