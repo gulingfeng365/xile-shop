@@ -805,7 +805,7 @@ export function createSocietyAutomaticRefreshTick({readInputs,sync,clearSyncAfte
   const action=overviewRecovery&&data?.me?.work?'read':automaticSocietyRefresh(data,options);
   if(options.syncAfterError)clearSyncAfterError();
   if(action==='pulse')return sync({type:'pulse'});
-  if(action==='read')return sync()
+  if(action==='read')return options.syncAfterError?sync():sync(null,null,null,null,true)
  }
 }
 const pendingCommandWarning='操作结果未确认，请先刷新记录核对，勿重复提交。';
@@ -4498,10 +4498,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // Only consecutive held inputs of the same gesture can share the
  // mutation slot. All other actions still wait for the whole pair.
  let shotPair=null,shotNeedsRead=false;
- const readingOverview=()=>!!activeOverviewRead;
  const shotOwner=()=>!document.hidden&&!sessionRejected&&visualReturnScope&&data?.me?.cid&&
   Number.isSafeInteger(roleGeneration(data))?JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),sceneWakeEpoch]):null;
- async function sync(command,flight,manufacturing,pair){
+ // Only disposable timer reads can yield to a live trigger. Reads for
+ // admission, foreground recovery, explicit refresh or a write never yield.
+ let periodicRead=null,lastShotYield=-Infinity;
+ const canYieldRead=()=>world63OwnerPlay&&!world63ReadOnly&&!!shotOwner()&&
+  !sessionRejected&&!overviewAuthRejected&&!overviewRecovery&&!syncAfterError&&
+  !pending&&!commandQueue.length&&!shotPair&&!shotNeedsRead&&!strideNeedsRead&&
+  !sceneWakePending&&!sceneAsleep&&!visualReturnPending&&!dialog.open&&
+  mapScopeReadState==='confirmed'&&strideOwner?.scope===visualReturnScope&&
+  strideOwner.cid===data.me.cid&&strideOwner.generation===roleGeneration(data)&&
+  data.paused===false&&!data.me.suspended&&!data.me.incident&&!data.me.armory?.case;
+ async function sync(command,flight,manufacturing,pair,periodic=false){
   if(manufacturing&&(!manufacturingCurrent(manufacturing.c,manufacturing.c.anchor)||
     command!==manufacturing.command||!manufacturingRecovery.matches(manufacturing)))return;
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
@@ -4555,6 +4564,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const issuedReadTraffic=trafficFocusEpoch;
   const readContextCurrent=()=>issuedSceneEpoch===sceneWakeEpoch&&issuedReadTraffic===trafficFocusEpoch&&
    issuedInForeground===(!document.hidden&&!sceneAsleep)&&issuedReadIdentity===captureReadIdentity();
+  let yielded=false,releaseRead;
+  if(periodic===true&&overviewRead&&canYieldRead()){
+   const finished=new Promise(resolve=>{releaseRead=resolve});
+   periodicRead={read:overviewRead,yieldToTrigger(){
+    // Do not discard an observed HTTP status, including a rejected login.
+    // Leave a full automatic tick for refresh under sustained fire.
+    if(yielded||activeOverviewRead!==overviewRead||overviewStatus!==null||overviewRead.signal.aborted||
+       !readContextCurrent()||!canYieldRead()||performance.now()-lastShotYield<10000)return null;
+    yielded=true;lastShotYield=performance.now();overviewRead.cancel();
+    return finished;
+   }};
+  }
   if(!command&&issuedInForeground)sceneWakePending=false;
   if(pair){shotPair=pair;pair.active++}
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
@@ -4788,6 +4809,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     recoverManufacturingOverview();
     if(!manufacturingView(manufacturing.c,manufacturing.c.anchor))return;
    }
+   if(yielded&&!responseDecoded&&overviewStatus===null&&readContextCurrent()&&
+      (e?.name==='SocietyOverviewSuperseded'||e?.name==='AbortError')){
+    overviewStale=true;return;
+   }
    if(overviewRead&&!responseDecoded&&(e?.name==='SocietyOverviewSuperseded'||!readContextCurrent())){
     overviewStale=true;if(world63OwnerPlay)overviewRecovery=true;
     if(!document.hidden&&!sceneAsleep&&!overviewAuthRejected)syncAfterError=true;
@@ -4830,6 +4855,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return societyCommandFailure(command,notice.textContent,ordinaryCallRejected)
   }finally{
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
+   // The trigger continues only in a microtask after this entire finally.
+   // If a write or a required read won the slot, the shot cannot queue.
+   if(periodicRead?.read===overviewRead)periodicRead=null;
+   releaseRead?.();
    if(!command&&!overviewStale)visualReturnPending=false;
    if(qa5Overview&&!overviewStale){
     qa5Overview.stage=responseDecoded?'decoded':overviewStatus===null?'no-response':'response-invalid';
@@ -4852,7 +4881,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    busy=!!shotPair;
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
-   if(command?.type!=='stride'||strideNeedsRead)flushPending();
+   // Resolve the waiting trigger before considering the next background
+   // stride. A previously queued transaction still wins in canYieldRead.
+   if(yielded)queueMicrotask(flushPending);
+   else if(command?.type!=='stride'||strideNeedsRead)flushPending();
    for(const update of receiptReads)update();
    readSceneOnWake();if(!overviewAuthRejected&&!overviewRecovery)overviewGrace.flush()
    // An in-progress shift sends pulse instead of a scoped overview.
@@ -4984,7 +5016,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   readInputs:()=>({data,busy,officialNational:world63OwnerPlay,readOnly:world63ReadOnly,hidden:document.hidden,tramActive:!!data?.me?.tram&&cab.active(),dialogOpen:dialog.open,tab,focusInside:body.contains(document.activeElement),syncAfterError,overviewAuthRejected,overviewRecovery}),
   sync,clearSyncAfterError:()=>{syncAfterError=false}
  }),6000);
- setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
+ setInterval(()=>{if(!overviewAuthRejected&&(data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync(null,null,null,null,true)},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  function exert(running,immediate=false,directionAt=null){
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
@@ -5072,16 +5104,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   },highwayBeginRequestId,compete:a=>!a&&busy?null:sync(a),
   // A held trigger may retry on its next pulse but must never sit in the
   // general action queue after release, an owner change or a hidden tab.
-  submitHeldFire(command,valid,flight){
+  async submitHeldFire(command,valid,flight){
+   if(command?.type==='armory'&&command.op==='fire'&&busy&&periodicRead&&
+      flight&&!flight.sent&&typeof valid==='function'&&valid()&&flight.ready()&&flight.current()){
+    const owner=shotOwner(),done=periodicRead.yieldToTrigger();
+    if(done){
+     await done;
+     if(!owner||owner!==shotOwner()||busy||flight.sent||!flight.current()||!canYieldRead())
+      return {cancelled:true};
+    }
+   }
    if(command?.type!=='armory'||command.op!=='fire'||typeof valid!=='function'||
       commandQueue.length||pending||document.hidden||sessionRejected||shotNeedsRead||
       overviewRecovery||overviewAuthRejected||!valid()||flight&&!flight.ready())return {cancelled:true};
+   if(flight?.sent)return {error:'本次发射未获确认，请核对弹量。'};
    if(!flight?.burstKey)return busy?{cancelled:true}:sync(command,flight);
    if(!world63OwnerPlay||world63ReadOnly||!visualReturnScope||!flight.current())return {cancelled:true};
    // No POST was attempted. Expose only the read barrier, never its
    // response or a continuation that could fire after the input ended.
-   if(busy&&activeOverviewRead&&!shotPair&&!flight.sent)
-    return {cancelled:true,readingOverview};
+   if(busy&&activeOverviewRead&&!shotPair&&!flight.sent){
+    const blocked=activeOverviewRead;
+    return {cancelled:true,readingOverview:()=>activeOverviewRead===blocked};
+   }
    if(busy&&(!shotPair||shotPair.closed||shotPair.active>=2||shotPair.key!==flight.burstKey||
     shotPair.model!==command.model))return {cancelled:true};
    const pair=shotPair||{key:flight.burstKey,model:command.model,active:0,latest:0,closed:false};

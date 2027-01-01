@@ -481,12 +481,13 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     }
     let result;
     try{result=(!job.sameOwner()||job.valid&&!job.valid())?{cancelled:true}:await submit(job.command,job.valid,job.flight,job.sameOwner)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    if(result==null&&job.flight?.single)result={error:'本次操作未确认，请核对弹量。'};
     if(result==null&&job.command.mounted)result={error:'主炮操作未确认，请核对弹量。'};
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
     }
-    if(!job.command.mounted&&result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
+    if(!job.flight?.single&&!job.command.mounted&&result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
      job.tries=(job.tries||0)+1;
      nextServerShot=Math.max(nextServerShot,performance.now()+80);
      if(job.tries<10){await new Promise(r=>setTimeout(r,80));continue}
@@ -833,9 +834,11 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  };
  // A tap can lead directly into a sweep within the same armed sight.
  // Invalidate the handoff on every new sight, even for the same weapon.
- const blockedShot='同步忙，本次未发射。';
+ const blockedShot='状态核对中，本次未发射。';
+ const pendingShot='上一发尚未确认，本次未发射。';
  let blockedSequence=0;
- const showBlockedShot=()=>{blockedSequence++;notice(blockedShot)};
+ const showBlockedShot=()=>{blockedSequence++;notice(
+  [...heldShots].some(f=>f.sent)||combatQueue[0]?.flight?.sent?pendingShot:blockedShot)};
  const aimHint=()=>isAutoFire(combatHeld()?.model)?'已瞄准，点画面任意处开火，按住拖动扫射。':'已瞄准，点画面任意处开火。';
  let sight=null;
  const mapTrigger=standalone?null:bindTapAim(document.getElementById('game'),{
@@ -856,9 +859,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    const valid=()=>!!key&&origin===sight&&mapTrigger.armed()&&key===tapScope()&&canMapPress()&&!document.hidden&&epoch===viewEpoch&&gesture===inputEpoch;
    if(!valid())return;
    if(!isAutoFire(combatHeld()?.model)){
-    // A mounted trigger is single-shot. Never buffer another shell
-    // behind a reload or an outstanding position acknowledgement.
-    if(drivingCannon()&&(combatInFlight||heldShots.size)){showBlockedShot();return}
+    // Single shots are never buffered behind another command.
     fire(valid,true);return
    }
    const lead=singleLead();
@@ -901,7 +902,19 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(drivingCannon()&&(combatInFlight||heldShots.size||performance.now()<Math.max(nextLocalShot,nextServerShot))){
    notice('主炮尚未就绪。');return
   }
-  if(performance.now()<(burstKey?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
+  // Keyboard and button taps use the same live ownership checks as map
+  // taps. No key repeat or late dispatch after a blur, exit or role change.
+  if(!standalone&&!burstKey&&!tossing&&!throwing()&&!melee()){
+   if(combatInFlight||heldShots.size){showBlockedShot();return}
+   if(typeof valid!=='function'){
+    const view=viewEpoch,input=inputEpoch,who=ownerScope(),room=position().room,
+     model=combatHeld()?.model,mount=drivingCannon();
+    single=true;
+    valid=()=>!document.hidden&&viewEpoch===view&&inputEpoch===input&&who===ownerScope()&&
+     room===position().room&&combatHeld()?.model===model&&mount===drivingCannon()&&canUse();
+   }
+  }
+  if(performance.now()<((burstKey||single)?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
   if(burstKey&&readingOverview){
    if(readingOverview()){
     if(single)showBlockedShot();
@@ -954,7 +967,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    // A tap fires along its own sight. A live sweep samples its newest
    // position immediately before the actual POST.
    single,direction:single?()=>({dx,dy}):trajectory,
-   ready:()=>!burstKey||performance.now()>=nextServerShot,
+   ready:()=>!(single||burstKey)||performance.now()>=nextServerShot,
    accepts:data=>sameActor(data)&&!!data?.me?.armory&&data?.paused===false,
    current:()=>epoch===viewEpoch&&owner===ownerScope()&&position().room===place&&
     combatHeld()?.model===item.model&&sameActor(snapshot()),
@@ -966,7 +979,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     if(first&&valid()&&this.current()){
      // A later dispatch supersedes only our own rejection. Leave
      // new street, custody and other action messages untouched.
-     if(burstKey&&this.blockedSequence===blockedSequence&&document.getElementById('status')?.textContent===blockedShot)
+     if(this.blockedSequence===blockedSequence&&[blockedShot,pendingShot].includes(document.getElementById('status')?.textContent))
       notice(aimHint());
      if(item.mounted){
       // Move the barrel as soon as fetch accepts this input. Keep the
@@ -980,7 +993,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }:null;
   post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq},flight?valid:null,flight).then(result=>{
    // A cancelled, never-dispatched tap did not spend a firing interval.
-   if(single&&!burstKey&&flight&&!flight.sent&&flight.reservedUntil===nextLocalShot)
+   if(single&&flight&&!flight.sent&&flight.current()&&flight.reservedUntil===nextLocalShot)
     nextLocalShot=nextServerShot;
    if(single&&valid()){
     if(result?.error==='请等发射动作结束')notice(result.error);
