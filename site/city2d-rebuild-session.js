@@ -1574,7 +1574,7 @@ export async function openRebuildSession(binding) {
   function watchLateWalk(candidate,response){
     const before=candidate.saved;
     function record(kind){
-      if(candidate===movementFault&&saved===before&&candidate.awaitingCommit)
+      if(candidate===movementFault&&saved===before&&candidate.awaitingCommit&&!candidate.continuationSent)
         candidate.lateRefusal=kind;
     }
     void response.then(reply=>{
@@ -1606,6 +1606,20 @@ export async function openRebuildSession(binding) {
     movementFault=null;retainedFlight=null;draftStored=false;
     fault='角色位置仍未同步。请重新连接，已确认的位置已保留。';
   }
+  // The original walk owns the keepalive budget. An interrupted
+  // continuation is still unknown; always re-read before another attempt.
+  async function continueStreetStep(request,resumeFrom){
+    const controller=new AbortController();
+    let timer;
+    try{
+      return await Promise.race([
+        exchange('pose',{...request,resumeFrom},false,controller.signal),
+        new Promise((_,reject)=>{timer=setTimeout(()=>{
+          controller.abort();reject(Error('street continuation pending'));
+        },12000)})
+      ]);
+    }finally{clearTimeout(timer)}
+  }
   async function recoverMovementFault(stillCurrent=()=>true,automatic=false){
     if(!canRecoverMovement()||locked||sending||!stillCurrent())return false;
     const candidate=movementFault,before=candidate.saved,request=candidate.request;
@@ -1625,7 +1639,14 @@ export async function openRebuildSession(binding) {
     if(candidate.autoTimeAt!==undefined)candidate.autoTimeUsed=true;
     locked=true;
     try{
-      const current=await visibleWalkRead(),p=verifiedMovementRead(current);
+      let current;
+      try{current=await visibleWalkRead()}
+      catch(e){
+        if(candidate.awaitingCommit&&before.scene==='street'&&
+           (e instanceof SyntaxError||[409,500].includes(e?.status)))return false;
+        throw e;
+      }
+      const p=verifiedMovementRead(current);
       if(candidate.lateRefusal||globalThis.document?.hidden||!stillCurrent())return false;
       if(candidate.definiteRefusal)expectRevision(current.journey?.pin,pin);
       const result=movementRecovery(before,request,current);
@@ -1668,46 +1689,64 @@ export async function openRebuildSession(binding) {
         saved=p;movementFault=null;fault=null;persistDraft();
         onChange('movement-time-synced');return true;
       }
+      // A read alone can never settle an unknown POST. Only a current
+      // server offering conditional completion of the same street step can
+      // arbitrate it with the original single-sequence CAS. Never rebase
+      // this leg, a ride, or a transaction on a later checkpoint.
+      let resumeFrom=null;
       if(candidate.awaitingCommit&&unchanged){
-        // A third (or later) real old checkpoint still does not settle
-        // the original in-flight write. No rewind, new POST or unlock.
         fault='正在同步实际位置，本机行走与原回执均已保留。';
-        return false
+        const clock=current.journey.clock,now=performance.now();
+        if(!automatic||current.streetContinuation!==1||before.scene!=='street'||
+           request.acceptPrefix!==true||request.seq!==p.seq||p.motionMs!==before.motionMs||
+           !Number.isFinite(p.motionMs)||clock?.protocol!=='world63-dual-phase-v1'||
+           clock.paused!==false||!Number.isFinite(clock.motionMs)||
+           clock.motionMs-p.motionMs<Math.ceil(distanceAlong(p.point,request.points)*1000/ordinarySpeed(p.scene)))return false;
+        expectRevision(current.journey.pin,pin);
+        if(candidate.continueAt==null){candidate.continueAt=now+2000;return false}
+        if(now<candidate.continueAt)return false;
+        candidate.continueAt=now+8000;
+        // A late negative from the original request cannot settle a
+        // subsequent conditional commit that might have already landed.
+        candidate.continuationSent=true;
+        resumeFrom=[...p.point,p.motionMs];
       }
       if(!stillCurrent())return false;
-      if(candidate.definiteRefusal&&unchanged){
-        // Only a real live negative owner receipt plus an independent
-        // identical head permits one exact retry. A local journal, old GET
-        // or gateway status can never authorize this POST.
-        if(candidate.retryUsed){retireMovementFault(true);return false}
-        if(candidate.denials&&p.motionMs!==before.motionMs){retireMovementFault(true);return false}
-        if(candidate.timingRefusal){
-          const clock=current.journey?.clock;
-          const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
-          if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
-             !Number.isFinite(clock.motionMs)||clock.motionMs-before.motionMs<need||clock.paused!==false){
-            candidate.pauseNextAt=performance.now()+1000;
-            return false;
+      if((candidate.definiteRefusal||resumeFrom)&&unchanged){
+        if(!resumeFrom){
+          if(candidate.retryUsed){retireMovementFault(true);return false}
+          if(candidate.denials&&p.motionMs!==before.motionMs){retireMovementFault(true);return false}
+          if(candidate.timingRefusal){
+            const clock=current.journey?.clock;
+            const need=Math.ceil(distanceAlong(before.point,request.points)*1000/ordinarySpeed(before.scene));
+            if(p.motionMs!==before.motionMs||clock?.protocol!=='world63-dual-phase-v1'||
+               !Number.isFinite(clock.motionMs)||clock.motionMs-before.motionMs<need||clock.paused!==false){
+              candidate.pauseNextAt=performance.now()+1000;
+              return false;
+            }
           }
+          candidate.retryUsed=true;
+          // The negative receipt no longer describes the outcome of the
+          // retry we are about to send. Publish unknown before this POST;
+          // a late committed ACK after a foreground change must be readable
+          // as our actual original endpoint, never retired as a rival.
+          candidate.awaitingCommit=true;candidate.definiteRefusal=false;
+          persistMovement(candidate);
         }
-        candidate.retryUsed=true;
-        // The negative receipt no longer describes the outcome of the
-        // retry we are about to send. Publish unknown before this POST;
-        // a late committed ACK after a foreground change must be readable
-        // as our actual original endpoint, never retired as a rival.
-        candidate.awaitingCommit=true;candidate.definiteRefusal=false;
-        persistMovement(candidate);
         let reply,q;
-        try{reply=await exchange('pose',request);q=verified(reply)}
+        try{reply=await (resumeFrom?continueStreetStep(request,resumeFrom):exchange('pose',request));q=verified(reply)}
         catch(e){
+          if(resumeFrom)return false;
           if(e?.walkReceipt)watchLateWalk(candidate,e.walkReceipt);
           if(e?.status===409&&e.moveNotCommitted===true)deferRejectedWalk(candidate);
           return false;
         }
         if(!stillCurrent()){
-          if(!reply.ok)watchLateWalk(candidate,Promise.resolve(reply));
+          if(!resumeFrom&&!reply.ok)watchLateWalk(candidate,Promise.resolve(reply));
           return false;
         }
+        // A refused continuation says nothing about the earlier POST.
+        if(resumeFrom&&(reply.ok!==true||q.scene!=='street'||q.seq!==before.seq+1))return false;
         const sameScene=q.scene===before.scene&&(q.scene!=='indoor'||q.door===before.door&&q.level===before.level);
         if(reply.ok&&sameScene&&q.seq===before.seq+1&&same(q.point,request.points.at(-1))&&!Object.hasOwn(reply,'acceptedPoints')){
           saved=q;movementFault=null;fault=null;
