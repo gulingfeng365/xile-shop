@@ -18,10 +18,17 @@ const unknownGeometry='non-retail-or-stale';
 const doors=[base,front,duplicate,licenseDoor,planned,unknownGeometry];
 const spec={kind:'service',type:'shop',use:'retail',frontage:288,depth:240,levels:1,
  capacity:{unit:'customers',amount:12},grossM2:120,usableM2:90,freeM2:76,walkableM2:66};
-function locate(d,id){
+function testLot(d,id){
  if(d!==district||id===unknownGeometry)return null;
- return buildingSpace(layoutBlock(streetRect(310,1001,2,2),true,[{id,district,spec}],[]).lots[0]);
+ return layoutBlock(streetRect(310,1001,2,2),true,[{id,district,spec}],[]).lots[0];
 }
+const locate=(d,id)=>{const lot=testLot(d,id);return lot?buildingSpace(lot):null;};
+// Historical synthetic unit-test doubles only. They represent the original
+// immutable owner protocol, not formal map geometry or official-site QA.
+const testView=(testLocate=(door)=>testLot(district,door),sourcePin=pin)=>Object.freeze({
+ pin:Object.freeze({...sourcePin}),manifest:Object.freeze({revision:sourcePin.revision}),
+ districtFor:door=>door===unknownGeometry?null:district,locate:testLocate});
+const testOwner=view=>Object.freeze({view:()=>view});
 function fixture(t,{open=true,phase='open',counterOpen=true}={}){
  assert.equal(towns.length,63);
  const db=new DatabaseSync(':memory:');
@@ -36,7 +43,7 @@ function fixture(t,{open=true,phase='open',counterOpen=true}={}){
  }
  db.exec('PRAGMA query_only=ON');
  const read={prepare(sql){const p=db.prepare(sql);return {bind(...args){return {first:()=>p.get(...args)}},first(){return p.get()}}}};
- return {db,read,args:{scope,doors,locate,readPin:()=>pin}};
+ return {db,read,args:{scope,doors,mapOwner:testOwner(testView()),readPin:()=>pin}};
 }
 test('same-head read-only SQLite returns existing shop-site status, closed retains registration and planned unknown',async t=>{
  const {db,read,args}=fixture(t),p=await readCurrentCommercialSites(read,args,A);
@@ -67,11 +74,60 @@ test('no scope, stale world, wrong district, duplicate IDs, excess page or chang
 });
 test('discard actual changed head while awaiting map lookup, no stale candidate exposed',async t=>{
  const f=fixture(t);let changed=false;
- const p=await readCurrentCommercialSites(f.read,{...f.args,locate:async(d,id)=>{
+ const mapOwner=testOwner(testView(async(id,expected)=>{
+  assert.deepEqual(expected,pin);
   if(!changed){f.db.exec('PRAGMA query_only=OFF; UPDATE society_world SET version=2; PRAGMA query_only=ON');changed=true;}
-  return locate(d,id);
- }},A);
+  return testLot(district,id);
+ }));
+ const p=await readCurrentCommercialSites(f.read,{...f.args,mapOwner},A);
  assert.equal(p.ok,false);assert.deepEqual(p.rows,[]);assert.equal(p.reason,'head-changed');
+});
+test('generic location callback without the verified owner view is denied',async t=>{
+ const f=fixture(t);
+ const r=await readCurrentCommercialSites(f.read,{...f.args,mapOwner:null,locate},A);
+ assert.equal(r.ok,false);assert.deepEqual(r.rows,[]);assert.equal(r.authorizesLease,false);
+});
+test('A→B→A during an awaited location uses only the captured A view, never the mutable owner location',async t=>{
+ const f=fixture(t),pinB={...pin,revision:'other-map',manifestDigest:'b'.repeat(64)};
+ const bView=testView(()=>{throw Error('B geometry must never be read');},pinB);
+ let active,changes=0,globalCalls=0;
+ const aView=testView(async(door,expected)=>{
+   assert.deepEqual(expected,pin);active=bView;++changes;
+   await Promise.resolve();active=aView;++changes;
+   return testLot(district,door);
+ });
+ active=aView;
+ const mapOwner=Object.freeze({view:()=>active,async locate(){++globalCalls;throw Error('global owner lookup would be unpinned');}});
+ const r=await readCurrentCommercialSites(f.read,{...f.args,mapOwner,readPin:()=>active.pin},A);
+ assert.equal(r.ok,true);assert.deepEqual(r.pin,pin);assert.equal(globalCalls,0);
+ assert.equal(changes,10);assert.ok(r.rows.slice(0,5).every(row=>row.usableM2===90));
+ assert.equal(r.verifiedVacantCount,null);assert.equal(r.authorizesLease,false);
+});
+test('equal pin with a different captured owner view cannot publish a mixed page',async t=>{
+ const f=fixture(t);let active;
+ const replacement=testView();
+ const old=testView(async door=>{active=replacement;return testLot(district,door);});
+ active=old;
+ const r=await readCurrentCommercialSites(f.read,{...f.args,mapOwner:Object.freeze({view:()=>active})},A);
+ assert.equal(r.ok,false);assert.deepEqual(r.rows,[]);
+});
+test('map pin changed only during final owner head await discards the page',async t=>{
+ const f=fixture(t);let currentPin=pin,headRead=0;
+ const db={prepare(sql){
+   const original=f.read.prepare(sql);
+   if(typeof original.first!=='function')return original;
+   if(!sql.startsWith('SELECT version worldVersion'))return original;
+   return {async first(){++headRead;const row=original.first();await Promise.resolve();
+     currentPin={...pin,revision:'other-map',manifestDigest:'b'.repeat(64)};return row;}};
+ }};
+ const p=await readCurrentCommercialSites(db,{...f.args,readPin:()=>currentPin},A);
+ assert.equal(headRead,1);assert.equal(p.ok,false);assert.deepEqual(p.rows,[]);
+});
+test('mutable original requested doors or world scope during lookup discards the page',async t=>{
+ const f=fixture(t),requested=[...doors],originalScope={...scope};
+ const v=testView(async door=>{requested[0]='different-door';originalScope.elapsedMs=101;return testLot(district,door);});
+ const p=await readCurrentCommercialSites(f.read,{...f.args,mapOwner:testOwner(v),scope:originalScope,doors:requested},A);
+ assert.equal(p.ok,false);assert.deepEqual(p.rows,[]);assert.equal(p.authorizesLease,false);
 });
 import {mountCommercialSiteStatus} from './storefront-formal-source-panel.mjs';
 class N {
