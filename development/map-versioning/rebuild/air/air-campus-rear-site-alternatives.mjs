@@ -73,6 +73,28 @@ function shaftScreen(area,p,rect){
  for(const u of [-delta,delta])for(const v of [-delta,delta]){const q=[p[0]+u,p[1]+v];if(!under.clear(q)||!under.walkClear(view,ground,q))return {passes:false,reason:'native underground or retained local walk',tested};}
  return {passes:true,tested,oldShaftRadius:liftRadius,newShaftRadius:radius,actualNewShaftAuthority:null};
 }
+// Try a different new shaft point on actual native tile corners inside
+// the same candidate's side/plaza reserves. The old airport shaft is never
+// moved; neither this source geometry nor an alternative point opens access.
+function seekAlternativeShaft(area,option,inspect,clear){
+ const radius=36,offset=8;let examined=0;
+ for(const kind of ['publicTransportAndParking','serviceAndLogistics','plaza']){
+  const reserve=option.shapes[kind],points=[];
+  for(let j=streetRow(reserve[1]);j<=streetRow(reserve[1]+reserve[3]);j++)for(let i=Math.floor(reserve[0]/840);i<=Math.floor((reserve[0]+reserve[2])/840);i++){
+   const info=area.ground.lookup(i,j),t=info?.tile;
+   if(!t||info.changed||!t.fourLane)continue;
+   const xs=[52,76,100,124,148,620,644,668,692,716,740,764,788];
+   const ys=[52,76,100,124,148,172,196,Math.round(560+t.dy-52),Math.round(560+t.dy-76),Math.round(560+t.dy-100)];
+   for(const x of xs)for(const y of ys){const p=[t.x+x,t.y+y],q=[p[0]-radius,p[1]-radius,2*radius,2*radius];
+    if(!contains(reserve,...p,radius+offset)||Math.abs(x-420)<=176+radius+offset||Math.abs(y-280-t.dy)<=176+radius+offset)continue;
+    points.push({p,q,d:Math.hypot(p[0]-(option.terminal[0]+option.terminal[2]/2),p[1]-(option.terminal[1]+option.terminal[3]/2))});}
+  }
+  points.sort((a,b)=>a.d-b.d||a.p[0]-b.p[0]||a.p[1]-b.p[1]);
+  for(const a of points){examined++;const proof=inspect(a.q);if(!clear(proof))continue;const result=shaftScreen(area,a.p,a.q);
+   if(result.passes)return {sourceKind:kind,point:a.p,rect:a.q,proof,result,examined};}
+ }
+ return {examined,point:null,rect:null};
+}
 function originalIdProof(site,c){return {airportId:site.id,city:site.city,name:site.name,fieldDistrict:site.fieldDistrict,cityLoungeDistrict:site.district,cityPublicEntry:site.point,cityRoom:site.terminalRoom,fieldShaftId:site.dock.id,fieldShaft:site.dock.point,deck:site.deck,runwayAxis:site.axis,runwayLengthM:site.lengthM,deckElevationM:site.deckM,tunnel:site.tunnel,services:site.doors.map(d=>({service:d.service,code:d.code,gate:d.gate,walk:d.walk})),nativeDesignWaitingSeats:c.designWaitingSeats,actualTicketStateChanged:false};}
 function shapeSet(c){return {terminal:c.terminal.footprint,plaza:c.landside.plaza,localStreet:c.landside.localStreet,portalShaft:c.landside.portalShaft,publicTransportAndParking:c.futureSideReservations.publicTransportAndParking,serviceAndLogistics:c.futureSideReservations.serviceAndLogistics};}
 export function reviewTwoAirportAlternativeSites({parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),institutionReport,schoolReport,jointReport}={}){
@@ -114,22 +136,33 @@ export function reviewTwoAirportAlternativeSites({parentRoot=join(root,'developm
    // quality. A full planning envelope never grants new ground road use.
    options.push(opt);
   }
-  const ranked=options.slice().sort((a,b)=>Number(b.largerShaftScreen.passes)-Number(a.largerShaftScreen.passes)||Number(b.fullGeometryEnvelopeScreen)-Number(a.fullGeometryEnvelopeScreen)||Number(a.dv!==0)-Number(b.dv!==0)||Math.hypot(a.du,a.dv)-Math.hypot(b.du,b.dv)||a.du-b.du);
+  let ranked=options.slice().sort((a,b)=>Number(b.largerShaftScreen.passes)-Number(a.largerShaftScreen.passes)||Number(b.fullGeometryEnvelopeScreen)-Number(a.fullGeometryEnvelopeScreen)||Number(a.dv!==0)-Number(b.dv!==0)||Math.hypot(a.du,a.dv)-Math.hypot(b.du,b.dv)||a.du-b.du);
+  // Search only a bounded nearest subset of independently screened full
+  // candidate envelopes. A fixed center failure cannot prove every ground
+  // shaft in the same candidate's side land is unavailable.
+  let alternativeShaftTested=0,alternativeShaftScreenCount=0;
+  for(const o of ranked.filter(x=>x.fullGeometryEnvelopeScreen&&!x.largerShaftScreen.passes).slice(0,48)){
+   const a=seekAlternativeShaft(area,o,inspect,clear);alternativeShaftTested+=a.examined;
+   if(a.point){o.alternativeShaft=a;alternativeShaftScreenCount++;}
+   if(alternativeShaftScreenCount>=3)break;
+  }
+  ranked=ranked.sort((a,b)=>Number(!!b.alternativeShaft||b.largerShaftScreen.passes)-Number(!!a.alternativeShaft||a.largerShaftScreen.passes)||Number(b.fullGeometryEnvelopeScreen)-Number(a.fullGeometryEnvelopeScreen)||Number(a.dv!==0)-Number(b.dv!==0)||Math.hypot(a.du,a.dv)-Math.hypot(b.du,b.dv)||a.du-b.du);
   const opt=ranked[0]??null;
-  if(!opt){rows.push({id,district:site.fieldDistrict,sourceDigest:ref.digest,adminDigest:ref.adminDigest,existing,originalReview,examined,terminalScreen,supportScreen,allShapeScreen,shaftScreenCount,state:'requires-explicit-original-airport-land-and-design-owner',...noAuthority});continue;}
+  if(!opt){rows.push({id,district:site.fieldDistrict,sourceDigest:ref.digest,adminDigest:ref.adminDigest,existing,originalReview,examined,terminalScreen,supportScreen,allShapeScreen,shaftScreenCount,alternativeShaftTested,alternativeShaftScreenCount,state:'requires-explicit-original-airport-land-and-design-owner',...noAuthority});continue;}
   const groundProof=Object.fromEntries(['plaza','localStreet','publicTransportAndParking','serviceAndLogistics'].map(k=>[k,groundSample(ground,opt.shapes[k])]));
   const fullGround=Object.values(groundProof).every(z=>z.unknown===0&&z.road===0&&z.pedestrian===0);
-  const state=fullGround&&opt.fullGeometryEnvelopeScreen&&opt.largerShaftScreen.passes?'whole-campus-geometric-candidate-awaiting-original-owner':'elevated-single-service-hall-candidate-retain-native-ground-until-authority';
+  const proposedShaft=opt.largerShaftScreen.passes?{rect:opt.shapes.portalShaft,point:shiftPoint(c.landside.groundPortal,opt.delta),sourceKind:'original translated plaza portal',proof:opt.shapeReviews.portalShaft,result:opt.largerShaftScreen}:opt.alternativeShaft??null;
+  const state=fullGround&&opt.fullGeometryEnvelopeScreen&&proposedShaft?'whole-campus-geometric-candidate-awaiting-original-owner':'elevated-single-service-hall-candidate-retain-native-ground-until-authority';
   const candidate={kind:state,airportId:site.id,terminal:{proposalId:c.terminal.proposalId,footprint:opt.terminal,sizeM:c.terminal.sizeM,floors:c.terminal.floors,elevationsM:c.terminal.elevationsM,sourceGroundDatumM:c.terminal.sourceGroundDatumM,designWaitingSeats:c.designWaitingSeats},
    gateLinks:c.links.map(l=>({...l,existingGate:l.existingGate,candidateConcourseDoor:shiftPoint(l.candidateConcourseDoor,opt.delta),actualPath:null,entryAuthorized:false})),
-   ground:{preserveAllExistingNativeRoads:true,proposedPortalShaft:opt.largerShaftScreen.passes?opt.shapes.portalShaft:null,proposedPortalPoint:opt.largerShaftScreen.passes?shiftPoint(c.landside.groundPortal,opt.delta):null,originalFieldShaftUnchanged:site.dock.point,
+   ground:{preserveAllExistingNativeRoads:true,proposedPortalShaft:proposedShaft?.rect??null,proposedPortalPoint:proposedShaft?.point??null,proposedPortalSourceKind:proposedShaft?.sourceKind??null,proposedPortalGeometryProof:proposedShaft?.proof??null,originalFieldShaftUnchanged:site.dock.point,
     deferredPlaza:opt.shapes.plaza,deferredLocalStreet:opt.shapes.localStreet,deferredParking:opt.shapes.publicTransportAndParking,deferredLogistics:opt.shapes.serviceAndLogistics,geometryReview:groundProof,actualGroundRoadConnection:null,actualGroundConstruction:null},
    // Conservative reserve is just the elevated terminal footprint and
    // optional verified-geometric shaft. Deferred campus land is not reserved
    // as title. Future original owner must resolve all ground proposal areas.
-   proposedReservationRects:[opt.terminal,...(opt.largerShaftScreen.passes?[opt.shapes.portalShaft]:[])],
+   proposedReservationRects:[opt.terminal,...(proposedShaft?[proposedShaft.rect]:[])],
    fullPlanningEnvelope:boundsOf([site.deck,...Object.values(opt.shapes)]),nativeSupportScreen:opt.support,localSignedDependencyReviewComplete:false,...noAuthority};
-  rows.push({id,district:site.fieldDistrict,sourceDigest:ref.digest,adminDigest:ref.adminDigest,existing,originalReview,examined,terminalScreen,supportScreen,allShapeScreen,shaftScreenCount,secondaryExits:signed.secondaryExitCount,state,selected:{du:opt.du,dv:opt.dv,delta:opt.delta,shapeReviews:opt.shapeReviews,largerShaftScreen:opt.largerShaftScreen,fullGeometryEnvelopeScreen:opt.fullGeometryEnvelopeScreen,fullGroundSourceScreen:fullGround},candidate,alternativeSamples:ranked.slice(0,8).map(o=>({du:o.du,dv:o.dv,terminal:o.terminal,support:o.support,fullGeometryEnvelopeScreen:o.fullGeometryEnvelopeScreen,largerShaftScreen:o.largerShaftScreen})),...noAuthority});
+  rows.push({id,district:site.fieldDistrict,sourceDigest:ref.digest,adminDigest:ref.adminDigest,existing,originalReview,examined,terminalScreen,supportScreen,allShapeScreen,shaftScreenCount,alternativeShaftTested,alternativeShaftScreenCount,secondaryExits:signed.secondaryExitCount,state,selected:{du:opt.du,dv:opt.dv,delta:opt.delta,shapeReviews:opt.shapeReviews,largerShaftScreen:opt.largerShaftScreen,alternativeShaft:opt.alternativeShaft??null,fullGeometryEnvelopeScreen:opt.fullGeometryEnvelopeScreen,fullGroundSourceScreen:fullGround},candidate,alternativeSamples:ranked.slice(0,8).map(o=>({du:o.du,dv:o.dv,terminal:o.terminal,support:o.support,fullGeometryEnvelopeScreen:o.fullGeometryEnvelopeScreen,largerShaftScreen:o.largerShaftScreen})),...noAuthority});
  }
  check(rows.length===2,'two exact airport candidates required');
  return {scope:'two-retained-airport-alternative-source-siting-v1',pin:artifact.pin,geometryRef,originalReservationProofDigests:inputs,crowdReservationRef:crowdRef,crowdReservationBlob:crowdBlob,fixedReservationCount:reservations.length,rows,...noAuthority};
