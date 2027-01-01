@@ -102,6 +102,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  const field=createImpactDisplay({cases:createCasingPool(),blasts:createExplosionPool()});
  let burst=0,autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const combatQueue=[];
+ const heldShots=new Set();
  const pendingArmor=new Map();
  const pendingSupply=new Set();
  let combatPumping=false,ownedTab='weapon';
@@ -257,8 +258,11 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   }
   const {dx,dy}=tossing?trajectory():{dx:u-x,dy:v-y};
   const cs=Math.cos(cam.a),sn=Math.sin(cam.a);
-  const sx=Math.max(15,Math.min(w-15,cam.sx+cam.scale*(cs*dx-sn*dy)));
-  const sy=Math.max(15,Math.min(h-15,cam.sy+cam.scale*cam.pitch*(sn*dx+cs*dy)));
+  // Use the same unshaken ground transform as the input. Cosmetic
+  // recoil may move the world, never the player's sight or drag origin.
+  const pinned=manualPinned&&aimRoom===position().room&&aim&&twoStep()?projectAim(aim):null;
+  const sx=Math.max(15,Math.min(w-15,pinned?.[0]??(cam.sx+cam.scale*(cs*dx-sn*dy))));
+  const sy=Math.max(15,Math.min(h-15,pinned?.[1]??(cam.sy+cam.scale*cam.pitch*(sn*dx+cs*dy))));
   ctx.save();ctx.setTransform(d,0,0,d,0,0);
   const shape=()=>{
    ctx.beginPath();ctx.arc(sx,sy,9,0,Math.PI*2);
@@ -350,6 +354,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const worn=armor.worn||a?.selected===spec.id||a?.gear?.worn?.immunity===spec.id;
   action.textContent=seized?'已扣押':spec.kind==='vehicle'?(owned?(bay?.driving?'驾驶中':'去停靠点取车'):'领取'):worn?'卸下':owned?(spec.kind==='consumable'?'使用':'装备'):'领取';
   if(spec.kind==='ammo')action.textContent=pendingSupply.has(spec.id)?'领取中…':'领取 ×'+spec.pack;
+  if(pendingArmor.has(spec.id))action.textContent=pendingArmor.get(spec.id).slice(2,4)+'中…';
   action.disabled=seized||pendingArmor.has(spec.id)||pendingSupply.has(spec.id)||!!bay?.driving;
   action.onclick=gearAction(spec,a,me);
   card.append(art,title,sub,action);
@@ -422,7 +427,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   return Math.max(80,delay-20);
  };
  async function pumpCombat(){
-  if(combatPumping)return;
+  if(combatPumping||heldShots.size)return;
   combatPumping=true;
   try{
    while(combatQueue.length){
@@ -433,7 +438,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      if(wait>0){await new Promise(r=>setTimeout(r,job.valid?Math.min(40,wait):wait));continue}
     }
     let result;
-    try{result=job.valid&&!job.valid()?{cancelled:true}:await submit(job.command,job.valid,job.flight)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    try{result=(!job.sameOwner()||job.valid&&!job.valid())?{cancelled:true}:await submit(job.command,job.valid,job.flight,job.sameOwner)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
     if(result==null){
      if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
      result={error:'同步繁忙，请核对库存后再试'};
@@ -471,9 +476,41 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
   }finally{combatPumping=false}
  }
+ // A held pulse is either sent while still held, or discarded. No
+ // automatic retries and no unsent backlog behind a slow acknowledgement.
+ async function sendHeld(command,valid,flight){
+  if(combatInFlight||heldShots.size>=2||!valid())return null;
+  heldShots.add(flight);
+  try{
+   const result=await submit(command,valid,flight);
+   if(result?.cancelled)return null;
+   // A definite cooldown refusal consumes this input, not the hold.
+   if(result?.error==='请等发射动作结束')return null;
+   if(!result||result.error){
+    if(valid()){stopAuto('map');notice(result?.error||'发射未确认，正在核对弹量。')}
+    return null;
+   }
+   return result;
+  }catch{
+   if(valid()){stopAuto('map');notice('发射未确认，正在核对弹量。')}
+   return null;
+  }finally{
+   heldShots.delete(flight);
+   if(!heldShots.size)pumpCombat();
+   update(true);
+  }
+ }
  function queueCombat(command,valid,flight){
+  if(flight?.burstKey)return sendHeld(command,valid,flight);
   return new Promise(resolve=>{
-   combatQueue.push({command,resolve,valid,flight});
+   const initial=snapshot(),owner=ownerScope(),epoch=viewEpoch;
+   const cid=initial?.me?.cid,generation=initial?.me?.generation??initial?.life?.generation;
+   const sameOwner=()=>{
+    const data=snapshot();
+    return standalone||!!owner&&ownerScope()===owner&&cid===data?.me?.cid&&epoch===viewEpoch&&
+     generation===(data?.me?.generation??data?.life?.generation)&&!document.hidden;
+   };
+   combatQueue.push({command,resolve,valid,flight,sameOwner});
    combatInFlight++;
    pumpCombat();
   });
@@ -490,7 +527,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }else return null;
   }
   const spec=catalogItem(fields.model);
-  const armor=(spec?.kind==='armor'||spec?.id==='riotshield')&&['issue','equip','stow','unequip'].includes(op);
+  const armor=(spec?.kind==='armor'||spec?.kind==='immunity'||spec?.id==='riotshield')&&['issue','equip','stow','unequip'].includes(op);
   const supply=op==='issue'&&spec?.kind==='ammo';
   if(supply&&pendingSupply.has(spec.id))return null;
   if(armor&&pendingArmor.has(spec.id))return null;
@@ -502,8 +539,18 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    }
    if(armor){
     const verb=op==='stow'||op==='unequip'?'卸下':'穿戴';
-    pendingArmor.set(spec.id,'正在'+verb+spec.name+'…');
-    if(panel.open)render();
+    const progress='正在'+verb+spec.name+'…';
+    pendingArmor.set(spec.id,progress);
+    if(panel.open){
+     // Mark the tapped control now. Repainting every catalog canvas here
+     // would block both the next frame and the actual POST.
+     const card=panel.querySelector('.combat-gear-card[data-model="'+spec.id+'"] button');
+     if(card){card.disabled=true;card.textContent=verb+'中…'}
+     const row=equippedSlots(rawInventory(),actor()).find(slot=>slot.id===spec.id);
+     const off=row&&panel.querySelector('.equipped-slot[data-slot="'+row.slot+'"] button');
+     if(off){off.disabled=true;off.textContent=verb+'中…'}
+     document.getElementById('armoryResult').textContent=progress;
+    }
    }
    if(op==='surrender')notice('正在停下配合…');
    const result=queued?await queueCombat({type:'armory',op,...fields},valid,flight):await submit({type:'armory',op,...fields});
@@ -749,7 +796,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    return lastFxAt;
   }
  }
- function fire(valid,single=false){
+ function fire(valid,single=false,burstKey=null){
   if(!canUse())return;
   if(performance.now()<nextLocalShot)return;
   const item=combatHeld(),{dx,dy}=trajectory();
@@ -792,13 +839,17 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const sameActor=data=>data?.me?.cid===cid&&(data?.me?.generation??data?.life?.generation)===generation;
   // Keep the request id and feedback local to this input across a footing
   // refresh or an explicit rate refusal. Never predict damage or ammunition.
-  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,
+  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,
+   direction:trajectory,
+   ready:()=>!burstKey||performance.now()>=nextServerShot,
+   accepts:data=>sameActor(data)&&!!data?.me?.armory&&data?.paused===false,
    current:()=>epoch===viewEpoch&&owner===ownerScope()&&position().room===place&&
     combatHeld()?.model===item.model&&sameActor(snapshot()),
    dispatch(){
     const first=!this.sent;
     this.sent=true;
     this.sentAt=performance.now();
+    if(burstKey)nextServerShot=this.sentAt+weaponFireDelayMs(item.model);
     if(first&&valid()&&this.current()){
      this.recoilAt=trigger(item);
      sound();
@@ -828,7 +879,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
     receipts.set(key,{owner,place,confirmed,recoilAt:flight?.recoilAt,received:performance.now(),sameActor});
    }
    if(!flight?.sent)sound();
-   onStreetShot?.({...confirmed,model:item.model,melee:false});
+   if(!flight?.older)onStreetShot?.({...confirmed,model:item.model,melee:false});
   });
   update();
  }
@@ -851,6 +902,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const model=combatHeld()?.model,room=position().room,scope=source==='map'?tapScope():null;
   if(!model||!isAutoFire(model)||tossing||throwing()||melee()){fire();return}
   const token=++burst,owner=ownerScope(),mount=drivingCannon();
+  const burstKey=source==='map'?{}:null;
   holdingFire=true;fireSource=source;
   const valid=()=>token===burst&&holdingFire&&fireSource===source&&!document.hidden&&
    owner===ownerScope()&&mount===drivingCannon()&&position().room===room&&canUse()&&
@@ -860,7 +912,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(token!==burst||!holdingFire||fireSource!==source)return;
    // Bound prediction under slow acknowledgements. No queued burst on release.
    if(!valid()){stopAuto(source);return}
-   if(!combatInFlight&&performance.now()>=nextLocalShot)fire(valid);
+   const active=heldShots.size;
+   // The second pulse must use a different real input interval and a
+   // confirmed spare round. Never follow another gesture into its slot.
+   if(!combatInFlight&&performance.now()>=Math.max(nextLocalShot,nextServerShot)&&
+      (!active||active===1&&burstKey&&combatHeld()?.rounds>1&&
+       [...heldShots].every(f=>f.sent&&f.burstKey===burstKey)))fire(valid,false,burstKey);
    if(holdingFire&&fireSource===source)
     autoTimer=setTimeout(pulse,Math.max(16,Math.ceil(nextLocalShot-performance.now())));
   };
@@ -1015,7 +1072,8 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    reloadPad.style.bottom=directAim()?'calc(var(--base) + 54px)':'';
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
-    const sending=combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current();
+    const sending=combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
+     heldShots.size&&[...heldShots].some(f=>f.sent&&f.current());
     const label='装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
     reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0));

@@ -363,6 +363,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   }
   if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
+  let shotCommit;
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
@@ -375,7 +376,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
-    ])
+    ]);
+    // The original CAS batch has committed. A replay, refusal or failed
+    // attempt cannot supply the ordering proof for a new trigger input.
+    if(posted&&env[existingWorld63]===true&&command.type==='armory'&&command.op==='fire')shotCommit=version;
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
     if(e.message.includes('society_bank'))throw new RuleError('请检查银行开户、冻结状态和存款余额');
@@ -414,7 +418,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:trafficClockProjection(clock)}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,...(shotCommit?{shotCommit}:{}),account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:trafficClockProjection(clock)}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

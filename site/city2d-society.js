@@ -4494,7 +4494,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(roster)roster.hidden=!visible;
  }
  let verifiedCaseSnapshot=null;
- async function sync(command,flight,manufacturing){
+ // Only consecutive held inputs of the same gesture can share the
+ // mutation slot. All other actions still wait for the whole pair.
+ let shotPair=null,shotNeedsRead=false;
+ const shotOwner=()=>!document.hidden&&!sessionRejected&&visualReturnScope&&data?.me?.cid&&
+  Number.isSafeInteger(roleGeneration(data))?JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),sceneWakeEpoch]):null;
+ async function sync(command,flight,manufacturing,pair){
   if(manufacturing&&(!manufacturingCurrent(manufacturing.c,manufacturing.c.anchor)||
     command!==manufacturing.command||!manufacturingRecovery.matches(manufacturing)))return;
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
@@ -4505,13 +4510,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(command?.type==='stride'&&busy)return;
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;
-  if(busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
+  if(!pair&&busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    // Preserve the original queued command itself, but do not let an old
    // overview's queued click cross a later authenticated role boundary.
    const overviewRole=world63OwnerPlay&&(activeOverviewRead||manufacturingInFlight)?{overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
-   return new Promise(resolve=>{commandQueue.push({command,resolve,...overviewRole})});
+   return new Promise(resolve=>{commandQueue.push({command,resolve,...overviewRole,...(shotPair?{shotOwner:shotOwner()}:{} )})});
   }
-  if(busy)return;
+  if(busy&&!pair)return;
   if(world63OwnerPlay&&overviewRecovery&&command){
    if(['pulse','stride'].includes(command.type))return;
    return societyCommandFailure(command,overviewAuthRejected?'原授权已失效，本次操作未提交。请重新登录或刷新整个页面。':'共享状态尚未重新核实，本次新操作未提交。请先刷新。',true);
@@ -4538,6 +4543,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const readContextCurrent=()=>issuedSceneEpoch===sceneWakeEpoch&&issuedReadTraffic===trafficFocusEpoch&&
    issuedInForeground===(!document.hidden&&!sceneAsleep)&&issuedReadIdentity===captureReadIdentity();
   if(!command&&issuedInForeground)sceneWakePending=false;
+  if(pair){shotPair=pair;pair.active++}
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   const clinic=clinicFlight=world63OwnerPlay&&!world63ReadOnly&&(!command||command.type==='pulse')?
    {overview:!command,scene:issuedSceneEpoch,traffic:trafficFocusEpoch,scope:visualReturnScope}:null;
@@ -4548,7 +4554,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():manufacturing?.request??flight?.id??highwayBeginRequestId(command)??crypto.randomUUID()});
    const newShift=command?.type==='start'&&!pending&&!flight&&world63OwnerPlay&&!world63ReadOnly;
-   if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
+   if(!pair&&command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
@@ -4557,7 +4563,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(manufacturing)manufacturingInFlight=true;
    if(command)volunteerPending.sent(command);
    const response=overviewRead?overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
-    fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
+    fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat||pair?requestBody():pending.body,...(pair?{signal:AbortSignal.timeout(15000)}:{}),...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
    // The browser has taken the POST. Cosmetic failures must not lose its receipt.
    if(flight&&command?.type==='armory'&&command.op==='fire'){
     try{flight.dispatch()}catch{}
@@ -4582,6 +4588,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(overviewRead&&res.status===401)issuedReadIdentity=captureReadIdentity();
    const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await readSocietyResponse(res,Boolean(command));
    requireCurrentRead();responseDecoded=true;
+   if(pair){
+    if(!res.ok){
+     pair.closed=true;
+     if(res.status!==409)shotNeedsRead=true;
+    }else{
+     const version=result.shotCommit;
+     if(pair!==shotPair||shotNeedsRead||sessionRejected||requestScope!==visualReturnScope||!flight.accepts(result)||
+        result.replay!==false||!Number.isSafeInteger(version)||version<1){
+      pair.closed=true;shotNeedsRead=true;
+      return {error:'射击回执待核对，已停止连发。'};
+     }
+     // Older receipts can still present their own tracer. They may
+     // never roll back inventory, the scene clock, or the shared snapshot.
+     if(version<=pair.latest){flight.older=true;return result}
+     pair.latest=version;
+    }
+   }
    if(manufacturing){
     const c=manufacturing.c;
     const current=manufacturingView(c,c.anchor);
@@ -4614,7 +4637,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(!res.ok){
-    if(command&&!heartbeat&&res.status<500)pending=null;
+    if(!pair&&command&&!heartbeat&&res.status<500)pending=null;
     if(newShift&&res.status===409&&!res.redirected&&responseFormat(res)==='JSON'&&
        Object.keys(result).length===1&&Object.hasOwn(result,'error')&&shiftPositionMessages.has(result.error)){
      const error=result.error==='请先到现有正式工作地点并同步实际位置'?
@@ -4662,7 +4685,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(dialog.open)render();
     return result;
    }
-   if(command&&!heartbeat){pending=null;offer=null}
+   if(!command&&result.me&&mapScopeReadState==='confirmed')shotNeedsRead=false;
+   if(command&&!heartbeat){if(!pair)pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    // Compare confirmed reads, including legacy roles without a cid.
    // A POST can reveal a changed role before the next GET. Invalidate
@@ -4742,6 +4766,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(clinic)clinic.accepted=command?effortClockAccepted:lastVerifiedOverview?.snapshot===result;
   return result
   }catch(e){
+   if(pair&&(!responseDecoded||!pair.closed)){pair.closed=true;shotNeedsRead=true}
    if(manufacturing){
     recoverManufacturingOverview();
     if(!manufacturingView(manufacturing.c,manufacturing.c.anchor))return;
@@ -4800,7 +4825,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // A manufacturing write is recovered only via the tab record. Never offer
    // its body to the ordinary single-slot queue or clear a different write.
    if(manufacturing&&pending?.body===JSON.stringify({...command,request:manufacturing.request}))pending=null;
-   busy=false;
+   if(pair&&shotNeedsRead){
+    overviewRecovery=true;rejectQueuedOverviewRoles(null,true);
+   }
+   if(pair&&--pair.active===0){
+    shotPair=null;
+    if(shotNeedsRead&&!sessionRejected)syncAfterError=true;
+   }
+   busy=!!shotPair;
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
    if(command?.type!=='stride'||strideNeedsRead)flushPending();
@@ -4885,7 +4917,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function rejectQueuedOverviewRoles(current,all=false){
   for(let i=0;i<commandQueue.length;){
    const row=commandQueue[i];
-   if(Object.hasOwn(row,'overviewRole')&&(all||!current||row.overviewRole!==current)){
+   if(Object.hasOwn(row,'overviewRole')&&(all||!current||row.overviewRole!==current)||
+      Object.hasOwn(row,'shotOwner')&&(all||!row.shotOwner||row.shotOwner!==shotOwner())){
     commandQueue.splice(i,1);row.resolve(societyCommandFailure(row.command,'原排队操作的角色或授权已变化，未提交该操作。',true));
    }else i++;
   }
@@ -4901,7 +4934,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // A previously issued, ambiguous write owns its original request body.
    // A click queued behind this read must not replace or replay that body.
    // Explicitly report it was not sent; the original user may reconcile.
-   if(Object.hasOwn(next,'overviewRole')&&pending){
+   if((Object.hasOwn(next,'overviewRole')||Object.hasOwn(next,'shotOwner'))&&pending){
     next.resolve(societyCommandFailure(next.command,'此前操作回执尚未核实，本次排队操作未提交。请核对后手动确认。',true));continue;
    }
    next.resolve(sync(next.command));return;
@@ -5003,9 +5036,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   // general action queue after release, an owner change or a hidden tab.
   submitHeldFire(command,valid,flight){
    if(command?.type!=='armory'||command.op!=='fire'||typeof valid!=='function'||
-      busy||commandQueue.length||pending||document.hidden||sessionRejected||
-      overviewRecovery||overviewAuthRejected||!valid())return {cancelled:true};
-   return sync(command,flight)
+      commandQueue.length||pending||document.hidden||sessionRejected||shotNeedsRead||
+      overviewRecovery||overviewAuthRejected||!valid()||flight&&!flight.ready())return {cancelled:true};
+   if(!flight?.burstKey)return busy?{cancelled:true}:sync(command,flight);
+   if(!world63OwnerPlay||world63ReadOnly||!visualReturnScope||!flight.current())return {cancelled:true};
+   if(busy&&(!shotPair||shotPair.closed||shotPair.active>=2||shotPair.key!==flight.burstKey||
+    shotPair.model!==command.model))return {cancelled:true};
+   const pair=shotPair||{key:flight.burstKey,model:command.model,active:0,latest:0,closed:false};
+   if(flight.sent)return {cancelled:true};
+   return sync({...command,...flight.direction()},flight,null,pair)
   },canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);

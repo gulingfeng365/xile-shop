@@ -14340,7 +14340,7 @@ const armory=armoryUI({
  caseClock:()=>society?.caseClock(),
  position:()=>({x,y,room:roomKey()}),
   ownerScope:()=>society?.visualReturnScope(),
-  submit:async (command,valid,flight)=>{
+  submit:async (command,valid,flight,sameOwner)=>{
   if(world63OwnerPlay&&command?.type==='armory'&&['surrender','release'].includes(command.op)){
    const identity=()=>{
     const d=society.tradeSnapshot(),c=d?.me?.armory?.case;
@@ -14358,16 +14358,19 @@ const armory=armoryUI({
    }
    return result;
   }
-  const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
-  const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
   const walking=!car||!!drivingCannonId()&&command?.mounted===true;
-  // Reuse only a current receipt for this actor at this exact location.
-  const confirmed=walking&&!car&&command?.type==='armory'&&command.op==='fire'&&online.confirmedFooting();
-  if(!confirmed&&(!combat||walkingAction||!online.walkingFresh()))await online.refresh();
+  // Stowing, wearing armour and loading an on-foot magazine are inventory
+  // operations. The existing server still adjudicates every item and slot.
+  const onFoot=!car&&world63OwnerPlay&&command?.type==='armory'&&!command.mounted;
+  const personal=onFoot&&(['stow','unequip','reload'].includes(command.op)||
+   command.op==='issue'&&(command.model==='riotshield'||['armor','immunity'].includes(catalogItem(command.model)?.kind)));
+  const confirmed=onFoot&&['equip','issue','fire','throw','strike'].includes(command.op)&&online.confirmedFooting();
+  if(!personal&&!confirmed)await online.refresh();
   if(valid&&!valid())return {cancelled:true};
-  const send=()=>valid?society.submitHeldFire(command,valid,flight):society.compete(command);
+  const send=()=>sameOwner&&!sameOwner()?{cancelled:true}:
+   valid?society.submitHeldFire(command,valid,flight):society.compete(command);
   let result=await send();
-  if(result?.error==='请在步行位置同步后再操作'&&walking){
+  if(result?.error==='请在步行位置同步后再操作'&&walking&&!flight?.burstKey){
    await online.refresh();
    if(valid&&!valid())return {cancelled:true};
    result=await send();
