@@ -11,9 +11,10 @@ const validPose=p=>p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Numb
 const sameFrame=(a,b)=>a&&b&&a.protocol===b.protocol&&a.revision===b.revision&&a.rate===b.rate&&a.paused===false&&b.paused===false;
 const boxesFor=(a,b)=>[Math.min(a.x,b.x)-1536,Math.max(a.x,b.x)+1536,Math.min(a.y,b.y)-1536,Math.max(a.y,b.y)+1536];
 const maxAge=320000;
+function stepCount(from,to){return Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/32),Math.ceil(angle(from.angle,to.angle)/.8))}
 function sweep(geo,dim,from,to){
- const dist=Math.hypot(to.x-from.x,to.y-from.y),turn=Math.atan2(Math.sin(to.angle-from.angle),Math.cos(to.angle-from.angle));
- const count=Math.max(1,Math.ceil(dist/32),Math.ceil(Math.abs(turn)/.8));
+ const turn=Math.atan2(Math.sin(to.angle-from.angle),Math.cos(to.angle-from.angle));
+ const count=stepCount(from,to);
  if(count>75||!geo.clearDriveHull(geo.world,dim,from.x,from.y,from.angle))return false;
  let at={x:from.x,y:from.y,heading:from.angle};
  for(let i=1;i<=count;i++){
@@ -23,9 +24,21 @@ function sweep(geo,dim,from,to){
  }
  return true
 }
+// Map prefetch focus is not path simplification. Choose only actual source
+// endpoint coordinates for neighbourhood loading; the full immutable path
+// is still swept at every actual step/microstep against the signed map.
+// If any hull is outside verified loaded coverage, the original solver fails.
+function mapFocusPoints(envelope){
+ const out=[];
+ for(const p of [envelope.binding.pose,...envelope.steps.map(x=>x.to)]){
+  if(!out.some(q=>Math.abs(q.x-p.x)<=3000&&Math.abs(q.y-p.y)<=3000))out.push({x:p.x,y:p.y});
+  if(out.length>112)return null;
+ }
+ return out
+}
 // The worker constructs these references from its original private closures,
 // not from HTTP bodies. Do not expose raw rows or geometry providers.
-export function createRegisteredDriveRecoveryPreparation({readOwnRow,readClock,scopeFor,readMapOwner,readSignedMap,readParking,blockedLegal,validateEnvelope}={}){
+export function createRegisteredDriveRecoveryPreparation({readOwnRow,readClock,scopeFor,readMapOwner,readSignedMap,readParking,blockedLegal,validateEnvelope,validateRawEnvelope}={}){
  const staged=new WeakMap;
  async function readHead(env,uid){
   if(!env?.XILE_DB||typeof uid!=='string'||!uid)return null;
@@ -65,11 +78,15 @@ export function createRegisteredDriveRecoveryPreparation({readOwnRow,readClock,s
   return Object.freeze({source:'world63-own-registered-drive-path-anchor-v1',anchorRef,scope,cid,generation,revision,geometryPin,
    pose,ageMs:Date.now()-seen,expiresAfterMs:maxAge,authority:'comparison-only',writes:0});
  }
- async function prepareStaticPath(env,uid,request){
+ async function prepareStaticPath(env,uid,request,protocol='v1'){
   const s=await readHead(env,uid);if(!s)return null;
-  if(typeof validateEnvelope!=='function')return null;
-  const envelope=validateEnvelope(s.head,request,{now:Date.now()});
-  const map=await readSignedMap(env.XILE_DB,[envelope.binding.pose,...envelope.steps.map(x=>x.to)]);
+  const validator=protocol==='v1'?validateEnvelope:protocol==='raw-v2'?validateRawEnvelope:null;
+  if(typeof validator!=='function')return null;
+  const envelope=validator(s.head,request,{now:Date.now()});
+  // Separate bounded geometry CPU, never trim a trace to get it accepted.
+  if(envelope.steps.reduce((n,step)=>n+stepCount(step.from,step.to),0)>1024)return null;
+  const focus=mapFocusPoints(envelope);if(!focus)return null;
+  const map=await readSignedMap(env.XILE_DB,focus);
   if(!map||map.pin!==s.map.pin||map.releaseDigest!==s.map.releaseDigest||!await map.check())return null;
   const geo=s.parking.nativePositionGeometry(map.world),dim=geo.models[s.style],segments=[];
   if(!dim)return null;
@@ -83,7 +100,7 @@ export function createRegisteredDriveRecoveryPreparation({readOwnRow,readClock,s
   // No status/receipt implying movement. Geometry cannot prove actual
   // historic traffic, collision, closures, or all regional source fences.
   const token=Object.freeze({source:'world63-registered-drive-static-path-review-v1',staticGeometryVerified:true,
-   dynamicCoverageVerified:false,committable:false,readyForRelease:false,segments:segments.length,writes:0});
+   dynamicCoverageVerified:false,committable:false,readyForRelease:false,protocol,segments:segments.length,writes:0});
   staged.set(token,{uid,env,s:next,envelope,segments:Object.freeze(segments),map});
   return token
  }
