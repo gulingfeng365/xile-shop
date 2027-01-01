@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {measureFloor} from '../../../site/city2d-rebuild-area.js';
+import {clip} from '../../../site/city2d-rebuild-physics.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {loadFixedCampusReservations,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
 
@@ -29,7 +30,7 @@ test('real YD-BC-04-D02 unresolved school four complete connected geometry compo
  assert.equal(row.originalRoadRoutesVerified,4);
  assert.equal(row.actualLandRights,null);assert.equal(row.actualPlacement,null);assert.equal(row.actualCampusAccess,null);assert.equal(row.mayActivate,false);
  assert.deepEqual(row.components.map(c=>c.kind).sort(),['court','field','gym','wing']);
- const expected={wing:[18120,11536,2,3],gym:[18115,11546,2,3],field:[18115,11543,2,3],court:[18122,11537,2,2]};
+ const expected={wing:[18116,11551,3,2],gym:[18115,11544,2,3],field:[18120,11537,3,2],court:[18115,11547,2,2]};
  for(const [i,c] of row.components.entries()){
   assert.deepEqual(c.q,expected[c.kind]);
   assert.equal(c.actualParcelTitle,null);assert.equal(c.actualNewDoor,null);
@@ -41,6 +42,12 @@ test('real YD-BC-04-D02 unresolved school four complete connected geometry compo
   assert.ok(fixed.reservations.every(f=>!overlap(c.q,f.q)));
   assert.ok(row.components.slice(0,i).every(other=>!overlap(c.q,other.q)));
   const w=c.walk;
+  const paths=[w.originalForward.points,w.originalReverse.points,w.proposedSameSideConnector];
+  const hits=(path,rect)=>path.some((p,j)=>j>0&&clip(rect,path[j-1],p,8));
+  for(const other of row.components){
+   assert.ok(paths.every(path=>other.proposedNativeLocalLayout.parkingGeometry.every(b=>!hits(path,b))));
+   assert.ok(other.proposedNativeLocalLayout.roads.every(road=>!hits(w.proposedSameSideConnector,road)));
+  }
   assert.ok(same(w.originalForward.points[0],row.unchangedOriginalTeaching.point));
   assert.ok(same(w.originalReverse.points.at(-1),row.unchangedOriginalTeaching.point));
   assert.ok(same(w.originalForward.points.at(-1),w.actualExistingCorner));
@@ -61,4 +68,23 @@ test('real YD-BC-04-D02 unresolved school four complete connected geometry compo
    assert.equal(c.physicalPlan.centreMarking.length,2);
   }
  }
+});
+
+test('real YD-JH-05-D02 multiple retained campuses: all accepted original walks and proposed connectors clear every new parking bay', {skip:missing?'requires three exact proof artifacts':false},()=>{
+ const r=reviewSchoolMultiparcel({...files,districtIds:['YD-JH-05-D02']});
+ assert.equal(r.observed,3);assert.equal(r.complete,2);assert.equal(r.geometryBlocked,1);
+ const rows=r.districts[0].rows.filter(row=>row.components);
+ assert.deepEqual(rows.map(row=>row.sourceId),['road-1121606460','xlb-yd-jh-05-town-0005-1h']);
+ const all=rows.flatMap(row=>row.components);
+ assert.equal(all.length,8);
+ const hits=(path,rect)=>path.some((p,j)=>j>0&&clip(rect,path[j-1],p,8));
+ for(const [i,a] of all.entries()){
+  const paths=[a.walk.originalForward.points,a.walk.originalReverse.points,a.walk.proposedSameSideConnector];
+  for(const [j,b] of all.entries()){
+   if(i!==j)assert.ok(!overlap(a.q,b.q));
+   assert.ok(paths.every(path=>b.proposedNativeLocalLayout.parkingGeometry.every(rect=>!hits(path,rect))));
+   assert.ok(b.proposedNativeLocalLayout.roads.every(rect=>!hits(a.walk.proposedSameSideConnector,rect)));
+  }
+ }
+ assert.ok(rows.every(row=>row.mayActivate===false&&row.actualCampusAccess===null&&row.actualPlacement===null));
 });
