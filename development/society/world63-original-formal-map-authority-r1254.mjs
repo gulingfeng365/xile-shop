@@ -2,6 +2,7 @@
 // immutable geometry, NOT station authority or payment. No mount, route or write run.
 export const originalFormalMapAuthority=Symbol('private original map authority owner');
 export const BASE_MAP_RUNTIME='bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562';
+export const STAGED_MAP_RUNTIME='fa9a791081ce306d7f2e47f7015df1d0c029cbac435cc97395eb520630f35507';
 export const BASE_MAP_ENTRY='fd8e048b973702a152567c25374820149d8633d8de3c0f1b531085d2331d3e6e';
 const BASE_WORKER='d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b';
 const source='original-official-signed-map-release-v2',authorityDomain='formal-official-signed-map',headSource='original-official-signed-map-head-v2',revSource='original-signed-map-revocation-v1';
@@ -13,10 +14,10 @@ const hashBytes=async x=>hex(await crypto.subtle.digest('SHA-256',x)),hash=x=>ha
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 function snap(x){const active=new Set();function c(v){if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return v;if(!v||typeof v!=='object'||active.has(v))throw Error('nonplain map approval');active.add(v);
  const a=Array.isArray(v),p=Object.getPrototypeOf(v),d=Object.getOwnPropertyDescriptors(v),ks=Reflect.ownKeys(d);if(a?p!==Array.prototype:p!==Object.prototype&&p!==null)throw Error('nonplain map approval');if(ks.some(k=>typeof k!=='string'||!Object.hasOwn(d[k],'value')||k!=='length'&&!d[k].enumerable))throw Error('live map approval');let z;if(a){const n=d.length.value;if(!N(n)||ks.length!==n+1)throw Error('sparse map approval');z=Array.from({length:n},(_,i)=>{if(!d[String(i)])throw Error('sparse map approval');return c(d[String(i)].value)})}else z=Object.fromEntries(ks.sort().map(k=>[k,c(d[k].value)]));active.delete(v);return Object.freeze(z)}return c(x)}
-const providers=new WeakMap,proofs=new WeakMap;
+const providers=new WeakMap,proofs=new WeakMap,preparedPlans=new WeakMap;
 const pinKeys=['world','major','minor','frame','unitsPerMetre','revision','manifestDigest'];
 const pinValid=p=>exact(p,pinKeys)&&p.world==='YD'&&p.major===1&&N(p.minor)&&p.frame==='XL-KM-SE-1'&&p.unitsPerMetre===24&&/^xl-map-02-[0-9a-f]{24}$/.test(p.revision)&&H(p.manifestDigest);
-// Original gM closure register proposal. No clients, sessions, raw requests, DB statements or owner identities are cached. Only exact private asset handle and existing closures.
+// Original gM closure registers before t.fetch / before A2. This is a public-origin request-triggered cache population, never authorization. No session, request, identity or authority is cached. Only exact private asset handle and existing closures.
 export function installOriginalSignedMapGeometryOwner(db,assets,{ownerToken,readActive,readBundle,readView,readAsset,verifyBundleOwner},a){
  if(a!==originalFormalMapAuthority||!db?.prepare||!assets?.fetch||typeof ownerToken!=='function'||![readActive,readBundle,readView,readAsset,verifyBundleOwner].every(f=>typeof f==='function'))return false;
  const prior=providers.get(db);if(prior?.assets===assets&&prior.ownerToken===ownerToken)return true;
@@ -56,7 +57,7 @@ const revokeBind=(actor,h,id,receiptHash)=>[actor,h.worldVersion,json([revSource
 const sessionBind=s=>[s.tokenHash,s.actor,s.expiresAt,s.createdAt];
 const mapHeadFields=['mapRevision','manifestHash','bundleHash','releaseId'],mapKeys=[...mapHeadFields,'directoryHash'];
 const approvalKeys=['operation','requestId','stationUid','formalDatabaseHash','epochId','epochAt','worldVersion','worldMs','exactWorldBodyHash',...mapKeys,'entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId','originalReleaseApprovalId','originalReleaseApprovalHash','expiresRealMs','expiresWorldMs','predecessorReceipt','predecessorHash'];
-const validNative=(p,env,write=true)=>p?.source==='original-approved-map-authority-native-owner-v2'&&p.verified===true&&p.verifiedFormalDatabase===true&&p.explicitMapAuthorityActivationApproved===true&&(!write||p.exclusiveReleaseWriterVerified===true)&&p.nativeWorldHeadPreservationVerified===true&&p.baseWorkerHash===BASE_WORKER&&p.baseEntryHash===BASE_MAP_ENTRY&&p.baseRuntimeHash===BASE_MAP_RUNTIME&&p.formalBindingName==='XILE_DB'&&H(p.formalDatabaseHash)&&K(p.stationUid)&&p.stationUid===env.XILE_OWNER_UID&&K(p.keyId)&&H(p.publicKey)&&H(p.entryModuleHash)&&H(p.runtimeModuleHash)&&H(p.workerModuleHash)&&K(p.deploymentId)&&K(p.signingApprovalId);
+const validNative=(p,env)=>p?.source==='original-approved-map-authority-native-owner-v2'&&p.verified===true&&p.verifiedFormalDatabase===true&&p.explicitMapAuthorityActivationApproved===true&&p.nativeWorldHeadPreservationVerified===true&&p.baseWorkerHash===BASE_WORKER&&p.baseEntryHash===BASE_MAP_ENTRY&&p.baseRuntimeHash===BASE_MAP_RUNTIME&&p.formalBindingName==='XILE_DB'&&H(p.formalDatabaseHash)&&K(p.stationUid)&&p.stationUid===env.XILE_OWNER_UID&&K(p.keyId)&&H(p.publicKey)&&p.entryModuleHash===BASE_MAP_ENTRY&&p.runtimeModuleHash===STAGED_MAP_RUNTIME&&p.workerModuleHash===BASE_WORKER&&K(p.deploymentId)&&K(p.signingApprovalId);
 const typedHeadKeys=['source','epochId','epochAt',...mapHeadFields,'receiptActor','receiptId','receiptHash','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs'];
 async function verifySignature(p,sig,keyId,ap){if(!exact(p,approvalKeys)||keyId!==ap.keyId||unhex(sig)?.length!==64)return false;const k=await crypto.subtle.importKey('raw',unhex(ap.publicKey),'Ed25519',false,['verify']);return crypto.subtle.verify('Ed25519',k,unhex(sig),enc(json(['formal-official-map-station-authorization-v2',keyId,p])))}
 async function priorMap(db,h,ap){
@@ -75,9 +76,9 @@ export async function readOriginalFormalMapAuthority(env,verifyOriginalNativeMap
  try{
  const db=env?.XILE_DB;if(!db?.prepare)return null;
  const ap=snap(await verifyOriginalNativeMapSource(env,db)),h=snap(await dbget(db,originalMapAuthorityHeadSQL)),geo=await readOriginalSignedMapGeometry(env,a);
- if(!validNative(ap,env,false)||!h||!geo)return null;
+ if(!validNative(ap,env)||!h||!geo)return null;
  const prior=await priorMap(db,h,ap),p=prior?.head;
- if(!prior||prior.absent||!same(p,geo,mapHeadFields)||prior.body.directoryHash!==geo.directoryHash||prior.body.stationApproval.directoryHash!==geo.directoryHash||!N(p.expiresRealMs,Date.now()+1)||!N(p.expiresWorldMs,h.worldMs+1)||!same(prior.body.stationApproval,ap,['formalDatabaseHash','stationUid']))return null;
+ if(!prior||prior.absent||!same(p,geo,mapHeadFields)||prior.body.directoryHash!==geo.directoryHash||prior.body.stationApproval.directoryHash!==geo.directoryHash||!N(p.expiresRealMs,Date.now()+1)||!N(p.expiresWorldMs,h.worldMs+1)||!same(prior.body.stationApproval,ap,['formalDatabaseHash','stationUid','entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId']))return null;
  const latest=await readOriginalSignedMapGeometry(env,a);
  if(env.XILE_DB!==db||!latest||!eq(latest,geo)||proofs.get(latest)?.o!==proofs.get(geo)?.o||!eq(h,await dbget(db,originalMapAuthorityHeadSQL))||!eq(prior,await priorMap(db,h,ap))||!eq(ap,snap(await verifyOriginalNativeMapSource(env,db))))return null;
  return snap({source:'original-current-formal-signed-map-authority-v2',originalMapHeadVerified:true,originalMapHeadPath:['formalSignedMapAuthorityV2'],originalMapReceiptId:p.receiptId,originalMapReceiptPayloadHash:p.receiptHash,originalMapReceiptActor:p.receiptActor,epochId:p.epochId,epochAt:p.epochAt,worldVersion:h.worldVersion,worldMs:h.worldMs,...Object.fromEntries(mapKeys.map(k=>[k,k==='directoryHash'?geo.directoryHash:p[k]])),expiresRealMs:p.expiresRealMs,expiresWorldMs:p.expiresWorldMs,authorizesPay:false,authorizesHire:false});
@@ -86,10 +87,10 @@ export async function readOriginalFormalMapAuthority(env,verifyOriginalNativeMap
 // Original station approval must be genuine and separately scoped. No live key, release approval, writer lock, preservation verification or caller exists yet.
 export function createOriginalFormalMapAuthorityOwner({authorize,readOriginalAuthSessionFence,verifyOriginalNativeMapSource,verifyOriginalStationMapApproval},a){
  if(a!==originalFormalMapAuthority||![authorize,readOriginalAuthSessionFence,verifyOriginalNativeMapSource,verifyOriginalStationMapApproval].every(f=>typeof f==='function'))throw Error('actual native station/map authority required');
- async function change(request,env,requestId,operation,auth){
+ async function prepare(request,env,requestId,operation,auth){
   if(auth!==a||typeof requestId!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(requestId)||!['approve','revoke'].includes(operation))return null;
   try{
-   const db=env?.XILE_DB;if(!db?.batch||env.SOCIETY!=='enabled')return null;
+   const db=env?.XILE_DB;if(!db?.prepare||env.SOCIETY!=='enabled')return null;
    const actor=await authorize(request,env);if(actor!==env.XILE_OWNER_UID||!K(actor))return null;
    const session=snap(await readOriginalAuthSessionFence(request,env,actor,db)),ap=snap(await verifyOriginalNativeMapSource(env,db));
    if(session?.source!=='original-A2-session-fence-v1'||session.verified!==true||session.actor!==actor||!H(session.tokenHash)||!K(session.createdAt)||Date.parse(session.expiresAt)<=Date.now()||!validNative(ap,env))return null;
@@ -110,11 +111,16 @@ export function createOriginalFormalMapAuthorityOwner({authorize,readOriginalAut
    const guards=[headFence,sessionFence,clockFence],bind=[...headBind(h),...sessionBind(session),p.expiresRealMs];
    if(!prior.absent){guards.push(receiptFence,"NOT EXISTS("+originalMapRevokeSQL+")");bind.push(...receiptBind(prior.receipt),...revokeBind(actor,h,prior.head.receiptId,prior.head.receiptHash))}
    const insert="INSERT INTO society_receipts VALUES(?,?,?,0,CASE WHEN "+guards.join(" AND ")+" THEN ? ELSE -1 END,?)";
-   let ambiguous=false;try{await db.batch([db.prepare(insert).bind(actor,requestId,JSON.stringify(body),...bind,version,h.worldMs),db.prepare("INSERT OR REPLACE INTO society_world VALUES(1,?,?)").bind(version,JSON.stringify(next))])}catch{ambiguous=true}
-   const r=await dbget(db,receiptSQL,actor,requestId),after=await dbget(db,originalMapAuthorityHeadSQL);
-   if(!r||r.delta!==0||r.version!==version||r.worldMs!==h.worldMs||!eq(parse(r.command),body)||after?.worldVersion!==version||after?.worldMs!==h.worldMs||!eq(parse(after.exactWorldBody),next))return Object.freeze({ok:false,requiresOriginalReceiptRecheck:true});
-   return Object.freeze({ok:true,receiptId:requestId,version,operation,delta:0,replayed:ambiguous,authorizesEmployment:false,authorizesPay:false});
+   // No common release-writer lock exists in the observed D1 schema or current map owner.
+   // A callback claiming an exclusive lock cannot make a cross-deployment D1 transaction atomic.
+   // Keep only an opaque sealed private source plan with exact original guards. No native
+   // commit or consume path may be installed until the genuine shared release lock/transaction
+   // owner provides current deployment proof and holds the lock through the same native D1 batch.
+   // Do not expose SQL, session hash or receipt payload out of this private closure.
+   const ticket=Object.freeze({ok:false,source:'original-formal-map-authority-preparation-v3',prepared:true,requiresOriginalReleaseWriterTransactionOwner:true,readyForRelease:false,writes:0});
+   preparedPlans.set(ticket,{db,env,request,actor,h,session,ap,geo,prior,approval,sourceReleaseProof:proofs.get(latest),receipt:{sql:insert,bind:Object.freeze([actor,requestId,JSON.stringify(body),...bind,version,h.worldMs])},world:{sql:"INSERT OR REPLACE INTO society_world VALUES(1,?,?)",bind:Object.freeze([version,JSON.stringify(next)])}});
+   return ticket;
   }catch{return null}
  }
- return Object.freeze({change});
+ return Object.freeze({prepare});
 }
