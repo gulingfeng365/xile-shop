@@ -1461,6 +1461,30 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
  }
 }
 
+/* Only collapse the row when the corresponding control is installed. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) main:has(#mapCityToggle[aria-expanded=false]:not([hidden])) #routes:not([hidden]){
+  display:none
+ }
+ body[data-world63-owner-play] #mapSpaceToggles #mapCityToggle:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:#f7d27b;color:#183e34;padding:4px 10px;border-color:#bd903b80
+ }
+ body[data-world63-owner-play] #mapSpaceToggles #mapCityToggle[aria-expanded=true]{
+  background:#244f44;color:#fff7da
+ }
+ #mapCityToggle::after{
+  content:'';width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;
+  transform:translateY(2px) rotate(-45deg)
+ }
+ #mapCityToggle[aria-expanded=true]::after{transform:translateY(-2px) rotate(135deg)}
+ body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act{min-width:0}
+ body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #status{min-width:0}
+ body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #action{
+  max-width:min(104px,56%);white-space:normal;overflow-wrap:anywhere;padding-inline:7px;line-height:1.25;
+  text-wrap:balance;font-size:13px
+ }
+}
 /* Ordinary portrait touch HUD: keep the location/route, job, vitals and
    stamina in a compact non-overlapping stack. The old fixed offsets had
    conflicting specificity when a task and a route were both active. */
