@@ -8,7 +8,7 @@
     "world63-vehicle-water-map-shared.mjs": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
   },
   "candidate": {
-    "worker.js": "fbe70960cc71823ce43e7055621fcd2cddffe74ef522f40328c04df4095bf3f1",
+    "worker.js": "4e85bd23b29738f84871e3d78a618186fd77b4aafb543db220dd5f6f4e7bd1c3",
     "world63-reviewed-park-handoff.mjs": "7d48f820eedef24d8975bd9adcb0cd4b16aa1dbbbf1e8115da7ce7c0774b51dd",
     "world63-vehicle-water-map-shared.mjs": "b509c11b70db8a2390627bbbe138ea6ec8f0191fccb4a23dc094d262e0763853"
   },
@@ -58,9 +58,32 @@
     }
   ],
   "clientSourceSyntax": 0,
-  "validatorRef": "690e6bcc413fc8cb44cdf8d151f460a624ed019c",
+  "validatorRef": "4b4aaa734f43e240c81e353339b0d9a562adc64e",
   "noProductionDataRead": true,
   "d1MetadataOnly": true,
+  "d1ReadOnlyExplain": {
+    "own": {
+      "compiled": true,
+      "bindings": 1,
+      "opcodes": 130
+    },
+    "guard": {
+      "compiled": true,
+      "bindings": 37,
+      "opcodes": 471
+    }
+  },
+  "rawFrameV2": {
+    "explicitPrivateSelector": true,
+    "originalV1Unchanged": true,
+    "maxAdjacentFrames": 256,
+    "minDurationMs": 1,
+    "maxDurationMs": 5000,
+    "maxTotalDurationMs": 320000,
+    "geometryMicrostepsMax": 1024,
+    "signedMapFocusLimit": 112,
+    "noPathSimplification": true
+  },
   "missingCurrentTrafficProof": true,
   "noReceiptImplemented": true,
   "formalQa": false,
