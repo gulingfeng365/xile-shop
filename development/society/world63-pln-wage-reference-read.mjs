@@ -42,14 +42,19 @@ export function makePrivateWageReference({regionsSource, citySourceById, authori
  const midpoint=weightedMedian(bands,employees,'salary'),amounts=[...table.values()].flatMap(x=>x.monthly.flat());
  if(table.size!==296||amounts.length!==5920||midpoint!==spec.median||Math.min(...amounts)!==spec.min||Math.max(...amounts)!==spec.max)fail('summary mismatch');
  return Object.freeze({
-  async lookup(ownerContext, {districtId,cityId,sector,roleKey}={}){
-   // No caller-supplied mapping, current revision or historical-id fallback.
-   // Both injected callbacks belong to the existing private server owner.
-   if(typeof districtId!=='string'||!districtId||typeof cityId!=='string'||!cityId||
-      !Number.isInteger(sector)||typeof roleKey!=='string'||!roleKey)return null;
-   const query=Object.freeze({cityId,districtId,sector,roleKey});
-   let mapping;
+  async lookup(ownerContext, input){
    try {
+    // Reject malformed input before any private provider call, including throwing getters.
+    if(!input||typeof input!=='object'||Array.isArray(input))return null;
+    const keys=Object.keys(input).sort();
+    if(keys.join(',')!=='cityId,districtId,roleKey,sector')return null;
+    const {districtId,cityId,sector,roleKey}=input;
+    // No caller-supplied mapping, current revision or historical-id fallback.
+    // Both injected callbacks belong to the existing private server owner.
+    if(typeof districtId!=='string'||!districtId||typeof cityId!=='string'||!cityId||
+       !Number.isInteger(sector)||typeof roleKey!=='string'||!roleKey)return null;
+    const query=Object.freeze({cityId,districtId,sector,roleKey});
+    let mapping;
     const result=await readCurrentSignedDistrictMapping(ownerContext,query);
     if(!result)return null;
     mapping=Object.freeze({kind:result.kind,verified:result.verified,current:result.current,
@@ -65,13 +70,13 @@ export function makePrivateWageReference({regionsSource, citySourceById, authori
     // Final authority must revalidate this exact signed crosswalk/revision and
     // this exact query under current owner scope before disclosing anything.
     if(await authorizeExistingOwner(ownerContext,query,mapping)!==true)return null;
+    const row=table.get(mapping.historicalDistrictId);
+    if(!row||row.city!==mapping.historicalCityId)return unknown('unverified-historical-district-crosswalk');
+    const role=typeof roleKey==='string'?/^base:([0-4])$/.exec(roleKey):null;
+    if(!Number.isInteger(sector)||sector<0||sector>11||!role)return unknown('extended-or-unverified-role');
+    const industry=spec.macroIndustryBySector[sector],i=spec.sectorKeys.indexOf(industry),j=Number(role[1]),monthly=row.monthly[i][j];
+    return Object.freeze({kind:'reference-not-price',formal:false,publicOutput:false,known:true,referenceGrossMonthlyCents:monthly,shiftAverageCentsNumerator:monthly,shiftAverageCentsDenominator:44,hoursPerShift:4,unit:'cent-v2',currency:'联邦币',historicalBaseRole:spec.roles[sector].roleTitles[j],mappingKind:'original-base-index-reference-only',macroIndustry:industry,formalQuoteCents:null,newApprovedQuoteCents:null,oldContractCents:null,paidCents:null,contract:null});
    } catch { return null; }
-   const row=table.get(mapping.historicalDistrictId);
-   if(!row||row.city!==mapping.historicalCityId)return unknown('unverified-historical-district-crosswalk');
-   const role=typeof roleKey==='string'?/^base:([0-4])$/.exec(roleKey):null;
-   if(!Number.isInteger(sector)||sector<0||sector>11||!role)return unknown('extended-or-unverified-role');
-   const industry=spec.macroIndustryBySector[sector],i=spec.sectorKeys.indexOf(industry),j=Number(role[1]),monthly=row.monthly[i][j];
-   return Object.freeze({kind:'reference-not-price',formal:false,publicOutput:false,known:true,referenceGrossMonthlyCents:monthly,shiftAverageCentsNumerator:monthly,shiftAverageCentsDenominator:44,hoursPerShift:4,unit:'cent-v2',currency:'联邦币',historicalBaseRole:spec.roles[sector].roleTitles[j],mappingKind:'original-base-index-reference-only',macroIndustry:industry,formalQuoteCents:null,newApprovedQuoteCents:null,oldContractCents:null,paidCents:null,contract:null});
   }
  })
 }
