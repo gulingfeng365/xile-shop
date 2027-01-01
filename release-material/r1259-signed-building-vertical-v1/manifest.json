@@ -1,0 +1,564 @@
+{
+  "format": "official-owner-compressed-slot-release-material-v1",
+  "sourcePR": 2454,
+  "sourceHead": "68a67fb3a87ec43ae3dccbc4739808f3fe308725",
+  "materialReadbackRef": "aa7d8b2989631bc3263130f43bceb15a2f22cbb2",
+  "currentOfficial": {
+    "deployment": "2a33e0fd-e0df-46c0-9898-9db3ff9a5b39",
+    "version": "c7b6900d-c484-4d2e-99c6-6efce511e322",
+    "percentage": 100,
+    "handlers": [
+      "fetch",
+      "scheduled"
+    ],
+    "runtime": {
+      "assets": {
+        "html_handling": "none",
+        "not_found_handling": "none",
+        "serve_directly": false,
+        "raw_run_worker_first": true,
+        "base_path": "/"
+      },
+      "compatibility_date": "2026-12-12",
+      "usage_model": "standard"
+    },
+    "bindingCount": 91,
+    "bindingShapeSHA": "6ea6dff3afc6377f1131898a95e13a2b333794a831b7b6d7f915beb2323ef803",
+    "etag": "c3e0bf0b725bf02355f7ebd806838175a9b1b3f9e40bacc27bd9222cc07c1324",
+    "modules": [
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+      },
+      {
+        "name": "pop-formal-current-activity-owner-runtime.mjs",
+        "sha": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63"
+      },
+      {
+        "name": "pop-formal-legacy-runtime.mjs",
+        "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      },
+      {
+        "name": "world63-owner-rural-rights-runtime.mjs",
+        "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+      },
+      {
+        "name": "world63-pop-approved-national-jobset.mjs",
+        "sha": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+      },
+      {
+        "name": "pop-formal-population-review-inspection-runtime.mjs",
+        "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+      },
+      {
+        "name": "world63-manufacturing-lot-cost-owner-read.mjs",
+        "sha": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a"
+      },
+      {
+        "name": "national-opening-r2-reader.mjs",
+        "sha": "6964c392a21d434454506e9a48961b11ebae879713bc193c3655d6e99aa3c62e"
+      },
+      {
+        "name": "pop-campus-vocational-runtime.mjs",
+        "sha": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846"
+      },
+      {
+        "name": "pop-formal-local-scene-runtime.mjs",
+        "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+      },
+      {
+        "name": "world63-address-inventory-owner-core.mjs",
+        "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+      },
+      {
+        "name": "world63-farm-cost-owner-read.mjs",
+        "sha": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99"
+      },
+      {
+        "name": "world63-vehicle-water-map-shared.mjs",
+        "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+      },
+      {
+        "name": "pop-formal-physical-worksites-runtime.mjs",
+        "sha": "c25d568ccf094abef4e88801be43beaef20c3c566d31515f175e8f5f5cb73660"
+      },
+      {
+        "name": "public-services-runtime.mjs",
+        "sha": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4"
+      },
+      {
+        "name": "world63-residential-inventory-manifest.mjs",
+        "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+      },
+      {
+        "name": "xlrt-qa-formal-proof.mjs",
+        "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+      },
+      {
+        "name": "pop-formal-append-scene-runtime.mjs",
+        "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+      },
+      {
+        "name": "pop-named-market-runtime.mjs",
+        "sha": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d"
+      },
+      {
+        "name": "pop-retail-pilot-runtime.mjs",
+        "sha": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a"
+      },
+      {
+        "name": "world63-address-inventory-control.mjs",
+        "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+      },
+      {
+        "name": "world63-initial-housing-runtime.mjs",
+        "sha": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb"
+      },
+      {
+        "name": "pop-formal-income-runtime.mjs",
+        "sha": "8bdd5abe82799f453d1673c47d85a3a9799bd8a5473f966fb83a2274e4af4190"
+      },
+      {
+        "name": "world63-residential-inventory-preflight-core.mjs",
+        "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+      },
+      {
+        "name": "world63-reviewed-park-handoff.mjs",
+        "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+      },
+      {
+        "name": "world63-rural-rights-catalogue-data.mjs",
+        "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+      },
+      {
+        "name": "xlrt-observed-host.mjs",
+        "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+      },
+      {
+        "name": "pop-lifecycle-pilot-runtime.mjs",
+        "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      },
+      {
+        "name": "pop-service-pilot-runtime.mjs",
+        "sha": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d"
+      },
+      {
+        "name": "xlrt-observed-access.mjs",
+        "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+      },
+      {
+        "name": "npc-formal-anchor-current-owner.mjs",
+        "sha": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b"
+      },
+      {
+        "name": "pop-catalog-demand-runtime.mjs",
+        "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+      },
+      {
+        "name": "world63-address-inventory-current-frame.mjs",
+        "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+      },
+      {
+        "name": "world63-address-inventory-runtime.mjs",
+        "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+      },
+      {
+        "name": "world63-map296-runtime.mjs",
+        "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+      },
+      {
+        "name": "world63-rural-rights-extension-data.mjs",
+        "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+      },
+      {
+        "name": "xlrt-observed-protocol.mjs",
+        "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+      },
+      {
+        "name": "pop-c38-formal-runtime.mjs",
+        "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+      },
+      {
+        "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+        "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+      },
+      {
+        "name": "pop-formal-economic-pressure-runtime.mjs",
+        "sha": "2a31c5bde5c33d4456e932ad99d0038188599fab63cce5e09de4213a8032d531"
+      },
+      {
+        "name": "pop-formal-entry-employer-runtime.mjs",
+        "sha": "c4f3a5457f0837dfec0ab70f12330d2894d927fac87995b1831ff083358fb9ba"
+      },
+      {
+        "name": "pop-formal-motion-encounter-runtime.mjs",
+        "sha": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b"
+      },
+      {
+        "name": "world63-pop-post-pilot-remaining-plan.mjs",
+        "sha": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+      },
+      {
+        "name": "xlrt-qa-formal-write-gate.mjs",
+        "sha": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064"
+      },
+      {
+        "name": "formal-household-economy.mjs",
+        "sha": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+      },
+      {
+        "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+        "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+      },
+      {
+        "name": "rescue-depot-bays-runtime.mjs",
+        "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412"
+      },
+      {
+        "name": "worker.js",
+        "sha": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b"
+      },
+      {
+        "name": "world63-pop-frozen-continuation-preflight.mjs",
+        "sha": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+      },
+      {
+        "name": "world63-pop-national-continuous-owner-host.mjs",
+        "sha": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+      },
+      {
+        "name": "current-household-coverage-reader.mjs",
+        "sha": "f47f680ede60a3b05a00b718f007a058cbb6400bed6dc8e07516449eb505eb19"
+      },
+      {
+        "name": "pop-formal-initial-simulation-runtime.mjs",
+        "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+      },
+      {
+        "name": "pop-formal-national-activity-owner-runtime.mjs",
+        "sha": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs",
+        "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a"
+      },
+      {
+        "name": "world63-pop-first-pilot-completion-read.mjs",
+        "sha": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+      },
+      {
+        "name": "world63-pop-historical-national-due-directory.mjs",
+        "sha": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "sha": "5bfeb7f3e1ad63ebd3f083be7dcf1c98e04748439088c2dc23a61772e6da03a2"
+      },
+      {
+        "name": "xlrt-npc-static-reverify-owner.mjs",
+        "sha": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c"
+      },
+      {
+        "name": "pop-formal-world-catchup-runtime.mjs",
+        "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+      },
+      {
+        "name": "xlrt-observed-stream.mjs",
+        "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+      },
+      {
+        "name": "pop-formal-national-600k-runtime.mjs",
+        "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+      },
+      {
+        "name": "pop-formal-national-activation-private.mjs",
+        "sha": "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+      },
+      {
+        "name": "pop-national-runtime.mjs",
+        "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+      },
+      {
+        "name": "world63-history-mobility-owner-read.mjs",
+        "sha": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "sha": "905e9707bf39d639d4f0dfc8172c72f5e46532b28a32a485d2432d4a0219be66"
+      },
+      {
+        "name": "pop-formal-current-activity-scene-readout-runtime.mjs",
+        "sha": "5384f46f7c1e33dfe539657a8944bb1b9ffdfcaa7006a28ee24eff19e2234386"
+      },
+      {
+        "name": "pop-formal-generated-runtime.mjs",
+        "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+      },
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "sha": "ee24bbd82bab70b391d5f843ba703dc47c1e4904c77d0912b55037e7088801aa"
+      },
+      {
+        "name": "world63-pop-national-historical-clock-fence.mjs",
+        "sha": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+      },
+      {
+        "name": "pop-formal-current-activity-private.mjs",
+        "sha": "163d4a829a8ed0465da3a5e0891ef8917256a1cb12162f00b6c8ba65c38b4453"
+      },
+      {
+        "name": "pop-pilot-runtime.mjs",
+        "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+      },
+      {
+        "name": "world63-pop-first-continuous-national-plan.mjs",
+        "sha": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+      }
+    ]
+  },
+  "candidate": {
+    "entryOld": "905e9707bf39d639d4f0dfc8172c72f5e46532b28a32a485d2432d4a0219be66",
+    "entryNew": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+    "mainModule": "world63-map296-entry.mjs",
+    "signedMapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "signedManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "unchangedBackendModules": 71,
+    "unchangedBindings": 91,
+    "slotLeafCount": 10,
+    "keep_assets": true,
+    "keep_assetsNote": "Upload request must preserve existing assets; not a field returned by version read. No new asset token/binding/manifest.",
+    "leaf": {
+      "city2d-orbit.js": {
+        "old": "0183ac0301bc637cc4b05e7700965aefa45e8ea7eeec0f1cfe18968c61b3550c",
+        "new": "570d33d3d4314a3bf3f8f38ba23807f508d6f13f11629d129d31a28734adb14e",
+        "oldGzip": "4df118eed28ba3708453d1eea681f1016fef2237934fdc28388d33b904c342a4",
+        "newGzip": "7ac2cd25796b4eeeeef1bcebb0706d7b20677a73ffd6605ec2e826fc83602c2f",
+        "edits": 6
+      },
+      "city2d-perspective.js": {
+        "old": "f044238ec3aa9f29cb4a7e891d967b825234ac0e6e2abca97016a2f652407a60",
+        "new": "4a6e2159be037feabafa30097f4a49b0adc15b9e924d52b93f9cb832f965e4cf",
+        "oldGzip": "ab810829626113c3fde347e8521dfd435f19ee88811f4a15e107ec57bf968590",
+        "newGzip": "a4000ed67953ffbdacab28d79ed01a890fd7ee5459f426291799a4149bf46e51",
+        "edits": 7
+      },
+      "city2d-rebuild-interior3d.js": {
+        "old": "787adf9b8749a9c97b3710d9e1fbb8ba265fab4f48b61259b89ed12dd82c261d",
+        "new": "847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4",
+        "oldGzip": "9bd95cf5f1d68e691ef1b9f355c82b799f1273068e4817a3f878df6ba6045099",
+        "newGzip": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+        "edits": 3
+      },
+      "city2d.js": {
+        "old": "3e7b9376acaa48c2660c2ba7e17ee345733f1acc3bf521e344e2e70984c5ec17",
+        "new": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+        "oldGzip": "7746d91c21f078cb0aa52702f3042a2e4076ae84a9ca8f7bca6235074a5a6e61",
+        "newGzip": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+        "edits": 4
+      },
+      "city2d-rebuild-floor.js": {
+        "old": "b5481dad4ae902ddedf9d3bc3af4314b65a34a8b9a56eda964034507952272db",
+        "new": "b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3",
+        "oldGzip": "c8101af14108ef43a4064244d3fcc8b5d4dcfe68352556419c59533cbfd547c9",
+        "newGzip": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+        "edits": 1
+      },
+      "city2d-rebuild-session.js": {
+        "old": "20253da6126d6e79020ee6a9d8e1c7a324cce957d5f8bd70334de2c595798904",
+        "new": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
+        "oldGzip": "b10d54795b2a13a2b8aa36bf63d5a0ca4202500ec984cb81d789449ac40a05eb",
+        "newGzip": "48b856a99cde5ae482aeaec22f7e2b8c46afee2a38e1354a9652e326102bfd99",
+        "edits": 1
+      },
+      "city2d-sealed-shop-threshold.js": {
+        "old": "c811bb9913fb9572e51a86f6ab4d854f9bb7c0b91e738136b5232e6b6b016c44",
+        "new": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289",
+        "oldGzip": "fc8aa9d851059ba846bb94cba7bcc261a8347bbc99c8ed2984463dc2ee30757e",
+        "newGzip": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a",
+        "edits": 1
+      },
+      "city2d-rebuild-activity.js": {
+        "old": "f1947c6de82bbc24454f7eab8fca8bcacc6dc6ae968deb7659c5a7f4f398b53c",
+        "new": "210b7c243c6b55e80a1140c52a868a7abd9bd1cba8788c2ed04dc3eb5cce1dc5",
+        "oldGzip": "600a0a3268e4d1ad8478a1de27bde6431b907a9d08160ab90ad1da227e02d95d",
+        "newGzip": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6",
+        "edits": 1
+      },
+      "city2d-rebuild-game.js": {
+        "old": "104209c632a01d4da05202e71f97b6feaac58a947173085e21e4d3637e8d4215",
+        "new": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+        "oldGzip": "f4172e9d40ec80e760eab684c1eed5a699a2c3df84cd43e0153d07c47d18a834",
+        "newGzip": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+        "edits": 2
+      },
+      "city2d-retail-model-visitors.js": {
+        "old": "1ce1aaf6b62745f41779a31353923690345ee277e79a59fa56691a22f1285756",
+        "new": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+        "oldGzip": "af1d225a8118dde7f9ce4692a23e6e575f80a69fef0896fd62db03b122e826d1",
+        "newGzip": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+        "edits": 1
+      }
+    },
+    "compressedFiles": [
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-orbit.js.old.gzip.b64",
+        "blob": "82e8d3f330d4cee395dba3471a158ae6d7f8f3d3",
+        "bytes": 22528,
+        "sha": "4df118eed28ba3708453d1eea681f1016fef2237934fdc28388d33b904c342a4"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-orbit.js.new.gzip.b64",
+        "blob": "6390a0981246b585a4ddacf870563cc537a6ec97",
+        "bytes": 23500,
+        "sha": "7ac2cd25796b4eeeeef1bcebb0706d7b20677a73ffd6605ec2e826fc83602c2f"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-perspective.js.old.gzip.b64",
+        "blob": "6dcb87e4e3da4c275c1c5d9e2959e92c4f9fb1eb",
+        "bytes": 50896,
+        "sha": "ab810829626113c3fde347e8521dfd435f19ee88811f4a15e107ec57bf968590"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-perspective.js.new.gzip.b64",
+        "blob": "927a23cc78623ef17c8b21da1b1f80572abd7a30",
+        "bytes": 51180,
+        "sha": "a4000ed67953ffbdacab28d79ed01a890fd7ee5459f426291799a4149bf46e51"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-interior3d.js.old.gzip.b64",
+        "blob": "374fa109815f0900bc2d07d672be302525fb9c65",
+        "bytes": 13196,
+        "sha": "9bd95cf5f1d68e691ef1b9f355c82b799f1273068e4817a3f878df6ba6045099"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-interior3d.js.new.gzip.b64",
+        "blob": "db5a9631b3d3818f5317727a25404c8c26f31e45",
+        "bytes": 13384,
+        "sha": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d.js.old.gzip.b64",
+        "blob": "d8f012b1a318010cd3de1327fec75c34d52d3f4c",
+        "bytes": 414696,
+        "sha": "7746d91c21f078cb0aa52702f3042a2e4076ae84a9ca8f7bca6235074a5a6e61"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d.js.new.gzip.b64",
+        "blob": "0ebb8fe9b713f4370905351cefb579b433561a3a",
+        "bytes": 414736,
+        "sha": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-floor.js.old.gzip.b64",
+        "blob": "b9b1277548100e7060771a29bc2e30f2356c6998",
+        "bytes": 6048,
+        "sha": "c8101af14108ef43a4064244d3fcc8b5d4dcfe68352556419c59533cbfd547c9"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-floor.js.new.gzip.b64",
+        "blob": "1750fd8df52f3f95a3700a085f768c46fc335111",
+        "bytes": 6068,
+        "sha": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-session.js.old.gzip.b64",
+        "blob": "1f910d28aad6afdec6d3e5f6c1ea30e04a122468",
+        "bytes": 59504,
+        "sha": "b10d54795b2a13a2b8aa36bf63d5a0ca4202500ec984cb81d789449ac40a05eb"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-session.js.new.gzip.b64",
+        "blob": "61c6ec23b97d6d393b673f9ce0f83f8107027d6e",
+        "bytes": 59524,
+        "sha": "48b856a99cde5ae482aeaec22f7e2b8c46afee2a38e1354a9652e326102bfd99"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-sealed-shop-threshold.js.old.gzip.b64",
+        "blob": "10c015c37192f835213b7f6c3261f9a1f5b0347a",
+        "bytes": 6048,
+        "sha": "fc8aa9d851059ba846bb94cba7bcc261a8347bbc99c8ed2984463dc2ee30757e"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-sealed-shop-threshold.js.new.gzip.b64",
+        "blob": "f43deb22b94d38c9fb21633ac4e78785a3cf68de",
+        "bytes": 6068,
+        "sha": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-activity.js.old.gzip.b64",
+        "blob": "9c91463e8a23a5257372814fced6b308c32222bb",
+        "bytes": 6868,
+        "sha": "600a0a3268e4d1ad8478a1de27bde6431b907a9d08160ab90ad1da227e02d95d"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-activity.js.new.gzip.b64",
+        "blob": "6355cfce242c037a6bb4ebf6c70a98f3858017dc",
+        "bytes": 6896,
+        "sha": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-game.js.old.gzip.b64",
+        "blob": "dbe3d41e2ab6106265aa9909e426fc54e231e271",
+        "bytes": 26720,
+        "sha": "f4172e9d40ec80e760eab684c1eed5a699a2c3df84cd43e0153d07c47d18a834"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-rebuild-game.js.new.gzip.b64",
+        "blob": "4fb09905d2f74d68d824181bb96159d6692f3482",
+        "bytes": 26736,
+        "sha": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-retail-model-visitors.js.old.gzip.b64",
+        "blob": "36b96429d4e966b27f02bf215bbce8c1f78f92fd",
+        "bytes": 6296,
+        "sha": "af1d225a8118dde7f9ce4692a23e6e575f80a69fef0896fd62db03b122e826d1"
+      },
+      {
+        "path": "release-material/r1259-signed-building-vertical-v1/city2d-retail-model-visitors.js.new.gzip.b64",
+        "blob": "17c116b00533579d324b803655dbe14181a580e6",
+        "bytes": 6316,
+        "sha": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469"
+      }
+    ],
+    "allFilesExactGitReadback": true,
+    "allSlotReplacementsUnique": true,
+    "entryInverseExact": true,
+    "rawBytesOutsideTenSlotsUnchanged": true,
+    "nodeSyntaxChecks": {
+      "completeEntry": 1,
+      "leaf": 10,
+      "exit": 0,
+      "node": "24.24.0"
+    },
+    "writes": 0,
+    "sourceOnly": true,
+    "deployAuthorized": false
+  },
+  "use": "Under separately authorized exclusive release slot: read back exact live current version and all 72 module hashes; preserve exact original 91 binding payloads (do not use these name/type digest as upload settings), original handlers/runtime/compatibility/asset policy, keep_assets=true; replace only the ten base64 gzip string slots in current entry, each occurrence unique and equal exact old archive; validate all raw/source/base64 hashes and whole entry; inverse candidate by replacing all exact new archives with old to recover live original byte-for-byte. No other source, schema, assets, bindings, schedule or approvals changed. If live changes, rebase and re-review; do not deploy these from automation.",
+  "officialQA": {
+    "targets": [
+      {
+        "door": "district-0-7",
+        "display": "喜乐城加工厂",
+        "groundM": 6.5,
+        "upperM": [
+          4.8,
+          4.8
+        ],
+        "totalM": 16.1
+      },
+      {
+        "door": "district-0-8",
+        "display": "喜乐城货运站",
+        "groundM": 8,
+        "upperM": [
+          4.8
+        ],
+        "totalM": 12.8
+      }
+    ],
+    "boundary": "Actual official normal signed door/interior access only, no alteration to permission; current location/ordinary movement unchanged, visual design not legal or surveyed height.",
+    "status": "Not performed"
+  }
+}
