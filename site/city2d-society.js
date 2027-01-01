@@ -2672,11 +2672,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   digest:async raw=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),
    b=>b.toString(16).padStart(2,'0')).join('')
  });
- const manufacturingRefusals=new Set([
-  '需现有正式操作岗位、实际到岗及保留量余量','需独立正式质检岗位、实际到岗及足够托管工资',
-  '需实际到岗的质检员或厂长及已检批次','需实际到岗、已检保留量及现有跨城供货合同原权限',
-  '实际来源、产量或保留库存发生变化，未完成本次交易',
-  '只有实际到岗且通过独立质检的批次可交货'
+ // Only a rejection specific to this operation can retire its request.
+ // Both batch descriptions are in use in the signed and source models.
+ const freightRefusals=['需实际到岗、已检保留量及现有跨城供货合同原权限'];
+ const manufacturingRefusals=new Map([
+  ['manufacturing-batch',['需现有正式操作岗位、实际到岗及保留量余量',
+   '需现有正式操作岗位、实际到岗及质检保留量余量','实际来源、产量或保留库存发生变化，未完成本次交易']],
+  ['manufacturing-inspect',['需独立正式质检岗位、实际到岗及足够托管工资']],
+  ['manufacturing-release',['需实际到岗的质检员或厂长及已检批次']],
+  ['manufacturing-freight-offer',freightRefusals],
+  ['manufacturing-freight-cancel',freightRefusals],
+  ['manufacturing-ship',['只有实际到岗且通过独立质检的批次可交货','实际交货账目变化，未完成本次交易']]
  ]);
  dialog.addEventListener('close',manufacturingRecovery.revoke);
  const manufacturingContext=()=>({...volunteerScope(),firm:data?.me?.firm,role:data?.me?.role,snapshot:data});
@@ -4502,6 +4508,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const shotOwner=()=>!document.hidden&&!sessionRejected&&visualReturnScope&&data?.me?.cid&&
   Number.isSafeInteger(roleGeneration(data))?JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),sceneWakeEpoch]):null;
  async function sync(command,flight,manufacturing,pair){
+  // An old action must never fall back to the general mutation queue.
+  if(world63OwnerPlay&&!manufacturing&&typeof command?.op==='string'&&command.op.startsWith('manufacturing-'))
+   return {error:'未提交。请在当前岗位核对制造记录。'};
   if(manufacturing&&(!manufacturingCurrent(manufacturing.c,manufacturing.c.anchor)||
     command!==manufacturing.command||!manufacturingRecovery.matches(manufacturing)))return;
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
@@ -4627,8 +4636,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const confirmed=original&&res.status===200&&sameRole&&!result.error&&result.preview===false&&typeof result.replay==='boolean';
     if(current&&confirmed)
      manufacturingRecovery.resolve(manufacturing,'confirmed');
-    else if(current&&original&&res.status===409&&Object.keys(result).length===1&&manufacturingRefusals.has(result.error))
-     manufacturingRecovery.resolve(manufacturing,'rejected');
+    else if(current&&original&&res.status===409&&Object.keys(result).length===1&&
+     Object.hasOwn(result,'error')&&manufacturingRefusals.get(manufacturing.command.op)?.includes(result.error)){
+     // A retry can be refused before the first request reaches the server.
+     // Only a confirmed receipt can retire that older, ambiguous request.
+     if(manufacturing.fresh)manufacturingRecovery.resolve(manufacturing,'rejected');
+     else{
+      recoverManufacturingOverview();
+      notice.textContent=result.error+'。原请求仍待确认，已保留原编号。';
+      return;
+     }
+    }
     if(!current||res.ok&&!confirmed){
      recoverManufacturingOverview();return;
     }
