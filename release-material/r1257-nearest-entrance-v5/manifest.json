@@ -11,9 +11,11 @@
   "readbackRef": "b6555555609c9a29cd455c9b4590c55c44dc398d",
   "nodeCheck": {
     "version": "24.24.0",
-    "mode": "node --check --input-type=module stdin only",
-    "candidateV5": "incomplete: attached cloud computer disconnected mid-input; no successful parse result claimed",
-    "priorV4": "complete four leaves plus packed entry passed; not proof of V5"
+    "mode": "node --check --input-type=module on stdin; no game execution",
+    "allFour": true,
+    "completePackedEntry": true,
+    "completeEntrySha": "6a05aefb13e0d5bd66da86878aaf6baf8f90a89efe8cdba1faaa86201cd4906a",
+    "retry": "cloud computer recovered; second exact packed input completed and exit code 0"
   },
   "records": [
     {
