@@ -15,5 +15,5 @@ function compose(source,d){
  return Object.freeze({path:d.path,baseRef:d.ref,baseBlob:d.blob,before:d.before,after:d.after,source:out,edits:d.edits.length})
 }
 export function composeOriginalMapReleaseAtomicSources({mapSource,releaseSource}){
- return Object.freeze({map:compose(mapSource,definition.map),gate:compose(releaseSource,definition.gate),contractSha256:'6e4b91a98ae41454232cb60cddba8c38dc886b265a756de61acb1baffb39d55c',atomicOwnerSha256:'e99f68d0a59d297c63989d8e22c8a60a726af968a4ffb662201b63120fc21bbc',readyForRelease:false,authorizesWrite:false});
+ return Object.freeze({map:compose(mapSource,definition.map),gate:compose(releaseSource,definition.gate),contractSha256:'03ca11847ca460205ccdb2d1e63e63acdd8149a8ff4891588e02976a398e1ff7',atomicOwnerSha256:'7c52a6a9905f1841bf691f1043f3b33ea588ee7758cd81902f7c123ac21ded8b',readyForRelease:false,originalQueueRevocationAuthorityAvailable:false,authorizesWrite:false});
 }
