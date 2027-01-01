@@ -9,6 +9,9 @@ export const nativeManifest='306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f
 export const nativeOrdinarySourceOwner='native-ordinary-ground-v1';
 const meta='world63_region_native_journey_revision_v1';
 const schemaPins=Object.freeze({
+  society_world:'807a958860473bb0bc648b3024c1597d5989036f40090c0f0cd24e5026e8a43b',
+  society_receipts:'1e57d1fcb29f39a838795fbb1a0ebe19810e7566dbd930355b3813092f82d01b',
+  world63_formal_motion_heads:'9ca69f8f70763d128017cbe199f3d9a4668630d814de0319cfc8ad014f38de13',
   "world63_formal_motion_guard": "0cf29462c855a29ec5d59a8ff143a879490d2d3187810272e148b3981c925b1b",
   "world63_formal_motion_receipts": "b521bad226db2427aa3b0a7036456d714fdf165b77c9f29f841196b7306779d0",
   "world63_map_journeys_v1": "b69111f7bacf1d419d2debb33d218ddd42e2228d6507555a877b32b78bc40bb2",
@@ -47,6 +50,7 @@ export function nativeGenerationBoundReceiptId(revision,originalReceiptDigest){
  return Number.isSafeInteger(revision)&&revision>0&&revision<9007199254740991&&typeof originalReceiptDigest==='string'&&/^[0-9a-f]{64}$/.test(originalReceiptDigest)?nativePrefix+revision+':'+originalReceiptDigest:null;
 }
 const sourceKey=`'ordinary-street'`, owner=`'${nativeOrdinarySourceOwner}'`, manifest=`'${nativeManifest}'`;
+const nativeFrame=(f)=>`EXISTS(SELECT 1 FROM json_each(${f}.frame_json,'$.sources') q WHERE json_extract(q.value,'$.category')=${sourceKey} AND json_extract(q.value,'$.sourceOwner')=${owner})`;
 const sourceEntry=(f)=>`EXISTS(SELECT 1 FROM json_each(${f}.frame_json,'$.sources') q
  WHERE json_extract(q.value,'$.category')=${sourceKey} AND json_extract(q.value,'$.sourceOwner')=${owner}
  AND json_extract(q.value,'$.complete') IS 1
@@ -59,6 +63,11 @@ const frameFor=(epochId,epochAt,key,rev,hash)=>`EXISTS(SELECT 1 FROM world63_reg
  WHERE f.epoch_id=${epochId} AND f.epoch_at=${epochAt} AND f.cell_key=${key}
  AND f.revision=${rev} AND f.frame_hash=${hash} AND f.topology_hash=${manifest}
  AND ${sourceEntry('f')})`;
+// Classification is independent of current generation: a stale new frame
+// still belongs to the new writer. Old regional producers at the same map
+// and original direct/static/family motion never acquire this extra scope.
+const nativeLease=l=>`EXISTS(SELECT 1 FROM json_each(${l}.refs_json) j JOIN world63_region_frame_event_v1 f
+ ON f.epoch_id=${l}.epoch_id AND f.epoch_at=${l}.epoch_at AND f.cell_key=json_extract(j.value,'$[0]') AND f.revision=json_extract(j.value,'$[1]') AND f.frame_hash=json_extract(j.value,'$[2]') WHERE ${nativeFrame('f')})`;
 const allRefs=l=>`json_type(${l}.refs_json)='array' AND json_array_length(${l}.refs_json) BETWEEN 1 AND 9
  AND NOT EXISTS(SELECT 1 FROM json_each(${l}.refs_json) j WHERE NOT ${frameFor(l+'.epoch_id',l+'.epoch_at',"json_extract(j.value,'$[0]')","json_extract(j.value,'$[1]')","json_extract(j.value,'$[2]')")})`;
 const currentLease=l=>`${exactEpoch(l+'.epoch_id',l+'.epoch_at')} AND ${allRefs(l)}
@@ -88,11 +97,13 @@ const writers=[
 ];
 const watermarkWhen=`NEW.category=${sourceKey} AND NEW.source_owner=${owner} AND NEW.valid=1`;
 const watermarkGuard=abort('native ordinary snapshot generation changed',`NEW.topology_hash IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${gen('NEW.receipt_id')}`);
-const frames=trigger('world63_region_native_journey_frame_v1','BEFORE INSERT','world63_region_frame_event_v1',`NEW.topology_hash=${manifest}`,abort('native ordinary snapshot generation changed',`NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${sourceEntry('NEW')} OR NOT ${currentOrdinary('NEW')}`));
-const lease=trigger('world63_region_native_journey_lease_v1','BEFORE INSERT','world63_region_lease_v1',`json_extract(NEW.claim_json,'$.topologyHash')=${manifest}`,abort('native ordinary lease snapshot changed',`NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT (${allRefs('NEW')})`));
-const intent=trigger('world63_region_native_journey_intent_v1','BEFORE INSERT','world63_region_lease_intent_v1',`EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND json_extract(l.claim_json,'$.topologyHash')=${manifest})`,
+const frames=trigger('world63_region_native_journey_frame_v1','BEFORE INSERT','world63_region_frame_event_v1',nativeFrame('NEW'),abort('native ordinary snapshot generation changed',`NEW.topology_hash IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT ${sourceEntry('NEW')} OR NOT ${currentOrdinary('NEW')}`));
+const lease=trigger('world63_region_native_journey_lease_v1','BEFORE INSERT','world63_region_lease_v1',nativeLease('NEW'),abort('native ordinary lease snapshot changed',`json_extract(NEW.claim_json,'$.topologyHash') IS NOT ${manifest} OR NOT ${exactEpoch('NEW.epoch_id','NEW.epoch_at')} OR NOT (${allRefs('NEW')})`));
+const intent=trigger('world63_region_native_journey_intent_v1','BEFORE INSERT','world63_region_lease_intent_v1',`EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${nativeLease('l')})`,
  abort('native ordinary intent snapshot changed',`NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${currentAll('l')})`));
-const newWalk=`NEW.subject_kind='generated-npc' AND NEW.kind IN ('walk','hold') AND NEW.topology_hash=${manifest}`;
+const newWalk=`NEW.subject_kind='generated-npc' AND NEW.kind IN ('walk','hold') AND EXISTS(SELECT 1 FROM world63_region_lease_intent_v1 i JOIN world63_region_lease_v1 l USING(lease_id)
+ WHERE i.request_id=NEW.request_id AND l.epoch_id=NEW.epoch_id AND l.epoch_at=NEW.epoch_at
+ AND json_extract(l.claim_json,'$.subjectKey') IS NEW.subject_key AND ${nativeLease('l')})`;
 // The original guard and receipt remain in charge. This extra final check
 // rejects a stale *new NPC* action, never a player journey save. Match the
 // same original exact intent fields and a still-live, unstale frame lease.
@@ -101,16 +112,21 @@ const intentEq=Object.entries(fields).map(([a,b])=>`json_extract(i.receipt_json,
 const receipt=trigger('world63_region_native_journey_receipt_v1','BEFORE INSERT','world63_formal_motion_receipts',newWalk,
  abort('native ordinary commit snapshot changed',`NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l
  JOIN world63_region_lease_intent_v1 i USING(lease_id) LEFT JOIN world63_region_lease_outcome_v1 o USING(lease_id)
- WHERE l.epoch_id=NEW.epoch_id AND l.epoch_at=NEW.epoch_at AND json_extract(l.claim_json,'$.topologyHash')=${manifest}
+ WHERE l.epoch_id=NEW.epoch_id AND l.epoch_at=NEW.epoch_at AND json_extract(l.claim_json,'$.topologyHash')=${manifest} AND ${nativeLease('l')}
  AND i.request_id=NEW.request_id AND i.payload_hash=NEW.payload_hash AND ${intentEq}
  AND o.lease_id IS NULL AND l.expires_real_ms>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)
  AND ${currentAll('l')})`));
 // The original AFTER receipt invalidates formal heads; after it the frame
 // need not be valid. The original outcome guard verifies actual head+receipt.
 // Ensure the native generation did not change before final committed outcome.
-const outcome=trigger('world63_region_native_journey_outcome_v1','BEFORE INSERT','world63_region_lease_outcome_v1',`NEW.kind='committed' AND EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND json_extract(l.claim_json,'$.topologyHash')=${manifest})`,
+const outcome=trigger('world63_region_native_journey_outcome_v1','BEFORE INSERT','world63_region_lease_outcome_v1',`NEW.kind='committed' AND EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${nativeLease('l')})`,
  abort('native ordinary completion snapshot changed',`NOT EXISTS(SELECT 1 FROM world63_region_lease_v1 l WHERE l.lease_id=NEW.lease_id AND ${exactEpoch('l.epoch_id','l.epoch_at')} AND (${allRefs('l')}))`));
 const guards=[trigger('world63_region_native_journey_watermark_i_v1','BEFORE INSERT','world63_region_source_watermark_v1',watermarkWhen,watermarkGuard),trigger('world63_region_native_journey_watermark_u_v1','BEFORE UPDATE','world63_region_source_watermark_v1',watermarkWhen,watermarkGuard),frames,lease,intent,receipt,outcome];
+const metaGuards=[
+ trigger('world63_region_native_journey_meta_insert_v1','BEFORE INSERT',meta,'',abort('native generation already initialized or invalid origin',`EXISTS(SELECT 1 FROM ${meta}) OR NEW.singleton IS NOT 1 OR NEW.revision IS NOT 1 OR NEW.unavailable IS NOT 0`)),
+ trigger('world63_region_native_journey_meta_update_v1','BEFORE UPDATE',meta,'',abort('native generation cannot reset or skip',`NEW.singleton IS NOT OLD.singleton OR NEW.revision IS NOT CASE WHEN OLD.revision<9007199254740991 THEN OLD.revision+1 ELSE OLD.revision END OR NOT (NEW.unavailable IS CASE WHEN OLD.revision>=9007199254740990 THEN 1 ELSE OLD.unavailable END OR OLD.unavailable=0 AND NEW.unavailable=1)`)),
+ trigger('world63_region_native_journey_meta_delete_v1','BEFORE DELETE',meta,'',abort('native generation cannot be deleted','1'))
+];
 const createMeta=`CREATE TABLE ${meta}(singleton INTEGER PRIMARY KEY CHECK(singleton=1),
  revision INTEGER NOT NULL CHECK(typeof(revision)='integer' AND revision BETWEEN 1 AND 9007199254740991),
  unavailable INTEGER NOT NULL CHECK(unavailable IN(0,1))) WITHOUT ROWID`;
@@ -122,6 +138,55 @@ export const nativeGenerationExistingSchemaExplainSQL=`SELECT f.cell_key,f.revis
  AND w.valid=1 AND w.source_owner=?5 AND w.source_revision=?6 AND EXISTS(SELECT 1 FROM json_each(f.frame_json,'$.sources') q
  WHERE json_extract(q.value,'$.category')='ordinary-street' AND json_extract(q.value,'$.sourceOwner')=w.source_owner
  AND json_extract(q.value,'$.sourceRevision')=w.source_revision AND json_extract(q.value,'$.receiptId')=w.receipt_id AND json_extract(q.value,'$.sourceDigest')=w.source_digest)`;
+
+// A private observation fence, not a new authority or body source. The
+// original coordinator supplies its current private context and processed
+// clock, then repeats both after its genuine six-category source capture.
+// A durable native mutation anywhere between the two reads invalidates it.
+export const nativeEpochSnapshotSQL=`SELECT m.revision,m.unavailable,w.version worldVersion,w.body worldBody,
+ json_extract(w.body,'$.now') worldMs,ep.request_id epochId,ep.world_ms epochAt,ep.version epochVersion
+ FROM ${meta} m CROSS JOIN society_world w CROSS JOIN (
+ SELECT request_id,world_ms,version FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1
+ ) ep WHERE m.singleton=1 AND w.singleton=1 AND json_extract(w.body,'$.format')=2
+ AND ((ep.request_id='national-initial-world.formal.v1' AND ep.version=1) OR (ep.request_id='national-initial-world.formal.v2' AND ep.version=2))`;
+const nativeScopeKeys=['epochId','epochAt','worldVersion','worldMs','city','topologyHash','clockRevision'];
+const nativeScopeEq=(a,b)=>!!a&&!!b&&nativeScopeKeys.every(k=>a[k]===b[k]);
+const readHandles=new WeakMap();
+const hex64=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
+const nativeScopeOK=q=>q&&['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(q.epochId)&&Number.isSafeInteger(q.epochAt)&&q.epochAt>0&&Number.isSafeInteger(q.worldVersion)&&q.worldVersion>0&&Number.isSafeInteger(q.worldMs)&&q.worldMs>=q.epochAt&&Number.isSafeInteger(q.city)&&q.city>=0&&q.city<63&&q.topologyHash===nativeManifest&&Number.isSafeInteger(q.clockRevision)&&q.clockRevision>=0;
+const ownKeys=(a,ks)=>a&&Object.getPrototypeOf(a)===Object.prototype&&Object.keys(a).length===ks.length&&ks.every(k=>Object.hasOwn(a,k));
+const nativeFrameOwner=f=>Array.isArray(f?.sources)&&f.sources.some(x=>x?.category==='ordinary-street'&&x.sourceOwner===nativeOrdinarySourceOwner);
+export function nativeFrameSetInScope(frames){return Array.isArray(frames)&&frames.some(nativeFrameOwner)}
+// No execution in this source review. A future original host may call the
+// SELECT only, using its existing physical XILE_DB and actual context/clock.
+// Handles cannot be fabricated by passing JSON; the original verified owner
+// context and all-source verifier remain mandatory and are not supplied here.
+export async function readNativeGenerationFence(db,scope,ctx,clock){
+ try{
+  if(!db?.prepare||!db?.batch||!nativeScopeOK(scope)||!ctx?.map?.at||ctx.clockRunning!==true||ctx.processedMs!==scope.worldMs||
+     !['epochId','epochAt','worldVersion','topologyHash'].every(k=>ctx[k]===scope[k])||
+     clock?.source!=='formal-committed-processed-clock-v1'||clock.ok!==true||clock.paused!==false||clock.readyForActualActivities!==true||
+     !['epochId','epochAt','worldVersion','clockRevision'].every(k=>clock[k]===scope[k])||clock.processedWorldMs!==scope.worldMs)return null;
+  const q=await db.prepare(nativeEpochSnapshotSQL).first();
+  if(!q||q.unavailable!==0||!Number.isSafeInteger(q.revision)||q.revision<1||q.revision>=9007199254740991||typeof q.worldBody!=='string'||
+     !['epochId','epochAt','worldVersion','worldMs'].every(k=>q[k]===scope[k]))return null;
+  const handle=Object.freeze({revision:q.revision,scope:Object.freeze(Object.fromEntries(nativeScopeKeys.map(k=>[k,scope[k]])))});
+  readHandles.set(handle,{db,worldHash:sha(q.worldBody),epochVersion:q.epochVersion});return handle;
+ }catch{return null}
+}
+export function sameNativeGenerationFence(db,scope,first,last,frames=null){
+ try{const a=readHandles.get(first),b=readHandles.get(last);
+  if(!a||!b||a.db!==db||b.db!==db||first.revision!==last.revision||a.worldHash!==b.worldHash||a.epochVersion!==b.epochVersion||
+     !nativeScopeEq(first.scope,scope)||!nativeScopeEq(last.scope,scope))return false;
+  if(frames===null)return true;
+  if(!Array.isArray(frames)||frames.length<1||frames.length>9)return false;
+  return frames.every(f=>nativeScopeEq(f.scope,scope)&&Array.isArray(f.sources)&&
+    f.sources.filter(z=>z?.category==='ordinary-street').length===1&&f.sources.some(z=>z?.category==='ordinary-street'&&z.sourceOwner===nativeOrdinarySourceOwner&&z.complete===true&&
+    typeof z.receiptId==='string'&&z.receiptId===nativeGenerationBoundReceiptId(first.revision,z.receiptId.slice(-64))&&hex64(z.sourceDigest)));
+ }catch{return false}
+}
+
 // Only exact metadata, no business records. No D1 handle or executable
 // write port. Installing these clauses is a separate reviewed migration.
 // The original six-category verifier, current native receipt and actual
@@ -132,14 +197,16 @@ export function prepareNativeJourneyFenceReview(input){
      input.worker!==originalNativeOwnerPins.worker||input.mapRuntime!==originalNativeOwnerPins.mapRuntime)return null;
   const found=new Map(input.schema.map(x=>[x.name,x.sql]));
   if(found.size!==Object.keys(schemaPins).length||!Object.entries(schemaPins).every(([name,hash])=>typeof found.get(name)==='string'&&sha(found.get(name))===hash))return null;
-  const ddl=[createMeta,`INSERT INTO ${meta}(singleton,revision,unavailable) VALUES(1,1,0)`,...writers.map(x=>x.sql),...guards.map(x=>x.sql)];
-  const rollback=[...guards,...writers].reverse().map(t=>'DROP TRIGGER '+t.name);
+  const ddl=[createMeta,`INSERT INTO ${meta}(singleton,revision,unavailable) VALUES(1,1,0)`,...metaGuards.map(x=>x.sql),...writers.map(x=>x.sql),...guards.map(x=>x.sql)];
+  const rollback=guards.slice().reverse().map(t=>'DROP TRIGGER '+t.name);
   // Rollback must not drop the counter while any native frame/lease depends
   // on it. Retain the counter and source history, after explicit review.
   return Object.freeze({sourceOnly:true,activationAuthorized:false,complete:false,committable:false,deployable:false,
    schemaPins,ownerPins:originalNativeOwnerPins,manifest:nativeManifest,ordinarySourceOwner:nativeOrdinarySourceOwner,
+   metaGuardsRetained:true,nativeWritersRetained:true,newRegionalOnly:true,
+   emergencyWriterRetirement:'separate approved one-way unavailable transition before disabling generation writers; never reuse this counter/epoch for new proof',
    ddl:Object.freeze(ddl),rollbackTriggersOnly:Object.freeze(rollback),
-   requiredAtomicCommitOrder:Object.freeze(['current six-source verification','original lease insert','original intent insert','original formal receipt insert','original outcome insert']),
+   requiredAtomicCommitOrder:Object.freeze(['same DB native generation/epoch/head before and after original six-source sampling; original complete source verification','original lease insert','original intent insert','original formal receipt insert','original outcome insert']),
    guardLimit:'coarse-global-native-journey-revision; not a complete ordinary or six-source provider; concurrent normal save may invalidate NPC lease, never vice versa'});
  }catch{return null;}
 }
