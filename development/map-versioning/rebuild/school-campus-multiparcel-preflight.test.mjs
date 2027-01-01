@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {measureFloor} from '../../../site/city2d-rebuild-area.js';
+import {streetRect} from '../../../site/city2d-rebuild-block.js';
 import {clip} from '../../../site/city2d-rebuild-physics.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {loadFixedCampusReservations,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
 
 const files={schoolFile:process.env.SCHOOL_LAND_V3,institutionFile:process.env.INSTITUTION_LAND_V3,
  jointFile:process.env.JOINT_AREA_V3};
-const missing=Object.values(files).some(v=>!v);
+const extraRaw=process.env.INSTITUTION_EXTRA_V1_RAW,extraFile=process.env.INSTITUTION_EXTRA_V1;
+if(extraRaw!==undefined)files.extraRaw=extraRaw;else if(extraFile!==undefined)files.extraFile=extraFile;
+const missing=Object.values(files).some(v=>!v)||(!extraRaw&&!extraFile);
 const same=(a,b)=>a.every((v,i)=>v===b[i]);
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
@@ -18,8 +21,10 @@ const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b
 test('real YD-BC-04-D02 unresolved school four complete connected geometry components, every prior fixed parcel preserved',
  {skip:missing?'requires the three exact SHA-256 prior source output files':false},()=>{
  const fixed=loadFixedCampusReservations(files);
- assert.equal(fixed.reservations.length,2286);
- assert.deepEqual(fixed.counts,{school:1822,institution:464,total:2286,jointOverrides:111,blocked:3392,priority:2720});
+ assert.equal(fixed.reservations.length,2434);
+ assert.equal(fixed.reservations.filter(r=>r.protectWhole).length,148);
+ assert.throws(()=>loadFixedCampusReservations({...files,extraRaw:'{}'}),/wrong exact additional institution proof/);
+ assert.deepEqual(fixed.counts,{school:1822,institution:464,additionalInstitution:148,total:2434,jointOverrides:111,blocked:3392,priority:2720});
  assert.throws(()=>loadFixedCampusReservations({...files,schoolFile:files.jointFile}),/wrong exact prior candidate proof/);
  const r=reviewSchoolMultiparcel({...files,districtIds:['YD-BC-04-D02']});
  assert.equal(r.observed,1);assert.equal(r.complete,1);assert.equal(r.geometryBlocked,0);assert.equal(r.actualPlacedCount,0);
@@ -87,4 +92,16 @@ test('real YD-JH-05-D02 multiple retained campuses: all accepted original walks 
   }
  }
  assert.ok(rows.every(row=>row.mayActivate===false&&row.actualCampusAccess===null&&row.actualPlacement===null));
+});
+
+test('new exact 148 reservation receipt protects whole relevant plot and all real candidate routes in YD-CG-06-D01',{skip:missing?'requires four exact proof artifacts':false},()=>{
+ const fixed=loadFixedCampusReservations(files),r=reviewSchoolMultiparcel({...files,districtIds:['YD-CG-06-D01']});
+ assert.equal(r.observed,10);assert.equal(r.complete,5);assert.equal(r.geometryBlocked,5);
+ assert.deepEqual(r.districts[0].rows.filter(r=>r.components).map(r=>[r.sourceId,r.components.map(c=>[c.kind,c.q,c.candidateDoor,c.walk.originalForward.distanceM,c.walk.originalReverse.distanceM,c.walk.proposedConnectorDistanceM])]),[["road-379512740",[["gym",[12919,4542,2,3],[10853868,3271760],133.43896791482925,133.43896791482925,40.58925565098879],["wing",[12920,4539,2,3],[10853412,3269600],203.39103883017125,203.39103883017125,40.58925565098879],["field",[12916,4541,2,2],[10850700,3271208],149.58333333333334,157.41666666666666,30],["court",[12921,4544,2,2],[10854252,3272840],176.65877703545777,176.6587770354578,25.58925565098879]]],["road-380512484",[["field",[12895,4570,2,4],[10832412,3292280],535.3307461469897,535.3307461469896,55.5892556509888],["court",[12891,4564,2,2],[10829052,3287240],164.27230124816262,164.27230124816262,25.58925565098879],["gym",[12889,4558,3,2],[10828440,3283448],328.65650844047923,329.48984177381254,48.0892556509888],["wing",[12893,4558,3,2],[10831800,3283448],468.65650844047923,469.48984177381254,48.0892556509888]]],["road-380512532",[["field",[12923,4542,2,4],[10855932,3272120],398.65877703545783,398.65877703545783,55.5892556509888],["court",[12916,4539,2,2],[10850052,3269240],148.41666666666666,148.41666666666666,25],["gym",[12911,4548,2,3],[10847148,3276080],274.24747889322583,274.24747889322583,40.58925565098879],["wing",[12907,4550,3,2],[10843560,3276632],358.00082691911507,358.00082691911507,48.0892556509888]]],["road-379512836",[["field",[12943,4548,2,4],[10872732,3276440],287.0808122265592,287.0808122265592,55.5892556509888],["gym",[12941,4540,2,3],[10872348,3270320],122.41666666666667,122.41666666666667,40],["wing",[12935,4550,3,2],[10867080,3276632],276.0008269191151,276.00082691911507,48.0892556509888],["court",[12937,4541,2,2],[10868988,3270680],140.58333333333334,140.58333333333334,25]]],["road-379512788",[["field",[12919,4548,2,4],[10852572,3276440],334.0808122265592,334.0808122265592,55.5892556509888],["gym",[12913,4550,3,2],[10848600,3276632],257.6587770354578,257.6587770354578,48.0892556509888],["wing",[12916,4534,2,3],[10850052,3266000],225.58333333333334,225.58333333333334,40],["court",[12916,4550,2,2],[10850052,3277160],291.24747889322583,291.2474788932259,25.58925565098879]]]]);
+ const extra=fixed.reservations.filter(v=>v.protectWhole&&v.district==='YD-CG-06-D01');
+ assert.equal(extra.length,1);
+ const bounds=streetRect(...extra[0].q),hits=(path,rect)=>path.some((p,j)=>j>0&&clip(rect,path[j-1],p,8));
+ for(const row of r.districts[0].rows.filter(x=>x.components)){
+  assert.ok(row.components.every(c=>!overlap(c.q,extra[0].q)&&[c.walk.originalForward.points,c.walk.originalReverse.points,c.walk.proposedSameSideConnector].every(path=>!hits(path,bounds))));
+ }
 });
