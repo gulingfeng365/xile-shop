@@ -1,0 +1,102 @@
+{
+  "official": {
+    "release": "R1248",
+    "version": "58d40f13-ce01-4d86-aa7d-3eb41e9b8db8",
+    "rootObserved": "QA6 primary modern route: 云埠市望江区青池街378号 public store entry resolves, no complete bus-priority itinerary from 喜乐城; 喜乐城秋屿路152号 store route displayed airport feeder, user cancelled before arrival."
+  },
+  "observations": [
+    "openCivicRoute resolves original signed door ID then createDoorGuide.begin. directions() uses only resident districtIds, original metro/passage/walking, no cross-area train bridge or complete intercity route. Existing firstLeg message displayed transfer line and stop but omitted intended final target.",
+    "No fabricated departure/arrival. Existing link.open() opens original read-only nearby railway/bus/tram query after explicit player click. Actual railroad booking and check-in remain the original manual procedure."
+  ],
+  "sourceAnchors": {
+    "guide": "createDoorGuide.begin and return",
+    "game": "public navigate async plus one guide import suffix",
+    "city2d": "Finder measured selection callback and two normal/retry game import suffixes; crowd changes require coordinated exact source merge and cache boundary re-pin"
+  },
+  "sourceChecks": [
+    {
+      "path": "/city2d-rebuild-guide.js",
+      "parent": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+      "candidate": "6584e1631211261150db9867b0a5f23f04ca1d81596c7750fa45ae70af843301",
+      "gzipCandidate": "cac23c2f5fd56b7887aaf5defa4dcafec8218b8804c022cb9040da825ce06637",
+      "bytes": 16842,
+      "syntax": 0,
+      "inverse": true,
+      "cache": null
+    },
+    {
+      "path": "/city2d-rebuild-game.js",
+      "parent": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+      "candidate": "b786f05884f2e40929c1657aebaddae91bcbe3fe56d229c3e94ffbdfe7c01f6b",
+      "gzipCandidate": "dfde80650cc37e73ece0398fd7d95ec6443dd2f6ed30f48034cf3369e9fe5d61",
+      "bytes": 59558,
+      "syntax": 0,
+      "inverse": true,
+      "cache": {
+        "a": "city2d-rebuild-guide.js?v=w63owner3-nation296",
+        "b": "city2d-rebuild-guide.js?v=w63owner3-nation296-shop-guide-6584e1631211",
+        "n": 1
+      }
+    },
+    {
+      "path": "/city2d.js",
+      "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+      "candidate": "bf57485bb45a72f1a74a215990bf7f738f4712188075d11ec2a1aa447436c1c0",
+      "gzipCandidate": "cf49d3610650c05033f39361bc4d3c37933d3d52a8cb6d3381b5e4e0b238bc7d",
+      "bytes": 959871,
+      "syntax": 0,
+      "inverse": true,
+      "cache": {
+        "a": "park-confirmed-read-7e92fb8316f4",
+        "b": "park-confirmed-read-7e92fb8316f4-shop-guide-b786f05884f2",
+        "n": 2
+      }
+    }
+  ],
+  "hosted": {
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "c4f3ae869dfde74559e85025c2ca4fb783451c8393345f2179c37c63b13a816c",
+    "bytes": 2881212,
+    "modules": 72,
+    "unchanged": 71,
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "signedBundle": true,
+    "exactInverse": true
+  },
+  "node": {
+    "exactComposer": true,
+    "sourceOnly": true,
+    "releaseAuthorized": false,
+    "officialQa": false,
+    "parent": "a01a5b32c30aea9a2509a3acb1c1b7eeb10bc47be8cadc7a9717aff0c585c5a8",
+    "candidate": "c4f3ae869dfde74559e85025c2ca4fb783451c8393345f2179c37c63b13a816c",
+    "slots": [
+      {
+        "path": "/city2d-rebuild-guide.js",
+        "parent": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+        "candidate": "6584e1631211261150db9867b0a5f23f04ca1d81596c7750fa45ae70af843301",
+        "gzipParent": "10a59eebea7f611151d7c02660ccbbd38a53137d2b341c65abde970fd4946850",
+        "gzipCandidate": "cac23c2f5fd56b7887aaf5defa4dcafec8218b8804c022cb9040da825ce06637"
+      },
+      {
+        "path": "/city2d-rebuild-game.js",
+        "parent": "7e92fb8316f42f98481f05f3c85a5b4fc1c0ce2f19ebaec9e8aca04eb6b00ffc",
+        "candidate": "b786f05884f2e40929c1657aebaddae91bcbe3fe56d229c3e94ffbdfe7c01f6b",
+        "gzipParent": "0fb73797ada2cff7196b6e1a7da838a9ca7c32170e041685ae573933fb62655e",
+        "gzipCandidate": "dfde80650cc37e73ece0398fd7d95ec6443dd2f6ed30f48034cf3369e9fe5d61"
+      },
+      {
+        "path": "/city2d.js",
+        "parent": "8b3b0c0ab593722e506943277d3e2d48d0f3bf646e7ea214e17fb98a152989f1",
+        "candidate": "bf57485bb45a72f1a74a215990bf7f738f4712188075d11ec2a1aa447436c1c0",
+        "gzipParent": "dabcd2135a588ce4bb1536440ddeb26cbe606de421b7be23aa75169024e5b61a",
+        "gzipCandidate": "cf49d3610650c05033f39361bc4d3c37933d3d52a8cb6d3381b5e4e0b238bc7d"
+      }
+    ],
+    "signedBundle": true,
+    "exactInverse": true,
+    "ownerSyntax": 0,
+    "rejectedParent": 2
+  },
+  "officialGameplay": "Not performed; no session accessed or booking. Actual same-owner destination, final transfer label, manual nearby query and no-arrival state should be checked in official primary modern after release."
+}
