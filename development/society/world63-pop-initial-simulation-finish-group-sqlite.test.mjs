@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {Script} from 'node:vm';
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -95,6 +96,11 @@ test('protected owner initializer exact prior/new union, late eligibility and gr
  const req=(op='status',who=owner,extra={})=>new Request(host+path+'?feed='+formalPopulationInitializationFeed,{method:'POST',headers:{'X-Fixture-Owner':who,'Sec-Fetch-Site':'same-origin','Origin':host,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:JSON.stringify({op,...extra})});
  const call=async(fn=h,op='status',ee=e,who=owner,extra={})=>{const r=await fn(req(op,who,extra),ee);return [r.status,await r.json()]};
  assert.equal((await call(make(null)))[0],404);assert.equal((await call(h,'status',e,'unprivileged'))[0],403);assert.equal((await call(h,'start',e,owner,{receiptId:'forged'}))[0],400);
+ // Preserve the R643 page fix and pre-journal database behavior.
+ const ownerPage=()=>new Request(host+path+'?feed='+formalPopulationInitializationFeed+'&view=control',{headers:{'X-Fixture-Owner':owner,'Sec-Fetch-Site':'same-origin'}});
+ const page=await h(ownerPage(),e);assert.equal(page.status,200);
+ const script=(await page.text()).match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(script?.includes('String.fromCharCode(10)'));assert.doesNotThrow(()=>new Script(script));
  const before=await call();assert.equal(before[0],200,JSON.stringify(before));assert.equal(before[1].eligible,firstWavePeople);assert.equal(before[1].covered,0);assert.equal(before[1].pendingEligibility,1536-firstWavePeople);
  const groupBefore=groupReads,sourceBefore=singleReads,bridgeBefore=bridgeReads,batchBefore=counts.batch,begin=performance.now();
  const start=await call(h,'start');const groupedWave={ms:performance.now()-begin,bridgeCalls:bridgeReads-bridgeBefore,dbBatches:counts.batch-batchBefore};assert.equal(start[0],200,JSON.stringify(start));assert.equal(start[1].covered,firstWavePeople);assert.equal(start[1].initializedSimulationActors,firstWavePeople-1);assert.equal(start[1].canonicalOverlayReserved,1);assert.equal(start[1].continueAllowed,false);assert.equal(groupReads,groupBefore+1);assert.equal(singleReads,sourceBefore+firstWavePeople/512);
@@ -128,5 +134,32 @@ test('protected owner initializer exact prior/new union, late eligibility and gr
  const tagged=new WeakSet();let loss=0;const wrapped={prepare(sql){const underlying=db.prepare(sql);return {bind(...args){const x=underlying.bind(...args);if(sql.startsWith('INSERT INTO world63_pop_initial_simulation_wave_v1'))tagged.add(x);return x}}},async batch(stmts){if(!loss&&stmts.some(x=>tagged.has(x))){loss++;await db.batch(stmts);throw Error('fixture response lost after native commit')}return db.batch(stmts)}};
  const priorSource=singleReads,ambiguous=await call(lh,'start',{...le,XILE_DB:wrapped});assert.equal(ambiguous[0],409,JSON.stringify(ambiguous));assert.equal(loss,1);assert.equal(singleReads,priorSource);
  const uncertain=await call(lh,'status',le);assert.equal(uncertain[1].quarantined,true);assert.equal(uncertain[1].reconcileAllowed,true);assert.equal(uncertain[1].covered,0);assert.equal((await call(lh,'next-wave',le))[0],409);assert.equal((await call(lh,'reconcile',le))[0],409);assert.equal(singleReads,priorSource);
- t.diagnostic(JSON.stringify({actualNativeSQLite:true,syntheticSourceOnly:true,exactUnion:1536,groupedWave,singleProof,groupedProof,candidateGroup,samePartitionProjection:candidateGroup,revokedDuringArchiveDenied:candidateGroup,firstWavePeople,lateEligibility512:!allEligible,groupReads:groupReads-groupBefore,initialized:1535,preservedCanonical:1,ordinaryVersionAdvance:true,minorVerified:true,dynamicOverlay:true,revoked:true,reservationResponseLossNoSource:true,noOtherDomainChangesDuringInitialization:true,productionWrites:0}));
+ // A partial migration, unverifiable probe or replaced guard must never
+ // fall through to the old path. No renewal can replay a lost response.
+ const previous=now;now=lm.expiresRealMs+1000;
+ const renewed={...lm,issuedRealMs:now-100,expiresRealMs:now+1200000,priorScopeDigest:lm.scopeDigest,renewalApprovalReceipt:'fixture-journal-renewal'};
+ renewed.scopeDigest=await initializationScopeDigest(renewed);
+ const rh=make(Object.freeze({...lpin,scopeDigest:renewed.scopeDigest,issuedRealMs:renewed.issuedRealMs,expiresRealMs:renewed.expiresRealMs,priorScopeDigest:renewed.priorScopeDigest,renewalApprovalReceipt:renewed.renewalApprovalReceipt}));
+ const re={...le,WORLD63_POP_INITIAL_SIMULATION_RENEWAL:'owner-approved-renewal-v1',WORLD63_POP_INITIAL_SIMULATION_SCOPE:JSON.stringify(renewed)};
+ const blocked=async()=>{assert.equal((await rh(ownerPage(),re)).status,503);assert.equal((await call(rh,'start',re))[0],503);assert.equal(singleReads,priorSource)};
+ await blocked();
+ const ddl=split('./world63-pop-initial-simulation-renewal-candidate.sql');assert.equal(ddl.length,9);
+ await db.batch(ddl.slice(0,-1).map(sql=>db.prepare(sql)));await blocked();
+ now=previous;assert.equal((await call(lh,'status',le))[0],503);now=lm.expiresRealMs+1000;
+ await db.prepare(ddl.at(-1)).run();
+ for(const alter of [()=>({success:false,results:[]}),r=>{r.results[0].sql='CREATE TRIGGER invalid';return r}]){
+  const faulty={...db,prepare(sql){
+   if(!sql.includes('sqlite_master'))return db.prepare(sql);
+   return {bind(...args){return {async all(){return alter(await db.prepare(sql).bind(...args).all())}}}};
+  }};
+  assert.equal((await call(rh,'start',{...re,XILE_DB:faulty}))[0],503);
+ }
+ assert.equal((await rh(ownerPage(),re)).status,200);
+ const pending=await call(rh,'status',re);assert.equal(pending[0],200);assert.equal(pending[1].renewalRequired,true);
+ assert.deepEqual(await all('SELECT count(*) n FROM world63_pop_initial_simulation_renewal_v1'),[{n:0}]);
+ now=previous;
+ await run('INSERT INTO world63_pop_initial_simulation_termination_v1 VALUES(?,?,?)',lm.jobId,'fixture-terminal',now);
+ const terminal=await call(lh,'status',le);assert.equal(terminal[1].terminated,true);assert.equal(terminal[1].reconcileAllowed,false);
+ assert.equal((await call(lh,'reconcile',le))[0],409);assert.equal(singleReads,priorSource);
+ t.diagnostic(JSON.stringify({actualNativeSQLite:true,legacySchema:true,malformedJournalDenied:true,terminationWithSwitchOff:true,ownerScriptParses:true,syntheticSourceOnly:true,exactUnion:1536,groupedWave,singleProof,groupedProof,candidateGroup,samePartitionProjection:candidateGroup,revokedDuringArchiveDenied:candidateGroup,firstWavePeople,lateEligibility512:!allEligible,groupReads:groupReads-groupBefore,initialized:1535,preservedCanonical:1,ordinaryVersionAdvance:true,minorVerified:true,dynamicOverlay:true,revoked:true,reservationResponseLossNoSource:true,noOtherDomainChangesDuringInitialization:true,productionWrites:0}));
 });

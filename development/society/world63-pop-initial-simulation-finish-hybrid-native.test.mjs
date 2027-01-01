@@ -39,9 +39,11 @@ function request({method='POST',auth=owner,body={op:'status'},origin=host,href,s
 }
 
 test('protected owner initializer exact prior/new union, late eligibility and grouped source',{timeout:420000},async t=>{
- const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
+ const {Miniflare,convertV4MiniflareOptions}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
  const persistent=mkdtempSync(join(tmpdir(),'formal-init-finish-native-fixture-')),options={host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',workers:[{name:'fixture',modules:true,script:"export default {fetch(){return new Response('fixture only')}}",outboundService:'deny-egress',d1Databases:{DB:'synthetic-initializer-finish'},d1Persist:persistent},{name:'deny-egress',modules:true,script:"export default {fetch(){return new Response('network denied',{status:403})}}",outboundService:{network:{allow:['127.0.0.1/32'],deny:[]}}}]};
- const mf=new Miniflare(options);t.after(async()=>{await mf.dispose().catch(()=>{});rmSync(persistent,{recursive:true,force:true})});
+ // The V5 converter supports a local deny handler in place of V4 network rules.
+ if(convertV4MiniflareOptions)options.workers[1].outboundService=()=>new Response('network denied',{status:403});
+ const mf=new Miniflare(convertV4MiniflareOptions?convertV4MiniflareOptions(options):options);t.after(async()=>{await mf.dispose().catch(()=>{});rmSync(persistent,{recursive:true,force:true})});
  const nativeDb=await mf.getD1Database('DB','fixture'),counts={batch:0},db={prepare:s=>nativeDb.prepare(s),async batch(stmts){counts.batch++;return nativeDb.batch(stmts)}},run=(s,...a)=>db.prepare(s).bind(...a).run(),all=async(s,...a)=>(await db.prepare(s).bind(...a).all()).results;
  await db.batch(defs.map(s=>db.prepare(s)));
  await run('INSERT INTO society_world VALUES(1,?,?)',worldVersion,JSON.stringify({format:2,now:worldMs}));
