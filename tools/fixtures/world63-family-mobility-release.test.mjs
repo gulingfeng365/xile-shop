@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {composeFamilyVehicleRelease} from '../world63-family-mobility-release.mjs';
+import {familyVehicleAssetPaths} from '../world63-family-mobility-compose.mjs';
 import {sha,marker,run,ownerSource} from './world63-family-mobility-source.mjs';
 
 const {source,pin,candidate,proof,rollback}=ownerSource();
@@ -16,8 +17,12 @@ test('compressed original national owner assets retain all signed bytes and reve
  assert.equal(proof.signedHousing.count,66);
  assert.equal(proof.signedHousing.before,proof.signedHousing.after);
  assert.equal(proof.unchangedAssets,pin.assetCount-4);
- assert.equal(proof.candidateAssets,pin.assetCount+8);
- assert.equal(Object.keys(proof.changed).length,12);
+ const clientPaths=familyVehicleAssetPaths(true);
+ assert.equal(proof.candidateAssets,pin.assetCount+clientPaths.length);
+ assert.equal(Object.keys(proof.changed).length,4+clientPaths.length);
+ assert.equal(clientPaths.length,9);
+ assert.ok(clientPaths.includes('/world63-family-mobility-consent-panel.mjs'));
+ for(const path of clientPaths)assert.equal(proof.changed[path].before,null);
  assert.equal(rollback(candidate),source);
  assert.throws(()=>rollback(candidate+' '),/候选主模块/);
  assert.throws(()=>composeFamilyVehicleRelease(source+' ',pin),/主模块摘要/);
