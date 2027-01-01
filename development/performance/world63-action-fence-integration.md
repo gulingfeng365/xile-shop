@@ -1,0 +1,31 @@
+# World63 generic action response fence: isolated integration proposal
+
+This is not a release or a concurrent scheduler. This branch touches neither the official Worker nor the game frontend. All role, epoch and receipt fixtures are synthetic; no account, teleport, state, inventory, cost, log or gameplay operation is performed. Related: #29, #32, #999.
+
+## Confirmed R643 boundary
+
+- Production-pinned input: Cloudflare Worker version `ffbbbe03-2db4-4bce-b1d8-7abb3d5199e1`, main Worker SHA `96424faf2d4d07d325a649164d72b0e859d72bd628be1326174d32428dde256f`.
+- Official `GET /api/world/world63/society` uses `Dc → Gh`, is read-only, and returns `worldVersion` plus `visualReturnScope`. POST uses existing `A2 → lp → dc → j7` admission and CAS. `j7` has the real receipt version internally, but its final generic response does not expose the version or role proof.
+- In `site/city2d-society.js` exact R643 lines 1922–2054 both responses share one busy slot. Lines 1991–1992 bind the GET scope and do the unfenced `data=result` assignment. Removing busy alone lets an older GET replace a successful recent action. The independent #999 native negative control renders the action at 192ms and overwrites it when the delayed read arrives at 1640ms (synthetic delays only).
+- The existing initialization marker discussed in `z1` is not itself verified to remain unique across a reset to the same world start. Also, an old receipt has request/actor/version, but no immutable recipient CID/generation and epoch at issuance. Missing proof is a blocker, not an automatic migration or a license to infer the old recipient from the current user.
+
+## Server stage: append proof, do not schedule differently
+
+Proposed response field `actionFence` is additive, optional and omitted on any uncertainty. Keep the existing JSON and status semantics intact. It contains schema, existing opaque `visualReturnScope`, canonical numeric `generation`, `snapshotVersion`, `receiptVersion`, and `replay`. Do not emit credentials, accounts, native CID, request body, nonce, or a new authorization token.
+
+1. At the start of each authenticated `j7` attempt immediately after `d2`, pin the actual snapshot version/processed time plus the current canonical native actor CID/generation and durable world lifetime. Tie the read to one witness at exactly that version; do not infer from `Date.now` or the latest world head. Recheck that the actual projected player still matches and that the world lifetime can distinguish resets at an identical configured date. If no durable existing source can prove this, omit the field.
+2. At the existing `SELECT command,version FROM society_receipts` branch, preserve the original request and exact body match and record the original receipt version when replaying. A replay can be older than the snapshot returned. Without immutable original same-role/world binding, return the old response without new proof; do not claim replay was a new action.
+3. After the exact existing `A.batch` returns successfully, capture the local candidate `R` as the committed snapshot version; only if that transaction created this request’s receipt is the receipt version also `R`. Stay within the same attempt; a CAS conflict/continue resets this candidate and must not emit proof. Do not move, retry or rekey any mutation. If a replay performs independent world maintenance, its receipt keeps the original version while the projected view may have the newer committed version.
+4. After `T=k7(h,t,r)` and before the unique final `return{...T,account:I,ledger:E…}`, pass the literal pre-/post-attempt evidence to `buildActionFence`. Reuse the original authorization scope helper from the trusted host. The verifier may read the authenticated actor’s canonical row, current head, active epoch identity and exact receipt in one indexed read. It must only verify the already known snapshot version and original request/receipt; if the head moved, actor changed, or epoch cannot be distinguished, omit proof rather than relabel a stale response.
+
+Fallback: no database/schema or permission changes in this stage. New commands can only be marked if an existing strong epoch is available. Existing historical receipts without actor/world issuance proof stay unsupported; current UI and serial transport do not change.
+
+## Client stage: validation only, still serialized
+
+- Capture the currently confirmed role lifecycle in every eligible callback. Receive proof only for an actual authenticated existing role with the original boot, pause, scene/navigation and movement gates bound; missing clock is not a fast-path permit. Use `worldVersion` or a verified `actionFence.snapshotVersion`, never timestamps, a receipt alone, or a local sequence in lieu of a committed version.
+- Before mapping/animation/side effects, ignore lower revisions of the same verified lifetime and all stale lifetime responses. A current 401/403 revokes; a prior role/session’s late revocation cannot modify the newer role. Reopen after reconnect even for an identical role. A receipt can be evidence for an earlier request without rendering an older snapshot or implying a second commit.
+- Candidate only provides an additive metadata producer and abstract consumer. Until exact native Worker/SQLite plus a real browser preflight proves late same-role GET, changed role, reconnect, current and stale auth error, noise from an intervening CAS, matching duplicate nonce, and held world/motion gates, **leave the single action lane in place**. Before any later lane split the POST endpoint must also bind incoming request to the authorized role/world at commit (legacy generic commands do not uniformly do this now); read evidence alone is insufficient. Production first access remains unauthorized for this assignment.
+
+## Native checks actually run
+
+`node development/performance/world63-action-fence-contract.mjs` (Node 24.24.0; offline). New commit gives both versions 18; authorized replay can carry original receipt 12 and snapshot 18; a later head 19, wrong CID/role/epoch, invalid prior receipt, wrong request/version, absent clock and current identity revocation fail. No actual server acceleration, browser verification, formal binding, permission change or deployment is claimed.
