@@ -40,10 +40,15 @@ export class Region{
   const now=this.now();
   const c={actor:{...actor},wire,generation:this.id(),number:0,processed:0,sequence:0,
    seen:0,delayed:null,views:new Map(),ready:false,closed:false,expires:now+HELLO_MS,
+   // Owner simulation may update poses directly; invalidate only this live member.
+   invalidateProjection:()=>this.invalidateProjection(c),
    sessionUntil:now+Math.max(0,actor.expires-this.wall()),
    bucket:new Budget(now,32,48),rebuild:new Budget(now,1,2)};
   this.connections.add(c);
   return c;
+ }
+ invalidateProjection(c){
+  if(c.ready&&!c.closed&&this.members.get(c.actor.alias)===c)this.projectionRevision++;
  }
  defer(c,at){
   c.delayed??=at;this.deferred.add(c);this.stats.coalesced++;
@@ -94,7 +99,7 @@ export class Region{
   if(!validGrant(p,this.bounds,this.wall())||!sameActor(c.actor,p)||p.owner!==c.actor.owner){this.close(c,'access');return false}
   if(c.frozen||p.version<=c.actor.version)return false;
   if(!this.valid(p)){this.close(c,'access');return false}
-  c.actor={...p};if(c.ready)this.projectionRevision++;
+  c.actor={...p};c.invalidateProjection();
   c.sessionUntil=now+Math.max(0,p.expires-this.wall());return true;
  }
  reject(c,reason){
@@ -146,7 +151,7 @@ export class Region{
  expire(now=this.now()){
   for(const c of this.connections)this.check(c,now);
  }
- snapshot(c,full=false,swept=false,batch=null){
+ snapshot(c,full=false,swept=false,batch=null,prepareBatch=null){
   const at=this.now();
   if(!c.ready||!this.check(c,at))return false;
   const lag=c.number-c.seen;
@@ -158,7 +163,7 @@ export class Region{
   // Filter expiring peers even between scheduled sweeps.
   if(!swept)this.expire(at);
   let visible;
-  try{visible=this.project(c,this.members,at,full,batch)}
+  try{visible=this.project(c,this.members,at,full,prepareBatch?prepareBatch():batch)}
   catch{this.close(c,'unavailable');return false}
   const self=basic(c.actor),up=[],remove=[];
   for(const [key,item] of visible)if(full||!this.same(c.views.get(key),item))up.push(item);
@@ -173,12 +178,19 @@ export class Region{
  }
  broadcast(){
   this.expire();
-  const revision=this.projectionRevision,batch=this.project.prepare?.(this.members);
-  // A prior send/release/confirmation can synchronously alter membership or
-  // the original actor object. Equal size is not proof of the same roster.
-  // Use the current per-observer source for the remaining frames after any
-  // change, not a stale shared density or the previous occupant's geometry.
-  for(const c of this.members.values())this.snapshot(c,false,true,this.projectionRevision===revision?batch:null);
+  // Prepare lazily AFTER the observer's current-access check, and rebuild
+  // only when a prior synchronous send/release/owner update changed the
+  // projection. Unchanged observers keep sharing the same scratch space.
+  let revision=-1,batch=null;
+  const prepare=()=>{
+   if(revision!==this.projectionRevision){
+    revision=this.projectionRevision;
+    batch=this.project.prepare?.(this.members)??null;
+   }
+   // An owner callback during preparation may itself invalidate the source.
+   return revision===this.projectionRevision?batch:null;
+  };
+  for(const c of this.members.values())this.snapshot(c,false,true,null,prepare);
  }
  revoke(handle){
   for(const c of this.connections)if(c.actor.handle===handle)this.close(c,'access');
