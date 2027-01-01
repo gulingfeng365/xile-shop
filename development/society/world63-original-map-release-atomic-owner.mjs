@@ -3,7 +3,7 @@
 // native mount, schema migration, public API or official execution.
 import {originalMapReleaseAtomicAuthority,openOriginalMapReleaseTransactionContext,closeOriginalMapReleaseTransactionContext} from './world63-original-map-release-atomic-contract.mjs';
 import {isOriginalAtomicMapOwner} from './world63-original-formal-map-authority-r1254.mjs';
-import {isOriginalAtomicGateOwner} from './world63-original-official-release-coordinator.mjs';
+import {isOriginalAtomicGateOwner,finalVerifyOriginalAtomicGateConsumption} from './world63-original-official-release-coordinator.mjs';
 const canon=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
 const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),parse=x=>{try{return JSON.parse(x)}catch{return null}},H=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x),K=x=>typeof x==='string'&&x.length>0&&x.length<=200&&x.trim()===x,N=x=>Number.isSafeInteger(x)&&x>=0;
 const marker=' THEN ? ELSE -1 END,?)';
@@ -29,7 +29,7 @@ export function createOriginalMapReleaseAtomicOwner({db,mapOwner,gateOwner},a){
    consumedGate=await gateOwner.consumeMapFenceForAtomicOwner(gateCapsule,transaction,a);
    if(!consumedGate)return null;
    consumedMap=await mapOwner.consumePreparedForAtomicOwner(mapOwnerCapsule,transaction,a);
-   if(!consumedMap)return null;
+   if(!consumedMap||!await finalVerifyOriginalAtomicGateConsumption(transaction,consumedGate,a))return null;
   }catch{return null}
   finally{closeOriginalMapReleaseTransactionContext(transaction,a)}
   try{
@@ -44,7 +44,7 @@ export function createOriginalMapReleaseAtomicOwner({db,mapOwner,gateOwner},a){
    if(!r?.sql.startsWith('INSERT INTO society_receipts VALUES(?,?,?,0,CASE WHEN ')||r.sql.split(marker).length!==2||!r.sql.endsWith(marker)||!Array.isArray(r.bind)||r.bind.length<5||r.bind[0]!==s.stationUid||r.bind[1]!==p.requestId||!eq(parse(r.bind[2]),b)||r.bind.at(-2)!==version||r.bind.at(-1)!==h.worldMs||
      w?.sql!=='INSERT OR REPLACE INTO society_world VALUES(1,?,?)'||w.bind?.length!==2||w.bind[0]!==version||typeof w.bind[1]!=='string'||!g.gateSQL.startsWith('EXISTS(SELECT 1 FROM world63_official_release_gate_v1 WHERE singleton=1 AND ')||!g.gateSQL.endsWith("CAST(unixepoch('subsec')*1000 AS INTEGER)<?)")||
      !g.endSQL.startsWith('UPDATE world63_official_release_gate_v1 SET ')||!g.finalExistsSQL.startsWith('EXISTS(SELECT 1 FROM world63_official_release_gate_v1 WHERE singleton=1 AND ')||![g.gateBinds,g.endBinds,g.finalExistsBinds].every(Array.isArray))return null;
-   const old=parse(h.exactWorldBody),next=parse(w.bind[1]);if(!old||!next)return null;
+   const old=parse(h.exactWorldBody),next=parse(w.bind[1]);if(!old||!next||JSON.stringify(old)!==h.exactWorldBody||JSON.stringify(next)!==w.bind[1])return null;
    const expectedHead=next.formalSignedMapAuthorityV2;
    if(p.operation==='approve'?(expectedHead?.receiptActor!==s.stationUid||expectedHead?.receiptId!==p.requestId||expectedHead?.effectiveVersion!==version||expectedHead?.effectiveWorldMs!==h.worldMs||!H(expectedHead?.receiptHash)):(p.operation!=='revoke'||Object.hasOwn(next,'formalSignedMapAuthorityV2')))return null;
    delete old.formalSignedMapAuthorityV2;delete next.formalSignedMapAuthorityV2;
