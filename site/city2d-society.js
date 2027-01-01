@@ -4498,6 +4498,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // Only consecutive held inputs of the same gesture can share the
  // mutation slot. All other actions still wait for the whole pair.
  let shotPair=null,shotNeedsRead=false;
+ const readingOverview=()=>!!activeOverviewRead;
  const shotOwner=()=>!document.hidden&&!sessionRejected&&visualReturnScope&&data?.me?.cid&&
   Number.isSafeInteger(roleGeneration(data))?JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),sceneWakeEpoch]):null;
  async function sync(command,flight,manufacturing,pair){
@@ -5069,6 +5070,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       overviewRecovery||overviewAuthRejected||!valid()||flight&&!flight.ready())return {cancelled:true};
    if(!flight?.burstKey)return busy?{cancelled:true}:sync(command,flight);
    if(!world63OwnerPlay||world63ReadOnly||!visualReturnScope||!flight.current())return {cancelled:true};
+   // No POST was attempted. Expose only the read barrier, never its
+   // response or a continuation that could fire after the input ended.
+   if(busy&&activeOverviewRead&&!shotPair&&!flight.sent)
+    return {cancelled:true,readingOverview};
    if(busy&&(!shotPair||shotPair.closed||shotPair.active>=2||shotPair.key!==flight.burstKey||
     shotPair.model!==command.model))return {cancelled:true};
    const pair=shotPair||{key:flight.burstKey,model:command.model,active:0,latest:0,closed:false};

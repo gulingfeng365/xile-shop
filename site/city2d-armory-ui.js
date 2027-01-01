@@ -103,6 +103,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  let burst=0,autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const combatQueue=[];
  const heldShots=new Set();
+ let readingOverview=null;
  const pendingArmor=new Map();
  const pendingSupply=new Set();
  // A hand has one server-selected item. In particular, stow clears
@@ -501,7 +502,15 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   heldShots.add(flight);
   try{
    const result=await submit(command,valid,flight);
-   if(result?.cancelled)return null;
+   if(result?.cancelled){
+    // Release only this unsent reservation. Preserve the dispatch floor
+    // even if an earlier shot is still returning under the same sight.
+    if(!flight.sent&&result.readingOverview&&flight.reservedUntil===nextLocalShot&&flight.current()){
+     readingOverview=result.readingOverview;
+     nextLocalShot=nextServerShot;
+    }
+    return null;
+   }
    // A definite cooldown refusal consumes this input, not the hold.
    if(result?.error==='请等发射动作结束')return flight.single?result:null;
    if(!result||result.error){
@@ -848,7 +857,16 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  }
  function fire(valid,single=false,burstKey=null){
   if(!canUse())return;
-  if(performance.now()<nextLocalShot)return;
+  // A footing refresh may move actual dispatch later than the tap.
+  // Do not reserve a new interval before the previous one expires.
+  if(performance.now()<(burstKey?Math.max(nextLocalShot,nextServerShot):nextLocalShot))return;
+  if(burstKey&&readingOverview){
+   if(readingOverview()){
+    if(single)notice('同步忙，本次未发射。');
+    return;
+   }
+   readingOverview=null;
+  }
   const item=combatHeld(),{dx,dy}=trajectory();
   if(item?.pending){notice('正在核对已装备物品');return}
   if(tossing){
@@ -889,7 +907,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const sameActor=data=>data?.me?.cid===cid&&(data?.me?.generation??data?.life?.generation)===generation;
   // Keep the request id and feedback local to this input across a footing
   // refresh or an explicit rate refusal. Never predict damage or ammunition.
-  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,
+  const flight=typeof valid==='function'?{id:crypto.randomUUID(),sent:false,burstKey,reservedUntil:nextLocalShot,
    // A tap fires along its own sight. A live sweep samples its newest
    // position immediately before the actual POST.
    single,direction:single?()=>({dx,dy}):trajectory,
@@ -984,8 +1002,13 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
    if(!combatInFlight&&performance.now()>=Math.max(nextLocalShot,nextServerShot)&&
       (!active||active===1&&burstKey&&combatHeld()?.rounds>1&&
        [...heldShots].every(f=>f.sent&&f.burstKey===burstKey)))fire(valid,false,burstKey);
-   if(holdingFire&&fireSource===source)
-    autoTimer=setTimeout(pulse,Math.max(16,Math.ceil(nextLocalShot-performance.now())));
+   if(holdingFire&&fireSource===source){
+    // Observe a released reservation on the next held pulse. A tap
+    // never schedules a pulse. No new input work while the read is busy.
+    const checking=burstKey&&(readingOverview||[...heldShots].some(f=>!f.sent));
+    const delay=Math.max(16,Math.ceil(nextLocalShot-performance.now()));
+    autoTimer=setTimeout(pulse,checking?80:delay);
+   }
   };
   pulse()
  }
@@ -1031,7 +1054,7 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
  function cancelInput(){
-  inputEpoch++;sight=null;mapTrigger?.reset();stopAuto();
+  inputEpoch++;sight=null;readingOverview=null;mapTrigger?.reset();stopAuto();
  }
  addEventListener('blur',cancelInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearReceipts();cancelInput()}});
