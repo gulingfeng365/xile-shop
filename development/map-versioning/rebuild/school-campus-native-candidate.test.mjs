@@ -85,3 +85,14 @@ test('exact original administrative blobs and all 296 signed adminDigests bind t
  assert.deepEqual(inspectSchoolCampusGeometry(spoofed,c,boundary),genuine);
  assert.ok(Object.isFrozen(view.locate('plot-ginkgo-016').rect));
 });
+
+test('exact signed lot regenerates complete school candidate before inspecting proposed parcels and paths',()=>{
+ const c=schoolCampusCandidate(view.locate('plot-ginkgo-016'));
+ const forged=JSON.parse(JSON.stringify(c));
+ forged.campus.spaces.wing.worldProposal[0]+=24000;
+ assert.throws(()=>inspectSchoolCampusGeometry(view,forged,boundary),/exact native school candidate differs/);
+ const route=JSON.parse(JSON.stringify(c));route.campus.routes[0].worldProposal=[];
+ assert.throws(()=>inspectSchoolCampusGeometry(view,route,boundary),/exact native school candidate differs/);
+ assert.throws(()=>inspectSchoolCampusGeometry(view,{...c,existingAcademicSeats:999999},boundary),/exact native school candidate differs/);
+ assert.deepEqual(inspectSchoolCampusGeometry(view,JSON.parse(JSON.stringify(c)),boundary),inspectSchoolCampusGeometry(view,c,boundary));
+});
