@@ -1,0 +1,48 @@
+{
+  "baseline": {
+    "release": "R850",
+    "actualReadOnlyCoverage": {
+      "world_version": 6567,
+      "world_ms": 1804925430794,
+      "epoch_id": "national-initial-world.formal.v2",
+      "epoch_at": 1802479753842,
+      "tranche_id": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+      "selected_count": 24400000,
+      "total_admitted": 25000000,
+      "old_range_plan_hash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+      "old_allocation_hash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+      "c38_manifest_id": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+      "source_identity_root": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+      "activation_version": 3595,
+      "shard_count": 296,
+      "tranche_revocations": 0,
+      "manifest_revocations": 0
+    },
+    "originalPR840": {
+      "rounds": 13,
+      "plannedPositions": 25000000,
+      "slices": 50823,
+      "scope": "planning-only, unchanged, not repeated"
+    },
+    "priorPR849": 1440
+  },
+  "native": {
+    "node": "24.24.0",
+    "cases": 10,
+    "isolatedSqlCalls": 302,
+    "completedFixturePositions": 37,
+    "syntheticIdentityAndOfferOwner": true,
+    "actualOfficialIdentityReads": 0,
+    "actualEmploymentAdded": 0,
+    "productionWrites": 0,
+    "remoteThroughput": null,
+    "officialWebsiteAccepted": false
+  },
+  "scope": "isolated candidate only, no actual appointments/qualification/asset",
+  "usage": "Configure readAssessment with existing private #1440 owner boundary and storeAssessment with #849 storeFormalAssessmentBatch only on dedicated isolated DB. Call initialize once, then bounded run (max32); pass expectedRevision and requestId. Rotate attemptOffset if blocked; this is not a review cursor. Complete all exact immutable checkpoint receipts before advance.",
+  "remaining": [
+    "actual funded vacancy, role and qualification owners; no synthetic verified snapshots",
+    "separate authorization and production binding review",
+    "real official remote D1 throughput and release acceptance"
+  ]
+}
