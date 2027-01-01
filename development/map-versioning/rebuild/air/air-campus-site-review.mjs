@@ -56,7 +56,11 @@ export function reviewRemoteCampusSites(mapRoot){
     // Existing elevated deck support screening is reused for the adjacent
     // proposed elevated terminal; a positive result is not engineering signoff.
     const supportGeometry=tiles?supportPlan(tiles,candidate.terminal.footprint,site.dock.point):null;
+    const positiveBlockConflict=reservations.some(q=>q.measuredBlocksTouching>0);
+    const knownConflict=candidate.siteReview.state==='blocked-known-measured-block-overlap';
     results.push({airportId:site.id,fieldDistrict:site.fieldDistrict,reservations,
+      reviewState:knownConflict||positiveBlockConflict?'blocked-measured-block-overlap':'pending-title-structure-and-road-authority',
+      knownCoreBlockConflicts:candidate.siteReview.knownCoreBlockConflicts,
       existingElevatedDeckScreen:tiles!==null,proposedSupportGeometry:supportGeometry,
       plazaNativeSurface:groundScreen(ground,candidate.landside.plaza),
       streetNativeSurface:groundScreen(ground,candidate.landside.localStreet),
