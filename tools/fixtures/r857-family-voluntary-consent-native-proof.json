@@ -1,0 +1,22 @@
+{
+  "nativeResult": {
+    "chunk_id": "c4101c",
+    "wall_time_seconds": 1.075600934,
+    "exit_code": 0,
+    "original_token_count": 49,
+    "output": "REAL FAMILY SESSION / CIVIL / MARKET CONSENT PASS {\"modules\":306,\"orders\":2,\"licences\":1,\"balance\":500000,\"crossMemberUnauthorised\":true,\"actualFixtureProvidersOnly\":true,\"productionWrites\":0}\r\n"
+  },
+  "actualExistingGateway": true,
+  "actualCivilFixture": true,
+  "actualOriginalMarketAndRights": true,
+  "isolatedPolicyProvidersOnly": true,
+  "actualFormalQualificationSourceAvailable": false,
+  "bankConsentOnlyAfterPost": true,
+  "otherMemberDenied": true,
+  "crossOriginOrActorDenied": true,
+  "ordersRecorded": 2,
+  "isolatedLicences": 1,
+  "bankBalanceUnchanged": true,
+  "productionWrites": false,
+  "notOfficialAcceptance": true
+}

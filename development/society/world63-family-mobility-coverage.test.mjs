@@ -55,7 +55,7 @@ const defs=[
  'CREATE TABLE world63_c38_alias_index(manifest_id TEXT,formal_ordinal INTEGER PRIMARY KEY,formal_cid TEXT,generation INTEGER,source_ordinal INTEGER,origin_district TEXT)',
  'CREATE TABLE world63_c38_initial_household_receipt_v1(epoch_id TEXT,epoch_at INTEGER,household_id TEXT,manifest_id TEXT,district TEXT,world_version INTEGER,member_count INTEGER,members_json TEXT,source_digest TEXT,PRIMARY KEY(epoch_id,epoch_at,household_id))'
 ];
-async function fixture(t,partitions=2){
+async function fixture(t,partitions=2,national=false){
  const sqlite=new DatabaseSync(':memory:');t.after(()=>sqlite.close());
  const db={prepare(sql){
   const stmt=sqlite.prepare(sql);
@@ -82,7 +82,7 @@ async function fixture(t,partitions=2){
  await run('INSERT INTO society_pop_append_tranche_activations VALUES(?,?,?,?,2)',p.appendTrancheId,p.epochId,p.epochAt,'synthetic-authority');
  const ds=populationIndexInfo().districts.filter(v=>v.ordinalLast-v.ordinalFirst>9000).slice(0,24);assert.equal(ds.length,24);
  const d=ds[0],first=d.ordinalFirst+1024;
- run('INSERT INTO society_pop_append_tranche_shards VALUES(?,?,?,?)',p.appendTrancheId,d.district,d.ordinalFirst,d.ordinalLast);
+ for(const row of national?populationIndexInfo().districts:[d])run('INSERT INTO society_pop_append_tranche_shards VALUES(?,?,?,?)',p.appendTrancheId,row.district,row.ordinalFirst,row.ordinalLast);
  for(const name of ['compact-identity-review','compact-simulation-admission','initial-simulation-state']){
   sqlite.exec(readFileSync(new URL('./world63-pop-'+name+'-candidate.sql',import.meta.url),'utf8'));
  }
@@ -106,16 +106,21 @@ async function fixture(t,partitions=2){
   opaque.set(value,{ok:true,batchReceipt:hash([q.firstOrdinal,q.count])});
   return value;
  }
- const scope={...init,approvedCount:512*partitions,ranges:[{originDistrict:d.district,firstOrdinal:first,
+ const scope=national?{...init,approvedCount:600000,ranges:makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges())}:{...init,approvedCount:512*partitions,ranges:[{originDistrict:d.district,firstOrdinal:first,
   lastOrdinal:first+512*partitions-1,campaignId:null,approvalId:null}]};
  const plan=await makeInitializationPlan(scope);
  async function admit(r,i){
- const q={...p,worldVersion,worldMs,originDistrict:r.originDistrict,firstOrdinal:r.firstOrdinal,count:512},campaignId=r.campaignId??'test-review-'+i,approvalId=r.approvalId??'test-admit-'+i,approvalReceipt='fixture-review-'+i,lastOrdinal=q.firstOrdinal+511;
+ const q={...p,worldVersion,worldMs,originDistrict:r.originDistrict,firstOrdinal:r.firstOrdinal,count:r.count},campaignId=r.campaignId??'test-review-'+i,approvalId=r.approvalId??'test-admit-'+i,lastOrdinal=r.lastOrdinal;
+ const window=scope.ranges.find(w=>w.firstOrdinal<=r.firstOrdinal&&w.lastOrdinal>=r.lastOrdinal);
+ const from=r.campaignId?window.firstOrdinal:q.firstOrdinal,through=r.campaignId?window.lastOrdinal:lastOrdinal;
+ const approvalReceipt='fixture-review-'+from;
  const v=await makeSource(q),proof=await buildCompactIdentityReviewCommitment(C,v,q,formalCompactIdentityReviewAuthority);assert.ok(proof);assert.equal(proof.receiptId,r.receiptId);
- const c={...q,campaignId,firstOrdinal:q.firstOrdinal,lastOrdinal,approvalReceipt},campaignHash=await compactIdentityReviewCampaignHash(c);
- const a={...c,campaignHash,approvalId,approvalReceipt:'fixture-admission-'+i},approvalHash=await compactSimulationAdmissionApprovalHash(a);
- await run('INSERT INTO world63_pop_compact_review_campaign_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',campaignId,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,q.originDistrict,q.firstOrdinal,lastOrdinal,approvalReceipt,campaignHash);
- await run('INSERT INTO world63_pop_simulation_admission_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',approvalId,campaignId,campaignHash,q.originDistrict,q.firstOrdinal,lastOrdinal,a.approvalReceipt,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,approvalHash);
+ const c={...q,campaignId,firstOrdinal:from,lastOrdinal:through,approvalReceipt},campaignHash=await compactIdentityReviewCampaignHash(c);
+ const a={...c,campaignHash,approvalId,approvalReceipt:'fixture-admission-'+from},approvalHash=await compactSimulationAdmissionApprovalHash(a);
+ if(q.firstOrdinal===from){
+ await run('INSERT INTO world63_pop_compact_review_campaign_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',campaignId,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,q.originDistrict,from,through,approvalReceipt,campaignHash);
+ await run('INSERT INTO world63_pop_simulation_admission_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',approvalId,campaignId,campaignHash,q.originDistrict,from,through,a.approvalReceipt,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,approvalHash);
+ }
  await run('INSERT INTO world63_pop_compact_identity_review_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',proof.receiptId,campaignId,campaignHash,proof.scopeHash,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,q.originDistrict,q.firstOrdinal,lastOrdinal,q.count,proof.reviewedBitmap,worldVersion,worldMs,proof.sourceBatchReceipt,proof.merkleRoot);
  await run('INSERT INTO world63_pop_simulation_admission_v1 VALUES(?,?,?,?,?)',proof.receiptId,approvalId,approvalHash,worldVersion,worldMs);
  }
@@ -164,7 +169,7 @@ async function fixture(t,partitions=2){
   run('INSERT INTO world63_c38_initial_household_receipt_v1 VALUES(?,?,?,?,?,?,?,?,?)',p.epochId,p.epochAt,id,p.manifestId,d.district,worldVersion,roster.length,JSON.stringify(roster),hash(roster));
  }
  const open=readMobility=>openFamilyCoverage({scope,c38:C,readMobility},token);
- return {open,addFamily,addMember,env,run,sqlite,scope,reader,plan,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
+ return {open,addFamily,addMember,env,run,sqlite,scope,c38:C,reader,plan,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
 }
 
 test('verified partitions, whole cross-window households, unavailable titles and no data leakage',async t=>{
@@ -264,6 +269,20 @@ test('four named non-adjacent partitions count people locally and the full house
   rows.push(row);
  }
  assert.deepEqual(calls,['solo','wide']);
+ const atlas=reader.combineByOrigin(rows,token);
+ assert.equal(atlas.ok,true);
+ assert.equal(atlas.byCity.length,1);
+ assert.equal(atlas.byDistrict.length,1);
+ for(const part of [atlas.summary,...atlas.byCity,...atlas.byDistrict]){
+  assert.equal(part.registered.vehicles,4);
+  assert.equal(part.visible.vehicles,2);
+  assert.equal(part.allRegistered,null);
+  assert.equal(part.allVisible,null);
+  assert.equal(part.completeFleet,false);
+ }
+ assert.equal(reader.combineByOrigin(structuredClone(rows),token).code,'unverified-read');
+ assert.equal(reader.combineByOrigin([...rows.slice(1),rows[1]],token).code,'duplicate-partition');
+ assert.equal(reader.combineByOrigin(rows,Symbol()).ok,false);
  const total=reader.combineOwned(rows,token);
  assert.ok(total.ok,total.code);
  assert.equal(total.selectedPeople,2560);
@@ -298,6 +317,7 @@ test('same-version roster changes and titles repeated across distant reads fail 
  const read=(start,version=worldVersion)=>service.readOwned(env,{start,worldMs,worldVersion:version},token);
  const left=await read(0),right=await read(1);
  assert.equal(service.combineOwned([left,right],token).code,'duplicate-registration');
+ assert.equal(service.combineByOrigin([right,left],token).code,'duplicate-registration');
  await addFamily('later',[875]);
  const changed=await read(1);
  assert.equal(changed.ok,true,changed.code);
@@ -392,6 +412,10 @@ test('committed activity joins the exact initialized window without counting a s
  const total=service.combineOwned([right,left],token);
  assert.equal(total.ok,true,total.code);
  assert.equal(total.selectedPeople,1024);assert.equal(total.verifiedHouseholds,1);
+ const atlas=service.combineByOrigin([right,left],token);
+ assert.equal(atlas.ok,true);
+ assert.deepEqual(atlas.byDistrict[0].activity,total.activity);
+ assert.equal(atlas.byCity[0].allRegistered,null);
  assert.equal(total.registered.vehicles,null);assert.equal(total.visible.vehicles,null);
  assert.equal(total.demand.vehicles,null);assert.equal(total.authorizesAssets,false);
  assert.deepEqual(total.activity,{simulationOnly:true,sequence:1,activePeople:1022,excludedPeople:2,
@@ -462,6 +486,9 @@ if(process.env.MINIFLARE_MODULE)test('isolated D1 consumes stored activity rows 
  }
  const total=reader.combineOwned(rows,token);
  assert.equal(total.activity.activePeople,1022);
+ const geo=reader.combineByOrigin(rows,token);
+ assert.equal(geo.byCity[0].activity.activePeople,1022);
+ assert.equal(geo.byDistrict[0].allRegistered,null);
  assert.equal(total.activity.personMs,7358400000);
  assert.equal(total.verifiedHouseholds,1);
  assert.equal(total.registered.vehicles,null);
@@ -469,4 +496,63 @@ if(process.env.MINIFLARE_MODULE)test('isolated D1 consumes stored activity rows 
  await db.prepare('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)').bind(
   frame.activity.activityApprovalId,'fixture-revoked',Date.now()).run();
  assert.equal((await reader.readCommitted(env,{...frame,start:0},token)).code,'unverified-activity');
+});
+
+if(process.env.FAMILY_NATIONAL_SCAN==='1')test('national 600k original windows → all origin districts and cities, no synthetic titles',async t=>{
+ const f=await fixture(t,0,true),reader=await f.open();
+ const before=f.changes(),rows=[];
+ for(let start=0;start<reader.partitions;start++){
+  const r=await reader.readOwned(f.env,{start,worldVersion,worldMs},token);
+  assert.ok(r.ok,r.code+' at '+start);
+  rows.push(r);
+ }
+ const result=reader.combineByOrigin(rows.reverse(),token);
+ assert.ok(result.ok,result.code);
+ const {byDistrict,byCity,summary}=result;
+ assert.equal(summary.count,1322);
+ assert.equal(summary.selectedPeople,600000);
+ assert.equal(summary.verifiedHouseholds,0);
+ assert.equal(summary.modelOnlyPeople,600000);
+ assert.equal(summary.allRegistered,null);
+ assert.equal(summary.allVisible,null);
+ assert.equal(byCity.length,63);
+ assert.equal(byDistrict.length,296);
+ for(const list of [byCity,byDistrict]){
+  assert.equal(list.reduce((n,r)=>n+r.selectedPeople,0),600000);
+  assert.ok(list.every(r=>r.selectedPeople>0&&!r.completeFleet&&r.registered.vehicles===null));
+ }
+ assert.equal(f.changes(),before);
+ assert.equal(reader.combineByOrigin(rows.slice(1),token).code,'incomplete-job');
+ t.diagnostic(JSON.stringify({partitions:rows.length,cities:byCity.length,districts:byDistrict.length,people:summary.selectedPeople,registered:summary.allRegistered}));
+});
+
+if(process.env.FAMILY_MOBILITY_INTEGRATION==='1'&&process.env.CITY_NATIONAL==='1')
+test('original approved cross-window household passes through the same authority and projection adapter without an account or title',async t=>{
+ const {openNationalFamilyObservation,familyObservationAuthority}=await import('./world63-family-mobility-observe.mjs');
+ const {familyRightsSchema}=await import('./world63-family-mobility-rights.mjs');
+ const {default:projectionProof}=await import('./world63-c38-income-projection-proof.json',{with:{type:'json'}});
+ const {scope,c38,env,sqlite,changes,addFamily}=await fixture(t);
+ await addFamily('cross',[511,512]);
+ for(const sql of familyRightsSchema)sqlite.exec(sql);
+ let hits=0;
+ const readServices=q=>{
+  hits++;
+  assert.equal(q.members.length,2);
+  return {...q,sourceRef:'coverage-owner',verified:true,completeLicences:true,completeParking:true,
+   city:0,model:1,area:'urban',transit:1,initial:{sourceRef:'score-map',score:17,scoreIncome:new Map([[17,1200]])}};
+ };
+ const before=changes();
+ const service=await openNationalFamilyObservation(env,{...p,worldVersion,worldMs},{projectionProof,readServices},familyObservationAuthority);
+ assert.ok(service);
+ const reader=await service.openCoverage({scope,c38});
+ assert.ok(reader);
+ const read=start=>reader.readOwned(env,{start,worldVersion,worldMs},token);
+ const result=reader.combineByOrigin([await read(1),await read(0)],token);
+ assert.ok(result.ok,result.code);
+ const {summary}=result;
+ assert.equal(summary.verifiedHouseholds,1);
+ assert.equal(summary.verifiedMembers,2);
+ assert.equal(summary.demand.zero,1);assert.equal(summary.registered.vehicles,null);
+ assert.equal(summary.visible.vehicles,null);assert.equal(hits,1);
+ assert.equal(changes(),before);
 });

@@ -41,3 +41,24 @@ CITY_NATIONAL=1 MINIFLARE_MODULE=/path/to/miniflare/dist/src/index.js node devel
 ```
 
 在 #1003 基线上 10/10，其中原生 Workerd D1 测试读取真实二进制选择掩码，两个 512 人测试分区排除 2 名已独立登记的成员，1,022 人 × 7,200,000 毫秒，恰为 7,358,400,000 人毫秒。跨分区家庭计一次，登记车辆数未知，原回执、人口和世界版本无改动。另测错周期、不同批次、撤销、缺少活动以及读期间发生民事变更。
+
+## 全国车辆统计与首期全分区复验
+
+由同一授权批次在固定快照内对所有原分区执行 readOwned 或 readCommitted。将同一 reader 返回的原对象按任意顺序传给 combineByOrigin(rows, familyCoverageAuthority)。该入口校验整批，不接受 JSON 合计、重复、漏区、不同世界版本、跨序号、跨时段或来源撤销导致的读取失败。各区审批可以不同，同区必须一致。保留原 combineOwned 的严格同审批规则。结果仅供服务器批次使用，不可作为授权或发布许可。
+
+summary、byCity、byDistrict 是原选区划分，不能推断现住所或车停在哪里。一个完整家庭在最小成员序号所在分区计一次。registered.vehicles、visible.vehicles 是已核实家庭内的值。allRegistered、allVisible 要求整批成员和相应家庭全部核实。缺少任一家庭，合计返回 null。modelOnlyPeople 未取得正式整户登记证明。原初始化单任务最多 60 万人，新增批次由人口持有方提供独立批准范围，不得将多批重叠家庭直接相加。
+
+原 C38 收入投影只用于需求参考。使用原压缩源与 proof 的 SHA-256、原收入组和车行校准权重，按 296 区实际城乡和单人户、多人户分组数量加权。每区每组直接采用 #1238 全国同类单元概率，逐区不重复拟合波兰目标。保留期望值精度到汇总后再取整。多车按两辆折算。未证明停车、家庭预算或驾驶许可时不逐人配车。全国人口索引只核对原 ordinal 和区市归属，忽略其中模型家庭示例，不另建身份和户号。
+
+仓库根目录复验
+
+```sh
+node tools/world63-family-mobility-national.mjs
+node tools/world63-family-mobility-national.mjs --detail
+node tools/fixtures/world63-family-mobility-national.test.mjs
+node tools/fixtures/world63-family-mobility-reference-native.test.mjs
+FAMILY_NATIONAL_SCAN=1 node --test-name-pattern='national 600k original' development/society/world63-family-mobility-coverage.test.mjs
+MINIFLARE_MODULE=/path/to/miniflare/dist/src/index.js node development/society/world63-family-mobility-coverage.test.mjs
+```
+
+全量遍历 25,000,000 个原索引位置、48,976 个按区切分的窗口，首期原 32,256 + 567,744 人、1,322 分区。C38 共 13,227,834 户。无车、一车、多车理论期望分别约 3,537,091、6,140,489、3,550,254 户。数量独立取整。首期 SQLite 使用全量原选择范围、原身份提议与准入初始化模块、隔离审批和 C38 测试凭证，不生成正式家庭或车辆。D1 另测已提交活动、按区汇总与撤销。两者均非正式库。回退停用新统计方法并移除独立工具，原 readOwned、combineOwned 及车行展示不变，无数据迁移。

@@ -1,0 +1,15 @@
+{
+  "nativeResult": {
+    "chunk_id": "b75bcd",
+    "wall_time_seconds": 0.926424925,
+    "exit_code": 0,
+    "original_token_count": 80,
+    "output": "(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\r\n(Use `node --trace-warnings ...` to show where the warning was created)\r\nACTUAL FULL SOURCE GRAPH PRIVATE OWNER ACTIVATION GATES PASS {\"modules\":300,\"channels\":14,\"fixtureReadersInvoked\":0,\"unmounted\":true,\"dbReads\":0}\r\n"
+  },
+  "sourceModules": 300,
+  "nativeTitleOfficeIncluded": true,
+  "additionalExternalOfficesRequired": 13,
+  "explicitRegionalTrafficModeRequired": true,
+  "actualRegionCoverageNotVerified": true,
+  "notProductionActivated": true
+}

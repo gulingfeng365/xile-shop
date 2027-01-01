@@ -1,5 +1,6 @@
 // Pure national reference projection, copied narrowly from #990 original calibrated model.
 // Formula and denominator semantics unchanged: no household identity or transaction.
+import {completeProjection} from '../development/society/world63-family-mobility-projection.mjs';
 import {GROUPS,TARGET} from '../development/society/world63-c38-income-distribution.mjs';
 import {quoteCar} from '../site/city2d-fleet.js';
 const natural=x=>Number.isSafeInteger(x)&&x>=0;
@@ -28,7 +29,7 @@ function fit(target,expected){
  return high;
 }
 
-function fitArea(source,reference){
+function referenceCells(source,reference){
  const cells=[];
  if(source.groups?.length!==GROUPS.length)throw Error('C38 groups');
  for(const [group,g] of source.groups.entries()){
@@ -45,6 +46,27 @@ function fitArea(source,reference){
  }
  if(sum(cells,c=>c.people)!==source.people||sum(cells,c=>c.households)!==source.households)
   throw Error('C38 totals');
+ return cells;
+}
+
+// Reuse the national conditional weights for each district's actual C38
+// cell counts. Never refit the Polish marginal targets in each district.
+export function referenceWeights(proof){
+ const {offset,scenarioExpected}=calibrateDemand(proof);
+ const weights={};
+ for(const area of ['urban','rural']){
+  const {first,second}=offset[area];
+  weights[area]=referenceCells(proof.validation[area],benchmarks[area]).map(c=>{
+   const any=logistic(c.score+first);
+   const multiple=c.single?0:any*logistic(c.score+second);
+   return {group:c.group,single:c.single,zero:1-any,one:any-multiple,multiple};
+  });
+ }
+ return {weights,scenarioExpected};
+}
+
+function fitArea(source,reference){
+ const cells=referenceCells(source,reference);
  const first=fit(reference.householdsWithCar*source.households,
   x=>sum(cells,c=>c.households*logistic(c.score+x)));
  const multi=cells.filter(c=>!c.single);
@@ -65,7 +87,7 @@ export function calibrateDemand(proof){
  if(v?.ok!==true||v.national?.people!==25000000||v.national.households!==13227834||
     v.urban?.people+v.rural?.people!==v.national.people||
     v.urban?.households+v.rural?.households!==v.national.households||
-    v.sha!==proof.sourceScan?.rawSha||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
+    !completeProjection(proof)||!Number.isFinite(c?.gini)||Math.abs(c.gini-TARGET.gini)>.002||
     !Number.isFinite(c.s80s20)||Math.abs(c.s80s20-TARGET.s80s20)>.025||c.median!==TARGET.median)
   throw Error('C38 coverage');
  const urban=fitArea(v.urban,benchmarks.urban),rural=fitArea(v.rural,benchmarks.rural);

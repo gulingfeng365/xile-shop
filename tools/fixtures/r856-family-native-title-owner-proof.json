@@ -1,0 +1,20 @@
+{
+  "nativeResult": {
+    "chunk_id": "811aa1",
+    "wall_time_seconds": 0.282267513,
+    "exit_code": 0,
+    "original_token_count": 37,
+    "output": "NATIVE TITLE OFFICE EXISTING FIXTURE PASS {\"modules\":302,\"actualOriginalFixture\":true,\"negative\":4,\"isolatedRightCount\":2,\"productionWrites\":0}\r\n"
+  },
+  "originalFamilyFixture": true,
+  "nativePrincipalMigration": true,
+  "actualHousingDdlReused": true,
+  "exactPositivePlayerAndNpc": true,
+  "nullLegacyDenied": true,
+  "missingNpcAccountDenied": true,
+  "duplicateReceiptReplayed": true,
+  "wrongCidAndRevisionDenied": true,
+  "householdChangeDenied": true,
+  "actualProductionSourceMounted": false,
+  "productionWrites": false
+}
