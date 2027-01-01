@@ -216,3 +216,52 @@ export function reviewExistingReblockDistrict({expectedParentPin,parentManifestB
       'original private position, housing, title, lease, parking, transit and save recovery owner proof',
       'unsigned new revision and actual website acceptance']};
 }
+
+// Independent extension for an original compact allocation that needs two
+// actual native blocks. The stricter existing single-block adapter above is
+// untouched. Never changes or activates the original allocation ledger.
+export function reviewExistingAllocationSplitDistrict({expectedParentPin,parentManifestBytes,previousBytes,candidateBytes,plans}={}){
+  check(national===true&&metre===24,'current national static frame requires 24 units/metre');
+  const pin=requirePin(expectedParentPin),manifest=parse(parentManifestBytes,'parent manifest');
+  check(sha(Buffer.from(parentManifestBytes))===pin.manifestDigest&&manifest.revision===pin.revision&&same(manifest.format,mapFormat),'wrong parent manifest');
+  const old=parse(previousBytes,'parent district'),next=parse(candidateBytes,'candidate district');
+  const obj=manifest.districts.find(d=>d.id===old.district);
+  check(obj&&obj.bytes===Buffer.byteLength(previousBytes)&&obj.digest===sha(Buffer.from(previousBytes)),'district not signed by parent');
+  check(old.district===next.district&&old.city===next.city&&old.state===next.state&&same(old.format,next.format),'different district scope');
+  openDistrict(old);openDistrict(next); // all original serials and legacy doors exactly accounted by native reader.
+  check(same({...old,specs:null,legacy:null,places:null},{...next,specs:null,legacy:null,places:null}),'unrelated route or top-level changes');
+  check(next.specs.length>=old.specs.length&&old.specs.every((s,i)=>same(s,next.specs[i])),'old design catalogue changed');
+  check(old.places.length===next.places.length&&old.legacy.length===next.legacy.length&&old.legacy.every((r,i)=>r[0]===next.legacy[i][0]&&same(r.slice(2),next.legacy[i].slice(2))),'legacy source ledger changed');
+  check(Array.isArray(plans),'explicit allocation split proposals required');
+  const expected=new Map(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+  for(const p of plans){check(typeof p.placeId==='string'&&Number.isInteger(p.blockIndex)&&p.blockIndex>=0&&hex(p.beforeBlockDigest)&&Array.isArray(p.afterBlockDigests)&&[1,2].includes(p.afterBlockDigests.length)&&p.afterBlockDigests.every(hex),'invalid exact split proposal');const k=p.placeId+'\0'+p.blockIndex;check(!expected.has(k),'duplicate split proposal');expected.set(k,p);}
+  const occupied=new Set(),ids=new Set(),streets=new Set(),extents=[],changed=[],changes=[],specPairs=new Set();let oldBlocks=0,newBlocks=0,lots=0,bays=0,splitBlocks=0;
+  for(const [n,p] of old.places.entries()){
+    const q=next.places[n];check(p.id===q.id&&p.highWater===q.highWater&&same({...p,blocks:null},{...q,blocks:null}),'original settlement/serial metadata changed');
+    let cursor=0;
+    for(const [i,r] of p.blocks.entries()){
+      const a=readBlock(old,p,r),key=p.id+'\0'+i,proposal=expected.get(key),count=proposal?.afterBlockDigests.length??1;
+      const rs=q.blocks.slice(cursor,cursor+count);check(rs.length===count,'candidate block consumed beyond original allocation');cursor+=count;
+      const bs=rs.map(s=>{reserveBlock(s,occupied);return readBlock(next,q,s)});
+      check(bs[0].first===a.first&&bs.at(-1).end===a.end&&bs.every((b,j)=>!j||bs[j-1].end===b.first),'candidate serial intervals not original contiguous range');
+      const all=bs.flatMap(b=>b.lots);check(all.length===a.lots.length&&all.every((x,j)=>x.id===a.lots[j].id&&x.plotId===a.lots[j].plotId),'old lot order or ID changed');
+      oldBlocks++;newBlocks+=count;lots+=a.lots.length;bays+=a.lots.reduce((v,l)=>v+l.bays.length,0);
+      if(!proposal){check(count===1&&same(geometry(r,a),geometry(rs[0],bs[0])),'unexpected unrelated change');continue;}
+      const before=measuredExistingBlockDigest(old,p,r),after=rs.map(s=>measuredExistingBlockDigest(next,q,s));
+      check(proposal.beforeBlockDigest===before&&same(proposal.afterBlockDigests,after)&&!(count===1&&before===after[0]),'unbound allocation split digest');expected.delete(key);
+      check(!protectedBlock(a)&&bs.every(b=>!protectedBlock(b)&&b.extension===a.extension),'terminal or change of expansion allocation requires original owner');
+      if(count===2){
+        const [u,v]=rs;const contact=(u[0]+u[2]===v[0]||v[0]+v[2]===u[0])&&Math.min(u[1]+u[3],v[1]+v[3])>Math.max(u[1],v[1])||(u[1]+u[3]===v[1]||v[1]+v[3]===u[1])&&Math.min(u[0]+u[2],v[0]+v[2])>Math.max(u[0],v[0]);
+        check(contact,'split blocks do not have a shared physical grid boundary');splitBlocks++;
+      }
+      ids.add(requireId(p.id));const as=streetRing(a),union=new Set();for(const x of as)streets.add(x);
+      extents.push(bbox([a.envelope,...a.lots.flatMap(sideGeometry)]));
+      let index=0;
+      for(const b of bs){auditBlock(b,emptyStats());const ring=streetRing(b);for(const x of ring){streets.add(x);union.add(x);}extents.push(bbox([b.envelope,...b.lots.flatMap(sideGeometry)]));for(const v of b.lots)appendLotChanges(a.lots[index++],v,as,ring,changes,ids,extents,specPairs);}
+      changed.push({placeId:p.id,blockIndex:i,beforeBlockDigest:before,afterBlockDigests:after,originalSerial:[a.first,a.end],newSerialRanges:bs.map(b=>[b.first,b.end]),oldStreets:as,newStreets:[...union].sort()});
+    }
+    check(cursor===q.blocks.length,'unbound appended blocks');
+  }
+  check(!expected.size,'unapplied exact split proposal');
+  return {sourceOnly:true,authorizesWrite:false,mayActivate:false,scope:'existing-allocation-two-native-block-reflow-not-map',parentPin:pin,district:old.district,previousDigest:obj.digest,candidateDigest:sha(Buffer.from(candidateBytes)),counts:{oldBlocks,newBlocks,splitBlocks,lots,retainedBayOrdinals:bays,changedBlocks:changed.length,changedPublicObjects:changes.length},changed,changes,designTableDigests:{before:hash(old.specs),after:hash(next.specs),legacyBefore:hash(old.legacy),legacyAfter:hash(next.legacy)},routeImpact:{beforeRefs:routeRefs(old,ids,streets,extents),afterRefs:routeRefs(next,ids,streets,extents),streetIds:[...streets].sort(),completeNationwideReferenceScan:false,selection:'public IDs and conservative bounds, not clearance'},unresolved:['original allocation ledger changed in block grouping; separate original authority required','legal parcels, title, access, transport and all original private position/parking/lease owners','actual official map and gameplay acceptance']};
+}
