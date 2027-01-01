@@ -169,17 +169,50 @@ export function isRetailStore(spec){
 
 export const serviceTypes = Object.freeze(Object.keys(profiles));
 
-export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false} = {}) {
+// Explicit signed-spec opt-in for recalibrated major facilities. Legacy profiles and
+// town satellite halls are unchanged, and location/capacity authority is external.
+// Room/corridor dimensions are game design targets, not real building standards.
+export const institutionalEnvelopeVersion='v1-expanded';
+const expandedTypes=Object.freeze({
+  'hospital-outpatient-and-ward':{bayNumerator:3,bayDenominator:2,depth:2},
+  'multi-tenant-shopping-centre':{bayNumerator:2,bayDenominator:1,depth:2}
+});
+function geometryProfile(type,version,cityHall=false) {
+  const p=profiles[type];
+  if(version===undefined)return p;
+  if(version!==institutionalEnvelopeVersion || cityHall || !Object.hasOwn(expandedTypes,type))
+    throw Error('unsupported institutional envelope');
+  const rule=expandedTypes[type],bay=p.bay*rule.bayNumerator/rule.bayDenominator;
+  if(!Number.isSafeInteger(bay))throw Error('invalid expanded bay');
+  return {...p,bay,roomDepth:p.roomDepth*rule.depth};
+}
+
+export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false, institutionalEnvelope} = {}) {
   if (!Object.hasOwn(profiles,type) || ![levels,programLevels].every(n => Number.isSafeInteger(n) && n > 0 && n <= 99))
     throw Error('invalid service programme');
-  const p = profiles[type];
+  const p = geometryProfile(type,institutionalEnvelope,cityHall);
   const plan = type==='manufacturing-workshop' ? programLevels : Math.max(p.rows.length,programLevels);
   if(cityHall&&!['airport','terminal'].includes(type))throw Error('invalid terminal lounge');
   const label=cityHall?(type==='airport'?'城市候机厅':'城市候车厅'):p.label;
-  return {kind:'service', type, label, ...(cityHall?{cityHall:true}:{}), use:use ?? p.use,
+  return {kind:'service', type, label, ...(cityHall?{cityHall:true}:{}),
+    ...(institutionalEnvelope===undefined?{}:{institutionalEnvelope}), use:use ?? p.use,
     frontage:2*(outer+p.bay+partition)+4*metre,
     depth:2*(outer+p.roomDepth+partition)+p.hall,
     levels:Math.max(plan,levels), programLevels:plan, capacity:{unit:p.unit, amount:0}};
+}
+
+// Require the canonical opt-in shape before a signed spec can be accepted.
+// Absence intentionally retains all previous geometry and serialization.
+export function verifyInstitutionalEnvelope(spec){
+  if(spec?.institutionalEnvelope===undefined)return spec;
+  if(spec.kind!=='service')throw Error('institutional envelope requires service');
+  const p=geometryProfile(spec.type,spec.institutionalEnvelope,spec.cityHall);
+  if(!p||spec.use!==p.use)throw Error('institutional use mismatch');
+  const expected=serviceShell(spec.type,{use:spec.use,levels:spec.levels,programLevels:spec.programLevels,
+    cityHall:spec.cityHall,institutionalEnvelope:spec.institutionalEnvelope});
+  if(['frontage','depth','levels','programLevels'].some(k=>expected[k]!==spec[k]))
+    throw Error('institutional envelope dimensions mismatch');
+  return spec;
 }
 
 const roomLabels = {
@@ -206,7 +239,7 @@ const roomLabels = {
 // The capacity of a room is tied to the quantity of equipment that actually
 // fits or, for standing visitors, to net area plus an explicit room cap.
 // A design visit is a scheduling assumption, not a treated patient.
-function furnish(room, fixtures, north, unit, type) {
+function furnish(room, fixtures, north, unit, type, {maxShelfLength=Infinity}={}) {
   const [left,top,w,h] = room.rect;
   const kind = room.kind;
   const add = (object, x, y, a, b) => {
@@ -263,7 +296,7 @@ function furnish(room, fixtures, north, unit, type) {
     grid('workstation',n,Math.min(35,Math.floor((w-32)/2)),19);
     count(desks,n);
   } else if (kind==='tenant'||kind==='sales') {
-    grid('shelf',w>=200 ? 6 : 2,18,h-60,w>=200 ? 3 : 1);
+    grid('shelf',w>=200 ? 6 : 2,18,Math.min(h-60,maxShelfLength-60),w>=200 ? 3 : 1);
     const limit=kind==='tenant' ? 30 : type==='food-retail-production' ? 8 : 55;
     count(visitors,Math.min(limit,Math.floor(w*h/(metre**2*4))));
   } else if (kind==='reading'||kind==='theatre'||kind==='lounge') {
@@ -289,7 +322,7 @@ function furnish(room, fixtures, north, unit, type) {
     count(machines,n);
   } else if (['library','archive','warehouse','materials','storage','stock','records','cold','pharmacy','baggage','parcels'].includes(kind)) {
     const columns=Math.max(1,Math.floor((w-40)/116));
-    grid('shelf',2*columns,20,h-56,columns);
+    grid('shelf',2*columns,20,Math.min(h-56,maxShelfLength-56),columns);
   } else if (['sanitary','clean','soiled','wash','laundry','changing'].includes(kind)) {
     grid('washbasin',2,22,15);
   } else if (type==='cafe' && kind==='seating') {
@@ -308,7 +341,8 @@ export function serviceFloor(spec,level) {
   if (spec?.kind!=='service' || !Object.hasOwn(profiles,spec.type) ||
       ![spec.levels,spec.programLevels,level].every(n=>Number.isSafeInteger(n) && n>=1 && n<=99) ||
       spec.programLevels>spec.levels || level>spec.levels) throw Error('invalid service floor');
-  const p=profiles[spec.type], {frontage:w,depth:h}=spec;
+  verifyInstitutionalEnvelope(spec);
+  const p=geometryProfile(spec.type,spec.institutionalEnvelope,spec.cityHall), {frontage:w,depth:h}=spec;
   const front=w/2, corridor=h/2, aisle=4*metre, d=p.roomDepth;
   if (2*(outer+p.bay+partition)+aisle!==w || 2*(outer+d+partition)+p.hall!==h)
     throw Error('inconsistent service dimensions');
@@ -321,7 +355,7 @@ export function serviceFloor(spec,level) {
   else walls.push([0,h-outer,w,outer]);
   if (core) {
     // One fixed landing per level. Both solids leave an unobstructed approach.
-    fixtures.push({kind:'stairs',rect:[front-46,outer,48,d-48]});
+    fixtures.push({kind:'stairs',rect:[front-46,outer,48,spec.institutionalEnvelope===undefined?d-48:Math.min(d-48,profiles[spec.type].roomDepth-48)]});
     fixtures.push({kind:'lift',rect:[front+6,outer,40,46]});
   }
   for (let i=0;i<4;i++) {
@@ -343,7 +377,7 @@ export function serviceFloor(spec,level) {
       above=cx+doorWidth/2;
       const room={id:level+'-'+i+'-'+j,kind,label,rect:[next,y,width,d],
         door:[cx,wallY+partition/2],point:[cx,y+d/2]};
-      furnish(room,fixtures,north,p.unit,spec.type);
+      furnish(room,fixtures,north,p.unit,spec.type,spec.institutionalEnvelope===undefined?{}:{maxShelfLength:profiles[spec.type].roomDepth});
       rooms.push(room);
       next+=width+partition;
       if (j<kinds.length-1) walls.push([next-partition,y,partition,d]);
